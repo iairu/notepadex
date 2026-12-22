@@ -15,6 +15,10 @@ pub struct Squiggle {
     /// 1 error, 2 warning, 3 information, 4 hint (LSP severities).
     pub severity: u8,
     pub message: String,
+    /// Code that does nothing: drawn faded.
+    pub unnecessary: bool,
+    /// Something deprecated: struck out.
+    pub deprecated: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +29,8 @@ pub struct CompletionEntry {
     pub kind: Option<u32>,
     /// The label an extension gave the item, shown in place of `label`.
     pub styled: Option<StyledLabel>,
+    /// Struck out.
+    pub deprecated: bool,
 }
 
 /// A label an extension made (crate::ext_labels): its text and the
@@ -74,6 +80,9 @@ pub struct CompletionList {
     /// Made by NotepadEX's own auto-completion (crate::autocomplete),
     /// not by a language server.
     pub local: bool,
+    /// What the server says about the selected entry, shown beside the
+    /// list.
+    pub doc: Option<String>,
 }
 
 /// Edit > Auto-Completion > Function Parameters Hint: the signatures of
@@ -103,6 +112,94 @@ pub struct SemanticSpan {
     pub capture: &'static str,
 }
 
+/// Places edited together (linked editing): the two names of an element.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Linked {
+    /// The document revision the ranges are for.
+    pub revision: u64,
+    /// Char ranges, all holding the same text.
+    pub ranges: Vec<(usize, usize)>,
+}
+
+/// A linked edit under way: the range it is in and the document's length
+/// before it.
+pub struct LinkedEdit {
+    range: usize,
+    len: usize,
+}
+
+/// To be called before the caret's text changes: when the caret is in
+/// linked ranges, the change and what [`linked_end`] makes of it undo as
+/// one step.
+pub fn linked_begin(doc: &mut Document, view: &LspView) -> Option<LinkedEdit> {
+    let l = view.linked.as_ref()?;
+    if l.revision != doc.revision() || doc.has_multiple() {
+        return None;
+    }
+    let (a, b) = (doc.sel.start(), doc.sel.end());
+    let range = l.ranges.iter().position(|r| r.0 <= a && b <= r.1)?;
+    doc.begin_undo_group();
+    Some(LinkedEdit {
+        range,
+        len: doc.len_chars(),
+    })
+}
+
+/// Writes the edited range's text into the ranges linked with it, or
+/// unlinks them when it is no name any more (a space, a `>`).
+pub fn linked_end(doc: &mut Document, view: &mut LspView, edit: Option<LinkedEdit>) {
+    let Some(edit) = edit else { return };
+    let Some(l) = view.linked.as_mut() else {
+        doc.end_undo_group();
+        return;
+    };
+    let grown = |pos: usize, by: isize| (pos as isize + by).max(0) as usize;
+    let by = doc.len_chars() as isize - edit.len as isize;
+    let (start, end) = l.ranges[edit.range];
+    let end = grown(end, by);
+    let caret = doc.sel.caret;
+    let name = if end >= start {
+        doc.slice(start, end)
+    } else {
+        String::from(" ")
+    };
+    let is_name = |c: char| c.is_alphanumeric() || "-_:.$".contains(c);
+    if caret < start || caret > end || !name.chars().all(is_name) {
+        doc.end_undo_group();
+        view.linked = None;
+        return;
+    }
+    // the others move with the edit, and with the ones changed before them
+    let mut order: Vec<usize> = (0..l.ranges.len()).collect();
+    order.sort_by_key(|&i| l.ranges[i].0);
+    let len = name.chars().count();
+    let mut shift = 0;
+    let mut to = caret;
+    for i in order {
+        let (a, b) = l.ranges[i];
+        let at = grown(a, shift);
+        l.ranges[i] = (at, at + len);
+        if i == edit.range {
+            to = grown(caret, shift);
+        } else {
+            doc.replace_range(at, at + (b - a), &name);
+        }
+        shift += len as isize - (b - a) as isize;
+    }
+    doc.set_caret(to, false);
+    doc.end_undo_group();
+    l.revision = doc.revision();
+}
+
+/// A colour written in the document.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColorMark {
+    /// Char range.
+    pub start: usize,
+    pub end: usize,
+    pub color: Color32,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct LspView {
     pub squiggles: Vec<Squiggle>,
@@ -121,6 +218,9 @@ pub struct LspView {
     /// The server's folding ranges (first and last line) and the document
     /// revision they are for.
     pub folding: Option<ServerFolds>,
+    pub linked: Option<Linked>,
+    /// The colours in the document, underlined with themselves.
+    pub colors: Vec<ColorMark>,
 
     // ---- requests, taken by crate::lsp ----
     /// The pointer rests on this position.
@@ -173,8 +273,13 @@ pub fn paint_squiggles(
     x_at: impl Fn(usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
 ) {
-    // the worst diagnostic is drawn last, on top
-    let mut order: Vec<&Squiggle> = view.squiggles.iter().collect();
+    // the worst diagnostic is drawn last, on top; a hint that something is
+    // unused or deprecated shows as that alone
+    let mut order: Vec<&Squiggle> = view
+        .squiggles
+        .iter()
+        .filter(|s| !(s.severity == 4 && (s.unnecessary || s.deprecated)))
+        .collect();
     order.sort_by_key(|s| std::cmp::Reverse(s.severity));
     for s in order {
         wave_range(
@@ -220,18 +325,63 @@ pub fn paint_waves(
     }
 }
 
+/// Unused code faded towards the background `bg`, deprecated names struck
+/// out and colours underlined with themselves.
 #[allow(clippy::too_many_arguments)]
-fn wave_range(
+pub fn paint_marks(
     painter: &Painter,
     doc: &Document,
     lay: &Layout,
-    (start, end): (usize, usize),
-    color: Color32,
+    view: &LspView,
     tab: usize,
     rows: std::ops::Range<usize>,
-    x_at: &impl Fn(usize) -> f32,
-    row_bottom: &impl Fn(usize) -> f32,
+    x_at: impl Fn(usize) -> f32,
+    row_top: impl Fn(usize) -> f32,
+    (bg, fg): (Color32, Color32),
 ) {
+    for s in &view.squiggles {
+        if !(s.unnecessary || s.deprecated) {
+            continue;
+        }
+        for (row, from, to) in row_spans(doc, lay, (s.start, s.end), tab, rows.clone()) {
+            let (x, y) = (x_at(from)..=x_at(to), row_top(row)..=row_top(row + 1));
+            if s.unnecessary {
+                let r = egui::Rect::from_x_y_ranges(x.clone(), y.clone());
+                painter.rect_filled(r, 0.0, bg.gamma_multiply(0.5));
+            }
+            if s.deprecated {
+                let middle = (y.start() + y.end()) / 2.0;
+                painter.hline(x, middle, Stroke::new(1.0, fg));
+            }
+        }
+    }
+    for c in &view.colors {
+        for (row, from, to) in row_spans(doc, lay, (c.start, c.end), tab, rows.clone()) {
+            let bottom = row_top(row + 1);
+            let r = egui::Rect::from_min_max(
+                pos2(x_at(from), bottom - 4.0),
+                pos2(x_at(to), bottom - 0.5),
+            );
+            // the outline shows a colour that is the background's
+            painter.rect_filled(r, 1.0, c.color);
+            painter.rect_stroke(
+                r,
+                1.0,
+                Stroke::new(0.5, fg.gamma_multiply(0.5)),
+                egui::StrokeKind::Outside,
+            );
+        }
+    }
+}
+
+/// The parts of a char range on the rows shown: row, first and end column.
+fn row_spans(
+    doc: &Document,
+    lay: &Layout,
+    (start, end): (usize, usize),
+    tab: usize,
+    rows: std::ops::Range<usize>,
+) -> Vec<(usize, usize, usize)> {
     let len = doc.len_chars();
     let start = start.min(len);
     let mut end = end.min(len);
@@ -242,17 +392,36 @@ fn wave_range(
     let (r0, c0) = lay.locate(doc, start, tab);
     let (r1, c1) = lay.locate(doc, end, tab);
     if r1 < rows.start || r0 >= rows.end {
-        return;
+        return Vec::new();
     }
-    for r in r0.max(rows.start)..=r1.min(rows.end.saturating_sub(1)) {
-        let from = if r == r0 { c0 } else { 0 };
-        let to = if r == r1 {
-            c1.max(from + 1)
-        } else {
-            // to the end of the row
-            let row_end = lay.pos_at(doc, r, usize::MAX / 4, tab);
-            lay.locate(doc, row_end, tab).1.max(from + 1)
-        };
+    (r0.max(rows.start)..=r1.min(rows.end.saturating_sub(1)))
+        .map(|r| {
+            let from = if r == r0 { c0 } else { 0 };
+            let to = if r == r1 {
+                c1.max(from + 1)
+            } else {
+                // to the end of the row
+                let row_end = lay.pos_at(doc, r, usize::MAX / 4, tab);
+                lay.locate(doc, row_end, tab).1.max(from + 1)
+            };
+            (r, from, to)
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn wave_range(
+    painter: &Painter,
+    doc: &Document,
+    lay: &Layout,
+    range: (usize, usize),
+    color: Color32,
+    tab: usize,
+    rows: std::ops::Range<usize>,
+    x_at: &impl Fn(usize) -> f32,
+    row_bottom: &impl Fn(usize) -> f32,
+) {
+    for (r, from, to) in row_spans(doc, lay, range, tab, rows) {
         wave(painter, x_at(from), x_at(to), row_bottom(r) - 1.5, color);
     }
 }
@@ -343,7 +512,7 @@ pub fn completion_popup(
     let row_h = (font.size * 1.35).ceil();
     let first = list.selected.saturating_sub(MAX_ROWS - 1);
     let mut clicked = None;
-    egui::Area::new(egui::Id::unique("lsp_completion"))
+    let shown = egui::Area::new(egui::Id::unique("lsp_completion"))
         .order(egui::Order::Foreground)
         .fixed_pos(at)
         .interactable(true)
@@ -411,13 +580,17 @@ pub fn completion_popup(
                                 ui.painter().with_clip_rect(rect).galley(at, galley, fg);
                             }
                             None => {
-                                ui.painter().text(
+                                let r = ui.painter().text(
                                     pos2(rect.left() + 22.0, rect.center().y),
                                     egui::Align2::LEFT_CENTER,
                                     &e.label,
                                     font.clone(),
                                     fg,
                                 );
+                                if e.deprecated {
+                                    let line = Stroke::new(1.0, fg);
+                                    ui.painter().hline(r.x_range(), r.center().y, line);
+                                }
                             }
                         }
                         if let Some(d) = &e.detail {
@@ -447,7 +620,49 @@ pub fn completion_popup(
                     }
                 });
         });
+    if let Some(doc) = &list.doc {
+        doc_popup(ui, doc, shown.response.rect, font);
+    }
     clicked
+}
+
+/// What the server says about the selected completion, right of the list,
+/// or left of it where the window ends.
+fn doc_popup(ui: &Ui, text: &str, list: egui::Rect, font: &FontId) {
+    const WIDTH: f32 = 380.0;
+    let screen = ui.ctx().content_rect();
+    let right = screen.right() - list.right();
+    let (at, pivot, room) = if right >= 200.0 || right >= list.left() {
+        (
+            list.right_top() + vec2(2.0, 0.0),
+            egui::Align2::LEFT_TOP,
+            right,
+        )
+    } else {
+        (
+            list.left_top() - vec2(2.0, 0.0),
+            egui::Align2::RIGHT_TOP,
+            list.left() - screen.left(),
+        )
+    };
+    egui::Area::new(egui::Id::unique("lsp_completion_doc"))
+        .order(egui::Order::Foreground)
+        .pivot(pivot)
+        .fixed_pos(at)
+        .show(ui.ctx(), |ui| {
+            egui::Frame::popup(ui.style())
+                .inner_margin(6)
+                .show(ui, |ui| {
+                    ui.set_max_width((room - 20.0).clamp(120.0, WIDTH));
+                    egui::ScrollArea::vertical()
+                        .max_height(240.0)
+                        .show(ui, |ui| {
+                            let text = egui::RichText::new(text)
+                                .font(FontId::new(font.size * 0.9, font.family.clone()));
+                            ui.add(egui::Label::new(text).wrap());
+                        });
+                });
+        });
 }
 
 /// Keys for an open completion list. Returns true when the key was used.
@@ -469,4 +684,65 @@ pub fn completion_key(view: &mut LspView, key: egui::Key) -> bool {
         _ => return false,
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `<div>x</div>` with its two names linked and the caret at `caret`.
+    fn linked(caret: usize) -> (Document, LspView) {
+        let mut doc = Document::from_bytes(b"<div>x</div>");
+        doc.set_caret(caret, false);
+        let view = LspView {
+            linked: Some(Linked {
+                revision: doc.revision(),
+                ranges: vec![(1, 4), (8, 11)],
+            }),
+            ..Default::default()
+        };
+        (doc, view)
+    }
+
+    fn typed(doc: &mut Document, view: &mut LspView, text: &str) {
+        let edit = linked_begin(doc, view);
+        doc.type_text(text);
+        linked_end(doc, view, edit);
+    }
+
+    #[test]
+    fn the_other_name_follows() {
+        let (mut doc, mut view) = linked(4);
+        typed(&mut doc, &mut view, "s");
+        typed(&mut doc, &mut view, "2");
+        assert_eq!(doc.text(), "<divs2>x</divs2>");
+        assert_eq!(doc.sel.caret, 6);
+        // both names change back with one undo
+        doc.undo();
+        assert_eq!(doc.text(), "<divs>x</divs>");
+        // from the closing name, and deleting
+        let (mut doc, mut view) = linked(11);
+        for _ in 0..3 {
+            let edit = linked_begin(&mut doc, &view);
+            doc.delete_back();
+            linked_end(&mut doc, &mut view, edit);
+        }
+        assert_eq!((doc.text().as_str(), doc.sel.caret), ("<>x</>", 5));
+        typed(&mut doc, &mut view, "p");
+        assert_eq!((doc.text().as_str(), doc.sel.caret), ("<p>x</p>", 7));
+    }
+
+    #[test]
+    fn an_attribute_unlinks() {
+        let (mut doc, mut view) = linked(4);
+        typed(&mut doc, &mut view, " ");
+        assert_eq!(doc.text(), "<div >x</div>");
+        assert!(view.linked.is_none());
+        doc.undo();
+        assert_eq!(doc.text(), "<div>x</div>");
+        // elsewhere nothing is linked
+        let (mut doc, mut view) = linked(5);
+        typed(&mut doc, &mut view, "y");
+        assert_eq!(doc.text(), "<div>yx</div>");
+    }
 }

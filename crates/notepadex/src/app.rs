@@ -286,6 +286,8 @@ pub struct App {
     pub tasks: crate::tasks::Tasks,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
+    /// Run > HTTP Client: requests of .http files (crate::http_client).
+    pub http: crate::http_client::HttpClient,
     /// Go to File's listing of the workspace (crate::file_finder).
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
@@ -741,6 +743,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::http_client::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::notes::palette_entries() {
         out.push(Entry {
             label,
@@ -793,6 +801,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
+    for (id, title) in crate::minimap::MENU {
+        out.push(Entry {
+            label: format!("View: {title}"),
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::ai_complete::palette_entries() {
         out.push(Entry {
             label,
@@ -1087,6 +1101,9 @@ impl App {
                 colors: theme.editor,
                 font_style: Default::default(),
                 markdown_tables: false,
+                sticky_scroll: true,
+                minimap: true,
+                scroll_marks: true,
             },
             toolbar,
             toolbar_style,
@@ -1121,6 +1138,7 @@ impl App {
             pdfs: Default::default(),
             tasks: Default::default(),
             repl: Default::default(),
+            http: Default::default(),
             finder: Default::default(),
             notes: Default::default(),
             sftp: Default::default(),
@@ -2186,6 +2204,13 @@ impl App {
                                 }
                             }
                         }
+                        if run_menu {
+                            // Beyond Notepad++: the requests of .http files
+                            ui.separator();
+                            ui.scroll_menu_button(crate::http_client::TITLE, |ui| {
+                                crate::http_client::menu(self, ui, clicked);
+                            });
+                        }
                         if run_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's REPL and Jupyter kernels
                             ui.separator();
@@ -2426,6 +2451,15 @@ impl App {
         {
             *clicked = Some(bc);
         }
+        for (id, title) in crate::minimap::MENU {
+            let mut button = egui::Button::new(check(self.command_checked(id), title));
+            if let Some(s) = self.shortcut_text(id) {
+                button = button.shortcut_text(s);
+            }
+            if ui.add(button).clicked() {
+                *clicked = Some(id);
+            }
+        }
         // otherwise only in the command palette, which can be disabled
         let syntax = crate::syntax::CMD_TOGGLE;
         if ui
@@ -2558,9 +2592,11 @@ impl App {
             crate::note_props::CMD_PROPERTIES => {
                 self.panels.is_open(crate::panels::Panel::Properties)
             }
+            crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
+            id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
@@ -3320,6 +3356,8 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // View > Terminal: the shells come back at the next launch
+        crate::terminal::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
         // Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit"
@@ -3921,16 +3959,12 @@ impl App {
         let touch = self.touch;
         // View > Live Markdown Editing
         crate::live_markdown::prepare(self, index, doc_tab);
-        // enabled state of the context menu's commands, taken
-        // before the document is borrowed for editing
         // Plugins > DSpellCheck: the misspelt words around the screen
         {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
         }
-        let entries = &self.editor_menu;
-        let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
         // a clone shown in the unfocused view draws its twin's document
         let doc_index = crate::views::document_index(self, index);
         let language = crate::lsp::language_of(self, doc_index);
@@ -3956,16 +3990,35 @@ impl App {
         } else {
             Vec::new()
         };
-        let mut extra_marks = crate::lang_prefs::smart_word(self, &self.tabs[active_doc].doc)
+        let smart = crate::lang_prefs::smart_word(self, &self.tabs[active_doc].doc)
             .filter(|_| server_marks.is_empty())
             .filter(|w| focused || w.other_view)
             // Preferences > Performance > "Allow Smart Highlighting"
-            .filter(|_| large.is_none_or(|l| l.smart_highlight))
+            .filter(|_| large.is_none_or(|l| l.smart_highlight));
+        let mut extra_marks = smart
+            .as_ref()
             .map(|w| {
                 let lines = self.tabs[index].view.visible_lines;
-                crate::lang_prefs::smart_marks(&self.tabs[doc_index].doc, lines, &w)
+                crate::lang_prefs::smart_marks(&self.tabs[doc_index].doc, lines, w)
             })
             .unwrap_or_default();
+        // View > Minimap, Scroll Bar Marks and Sticky Scroll: not where
+        // only the text is wanted
+        let bare = self.modes.bare();
+        settings.sticky_scroll &= !bare;
+        // (nor twice, beside the Document Map)
+        let map_open = self.panels.visible(crate::panels::Panel::DocumentMap);
+        settings.minimap &= !bare && !touch && !(map_open && focused);
+        settings.scroll_marks &= !bare;
+        let smart = smart.map(|w| {
+            let text: String = w.text.iter().collect();
+            crate::find::Query::plain(&text, w.match_case, w.whole_word)
+        });
+        crate::minimap::prepare(self, index, doc_index, smart);
+        // enabled state of the context menu's commands, taken
+        // before the document is borrowed for editing
+        let entries = &self.editor_menu;
+        let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
         if focused {
             extra_marks.extend(crate::lang_prefs::tag_marks(
                 self,
@@ -4066,6 +4119,7 @@ impl App {
             };
             commands.extend(crate::context_menu::show(ui, entries, &enabled));
         });
+        commands.extend(view.map.command.take());
         if let Some(action) = spell_action {
             crate::spell::apply(spell, doc, action);
         }
@@ -4102,6 +4156,7 @@ impl App {
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::repl::frame(self, &ctx);
+        crate::http_client::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
         crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);

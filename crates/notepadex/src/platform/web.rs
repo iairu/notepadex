@@ -50,6 +50,18 @@ extern "C" {
     fn fetch_font(url: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = fetchPair)]
     fn fetch_pair_js(first: &str, second: &str, deliver: &JsValue);
+    #[wasm_bindgen(js_name = httpSend)]
+    fn http_send_js(
+        method: &str,
+        url: &str,
+        headers: &str,
+        body: Option<Vec<u8>>,
+        follow: bool,
+        timeout_ms: f64,
+        deliver: &JsValue,
+    ) -> JsValue;
+    #[wasm_bindgen(js_name = httpCancel)]
+    fn http_cancel_js(call: &JsValue);
     #[wasm_bindgen(js_name = beep)]
     fn beep_js();
     #[wasm_bindgen(js_name = runScript)]
@@ -64,6 +76,38 @@ extern "C" {
 /// console shows it. Returns the worker, for [`stop_script`].
 pub fn run_script(code: &str, name: &str, echo: bool, deliver: &JsValue) -> JsValue {
     run_script_js(code, name, echo, deliver)
+}
+
+/// Sends an HTTP request with `fetch` (crate::http_net); `headers` are a
+/// JSON list of pairs. `done` gets the status, the reason, the response's
+/// headers as such a list, the address that answered and the body; or
+/// status 0 and what went wrong in place of the reason. Returns the call,
+/// for [`http_cancel`].
+#[allow(clippy::too_many_arguments)]
+pub fn http_send(
+    method: &str,
+    url: &str,
+    headers: &str,
+    body: Option<Vec<u8>>,
+    follow: bool,
+    timeout_ms: f64,
+    done: impl FnOnce(u16, String, String, String, Vec<u8>) + 'static,
+) -> JsValue {
+    let deliver = Closure::once_into_js(
+        move |status: u16, reason: String, headers: String, url: String, body: JsValue| {
+            let bytes = body
+                .dyn_into::<js_sys::Uint8Array>()
+                .map(|a| a.to_vec())
+                .unwrap_or_default();
+            done(status, reason, headers, url, bytes);
+        },
+    );
+    http_send_js(method, url, headers, body, follow, timeout_ms, &deliver)
+}
+
+/// Gives up a request of [`http_send`].
+pub fn http_cancel(call: &JsValue) {
+    http_cancel_js(call);
 }
 
 /// Ends a worker of [`run_script`].

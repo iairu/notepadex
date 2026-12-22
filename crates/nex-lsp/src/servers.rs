@@ -165,15 +165,19 @@ const ESLINT_SETTINGS: &str = r#"{
 }"#;
 
 /// zedex's TypeScript settings (`languages/src/vtsls.rs`), but for code
-/// lenses, which vtsls computes for every function when on.
+/// lenses, which vtsls computes for every function when on, and with the
+/// imports of a renamed file updated without asking
+/// (`update_imports_on_rename` in lsp.json decides).
 const VTSLS_SETTINGS: &str = r#"{
   "typescript": {"suggest": {"completeFunctionCalls": true},
+    "updateImportsOnFileMove": {"enabled": "always"},
     "inlayHints": {"parameterNames": {"enabled": "all", "suppressWhenArgumentMatchesName": false},
       "parameterTypes": {"enabled": true}, "variableTypes": {"enabled": true, "suppressWhenTypeMatchesName": false},
       "propertyDeclarationTypes": {"enabled": true}, "functionLikeReturnTypes": {"enabled": true},
       "enumMemberValues": {"enabled": true}},
     "tsserver": {"maxTsServerMemory": 8192}},
   "javascript": {"suggest": {"completeFunctionCalls": true},
+    "updateImportsOnFileMove": {"enabled": "always"},
     "inlayHints": {"parameterNames": {"enabled": "all", "suppressWhenArgumentMatchesName": false},
       "parameterTypes": {"enabled": true}, "variableTypes": {"enabled": true, "suppressWhenTypeMatchesName": false},
       "propertyDeclarationTypes": {"enabled": true}, "functionLikeReturnTypes": {"enabled": true},
@@ -721,6 +725,7 @@ mod tests {
             "postscript",
             "sas",
             "nsis",
+            "http",
         ];
         for l in LANGUAGES {
             let has = for_language(l.name).next().is_some();
