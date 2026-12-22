@@ -98,7 +98,7 @@ jobs:
             curl -fsSLo /tmp/libpcre3.deb "$base/$deb"
             sudo dpkg -i /tmp/libpcre3.deb
           }
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         if: matrix.kind == 'toolchain'
         with:
           go-version: stable
