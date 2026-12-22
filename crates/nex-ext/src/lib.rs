@@ -51,7 +51,7 @@ pub use icon_theme::{IconTheme, IconThemeFamily};
 pub use language::{BracketPair, LanguageConfig};
 pub use manifest::{Manifest, Provides, SlashCommandInfo};
 pub use snippets::Snippet;
-pub use store::{Extension, State, Store};
+pub use store::{is_valid_id, Extension, ProfileChoices, State, Store};
 pub use theme::{Appearance, Rgba, ThemeDef, ThemeFamily};
 
 /// Highest `schema_version` of `extension.toml` that is understood.

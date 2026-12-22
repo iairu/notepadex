@@ -197,6 +197,10 @@ impl App {
             crate::extensions::run(self, ctx, id);
             return;
         }
+        if crate::profiles::handles(id) {
+            crate::profiles::run(self, ctx, id);
+            return;
+        }
         if crate::nexplugins::handles(id) {
             crate::nexplugins::run(self, ctx, id);
             return;

@@ -303,6 +303,8 @@ impl Launch {
             || self.session.is_some()
             || self.diff.is_some()
             || self.merge.is_some()
+            // a profile belongs to a window: the running one keeps its own
+            || self.cmdline.profile.is_some()
         {
             return false;
         }

@@ -43,6 +43,8 @@ file shared with Zed works as is.
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
 
+A [profile](PROFILES.md) with its own Preferences has a global `settings.json` of its own.
+
 ## Which setting wins
 
 From the weakest to the strongest:

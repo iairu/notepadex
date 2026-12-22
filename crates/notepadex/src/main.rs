@@ -137,6 +137,7 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod profiles;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
 mod remote;
@@ -218,6 +219,8 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // which settings profile: before anything reads a settings file
+    profiles::startup(launch.cmdline.profile.as_deref());
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while
@@ -300,6 +303,7 @@ fn main() {
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);
     }
+    profiles::startup(None);
     wasm_bindgen_futures::spawn_local(async {
         let canvas = web_sys::window()
             .and_then(|w| w.document())
