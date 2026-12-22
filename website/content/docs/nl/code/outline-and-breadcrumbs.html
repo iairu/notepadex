@@ -14,6 +14,12 @@ description: Navigeer door code met het paneel Functielijst, de breadcrumbs bove
 <p>De balk boven elke weergave toont waar de cursor staat: het pad van het bestand, vanaf de werkruimtemap als het in een werkruimte staat, gevolgd door de items rond de cursor, zoals <code>impl Display for Point › fn fmt</code>. Klik op een item om erheen te gaan, of klik op het pad om de outline van het bestand in het opdrachtenpalet te openen. <b>Beeld &gt; Breadcrumbs</b> toont of verbergt de balk.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="De breadcrumbs-balk boven een Rust-bestand met het bestandspad, impl fmt::Display for Point en de methode fmt, met een tooltip bij een item"><figcaption>Breadcrumbs boven de editor.</figcaption></figure>
 
+<h2>Vastgezette regels</h2>
+<p>Als u door een lange functie scrolt, blijven de regels die de omringende blokken openen boven in de editor staan, hoogstens vijf. Klik op een regel om erheen te gaan. Schakel dit in of uit met <b>Sticky Scroll</b> in het menu Beeld.</p>
+
+<h2>Minimap en tekens op de schuifbalk</h2>
+<p>De minimap rechts toont het document in het klein; klik of sleep erin om te scrollen. De tekens op de schuifbalk tonen links wijzigingen sinds de laatste commit, in het midden zoekresultaten en rechts fouten en waarschuwingen. Schakel ze in of uit met <b>Minimap</b> en <b>Scroll Bar Marks</b> in het menu Beeld.</p>
+
 <h2>Outline in het palet</h2>
 <p>Druk op <kbd>Ctrl+Shift+P</kbd> en typ <code>@</code> om de symbolen van het document te tonen; typ verder om te filteren en druk op <kbd>Enter</kbd> om erheen te gaan. Typ in plaats daarvan <code>#</code> om de symbolen van het hele project te doorzoeken; daarvoor is een <a href="/docs/code/language-servers/">language server</a> nodig.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Het opdrachtenpalet na het typen van @, met pub struct Point, de velden ervan, impl Display for Point, fn fmt, mod geometry en fn main met hun regelnummers"><figcaption><code>@</code> toont de outline met regelnummers.</figcaption></figure>

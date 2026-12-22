@@ -14,6 +14,12 @@ description: Di chuyển trong mã bằng bảng Danh sách hàm, thanh breadcru
 <p>Thanh phía trên mỗi khung nhìn cho biết con trỏ đang ở đâu: đường dẫn của tệp, tính từ thư mục không gian làm việc nếu tệp nằm trong đó, tiếp theo là các mục bao quanh con trỏ, chẳng hạn <code>impl Display for Point › fn fmt</code>. Nhấp vào một mục để đi đến đó, hoặc nhấp vào đường dẫn để mở dàn ý của tệp trong bảng lệnh. <b>Xem &gt; Breadcrumbs</b> hiện hoặc ẩn thanh này.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Thanh breadcrumbs phía trên một tệp Rust hiển thị đường dẫn tệp, impl fmt::Display for Point và phương thức fmt, với chú giải trên một mục"><figcaption>Breadcrumbs phía trên trình soạn thảo.</figcaption></figure>
 
+<h2>Dòng được ghim</h2>
+<p>Khi bạn cuộn qua một hàm dài, các dòng mở những khối bao quanh được giữ ở đầu trình soạn thảo, tối đa năm dòng. Nhấp vào một dòng để đến đó. Bật hoặc tắt bằng <b>Sticky Scroll</b> trong menu Xem.</p>
+
+<h2>Bản đồ thu nhỏ và dấu trên thanh cuộn</h2>
+<p>Bản đồ thu nhỏ bên phải hiển thị tài liệu ở kích thước nhỏ; nhấp hoặc kéo trong đó để cuộn. Các dấu trên thanh cuộn cho thấy thay đổi từ commit gần nhất ở bên trái, kết quả tìm kiếm ở giữa, lỗi và cảnh báo ở bên phải. Bật hoặc tắt bằng <b>Minimap</b> và <b>Scroll Bar Marks</b> trong menu Xem.</p>
+
 <h2>Dàn ý trong bảng lệnh</h2>
 <p>Nhấn <kbd>Ctrl+Shift+P</kbd> và gõ <code>@</code> để liệt kê các ký hiệu của tài liệu; gõ tiếp để lọc, và nhấn <kbd>Enter</kbd> để đi đến đó. Thay vào đó, gõ <code>#</code> để tìm ký hiệu trong cả dự án, việc này cần một <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Bảng lệnh sau khi gõ @, liệt kê pub struct Point, các trường của nó, impl Display for Point, fn fmt, mod geometry và fn main cùng số dòng"><figcaption><code>@</code> liệt kê dàn ý kèm số dòng.</figcaption></figure>
