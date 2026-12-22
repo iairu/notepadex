@@ -14,7 +14,7 @@
 //! - `update` downloads a new version in the updater's window.
 //!
 //! The tests that go through a whole menu take minutes and are ignored by
-//! `cargo test`; CI runs them in a job of their own:
+//! `cargo test` and CI. By hand, here or as the workflow Interface tests:
 //! `cargo test -p notepadex uitest:: -- --include-ignored`.
 //!
 //! Each test runs in a process of its own, with an empty home folder
