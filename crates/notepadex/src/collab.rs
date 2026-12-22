@@ -781,6 +781,9 @@ fn show(app: &mut App, ctx: &egui::Context) {
     app.collab.load();
     let mut open = true;
     let mut action = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("nex_collaborate")) {
+        open = false;
+    }
     egui::Window::new(MENU_TITLE)
         .id(egui::Id::unique("nex_collaborate"))
         .open(&mut open)

@@ -206,6 +206,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         "Open from Server (SFTP)"
     };
     let w = &mut app.sftp.ui;
+    if crate::os_window::escaped(ctx, egui::Id::unique("sftp_browser")) {
+        open = false;
+    }
     egui::Window::new(title)
         .id(egui::Id::unique("sftp_browser"))
         .open(&mut open)

@@ -454,46 +454,46 @@ pub const CASES: &[Case] = &[
         &["IDM_SEARCH_MARKALLEXT1"],
         "Search > Copy Styled Text > 1st Style",
         "x «ab» ab",
-        Clipboard("ab\r\nab"),
+        Clipboard("ab\nab"),
     ),
     then(
         &["IDM_SEARCH_MARKALLEXT2"],
         "Search > Copy Styled Text > 2nd Style",
         "x «ab» ab",
-        Clipboard("ab\r\nab"),
+        Clipboard("ab\nab"),
     ),
     then(
         &["IDM_SEARCH_MARKALLEXT3"],
         "Search > Copy Styled Text > 3rd Style",
         "x «ab» ab",
-        Clipboard("ab\r\nab"),
+        Clipboard("ab\nab"),
     ),
     then(
         &["IDM_SEARCH_MARKALLEXT4"],
         "Search > Copy Styled Text > 4th Style",
         "x «ab» ab",
-        Clipboard("ab\r\nab"),
+        Clipboard("ab\nab"),
     ),
     then(
         &["IDM_SEARCH_MARKALLEXT5"],
         "Search > Copy Styled Text > 5th Style",
         "x «ab» ab",
-        Clipboard("ab\r\nab"),
+        Clipboard("ab\nab"),
     ),
     then(
         &["IDM_SEARCH_MARKALLEXT5"],
         "Search > Copy Styled Text > All Styles",
         "x «ab» ab",
-        Clipboard("ab\r\nab"),
+        Clipboard("ab\nab"),
     ),
     then(
-        &["IDM_SEARCH_MARKALLEXT1", "IDM_EDIT_LINE_DOWN"],
+        &["IDM_SEARCH_MARKALLEXT1"],
         "Search > Jump Up > 1st Style",
-        "x\n«ab»\ny",
-        Seen,
+        "ab\ny\n«ab»",
+        Text("«ab»\ny\nab"),
     ),
     then(
-        &["IDM_SEARCH_MARKALLEXT1", "IDM_VIEW_TAB_START"],
+        &["IDM_SEARCH_MARKALLEXT1"],
         "Search > Jump Down > 1st Style",
         "«ab»\ny\nab",
         Text("ab\ny\n«ab»"),
@@ -682,6 +682,14 @@ pub const CASES: &[Case] = &[
 /// Entries that rightly change nothing with the sample files, and why.
 /// "*" at the end stands for any entry of that menu.
 pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
+    (
+        "NPP Plug-Ins > DSpellCheck > Spell Check Document Automatically",
+        "no dictionary here",
+    ),
+    (
+        "Run > Tests > Show Coverage in Margin",
+        "no tests ran with coverage",
+    ),
     ("Encoding > UTF-8", "it is UTF-8 already"),
     ("Encoding > Convert to UTF-8", "it is UTF-8 already"),
     (
@@ -704,6 +712,11 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
     (
         "View > Unfold Level > *",
         "no blocks that deep in a text file",
+    ),
+    ("View > Tab > 2nd Tab", "that tab is in front already"),
+    (
+        "Window > 2: sample.txt*",
+        "that document is in front already",
     ),
     ("Window > Sort By > *", "may be in that order already"),
     (

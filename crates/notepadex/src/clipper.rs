@@ -839,6 +839,9 @@ fn window(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut done = false;
     let mut port = s.port.to_string();
+    if crate::os_window::escaped(ctx, egui::Id::unique("clipper_window")) {
+        open = false;
+    }
     egui::Window::new("Web Clipper")
         .id(egui::Id::unique("clipper_window"))
         .open(&mut open)

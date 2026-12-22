@@ -15,7 +15,7 @@ const CTRL: Modifiers = Modifiers {
 };
 
 /// Tall enough for the longest menu.
-const TALL: egui::Vec2 = egui::vec2(1400.0, 1900.0);
+pub const TALL: egui::Vec2 = egui::vec2(1400.0, 1900.0);
 
 pub const SAMPLE: &str =
     "Third line\nfirst Line\nsecond line\nfirst Line\n\n  indented \n3\n1\n2\n";
@@ -95,7 +95,7 @@ fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
         .filter(|b| {
             !before
                 .iter()
-                .any(|a| a.label == b.label && a.rect == b.rect)
+                .any(|a| a.label == b.label && a.rect.min == b.rect.min)
         })
         .collect()
 }
@@ -181,7 +181,7 @@ fn close_menus(ui: &mut Ui) {
 
 /// Some dialogs are kept outside the program's state: they would still be
 /// open for the next entry.
-fn close_dialogs(ui: &mut Ui) {
+pub fn close_dialogs(ui: &mut Ui) {
     for _ in 0..3 {
         let Some(close) = ui.seen().into_iter().find(|s| {
             s.dialog.is_some()
@@ -205,11 +205,15 @@ fn nothing_to_see(name: &str) -> bool {
 }
 
 /// The entry's name without its tick and its shortcut.
-fn plain(path: &[String]) -> String {
+pub fn plain(path: &[String]) -> String {
     let names: Vec<&str> = path
         .iter()
         .map(|p| {
             let p = p.trim_start_matches("✔ ");
+            // "Ctrl+Numpad 2"
+            if let Some((name, _)) = p.split_once(" Ctrl+Numpad ") {
+                return name;
+            }
             match p.rsplit_once(' ') {
                 Some((name, key)) if is_shortcut(key) => name,
                 _ => p,
@@ -302,6 +306,8 @@ fn try_case(case: &Case, entry: &Entry, problems: &mut Problems) {
 struct State {
     texts: Vec<(String, String)>,
     selection: String,
+    /// The colours of the tabs.
+    colours: Vec<Option<u8>>,
     screen: Vec<String>,
     clipboard: String,
     settings: String,
@@ -330,6 +336,7 @@ impl State {
                 .iter()
                 .map(|t| (t.name(), t.doc.text().to_string()))
                 .collect(),
+            colours: app.tabs.iter().map(|t| t.colour).collect(),
             selection: format!("{:?} {:?}", app.active, app.tabs[app.active].doc.sel),
             screen,
             clipboard,
@@ -359,6 +366,9 @@ impl State {
         if self.selection != after.selection {
             out.push("selection".to_string());
         }
+        if self.colours != after.colours {
+            out.push("tab colours".to_string());
+        }
         if self.clipboard != after.clipboard {
             out.push(format!("clipboard {:?}", after.clipboard));
         }
@@ -385,6 +395,34 @@ impl State {
     }
 }
 
+/// The paths of the entries of the menu `title` that can be chosen.
+pub fn entries_of(title: &str) -> Vec<Vec<String>> {
+    let mut ui = sample();
+    let all = entries(&mut ui, title);
+    all.into_iter()
+        .filter(|e| e.enabled)
+        .map(|e| e.path)
+        .collect()
+}
+
+/// A fresh NotepadEX in which the entry at `path` was clicked.
+pub fn open_entry(path: &[String], dark: bool) -> Option<Ui> {
+    open_entry_sized(path, dark, TALL)
+}
+
+pub fn open_entry_sized(path: &[String], dark: bool, size: egui::Vec2) -> Option<Ui> {
+    let mut ui = Ui::sized(dark, &files(), size);
+    let (label, menu) = path.split_last().unwrap();
+    let wanted = plain(std::slice::from_ref(label));
+    let list = open(&mut ui, menu);
+    let item = list
+        .iter()
+        .find(|i| i.enabled && plain(std::slice::from_ref(&i.label)) == wanted)?;
+    ui.click_at(item.rect.center());
+    ui.hover(pos2(size.x - 30.0, size.y - 60.0));
+    Some(ui)
+}
+
 /// Clicks every entry of the menu `title`, each in a fresh NotepadEX.
 fn try_menu(title: &str) {
     let mut problems = Problems::default();
@@ -409,7 +447,10 @@ fn try_menu(title: &str) {
         let before = State::of(&mut ui);
         let (label, menu) = e.path.split_last().unwrap();
         let list = open(&mut ui, menu);
-        let Some(item) = list.iter().find(|i| i.label == *label) else {
+        let Some(item) = list
+            .iter()
+            .find(|i| plain(std::slice::from_ref(&i.label)) == plain(std::slice::from_ref(label)))
+        else {
             problems.add(format!("{name}: not in its menu the second time"));
             continue;
         };
@@ -463,9 +504,8 @@ fn try_menu(title: &str) {
 
 macro_rules! menus {
     ($($test:ident $title:literal,)*) => {
-        // a click is still lost now and then: run them by hand until then
         $(#[test]
-        #[ignore = "a sweep of a whole menu, not yet reliable: cargo test uitest::menus -- --ignored"]
+        #[ignore = "takes minutes: cargo test -p notepadex uitest:: -- --include-ignored"]
         fn $test() {
             isolated(concat!("menus::", stringify!($test)), || try_menu($title));
         })*

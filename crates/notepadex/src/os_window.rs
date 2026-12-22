@@ -68,8 +68,6 @@ pub struct Shown {
     /// The dialog's window has the keyboard focus (always `true` inside
     /// the main window, where the pointer over it counts instead).
     pub focused: bool,
-    /// Drawn in a window of its own.
-    pub native: bool,
 }
 
 /// The dialogs of Notepad++ that are modal (`DialogBoxParam`, the
@@ -237,11 +235,14 @@ pub fn simple<R>(
     };
     let mut spec = Spec::new(key, title, egui::vec2(width, 200.0));
     spec.auto_height = true;
-    show(ctx, spec, open, frame, |ui| {
+    let (inner, shown) = show(ctx, spec, open, frame, |ui| {
         ui.set_width(width);
         body(ui)
-    })
-    .0
+    });
+    if shown.escape {
+        *open = false;
+    }
+    inner
 }
 
 /// Shows a dialog: in a window of its own where possible, otherwise as a
@@ -326,7 +327,6 @@ pub fn show<R>(
             let shown = Shown {
                 escape: ui.input(|i| i.key_pressed(egui::Key::Escape)),
                 focused: true,
-                native: false,
             };
             return (crate::crash::area(ui, spec.key, body), shown, false);
         }
@@ -382,7 +382,6 @@ pub fn show<R>(
         let shown = Shown {
             escape: escape && blocked_by.is_none(),
             focused,
-            native: true,
         };
         (inner, shown, close)
     });
@@ -390,6 +389,19 @@ pub fn show<R>(
         *open = false;
     }
     (inner, shown)
+}
+
+/// Whether Escape was pressed for the window `id` (an [`egui::Window`]):
+/// not for a list that hangs open over it, a message box or another window
+/// in front of it.
+pub fn escaped(ctx: &egui::Context, id: Id) -> bool {
+    let layer = egui::LayerId::new(egui::Order::Middle, id);
+    !egui::Popup::is_any_open(ctx)
+        && ctx.memory(|m| {
+            m.top_modal_layer().is_none()
+                && m.areas().top_layer_id(egui::Order::Middle) == Some(layer)
+        })
+        && ctx.input(|i| i.key_pressed(egui::Key::Escape))
 }
 
 /// A dialog drawn inside the main window.
@@ -402,8 +414,9 @@ fn embedded<R>(
 ) -> (Option<R>, Shown) {
     let screen = ctx.content_rect();
     let title = spec.title.clone();
+    let id = Id::unique(("dialog", spec.key));
     let mut window = egui::Window::new(spec.title)
-        .id(Id::unique(("dialog", spec.key)))
+        .id(id)
         .open(open)
         .collapsible(false)
         .resizable(spec.resizable)
@@ -429,6 +442,7 @@ fn embedded<R>(
         *n = if opened { 1 } else { n.saturating_add(1) };
         *n
     });
+    let escape = escaped(ctx, id);
     let inner = window
         .show(ctx, |ui| {
             hovered = ui.ui_contains_pointer();
@@ -444,13 +458,11 @@ fn embedded<R>(
         })
         .and_then(|r| r.inner)
         .flatten();
-    let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
     (
         inner,
         Shown {
             escape,
             focused: hovered,
-            native: false,
         },
     )
 }

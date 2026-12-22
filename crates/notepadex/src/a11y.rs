@@ -720,3 +720,158 @@ mod tests {
         assert_eq!(document_name(&doc("")), "Editor");
     }
 }
+
+/// Names the fields of dialogs for screen readers. The text beside a field
+/// ("Server:") is a label of its own to egui, so a reader said "edit" and
+/// nothing else. As a person does, this takes the text to the left of the
+/// field, else the one above it, else the title of the dialog.
+pub struct FieldNames;
+
+impl egui::Plugin for FieldNames {
+    fn debug_name(&self) -> &'static str {
+        "notepadex field names"
+    }
+
+    fn output_hook(&mut self, _ctx: &Context, output: &mut egui::FullOutput) {
+        if let Some(update) = &mut output.platform_output.accesskit_update {
+            name_fields(&mut update.nodes);
+        }
+    }
+}
+
+type Nodes = [(egui::accesskit::NodeId, egui::accesskit::Node)];
+
+fn name_fields(nodes: &mut Nodes) {
+    use egui::accesskit::{NodeId, Rect, Role};
+    use std::collections::HashMap;
+
+    let parents: HashMap<NodeId, usize> = nodes
+        .iter()
+        .enumerate()
+        .flat_map(|(i, (_, n))| n.children().iter().map(move |c| (*c, i)))
+        .collect();
+    let dialog = |mut i: usize| loop {
+        i = *parents.get(&nodes[i].0)?;
+        // the root is a window too: the main one, unless a dialog has it
+        let root = !parents.contains_key(&nodes[i].0);
+        match nodes[i].1.role() {
+            Role::Dialog | Role::AlertDialog => return Some(i),
+            Role::Window if !root => return Some(i),
+            _ => {}
+        }
+    };
+    let blank = |s: Option<&str>| s.is_none_or(|s| s.trim().is_empty());
+    let unnamed: Vec<(usize, Rect)> = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, n))| {
+            matches!(
+                n.role(),
+                Role::TextInput
+                    | Role::MultilineTextInput
+                    | Role::ComboBox
+                    | Role::Slider
+                    | Role::SpinButton
+                    | Role::RadioButton
+                    | Role::CheckBox
+            ) && blank(n.label())
+                && n.labelled_by().is_empty()
+        })
+        .filter_map(|(i, (_, n))| Some((i, n.bounds()?)))
+        .collect();
+    if unnamed.is_empty() {
+        return;
+    }
+    // what a person reads, with its dialog
+    let texts: Vec<(usize, Rect, String)> = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, n))| matches!(n.role(), Role::Label | Role::CheckBox | Role::RadioButton))
+        .filter_map(|(i, (_, n))| {
+            let text = n.label().or(n.value())?.trim().trim_end_matches(':').trim();
+            let says = text.chars().any(char::is_alphanumeric);
+            says.then(|| Some((dialog(i)?, n.bounds()?, text.to_string())))?
+        })
+        .collect();
+    let mut names = Vec::new();
+    for (i, r) in unnamed {
+        let Some(window) = dialog(i) else { continue };
+        let node = &nodes[i].1;
+        let middle = (r.y0 + r.y1) / 2.0;
+        let own = || texts.iter().filter(|(d, ..)| *d == window);
+        let left = || {
+            own()
+                .filter(|(_, t, _)| t.y0 < middle && middle < t.y1 && t.x1 <= r.x0 + 4.0)
+                .max_by(|a, b| a.1.x1.total_cmp(&b.1.x1))
+        };
+        let above = || {
+            own()
+                .filter(|(_, t, _)| t.y1 <= r.y0 + 4.0 && r.y0 - t.y1 < 40.0)
+                .filter(|(_, t, _)| t.x0 < r.x1 && r.x0 < t.x1)
+                .max_by(|a, b| a.1.y1.total_cmp(&b.1.y1))
+        };
+        let name = if matches!(node.role(), Role::RadioButton | Role::CheckBox) {
+            // a choice whose text is the field after it
+            nodes
+                .iter()
+                .filter(|(_, n)| {
+                    matches!(n.role(), Role::TextInput | Role::ComboBox)
+                        && n.bounds()
+                            .is_some_and(|b| b.y0 < middle && middle < b.y1 && b.x0 >= r.x1 - 4.0)
+                })
+                .filter_map(|(_, n)| n.value().or(n.placeholder()))
+                .find(|s| !s.trim().is_empty())
+                .map(str::to_string)
+        } else {
+            node.placeholder()
+                .filter(|p| !p.trim().is_empty())
+                .map(str::to_string)
+        };
+        let name = name
+            .or_else(|| left().map(|t| t.2.clone()))
+            .or_else(|| above().map(|t| t.2.clone()))
+            .or_else(|| nodes[window].1.label().map(str::to_string));
+        if let Some(name) = name {
+            names.push((i, name));
+        }
+    }
+    for (i, name) in names {
+        nodes[i].1.set_label(name);
+    }
+}
+
+#[cfg(test)]
+mod field_names {
+    use super::*;
+    use egui::accesskit::{Node, NodeId, Rect, Role};
+
+    #[test]
+    fn takes_the_text_beside_or_above() {
+        let node = |role, x0, y0, x1, y1| {
+            let mut n = Node::new(role);
+            n.set_bounds(Rect::new(x0, y0, x1, y1));
+            n
+        };
+        let mut dialog = node(Role::Dialog, 0.0, 0.0, 300.0, 300.0);
+        dialog.set_label("Open");
+        dialog.set_children((1..=5).map(NodeId).collect::<Vec<_>>());
+        let mut server = node(Role::Label, 10.0, 10.0, 50.0, 30.0);
+        server.set_value("Server:");
+        let mut notes = node(Role::Label, 10.0, 60.0, 50.0, 80.0);
+        notes.set_value("Notes");
+        let mut nodes = vec![
+            (NodeId(0), dialog),
+            (NodeId(1), server),
+            (NodeId(2), node(Role::TextInput, 60.0, 10.0, 200.0, 30.0)),
+            (NodeId(3), notes),
+            (
+                NodeId(4),
+                node(Role::MultilineTextInput, 10.0, 85.0, 200.0, 150.0),
+            ),
+            (NodeId(5), node(Role::TextInput, 10.0, 250.0, 200.0, 270.0)),
+        ];
+        name_fields(&mut nodes);
+        let name = |i: usize| nodes[i].1.label().unwrap();
+        assert_eq!((name(2), name(4), name(5)), ("Server", "Notes", "Open"));
+    }
+}

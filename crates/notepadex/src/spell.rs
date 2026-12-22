@@ -916,7 +916,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         }
         ID_MANAGE => app.spell.window = Some(Page::Dictionaries),
         ID_SETTINGS => app.spell.window = Some(Page::Options),
-        ID_RELOAD => app.spell.reload(),
+        ID_RELOAD => {
+            app.spell.reload();
+            app.notify(ctx, "The dictionaries were read again");
+        }
         ID_ABOUT => app.dialogs.message(
             "DSpellCheck",
             "DSpellCheck for NotepadEX\n\nSpell checking with Hunspell dictionaries, as the \

@@ -92,6 +92,9 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
     } else {
         "New Connection"
     };
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_connection")) {
+        open = false;
+    }
     egui::Window::new(title)
         .id(egui::Id::unique("db_connection"))
         .pivot(egui::Align2::CENTER_CENTER)
@@ -227,6 +230,9 @@ pub struct Ask {
 pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
     let mut open = true;
     let mut out = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_password")) {
+        open = false;
+    }
     egui::Window::new("Password")
         .id(egui::Id::unique("db_password"))
         .pivot(egui::Align2::CENTER_CENTER)
@@ -271,6 +277,9 @@ pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
 pub fn remove(ctx: &Context, title: &str) -> Option<bool> {
     let mut open = true;
     let mut out = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_remove")) {
+        open = false;
+    }
     egui::Window::new("Remove Connection")
         .id(egui::Id::unique("db_remove"))
         .pivot(egui::Align2::CENTER_CENTER)
@@ -303,6 +312,9 @@ pub fn value(ctx: &Context, name: &str, text: &str) -> bool {
     // more than this is slow to lay out; Copy has it all
     const MAX: usize = 100_000;
     let cut = text.char_indices().nth(MAX).map(|(i, _)| i);
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_value")) {
+        open = false;
+    }
     egui::Window::new(format!("Value of {name}"))
         .id(egui::Id::unique("db_value"))
         .pivot(egui::Align2::CENTER_CENTER)

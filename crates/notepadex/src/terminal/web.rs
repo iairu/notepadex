@@ -18,3 +18,9 @@ pub fn open_in(app: &mut App, ctx: &egui::Context, _dir: std::path::PathBuf) {
 }
 
 pub fn ui(_app: &mut App, _ui: &mut Ui) {}
+
+impl Terminal {
+    pub fn can_close(&self) -> bool {
+        false
+    }
+}

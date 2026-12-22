@@ -8,8 +8,14 @@
 //!
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
+//! - `dialogs` opens every dialog and every page of Preferences, in light
+//!   and in dark: names, places, legible text, check boxes, closing.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `update` downloads a new version in the updater's window.
+//!
+//! The tests that go through a whole menu take minutes and are ignored by
+//! `cargo test`; CI runs them in a job of their own:
+//! `cargo test -p notepadex uitest:: -- --include-ignored`.
 //!
 //! Each test runs in a process of its own, with an empty home folder
 //! ([`isolated`]): the settings of one test, or of whoever runs them, never
@@ -17,6 +23,7 @@
 //! file boxes are kept in ([`outside`], crate `nex-dialogs`).
 
 mod cases;
+mod dialogs;
 mod driver;
 mod menus;
 mod raster;
@@ -108,6 +115,15 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
         .env("NOTEPADEX_CONFIG_DIR", home.join("notepadex"))
         .env("NOTEPADEX_NO_PLUGINS", "1")
         .env("GIT_CONFIG_NOSYSTEM", "1")
+        // the network is away: what comes from it differs from run to run
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("HTTP_PROXY", "http://127.0.0.1:9")
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .env("https_proxy", "http://127.0.0.1:9")
+        .env("http_proxy", "http://127.0.0.1:9")
+        .env("all_proxy", "http://127.0.0.1:9")
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
         .current_dir(&home)
         .stdin(std::process::Stdio::null())
         .stdout(out.try_clone().unwrap())

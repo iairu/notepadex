@@ -1102,6 +1102,7 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
+        ctx.add_plugin(crate::a11y::FieldNames);
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -2750,7 +2751,9 @@ impl App {
                                         if let Some(s) = key {
                                             button = button.shortcut_text(s.as_str());
                                         }
-                                        if ui.add(button).clicked() {
+                                        let enabled = *id != crate::database::CMD_DB_STOP
+                                            || self.database.is_running();
+                                        if ui.add_enabled(enabled, button).clicked() {
                                             *clicked = Some(*id);
                                         }
                                     }
@@ -3134,7 +3137,7 @@ impl App {
                     if let Some(s) = self.shortcut_text.get(id) {
                         button = button.shortcut_text(s.as_str());
                     }
-                    if ui.add(button).clicked() {
+                    if ui.add_enabled(self.command_enabled(*id), button).clicked() {
                         *clicked = Some(*id);
                     }
                 }
@@ -3260,6 +3263,7 @@ impl App {
                 id == cmd::IDM_EDIT_COPY || !tab.view.read_only
             }
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
+            crate::terminal::CMD_TERMINAL_CLOSE => self.terminal.can_close(),
             id if crate::convert_ui::exports(id) => {
                 !tab.doc.is_outside()
                     && crate::markdown::is_markdown(self, self.active.min(self.tabs.len() - 1))

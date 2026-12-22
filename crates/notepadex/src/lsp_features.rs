@@ -1897,7 +1897,11 @@ fn color_box(app: &mut App, ctx: &egui::Context) {
     };
     let mut open = true;
     let mut chosen = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("Color")) {
+        open = false;
+    }
     egui::Window::new("Color")
+        .id(egui::Id::unique("Color"))
         .collapsible(false)
         .resizable(false)
         .open(&mut open)
@@ -1967,6 +1971,9 @@ fn question_box(app: &mut App, ctx: &egui::Context) {
     };
     let mut open = true;
     let mut choice = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("lsp_question")) {
+        open = false;
+    }
     egui::Window::new(&q.server)
         .id(egui::Id::unique("lsp_question"))
         .collapsible(false)

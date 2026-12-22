@@ -261,6 +261,9 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
     let t = app.theme;
     let d = &mut app.dictation;
     let before = d.settings.clone();
+    if crate::os_window::escaped(ctx, egui::Id::unique("dictation_settings")) {
+        open = false;
+    }
     egui::Window::new("Dictation Settings")
         .id(egui::Id::unique("dictation_settings"))
         .open(&mut open)
@@ -470,6 +473,9 @@ pub fn transcribe(app: &mut App, ctx: &egui::Context) {
     let model = app.dictation.model();
     let d = &mut app.dictation;
     let before = d.settings.clone();
+    if crate::os_window::escaped(ctx, egui::Id::unique("dictation_transcribe")) {
+        open = false;
+    }
     egui::Window::new("Transcribe Audio File")
         .id(egui::Id::unique("dictation_transcribe"))
         .open(&mut open)

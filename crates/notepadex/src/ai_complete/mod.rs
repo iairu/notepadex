@@ -838,6 +838,9 @@ fn window(app: &mut App, ctx: &egui::Context) {
     );
     let t = app.theme;
     let a = &mut app.ai_complete;
+    if crate::os_window::escaped(ctx, egui::Id::unique("ai_completion_settings")) {
+        open = false;
+    }
     egui::Window::new("AI Completion")
         .id(egui::Id::unique("ai_completion_settings"))
         .open(&mut open)

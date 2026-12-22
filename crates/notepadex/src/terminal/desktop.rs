@@ -98,6 +98,11 @@ impl Terminal {
         self.panes.get_mut(&id)
     }
 
+    /// There is a terminal, or a task's output, to close.
+    pub fn can_close(&self) -> bool {
+        self.open && (self.showing.is_some() || !self.panes.is_empty())
+    }
+
     /// The active shell, and where it is in the panes.
     fn active_shell(&mut self) -> Option<(u64, &mut Pane)> {
         let id = self.tabs.get(self.tab)?.active;

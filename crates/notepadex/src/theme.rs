@@ -328,7 +328,11 @@ impl Theme {
             text,
             dim_text: pick(&["text.muted"], base.dim_text),
             disabled_text: pick(&["text.disabled", "text.placeholder"], base.disabled_text),
-            link: pick(&["link_text.hover", "text.accent"], base.link),
+            link: legible(
+                pick(&["link_text.hover", "text.accent"], base.link),
+                bg,
+                text,
+            ),
             edge: over_bg(&["border"], base.edge),
             hot_edge: over_bg(&["border.focused", "border.selected"], base.hot_edge),
             line: over_bg(&["border.variant", "border"], base.line),
@@ -437,6 +441,25 @@ impl Theme {
             }
         });
     }
+}
+
+/// WCAG's contrast ratio of two colours, 1 to 21.
+fn contrast(a: Color32, b: Color32) -> f32 {
+    let luminance = |c: Color32| {
+        let c = egui::Rgba::from(c);
+        0.2126 * c.r() + 0.7152 * c.g() + 0.0722 * c.b() + 0.05
+    };
+    let (a, b) = (luminance(a), luminance(b));
+    a.max(b) / a.min(b)
+}
+
+/// `color`, moved towards `text` as far as it takes to read it on `bg`:
+/// the links of some light themes are sky blue, for their editor only.
+fn legible(color: Color32, bg: Color32, text: Color32) -> Color32 {
+    (0..=10)
+        .map(|step| color.lerp_to_gamma(text, step as f32 / 10.0))
+        .find(|c| contrast(*c, bg) >= 3.0)
+        .unwrap_or(text)
 }
 
 #[cfg(test)]

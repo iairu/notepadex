@@ -149,6 +149,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             app.agent.load(ctx);
         }
         CMD_REFRESH_MODELS => {
+            app.notify(ctx, "Asking the providers for their models");
             app.agent.load(ctx);
             app.agent.refresh(ctx);
         }
