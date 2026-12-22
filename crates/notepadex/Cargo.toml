@@ -94,6 +94,9 @@ arboard = { version = "3", default-features = false, features = ["image-data"] }
 # downloaded on first use).
 ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
 rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
+# Edit > Dictation: speech to text with a Whisper model on this computer
+# (pure Rust, on rten; the models are downloaded when they are chosen).
+nex-speech = { path = "../nex-speech" }
 getrandom = "0.3"
 # "cookies": the HTTP client keeps the cookies servers set.
 ureq = { version = "2.12", features = ["native-certs", "cookies"] }

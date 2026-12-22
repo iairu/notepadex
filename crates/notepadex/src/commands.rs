@@ -211,6 +211,11 @@ impl App {
             crate::ai_complete::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::dictation::handles(id) {
+            crate::dictation::run(self, ctx, id);
+            return;
+        }
         if crate::agent::handles(id) {
             crate::agent::run(self, ctx, id);
             return;

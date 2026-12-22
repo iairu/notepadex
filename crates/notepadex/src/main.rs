@@ -41,6 +41,8 @@ mod devcontainer;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
+#[cfg(not(target_arch = "wasm32"))]
+mod dictation;
 mod dock;
 mod edit_ops;
 mod editing_prefs;
