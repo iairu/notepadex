@@ -488,7 +488,7 @@ fn config_path() -> Option<PathBuf> {
 
 #[cfg(target_arch = "wasm32")]
 fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
-    let text = path.and_then(|p| crate::notes::load_text(p));
+    let text = path.and_then(|p| crate::notes::read_text(p));
     match text.map(|t| Config::parse(&t)) {
         Some(Ok(c)) => (c, None),
         Some(Err(e)) => (Config::default(), Some(format!("lsp.json: {e}"))),

@@ -31,6 +31,14 @@ description: Use o git no NotepadEX: linhas alteradas na margem, o branch na bar
 <h2>Branches</h2>
 <p>Clique no nome do branch no topo do painel Git, ou use <b>Visualizar &gt; Git &gt; Switch Branch…</b>, para abrir o seletor de branches. Ele lista os branches locais, os alterados mais recentemente primeiro, e depois os remotos. Digite para filtrar e clique em um branch (ou pressione Enter) para mudar para ele; um branch remoto vira um branch local que o acompanha. Para criar um branch, digite o nome e clique em <b>Create branch</b>: ele parte do commit atual e fica ativo. Se a troca sobrescrevesse suas alterações, o git recusa e o painel mostra por quê.</p>
 
+<h2>Reescrever o histórico</h2>
+<p>Clique com o botão direito em um commit em <b>History</b> e escolha <b>Interactive Rebase from Here…</b>. Arraste os commits para reordená-los, ou mova-os com <b>Alt+Up</b>/<b>Alt+Down</b>, e escolha para cada um <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: manter, mudar a mensagem, parar nele, juntar ao anterior (com ou sem a mensagem) ou retirar.</p>
+<p><b>Reset … to Here…</b> move o branch para um commit: <b>Soft</b> deixa as alterações em stage, <b>Mixed</b> as deixa nos arquivos e <b>Hard</b> as descarta. A janela diz antes o que será perdido.</p>
+<p><b>Undo…</b> no painel Git desfaz a última ação feita no NotepadEX, como um commit, rebase ou reset. As alterações sem commit são mantidas. <b>Force Push…</b> substitui o branch no remoto depois da reescrita.</p>
+
+<h2>Tags e worktrees</h2>
+<p><b>Tags</b> lista as tags, que você pode criar, enviar ou excluir. <b>Worktrees</b> lista as pastas em que o repositório está extraído. <b>New Worktree…</b> abre um branch em uma pasta própria, e <b>Remove…</b> exclui a pasta e mantém o branch.</p>
+
 <h2>Conflitos de merge</h2>
 <p>Quando um merge, rebase, cherry-pick ou revert para por conflitos, o painel Git avisa, lista os arquivos em <b>Merge Conflicts</b> e oferece <b>Continue</b> e <b>Abort</b>. Abra um arquivo para resolvê-lo:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Use o git no NotepadEX: linhas alteradas na margem, o branch na bar
 <p>O aplicativo web não tem git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull e push usam as credenciais do próprio git, como na linha de comando. Para começar um merge ou rebase, use o <a href="/docs/code/terminal/">terminal</a>; o NotepadEX ajuda você a terminá-lo.</p>
+<p>Pull e push usam as credenciais do próprio git, como na linha de comando. Para começar um merge, use o <a href="/docs/code/terminal/">terminal</a>; o NotepadEX ajuda você a terminá-lo.</p>

@@ -31,6 +31,14 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <h2>Gałęzie</h2>
 <p>Kliknij nazwę gałęzi u góry panelu Git albo użyj <b>Widok &gt; Git &gt; Switch Branch…</b>, aby otworzyć wybór gałęzi. Pokazuje on gałęzie lokalne, ostatnio zmienione najpierw, a potem zdalne. Pisz, aby filtrować listę, i kliknij gałąź (lub naciśnij Enter), aby się na nią przełączyć; gałąź zdalna staje się gałęzią lokalną, która ją śledzi. Aby utworzyć gałąź, wpisz jej nazwę i kliknij <b>Create branch</b>: zaczyna się od bieżącego commita i od razu staje się aktywna. Jeśli przełączenie nadpisałoby Twoje zmiany, git odmawia, a panel pokazuje dlaczego.</p>
 
+<h2>Przepisywanie historii</h2>
+<p>Kliknij commit prawym przyciskiem w <b>History</b> i wybierz <b>Interactive Rebase from Here…</b>. Przeciągnij commity, aby zmienić ich kolejność, lub przesuń je klawiszami <b>Alt+Up</b>/<b>Alt+Down</b>, i wybierz dla każdego <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: zachowaj, zmień opis, zatrzymaj się na nim, połącz z poprzednim (z opisem lub bez) albo pomiń.</p>
+<p><b>Reset … to Here…</b> przenosi gałąź na commit: <b>Soft</b> zostawia zmiany w poczekalni, <b>Mixed</b> zostawia je w plikach, a <b>Hard</b> je odrzuca. Okno najpierw mówi, co zostanie utracone.</p>
+<p><b>Undo…</b> w panelu Git cofa ostatnią czynność wykonaną w NotepadEX, na przykład commit, rebase lub reset. Niezatwierdzone zmiany zostają. <b>Force Push…</b> zastępuje gałąź w zdalnym repozytorium po przepisaniu historii.</p>
+
+<h2>Tagi i worktree</h2>
+<p><b>Tags</b> pokazuje tagi, które można tworzyć, wysyłać i usuwać. <b>Worktrees</b> pokazuje foldery, w których repozytorium jest pobrane. <b>New Worktree…</b> otwiera gałąź w osobnym folderze, a <b>Remove…</b> usuwa folder i zachowuje gałąź.</p>
+
 <h2>Konflikty scalania</h2>
 <p>Gdy merge, rebase, cherry-pick lub revert zatrzyma się na konfliktach, panel Git o tym informuje, wypisuje pliki w <b>Merge Conflicts</b> i oferuje <b>Continue</b> oraz <b>Abort</b>. Otwórz plik, aby go rozwiązać:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <p>Aplikacja webowa nie ma gita.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull i push używają danych logowania samego gita, tak jak w wierszu poleceń. Merge lub rebase zacznij w <a href="/docs/code/terminal/">terminalu</a>; NotepadEX pomoże go dokończyć.</p>
+<p>Pull i push używają danych logowania samego gita, tak jak w wierszu poleceń. Merge zacznij w <a href="/docs/code/terminal/">terminalu</a>; NotepadEX pomoże go dokończyć.</p>

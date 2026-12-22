@@ -15,6 +15,8 @@ nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
 # Run > Run Cell or Selection: the REPL, Jupyter kernels and notebooks.
 nex-kernel = { path = "../nex-kernel" }
+# View > Log Viewer: levels, filters, merged logs and rotated files.
+nex-log = { path = "../nex-log" }
 # Run > HTTP Client: .http and .rest files, cURL commands.
 nex-http = { path = "../nex-http" }
 # Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
@@ -73,6 +75,8 @@ unicode-bidi = "0.3"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# File > Collaborate: several people edit a document at once.
+nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }

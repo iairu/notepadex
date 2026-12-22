@@ -31,6 +31,8 @@ pub enum Panel {
     Graph,
     /// Beyond Notepad++: View > Tags (crate::notes_graph).
     Tags,
+    /// Beyond Notepad++: View > To-Do (crate::todo).
+    Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
     /// Beyond Notepad++: the calls or types around a symbol
@@ -58,6 +60,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
+            Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
@@ -78,6 +81,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
+            Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
@@ -100,6 +104,7 @@ impl Panel {
             Panel::Backlinks,
             Panel::Graph,
             Panel::Tags,
+            Panel::Todo,
             Panel::TableView,
             Panel::Hierarchy,
             Panel::Http,
@@ -630,6 +635,7 @@ impl App {
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
+                Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
