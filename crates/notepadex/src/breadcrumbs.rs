@@ -298,7 +298,9 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
     let mut x = rect.left() + pad;
     let y = rect.center().y;
     let mut click = None;
-    let path_w = (rect.width() - total(&items, 0.0)).clamp(24.0, path_g.size().x);
+    // a name can be shorter than the least a long path is cut to
+    let full = path_g.size().x;
+    let path_w = (rect.width() - total(&items, 0.0)).clamp(full.min(24.0), full);
     let path_rect =
         Rect::from_min_size(egui::pos2(x, rect.top()), egui::vec2(path_w, rect.height()));
     let resp = ui.interact(
