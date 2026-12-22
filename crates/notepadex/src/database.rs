@@ -92,6 +92,13 @@ pub use desktop::{frame, intercept_path, panel_ui, run, Database};
 pub struct Database;
 
 #[cfg(target_arch = "wasm32")]
+impl Database {
+    pub fn is_running(&self) -> bool {
+        false
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
 const DESKTOP_ONLY: &str = "Databases need the desktop app: a browser cannot connect to them.";
 
 #[cfg(target_arch = "wasm32")]

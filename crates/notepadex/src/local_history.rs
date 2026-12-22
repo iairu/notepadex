@@ -355,6 +355,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
+    if crate::os_window::escaped(ctx, egui::Id::unique("local_history")) {
+        open = false;
+    }
     egui::Window::new(format!("Local History: {name}"))
         .id(egui::Id::unique("local_history"))
         .open(&mut open)

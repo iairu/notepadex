@@ -524,7 +524,12 @@ pub fn container<R>(
         return (Some(out), None);
     }
     let ctx = ui.ctx().clone();
-    let Some(out) = egui::Window::new(key)
+    // its name for a screen reader: "debugger" is the pane's key
+    let mut name = key.to_string();
+    if let Some(first) = name.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    let Some(out) = egui::Window::new(name)
         .id(egui::Id::unique(("dock_float", key)))
         .title_bar(false)
         .resizable(true)

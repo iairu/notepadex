@@ -358,6 +358,9 @@ pub(crate) struct Native {
     /// The code lenses last shown, by tab.
     pub(crate) lenses: HashMap<u64, Vec<nex_lsp::features::CodeLens>>,
     config_path: Option<PathBuf>,
+    /// The user chose Install for This Language: a failure is told in a
+    /// dialog.
+    install_asked: bool,
     /// The language servers enabled extensions declare, as last merged
     /// into the configuration.
     extension_servers: ExtensionServers,
@@ -573,6 +576,7 @@ pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Nativ
             lenses: HashMap::new(),
             manager: LspManager::new(config, move || ctx.request_repaint()),
             config_path,
+            install_asked: false,
             extension_servers: servers,
             synced: HashMap::new(),
             states: HashMap::new(),
@@ -586,8 +590,29 @@ pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Nativ
 
 fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str>) -> bool {
     let tab = app.tab().id;
+    if matches!(id, CMD_LSP_INSTALL | CMD_LSP_RESTART | CMD_LSP_DEFINITION) {
+        let n = native(app, ctx);
+        let why = match n.states.get(&tab) {
+            None | Some(ServerState::NoServer) => {
+                Some("There is no language server for this language".to_string())
+            }
+            Some(ServerState::Running { .. }) if id == CMD_LSP_INSTALL => {
+                Some("The language server of this language is installed already".to_string())
+            }
+            Some(state) if id == CMD_LSP_DEFINITION => match state {
+                ServerState::Running { .. } => None,
+                state => describe(state, &n.progress),
+            },
+            Some(_) => None,
+        };
+        if let Some(why) = why {
+            app.notify(ctx, why);
+            return true;
+        }
+    }
     match id {
         CMD_LSP_INSTALL => {
+            native(app, ctx).install_asked = true;
             native(app, ctx).manager.send(Command::Install { doc: tab });
         }
         CMD_LSP_RESTART => {
@@ -866,11 +891,21 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
         } => crate::lsp_features::question(app, ctx, question, server, text, choices),
         Event::Message { server, text } => app.notify(ctx, format!("{server}: {text}")),
         Event::Installed { server, result } => match result {
-            Ok(()) => app.notify(ctx, format!("{server} installed")),
-            Err(e) => app.dialogs.message(
+            Ok(()) => {
+                native(app, ctx).install_asked = false;
+                app.notify(ctx, format!("{server} installed"));
+            }
+            Err(e) if std::mem::take(&mut native(app, ctx).install_asked) => app.dialogs.message(
                 "Language server",
                 format!("{server} could not be installed.\n{e}"),
             ),
+            // the first file of a language fetches its server by itself: a
+            // dialog for that would take the click or the key that the user
+            // is about to give to something else
+            Err(e) => {
+                let e = e.lines().last().unwrap_or_default();
+                app.notify(ctx, format!("{server} could not be installed: {e}"));
+            }
         },
         Event::Completion {
             doc,

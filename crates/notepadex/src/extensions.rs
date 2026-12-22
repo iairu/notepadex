@@ -9,7 +9,7 @@
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use crate::theme::{Mode, Theme};
-use egui::{Color32, RichText, Ui};
+use egui::{RichText, Ui};
 use nex_ext::{Provides, Store};
 
 /// Pseudo commands of the Extensions menu.
@@ -941,7 +941,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                      Plugins are separate: Plugins > Plugins Admin.",
                 )
                 .small()
-                .color(Color32::GRAY),
+                .weak(),
             );
         },
     );

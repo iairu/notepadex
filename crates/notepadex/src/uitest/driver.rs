@@ -16,6 +16,7 @@ pub struct Seen {
     pub value: String,
     pub rect: Rect,
     pub enabled: bool,
+    pub selected: bool,
     pub toggled: Option<bool>,
     /// The dialog it is in.
     pub dialog: Option<String>,
@@ -24,7 +25,7 @@ pub struct Seen {
 pub struct Ui {
     pub h: Harness<'static, App>,
     textures: Textures,
-    size: egui::Vec2,
+    pub size: egui::Vec2,
     /// The clipboard: what was copied, and what Paste pastes.
     pub clipboard: String,
     /// What the window was asked to do ("Close", "Fullscreen(true)").
@@ -42,7 +43,6 @@ impl Ui {
             .with_size(size)
             .with_max_steps(8)
             // both are looked for on every screen by `looks`
-            .allow_missing_glyphs()
             .with_accessibility_check(false)
             .with_theme(if dark {
                 egui::Theme::Dark
@@ -144,6 +144,21 @@ impl Ui {
         self.settle();
     }
 
+    /// Turns the wheel: up by `y` points.
+    pub fn wheel(&mut self, y: f32) {
+        self.h.event(Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, y),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: Modifiers::NONE,
+        });
+        // it glides to a stop
+        for _ in 0..30 {
+            self.frame();
+        }
+    }
+
     pub fn key(&mut self, modifiers: Modifiers, key: Key) {
         self.h.key_press_modifiers(modifiers, key);
         self.settle();
@@ -172,6 +187,7 @@ impl Ui {
                     rect: n.rect(),
                     enabled: !a.is_disabled(),
                     toggled: a.toggled().map(|t| t != egui::accesskit::Toggled::False),
+                    selected: a.is_selected() == Some(true),
                     dialog: dialog.map(str::to_string),
                 });
             }

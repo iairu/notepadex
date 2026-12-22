@@ -302,6 +302,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_REFRESH => {
             app.tests.wanted = true;
             app.tests.roots = None;
+            app.notify(ctx, "Looking for tests");
             return;
         }
         CMD_RUN_AGAIN => {

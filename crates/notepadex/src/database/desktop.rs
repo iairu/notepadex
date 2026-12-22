@@ -1019,6 +1019,13 @@ fn windows(app: &mut App, ctx: &Context) {
     }
 }
 
+impl Database {
+    /// A statement runs on one of the connections.
+    pub fn is_running(&self) -> bool {
+        self.open.values().any(|o| o.conn.is_running())
+    }
+}
+
 /// Saves what the connection window has; returns the connection's id.
 fn save(db: &mut Database, e: &Edit) -> Result<String, String> {
     let config = e.checked()?;
@@ -1154,7 +1161,7 @@ fn bar(db: &mut Database, ui: &mut Ui, doc: Option<u64>, acts: &mut Vec<Act>) {
         let found = list.iter().find(|(i, _)| i == id);
         found.map_or("", |(_, t)| t.as_str())
     };
-    let running = db.open.values().any(|o| o.conn.is_running());
+    let running = db.is_running();
     ui.horizontal_wrapped(|ui| {
         ui.scroll_menu_button("New ⏷", |ui| {
             for (label, a) in [

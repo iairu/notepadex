@@ -657,6 +657,13 @@ fn notebook_language(nb: &Notebook) -> &'static nex_core::Language {
 /// The Run menu's items that need a kernel are greyed without one.
 pub fn enabled(app: &App, id: i32) -> bool {
     match id {
+        CMD_REPL_CLEAR | CMD_REPL_PICTURES => {
+            if app.tabs.is_empty() {
+                return false;
+            }
+            let di = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+            store_of(app, di).is_some_and(|s| !lock(&s).runs.is_empty())
+        }
         CMD_REPL_INTERRUPT | CMD_REPL_RESTART | CMD_REPL_SHUTDOWN => {
             #[cfg(not(target_arch = "wasm32"))]
             {
@@ -957,7 +964,11 @@ mod desktop {
         let mut open = true;
         let mut pick: Option<String> = None;
         let mut refresh = false;
+        if crate::os_window::escaped(ctx, egui::Id::unique("Select Kernel")) {
+            open = false;
+        }
         egui::Window::new("Select Kernel")
+            .id(egui::Id::unique("Select Kernel"))
             .collapsible(false)
             .resizable(false)
             .open(&mut open)
