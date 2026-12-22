@@ -1,0 +1,38 @@
+<!--
+title: Convert Markdown to and from Word, EPUB and HTML
+nav: Word, EPUB and HTML
+seo: Convert Markdown to Word, EPUB and HTML, and back
+description: Export a Markdown document from NotepadEX as a Word document, an EPUB book or a single web page, with its pictures, tables, math and diagrams, and import Word, EPUB and HTML files as Markdown. Pandoc is not needed.
+-->
+<p>NotepadEX exports a Markdown document as a Word document, an EPUB book or a web page, and turns Word documents, EPUB books and web pages into Markdown. The converter is part of the program: there is nothing to install, and it works offline on the desktop and in the web app.</p>
+
+<h2>Export Markdown</h2>
+<p>With a Markdown document in front, choose <b>File &gt; Export Markdown</b> and one of:</p>
+<ul>
+<li><b>Word Document (.docx)</b>: with Word's own headings, lists, tables, footnotes and check boxes. Formulas become equations you can edit in Word.</li>
+<li><b>EPUB Book (.epub)</b>: an EPUB 3 book with chapters and a table of contents, for e-book readers.</li>
+<li><b>Web Page (.html)</b>: one file with the pictures inside it. It opens in any browser without a connection, in light or dark colours.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="The Export Markdown menu of NotepadEX open over a Markdown document, with Word Document, EPUB Book and Web Page"><figcaption>File &gt; Export Markdown.</figcaption></figure>
+<p>For a PDF of the text with its syntax colours, use <a href="/docs/files/printing/">Export to PDF</a>.</p>
+<h3>What is exported</h3>
+<p>Headings, lists and task lists, tables, quotes and alerts, code, links, footnotes, definition lists, <code>$math$</code>, Mermaid diagrams, and pictures from files, web addresses and <code>data:</code> addresses. If a picture can't be found or a diagram can't be drawn, the file is still written, and a message lists what is missing.</p>
+<p>The title, authors, date and language come from the YAML at the top of the document. An EPUB book also takes its cover from there:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Import as Markdown</h2>
+<p>Choose <b>File &gt; Import as Markdown...</b> and pick a Word document (<code>.docx</code>), an EPUB book or a web page. NotepadEX asks where to save the Markdown, puts the pictures in a folder beside it (<code>report-media</code> for <code>report.md</code>) and opens it. In the web app the Markdown opens in a new tab with the pictures inside it.</p>
+<ul>
+<li>Word's equations and MathML become <code>$math$</code>.</li>
+<li>Footnotes, tables, nested lists and check boxes stay what they are.</li>
+<li>Tracked changes are read as accepted. Comments, headers, footers and the table of contents are left out.</li>
+</ul>
+
+<h2>What does not survive</h2>
+<p>Markdown has no fonts, colours, page layout or merged cells, so these are dropped on import. Old <code>.doc</code> files have to be saved as <code>.docx</code> first, and e-books with copy protection can't be read.</p>

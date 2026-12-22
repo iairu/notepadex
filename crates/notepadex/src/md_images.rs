@@ -253,6 +253,19 @@ impl Loader {
             || uri.starts_with("data:")
     }
 
+    /// The bytes behind `uri`, or why there are none; `None` while they are
+    /// downloading (it repaints when they are there).
+    pub fn bytes_of(&self, ctx: &Context, uri: &str) -> Option<Result<Vec<u8>, String>> {
+        if !Self::handles(uri) {
+            return Some(Err("not a kind of address pictures are read from".into()));
+        }
+        match self.fetch(ctx, uri) {
+            Bytes::Pending => None,
+            Bytes::Ready(b) => Some(Ok(b.to_vec())),
+            Bytes::Failed(e) => Some(Err(e)),
+        }
+    }
+
     /// The bytes behind `uri`: read now, or downloading.
     fn fetch(&self, ctx: &Context, uri: &str) -> Bytes {
         if let Some(b) = self.bytes.lock().unwrap().get(uri) {

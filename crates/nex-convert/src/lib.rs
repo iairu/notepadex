@@ -243,6 +243,29 @@ pub fn import(bytes: &[u8], format: Format) -> Result<Import, String> {
 }
 
 impl Import {
+    /// Takes in the pictures a page names by a path beside it, so that they
+    /// can be kept with the Markdown: `read(path)` has their bytes.
+    pub fn take_pictures(&mut self, read: &dyn Fn(&str) -> Option<Vec<u8>>) {
+        let media = &mut self.media;
+        let mut names: HashMap<String, Option<String>> = HashMap::new();
+        self.document.each_image(&mut |i| {
+            if html_out::has_scheme(&i.src) || i.src.starts_with("//") {
+                return;
+            }
+            let name = names.entry(i.src.clone()).or_insert_with(|| {
+                let path = i.src.split(['?', '#']).next()?;
+                let path = String::from_utf8_lossy(&html::percent_decode(path)).into_owned();
+                let bytes = read(&path)?;
+                let name = package::media_name(&path, &bytes, media)?;
+                media.push((name.clone(), bytes));
+                Some(name)
+            });
+            if let Some(name) = name {
+                i.src = format!("{MEDIA}{name}");
+            }
+        });
+    }
+
     /// The document as Markdown, its pictures found at `media(name)`.
     pub fn to_markdown(&self, media: &dyn Fn(&str) -> String) -> String {
         let mut doc = self.document.clone();
