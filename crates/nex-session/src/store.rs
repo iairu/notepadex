@@ -82,12 +82,17 @@ impl Store {
         }
         fs::create_dir_all(&self.dir)?;
         let tmp = self.dir.join(format!("{}.json.tmp", session.id));
-        {
-            let mut f = File::create(&tmp)?;
-            f.write_all(session.to_json().as_bytes())?;
-            f.sync_all()?;
+        let written = File::create(&tmp)
+            .and_then(|mut f| {
+                f.write_all(session.to_json().as_bytes())?;
+                f.sync_all()
+            })
+            .and_then(|()| fs::rename(&tmp, self.file(&session.id)));
+        if written.is_err() {
+            // a full disk: the half of it gives its room back
+            let _ = fs::remove_file(&tmp);
         }
-        fs::rename(&tmp, self.file(&session.id))
+        written
     }
 
     pub fn remove(&self, id: &str) {

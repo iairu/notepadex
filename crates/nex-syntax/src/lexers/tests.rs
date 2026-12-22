@@ -113,7 +113,16 @@ fn lexing_again_after_an_edit_gives_the_same_styles() {
                 let incremental = doc.styles();
                 let mut fresh = LexDoc::new(l);
                 fresh.set_text(edited);
-                if incremental != fresh.styles() && !failed.contains(&l.name) {
+                let fresh = fresh.styles();
+                // the same, told where the edit is, and taken back again
+                let mut told = LexDoc::new(l);
+                told.set_text(base.clone());
+                let before = told.styles();
+                assert!(told.edit(i..i, insert));
+                let same = told.styles() == fresh;
+                assert!(told.edit(i..i + insert.len(), ""));
+                let same = same && told.styles() == before;
+                if (incremental != fresh || !same) && !failed.contains(&l.name) {
                     failed.push(l.name);
                 }
             }

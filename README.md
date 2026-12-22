@@ -92,6 +92,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 - **Huge files:** logs of many gigabytes open at once, read from the disk as you go, with go to line, search, replace, editing and saving.
 - **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, rainbow brackets, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
+- **Dictation:** speech to text at the caret and transcripts of audio files, by a Whisper model that runs on your computer.
 - **Search by meaning:** a question in plain language finds the code or the notes that answer it, with an embedding model of your own Ollama and an index that stays on your computer. The agent can use it too.
 - **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, a CSV table view and Markdown table tools.
 - **Together:** several people edit a document at once and see each other's carets, connected directly and encrypted, with no server or account. See [docs/COLLABORATION.md](docs/COLLABORATION.md).

@@ -42,7 +42,9 @@ impl Ui {
         let h = Harness::builder()
             .with_size(size)
             .with_max_steps(8)
-            // both are looked for on every screen by `looks`
+            // no system fonts here: documents and symbols may show boxes
+            .allow_missing_glyphs()
+            // `dialogs` does its own
             .with_accessibility_check(false)
             .with_theme(if dark {
                 egui::Theme::Dark

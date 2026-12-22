@@ -93,8 +93,9 @@ mod host {
         std::fs::read(path)
     }
 
+    /// Never leaves a file half written.
     pub fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
-        std::fs::write(path, bytes)
+        crate::safe_write::write(path, bytes)
     }
 
     /// Makes an empty file; fails when there is one.

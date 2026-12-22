@@ -240,7 +240,7 @@ fn save_export(b: &bundle::Bundle) -> std::io::Result<Option<String>> {
         else {
             return Ok(None);
         };
-        std::fs::write(&path, b.to_text())?;
+        nex_core::safe_write::write(&path, b.to_text())?;
         Ok(Some(path.display().to_string()))
     }
     #[cfg(target_arch = "wasm32")]

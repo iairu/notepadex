@@ -293,7 +293,7 @@ impl Settings {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(
+        let _ = nex_core::safe_write::write(
             path,
             serde_json::to_string_pretty(&self.to_json()).unwrap_or_default(),
         );

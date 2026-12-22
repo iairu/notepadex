@@ -85,7 +85,7 @@ pub fn draw(
             side(clip_rect.max.x, size[0]),
             side(clip_rect.max.y, size[1]),
         ];
-        for t in mesh.indices.chunks_exact(3) {
+        for t in mesh.indices.as_chunks::<3>().0 {
             let v = [t[0], t[1], t[2]].map(|i| &mesh.vertices[i as usize]);
             triangle(&mut out, texture, v, clip, ppp);
         }

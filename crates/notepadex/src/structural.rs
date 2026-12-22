@@ -750,7 +750,7 @@ fn write_file(path: &std::path::Path, f: &FileResult, history: bool) -> Result<(
     if history {
         crate::local_history::keep_before_change(path);
     }
-    std::fs::write(path, bytes).map_err(|e| e.to_string())
+    nex_core::safe_write::write(path, bytes).map_err(|e| e.to_string())
 }
 
 fn replace_ticked(app: &mut App) {

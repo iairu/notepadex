@@ -184,7 +184,14 @@ pub fn outline(
     items.dedup_by(|b, a| a.range == b.range && a.name_range == b.name_range);
     // depths from what contains what; annotations that end on the row
     // just above an item belong to it
-    let row_of = |byte: usize| text[..byte.min(text.len())].matches('\n').count();
+    // (the items are in order: each row is counted on from the last one)
+    let (mut row, mut counted) = (0, 0);
+    let mut row_of = |byte: usize| {
+        let byte = byte.min(text.len());
+        row += bytes[counted..byte].iter().filter(|b| **b == b'\n').count();
+        counted = byte;
+        row
+    };
     let mut ends: Vec<usize> = Vec::new();
     let mut ann = annotations.into_iter().peekable();
     for item in &mut items {

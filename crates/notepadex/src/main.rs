@@ -13,6 +13,9 @@ mod agent;
 mod ai_complete;
 mod app;
 mod autocomplete;
+// Measures the program (bench/run.py): the desktop app.
+#[cfg(not(target_arch = "wasm32"))]
+mod bench;
 mod bidi;
 mod boost_regex;
 mod brackets;
@@ -34,6 +37,7 @@ mod compare;
 mod config;
 mod context_menu;
 mod convert_ui;
+mod crash;
 mod csv_view;
 mod data_view;
 mod database;
@@ -42,6 +46,8 @@ mod devcontainer;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
+#[cfg(not(target_arch = "wasm32"))]
+mod dictation;
 mod dock;
 mod edit_ops;
 mod editing_prefs;
@@ -125,6 +131,7 @@ mod ocr;
 mod os_window;
 #[cfg(not(target_arch = "wasm32"))]
 mod outside;
+mod pace;
 mod palette;
 mod panels;
 mod pdf_view;
@@ -212,6 +219,7 @@ fn main() -> eframe::Result {
         let _ = std::fs::create_dir_all(&dir);
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
+    crash::install();
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {
@@ -279,6 +287,7 @@ fn main() -> eframe::Result {
             {
                 multiwindow::receive_tab(&mut app, tab, None);
             }
+            app.windows.place = window.pos_px;
             let mut app = Box::new(app);
             // Notepad++ plugins send messages between frames too
             npp::register(&mut app);

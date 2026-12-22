@@ -886,6 +886,18 @@ impl LexDoc {
         self.rewind(common);
     }
 
+    /// Makes one edit of the text: `inserted` takes the place of `range`
+    /// (bytes). False when the range does not fit the text.
+    pub fn edit(&mut self, range: std::ops::Range<usize>, inserted: &str) -> bool {
+        if self.text.get(range.clone()).is_none() {
+            return false;
+        }
+        let from = range.start;
+        self.text.replace_range(range, inserted);
+        self.rewind(from);
+        true
+    }
+
     /// Forgets what was lexed from `pos` on: back to the last checkpoint
     /// before it.
     fn rewind(&mut self, pos: usize) {

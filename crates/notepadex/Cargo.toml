@@ -81,6 +81,8 @@ unicode-width = "0.2"
 # Edit > Text Direction and mixed Arabic, Hebrew and Latin lines: the
 # Unicode Bidirectional Algorithm (UAX #9) orders each row for display.
 unicode-bidi = "0.3"
+# Auto-completion: finds the words of a long document.
+memchr = "2"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -105,6 +107,9 @@ arboard = { version = "3", default-features = false, features = ["image-data"] }
 # downloaded on first use).
 ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
 rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
+# Edit > Dictation: speech to text with a Whisper model on this computer
+# (pure Rust, on rten; the models are downloaded when they are chosen).
+nex-speech = { path = "../nex-speech" }
 getrandom = "0.3"
 # "cookies": the HTTP client keeps the cookies servers set.
 ureq = { version = "2.12", features = ["native-certs", "cookies"] }
@@ -155,6 +160,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
     "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_System_Time",

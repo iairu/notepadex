@@ -10,6 +10,7 @@
 //!   commands did with `cases`.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //!
 //! Each test runs in a process of its own, with an empty home folder
 //! ([`isolated`]): the settings of one test, or of whoever runs them, never
@@ -21,6 +22,7 @@ mod dialogs;
 mod driver;
 mod menus;
 mod raster;
+mod tabs;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -38,10 +40,15 @@ pub fn ran(id: i32) {
     RAN.with(|r| r.borrow_mut().push(id));
 }
 
+/// Whether this process runs an interface test.
+pub fn running() -> bool {
+    std::env::var_os(CHILD).is_some()
+}
+
 /// Called by [`crate::outside::kept_in`]. Only the interface tests keep
 /// things in; the other tests run as before.
 pub fn outside(what: &str, detail: &str) -> bool {
-    if std::env::var_os(CHILD).is_none() {
+    if !running() {
         return false;
     }
     OUTSIDE
@@ -85,9 +92,9 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
     let mut child = std::process::Command::new(std::env::current_exe().unwrap())
         .args([
             &format!("uitest::{name}"),
-            "--include-ignored",
             "--exact",
             "--nocapture",
+            "--include-ignored",
         ])
         .arg("--test-threads=1")
         .env(CHILD, name)

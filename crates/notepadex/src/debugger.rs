@@ -382,7 +382,7 @@ fn save(app: &App) {
         let _ = std::fs::create_dir_all(d);
     }
     if let Ok(text) = serde_json::to_string_pretty(&to_json(&app.debugger)) {
-        let _ = std::fs::write(file, text);
+        let _ = nex_core::safe_write::write(file, text);
     }
 }
 

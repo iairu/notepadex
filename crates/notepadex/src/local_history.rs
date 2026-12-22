@@ -109,7 +109,7 @@ fn write_entries(root: &Path, path: &Path, list: &[Entry]) -> std::io::Result<()
             "id": e.id, "timestamp": e.timestamp, "source": e.source,
         })).collect::<Vec<_>>(),
     });
-    std::fs::write(
+    nex_core::safe_write::write_quick(
         dir.join("entries.json"),
         serde_json::to_string_pretty(&v).unwrap_or_default(),
     )
@@ -156,7 +156,7 @@ pub fn record(
         id = format!("{now}-{n}{ext}");
         n += 1;
     }
-    std::fs::write(dir.join(&id), bytes)?;
+    nex_core::safe_write::write_quick(dir.join(&id), bytes)?;
     list.push(Entry {
         id,
         timestamp: now,

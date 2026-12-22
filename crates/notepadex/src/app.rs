@@ -85,6 +85,15 @@ struct TabDrag {
 /// leaves for another window.
 const TAB_DETACH_DISTANCE: f32 = 30.0;
 
+/// Over the tab bar `bar`, or so near that a tab dropped there stays in it.
+fn near_tab_bar(tb: &crate::window_prefs::TabBar, bar: Rect, p: egui::Pos2) -> bool {
+    if tb.vertical {
+        bar.expand(TAB_DETACH_DISTANCE).contains(p)
+    } else {
+        bar.expand2(vec2(0.0, TAB_DETACH_DISTANCE)).contains(p)
+    }
+}
+
 enum ToolItem {
     Separator,
     Button {
@@ -212,6 +221,9 @@ pub struct App {
     pub agent: crate::agent::Agent,
     /// Edit > AI Completion: Ollama completions as you type.
     pub ai_complete: crate::ai_complete::AiComplete,
+    /// Edit > Dictation (crate::dictation).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub dictation: crate::dictation::Dictation,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
     /// `[[links]]` between notes and View > Backlinks (crate::wiki).
@@ -289,6 +301,8 @@ pub struct App {
     pub kanban: crate::kanban::Boards,
     /// The PDF viewer (crate::pdf_view).
     pub pdfs: crate::pdf_view::Pdfs,
+    /// What failed, and the Crash Reports window (crate::crash).
+    pub crash: crate::crash::State,
     /// File > Local History (crate::local_history).
     pub local_history: crate::local_history::LocalHistory,
     /// File > Password Protection and the password of encrypted files
@@ -372,6 +386,11 @@ pub struct App {
     /// When View > Monitoring next looks at the files.
     monitor_next: f64,
     screenshot: Option<(PathBuf, u32)>,
+    /// Which documents are being typed in.
+    pub pace: crate::pace::Pace,
+    /// The benchmark of this run (`NOTEPADEX_BENCH`).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub bench: Option<Box<crate::bench::Bench>>,
     /// Cloud sync of the open documents (Dropbox, Google Drive, OneDrive).
     pub cloud: crate::cloud::Cloud,
     /// Settings > Profiles.
@@ -399,7 +418,7 @@ pub struct App {
     pub syntax: crate::syntax::Syntax,
     tab_drag: Option<TabDrag>,
     /// The tabs as drawn in the last frame, in window coordinates.
-    tab_rects: Vec<Rect>,
+    pub tab_rects: Vec<Rect>,
     tab_bar_rect: Rect,
     /// Paste Special > Paste HTML (true) / RTF (false) Content waiting for
     /// the clipboard.
@@ -486,7 +505,7 @@ pub fn write_raw(name: &str, text: &str) -> std::io::Result<()> {
                 std::fs::create_dir_all(dir)?;
             }
         }
-        std::fs::write(path, text)
+        nex_core::safe_write::write(path, text)
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -855,6 +874,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
+        for (label, id) in crate::crash::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::local_history::palette_entries() {
             out.push(Entry {
                 label,
@@ -968,6 +993,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     for (id, title) in crate::minimap::MENU {
         out.push(Entry {
             label: format!("View: {title}"),
+            action: Action::Command(id),
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::dictation::palette_entries() {
+        out.push(Entry {
+            label,
             action: Action::Command(id),
         });
     }
@@ -1319,6 +1351,7 @@ impl App {
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
+            crash: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
@@ -1348,6 +1381,8 @@ impl App {
             terminal: Default::default(),
             agent: Default::default(),
             ai_complete: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            dictation: Default::default(),
             markdown: Default::default(),
             wiki: Default::default(),
             note_props: Default::default(),
@@ -1357,6 +1392,9 @@ impl App {
             table_view: Default::default(),
             database: Default::default(),
             screenshot: None,
+            pace: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            bench: crate::bench::start(),
             cloud,
             profiles: crate::profiles::Profiles::new(launch.cmdline.profile.is_some()),
             extensions,
@@ -1421,6 +1459,8 @@ impl App {
         if let Some((old, new)) = &launch.diff {
             crate::folder_compare::open_pair(&mut app, ctx, old, new);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::crash::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
@@ -1747,18 +1787,65 @@ impl App {
         ctx.send_viewport_cmd(ViewportCommand::Close);
     }
 
-    /// Where in the tab bar a tab dropped at a point of the screen goes;
-    /// None when the point is not over the tab bar.
+    /// Where a tab of another window goes when it is dropped at `p` (in this
+    /// window's coordinates), and what shows it meanwhile. None: beside the
+    /// active tab's view, at the end.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub fn tab_drop_index(&self, ctx: &egui::Context, screen: egui::Pos2) -> Option<usize> {
-        let origin = ctx.input(|i| {
-            let v = i.viewport();
-            v.inner_rect.or(v.outer_rect)
-        })?;
-        let local = (screen - origin.min).to_pos2();
-        let bar = self.tab_bar_rect.expand2(vec2(0.0, TAB_DETACH_DISTANCE));
-        bar.contains(local)
-            .then(|| crate::multiwindow::insert_index(&self.tab_rects, local.x))
+    pub fn arrival(&self, p: egui::Pos2) -> Option<(crate::multiwindow::Arrival, Rect)> {
+        use crate::multiwindow::Arrival;
+        let tb = crate::window_prefs::TabBar::read(
+            self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
+        );
+        let bar = self.tab_bar_rect;
+        if bar.is_positive() && near_tab_bar(&tb, bar, p) {
+            let rects = &self.tab_rects;
+            let index = crate::multiwindow::insert_index(&tb, bar, rects, None, p);
+            // a line between the two tabs it goes between
+            let (tab, after) = match rects.get(index) {
+                Some(r) => (*r, false),
+                None => (rects.last().copied().unwrap_or(bar), true),
+            };
+            let line = match (tb.vertical, after) {
+                (false, false) => Rect::from_min_max(tab.left_top(), tab.left_bottom()),
+                (false, true) => Rect::from_min_max(tab.right_top(), tab.right_bottom()),
+                (true, false) => Rect::from_min_max(tab.left_top(), tab.right_top()),
+                (true, true) => Rect::from_min_max(tab.left_bottom(), tab.right_bottom()),
+            };
+            return Some((Arrival::Tab(index), line.expand(1.5)));
+        }
+        // an untouched "new 1" makes room for it: there is nothing to split
+        if crate::multiwindow::is_untouched(self) {
+            let area = self.views.area;
+            return area.contains(p).then_some((
+                Arrival::View(crate::views::Drop::Into(crate::views::MAIN)),
+                area,
+            ));
+        }
+        crate::views::drop_target(self, None, p).map(|(d, r)| (Arrival::View(d), r))
+    }
+
+    /// Shows where a dragged tab goes if it is dropped now.
+    pub fn paint_drop(&self, ctx: &egui::Context, rect: Rect) {
+        let t = self.theme;
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::unique("tab_drop_target"),
+        ));
+        painter.rect_filled(rect, 0.0, t.accent.gamma_multiply(0.25));
+        painter.rect_stroke(
+            rect,
+            0.0,
+            Stroke::new(2.0, t.accent),
+            egui::StrokeKind::Inside,
+        );
+    }
+
+    /// Escape lets go of a dragged tab: it stays where it is.
+    fn cancel_tab_drag(&mut self, ctx: &egui::Context) {
+        if self.tab_drag.is_some() && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+        {
+            self.tab_drag = None;
+        }
     }
 
     /// Moves a tab to `to` in the tab bar, keeping the active one active.
@@ -1779,8 +1866,9 @@ impl App {
     /// Follows a dragged tab: along the tab bar it changes places with its
     /// neighbours (the tab bar's first tab is tab `first`); dropped near an
     /// edge of the editor area, or over the other view, it goes into a view
-    /// there; pulled out of the window and dropped, it goes to another
-    /// window.
+    /// there; dropped in the middle of its own view it opens in a new window
+    /// (a maximized window has no outside to drop it on), and so it does out
+    /// of the window, or it goes to the NotepadEX window there.
     fn drag_tab(
         &mut self,
         ui: &Ui,
@@ -1817,29 +1905,26 @@ impl App {
             && (away || (drag.detached && !bar.expand(4.0).contains(drag.pointer)));
         let released = ctx.input(|i| !i.pointer.primary_down());
         // over the editor area, away from its own tab bar: a view there
-        let near_bar = if tb.vertical {
-            bar.expand(TAB_DETACH_DISTANCE).contains(drag.pointer)
-        } else {
-            bar.expand2(vec2(0.0, TAB_DETACH_DISTANCE))
-                .contains(drag.pointer)
-        };
-        let target = (!near_bar && !outside_window)
-            .then(|| crate::views::drop_target(self, drag.id, drag.pointer))
+        let near_bar = near_tab_bar(tb, bar, drag.pointer);
+        // the pointer on the screen, in pixels: windows on screens of
+        // different scales do not agree on points
+        let ppp = ctx.pixels_per_point();
+        let origin = ctx.input(|i| {
+            let v = i.viewport();
+            v.inner_rect.or(v.outer_rect)
+        });
+        let screen = origin.map(|o| (o.min + drag.pointer.to_vec2()) * ppp);
+        // over another NotepadEX window, which shows where the tab would go
+        let elsewhere = drag.detached
+            && screen.is_some_and(|s| {
+                crate::multiwindow::over_another(self, &ctx, s, outside_window, !released)
+            });
+        let target = (!near_bar && !outside_window && !elsewhere)
+            .then(|| crate::views::drop_target(self, Some(drag.id), drag.pointer))
             .flatten();
         if let Some((_, preview)) = target.filter(|_| !released) {
             // the part of the editor area it would take
-            let t = self.theme;
-            let painter = ctx.layer_painter(egui::LayerId::new(
-                egui::Order::Foreground,
-                egui::Id::unique("tab_drop_target"),
-            ));
-            painter.rect_filled(preview, 0.0, t.accent.gamma_multiply(0.25));
-            painter.rect_stroke(
-                preview,
-                0.0,
-                Stroke::new(2.0, t.accent),
-                egui::StrokeKind::Inside,
-            );
+            self.paint_drop(&ctx, preview);
             ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
             self.tab_drag = Some(drag);
             ctx.request_repaint();
@@ -1850,34 +1935,30 @@ impl App {
             crate::views::drop_tab(self, drag.id, drop);
             return;
         }
+        // the middle of its own view: a window of its own
+        let new_window = drag.detached
+            && !near_bar
+            && !outside_window
+            && !elsewhere
+            && self.tabs.len() > 1
+            && self.views.area.contains(drag.pointer);
         let local = index.wrapping_sub(first);
-        if !drag.detached && index >= first && local < rects.len() {
+        if (!drag.detached || (near_bar && !elsewhere)) && index >= first && local < rects.len() {
             // the place among the other tabs
-            let to = rects
-                .iter()
-                .enumerate()
-                .filter(|(i, r)| {
-                    let p = drag.pointer;
-                    *i != local
-                        && if tb.vertical {
-                            r.center().y < p.y
-                        } else if tb.multi_line {
-                            // rows above the pointer's, then along its row
-                            let y = p.y.clamp(bar.top(), bar.bottom() - 1.0);
-                            r.bottom() <= y || (r.top() <= y && r.center().x < p.x)
-                        } else {
-                            r.center().x < p.x
-                        }
-                })
-                .count();
+            let to = crate::multiwindow::insert_index(tb, bar, rects, Some(local), drag.pointer);
             self.move_tab(index, first + to);
         }
         if !released {
             if drag.detached {
                 ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+            }
+            if drag.detached && !outside_window && !elsewhere {
                 // the tab follows the pointer while it is over this window
                 let name = self.tabs[index].name();
                 let theme = self.theme;
+                if new_window {
+                    self.paint_new_window(&ctx, drag.pointer - drag.grab);
+                }
                 egui::Area::new(egui::Id::unique("tab_drag_ghost"))
                     .order(egui::Order::Tooltip)
                     .fixed_pos(drag.pointer - drag.grab)
@@ -1900,23 +1981,49 @@ impl App {
         if !drag.detached {
             return;
         }
-        let origin = ctx.input(|i| {
-            let v = i.viewport();
-            v.inner_rect.or(v.outer_rect)
-        });
-        let Some(origin) = origin else {
+        let Some(screen) = screen else {
             // the system does not say where the window is (Wayland)
-            if outside_window && self.tabs.len() > 1 {
+            if new_window || (outside_window && self.tabs.len() > 1) {
                 crate::multiwindow::to_new_window(self, &ctx, index, false);
             }
             return;
         };
-        let screen = origin.min + drag.pointer.to_vec2();
         // the new window puts the tab under the pointer, at the place the
         // first tab has in this window
         let first_tab = rects.first().map_or(bar.min, |r| r.min);
-        let grab = first_tab.to_vec2() + drag.grab;
-        crate::multiwindow::drop_outside(self, &ctx, drag.id, screen, grab, outside_window);
+        let grab = (first_tab.to_vec2() + drag.grab) * ppp;
+        let place = crate::multiwindow::Dropped {
+            screen,
+            grab,
+            outside_window,
+            new_window: new_window || outside_window,
+        };
+        crate::multiwindow::drop_outside(self, &ctx, drag.id, place);
+    }
+
+    /// The outline of the window a dragged tab would open, its tab at `at`.
+    fn paint_new_window(&self, ctx: &egui::Context, at: egui::Pos2) {
+        let t = self.theme;
+        let size = (self.views.area.size() * 0.5).min(vec2(420.0, 270.0));
+        let window = Rect::from_min_size(at - vec2(8.0, 8.0), size);
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::unique("tab_new_window"),
+        ));
+        painter.rect_filled(window, 4.0, t.accent.gamma_multiply(0.25));
+        painter.rect_stroke(
+            window,
+            4.0,
+            Stroke::new(2.0, t.accent),
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            window.center(),
+            egui::Align2::CENTER_CENTER,
+            "New window",
+            FontId::proportional(14.0),
+            t.text,
+        );
     }
 
     /// True while the application is on its way out: tabs that disappear
@@ -2175,6 +2282,12 @@ impl App {
                 MenuItem::Item {
                     text, id, flags, ..
                 } => {
+                    if *id == cmd::IDM_DEBUGINFO
+                        && !crate::platform::IS_WEB
+                        && ui.button("Crash Reports...").clicked()
+                    {
+                        *clicked = Some(crate::crash::CMD_REPORTS);
+                    }
                     if *id == cmd::IDM_FILE_EXIT {
                         // the recent files come before Exit
                         crate::file_prefs::recent_menu(self, ui, clicked);
@@ -2475,6 +2588,9 @@ impl App {
                             // Beyond Notepad++: Ollama completions as you type
                             ui.separator();
                             crate::ai_complete::edit_menu(self, ui, clicked);
+                            // Beyond Notepad++: speech to text
+                            #[cfg(not(target_arch = "wasm32"))]
+                            crate::dictation::edit_menu(self, ui, clicked);
                         }
                         if edit_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's inline assistant
@@ -3072,6 +3188,8 @@ impl App {
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             crate::agent::CMD_AGENT_PANEL => self.agent.open,
             id if crate::ai_complete::handles(id) => crate::ai_complete::checked(self, id),
+            #[cfg(not(target_arch = "wasm32"))]
+            id if crate::dictation::handles(id) => crate::dictation::checked(self, id),
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
@@ -3884,18 +4002,30 @@ impl App {
 }
 
 impl eframe::App for App {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::bench::input(self, raw_input);
+    }
+
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         crate::npp::ui_begin();
-        crate::tray::poll(self, ctx);
+        crate::crash::part("tray", || crate::tray::poll(self, ctx));
         crate::npp::ui_end();
     }
 
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::npp::ui_begin();
-        self.ui_frame(ui, frame);
+        // a panic in a part of the frame ends that part, one anywhere else
+        // the frame; the program goes on
+        let ctx = ui.ctx().clone();
+        let viewport = ctx.viewport_id();
+        let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
+        crate::crash::after_frame(self, &ctx, whole, viewport);
         crate::npp::ui_end();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::bench::frame(self, ui.ctx());
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -3917,6 +4047,7 @@ impl App {
     fn ui_frame(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
+        crate::pace::frame(self, &ctx);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
         crate::a11y::live_region(&ctx);
@@ -3956,8 +4087,9 @@ impl App {
         if !dropped.is_empty() {
             crate::platform::open_dropped(self, &ctx, dropped);
         }
-        crate::platform::poll(self, &ctx);
-        crate::multiwindow::poll(self, &ctx);
+        crate::crash::part("session", || crate::platform::poll(self, &ctx));
+        self.cancel_tab_drag(&ctx);
+        crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
         crate::file_prefs::poll(self);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
@@ -4071,12 +4203,13 @@ impl App {
             self.window_bars(ui, &mut commands, panel)
         };
         self.panels_ui(ui);
-        crate::npp::docks_ui(self, ui);
+        use crate::crash::part;
+        part("plugin docks", || crate::npp::docks_ui(self, ui));
         if !bare {
-            crate::terminal::ui(self, ui);
-            crate::agent::ui(self, ui);
-            crate::debugger::panel_ui(self, ui);
-            crate::cloud::panel_ui(self, ui);
+            part("terminal", || crate::terminal::ui(self, ui));
+            part("agent", || crate::agent::ui(self, ui));
+            part("debugger", || crate::debugger::panel_ui(self, ui));
+            part("cloud", || crate::cloud::panel_ui(self, ui));
         }
         self.find_panels_ui(ui);
         crate::views::normalize(self);
@@ -4103,15 +4236,15 @@ impl App {
                 commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
-        self.poll_monitoring(&ctx);
-        crate::prefs::frame(self, &ctx);
-        crate::mcp::frame(self, &ctx);
-        crate::agent::frame(self, &ctx);
-        crate::integrations::frame(self, &ctx);
-        crate::clipper::frame(self, &ctx);
-        crate::git::frame(self, &ctx);
-        crate::file_watch::frame(self, &ctx);
-        crate::switcher::frame(self, &ctx);
+        part("monitoring", || self.poll_monitoring(&ctx));
+        part("prefs", || crate::prefs::frame(self, &ctx));
+        part("mcp", || crate::mcp::frame(self, &ctx));
+        part("agent", || crate::agent::frame(self, &ctx));
+        part("integrations", || crate::integrations::frame(self, &ctx));
+        part("clipper", || crate::clipper::frame(self, &ctx));
+        part("git", || crate::git::frame(self, &ctx));
+        part("file_watch", || crate::file_watch::frame(self, &ctx));
+        part("switcher", || crate::switcher::frame(self, &ctx));
         self.editor_area(ui, &ctx, &mut commands);
         // a panel dragged by its caption follows the pointer and docks
         // where it is dropped
@@ -4381,7 +4514,7 @@ impl App {
                         bar: Rect::NOTHING,
                     });
                     let index = self.active.min(self.tabs.len() - 1);
-                    self.editor_pane(ui, index, commands);
+                    self.guarded_pane(ui, index, commands);
                     return;
                 }
                 // the views side by side and one above the other, with
@@ -4447,7 +4580,7 @@ impl App {
                         self.activate(index);
                         index = self.active;
                     }
-                    self.editor_pane(&mut child, index, commands);
+                    self.guarded_pane(&mut child, index, commands);
                 }
                 // View > Synchronize Vertical Scrolling: the other views
                 // follow by as many lines as the focused one scrolled
@@ -4468,6 +4601,12 @@ impl App {
                 }
                 self.views.last_top = Some((self.tabs[focused].id, top));
             });
+    }
+
+    /// [`App::editor_pane`]: when it fails, the other tabs still work.
+    fn guarded_pane(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
+        let name = format!("editor of tab {}", self.tabs[index].id);
+        crate::crash::area(ui, &name, |ui| self.editor_pane(ui, index, commands));
     }
 
     /// The editor of tab `index` (the focused one, or the tab the other
@@ -4627,6 +4766,8 @@ impl App {
             .and_then(|n| udl.get(n).cloned());
         let tab_id = self.tabs[index].id;
         let saved_sel = self.tabs[index].split.saved_sel;
+        let pace = &self.pace;
+        let doc_tab_id = self.tabs[doc_index].id;
         let (view, doc): (&mut ViewState, &mut nex_core::Document) = if doc_index == index {
             let tab = &mut self.tabs[index];
             (&mut tab.view, &mut tab.doc)
@@ -4650,6 +4791,7 @@ impl App {
                 caret: sel.caret.min(len),
             };
         }
+        view.busy = pace.busy(doc_tab_id, doc);
         view.fold_levels(doc, language, udl_lang.as_ref());
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));
@@ -4734,74 +4876,84 @@ impl App {
     /// Runs the commands of the frame and shows what floats above the
     /// window.
     fn after_frame(&mut self, ctx: &egui::Context, commands: Vec<i32>, bar: Rect) {
+        use crate::crash::part;
         let ctx = ctx.clone();
         for id in commands {
             self.run_command(&ctx, id);
         }
-        crate::dialogs::show(self, &ctx);
-        crate::editing_prefs::frame(self, &ctx);
-        crate::tool_panels::watch_clipboard(self, &ctx);
-        crate::autocomplete::frame(self);
-        crate::ai_complete::frame(self, &ctx);
-        crate::lang_prefs::frame(self);
-        crate::find_ops::frame(self, &ctx);
-        crate::netpath::frame(self, &ctx);
-        crate::bundled_plugins::show(self, &ctx);
-        crate::spell::frame(self, &ctx);
-        crate::breadcrumbs::frame(self);
-        crate::compare::frame(self);
-        crate::folder_compare::frame(self, &ctx);
-        crate::merge::frame(self, &ctx);
-        crate::image_view::frame(self);
-        crate::hex_view::frame(self);
-        crate::huge_view::frame(self, &ctx);
-        crate::log_viewer::frame(self, &ctx);
-        crate::log_viewer::rules_window(self, &ctx);
-        crate::hex_view::windows(self, &ctx);
-        crate::canvas::frame(self);
-        crate::kanban::frame(self);
-        crate::todo::frame(self, &ctx);
-        crate::pdf_view::frame(self);
-        crate::tasks::frame(self, &ctx);
-        crate::test_explorer::frame(self, &ctx);
-        crate::repl::frame(self, &ctx);
-        crate::database::frame(self, &ctx);
-        crate::scripts::frame(self, &ctx);
-        crate::http_client::frame(self, &ctx);
-        crate::file_finder::frame(self, &ctx);
-        crate::notes::frame(self, &ctx);
-        crate::wrap_column::frame(self, &ctx);
-        crate::print_ui::frame(self, &ctx);
-        crate::convert_ui::frame(self, &ctx);
-        crate::sftp::frame(self, &ctx);
-        crate::devcontainer::frame(self, &ctx);
-        crate::structural::frame(self, &ctx);
-        crate::semantic::frame(self, &ctx);
+        part("dialogs", || crate::dialogs::show(self, &ctx));
+        part("editing_prefs", || crate::editing_prefs::frame(self, &ctx));
+        part("tool_panels", || {
+            crate::tool_panels::watch_clipboard(self, &ctx)
+        });
+        part("autocomplete", || crate::autocomplete::frame(self));
+        part("ai_complete", || crate::ai_complete::frame(self, &ctx));
+        part("lang_prefs", || crate::lang_prefs::frame(self));
+        part("find_ops", || crate::find_ops::frame(self, &ctx));
+        part("netpath", || crate::netpath::frame(self, &ctx));
+        part("bundled_plugins", || {
+            crate::bundled_plugins::show(self, &ctx)
+        });
+        part("spell", || crate::spell::frame(self, &ctx));
+        part("breadcrumbs", || crate::breadcrumbs::frame(self));
+        part("compare", || crate::compare::frame(self));
+        part("folder_compare", || {
+            crate::folder_compare::frame(self, &ctx)
+        });
+        part("merge", || crate::merge::frame(self, &ctx));
+        part("image_view", || crate::image_view::frame(self));
+        part("hex_view", || crate::hex_view::frame(self));
+        part("huge_view", || crate::huge_view::frame(self, &ctx));
+        part("log_viewer", || crate::log_viewer::frame(self, &ctx));
+        part("log_viewer", || crate::log_viewer::rules_window(self, &ctx));
+        part("hex_view", || crate::hex_view::windows(self, &ctx));
+        part("canvas", || crate::canvas::frame(self));
+        part("kanban", || crate::kanban::frame(self));
+        part("todo", || crate::todo::frame(self, &ctx));
+        part("pdf_view", || crate::pdf_view::frame(self));
+        part("tasks", || crate::tasks::frame(self, &ctx));
+        part("test_explorer", || crate::test_explorer::frame(self, &ctx));
+        part("repl", || crate::repl::frame(self, &ctx));
+        part("database", || crate::database::frame(self, &ctx));
+        part("scripts", || crate::scripts::frame(self, &ctx));
+        part("http_client", || crate::http_client::frame(self, &ctx));
+        part("file_finder", || crate::file_finder::frame(self, &ctx));
+        part("notes", || crate::notes::frame(self, &ctx));
+        part("wrap_column", || crate::wrap_column::frame(self, &ctx));
+        part("print_ui", || crate::print_ui::frame(self, &ctx));
+        part("convert_ui", || crate::convert_ui::frame(self, &ctx));
+        part("sftp", || crate::sftp::frame(self, &ctx));
+        part("devcontainer", || crate::devcontainer::frame(self, &ctx));
+        part("structural", || crate::structural::frame(self, &ctx));
+        part("semantic", || crate::semantic::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
-        crate::collab::frame(self, &ctx);
-        crate::formatters::frame(self, &ctx);
-        crate::cmdline::frame(self, &ctx);
-        crate::local_history::show(self, &ctx);
-        crate::git::dialogs::show(self, &ctx);
-        crate::wiki::frame(self, &ctx);
-        crate::live_images::frame(self, &ctx);
-        crate::ocr::frame(self, &ctx);
-        crate::encryption::show(self, &ctx);
+        part("collab", || crate::collab::frame(self, &ctx));
+        part("formatters", || crate::formatters::frame(self, &ctx));
+        part("cmdline", || crate::cmdline::frame(self, &ctx));
+        part("local_history", || crate::local_history::show(self, &ctx));
+        part("git", || crate::git::dialogs::show(self, &ctx));
+        part("wiki", || crate::wiki::frame(self, &ctx));
+        part("live_images", || crate::live_images::frame(self, &ctx));
+        part("ocr", || crate::ocr::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
-        crate::python_env::frame(self, &ctx);
-        crate::lsp::frame(self, &ctx);
-        crate::edit_ops::frame(self, &ctx);
-        crate::file_ops::show(self, &ctx);
-        crate::update::frame(self, &ctx);
-        crate::cloud::poll(self, &ctx);
-        crate::profiles::frame(self, &ctx);
-        crate::cloud::show(self, &ctx);
-        crate::extensions::show(self, &ctx);
-        crate::ext_tools::frame(self, &ctx);
-        crate::nexplugins::frame(self, &ctx);
-        crate::debugger::frame(self, &ctx);
-        crate::navigation::frame(self, &ctx);
+        part("dictation", || crate::dictation::frame(self, &ctx));
+        part("encryption", || crate::encryption::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("python_env", || crate::python_env::frame(self, &ctx));
+        part("lsp", || crate::lsp::frame(self, &ctx));
+        part("edit_ops", || crate::edit_ops::frame(self, &ctx));
+        part("file_ops", || crate::file_ops::show(self, &ctx));
+        part("update", || crate::update::frame(self, &ctx));
+        part("cloud", || crate::cloud::poll(self, &ctx));
+        part("profiles", || crate::profiles::frame(self, &ctx));
+        part("cloud", || crate::cloud::show(self, &ctx));
+        part("extensions", || crate::extensions::show(self, &ctx));
+        part("ext_tools", || crate::ext_tools::frame(self, &ctx));
+        part("nexplugins", || crate::nexplugins::frame(self, &ctx));
+        part("debugger", || crate::debugger::frame(self, &ctx));
+        part("navigation", || crate::navigation::frame(self, &ctx));
         self.pump_close_queue(&ctx);
+        part("crash reports", || crate::crash::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {

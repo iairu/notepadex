@@ -294,9 +294,10 @@ fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
         // SAFETY: `call` put it there from a `&mut App` that is not used
         // until the call returns; taking it out makes sure only this
         // message uses it (a call into a plugin from `f` puts it back).
-        let r = f(unsafe { &mut *calling });
+        // A panic must not reach the plugin: it would end the program.
+        let r = crate::crash::part("plugin message", || f(unsafe { &mut *calling }));
         CALLING.with(|c| c.set(calling));
-        return Some(r);
+        return r;
     }
     let boxed = BOXED.with(|b| b.get());
     if boxed.is_null() || IN_UI.with(|f| f.get()) || ACTIVE.with(|a| a.get()) {
@@ -305,9 +306,9 @@ fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
     ACTIVE.with(|a| a.set(true));
     // SAFETY: eframe is not running the App (IN_UI is false) and no other
     // message is using it (ACTIVE), so this is the only reference.
-    let r = f(unsafe { &mut *boxed });
+    let r = crate::crash::part("plugin message", || f(unsafe { &mut *boxed }));
     ACTIVE.with(|a| a.set(false));
-    Some(r)
+    r
 }
 
 // ----- wide strings ------------------------------------------------------------

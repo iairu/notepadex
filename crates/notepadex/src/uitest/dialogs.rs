@@ -311,57 +311,55 @@ fn preferences(dark: bool) {
         .iter()
         .find(|e| super::menus::plain(e).ends_with("Preferences..."))
         .expect("Settings > Preferences...");
-    {
-        let mut ui = open_entry_sized(entry, dark, egui::vec2(1100.0, 800.0)).unwrap();
-        let pages: Vec<Seen> = ui
-            .seen()
-            .into_iter()
-            .filter(|s| s.dialog.is_some() && s.role == Role::ListItem)
-            .collect();
-        assert!(pages.len() > 20, "{} pages", pages.len());
-        let mut content = BTreeSet::new();
-        for p in &pages {
-            // the last pages are further down the list
-            let list = pages[0].rect;
-            ui.hover(list.center());
-            for turn in [0.0, 2000.0, -2000.0] {
-                if turn != 0.0 {
-                    ui.wheel(turn);
-                }
-                let row = ui
-                    .seen()
-                    .into_iter()
-                    .find(|s| s.role == Role::ListItem && s.label == p.label)
-                    .unwrap();
-                ui.click_at(row.rect.center());
-                ui.hover(list.center());
-                let shown = ui.seen().into_iter().any(|s| {
-                    s.role == Role::ListItem
-                        && s.label == p.label
-                        && (s.selected || s.toggled == Some(true))
-                });
-                if shown {
-                    break;
-                }
+    let mut ui = open_entry_sized(entry, dark, egui::vec2(1100.0, 800.0)).unwrap();
+    let pages: Vec<Seen> = ui
+        .seen()
+        .into_iter()
+        .filter(|s| s.dialog.is_some() && s.role == Role::ListItem)
+        .collect();
+    assert!(pages.len() > 20, "{} pages", pages.len());
+    let mut content = BTreeSet::new();
+    for p in &pages {
+        // the last pages are further down the list
+        let list = pages[0].rect;
+        ui.hover(list.center());
+        for turn in [0.0, 2000.0, -2000.0] {
+            if turn != 0.0 {
+                ui.wheel(turn);
             }
-            let mode = if dark { "dark" } else { "light" };
-            let what = format!("Preferences > {} ({mode})", p.label);
-            // a page of its own, not the one before
-            let rest: Vec<String> = controls(&ui).into_iter().map(|c| c.label).collect();
-            let again = format!("{what}: shows another page: {rest:?}");
-            problems.check(content.insert(rest), || again);
-            check_look(&ui, &what, &mut problems);
-            if !dark {
-                check_boxes(&mut ui, &what, &mut problems);
+            let row = ui
+                .seen()
+                .into_iter()
+                .find(|s| s.role == Role::ListItem && s.label == p.label)
+                .unwrap();
+            ui.click_at(row.rect.center());
+            ui.hover(list.center());
+            let shown = ui.seen().into_iter().any(|s| {
+                s.role == Role::ListItem
+                    && s.label == p.label
+                    && (s.selected || s.toggled == Some(true))
+            });
+            if shown {
+                break;
             }
         }
-        ui.key(Modifiers::NONE, Key::Escape);
-        let left = ui.dialogs();
-        problems.check(left.is_empty(), || {
-            format!("Preferences: Escape leaves {left:?}")
-        });
-        super::menus::close_dialogs(&mut ui);
+        let mode = if dark { "dark" } else { "light" };
+        let what = format!("Preferences > {} ({mode})", p.label);
+        // a page of its own, not the one before
+        let rest: Vec<String> = controls(&ui).into_iter().map(|c| c.label).collect();
+        let again = format!("{what}: shows another page: {rest:?}");
+        problems.check(content.insert(rest), || again);
+        check_look(&ui, &what, &mut problems);
+        if !dark {
+            check_boxes(&mut ui, &what, &mut problems);
+        }
     }
+    ui.key(Modifiers::NONE, Key::Escape);
+    let left = ui.dialogs();
+    problems.check(left.is_empty(), || {
+        format!("Preferences: Escape leaves {left:?}")
+    });
+    super::menus::close_dialogs(&mut ui);
     problems.finish();
 }
 

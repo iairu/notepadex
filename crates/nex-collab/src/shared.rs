@@ -3,10 +3,10 @@
 
 use crate::wire::{version_of, DocId, DocInfo, Op, PersonId, Place, Sel, Version};
 use nex_core::clock::{Global, Lamport};
+use nex_core::panics::quietly;
 use nex_core::text::{Anchor, Bias, Buffer, BufferId, LineEnding, ReplicaId, Rope};
 use nex_core::Document;
 use std::ops::Range;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// Edits of a text: byte ranges and what takes their place.
 pub type Edits = Vec<(Range<usize>, String)>;
@@ -146,7 +146,7 @@ impl Shared {
         // The buffer trusts its operations, and panics on one that does
         // not fit. The document in the editor is another buffer, so a
         // hostile participant can end the session but not harm the text.
-        catch_unwind(AssertUnwindSafe(|| {
+        quietly(|| {
             self.buffer.apply_ops(ops);
             self.buffer
                 .edits_since::<usize>(&before)
@@ -155,8 +155,8 @@ impl Shared {
                     (e.old, new)
                 })
                 .collect()
-        }))
-        .map_err(|_| Damaged)
+        })
+        .ok_or(Damaged)
     }
 
     /// What changed in the document since the last sync.
@@ -229,7 +229,7 @@ impl Shared {
         if !self.buffer.can_resolve(&a) {
             return None;
         }
-        let at = catch_unwind(AssertUnwindSafe(|| self.buffer.offset_for_anchor(&a))).ok()?;
+        let at = quietly(|| self.buffer.offset_for_anchor(&a))?;
         Some(
             self.buffer
                 .clip_offset(at.min(self.buffer.len()), Bias::Left),

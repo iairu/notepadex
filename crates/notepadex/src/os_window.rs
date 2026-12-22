@@ -328,7 +328,7 @@ pub fn show<R>(
                 escape: ui.input(|i| i.key_pressed(egui::Key::Escape)),
                 focused: true,
             };
-            return (Some(body(ui)), shown, false);
+            return (crate::crash::area(ui, spec.key, body), shown, false);
         }
         let ctx = ui.ctx().clone();
         let (close, escape, focused, outer) = ctx.input(|i| {
@@ -355,7 +355,7 @@ pub fn show<R>(
             .frame(frame)
             .show(ui, |ui| {
                 // a child Ui of its own: its size is the contents' alone
-                let r = ui.scope(body);
+                let r = ui.scope(|ui| crate::crash::area(ui, spec.key, body));
                 if auto_height {
                     let h = r.response.rect.height().ceil();
                     let old = with(|r| r.heights.insert(id, h));
@@ -383,7 +383,7 @@ pub fn show<R>(
             escape: escape && blocked_by.is_none(),
             focused,
         };
-        (Some(inner), shown, close)
+        (inner, shown, close)
     });
     if close {
         *open = false;
@@ -449,14 +449,15 @@ fn embedded<R>(
             // screen readers: "Find, dialog", and a control with the
             // keyboard as it opens
             crate::a11y::dialog(ui, &title, spec.modal);
-            let r = body(ui);
+            let r = crate::crash::area(ui, spec.key, body);
             if frames <= 3 && !ui.is_sizing_pass() && ui.ctx().memory(|m| m.focused().is_none()) {
                 ui.ctx()
                     .memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
             }
             r
         })
-        .and_then(|r| r.inner);
+        .and_then(|r| r.inner)
+        .flatten();
     (
         inner,
         Shown {

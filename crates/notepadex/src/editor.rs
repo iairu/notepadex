@@ -56,6 +56,12 @@ pub struct ViewState {
     pub layout: Option<(LayoutKey, std::sync::Arc<Layout>)>,
     /// The fold levels of the document: its revision, language and levels.
     pub folds: Option<(u64, &'static str, std::sync::Arc<crate::fold::Levels>)>,
+    /// The text `folds` fit, and the one `layout` is of.
+    pub folds_at: Option<nex_core::TextState>,
+    pub layout_at: Option<nex_core::TextState>,
+    /// The document is long and being typed in: what comes from all of it
+    /// moves along with the text until it rests (crate::pace).
+    pub busy: bool,
     /// Language server diagnostics, hover and completion (crate::lsp).
     pub lsp: crate::lsp_ui::LspView,
     /// The column (rectangular) selection, while there is one. The
@@ -464,9 +470,18 @@ impl ViewState {
         );
         match &self.layout {
             Some((k, lay)) if *k == key && lay.rows() >= doc.len_lines().min(1) => lay.clone(),
-            _ => {
+            old => {
+                // the text alone changed: the other lines wrap as before
+                let same = |k: &LayoutKey| (k.3, k.4, k.5, k.6) == (key.3, key.4, key.5, key.6);
+                let change = self
+                    .layout_at
+                    .as_ref()
+                    .filter(|_| old.as_ref().is_some_and(|(k, _)| same(k)))
+                    .and_then(|at| doc.change_since(at));
+                let old = self.layout.take().map(|(_, lay)| lay).zip(change);
                 let hidden = self.hidden_lines(doc);
-                let lay = std::sync::Arc::new(Layout::with_notes(
+                let lay = std::sync::Arc::new(Layout::updated(
+                    old,
                     doc,
                     self.wrap_cols,
                     tab,
@@ -474,6 +489,7 @@ impl ViewState {
                     self.wrap_indent,
                     &notes,
                 ));
+                self.layout_at = Some(doc.text_state());
                 self.layout = Some((key, lay.clone()));
                 lay
             }
@@ -527,6 +543,9 @@ impl ViewState {
         language: &'static nex_core::Language,
         udl: Option<&crate::udl::UserLang>,
     ) -> std::sync::Arc<crate::fold::Levels> {
+        if self.busy && self.move_folds(doc) {
+            return self.folds.as_ref().map(|f| f.2.clone()).unwrap_or_default();
+        }
         // a language server's folding ranges, while they are current
         let server = self
             .lsp
@@ -548,9 +567,33 @@ impl ViewState {
                     None => crate::fold::levels(doc, language, udl),
                 });
                 self.folds = Some((doc.revision(), key, levels.clone()));
+                self.folds_at = Some(doc.text_state());
                 levels
             }
         }
+    }
+
+    /// Moves the fold levels along with the text. False when they are of
+    /// another document.
+    fn move_folds(&mut self, doc: &Document) -> bool {
+        let (Some((_, _, levels)), Some(at)) = (&mut self.folds, &mut self.folds_at) else {
+            return false;
+        };
+        if doc.is_state(at) {
+            return true;
+        }
+        let Some(change) = doc.change_since(at) else {
+            return false;
+        };
+        *at = doc.text_state();
+        if change.old_end_point.0 != change.start_point.0
+            || change.new_end_point.0 != change.start_point.0
+        {
+            let levels = std::sync::Arc::make_mut(levels);
+            change.move_lines(&mut levels.level, |l| *l);
+            change.move_lines(&mut levels.header, |_| false);
+        }
+        true
     }
 }
 
@@ -2238,6 +2281,7 @@ fn show_editor(
         .flatten()
         {
             let map = &mut view.map;
+            map.cache.busy = view.busy;
             map.cache.refresh(doc, tab, view.visible_lines, &colored);
             let geo = crate::minimap::Geometry::new(area, map.pos, ppp);
             map.cache.fill(doc, tab, &lay, geo.rows(&lay), highlight);
@@ -3715,8 +3759,11 @@ fn show_editor(
             let half = pf.blink_ms as u64;
             let on = half == 0 || (t * 1000.0) as u64 % (2 * half) < half;
             if half > 0 {
+                // drawn again when it turns on or off, not in between: an
+                // idle window should cost nothing
+                let left = half - (t * 1000.0) as u64 % half;
                 ui.ctx()
-                    .request_repaint_after(std::time::Duration::from_millis(half.min(100)));
+                    .request_repaint_after(std::time::Duration::from_millis(left + 1));
             }
             for (row, col, under) in carets {
                 if !on || !(first..last).contains(&row) {

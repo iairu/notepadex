@@ -142,6 +142,21 @@ impl Layout {
         indent: WrapIndent,
         notes: &std::collections::BTreeMap<usize, usize>,
     ) -> Layout {
+        Layout::updated(None, doc, wrap, tab, hidden, indent, notes)
+    }
+
+    /// Lays out `doc` like [`Layout::with_notes`]. `old` is its layout, for
+    /// the same width and tabs, from before a change: only the lines that
+    /// changed are wrapped again.
+    pub fn updated(
+        old: Option<(std::sync::Arc<Layout>, nex_core::Change)>,
+        doc: &Document,
+        wrap: Option<usize>,
+        tab: usize,
+        hidden: &[bool],
+        indent: WrapIndent,
+        notes: &std::collections::BTreeMap<usize, usize>,
+    ) -> Layout {
         let lines = doc.len_lines();
         let hides = hidden.iter().take(lines).any(|h| *h);
         let notes: Vec<usize> = match notes.range(..lines).next_back() {
@@ -161,6 +176,32 @@ impl Layout {
                 wraps: false,
             };
         }
+        // how the lines that did not change wrap; `None` for the others
+        let mut kept: Vec<Option<(Vec<usize>, usize)>> = Vec::new();
+        if let Some((old, change)) = old.filter(|(o, _)| wrap.is_some() && o.wraps) {
+            // the last one to hold it, unless something else draws it too
+            let old = std::sync::Arc::try_unwrap(old).map_or_else(
+                |shared| match &shared.wrapped {
+                    Some(w) => (w.breaks.clone(), w.indent.clone()),
+                    None => Default::default(),
+                },
+                |own| {
+                    own.wrapped
+                        .map(|w| (w.breaks, w.indent))
+                        .unwrap_or_default()
+                },
+            );
+            let (breaks, indent) = old;
+            kept = breaks
+                .into_iter()
+                .enumerate()
+                .map(|(l, b)| {
+                    let same = change.line_now(l).is_some();
+                    same.then(|| (b, indent.get(l).copied().unwrap_or(0)))
+                })
+                .collect();
+            change.move_lines(&mut kept, |_| None);
+        }
         let mut w = Wrapped {
             row_start: Vec::with_capacity(lines + 1),
             breaks: Vec::with_capacity(lines),
@@ -177,7 +218,16 @@ impl Layout {
         let indents = wrap.is_some() && indent != WrapIndent::Fixed;
         let mut row = 0;
         for line in 0..lines {
+            let known = kept.get_mut(line).and_then(Option::take);
             let b = match wrap {
+                Some(_) if known.is_some() => {
+                    let (b, ind) = known.unwrap_or_default();
+                    if ind > 0 {
+                        w.indent.resize(line + 1, 0);
+                        w.indent[line] = ind;
+                    }
+                    b
+                }
                 Some(width) => {
                     let text = doc.line_text(line);
                     let ind = if indents {
@@ -349,6 +399,51 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_updated_layout_is_the_one_made_anew() {
+        let line = "    some words that wrap, and \t a tab\n";
+        let mut doc = Document::from_bytes(line.repeat(30).as_bytes());
+        let none = Default::default();
+        let make = |old, doc: &Document| {
+            Layout::updated(old, doc, Some(12), 4, &[], WrapIndent::Same, &none)
+        };
+        let mut lay = std::sync::Arc::new(make(None, &doc));
+        let mut seed = 7usize;
+        let mut random = |n: usize| {
+            seed = seed.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            (seed >> 8) % n
+        };
+        for step in 0..500 {
+            let then = doc.text_state();
+            // one or two edits between two layouts, or an undo
+            for _ in 0..1 + random(2) {
+                if random(6) == 0 {
+                    doc.undo();
+                    continue;
+                }
+                let a = random(doc.len_chars() + 1);
+                let b = (a + random(60)).min(doc.len_chars());
+                let b = if random(2) == 0 { a } else { b };
+                let text = ["x", "\n", "", "  long enough to wrap\nand more\n", "é "][random(5)];
+                doc.replace_range(a, b, text);
+            }
+            if let Some(change) = doc.change_since(&then) {
+                lay = std::sync::Arc::new(make(Some((lay, change)), &doc));
+            }
+            let fresh = make(None, &doc);
+            assert_eq!(lay.lines, fresh.lines, "step {step}");
+            let (a, b) = (
+                lay.wrapped.as_ref().unwrap(),
+                fresh.wrapped.as_ref().unwrap(),
+            );
+            assert_eq!(a.row_start, b.row_start, "step {step}");
+            assert_eq!(a.breaks, b.breaks, "step {step}");
+            for l in 0..lay.lines {
+                assert_eq!(lay.indent(l, 1), fresh.indent(l, 1), "step {step}");
+            }
+        }
+    }
 
     #[test]
     fn breaks_after_spaces() {

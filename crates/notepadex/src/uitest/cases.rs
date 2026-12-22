@@ -710,6 +710,10 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "no blocks that deep in a text file",
     ),
     ("View > Tab > 2nd Tab", "that tab is in front already"),
+    (
+        "Window > 2: sample.txt*",
+        "that document is in front already",
+    ),
     ("Window > Sort By > *", "may be in that order already"),
     (
         "Edit > Line Operations > Split Lines",
