@@ -48,7 +48,7 @@ mod encryption;
 mod explorer;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
 mod ext_tools;
 mod extensions;
@@ -71,7 +71,6 @@ mod git;
 mod hash;
 mod helix;
 mod hex_view;
-#[cfg(not(target_arch = "wasm32"))]
 mod hierarchy;
 mod http_client;
 mod http_net;
@@ -88,7 +87,6 @@ mod live_markdown;
 mod local_history;
 mod log_viewer;
 mod lsp;
-#[cfg(not(target_arch = "wasm32"))]
 mod lsp_features;
 mod lsp_ui;
 mod macros;

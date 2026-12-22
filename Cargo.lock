@@ -4278,6 +4278,8 @@ dependencies = [
  "serde_json",
  "tar",
  "ureq",
+ "wasm-bindgen",
+ "web-time",
  "windows-sys 0.61.2",
  "zip",
 ]

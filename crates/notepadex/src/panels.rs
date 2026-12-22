@@ -654,11 +654,7 @@ impl App {
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
-                #[cfg(not(target_arch = "wasm32"))]
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
-                // (no language servers there)
-                #[cfg(target_arch = "wasm32")]
-                Panel::Hierarchy => {}
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
             }
         });
