@@ -3973,6 +3973,8 @@ impl App {
                         self.pending_commands.push(crate::collab::CMD_WINDOW);
                     }
                 }
+                #[cfg(not(target_arch = "wasm32"))]
+                crate::update::status(self, ui);
                 let rest = ui.available_rect_before_wrap();
                 let first = message.unwrap_or_else(|| language.clone());
                 crate::a11y::label(ui, egui::Id::unique("status-field-first"), rest, &first);
@@ -4033,10 +4035,11 @@ impl eframe::App for App {
         crate::terminal::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
-        // Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit"
-        crate::update::on_exit(self);
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
+        // Preferences > MISC. > Auto-updater: installs the update that is
+        // ready once this process is gone
+        crate::update::on_exit(self);
     }
 }
 
