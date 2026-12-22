@@ -4,7 +4,7 @@
 //! [`plugin!`], and a `plugin.toml` that names its commands, panels,
 //! settings and permissions. Build it as a `cdylib` for
 //! `wasm32-unknown-unknown` and install the `.wasm` with
-//! Plugins > NotepadEX Plugins.
+//! NPP Plug-Ins > NotepadEX Plugins.
 //!
 //! ```
 //! use nex_plugin::{Document, Plugin, Result};
@@ -402,7 +402,7 @@ pub mod workspace {
     }
 }
 
-/// A line in the plugin's log, in Plugins > NotepadEX Plugins.
+/// A line in the plugin's log, in NPP Plug-Ins > NotepadEX Plugins.
 pub fn log(text: impl Into<String>) {
     let _ = call::<()>(Call::Log { text: text.into() });
 }

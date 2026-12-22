@@ -9,18 +9,18 @@ description: Write Lua scripts that edit documents, run menu commands and react 
 
 <h2>Write and run a script</h2>
 <ol class="steps" data-howto="Write a Lua script in NotepadEX">
-<li>Choose <b>Plugins &gt; Lua Scripts &gt; New Script...</b> and give it a name. It opens with a small script that turns the selected text to capitals.</li>
+<li>Choose <b>NPP Plug-Ins &gt; Lua Scripts &gt; New Script...</b> and give it a name. It opens with a small script that turns the selected text to capitals.</li>
 <li>Change it, and choose <b>Run Current Document as Script</b> in the same menu to try it. Any open document can be run this way, saved or not.</li>
-<li>Save it. It is now listed in <b>Plugins &gt; Lua Scripts</b> and in the <a href="/docs/customize/title-bar-and-palette/">command palette</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Save it. It is now listed in <b>NPP Plug-Ins &gt; Lua Scripts</b> and in the <a href="/docs/customize/title-bar-and-palette/">command palette</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 </ol>
 <p>Everything a script changes in a document is one step: <kbd>Ctrl+Z</kbd> takes it all back. <b>Add Example Scripts</b> puts a few scripts to learn from in the menu.</p>
 <p>Scripts are <code>.lua</code> files in the <code>scripts</code> folder of the settings folder; <b>Open Scripts Folder</b> opens it. A folder in it becomes a submenu. Files in <code>scripts/lib</code> are not listed: they are modules that scripts load with <code>require</code>.</p>
 
 <h2>Put a script on a shortcut</h2>
-<p>Choose <b>Plugins &gt; Lua Scripts &gt; Modify Shortcut...</b>, or the <b>Plugin commands</b> tab of <b>Settings &gt; Shortcut Mapper</b>, and double-click the script. Read more in <a href="/docs/customize/keyboard-shortcuts/">Keyboard shortcuts</a>.</p>
+<p>Choose <b>NPP Plug-Ins &gt; Lua Scripts &gt; Modify Shortcut...</b>, or the <b>Plugin commands</b> tab of <b>Settings &gt; Shortcut Mapper</b>, and double-click the script. Read more in <a href="/docs/customize/keyboard-shortcuts/">Keyboard shortcuts</a>.</p>
 
 <h2>The script console</h2>
-<p><b>Plugins &gt; Lua Scripts &gt; Show Script Console</b> shows what scripts <code>print</code>, and their errors: click an error to go to its line. Type Lua in the line at the bottom and press <kbd>Enter</kbd> to run it; the value of an expression is printed, and <kbd>Up</kbd> brings back the lines you typed before. <b>Stop</b> ends a script that takes too long.</p>
+<p><b>NPP Plug-Ins &gt; Lua Scripts &gt; Show Script Console</b> shows what scripts <code>print</code>, and their errors: click an error to go to its line. Type Lua in the line at the bottom and press <kbd>Enter</kbd> to run it; the value of an expression is printed, and <kbd>Up</kbd> brings back the lines you typed before. <b>Stop</b> ends a script that takes too long.</p>
 
 <h2>Turn a macro into a script</h2>
 <p><b>Macro &gt; Convert Macro to Script</b> lists the recorded macro and the saved ones, and opens the one you pick as a script. Its steps become lines such as these, to change as you like:</p>

@@ -1,4 +1,4 @@
-//! Plugins > NotepadEX Plugins: the installed plugins, what each may do,
+//! NPP Plug-Ins > NotepadEX Plugins: the installed plugins, what each may do,
 //! their settings and logs.
 
 use super::{store, Plugin};

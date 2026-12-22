@@ -492,7 +492,7 @@ pub fn fetch_pair(
     fetch_pair_js(first, second, &deliver);
 }
 
-/// Plugins > NotepadEX Plugins > Install Plugin...: asks for a .wasm file.
+/// NPP Plug-Ins > NotepadEX Plugins > Install Plugin...: asks for a .wasm file.
 pub fn pick_plugin(done: impl FnOnce(String, Vec<u8>) + 'static) {
     #[wasm_bindgen(module = "/src/platform/web.js")]
     extern "C" {

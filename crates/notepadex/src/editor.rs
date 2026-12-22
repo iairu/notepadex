@@ -87,7 +87,7 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
-    /// Plugins > DSpellCheck: the misspelt words on screen (set before
+    /// NPP Plug-Ins > DSpellCheck: the misspelt words on screen (set before
     /// each frame by crate::spell) and the one right-clicked.
     pub spell: crate::spell::SpellView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).

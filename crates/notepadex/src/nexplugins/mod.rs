@@ -10,7 +10,7 @@
 //! * [`runtime`]: a running plugin;
 //! * [`host`]: what a plugin may ask for, and the permissions;
 //! * [`panel`]: draws the plugins' panels and decorations;
-//! * [`manager`]: Plugins > NotepadEX Plugins.
+//! * [`manager`]: NPP Plug-Ins > NotepadEX Plugins.
 
 mod host;
 mod manager;
@@ -31,7 +31,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use store::Entry;
 
-/// Plugins > NotepadEX Plugins...
+/// NPP Plug-Ins > NotepadEX Plugins...
 pub const CMD_MANAGER: i32 = 990_000;
 /// The commands of the plugins, by a hash of their names.
 const CMD_FIRST: i32 = 990_100;

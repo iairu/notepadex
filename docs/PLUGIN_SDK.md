@@ -4,7 +4,7 @@ A NotepadEX plugin is one `.wasm` file. The same file runs on Windows, macOS, Li
 web app, in a sandbox: it can only do what NotepadEX offers it, and of that only what the user
 allowed. It can add
 
-- **commands**, in the Plugins menu, the command palette, the Shortcut Mapper (Plugin commands),
+- **commands**, in the NPP Plug-Ins menu, the command palette, the Shortcut Mapper (Plugin commands),
   and if it wants in one of the other menus and the editor's right-click menu,
 - **panels** that dock like NotepadEX's own,
 - **decorations** in the editor: marked ranges with a tip, margin symbols, line colours and notes
@@ -16,7 +16,7 @@ extensions (desktop) work as they did, see the [ROADMAP](ROADMAP.md).
 
 ## Installing a plugin
 
-Plugins > NotepadEX Plugins... > **Install Plugin...** takes a `.wasm` file. NotepadEX then shows
+NPP Plug-Ins > NotepadEX Plugins... > **Install Plugin...** takes a `.wasm` file. NotepadEX then shows
 what the plugin asks for; it runs nothing of it before you choose **Allow and Turn On**. You can
 refuse single permissions there and change them later. An update that asks for more waits for
 your answer again.
@@ -96,7 +96,7 @@ Build it and install `target/wasm32-unknown-unknown/release/shout.wasm`:
 cargo build --release --target wasm32-unknown-unknown
 ```
 
-After another build, **Reload** in Plugins > NotepadEX Plugins... reads the file again (on the
+After another build, **Reload** in NPP Plug-Ins > NotepadEX Plugins... reads the file again (on the
 desktop; in the web app install it again). An error a function returns with `?` appears in the
 status bar and in the plugin's log, which that window shows too. `nex_plugin::log` writes there.
 

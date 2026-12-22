@@ -4,7 +4,7 @@ nav: Plugin di Notepad++
 seo: Usa i plugin di Notepad++ in NotepadEX
 description: Installa i plugin di Notepad++ su Windows con Gestione plugin, usa ovunque MIME Tools, Converter e NppExport integrati, e trova le impostazioni dei plugin.
 -->
-<p>Il menu <b>Plugin</b> funziona come in Notepad++. I tre plugin forniti con Notepad++ sono integrati in NotepadEX su ogni sistema, e su Windows NotepadEX carica le DLL dei plugin scritti per Notepad++.</p>
+<p>Il menu <b>Plugin (NPP)</b> funziona come in Notepad++. I tre plugin forniti con Notepad++ sono integrati in NotepadEX su ogni sistema, e su Windows NotepadEX carica le DLL dei plugin scritti per Notepad++.</p>
 
 <h2 id="bundled">Plugin integrati</h2>
 <table>
@@ -21,9 +21,9 @@ description: Installa i plugin di Notepad++ su Windows con Gestione plugin, usa 
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Installare un plugin di Notepad++ in NotepadEX">
-<li>Scegli <b>Plugin &gt; Gestione plugin...</b>.</li>
+<li>Scegli <b>Plugin (NPP) &gt; Gestione plugin...</b>.</li>
 <li>La scheda <b>Disponibili</b> elenca i plugin dell'elenco ufficiale di Notepad++, per il tuo processore (x64 o ARM64). Spunta quelli che vuoi e fai clic su <b>Installa</b>.</li>
-<li>Riavvia NotepadEX. I plugin compaiono nel menu <b>Plugin</b>, con i propri comandi e impostazioni.</li>
+<li>Riavvia NotepadEX. I plugin compaiono nel menu <b>Plugin (NPP)</b>, con i propri comandi e impostazioni.</li>
 </ol>
 <p>La scheda <b>Aggiornamenti</b> propone le versioni più recenti, e <b>Installati</b> elenca quelli che hai, pronti da rimuovere. Per aggiungere una DLL di plugin scaricata da te, mettila in <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> della cartella indicata sotto e riavvia.</p>
 <p>I plugin vengono caricati dalla cartella <code>plugins</code> accanto a <code>notepadex.exe</code>, come fa Notepad++, e da <code>%APPDATA%\NotepadEX\plugins</code>, dove li installa Gestione plugin. Le loro impostazioni vanno in <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
@@ -36,4 +36,4 @@ description: Installa i plugin di Notepad++ su Windows con Gestione plugin, usa 
 <p>L'app web ha solo i plugin integrati.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>In Gestione plugin, le estensioni Zed stanno accanto alle DLL: il registro delle estensioni riempie <b>Disponibili</b> e <b>Aggiornamenti</b>, e le estensioni che non si possono leggere sono in <b>Incompatibili</b>. <b>Configurazione &gt; Importa &gt; Importa plugin...</b> installa un'estensione da una cartella con un <code>extension.toml</code>.</p>
+<p>In Gestione plugin, le estensioni Zed stanno accanto alle DLL: il registro delle estensioni riempie <b>Disponibili</b> e <b>Aggiornamenti</b>, e le estensioni che non si possono leggere sono in <b>Incompatibili</b>. <b>Configurazione &gt; Importa &gt; Importa plugin (Zed)...</b> installa un'estensione da una cartella con un <code>extension.toml</code>.</p>

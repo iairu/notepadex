@@ -553,7 +553,7 @@ fn check_named(app: &mut App, ctx: &egui::Context) -> Result<(), String> {
     let now = read_now(app)?;
     if now.tree.format == Format::Xml {
         return Err(
-            "XML documents are checked against their XSD or DTD by the XML language server (Plugins > Language Server)".into(),
+            "XML documents are checked against their XSD or DTD by the XML language server (NPP Plug-Ins > Language Server)".into(),
         );
     }
     if !app.panels.is_open(crate::panels::Panel::DataTree) {

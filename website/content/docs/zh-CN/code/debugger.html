@@ -3,14 +3,14 @@ title: 调试器
 seo: 用调试适配器在 NotepadEX 中调试程序
 description: 使用 Zed 扩展提供的调试适配器在 NotepadEX 中调试程序：设置断点、单步执行代码，以及查看调用堆栈和变量。
 -->
-<p>NotepadEX 支持调试适配器协议（Debug Adapter Protocol，与 VS Code 和 Zed 使用的协议相同），可以运行 Zed 扩展提供的调试适配器，例如 Python (debugpy)、Go (Delve)、Rust 和 C (CodeLLDB) 或 JavaScript 的调试适配器。请先从 <b>Extensions &gt; Extensions Manager</b> 安装你所用语言的扩展。</p>
+<p>NotepadEX 支持调试适配器协议（Debug Adapter Protocol，与 VS Code 和 Zed 使用的协议相同），可以运行 Zed 扩展提供的调试适配器，例如 Python (debugpy)、Go (Delve)、Rust 和 C (CodeLLDB) 或 JavaScript 的调试适配器。请先从 <b>Zed Extensions &gt; Zed Extensions Manager</b> 安装你所用语言的扩展。</p>
 <figure><img src="/docs-img/debugger.webp" alt="停靠在底部的 Debugger 面板，包含调试适配器选择器，Continue、Pause、Step Over、Step Into、Step Out 和 Stop 按钮，调用堆栈、变量和断点，以及输出"><figcaption>停靠在编辑器下方的 Debugger 面板。</figcaption></figure>
 
 <h2>调试程序</h2>
 <ol class="steps" data-howto="在 NotepadEX 中调试程序">
 <li>保存文件：断点是设置在文件中的。</li>
-<li>点击行号左侧的边栏，或使用 <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>，设置一个断点（红点）。</li>
-<li>打开 <b>Extensions &gt; Debug &gt; Debugger</b>，选择 <b>Debug adapter</b>。</li>
+<li>点击行号左侧的边栏，或使用 <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>，设置一个断点（红点）。</li>
+<li>打开 <b>Zed Extensions &gt; Debug &gt; Debugger</b>，选择 <b>Debug adapter</b>。</li>
 <li>检查<b>启动配置</b>，即以 JSON 格式编写的适配器设置。<b>Configuration for Current File</b> 会填入一个运行当前文件的配置。</li>
 <li>点击 <b>Start</b>（之后是 <b>Continue</b>）。程序会在断点处停下，该行会高亮显示。</li>
 <li>用 <b>Step Over</b>、<b>Step Into</b> 和 <b>Step Out</b> 单步执行；可以随时用 <b>Pause</b> 和 <b>Stop</b> 暂停或结束。</li>

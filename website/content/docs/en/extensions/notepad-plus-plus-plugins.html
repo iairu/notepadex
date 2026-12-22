@@ -4,7 +4,7 @@ nav: Notepad++ plugins
 seo: Use Notepad++ plugins in NotepadEX
 description: Install Notepad++ plugins on Windows with Plugins Admin, use the built-in MIME Tools, Converter and NppExport everywhere, and find plugin settings.
 -->
-<p>The <b>Plugins</b> menu works as in Notepad++. The three plugins that come with Notepad++ are built into NotepadEX on every system, and on Windows NotepadEX loads the plugin DLLs written for Notepad++.</p>
+<p>The <b>NPP Plug-Ins</b> menu works as in Notepad++. The three plugins that come with Notepad++ are built into NotepadEX on every system, and on Windows NotepadEX loads the plugin DLLs written for Notepad++.</p>
 
 <h2 id="bundled">Built-in plugins</h2>
 <table>
@@ -21,9 +21,9 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Install a Notepad++ plugin in NotepadEX">
-<li>Choose <b>Plugins &gt; Plugins Admin...</b>.</li>
+<li>Choose <b>NPP Plug-Ins &gt; Plugins Admin...</b>.</li>
 <li>The <b>Available</b> tab lists the plugins of Notepad++'s own plugin list, for your processor (x64 or ARM64). Tick the ones you want and click <b>Install</b>.</li>
-<li>Restart NotepadEX. The plugins appear in the <b>Plugins</b> menu, with their own commands and settings.</li>
+<li>Restart NotepadEX. The plugins appear in the <b>NPP Plug-Ins</b> menu, with their own commands and settings.</li>
 </ol>
 <p>The <b>Updates</b> tab offers newer versions, and <b>Installed</b> lists what you have, ready to remove. To add a plugin DLL you downloaded yourself, put it in <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> of the folder below and restart.</p>
 <p>Plugins are loaded from the <code>plugins</code> folder next to <code>notepadex.exe</code>, as Notepad++ does, and from <code>%APPDATA%\NotepadEX\plugins</code>, where Plugins Admin installs them. Their settings go to <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
@@ -36,4 +36,4 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 <p>The web app has the built-in plugins only.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>In Plugins Admin, Zed extensions sit beside the DLLs: the extension registry fills <b>Available</b> and <b>Updates</b>, and extensions that cannot be read are under <b>Incompatible</b>. <b>Settings &gt; Import &gt; Import plugin(s)...</b> installs an extension from a folder with an <code>extension.toml</code>.</p>
+<p>In Plugins Admin, Zed extensions sit beside the DLLs: the extension registry fills <b>Available</b> and <b>Updates</b>, and extensions that cannot be read are under <b>Incompatible</b>. <b>Settings &gt; Import &gt; Import Zed Extension(s)...</b> installs an extension from a folder with an <code>extension.toml</code>.</p>

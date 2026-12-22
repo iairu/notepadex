@@ -15,7 +15,7 @@ whether it has its own or uses Default's:
 | Preferences | The Preferences dialog, the View menu and the global `settings.json` |
 | Shortcuts | The Shortcut Mapper, the keymap, macros and Run commands |
 | Theme | Light or dark, the theme, and the Style Configurator |
-| Extensions | Which installed extensions are on |
+| Zed extensions | Which installed extensions are on |
 | Panel layout | Which panels are open, and where |
 
 A change made while a profile is in use belongs to it, for the parts it has of its own, and

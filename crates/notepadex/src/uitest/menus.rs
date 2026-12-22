@@ -483,8 +483,8 @@ menus! {
     tools "Tools",
     macros "Macro",
     run "Run",
-    plugins "Plugins",
-    extensions "Extensions",
+    plugins "NPP Plug-Ins",
+    extensions "Zed Extensions",
     agents "Agents",
     window "Window",
     help "?",
@@ -507,5 +507,23 @@ fn opens_menus() {
         let picture = ui.picture();
         let first = picture.px[0];
         assert!(picture.px.iter().any(|p| *p != first), "an empty window");
+    });
+}
+
+/// The menus of Notepad++ plugins and of Zed extensions say which is which.
+#[test]
+fn plugins_and_extensions_are_named_apart() {
+    isolated("menus::plugins_and_extensions_are_named_apart", || {
+        for (menu, entry) in [
+            ("NPP Plug-Ins", "Plugins Admin..."),
+            ("Zed Extensions", "Zed Extensions Manager..."),
+        ] {
+            let mut ui = sample();
+            let list = open(&mut ui, &[menu.to_string()]);
+            assert!(
+                list.iter().any(|e| e.label == entry),
+                "no {entry} in {list:?}"
+            );
+        }
     });
 }

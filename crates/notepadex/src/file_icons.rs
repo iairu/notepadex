@@ -1,5 +1,5 @@
 //! File and folder icons of the chosen icon theme of an extension
-//! (Extensions > Icon Theme), in the tab bar, the Document List and Folder
+//! (Zed Extensions > Icon Theme), in the tab bar, the Document List and Folder
 //! as Workspace. The icons are SVG files of the extension, drawn once at
 //! the size shown and kept as textures.
 

@@ -438,7 +438,7 @@ pub struct Parsed {
     pub internal: Vec<(i32, Option<KeyboardShortcut>)>,
     pub macros: Vec<(String, Option<KeyboardShortcut>, Vec<Step>)>,
     pub user: Vec<(String, Option<KeyboardShortcut>, String)>,
-    /// The scripts of Plugins > Lua Scripts that have a key, by name.
+    /// The scripts of NPP Plug-Ins > Lua Scripts that have a key, by name.
     pub scripts: Vec<(String, KeyboardShortcut)>,
     /// Scintilla commands (by message number) and their keys.
     pub scintilla: Vec<(u32, Vec<KeyboardShortcut>)>,
@@ -792,14 +792,16 @@ fn collect(
             MenuItem::Item { text, id, .. } => {
                 out.entry(*id).or_insert_with(|| {
                     (
-                        strip_mnemonic(text).trim_end_matches("...").to_string(),
+                        strip_mnemonic(crate::native_lang::english_name(text))
+                            .trim_end_matches("...")
+                            .to_string(),
                         category.to_string(),
                     )
                 });
             }
             MenuItem::Popup { text, items } => {
                 let c = if category.is_empty() {
-                    strip_mnemonic(text)
+                    strip_mnemonic(crate::native_lang::english_name(text))
                 } else {
                     category.to_string()
                 };
@@ -1167,7 +1169,7 @@ enum Entry {
     Macro(usize),
     User(usize),
     Scint(usize),
-    /// A script of Plugins > Lua Scripts, by its command.
+    /// A script of NPP Plug-Ins > Lua Scripts, by its command.
     Script(i32),
     /// A command of a NotepadEX plugin, by number.
     Plugin(i32),

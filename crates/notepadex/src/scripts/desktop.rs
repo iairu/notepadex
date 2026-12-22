@@ -1,4 +1,4 @@
-//! The menu, the console and the running of Plugins > Lua Scripts (see
+//! The menu, the console and the running of NPP Plug-Ins > Lua Scripts (see
 //! crate::scripts). The interpreter is crate::scripts::engine; here is
 //! the window's side: it answers what scripts ask, a slice of every frame.
 
@@ -347,7 +347,7 @@ fn add_examples(app: &mut App, ctx: &egui::Context) {
         Ok(()) if added == 0 => app.notify(ctx, "The example scripts are there already"),
         Ok(()) => app.notify(
             ctx,
-            format!("{added} example scripts are in Plugins > Lua Scripts > examples"),
+            format!("{added} example scripts are in NPP Plug-Ins > Lua Scripts > examples"),
         ),
         Err(e) => app
             .dialogs
@@ -373,7 +373,7 @@ fn convert_macro(app: &mut App, ctx: &egui::Context, index: usize) {
     doc.set_caret(0, false);
     app.notify(
         ctx,
-        "Save it in the scripts folder to have it in Plugins > Lua Scripts",
+        "Save it in the scripts folder to have it in NPP Plug-Ins > Lua Scripts",
     );
 }
 
@@ -901,7 +901,7 @@ fn new_script_ui(app: &mut App, ctx: &egui::Context) {
 
 // ---- menus ------------------------------------------------------------------
 
-/// Plugins > Lua Scripts.
+/// NPP Plug-Ins > Lua Scripts.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
     let s = &app.scripts;
     let item = |ui: &mut Ui, title: &str, id: i32, on: bool, clicked: &mut Option<i32>| {
