@@ -26,6 +26,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
     crate::mcp::defaults(title, d);
     crate::integrations::defaults(title, d);
     crate::keymap::defaults(title, d);
+    crate::font_prefs::defaults(title, d);
     match title {
         "Searching" => {
             d.set_text("IDC_INSELECTION_THRESHOLD_EDIT", "1024");
@@ -183,6 +184,7 @@ pub const COMPUTED: &[&str] = &[
     crate::integrations::COMPUTED[1],
     crate::integrations::COMPUTED[2],
     crate::integrations::COMPUTED[3],
+    crate::font_prefs::STATUS,
 ];
 
 pub fn grey(d: &mut DialogState, id: &str, off: bool) {
@@ -268,6 +270,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
         crate::mcp::PAGE => crate::mcp::sync_page(d),
         crate::integrations::PAGE => crate::integrations::sync_page(d),
         crate::keymap::PAGE => crate::keymap::sync_page(d),
+        crate::font_prefs::PAGE => crate::font_prefs::sync_page(d),
         "Search Engine" => {
             let custom =
                 d.radio("IDC_SEARCHENGINE_DUCKDUCKGO_RADIO") == "IDC_SEARCHENGINE_CUSTOM_RADIO";
@@ -350,6 +353,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
         crate::integrations::PAGE => crate::integrations::page_events(app, ctx, events),
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
+        crate::font_prefs::PAGE => crate::font_prefs::page_events(app, events),
         _ => {}
     }
 }
@@ -567,7 +571,7 @@ pub fn may_open(app: &mut App, path: &std::path::Path) -> bool {
         app.prefs_state.huge_ok = None;
         return true;
     }
-    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    let size = nex_core::fs::metadata(path).map_or(0, |m| m.len);
     if size < HUGE
         || app
             .dialogs
@@ -773,6 +777,7 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::TableView
         | Panel::DataTree
         | Panel::Database
+        | Panel::Semantic
         | Panel::Tests
         | Panel::ScriptConsole
         | Panel::Hierarchy
@@ -781,6 +786,7 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::Tags
         | Panel::Properties
         | Panel::Http
+        | Panel::Plugin(_)
         | Panel::Todo => "IDC_CHECK_PLUGINPANEL",
     }
 }
@@ -790,6 +796,8 @@ pub fn panels_value(app: &App) -> String {
     app.panels
         .open
         .iter()
+        // crate::nexplugins opens these, with their plugin
+        .filter(|p| !matches!(p, crate::panels::Panel::Plugin(_)))
         .map(|p| p.command().to_string())
         .collect::<Vec<_>>()
         .join(" ")
@@ -824,6 +832,14 @@ fn restore_panels(app: &mut App) {
             app.panels.toggle(p);
         }
     }
+}
+
+/// Another profile was picked: its panels take the place of the open ones.
+pub fn replace_panels(app: &mut App) {
+    for p in app.panels.open.clone() {
+        app.panels.close(p);
+    }
+    restore_panels(app);
 }
 
 /// "Reverse default date time order (short & long formats)".

@@ -1,0 +1,262 @@
+[command]
+Abort [user_message] | Stops the installation, or in a page function goes back to or skips the page.
+AddBrandingImage (left|right|top|bottom) (width|height) [padding] | Adds a picture beside the installer's pages.
+AddSize size_kb | Adds to the size a section says it needs.
+AllowRootDirInstall true|false | Whether the root of a drive can be the folder.
+AutoCloseWindow true|false | Whether the installer closes when it is done.
+BGGradient [off|(topc botc [textcolor])] | A window with a colour gradient behind the installer.
+BrandingText [/TRIMLEFT|/TRIMRIGHT|/TRIMCENTER] text | The text at the bottom of the window.
+BringToFront | Brings the installer to the front.
+Call function_name | Calls a function; un. functions only in the uninstaller.
+CallInstDLL dllfile function_name | Calls a function of an NSIS plugin DLL.
+Caption caption | The title of the window.
+ClearErrors | Clears the error flag.
+CompletedText text | The text shown when the installation is complete.
+ComponentText [text [subtext] [subtext2]] | The texts of the components page.
+CopyFiles [/SILENT] [/FILESONLY] filespec destination [size_kb] | Copies files on the user's computer.
+CRCCheck on|off|force | Whether the installer checks itself before it runs.
+CreateDirectory path | Makes a folder, with those above it.
+CreateFont $(user_var) face_name [height] [weight] [/ITALIC] [/UNDERLINE] [/STRIKE] | Makes a font for a control.
+CreateShortcut [/NoWorkingDir] link.lnk target.file [parameters [icon.file [icon_index [start_options [keyboard_shortcut [description]]]]]] | Makes a shortcut.
+Delete [/REBOOTOK] file | Deletes files; /REBOOTOK at the next start when they are in use.
+DeleteINISec ini_filename section_name | Deletes a section of an ini file.
+DeleteINIStr ini_filename section_name str_name | Deletes a value of an ini file.
+DeleteRegKey [/ifempty] root_key subkey | Deletes a registry key.
+DeleteRegValue root_key subkey key_name | Deletes a registry value.
+DetailPrint user_message | Adds a line to the details of the installation.
+DetailsButtonText text | The text of the "Show details" button.
+DirText [text] [subtext] [browse_button_text] [browse_dlg_text] | The texts of the folder page.
+EnableWindow hwnd state | Enables (1) or disables (0) a control.
+EnumRegKey $(user_var) root_key subkey index | The name of a subkey by its number.
+EnumRegValue $(user_var) root_key subkey index | The name of a value by its number.
+Exch [user_var] | Exchanges the top of the stack with a variable.
+Exec command | Starts a program and goes on.
+ExecShell action command [parameters] [SW_...] | Opens a file with its program: ExecShell "open" "file".
+ExecWait command [$(user_var)] | Starts a program and waits; the variable gets the exit code.
+ExpandEnvStrings $(user_var) string | Replaces %variables% in a text.
+File [/nonfatal] [/a] [/r] [/x file] [/oname=file] file | Puts files into the installer and writes them to $OUTDIR; /r with subfolders.
+FileBufSize buffer_size_in_mb | The compiler's buffer for File.
+FileClose handle | Closes a file.
+FileErrorText file_error_text | The text when a file cannot be written.
+FileOpen $(user_var) filename openmode | Opens a file: r read, w write over, a append.
+FileRead handle $(user_var) [maxlen] | Reads a line of a file.
+FileSeek handle offset [mode] [$(user_var)] | Moves the position in a file.
+FileWrite handle string | Writes text to a file.
+FindClose handle | Ends a search for files.
+FindFirst $(user_var) $(user_var) filespec | Starts a search for files: handle, then first name.
+FindNext handle $(user_var) | The next file of a search; empty at the end.
+FindWindow $(user_var) windowclass [windowtitle] [windowparent] [childafter] | Finds a window.
+FlushINI ini_filename | Writes an ini file to the disk.
+Function name | Starts a function, up to FunctionEnd. Names like .onInit are called by the installer.
+FunctionEnd | Ends a function.
+GetCurInstType $(user_var) | The installation type chosen.
+GetDlgItem $(user_var) dialog item_id | The handle of a control.
+GetDLLVersion filename $(high) $(low) | The version of a program file.
+GetErrorLevel $(user_var) | The exit code set with SetErrorLevel.
+GetFileTime filename $(high) $(low) | The time a file was changed.
+GetFullPathName [/SHORT] $(user_var) path_or_file | The whole path of a file.
+GetTempFileName $(user_var) [base_dir] | Makes an empty temporary file with a name of its own.
+Goto label | Goes on at a label.
+HideWindow | Hides the installer.
+Icon path_to_icon.ico | The icon of the installer.
+IfAbort label_to_goto_if_abort [label_to_goto_if_no_abort] | Tests whether the installation was cancelled.
+IfErrors jumpto_iferror [jumpto_ifnoerror] | Tests the error flag and clears it.
+IfFileExists file_to_check_for jump_if_present [jump_otherwise] | Tests whether a file exists; for a folder add \*.*
+IfRebootFlag jump_if_set [jump_if_not_set] | Tests whether a restart is needed.
+IfSilent jump_if_silent [jump_if_not] | Tests whether the installer runs silently.
+InstallButtonText text | The text of the Install button.
+InstallColors /windows|(foreground background) | The colours of the details.
+InstallDir path | The folder suggested at the start.
+InstallDirRegKey root_key subkey key_name | A registry value with the folder of an earlier installation; it comes before InstallDir.
+InstProgressFlags [flag] | How the progress is shown: smooth, colored.
+InstType [/NOCUSTOM|/COMPONENTSONLYONCUSTOM|name] | Adds an installation type, such as Full or Minimal.
+IntCmp val1 val2 jump_if_equal [jump_if_val1_less] [jump_if_val1_more] | Compares two numbers.
+IntCmpU val1 val2 jump_if_equal [jump_if_val1_less] [jump_if_val1_more] | Compares two numbers without sign.
+IntFmt $(user_var) format number | Text from a number, such as "%08X".
+IntOp $(user_var) value1 OP [value2] | Calculates: + - * / % | & ^ ~ ! || && << >>
+IsWindow hwnd jump_if_window [jump_if_not_window] | Tests whether a window exists.
+LangString name lang_id text | A text in a language, used as $(name).
+LicenseData file | The licence shown on the licence page.
+LicenseForceSelection checkbox|radiobuttons|off | How the user has to accept the licence.
+LicenseText text [button_text] | The text above the licence.
+LoadLanguageFile language_file.nlf | Adds a language.
+LogSet on|off | Turns the log on, in builds of NSIS with logging.
+LogText text | Writes to the log.
+ManifestDPIAware notset|true|false | Whether Windows scales the installer.
+ManifestSupportedOS none|all|list | The versions of Windows the installer says it knows.
+MessageBox mb_options messagebox_text [/SD return_check] [return_check jumpto] | Shows a message: MessageBox MB_YESNO "Go on?" IDYES yes IDNO no
+MiscButtonText [back] [next] [cancel] [close] | The texts of the buttons.
+Name name [name_with_doubled_ampersands] | The name of the program that is installed.
+Nop | Does nothing.
+OutFile [path\]install.exe | The file the compiler makes.
+Page license|components|directory|instfiles|uninstConfirm|custom [functions] | Adds a page to the installer.
+PageEx license|components|directory|instfiles | Adds a page with settings of its own, up to PageExEnd.
+PageExEnd | Ends PageEx.
+Pop $(user_var) | Takes the top of the stack.
+Push string | Puts a text on the stack.
+Quit | Ends the installer at once.
+ReadEnvStr $(user_var) name | The value of an environment variable.
+ReadINIStr $(user_var) ini_filename section_name entry_name | A value of an ini file.
+ReadRegDWORD $(user_var) root_key sub_key name | A number from the registry.
+ReadRegStr $(user_var) root_key sub_key name | A text from the registry.
+Reboot | Restarts the computer.
+RegDLL dllfile [entrypoint_name] | Registers a COM DLL.
+Rename [/REBOOTOK] source_file dest_file | Renames or moves a file.
+RequestExecutionLevel none|user|highest|admin | The rights the installer asks for.
+ReserveFile file | Puts a file at the front of the data, for those .onInit needs.
+Return | Leaves the function or section.
+RMDir [/r] [/REBOOTOK] directory | Removes a folder; /r with everything in it. Be careful with $INSTDIR.
+Section [/o] [([!]|[-])section_name] [section_index_output] | Starts a part the user can choose, up to SectionEnd. /o is off at first, "un." belongs to the uninstaller, "-" is hidden.
+SectionEnd | Ends a section.
+SectionGetFlags section_index $(user_var) | The state of a section.
+SectionGroup [/e] section_group_name [index_output] | Starts a group of sections, up to SectionGroupEnd.
+SectionGroupEnd | Ends a group of sections.
+SectionIn insttype_index [insttype_index] [RO] | The installation types the section belongs to; RO cannot be turned off.
+SectionSetFlags section_index section_flags | Changes the state of a section.
+SectionSetText section_index section_text | Changes the name of a section.
+SendMessage HWND msg wparam lparam [$(user_var)] [/TIMEOUT=ms] | Sends a message to a window.
+SetAutoClose true|false | Whether the installer closes when it is done.
+SetBrandingImage [/IMGID=item_id] [/RESIZETOFIT] path.bmp | Shows a picture of AddBrandingImage.
+SetCompress auto|force|off | Whether files are compressed.
+SetCompressor [/SOLID] [/FINAL] zlib|bzip2|lzma | How the installer is compressed.
+SetCtlColors hwnd [/BRANDING] [text_color|SYSCLR:id] [transparent|bg_color] | The colours of a control.
+SetCurInstType inst_type_idx | Changes the installation type.
+SetDatablockOptimize on|off | Stores files that are the same only once.
+SetDateSave on|off | Whether files keep their time.
+SetDetailsPrint none|listonly|textonly|both|lastused | Where the installer writes what it does.
+SetDetailsView show|hide | Shows or hides the details.
+SetErrorLevel error_level | Sets the exit code.
+SetErrors | Sets the error flag.
+SetFileAttributes filename attribute1|attribute2|... | Sets the attributes of a file.
+SetFont [/LANG=lang_id] font_face_name font_size | The font of the installer.
+SetOutPath outpath | Sets $OUTDIR, where File writes, and makes the folder.
+SetOverwrite on|off|try|ifnewer|ifdiff|lastused | Whether File overwrites files.
+SetRebootFlag true|false | Says that a restart is needed.
+SetRegView 32|64|default|lastused | The registry view on 64-bit Windows.
+SetShellVarContext current|all | Whether $SMPROGRAMS, $DESKTOP and others are the user's or for all users.
+SetSilent silent|normal | Makes the installer silent, in .onInit.
+ShowInstDetails hide|show|nevershow | Whether the details are shown at first.
+ShowUninstDetails hide|show|nevershow | The same for the uninstaller.
+ShowWindow hwnd show_state | Shows or hides a window.
+SilentInstall normal|silent|silentlog | Whether the installer shows no window.
+SilentUnInstall normal|silent | The same for the uninstaller.
+Sleep sleeptime_in_ms | Waits.
+SpaceTexts [required_text [available_text]] | The texts for the space needed.
+StrCmp str1 str2 jump_if_equal [jump_if_not_equal] | Compares two texts, without regard to case.
+StrCmpS str1 str2 jump_if_equal [jump_if_not_equal] | Compares two texts, with case.
+StrCpy $(user_var) str [maxlen] [start_offset] | Sets a variable to a text or a part of it.
+StrLen $(user_var) str | The length of a text.
+SubCaption [page_number] subcaption | The second part of the title.
+Unicode true|false | Whether the installer uses Unicode.
+UninstallButtonText text | The text of the Uninstall button.
+UninstallCaption caption | The title of the uninstaller.
+UninstallIcon path_to_icon.ico | The icon of the uninstaller.
+UninstallText text [subtext] | The text of the uninstaller's first page.
+UninstPage license|components|directory|instfiles|uninstConfirm|custom [functions] | Adds a page to the uninstaller.
+UnRegDLL dllfile | Unregisters a COM DLL.
+Var [/GLOBAL] var_name | Declares a variable, used as $var_name.
+VIAddVersionKey [/LANG=lang_id] keyname value | A text in the installer's version information, such as "FileDescription".
+VIFileVersion x.x.x.x | The file version of the installer.
+VIProductVersion x.x.x.x | The product version of the installer.
+WindowIcon on|off | Whether the window has an icon.
+WriteINIStr ini_filename section_name entry_name value | Writes a value to an ini file.
+WriteRegBin root_key subkey key_name valuedata | Writes binary data to the registry.
+WriteRegDWORD root_key subkey key_name value | Writes a number to the registry.
+WriteRegExpandStr root_key subkey key_name value | Writes a text with %variables% to the registry.
+WriteRegStr root_key subkey key_name value | Writes a text to the registry.
+WriteUninstaller [path\]exename.exe | Writes the uninstaller.
+XPStyle on|off | Whether controls have the style of Windows.
+[macro]
+!addincludedir directory | Another folder for !include.
+!addplugindir directory | Another folder for plugins.
+!appendfile file text | Adds text to a file while compiling.
+!cd new_path | Changes the compiler's folder.
+!define [/ifndef|/redef] [/date|/utcdate|/math|/file] gflag [value] | Defines a name, used as ${gflag}.
+!delfile [/nonfatal] file | Deletes a file while compiling.
+!echo message | Shows a message while compiling.
+!else [if|ifdef|ifndef|ifmacrodef|ifmacrondef ...] | The other branch of !if.
+!endif | Ends !if.
+!error [message] | Stops the compiler.
+!execute command | Runs a program while compiling.
+!finalize command | Runs a program when the installer is made; %1 is its name.
+!getdllversion localfilename define_basename | Defines the parts of a program's version.
+!if [!] value [op value2] | Compiles what follows when a condition is true.
+!ifdef gflag [|gflag] | Compiles what follows when a name is defined.
+!ifmacrodef gflag | Compiles what follows when a macro is defined.
+!ifmacrondef gflag | Compiles what follows when a macro is not defined.
+!ifndef gflag [|gflag] | Compiles what follows when a name is not defined.
+!include [/NONFATAL] [/CHARSET=charset] file | Includes a file.
+!insertmacro macro_name [parameter] | Inserts a macro.
+!macro macro_name [parameter] | Defines a macro, up to !macroend.
+!macroend | Ends a macro.
+!macroundef macro_name | Removes a macro.
+!packhdr tempfile command | Runs a program on the installer's header, such as a packer.
+!searchparse source_string substring output_symbol | Takes parts out of a text while compiling.
+!system command [compare] | Runs a program while compiling.
+!tempfile symbol | Makes a temporary file.
+!undef gflag | Removes a name.
+!verbose level | How much the compiler says, 0 to 4; push and pop.
+!warning [message] | Shows a warning while compiling.
+${If} value op value | LogicLib: runs what follows when a condition is true.
+${ElseIf} value op value | LogicLib: another condition.
+${Else} | LogicLib: the other branch.
+${EndIf} | LogicLib: ends ${If}.
+${Unless} value op value | LogicLib: runs what follows when a condition is false.
+${AndIf} value op value | LogicLib: both conditions have to be true.
+${OrIf} value op value | LogicLib: one of the conditions has to be true.
+${Do} | LogicLib: repeats up to ${Loop}.
+${DoWhile} value op value | LogicLib: repeats while a condition is true.
+${DoUntil} value op value | LogicLib: repeats until a condition is true.
+${Loop} | LogicLib: ends ${Do}.
+${LoopWhile} value op value | LogicLib: ends ${Do} and repeats while a condition is true.
+${LoopUntil} value op value | LogicLib: ends ${Do} and repeats until a condition is true.
+${For} variable from to | LogicLib: counts up.
+${ForEach} variable from to + step | LogicLib: counts with a step.
+${Next} | LogicLib: ends ${For}.
+${ExitDo} | LogicLib: leaves the loop.
+${ExitFor} | LogicLib: leaves the loop.
+${Select} value | LogicLib: compares a value with several cases.
+${Switch} value | LogicLib: like C, goes on into the next case without ${Break}.
+${Case} value | LogicLib: a case.
+${CaseElse} | LogicLib: the case for the rest.
+${Default} | LogicLib: the case for the rest.
+${Break} | LogicLib: leaves ${Switch}.
+${EndSelect} | LogicLib: ends ${Select}.
+${EndSwitch} | LogicLib: ends ${Switch}.
+${NSISDIR} | The folder NSIS is installed in.
+${__FILE__} | The name of the script.
+${__LINE__} | The number of the line.
+${__DATE__} | The date of compiling.
+${__TIME__} | The time of compiling.
+[variable]
+$INSTDIR | The folder the program is installed to.
+$OUTDIR | The folder File writes to; SetOutPath sets it.
+$EXEDIR | The folder of the installer.
+$EXEFILE | The file name of the installer.
+$EXEPATH | The path of the installer.
+$CMDLINE | The command line of the installer.
+$LANGUAGE | The number of the chosen language, such as 1033.
+$HWNDPARENT | The handle of the installer's window.
+$PLUGINSDIR | A temporary folder that is removed at the end; InitPluginsDir makes it.
+$PROGRAMFILES | The folder of installed programs; the 32-bit one for a 32-bit installer.
+$PROGRAMFILES32 | The folder of 32-bit programs.
+$PROGRAMFILES64 | The folder of 64-bit programs.
+$COMMONFILES | The folder of files that programs share.
+$DESKTOP | The desktop.
+$WINDIR | The Windows folder.
+$SYSDIR | The system folder of Windows.
+$TEMP | The folder for temporary files.
+$STARTMENU | The start menu.
+$SMPROGRAMS | The Programs folder of the start menu.
+$SMSTARTUP | The programs that start with Windows.
+$DOCUMENTS | The Documents folder.
+$APPDATA | The folder for settings of programs.
+$LOCALAPPDATA | The user's folder for data of programs on this computer.
+$PROFILE | The user's folder.
+$FONTS | The folder of the fonts.
+$QUICKLAUNCH | The Quick Launch folder.
+$0 | A register, $0 to $9 and $R0 to $R9.
+[snippet]
+Section | Section "${1:Main}"\n  SetOutPath \$INSTDIR\n  $0\nSectionEnd
+Function | Function ${1:Name}\n  $0\nFunctionEnd
+macro | !macro ${1:Name}\n  $0\n!macroend

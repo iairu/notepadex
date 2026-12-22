@@ -10,7 +10,6 @@ use std::rc::Rc;
 
 use nex_core::editorconfig::{self, EditorConfig};
 use nex_core::Document;
-#[cfg(any(test, not(target_arch = "wasm32")))]
 use nex_core::Eol;
 
 use crate::app::App;
@@ -25,7 +24,7 @@ pub struct Cache {
 
 impl Cache {
     pub fn get(&self, path: &Path) -> Rc<EditorConfig> {
-        if crate::platform::IS_WEB {
+        if crate::platform::IS_WEB && !nex_core::fs::covers(path) {
             return Rc::default();
         }
         if let Some(c) = self.files.borrow().get(path) {
@@ -38,7 +37,7 @@ impl Cache {
         config
     }
 
-    fn clear(&self) {
+    pub fn clear(&self) {
         self.files.borrow_mut().clear();
     }
 }
@@ -46,7 +45,9 @@ impl Cache {
 /// The settings of the document of tab `index`; empty for a new document.
 pub fn of_tab(app: &App, index: usize) -> Rc<EditorConfig> {
     match app.tabs.get(index).and_then(|t| t.doc.path.as_deref()) {
-        Some(path) if crate::platform::IS_WEB => Rc::new(in_browser(app, path)),
+        Some(path) if crate::platform::IS_WEB && !nex_core::fs::covers(path) => {
+            Rc::new(in_browser(app, path))
+        }
         Some(path) => app.editorconfig.get(path),
         None => Rc::default(),
     }
@@ -117,7 +118,7 @@ pub fn load(app: &App, path: &Path) -> std::io::Result<Document> {
     if config.is_empty() {
         return Document::load(path);
     }
-    let bytes = std::fs::read(path)?;
+    let bytes = nex_core::fs::read(path)?;
     let mut doc = Document::from_bytes_as(&bytes, config.charset);
     doc.path = Some(path.to_path_buf());
     if let Some(eol) = config.end_of_line {
@@ -130,7 +131,6 @@ pub fn load(app: &App, path: &Path) -> std::io::Result<Document> {
 /// `end_of_line`, trailing whitespace trimmed and the final line break
 /// added, as its EditorConfig asks. `path` is where it is going (a Save As
 /// target can be in another folder than the file).
-#[cfg(not(target_arch = "wasm32"))]
 pub fn before_save(app: &mut App, index: usize, path: &Path) {
     let config = app.editorconfig.get(path);
     // settings.json's remove_trailing_whitespace_on_save and
@@ -193,7 +193,6 @@ pub fn saved(app: &mut App, index: usize) {
 }
 
 /// Whether `text` has a line break other than `eol`.
-#[cfg(any(test, not(target_arch = "wasm32")))]
 fn has_other_breaks(text: &str, eol: Eol) -> bool {
     let b = text.as_bytes();
     let mut i = 0;

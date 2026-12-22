@@ -912,6 +912,19 @@ pub fn load(app: &mut App) {
     apply(app, parsed);
 }
 
+/// Another shortcuts.xml took the place of the one the window has: the
+/// default keys first, then what the file changes.
+pub fn reload(app: &mut App) {
+    let defaults: std::collections::HashMap<i32, Option<KeyboardShortcut>> = menu_commands()
+        .into_iter()
+        .map(|(id, key, _)| (id, key))
+        .collect();
+    for (id, _) in current(app).internal {
+        set_key(app, id, defaults.get(&id).copied().flatten());
+    }
+    load(app);
+}
+
 /// Takes the shortcuts, macros and Run commands of a shortcuts.xml.
 pub fn apply(app: &mut App, p: Parsed) {
     for (id, key) in p.internal {
@@ -1156,6 +1169,8 @@ enum Entry {
     Scint(usize),
     /// A script of Plugins > Lua Scripts, by its command.
     Script(i32),
+    /// A command of a NotepadEX plugin, by number.
+    Plugin(i32),
 }
 
 fn rows(app: &App, tab: usize) -> Vec<Row> {
@@ -1199,17 +1214,26 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
                 what: Entry::User(i),
             })
             .collect(),
-        PLUGIN_TAB => app
-            .scripts
-            .entries()
-            .into_iter()
-            .map(|(id, name)| Row {
-                name,
-                keys: key_of(app, id).map(|k| label(&k)).unwrap_or_default(),
-                category: "Lua Scripts".into(),
-                what: Entry::Script(id),
-            })
-            .collect(),
+        PLUGIN_TAB => {
+            app.scripts
+                .entries()
+                .into_iter()
+                .map(|(id, name)| Row {
+                    name,
+                    keys: key_of(app, id).map(|k| label(&k)).unwrap_or_default(),
+                    category: "Lua Scripts".into(),
+                    what: Entry::Script(id),
+                })
+                .chain(crate::nexplugins::mapper_commands(app).into_iter().map(
+                    |(id, name, plugin)| Row {
+                        name,
+                        keys: key_of(app, id).map(|k| label(&k)).unwrap_or_default(),
+                        category: plugin,
+                        what: Entry::Plugin(id),
+                    },
+                ))
+                .collect()
+        }
         4 => (0..SCINTILLA_KEYS.len())
             .map(|i| Row {
                 name: SCINTILLA_KEYS[i].0.to_string(),
@@ -1258,6 +1282,7 @@ fn entry_id(e: Entry) -> Option<i32> {
         Entry::Macro(i) => Some(ID_MACRO + i as i32),
         Entry::User(i) => Some(ID_USER_CMD + i as i32),
         Entry::Script(id) => Some(id),
+        Entry::Plugin(id) => Some(id),
         Entry::Scint(_) => None,
     }
 }
@@ -1379,6 +1404,14 @@ fn open_editor(app: &mut App, e: Entry) {
                 .unwrap_or_default(),
             false,
         ),
+        Entry::Plugin(id) => (
+            crate::nexplugins::mapper_commands(app)
+                .into_iter()
+                .find(|c| c.0 == id)
+                .map(|c| c.1)
+                .unwrap_or_default(),
+            false,
+        ),
     };
     let keys = entry_keys(app, e);
     let template = if matches!(e, Entry::Scint(_)) {
@@ -1446,6 +1479,7 @@ fn encode_entry(e: Entry) -> String {
         Entry::User(i) => format!("u{i}"),
         Entry::Scint(i) => format!("s{i}"),
         Entry::Script(id) => format!("l{id}"),
+        Entry::Plugin(id) => format!("p{id}"),
     }
 }
 
@@ -1458,6 +1492,7 @@ fn decode_entry(s: &str) -> Option<Entry> {
         "u" => Entry::User(n as usize),
         "s" => Entry::Scint(n as usize),
         "l" => Entry::Script(n as i32),
+        "p" => Entry::Plugin(n as i32),
         _ => return None,
     })
 }
@@ -1510,6 +1545,8 @@ fn assign(app: &mut App, e: Entry, keys: Vec<KeyboardShortcut>) {
                 app.scintilla_keys.changed.insert(i, keys);
             }
         }
+        // kept with the plugin, not in shortcuts.xml
+        Entry::Plugin(id) => crate::nexplugins::set_key(app, id, keys.first().copied()),
         other => {
             if let Some(id) = entry_id(other) {
                 set_key(app, id, keys.first().copied());

@@ -139,13 +139,11 @@ struct Seg {
 
 fn segments(text: &str, runs: &[Run], tab: usize) -> Vec<Seg> {
     let mut out: Vec<Seg> = Vec::new();
-    let mut col = 0;
     let mut r = 0;
-    for (i, c) in text.chars().enumerate() {
+    for (i, (c, col, next)) in crate::editor::columns(text.chars(), 0, tab).enumerate() {
         if col >= MAX_COLS {
             break;
         }
-        let next = crate::editor::next_col(c, col, tab);
         if !c.is_whitespace() && next > col {
             while runs.get(r).is_some_and(|run| run.end <= i) {
                 r += 1;
@@ -163,7 +161,6 @@ fn segments(text: &str, runs: &[Run], tab: usize) -> Vec<Seg> {
                 }),
             }
         }
-        col = next;
     }
     out
 }

@@ -1,0 +1,9 @@
+[constant]
+@reboot | Once, when cron starts.
+@yearly | Once a year: 0 0 1 1 *
+@annually | Once a year: 0 0 1 1 *
+@monthly | On the first of every month: 0 0 1 * *
+@weekly | Every Sunday: 0 0 * * 0
+@daily | Every day at midnight: 0 0 * * *
+@midnight | Every day at midnight: 0 0 * * *
+@hourly | At the start of every hour: 0 * * * *

@@ -1,0 +1,230 @@
+[keyword]
+AddHandler event, AddressOf handler | Calls a procedure for an event from now on (VB.NET).
+AddressOf procedure | The address of a procedure, or a delegate for it.
+And | True when both sides are; both are looked at. Also bit by bit.
+AndAlso | True when both sides are; the right one is only looked at when needed (VB.NET).
+As type | The type of a variable, parameter or function.
+Async | The procedure can wait with Await (VB.NET).
+Await task | Waits for a task without blocking (VB.NET).
+ByRef | The procedure changes the caller's variable.
+ByVal | The procedure gets a copy of the value.
+Call procedure | Calls a procedure; the word can be left out.
+Case values | A branch of Select Case: Case 1, 3 To 5, Is > 9. Case Else is for the rest.
+Catch ex As Exception | Handles an error of Try (VB.NET).
+Class name | Defines a class, up to End Class.
+Const name = value | A value that cannot change.
+Declare Function name Lib "dll" (...) | A function of a DLL. In 64-bit VBA it needs PtrSafe.
+Dim name As type | Declares variables.
+Do [While|Until condition] | Repeats up to Loop; the condition can be behind Loop too.
+Each | For Each item In collection ... Next
+Else | The branch of If for everything else.
+ElseIf condition Then | Another condition of If.
+End | End Sub, End If...; alone it ends the program at once.
+Enum name | Defines named numbers, up to End Enum.
+Erase array | Frees an array.
+Exit For | Leaves a loop or procedure: Exit For, Do, Sub, Function...
+False | The boolean value false.
+Finally | Runs after Try in any case (VB.NET).
+For counter = start To end [Step step] | Repeats up to Next.
+Friend | Visible in this project.
+Function name(...) As type | Defines a procedure with a result, up to End Function.
+Get | Reads a property.
+GoTo label | Goes on at a label.
+Handles object.event | The procedure handles an event (VB.NET).
+If condition Then | Runs code when a condition is true; on one line, or up to End If.
+Implements interface | The class has the members of an interface.
+Imports namespace | Names of a namespace can be used alone (VB.NET).
+Inherits class | The class builds on another one (VB.NET).
+Interface name | Defines an interface, up to End Interface (VB.NET).
+Is | Compares two object references.
+Let | Assigns a value; the word can be left out.
+Like | Compares a text with a pattern: ? * # [a-z].
+Loop | Ends Do.
+Me | The object the code belongs to.
+Mod | The remainder of a division.
+Module name | Defines a module, up to End Module (VB.NET).
+MustInherit | The class is only a base for others (VB.NET).
+MustOverride | A class that inherits has to define this member (VB.NET).
+Namespace name | Groups types, up to End Namespace (VB.NET).
+New class | Makes an object.
+Next [counter] | Ends For.
+Not | Turns a condition around.
+Nothing | No object, or the default value of a type.
+On Error GoTo label | Goes on at a label when an error happens; On Error Resume Next goes on behind it, On Error GoTo 0 stops handling.
+Option Explicit | Every variable has to be declared.
+Optional | The parameter can be left out.
+Or | True when one of the sides is; both are looked at. Also bit by bit.
+OrElse | True when one of the sides is; the right one is only looked at when needed (VB.NET).
+Overridable | A class that inherits can change this member (VB.NET).
+Overrides | Changes a member of the base class (VB.NET).
+ParamArray | The last parameter takes any number of values.
+Preserve | ReDim Preserve keeps the contents of the array.
+Private | Visible in this module or class.
+Property name As type | Defines a property.
+Protected | Visible in this class and those that inherit from it (VB.NET).
+Public | Visible everywhere.
+RaiseEvent name(...) | Raises an event.
+ReadOnly | The value can only be read.
+ReDim [Preserve] name(size) | Changes the size of an array.
+Resume [Next|label] | Goes on after an error was handled.
+Return [value] | Leaves the procedure, with a value (VB.NET).
+Select Case expression | Compares a value with several cases, up to End Select.
+Set name = object | Assigns an object (VBA, VBScript).
+Shared | Belongs to the class, not to an object (VB.NET).
+Static | A variable that keeps its value between calls.
+Step | The step of For.
+Structure name | Defines a value type, up to End Structure (VB.NET).
+Sub name(...) | Defines a procedure without a result, up to End Sub.
+SyncLock object | One thread at a time, up to End SyncLock (VB.NET).
+Then | Comes after the condition of If.
+Throw exception | Raises an error (VB.NET).
+To | The end of a range.
+True | The boolean value true.
+Try | Handles errors with Catch and Finally, up to End Try (VB.NET).
+Type name | Defines a record, up to End Type (VBA).
+TypeOf object Is type | Tests the type of an object.
+Until | The loop ends when this is true.
+Using resource | Frees a resource at End Using (VB.NET).
+Wend | Ends While (VBA, VBScript).
+While condition | Repeats while a condition is true, up to Wend, or End While in VB.NET.
+With object | .Name is a member of the object, up to End With.
+WithEvents | The object's events can be handled with Handles or name_event.
+Xor | True when one of the sides is, but not both.
+[type]
+Boolean | True or False.
+Byte | 0 to 255.
+Currency | A number with four decimals (VBA).
+Date | A date and time.
+Decimal | A number with up to 28 decimals (VB.NET).
+Double | A floating-point number with about 15 digits.
+Integer | -32,768 to 32,767 in VBA, 32 bits in VB.NET.
+Long | 32 bits in VBA, 64 bits in VB.NET.
+LongPtr | A pointer: 32 or 64 bits, as the program (VBA 7).
+Object | Any object.
+Short | -32,768 to 32,767 (VB.NET).
+Single | A floating-point number with about 7 digits.
+String | Text.
+Variant | Any type of value (VBA).
+[function]
+Abs(number) | The absolute value.
+Array(values) | A Variant with an array of the values.
+Asc(string) | The code of the first character.
+AscW(string) | The Unicode code of the first character.
+Atn(number) | The arctangent, in radians.
+CBool(expression) | Converts to Boolean.
+CByte(expression) | Converts to Byte.
+CDate(expression) | Converts to Date.
+CDbl(expression) | Converts to Double.
+Chr(code) | The character of a code.
+ChrW(code) | The character of a Unicode code.
+CInt(expression) | Converts to Integer; rounds .5 to the even number.
+CLng(expression) | Converts to Long.
+Cos(number) | The cosine of an angle in radians.
+CreateObject(class [, server]) | Makes a COM object.
+CSng(expression) | Converts to Single.
+CStr(expression) | Converts to String.
+CType(expression, type) | Converts to a type (VB.NET).
+DateAdd(interval, number, date) | Adds to a date: "d" days, "m" months, "yyyy" years, "h" hours, "n" minutes...
+DateDiff(interval, date1, date2) | The time between two dates.
+DatePart(interval, date) | A part of a date.
+DateSerial(year, month, day) | A date from its parts.
+Day(date) | The day of the month.
+Dir([path [, attributes]]) | The first file that fits; without parameters the next one, "" at the end.
+DirectCast(expression, type) | The object as another type of its own (VB.NET).
+DoEvents() | Lets Windows handle events.
+Environ(name) | The value of an environment variable.
+EOF(filenumber) | True at the end of a file.
+Exp(number) | e to the power of a number.
+FileLen(path) | The size of a file in bytes.
+Filter(sourcearray, match [, include [, compare]]) | The texts of an array that contain another.
+Fix(number) | The integer part, towards zero.
+Format(expression [, format]) | Text from a number or date, such as "0.00" or "yyyy-mm-dd".
+FormatNumber(expression [, digits]) | Text from a number, with separators.
+FreeFile() | The next free file number for Open.
+GetObject([path [, class]]) | A COM object of a file or a running program.
+Hex(number) | Hexadecimal text.
+Hour(time) | The hour, 0 to 23.
+IIf(expression, truepart, falsepart) | One of two values; both are evaluated.
+InputBox(prompt [, title [, default]]) | Asks for a text.
+InStr([start,] string1, string2 [, compare]) | The position of a text in another, or 0.
+InStrRev(string, find [, start [, compare]]) | The last position of a text in another, or 0.
+Int(number) | The integer part, rounded down.
+IsArray(variable) | True for an array.
+IsDate(expression) | True when it can be converted to a date.
+IsEmpty(expression) | True when a Variant was never set.
+IsMissing(argument) | True when an optional Variant was left out.
+IsNothing(expression) | True for no object (VB.NET).
+IsNull(expression) | True for Null.
+IsNumeric(expression) | True when it can be converted to a number.
+IsObject(expression) | True for an object.
+Join(sourcearray [, delimiter]) | One text of the texts in an array.
+LBound(array [, dimension]) | The lowest index.
+LCase(string) | In lower case.
+Left(string, length) | The first characters.
+Len(expression) | The number of characters.
+Log(number) | The natural logarithm.
+LTrim(string) | Without spaces at the start.
+Mid(string, start [, length]) | A part of a text; the first character is 1.
+Minute(time) | The minute.
+Month(date) | The month, 1 to 12.
+MonthName(month [, abbreviate]) | The name of a month.
+MsgBox(prompt [, buttons [, title]]) | Shows a message; the result is the button, such as vbYes.
+Now() | The current date and time.
+Oct(number) | Octal text.
+Replace(expression, find, replace [, start [, count [, compare]]]) | Replaces text.
+RGB(red, green, blue) | A colour from its parts, 0 to 255.
+Right(string, length) | The last characters.
+Rnd([number]) | A random number from 0 up to 1; Randomize starts it.
+Round(expression [, digits]) | Rounds; .5 goes to the even number.
+RTrim(string) | Without spaces at the end.
+Second(time) | The second.
+Sgn(number) | -1, 0 or 1.
+Shell(pathname [, windowstyle]) | Starts a program and goes on.
+Sin(number) | The sine of an angle in radians.
+Space(number) | So many spaces.
+Split(expression [, delimiter [, limit [, compare]]]) | An array of the parts of a text.
+Sqr(number) | The square root.
+Str(number) | Text from a number, with a space for the sign.
+StrComp(string1, string2 [, compare]) | -1, 0 or 1.
+StrConv(string, conversion) | Changes case or character set.
+StrReverse(expression) | The characters in reverse order.
+Tan(number) | The tangent of an angle in radians.
+Timer() | The seconds since midnight.
+TimeSerial(hour, minute, second) | A time from its parts.
+Trim(string) | Without spaces at both ends.
+TryCast(expression, type) | The object as another type, or Nothing (VB.NET).
+TypeName(varname) | The name of the type of a value.
+UBound(array [, dimension]) | The highest index.
+UCase(string) | In upper case.
+Val(string) | The number at the start of a text.
+VarType(varname) | The type of a value as a number.
+Weekday(date [, firstdayofweek]) | The day of the week, 1 for Sunday.
+WeekdayName(weekday [, abbreviate]) | The name of a day.
+Year(date) | The year.
+[constant]
+vbCr | A carriage return.
+vbCrLf | The end of a line in Windows.
+vbLf | A line feed.
+vbNewLine | The end of a line.
+vbNullString | An empty text without memory of its own.
+vbTab | A tab.
+vbOKOnly | MsgBox: the OK button.
+vbOKCancel | MsgBox: OK and Cancel.
+vbYesNo | MsgBox: Yes and No.
+vbYesNoCancel | MsgBox: Yes, No and Cancel.
+vbCritical | MsgBox: an error.
+vbExclamation | MsgBox: a warning.
+vbInformation | MsgBox: information.
+vbQuestion | MsgBox: a question.
+vbYes | MsgBox: Yes was chosen (6).
+vbNo | MsgBox: No was chosen (7).
+vbCancel | MsgBox: Cancel was chosen (2).
+vbTextCompare | Compares without regard to case.
+vbBinaryCompare | Compares character codes.
+[snippet]
+Sub | Sub ${1:Name}()\n    $0\nEnd Sub
+Function | Function ${1:Name}() As String\n    $0\nEnd Function
+If | If ${1:condition} Then\n    $0\nEnd If
+For | For ${1:i} = 1 To 10\n    $0\nNext
+For Each | For Each ${1:item} In items\n    $0\nNext
+Select Case | Select Case ${1:value}\n    Case 1\n        $0\n    Case Else\n        \nEnd Select

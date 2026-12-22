@@ -1,0 +1,77 @@
+[function]
+all | Evaluates a block until a value is false or none; the last value when all are true.
+any | Evaluates a block until a value is true, and returns it.
+append series value | Adds a value to the end of a series.
+ask question | Asks for a text.
+attempt block | Evaluates a block; none when there was an error.
+break | Leaves the loop.
+change series value | Replaces the value at the position.
+clear series | Removes everything from the position on.
+compose block | Evaluates what is in brackets in a block.
+context spec | Makes an object.
+copy value | A copy of a series; copy/part a part of it.
+delete target | Deletes a file.
+do value | Evaluates a block, file or address.
+does body | A function without parameters.
+either condition true-block false-block | One of two blocks.
+empty? series | True when there is nothing.
+exists? target | True when a file exists.
+exit | Leaves the function without a value.
+find series value | The position of a value in a series, or none.
+first series | The first value.
+for word start end bump body | Counts and evaluates the body each time.
+forall word body | Goes through a series.
+foreach word data body | Evaluates the body for each value.
+forever body | Repeats until break.
+form value | A value as text for people.
+func spec body | Makes a function.
+function spec vars body | Makes a function with local words.
+halt | Stops and stays in the console.
+if condition then-block | Evaluates a block when a condition is true.
+index? series | The position in a series.
+insert series value | Puts a value in at the position.
+join value rest | Joins values.
+last series | The last value.
+length? series | The number of values.
+load source | Values from text or a file.
+loop count block | Repeats so many times.
+make type spec | Makes a value of a type.
+mold value | A value as text that can be loaded.
+next series | The next position.
+none? value | True for none.
+not value | Turns a condition around.
+now | The date and time; now/date, now/time.
+parse input rules | Splits a text, or tests it by rules.
+pick series index | A value by its number.
+print value | Writes a line.
+prin value | Writes without a line end.
+probe value | Writes a value and returns it.
+quit | Ends the program.
+random value | A random value.
+read source | Reads a file or address.
+reduce block | Evaluates the values of a block.
+rejoin block | Evaluates the values and joins them.
+remove series | Removes the value at the position.
+repeat word value body | Counts from 1.
+replace target search replace | Replaces a value; replace/all everywhere.
+return value | Leaves the function, with a value.
+reverse series | Turns the order around.
+save where value | Writes values to a file.
+second series | The second value.
+select series value | The value behind another.
+set word value | Sets a word.
+skip series offset | A position further on.
+sort series | Puts a series in order.
+switch value cases | Evaluates the block behind a value.
+tail series | The end of a series.
+to type value | Converts a value.
+trim series | Removes spaces.
+try block | Evaluates a block; an error becomes a value.
+type? value | The type of a value.
+until block | Repeats until the block is true.
+uppercase string | In upper case.
+lowercase string | In lower case.
+use words body | Words of their own.
+wait value | Waits for seconds.
+while cond-block body-block | Repeats while a condition is true.
+write destination value | Writes a file.

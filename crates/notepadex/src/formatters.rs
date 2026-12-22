@@ -243,7 +243,7 @@ fn settings_files(root: Option<&Path>) -> Vec<PathBuf> {
 }
 
 pub fn global_settings_file() -> PathBuf {
-    crate::app::config_dir().join("settings.json")
+    crate::settings_json::global_file()
 }
 
 fn read_settings(root: Option<&Path>) -> (Vec<Settings>, Vec<String>) {

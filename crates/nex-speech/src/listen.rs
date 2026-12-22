@@ -76,15 +76,15 @@ impl Listener {
         let mut out = Vec::new();
         self.rest.extend_from_slice(samples);
         let rest = std::mem::take(&mut self.rest);
-        let mut frames = rest.chunks_exact(FRAME);
-        for frame in &mut frames {
+        let (frames, left) = rest.as_chunks::<FRAME>();
+        for frame in frames {
             out.extend(self.frame(frame));
         }
-        self.rest = frames.remainder().to_vec();
+        self.rest = left.to_vec();
         out
     }
 
-    fn frame(&mut self, frame: &[f32]) -> Option<Vec<f32>> {
+    fn frame(&mut self, frame: &[f32; FRAME]) -> Option<Vec<f32>> {
         let mean = frame.iter().sum::<f32>() / FRAME as f32;
         let power = frame.iter().map(|x| (x - mean).powi(2)).sum::<f32>() / FRAME as f32;
         let level = power.sqrt();

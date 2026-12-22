@@ -10,11 +10,18 @@ nex-core = { path = "../nex-core" }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
+# File > Export Markdown and Import as Markdown: Word, EPUB and HTML.
+nex-convert = { path = "../nex-convert" }
 # Language servers: programs on the desktop, web workers in the web app.
 nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
+# Plugins > NotepadEX Plugins: what plugins and NotepadEX say to each other.
+nex-plugin-api = { path = "../nex-plugin-api", features = ["manifest"] }
+serde = { version = "1", features = ["derive"] }
+# Where the requests of the HTTP client and of plugins lead.
+url = "2"
 # Run > Run Cell or Selection: the REPL, Jupyter kernels and notebooks.
 nex-kernel = { path = "../nex-kernel" }
 # View > Log Viewer: levels, filters, merged logs and rotated files.
@@ -79,6 +86,9 @@ unicode-bidi = "0.3"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # View > Database: SQLite, PostgreSQL and MySQL connections.
 nex-db = { path = "../nex-db" }
+# Search > Search by Meaning: a folder's files without those that
+# .gitignore names.
+ignore = "0.4"
 # File > Collaborate: several people edit a document at once.
 nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
@@ -86,7 +96,8 @@ nex-collab = { path = "../nex-collab" }
 nex-ext-host = { path = "../nex-ext-host" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
-rfd = "0.18"
+# The crate rfd (native file dialogs), which the interface tests answer.
+rfd = { path = "../nex-dialogs", package = "nex-dialogs" }
 # "image-data": Edit > Paste Special > Paste Text from Picture (OCR).
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 # Copy Text from Picture (OCR) in the image viewer and of pasted
@@ -100,8 +111,6 @@ nex-speech = { path = "../nex-speech" }
 getrandom = "0.3"
 # "cookies": the HTTP client keeps the cookies servers set.
 ureq = { version = "2.12", features = ["native-certs", "cookies"] }
-# The HTTP client: where a redirect leads.
-url = "2"
 # The Agent Panel's Claude models: the official Anthropic SDK.
 anthropic = { version = "0.3", default-features = false, features = ["rustls"] }
 tokio = { version = "1", features = ["rt"] }
@@ -173,6 +182,11 @@ default = ["registry"]
 # Extensions Manager > Browse: search and download from the extension
 # registry (desktop only).
 registry = ["nex-ext/net"]
+
+# The interface tests (src/uitest): the program itself, run without a window.
+[dev-dependencies]
+egui_kittest = { version = "0.38", default-features = false, features = ["eframe"] }
+rfd = { path = "../nex-dialogs", package = "nex-dialogs", features = ["script"] }
 
 [build-dependencies]
 nex-rc = { path = "../nex-rc" }

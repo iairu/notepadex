@@ -667,6 +667,7 @@ pub fn decorate(app: &mut App) {
         crate::repl::decorate(app, i, &mut decor);
         crate::test_explorer::decorate(app, i, &mut decor);
         crate::http_client::decorate(app, i, &mut decor);
+        crate::nexplugins::decorate(app, i, &mut decor);
         let view = &mut app.tabs[i].view;
         let empty = decor.is_empty();
         let same = match &view.plugin {

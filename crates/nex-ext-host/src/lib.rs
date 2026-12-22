@@ -18,6 +18,9 @@
 //! * the debug adapter binary and launch configuration of its debug
 //!   adapters, and what its debug locators make of a build task;
 //! * the labels of its language servers' completions and symbols.
+//!
+//! [`plugin`] runs NotepadEX's own plugins (docs/PLUGIN_SDK.md), with the
+//! same wasmtime but another, much smaller interface.
 
 mod archive;
 pub mod dap;
@@ -26,6 +29,7 @@ mod github;
 mod http;
 pub mod mcp;
 mod node;
+pub mod plugin;
 mod wit;
 
 pub use extension::{
