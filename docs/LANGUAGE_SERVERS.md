@@ -188,7 +188,7 @@ On Windows, `elp` (Erlang) loads a project only when `rebar3` is on `PATH`.
 
 ## The built-in engine
 
-38 languages have no language server anywhere, or none that can be installed: Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, Structured Text, SAS, PostScript, FreeBASIC, INI and registry files, patches, Intel HEX and more. `built-in` serves them. It is part of NotepadEX and works offline, on a thread of its own. It speaks the protocol of the other servers, so the same commands apply: completion, hover, parameter hints, go to definition, references, rename, the outline, project symbols and quick fixes.
+38 languages have no language server anywhere, or none that can be installed: Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, Structured Text, SAS, PostScript, FreeBASIC, INI and registry files, patches, Intel HEX and more. `built-in` serves them. It is part of NotepadEX and works offline, on a thread of its own (in the web app, which has no threads and no folders, within the app and for the open files). It speaks the protocol of the other servers, so the same commands apply: completion, hover, parameter hints, go to definition, references, rename, the outline, project symbols and quick fixes.
 
 It reads the text, not the meaning: tables say how a language writes comments, strings, definitions and blocks, and lists hold its built-in names with a line of documentation. What that can tell:
 
