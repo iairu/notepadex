@@ -232,6 +232,10 @@ impl App {
             crate::repl::run(self, ctx, id);
             return;
         }
+        if crate::http_client::handles(id) {
+            crate::http_client::run(self, ctx, id);
+            return;
+        }
         if crate::notes::handles(id) {
             crate::notes::run(self, ctx, id);
             return;
