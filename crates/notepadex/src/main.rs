@@ -63,6 +63,7 @@ mod fold;
 mod fold_lang;
 mod fold_margin;
 mod fold_scan;
+mod folder_compare;
 mod folder_ops;
 mod folder_watch;
 mod formatters;
@@ -97,6 +98,7 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod merge;
 mod minimap;
 mod multibuffer;
 mod multiwindow;
@@ -246,7 +248,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     startup::mark("window icon");
-    eframe::run_native(
+    let result = eframe::run_native(
         "NotepadEX",
         options,
         Box::new(move |cc| {
@@ -264,7 +266,13 @@ fn main() -> eframe::Result {
             npp::register(&mut app);
             Ok(app)
         }),
-    )
+    );
+    // `--wait --merge`: git asks whether the merge was completed
+    let code = merge::exit_code();
+    if result.is_ok() && code != 0 {
+        std::process::exit(code);
+    }
+    result
 }
 
 /// The web app: runs in the canvas with the id `notepadex` of the page that

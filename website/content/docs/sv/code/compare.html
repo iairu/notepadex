@@ -31,5 +31,22 @@ description: Jämför ett dokument med den sparade filen, ett annat dokument, ur
 <li>Dubbelklicka på en rad i ditt dokument, eller tryck på <kbd>Esc</kbd>, för att gå tillbaka och redigera den där; <b>Close Compare</b> avslutar jämförelsen.</li>
 </ul>
 
+<h2>Jämföra mappar</h2>
+<p><b>Visa &gt; Compare &gt; Compare Folders…</b> visar två mappar sida vid sida som ett enda träd (skrivbordsversionen). Filer som skiljer sig är blå, filer som bara finns till vänster röda och bara till höger gröna; identiska filer är dolda från början.</p>
+<ul>
+<li>Dubbelklicka på en fil för att jämföra dess två versioner.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) och <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopierar de markerade filerna och mapparna efter en fråga; ersatta filer finns kvar i den <a href="/docs/files/local-history/">lokala historiken</a>.</li>
+</ul>
+
+<h2>Trevägssammanslagning</h2>
+<p>Sammanslagningsredigeraren visar den aktuella versionen, den gemensamma basen och den inkommande versionen sida vid sida, med resultatet under i den vanliga redigeraren. Öppna den med <b>Visa &gt; Compare &gt; Three-Way Merge…</b> eller med <b>Merge</b> i <a href="/docs/code/git/">Git-panelen</a>.</p>
+<ul>
+<li>Ändringar som bara en sida har gjort finns redan i resultatet. Kryssa vid en konflikt i <b>Current</b>, <b>Incoming</b> eller <b>Base</b>; kryssar du i båda sidorna behålls båda.</li>
+<li>Du kan också skriva i resultatet. <b>Complete Merge</b> sparar det när ingen konflikt är kvar och markerar en git-fil som löst.</li>
+</ul>
+
+<h2>Använda det från git</h2>
+<p><b>Visa &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> ställer in git så att <code>git mergetool</code> öppnar sammanslagningsredigeraren och <code>git difftool</code> jämför filer och mappar.</p>
+
 <h2>Jämför med en äldre version</h2>
 <p>Den <a href="/docs/files/local-history/">lokala historiken</a> sparar tidigare versioner av varje fil. <b>Arkiv &gt; Local History &gt; Compare with Previous Version</b> jämför dokumentet med versionen före den senast sparade.</p>

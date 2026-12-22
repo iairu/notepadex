@@ -263,6 +263,10 @@ pub struct App {
     /// View > Compare: the comparisons shown in place of tabs' editors,
     /// by tab id (crate::compare).
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
+    /// Folders compared in tabs (crate::folder_compare).
+    pub folder_compare: crate::folder_compare::State,
+    /// The three-way merge editor (crate::merge).
+    pub merge: crate::merge::State,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
     /// Text from pictures (crate::ocr).
@@ -871,6 +875,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::merge::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::keymap::palette_entries() {
         out.push(Entry {
             label,
@@ -1212,6 +1222,8 @@ impl App {
             helix_tab: None,
             chords: Default::default(),
             compares: Default::default(),
+            folder_compare: Default::default(),
+            merge: Default::default(),
             images: Default::default(),
             ocr: Default::default(),
             hex: Default::default(),
@@ -1328,9 +1340,10 @@ impl App {
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some((old, new)) = &launch.diff {
-            app.open_path(new);
-            crate::compare::compare_with_file(&mut app, old.clone());
+            crate::folder_compare::open_pair(&mut app, ctx, old, new);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
             app.new_document();
         } else if crate::file_prefs::new_document_at_startup(&app)
@@ -1542,6 +1555,7 @@ impl App {
             && self.tabs[0].doc.path.is_none()
             && !self.tabs[0].doc.is_dirty()
             && self.tabs[0].doc.len_chars() == 0
+            && !crate::folder_compare::shows(self, 0)
         {
             self.tabs.clear();
         }
@@ -2007,6 +2021,8 @@ impl App {
                 self.watch.synced(id, path);
             }
             crate::local_history::saved(self, index);
+            crate::folder_compare::saved(self, None, index);
+            crate::merge::saved(self, index);
             crate::editorconfig::saved(self, index);
             // a copy of a remote file goes to its server
             crate::sftp::saved(self, index);
@@ -2740,7 +2756,7 @@ impl App {
                     ui.separator();
                     continue;
                 }
-                if crate::platform::IS_WEB && *id == crate::compare::CMD_COMPARE_HEAD {
+                if !crate::compare::available(*id) {
                     continue;
                 }
                 let mut button = egui::Button::new(check(self.command_checked(*id), title));
@@ -3724,6 +3740,7 @@ impl App {
         crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
+            crate::compare::take_keys(self, &ctx, &mut commands);
             // Vim or Helix mode takes the keys it uses before the
             // shortcuts do, then the Emacs keymap's Ctrl+X chords
             crate::vim::frame(self, &ctx, &mut commands);
@@ -4198,6 +4215,19 @@ impl App {
             crate::compare::show(self, ui, index);
             return;
         }
+        // folders compared: the two trees
+        if crate::folder_compare::shows(self, index) {
+            crate::folder_compare::show(self, ui, index);
+            return;
+        }
+        // a three-way merge: its columns, and the result in the editor below
+        let mut below;
+        let ui = if crate::merge::shows(self, index) {
+            below = crate::merge::show(self, ui, index);
+            &mut below
+        } else {
+            ui
+        };
         let shown_doc = crate::views::document_index(self, index);
         // View > Log Viewer: the log's lines
         if crate::log_viewer::shows(self, shown_doc) {
@@ -4441,6 +4471,8 @@ impl App {
         crate::spell::frame(self, &ctx);
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
+        crate::folder_compare::frame(self, &ctx);
+        crate::merge::frame(self, &ctx);
         crate::image_view::frame(self);
         crate::hex_view::frame(self);
         crate::huge_view::frame(self, &ctx);

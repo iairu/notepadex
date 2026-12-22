@@ -340,6 +340,14 @@ impl App {
             crate::ocr::run(self, ctx, id);
             return;
         }
+        if crate::merge::handles(id) {
+            crate::merge::run(self, ctx, id);
+            return;
+        }
+        if id == crate::folder_compare::CMD_COMPARE_FOLDERS {
+            crate::folder_compare::run(self, ctx);
+            return;
+        }
         if crate::compare::handles(id) {
             crate::compare::run(self, ctx, id);
             return;
