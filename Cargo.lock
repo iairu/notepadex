@@ -1840,6 +1840,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "egui_kittest"
+version = "0.38.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e17972e71994772bd2be825ab57b6578b3d8d133878d703034fb0e7fc3b4f354"
+dependencies = [
+ "eframe",
+ "egui",
+ "kittest",
+ "log",
+ "serde",
+ "toml 1.2.3+spec-1.1.0",
+]
+
+[[package]]
 name = "egui_system_font_provider"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3676,6 +3690,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
+name = "kittest"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bb81a721ba76aa095b7f45deb180504f786904e56ca4b8e141f66eb89a78b75"
+dependencies = [
+ "accesskit",
+ "accesskit_consumer",
+]
+
+[[package]]
 name = "kqueue"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4147,6 +4171,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-dialogs"
+version = "0.6.0"
+dependencies = [
+ "rfd",
+]
+
+[[package]]
 name = "nex-ext"
 version = "0.6.0"
 dependencies = [
@@ -4376,6 +4407,7 @@ dependencies = [
  "egui",
  "egui_commonmark",
  "egui_extras",
+ "egui_kittest",
  "embed-resource",
  "fancy-regex 0.21.0",
  "fontique 0.14.0",
@@ -4389,6 +4421,7 @@ dependencies = [
  "miniz_oxide 0.8.9",
  "nex-collab",
  "nex-core",
+ "nex-dialogs",
  "nex-ext",
  "nex-ext-host",
  "nex-http",
@@ -4410,7 +4443,6 @@ dependencies = [
  "ratex-types",
  "raw-window-handle",
  "resvg",
- "rfd",
  "roxmltree 0.20.0",
  "rten",
  "rustybuzz",

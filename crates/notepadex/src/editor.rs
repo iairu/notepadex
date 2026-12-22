@@ -1811,11 +1811,15 @@ fn show_editor(
 
     // ---- keyboard --------------------------------------------------------
     let had_focus = ui.memory(|m| m.has_focus(id));
+    // Edit > Paste clicked in the menu or the toolbar: the click took the
+    // keyboard from the editor, and the clipboard comes with the frame that
+    // gives it back
+    let pasted = view.focus && !had_focus;
     if view.focus {
         ui.memory_mut(|m| m.request_focus(id));
         view.focus = false;
     }
-    if had_focus {
+    if had_focus || pasted {
         ui.memory_mut(|m| {
             m.set_focus_lock_filter(
                 id,
@@ -1835,7 +1839,10 @@ fn show_editor(
                 },
             );
         });
-        let events = ui.input(|i| i.events.clone());
+        let mut events = ui.input(|i| i.events.clone());
+        if pasted {
+            events.retain(|e| matches!(e, Event::Paste(_) | Event::PasteImage(_)));
+        }
         let before = (
             doc.sel,
             doc.extra.len(),

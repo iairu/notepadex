@@ -58,6 +58,9 @@ fn proxy() -> String {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn fetch_latest(proxy: &str) -> Result<(String, String), String> {
+    if crate::outside::kept_in("look up the latest version", "") {
+        return Err("not in a test".into());
+    }
     let mut builder = ureq::AgentBuilder::new().timeout(std::time::Duration::from_secs(20));
     if !proxy.is_empty() {
         let p = ureq::Proxy::new(proxy).map_err(|e| e.to_string())?;

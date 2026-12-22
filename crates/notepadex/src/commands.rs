@@ -188,6 +188,8 @@ impl App {
     /// Runs a command. A read-only document stays as it was: a command that
     /// would change it is undone and reported.
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        #[cfg(test)]
+        crate::uitest::ran(id);
         if crate::extensions::handles(id) {
             crate::extensions::run(self, ctx, id);
             return;

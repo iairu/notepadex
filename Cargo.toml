@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-core", "crates/nex-collab", "crates/nex-kernel", "crates/nex-http", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-lsp", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-core", "crates/nex-dialogs", "crates/nex-collab", "crates/nex-kernel", "crates/nex-http", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-lsp", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
 
 [workspace.package]
 version = "0.6.0"
@@ -37,6 +37,23 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.rten-vecmath]
 opt-level = 3
+
+# The interface tests (crates/notepadex/src/uitest) draw many thousands of
+# frames: egui optimized makes them several times faster.
+[profile.dev.package.egui]
+opt-level = 2
+[profile.dev.package.epaint]
+opt-level = 2
+[profile.dev.package.emath]
+opt-level = 2
+[profile.dev.package.accesskit]
+opt-level = 2
+[profile.dev.package.accesskit_consumer]
+opt-level = 2
+[profile.dev.package.kittest]
+opt-level = 2
+[profile.dev.package.egui_kittest]
+opt-level = 2
 
 [profile.release]
 opt-level = 3
