@@ -240,6 +240,10 @@ impl App {
             crate::repl::run(self, ctx, id);
             return;
         }
+        if crate::scripts::handles(id) {
+            crate::scripts::run(self, ctx, id);
+            return;
+        }
         if crate::http_client::handles(id) {
             crate::http_client::run(self, ctx, id);
             return;

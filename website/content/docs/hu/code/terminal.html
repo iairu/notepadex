@@ -39,3 +39,18 @@ description: Nyisson shellt a szerkesztő alatt: PowerShell, bash, zsh vagy egy 
 <li>A panel a többi panelhez hasonlóan bármely oldalra dokkolható vagy lebegtethető: húzza a fejlécét, vagy használja a ▾ menüjét.</li>
 <li>A <a href="/docs/code/tasks/">feladatok</a> saját termináljaikban futnak, a shelljei mellett.</li>
 </ul>
+
+<h2>Billentyűk a terminálban</h2>
+<p>A <kbd>Ctrl+Shift+D</kbd> jobbra, a <kbd>Ctrl+Shift+E</kbd> lefelé osztja fel a terminált, az <kbd>Alt+Arrow</kbd> a szomszédosba lép, a <kbd>Ctrl+Shift+W</kbd> bezárja. A <kbd>Ctrl+Shift+F</kbd> keres, a <kbd>Ctrl+Shift+Up</kbd> és a <kbd>Ctrl+Shift+Down</kbd> az előző és a következő parancsra ugrik, a <kbd>Shift+Page Up</kbd> és a <kbd>Shift+Page Down</kbd> görget.</p>
+
+<h2>A parancsok és eredményeik</h2>
+<p>Minden parancs jelet kap a prompt mellett: zöld pontot, ha sikerült, piros keresztet, ha nem. Mutasson rá a kilépési kód, az időtartam és a mappa megtekintéséhez, vagy kattintson a parancs vagy a kimenete másolásához. Működik bash, zsh, fish és PowerShell alatt; a Windows parancssorában a jelek szürkék. Kikapcsolás: <code>"terminal": { "shell_integration": false }</code> a <code>settings.json</code> fájlban.</p>
+
+<h2>Fájlok és hivatkozások megnyitása</h2>
+<p>Tartsa lenyomva a <kbd>Ctrl</kbd> billentyűt (macOS-en <kbd>Cmd</kbd>), és kattintson a kimenetben egy webcímre vagy fájlnévre. Az olyan hely, mint <code>src/main.rs:10:5</code>, az adott sorban és oszlopban nyílik meg.</p>
+
+<h2>Képek</h2>
+<p>A programok az iTerm2 és a kitty protokolljával vagy Sixellel képeket is megjeleníthetnek, például: <code>chafa picture.png</code>. Windowson a ConPTY egyes változatai kihagyják a képeket.</p>
+
+<h2>Újraindítás után</h2>
+<p>A terminálok a munkamenettel együtt visszatérnek: a lapok és a felosztások, mindegyik a saját héjával, mappájával és utolsó 500 sorával. A futó programok nem indulnak újra. A szöveg csak ezen a gépen marad. Kikapcsolás: <code>"terminal": { "restore": false }</code>.</p>

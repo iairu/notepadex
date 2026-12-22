@@ -37,6 +37,8 @@ pub enum Panel {
     TableView,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
     Tests,
+    /// Beyond Notepad++: Plugins > Lua Scripts > Show Script Console.
+    ScriptConsole,
     /// Beyond Notepad++: the calls or types around a symbol
     /// (crate::hierarchy).
     Hierarchy,
@@ -65,6 +67,7 @@ impl Panel {
             Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
+            Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
         }
@@ -87,6 +90,7 @@ impl Panel {
             Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
+            Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
         }
@@ -111,6 +115,7 @@ impl Panel {
             Panel::Todo,
             Panel::TableView,
             Panel::Tests,
+            Panel::ScriptConsole,
             Panel::Hierarchy,
             Panel::Http,
         ]
@@ -130,7 +135,7 @@ impl Panel {
                 | Panel::Tests
         ) {
             Place::Left
-        } else if self == Panel::TableView {
+        } else if matches!(self, Panel::TableView | Panel::ScriptConsole) {
             // wide rather than tall
             Place::Bottom
         } else {
@@ -648,6 +653,7 @@ impl App {
                 Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
+                Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 #[cfg(not(target_arch = "wasm32"))]
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 // (no language servers there)
