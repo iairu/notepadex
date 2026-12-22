@@ -290,6 +290,9 @@ pub struct App {
     pub tasks: crate::tasks::Tasks,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
+    /// Plugins > Lua Scripts (crate::scripts).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub scripts: crate::scripts::Scripts,
     /// Run > HTTP Client: requests of .http files (crate::http_client).
     pub http: crate::http_client::HttpClient,
     /// Go to File's listing of the workspace (crate::file_finder).
@@ -770,6 +773,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
+        for (label, id) in crate::scripts::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
     }
     for (label, id) in
         crate::structural::palette_entries().chain(crate::http_client::palette_entries())
@@ -1172,6 +1181,7 @@ impl App {
             pdfs: Default::default(),
             tasks: Default::default(),
             repl: Default::default(),
+            scripts: Default::default(),
             http: Default::default(),
             finder: Default::default(),
             notes: Default::default(),
@@ -1305,6 +1315,7 @@ impl App {
             let language = crate::lsp::language_of(&app, i);
             app.syntax.prepare(language, &app.tabs[i].doc);
         }
+        crate::scripts::load(&mut app);
         crate::shortcuts::load(&mut app);
         app.udl.load();
         crate::startup::mark("shortcuts.xml and user languages");
@@ -1909,6 +1920,12 @@ impl App {
             );
             return false;
         }
+        // a script's handler can change the document, or close others
+        let id = self.tabs[index].id;
+        crate::scripts::before_save(self, index);
+        let Some(index) = self.tabs.iter().position(|t| t.id == id) else {
+            return false;
+        };
         crate::npp::saving(self, index, None);
         let saved = crate::platform::save_tab(self, index, ask);
         crate::npp::saving(self, index, Some(saved));
@@ -1922,6 +1939,7 @@ impl App {
             crate::editorconfig::saved(self, index);
             // a copy of a remote file goes to its server
             crate::sftp::saved(self, index);
+            crate::scripts::saved(self, index);
         }
         saved
     }
@@ -2094,6 +2112,8 @@ impl App {
                             if !crate::platform::IS_WEB {
                                 crate::lsp::plugin_menu(ui, clicked);
                             }
+                            // Lua scripts, as LuaScript would add them
+                            crate::scripts::menu(self, ui, clicked);
                             // Notepad++ plugin DLLs
                             crate::npp::menu(self, ui, clicked);
                             ui.separator();
@@ -2334,6 +2354,9 @@ impl App {
                             if ui.button("Modify Shortcut/Delete Macro...").clicked() {
                                 *clicked = Some(cmd::IDM_SETTING_SHORTCUT_MAPPER_MACRO);
                             }
+                        }
+                        if macro_menu {
+                            crate::scripts::macro_menu(self, ui, clicked);
                         }
                     });
                 }
@@ -2687,6 +2710,7 @@ impl App {
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
+            crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
@@ -2767,7 +2791,7 @@ impl App {
         }
     }
 
-    fn command_enabled(&self, id: i32) -> bool {
+    pub(crate) fn command_enabled(&self, id: i32) -> bool {
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         match id {
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
@@ -3487,6 +3511,7 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::scripts::shutdown(self);
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
@@ -4304,6 +4329,7 @@ impl App {
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::repl::frame(self, &ctx);
+        crate::scripts::frame(self, &ctx);
         crate::http_client::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
         crate::notes::frame(self, &ctx);
