@@ -3975,11 +3975,19 @@ impl App {
             .sync_theme(self.extensions.store.theme(), &self.theme);
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
         let font = self.syntax.editor_font();
-        let rebuild = self.editor_font.sync(&font.name);
+        let fonts = crate::font_prefs::read(self);
+        // "Enable smooth font" asks for the opposite
+        let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
+        let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
+        let rebuild = self
+            .editor_font
+            .sync(fonts.wanted(&font.name), sharp && coarse);
         self.editor_font_base = font.points.map(crate::editor_font::pixels);
         self.settings.font_size = self.editor_font_size();
         self.settings.font_style = crate::editor_font::Style {
             custom: self.editor_font.ready(),
+            snap: sharp,
+            split_at_caret: fonts.split_at_caret,
             ..font.style
         };
 
@@ -4154,8 +4162,8 @@ impl App {
         } else if std::mem::take(&mut self.dialog_font_pending) {
             crate::dialog::set_font_family_ready(true);
         }
-        self.editor_font.settle(rebuild);
-        if !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
+        let settled = self.editor_font.settle(rebuild);
+        if settled || !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
             // drawn with from the next frame
             ctx.request_repaint();
         }

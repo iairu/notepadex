@@ -10,6 +10,7 @@ pub mod age;
 pub mod container;
 mod document;
 pub mod editorconfig;
+pub mod emoji;
 mod encoding;
 pub mod fs;
 pub mod huge;

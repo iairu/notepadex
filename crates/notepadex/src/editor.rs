@@ -747,12 +747,56 @@ pub fn char_cols(c: char) -> usize {
     }
 }
 
-/// Column after `c` when it starts at column `col`.
-pub(crate) fn next_col(c: char, col: usize, tab: usize) -> usize {
-    if c == '\t' {
-        (col / tab + 1) * tab
-    } else {
-        col + char_cols(c)
+/// The characters of a text with the columns they take: see [`columns`].
+pub struct Columns<I: Iterator<Item = char>> {
+    chars: std::iter::Peekable<I>,
+    col: usize,
+    tab: usize,
+    clusters: nex_core::emoji::Clusters,
+}
+
+/// The characters of `text`, the first at column `col`, each with its
+/// first column and the one after it: tabs go to the next tab stop, and
+/// the characters of an emoji made of several (a skin tone, a flag, a
+/// joined family) share the two columns of the first.
+pub fn columns<I>(text: I, col: usize, tab: usize) -> Columns<I::IntoIter>
+where
+    I: IntoIterator<Item = char>,
+{
+    Columns {
+        chars: text.into_iter().peekable(),
+        col,
+        tab: tab.max(1),
+        clusters: Default::default(),
+    }
+}
+
+impl<I: Iterator<Item = char>> Iterator for Columns<I> {
+    type Item = (char, usize, usize);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let c = self.chars.next()?;
+        let col = self.col;
+        let joins = self.clusters.joins(c);
+        let next = if c == '\t' {
+            (col / self.tab + 1) * self.tab
+        } else if !c.is_ascii() && Representations::current().box_cols(c).is_some() {
+            // shown in a box of its own: the emoji falls apart
+            self.clusters.reset();
+            col + char_cols(c)
+        } else if joins {
+            col
+        } else {
+            let n = char_cols(c);
+            let wide = n == 1
+                && self
+                    .chars
+                    .peek()
+                    .is_some_and(|&next| !next.is_ascii() && self.clusters.widened_by(next));
+            col + n + usize::from(wide)
+        };
+        self.col = next;
+        Some((c, col, next))
     }
 }
 
@@ -769,27 +813,23 @@ fn ghost_cols(doc: &Document, caret: usize, text: &str, tab: usize) -> usize {
 
 /// `text` as it shows after `before` on a line: its tabs as spaces.
 fn expand_tabs(before: &str, text: &str, tab: usize) -> String {
-    let mut col = col_of(before, before.chars().count(), tab);
+    let col = col_of(before, before.chars().count(), tab);
     let mut out = String::new();
-    for c in text.chars() {
+    for (c, col, next) in columns(text.chars(), col, tab) {
         if c == '\t' {
-            let n = tab.max(1) - col % tab.max(1);
-            out.extend(std::iter::repeat_n(' ', n));
-            col += n;
+            out.extend(std::iter::repeat_n(' ', next - col));
         } else {
             out.push(c);
-            col += char_cols(c);
         }
     }
     out
 }
 
 pub fn col_of(line: &str, offset: usize, tab: usize) -> usize {
-    let mut col = 0;
-    for c in line.chars().take(offset) {
-        col = next_col(c, col, tab);
-    }
-    col
+    columns(line.chars(), 0, tab)
+        .take(offset)
+        .last()
+        .map_or(0, |(_, _, next)| next)
 }
 
 /// [`Layout::locate`] as drawn: the row of `pos` and the column the caret
@@ -861,17 +901,17 @@ pub fn char_col_of(line: &str, offset: usize, tab: usize) -> usize {
 
 /// Char offset in `line` nearest to visual column `col`.
 pub fn offset_at_col(line: &str, col: usize, tab: usize) -> usize {
-    let mut cur = 0;
-    for (i, c) in line.chars().enumerate() {
-        let next = next_col(c, cur, tab);
+    let mut cells = columns(line.chars(), 0, tab).enumerate();
+    while let Some((i, (_, cur, next))) = cells.next() {
         if col < next {
             return if col - cur > (next - cur) / 2 {
-                i + 1
+                // after it, and after the marks and the rest of the emoji
+                // that go with it
+                i + 1 + cells.take_while(|(_, (_, a, b))| a == b).count()
             } else {
                 i
             };
         }
-        cur = next;
     }
     line.chars().count()
 }
@@ -1736,7 +1776,12 @@ fn show_editor(
     let pf = s.prefs;
     let k = s.colors;
     let font = s.font_style.font(s.font_size, false);
-    let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
+    let (advance, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
+    let char_w = s.font_style.column(ui, &font, advance);
+    let grid = Grid {
+        col: char_w,
+        advance,
+    };
     let row_h = row_h.ceil();
     let tab = s.tab_width.max(1);
     // the boxes of the control and non-printing characters take columns
@@ -2942,6 +2987,14 @@ fn show_editor(
                         k.fg,
                         &s.font_style,
                     );
+                    if s.font_style.split_at_caret && focused {
+                        for sel in doc.selections() {
+                            let at = sel.caret;
+                            if (start + s0..=start + s1).contains(&at) {
+                                split_ligature(&mut cells, at - start);
+                            }
+                        }
+                    }
                     if let Some(m) = &order {
                         // in the order they are read; a bracket of
                         // right-to-left text drawn mirrored
@@ -2977,7 +3030,7 @@ fn show_editor(
                         &cells,
                         (c0, c1),
                         rtl,
-                        char_w,
+                        grid,
                         &mut width,
                         &mut shape,
                         &font,
@@ -3000,7 +3053,7 @@ fn show_editor(
                             &cells,
                             (c0, c1),
                             rtl,
-                            char_w,
+                            grid,
                             &mut width,
                             &mut shape,
                             &font,
@@ -3096,8 +3149,8 @@ fn show_editor(
 
                 // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
-                    let mut col = c0;
-                    for (i, &c) in chars[s0..s1].iter().enumerate() {
+                    let cells = columns(chars[s0..s1].iter().copied(), c0, tab);
+                    for (i, (c, col, next)) in cells.enumerate() {
                         let vc = vcol(s0 + i, col);
                         let x = x_of(vc);
                         if c == ' ' {
@@ -3106,28 +3159,22 @@ fn show_editor(
                                 1.1,
                                 k.whitespace,
                             );
-                            col += 1;
                         } else if c == '\t' {
-                            let next = (col / tab + 1) * tab;
                             let x1 = x_of(vc + next - col) - 2.0;
                             let m = y + row_h / 2.0;
                             painter.line_segment([pos2(x + 2.0, m), pos2(x1, m)], ws);
                             painter.line_segment([pos2(x1 - 3.0, m - 3.0), pos2(x1, m)], ws);
                             painter.line_segment([pos2(x1 - 3.0, m + 3.0), pos2(x1, m)], ws);
-                            col = next;
-                        } else {
-                            col = next_col(c, col, tab);
                         }
                     }
                 }
                 // the abbreviations of invisible characters, in boxes
                 if s.show_npc || s.show_cc {
-                    let mut col = c0;
-                    for (i, &c) in chars[s0..s1].iter().enumerate() {
+                    let cells = columns(chars[s0..s1].iter().copied(), c0, tab);
+                    for (i, (c, col, next)) in cells.enumerate() {
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
                         // control characters follow them only when asked
-                        let next = next_col(c, col, tab);
                         if let Some((name, styled)) = repr.label(c) {
                             let colour = if styled && pf.npc_custom_color {
                                 k.npc_custom
@@ -3168,7 +3215,6 @@ fn show_editor(
                                 k.bg,
                             );
                         }
-                        col = next;
                     }
                 }
                 if s.show_eol && last_seg {
@@ -3674,10 +3720,11 @@ fn show_editor(
                 // the character the caret is on, and the columns it takes
                 let ch = under
                     .filter(|p| *p < doc.line_end(doc.line_of(*p)))
-                    .and_then(|p| doc.slice(p, p + 1).chars().next());
-                let cell_w = ch.map_or(1, |c| if c == '\t' { 1 } else { char_cols(c).max(1) })
-                    as f32
-                    * char_w;
+                    .map(|p| doc.slice(p, doc.next_pos(p)));
+                let cell_w = match ch.as_deref() {
+                    None | Some("\t") => char_w,
+                    Some(c) => col_of(c, usize::MAX, tab).max(1) as f32 * char_w,
+                };
                 if view.overtype {
                     // overtype shows a bar under the character
                     painter.line_segment(
@@ -3691,12 +3738,14 @@ fn show_editor(
                         0.0,
                         k.caret,
                     );
-                    if let Some(ch) = ch.filter(|c| *c != '\t') {
+                    if let Some(ch) = ch.filter(|c| c != "\t") {
                         painter.text(
                             pos2(x + cell_w / 2.0, y),
                             Align2::CENTER_TOP,
-                            ch,
-                            font.clone(),
+                            &ch,
+                            crate::editor_font::emoji_of(&font)
+                                .filter(|_| egui::epaint::text::has_emoji_presentation(&ch))
+                                .unwrap_or_else(|| font.clone()),
                             k.bg,
                         );
                     }
@@ -3773,13 +3822,7 @@ fn show_editor(
             let chars: Vec<char> = view.preedit.chars().collect();
             let cols = col_of(&view.preedit, chars.len(), tab);
             let cells = row_cells(&chars, &[], tab, 0, cols, k.fg, &s.font_style);
-            let mut width = |c: char| {
-                if c.is_ascii() {
-                    char_w
-                } else {
-                    ui.fonts_mut(|f| f.glyph_width(&font, c))
-                }
-            };
+            let mut width = |c: char| ui.fonts_mut(|f| f.glyph_width(&font, c));
             let mut shape = |s: &str, f: &FontId| {
                 ui.fonts_mut(|x| x.layout_no_wrap(s.to_string(), f.clone(), k.fg))
                     .size()
@@ -3789,7 +3832,7 @@ fn show_editor(
                 &cells,
                 (0, cols),
                 false,
-                char_w,
+                grid,
                 &mut width,
                 &mut shape,
                 &font,
@@ -4179,7 +4222,7 @@ fn show_editor(
                     &cells,
                     (c0, c1),
                     rtl,
-                    char_w,
+                    grid,
                     &mut glyph,
                     &mut shape,
                     &font,
@@ -4397,6 +4440,55 @@ struct Cell {
     /// drawn right to left (Arabic, Hebrew): a word of it is shaped as
     /// one, the font placing its glyphs from the right
     rtl: bool,
+    /// drawn as a character of its own, not in a ligature (the caret is
+    /// on it: [`split_ligature`])
+    alone: bool,
+}
+
+/// The widths of the grid the text is drawn on.
+#[derive(Clone, Copy, Debug)]
+struct Grid {
+    /// A column.
+    col: f32,
+    /// A character of the font, which the column may round to whole
+    /// pixels ([`crate::editor_font::Style::column`]).
+    advance: f32,
+}
+
+impl From<f32> for Grid {
+    /// Columns just as wide as the font's characters.
+    fn from(w: f32) -> Grid {
+        Grid { col: w, advance: w }
+    }
+}
+
+/// Takes apart the ligature at char offset `caret` of the line: the signs
+/// around the caret (`!==`), or the two letters it stands between, are
+/// drawn one by one while it is there.
+fn split_ligature(cells: &mut [Cell], caret: usize) {
+    let Some(i) = cells.iter().position(|c| c.at >= caret) else {
+        // at the end of the row
+        if let Some(last) = cells.last().map(|c| c.at) {
+            if last + 1 == caret {
+                let from = cells.iter().rposition(|c| !c.c.is_ascii_punctuation());
+                let from = from.map_or(0, |i| i + 1);
+                cells[from..].iter_mut().for_each(|c| c.alone = true);
+            }
+        }
+        return;
+    };
+    let sign = |c: &Cell| c.c.is_ascii_punctuation();
+    let mut from = i.saturating_sub(1);
+    let mut to = (i + 1).min(cells.len());
+    if cells[from..to].iter().any(sign) {
+        while from > 0 && sign(&cells[from - 1]) {
+            from -= 1;
+        }
+        while to < cells.len() && sign(&cells[to]) {
+            to += 1;
+        }
+    }
+    cells[from..to].iter_mut().for_each(|c| c.alone = true);
 }
 
 /// The cells of columns `c0..c1` of a line (`chars`), in the colours of
@@ -4414,9 +4506,7 @@ fn row_cells(
     let plain = font.plain(fg);
     let mut out = Vec::new();
     let mut ri = 0;
-    let mut col = 0;
-    for (i, &c) in chars.iter().enumerate() {
-        let next = next_col(c, col, tab);
+    for (i, (c, col, next)) in columns(chars.iter().copied(), 0, tab).enumerate() {
         // a combining mark at the end of the row still goes with its letter
         if col > c1 || (col == c1 && next > col) {
             break;
@@ -4438,6 +4528,7 @@ fn row_cells(
                         paint,
                         at: i,
                         rtl: false,
+                        alone: false,
                     });
                 }
             } else if control_name(c).is_some() || Representations::current().label(c).is_some() {
@@ -4450,6 +4541,7 @@ fn row_cells(
                         paint,
                         at: i,
                         rtl: false,
+                        alone: false,
                     });
                 }
             } else {
@@ -4460,10 +4552,10 @@ fn row_cells(
                     paint,
                     at: i,
                     rtl: false,
+                    alone: false,
                 });
             }
         }
-        col = next;
     }
     out
 }
@@ -4481,21 +4573,30 @@ fn grid_job(
     cells: &[Cell],
     (c0, c1): (usize, usize),
     rtl: bool,
-    char_w: f32,
+    grid: impl Into<Grid>,
     mut width: impl FnMut(char) -> f32,
     mut shape: impl FnMut(&str, &FontId) -> f32,
     font: &FontId,
     colour: Option<Color32>,
 ) -> egui::text::LayoutJob {
-    use egui::text::{LayoutJob, TextFormat};
+    use egui::text::{LayoutJob, LayoutSection, TextFormat};
     // a run of text: its paint, the space before it, and the scale of its
     // font (below 1 for a glyph wider than its columns)
     type Run = (crate::syntax::Paint, f32, f32);
+    let Grid {
+        col: char_w,
+        advance,
+    } = grid.into();
+    // what the columns add to the font's characters (or take from them)
+    let spacing = char_w - advance;
     let mut job = LayoutJob::default();
     let mut text = String::new();
     let mut current: Option<Run> = None;
     let bold = crate::editor_font::bold_of(font);
-    let flush = |job: &mut LayoutJob, text: &mut String, cur: Option<Run>| {
+    let emoji = crate::editor_font::emoji_of(font);
+    // characters of the font are spaced out to the columns; a word or an
+    // emoji is as wide as the font makes it
+    let flush = |job: &mut LayoutJob, text: &mut String, cur: Option<Run>, kind: Kind| {
         let Some((p, leading, scale)) = cur else {
             return;
         };
@@ -4503,14 +4604,28 @@ fn grid_job(
             return;
         }
         let colour = colour.unwrap_or(p.color);
-        let mut font = if p.bold { bold.clone() } else { font.clone() };
+        let mut font = match (&emoji, kind) {
+            (Some(e), Kind::Emoji) => e.clone(),
+            _ if p.bold => bold.clone(),
+            _ => font.clone(),
+        };
         font.size *= scale;
         let mut format = TextFormat::simple(font, colour);
-        format.italics = p.italic;
+        format.italics = p.italic && kind != Kind::Emoji;
+        if kind == Kind::Grid {
+            format.extra_letter_spacing = spacing;
+        }
         if p.underline {
             format.underline = Stroke::new(1.0, colour);
         }
-        job.append(text, leading, format);
+        // a section of its own each time, never joined to the one before:
+        // the font makes ligatures within a section only
+        let from = job.text.len();
+        job.text.push_str(text);
+        job.sections.push(LayoutSection {
+            leading_space: leading,
+            ..LayoutSection::new(from.into()..job.text.len().into(), format)
+        });
         text.clear();
     };
     // where the next glyph lands when nothing moves it
@@ -4521,7 +4636,38 @@ fn grid_job(
         cells.iter().collect()
     };
     let mut k = 0;
+    let mut split = false;
     while k < order.len() {
+        // An emoji (of one character or several): drawn in colour, as
+        // large as its columns let it be
+        if let Some((n, base, s)) = emoji_cluster(&order[k..]) {
+            let first = if rtl {
+                c1.saturating_sub(base.col + base.cols)
+            } else {
+                base.col.saturating_sub(c0)
+            };
+            let room = base.cols as f32 * char_w;
+            let natural = shape(&s, emoji.as_ref().unwrap_or(font));
+            let scale = if natural > room + 0.01 {
+                room / natural
+            } else {
+                1.0
+            };
+            let glyph = natural * scale;
+            let gap = first as f32 * char_w + (room - glyph) / 2.0 - x;
+            flush(&mut job, &mut text, current, Kind::Grid);
+            text.push_str(&s);
+            flush(
+                &mut job,
+                &mut text,
+                Some((base.paint, gap, scale)),
+                Kind::Emoji,
+            );
+            current = None;
+            x += gap + glyph;
+            k += n;
+            continue;
+        }
         // A word of Arabic, Hebrew or an Indic script: shaped by the font
         // as one, in the order of the text, and fitted to its columns
         if let Some(word) = shaped_word(&order[k..]) {
@@ -4552,10 +4698,10 @@ fn grid_job(
             };
             let glyphs = natural * scale;
             let want = first as f32 * char_w + (room - glyphs) / 2.0;
-            let gap = (want - x).max(0.0);
-            flush(&mut job, &mut text, current);
+            let gap = want - x;
+            flush(&mut job, &mut text, current, Kind::Grid);
             text.push_str(&s);
-            flush(&mut job, &mut text, Some((paint, gap, scale)));
+            flush(&mut job, &mut text, Some((paint, gap, scale)), Kind::Word);
             current = None;
             x += gap + glyphs;
             k += n;
@@ -4568,33 +4714,93 @@ fn grid_job(
         } else {
             cell.col.saturating_sub(c0)
         };
+        if cell.cols == 0 && !text.is_empty() {
+            // a mark on the letter before it takes no room
+            text.push(cell.c);
+            continue;
+        }
         let room = cell.cols as f32 * char_w;
         let natural = if cell.c.is_ascii() {
-            char_w
+            advance
         } else {
             width(cell.c)
         };
         // A glyph wider than its columns (a fallback font's symbol, an
         // ambiguous-width character drawn wide) is drawn smaller to fit
         // them, else it pushes every character after it off the grid.
-        let scale = if cell.cols > 0 && natural > room + 0.5 {
+        let scale = if cell.cols > 0 && natural > room.max(advance) + 0.5 {
             room / natural
         } else {
             1.0
         };
         let glyph = natural * scale;
-        let want = first as f32 * char_w + (room - glyph) / 2.0;
-        let gap = (want - x).max(0.0);
+        // the font's own characters start where their column does, on a
+        // whole pixel; others are centred in their columns
+        let own = cell.cols == 1 && (natural - advance).abs() < 0.01;
+        let within = if own { 0.0 } else { (room - glyph) / 2.0 };
+        // egui puts the spacing before every character but the first
+        let lands = if job.text.is_empty() && text.is_empty() {
+            x
+        } else {
+            x + spacing
+        };
+        let want = first as f32 * char_w + within;
+        let gap = if cell.cols == 0 { 0.0 } else { want - lands };
         let same = matches!(current, Some((p, _, sc)) if p == cell.paint && sc == scale);
-        if !same || gap > 0.01 || scale < 1.0 {
-            flush(&mut job, &mut text, current);
+        if !same || gap.abs() > 0.01 || scale < 1.0 || cell.alone || split {
+            flush(&mut job, &mut text, current, Kind::Grid);
+            // no more than rounding: nothing to move
+            let gap = if gap.abs() > 0.001 { gap } else { 0.0 };
             current = Some((cell.paint, gap, scale));
         }
+        split = cell.alone;
         text.push(cell.c);
-        x += gap + glyph;
+        if cell.cols > 0 {
+            x = want + glyph;
+        }
     }
-    flush(&mut job, &mut text, current);
+    flush(&mut job, &mut text, current, Kind::Grid);
     job
+}
+
+/// How a run of [`grid_job`] is laid out.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    /// Characters of the font, a column (or two) each.
+    Grid,
+    /// A word shaped as one ([`shaped_word`]).
+    Word,
+    /// One emoji ([`emoji_cluster`]).
+    Emoji,
+}
+
+/// The emoji at the start of `cells` (in the order they are drawn): how
+/// many cells it has, its first character's cell (which has its columns)
+/// and its text. `None` when there is none, or it is to be drawn as text
+/// (☎, or ☎ with a text variation selector).
+fn emoji_cluster<'a>(cells: &[&'a Cell]) -> Option<(usize, &'a Cell, String)> {
+    let first = cells.first()?;
+    // right to left the parts come before the character they go with
+    let lead = cells.iter().take_while(|c| c.cols == 0).count();
+    let base = *cells.get(lead)?;
+    if (base.c.is_ascii() && cells.len() == 1) || (lead > 0 && first.at < base.at) {
+        return None;
+    }
+    let mut parts: Vec<&Cell> = if lead > 0 {
+        cells[..=lead].to_vec()
+    } else {
+        let marks = cells[1..].iter().take_while(|c| c.cols == 0).count();
+        cells[..=marks].to_vec()
+    };
+    parts.sort_by_key(|c| c.at);
+    // all of it must be the one emoji
+    let mut w = nex_core::emoji::Clusters::default();
+    w.joins(base.c);
+    if !parts[1..].iter().all(|c| w.joins(c.c)) {
+        return None;
+    }
+    let s: String = parts.iter().map(|c| c.c).collect();
+    egui::epaint::text::has_emoji_presentation(&s).then_some((parts.len(), base, s))
 }
 
 /// The cells at the start of `cells` (in the order they are drawn) that
@@ -5384,6 +5590,148 @@ mod tests {
         );
         let parts = job_parts(&job);
         assert_eq!(parts, vec![("क्षत्रिय".to_string(), 3.0)]);
+    }
+
+    #[test]
+    fn an_emoji_of_several_characters_takes_two_columns() {
+        for e in [
+            "😀",
+            "👩\u{200D}💻",
+            "👍🏽",
+            "🇸🇰",
+            "❤\u{FE0F}",
+            "1\u{FE0F}\u{20E3}",
+        ] {
+            let n = e.chars().count();
+            let line = format!("a{e}b");
+            let col = |off| col_of(&line, off, 4);
+            assert_eq!((col(1), col(1 + n), col(2 + n)), (1, 3, 4), "{e}");
+            // a click lands before or after it, never inside
+            for (c, off) in [(1, 1), (2, 1), (3, 1 + n), (4, 2 + n)] {
+                assert_eq!(offset_at_col(&line, c, 4), off, "{e} at {c}");
+            }
+            let chars: Vec<char> = line.chars().collect();
+            let cells = row_cells(&chars, &[], 4, 0, 4, Color32::WHITE, &Default::default());
+            let job = grid_job(
+                &cells,
+                (0, 4),
+                false,
+                6.0,
+                |_| 6.0,
+                |s: &str, _: &FontId| {
+                    assert_eq!(s, e);
+                    16.0
+                },
+                &FontId::monospace(10.0),
+                None,
+            );
+            // drawn as one, made to fit
+            let parts = job_parts(&job);
+            assert_eq!(parts.len(), 3, "{e}");
+            assert_eq!(parts[1].0, e);
+            let size = job.sections[1].format.font_id.size;
+            assert!((size - 7.5).abs() < 1e-3);
+            assert!(parts.iter().all(|p| p.1.abs() < 1e-3), "{e}: {parts:?}");
+        }
+        // symbols of the text stay text
+        assert_eq!(col_of("❤b", 1, 4), 1);
+    }
+
+    /// Where each character of `line` is drawn, on columns `col` wide.
+    fn drawn_at(line: &str, col: f32, scale: f32) -> Vec<(char, f32)> {
+        let ctx = egui::Context::default();
+        let mut out = Vec::new();
+        let input = egui::RawInput {
+            viewports: std::iter::once((
+                egui::ViewportId::ROOT,
+                egui::ViewportInfo {
+                    native_pixels_per_point: Some(scale),
+                    ..Default::default()
+                },
+            ))
+            .collect(),
+            ..Default::default()
+        };
+        let mut o = ctx.run_ui(input, |ui| {
+            let font = FontId::monospace(13.0);
+            let advance = ui.fonts_mut(|f| f.glyph_width(&font, 'm'));
+            let chars: Vec<char> = line.chars().collect();
+            let n = col_of(line, chars.len(), 4);
+            let cells = row_cells(&chars, &[], 4, 0, n, Color32::WHITE, &Default::default());
+            let job = grid_job(
+                &cells,
+                (0, n),
+                false,
+                Grid { col, advance },
+                |c| ui.fonts_mut(|f| f.glyph_width(&font, c)),
+                |s: &str, f: &FontId| {
+                    let g = ui
+                        .fonts_mut(|x| x.layout_no_wrap(s.to_string(), f.clone(), Color32::WHITE));
+                    g.size().x
+                },
+                &font,
+                None,
+            );
+            let galley = ui.painter().layout_job(job);
+            out = galley.rows[0]
+                .glyphs
+                .iter()
+                .map(|g| (g.chr, g.pos.x))
+                .collect();
+        });
+        o.textures_delta.clear();
+        out
+    }
+
+    #[test]
+    fn characters_stand_on_their_columns_at_every_scale() {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            // wider and narrower than the font's own 7.8 points
+            for px in [7.0f32, 8.0, 9.0, 12.0, 16.0] {
+                let col = px / scale;
+                if (col - 7.8).abs() * scale > 1.0 {
+                    continue;
+                }
+                let line = "let x = é != ж;\t// a =>= b 1234567890 (end) of a longer line";
+                for (i, (c, x)) in drawn_at(line, col, scale).into_iter().enumerate() {
+                    // the tab after 15 characters is one space
+                    let want = i as f32 * col;
+                    assert!((x - want).abs() < 0.02, "{c:?} {i} at {x}, not {want}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_ligature_comes_apart_at_the_caret() {
+        let chars: Vec<char> = "a !== b".chars().collect();
+        let split = |caret: usize| -> Vec<String> {
+            let mut cells = row_cells(&chars, &[], 4, 0, 7, Color32::WHITE, &Default::default());
+            split_ligature(&mut cells, caret);
+            let job = grid_job(
+                &cells,
+                (0, 7),
+                false,
+                6.0,
+                |_| 6.0,
+                |_: &str, _: &FontId| 0.0,
+                &FontId::monospace(10.0),
+                None,
+            );
+            job_parts(&job).into_iter().map(|p| p.0).collect()
+        };
+        for caret in 2..=5 {
+            let parts = split(caret);
+            for sign in ["!", "="] {
+                assert!(parts.iter().any(|p| p == sign), "{caret}: {parts:?}");
+            }
+            assert!(
+                !parts.iter().any(|p| p.contains("==")),
+                "{caret}: {parts:?}"
+            );
+        }
+        assert!(split(0).iter().any(|p| p.contains("!==")));
+        assert!(split(7).iter().any(|p| p.contains("!==")));
     }
 
     #[test]
