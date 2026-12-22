@@ -725,6 +725,7 @@ mod tests {
             "postscript",
             "sas",
             "nsis",
+            "http",
         ];
         for l in LANGUAGES {
             let has = for_language(l.name).next().is_some();

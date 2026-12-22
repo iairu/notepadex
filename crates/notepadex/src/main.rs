@@ -67,6 +67,9 @@ mod helix;
 mod hex_view;
 #[cfg(not(target_arch = "wasm32"))]
 mod hierarchy;
+mod http_client;
+mod http_net;
+mod http_panel;
 mod image_view;
 mod integrations;
 mod keymap;

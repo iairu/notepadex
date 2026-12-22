@@ -282,6 +282,8 @@ pub struct App {
     pub tasks: crate::tasks::Tasks,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
+    /// Run > HTTP Client: requests of .http files (crate::http_client).
+    pub http: crate::http_client::HttpClient,
     /// Go to File's listing of the workspace (crate::file_finder).
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
@@ -734,6 +736,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::http_client::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::notes::palette_entries() {
         out.push(Entry {
             label,
@@ -1123,6 +1131,7 @@ impl App {
             pdfs: Default::default(),
             tasks: Default::default(),
             repl: Default::default(),
+            http: Default::default(),
             finder: Default::default(),
             notes: Default::default(),
             sftp: Default::default(),
@@ -2186,6 +2195,13 @@ impl App {
                                 }
                             }
                         }
+                        if run_menu {
+                            // Beyond Notepad++: the requests of .http files
+                            ui.separator();
+                            ui.scroll_menu_button(crate::http_client::TITLE, |ui| {
+                                crate::http_client::menu(self, ui, clicked);
+                            });
+                        }
                         if run_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's REPL and Jupyter kernels
                             ui.separator();
@@ -2563,6 +2579,7 @@ impl App {
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
+            crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
@@ -4124,6 +4141,7 @@ impl App {
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::repl::frame(self, &ctx);
+        crate::http_client::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
         crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);
