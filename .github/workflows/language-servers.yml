@@ -82,7 +82,7 @@ jobs:
         if: matrix.kind == 'download' && matrix.system != 'macos'
         continue-on-error: true
         uses: jiro4989/setup-nim-action@v2
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         if: matrix.kind == 'download'
         with:
           terraform_wrapper: false
