@@ -7,11 +7,12 @@ use crate::app::App;
 use nex_core::container;
 use nex_core::ssh::Server;
 use serde_json::{json, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
+use std::time::SystemTime;
 
 /// The containers opened: which folder each belongs to, also once it was
 /// removed.
@@ -83,6 +84,22 @@ pub struct State {
     seen: Vec<PathBuf>,
     servers: Vec<Server>,
     offered: HashSet<PathBuf>,
+    /// The open files of containers that are files of this computer.
+    mirrored: HashMap<PathBuf, Mirrored>,
+    /// When they are looked at next.
+    mirror_at: f64,
+}
+
+/// The size and time of a file; None when there is none.
+type Seen = Option<(u64, SystemTime)>;
+
+/// What an open file was like at the last looks: one still being written
+/// changes between two.
+#[derive(Clone, Copy)]
+struct Mirrored {
+    /// The version its stand-in has; None before the first.
+    has: Option<Seen>,
+    last: Seen,
 }
 
 impl State {
@@ -460,6 +477,7 @@ fn reopen_locally(app: &mut App, ctx: &egui::Context) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     poll(app, ctx);
     folders(app, ctx);
+    mirror(app, ctx);
     if app.devcontainers.native.open {
         show(app, ctx);
     }
@@ -579,6 +597,80 @@ fn folders(app: &mut App, ctx: &egui::Context) {
             s.ports.start(server, &info.forward_ports);
         }
     }
+}
+
+/// Brings the open files of containers up to date when the ones of this
+/// computer that they are changed: in a terminal of the container, by git,
+/// by another program. What an open document does then is for
+/// crate::file_watch.
+fn mirror(app: &mut App, ctx: &egui::Context) {
+    const EVERY: f64 = 1.0;
+    if app.devcontainers.native.servers.is_empty() {
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    // a save on its way changes them too
+    if now < app.devcontainers.native.mirror_at || app.sftp.conns.busy > 0 {
+        return;
+    }
+    app.devcontainers.native.mirror_at = now + EVERY;
+    ctx.request_repaint_after(std::time::Duration::from_secs_f64(EVERY));
+    let open: Vec<(usize, PathBuf, PathBuf)> = app
+        .tabs
+        .iter()
+        .enumerate()
+        .filter_map(|(i, t)| {
+            let path = t.doc.path.as_deref()?;
+            Some((i, path.to_path_buf(), container::mounted_from(path)?))
+        })
+        .collect();
+    let mut known = std::mem::take(&mut app.devcontainers.native.mirrored);
+    known.retain(|k, _| open.iter().any(|(_, p, _)| p == k));
+    for (index, path, source) in open {
+        let is = seen(&source);
+        let m = known.entry(path.clone()).or_insert(Mirrored {
+            has: None,
+            last: None,
+        });
+        let still = std::mem::replace(&mut m.last, is) == is;
+        if !still || m.has == Some(is) {
+            continue;
+        }
+        let first = m.has.replace(is).is_none();
+        let Some((size, time)) = is else {
+            // deleted; a file the container alone can see is not
+            if !first {
+                let _ = std::fs::remove_file(&path);
+            }
+            continue;
+        };
+        // a tab of the last session; what is newer here was not sent yet
+        if first && seen(&path).is_some_and(|(_, here)| here >= time) {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&source) else {
+            continue;
+        };
+        let stamp = crate::sftp::Stamp {
+            size,
+            mtime: time
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs() as u32),
+        };
+        app.sftp.stamps.insert(path.clone(), stamp);
+        if std::fs::read(&path).is_ok_and(|b| b == bytes) || std::fs::write(&path, bytes).is_err() {
+            continue;
+        }
+        if first && !app.tabs[index].doc.is_dirty() {
+            crate::file_watch::reload(app, index, false);
+        }
+    }
+    app.devcontainers.native.mirrored = known;
+}
+
+fn seen(file: &Path) -> Seen {
+    let m = std::fs::metadata(file).ok().filter(|m| m.is_file())?;
+    Some((m.len(), m.modified().ok()?))
 }
 
 enum Action {

@@ -6,7 +6,7 @@ export const sections = [
   { slug: "getting-started", pages: ["install", "first-steps", "web-app", "coming-from-notepad-plus-plus", "command-line", "updating"] },
   { slug: "editing", pages: ["tabs-and-views", "multiple-cursors", "line-operations", "auto-completion", "macros", "bookmarks-and-highlighting", "encodings-and-line-endings", "wrap-folding-and-symbols"] },
   { slug: "search", pages: ["find-and-replace", "regular-expressions", "find-in-files", "structural-search", "search-results"] },
-  { slug: "code", pages: ["syntax-highlighting", "user-defined-languages", "language-servers", "outline-and-breadcrumbs", "formatting", "tasks", "terminal", "git", "debugger", "compare", "wsl"] },
+  { slug: "code", pages: ["syntax-highlighting", "user-defined-languages", "language-servers", "outline-and-breadcrumbs", "formatting", "tasks", "terminal", "git", "debugger", "compare", "wsl", "dev-containers"] },
   { slug: "files", pages: ["workspace-and-projects", "sessions-and-backup", "local-history", "monitoring", "log-viewer", "sftp", "image-and-pdf-viewers", "markdown-preview", "printing", "windows-and-tabs"] },
   { slug: "sync", pages: ["dropbox-sync", "google-drive-onedrive", "synced-sessions", "settings-sync", "own-dropbox-app"] },
   { slug: "integrations", pages: ["claude-mcp", "mcp-clients", "gist-and-webhooks", "context-servers"] },

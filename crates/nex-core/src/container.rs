@@ -45,6 +45,9 @@ pub struct Info {
     pub config_file: String,
     /// The folder opened in it (containers of ours).
     pub workspace: String,
+    /// That folder is `local_folder`, mounted: not a volume's or the
+    /// image's.
+    pub mounted: bool,
     /// The `name` of its devcontainer.json.
     pub name: String,
     pub hash: String,
@@ -191,14 +194,41 @@ pub fn mounted_from(local: &Path) -> Option<PathBuf> {
     source_of(&*cached(&server)?, &path)
 }
 
-fn source_of(info: &Info, path: &str) -> Option<PathBuf> {
-    let from = info.local_folder.trim_end_matches(['/', '\\']);
-    let name = from.rsplit(['/', '\\']).next().filter(|n| !n.is_empty())?;
-    // where VS Code mounts it, for a container of other programs
-    let to = match info.workspace.trim_end_matches('/') {
+/// The folder of the container that holds the project: where VS Code
+/// mounts it, for a container of other programs.
+fn workspace_of(workspace: &str, local_folder: &str) -> String {
+    let from = local_folder.trim_end_matches(['/', '\\']);
+    let name = from.rsplit(['/', '\\']).next().unwrap_or_default();
+    match workspace.trim_end_matches('/') {
         "" => format!("/workspaces/{name}"),
         w => w.to_string(),
+    }
+}
+
+/// Whether `folder` is, or is in, a folder of this computer, by the
+/// `Mounts` of `docker inspect`.
+fn is_mounted(mounts: &Value, folder: &str) -> bool {
+    let holds = |m: &&Value| {
+        let rest = m["Destination"]
+            .as_str()
+            .and_then(|d| folder.strip_prefix(d.trim_end_matches('/')));
+        rest.is_some_and(|r| r.is_empty() || r.starts_with('/'))
     };
+    // the innermost one counts
+    mounts
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(holds)
+        .max_by_key(|m| m["Destination"].as_str().map_or(0, str::len))
+        .is_some_and(|m| m["Type"] == "bind")
+}
+
+fn source_of(info: &Info, path: &str) -> Option<PathBuf> {
+    if !info.mounted || info.local_folder.is_empty() {
+        return None;
+    }
+    let to = workspace_of(&info.workspace, &info.local_folder);
     let rest = path.strip_prefix(&to)?;
     if !rest.is_empty() && !rest.starts_with('/') {
         return None;
@@ -377,11 +407,13 @@ fn prepare(server: &Server, may_start: bool) -> Result<Info, String> {
     let own = env_pairs(&config["Env"]);
     let how = last_text(&meta, "userEnvProbe").unwrap_or_default();
     let env = environment(&own, probe(server, &user, &how), &user, &meta);
+    let (local_folder, workspace) = (label(LABEL_FOLDER), label(LABEL_WORKSPACE));
     let info = Info {
         env,
-        local_folder: label(LABEL_FOLDER),
+        mounted: is_mounted(&v["Mounts"], &workspace_of(&workspace, &local_folder)),
+        local_folder,
         config_file: label(LABEL_CONFIG),
-        workspace: label(LABEL_WORKSPACE),
+        workspace,
         name: label(LABEL_NAME),
         hash: label(LABEL_HASH),
         // on this computer's own network its ports are here already, and a
@@ -729,6 +761,7 @@ mod tests {
     fn files_of_the_workspace_here() {
         let mut info = Info {
             local_folder: "/home/me/app".into(),
+            mounted: true,
             ..Info::default()
         };
         let of = |info: &Info, p: &str| source_of(info, p);
@@ -741,7 +774,18 @@ mod tests {
             here("/home/me/app/.vscode/tasks.json")
         );
         assert_eq!(of(&info, "/etc/passwd"), None);
+        info.mounted = false;
+        assert_eq!(of(&info, "/work/a"), None);
         assert_eq!(of(&Info::default(), "/work"), None);
+
+        let mounts = json!([
+            {"Type": "bind", "Destination": "/work"},
+            {"Type": "volume", "Destination": "/work/target"},
+            {"Type": "bind", "Destination": "/workspace2"},
+        ]);
+        assert!(is_mounted(&mounts, "/work") && is_mounted(&mounts, "/work/app"));
+        assert!(!is_mounted(&mounts, "/work/target/x"));
+        assert!(!is_mounted(&mounts, "/workspace") && !is_mounted(&json!(null), "/work"));
     }
 
     #[test]
