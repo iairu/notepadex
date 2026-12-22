@@ -10,6 +10,8 @@ nex-core = { path = "../nex-core" }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
+# File > Export Markdown and Import as Markdown: Word, EPUB and HTML.
+nex-convert = { path = "../nex-convert" }
 # Language servers: programs on the desktop, web workers in the web app.
 nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }

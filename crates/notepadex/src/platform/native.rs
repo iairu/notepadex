@@ -31,6 +31,37 @@ pub fn pick_folder() -> Option<PathBuf> {
         .pick_folder()
 }
 
+/// Asks for a folder and hands it to `then` (in the web app the answer
+/// comes later).
+pub fn pick_folder_then(
+    app: &mut App,
+    ctx: &egui::Context,
+    then: impl FnOnce(&mut App, &egui::Context, PathBuf) + 'static,
+) {
+    if let Some(dir) = pick_folder() {
+        then(app, ctx, dir);
+    }
+}
+
+/// Runs `then` with the files at `paths` at hand (the web app reads them
+/// first).
+pub fn with_files(app: &mut App, _paths: Vec<PathBuf>, then: impl FnOnce(&mut App) + 'static) {
+    then(app);
+}
+
+/// Folders can be opened. The web app asks its browser.
+pub fn has_folders() -> bool {
+    true
+}
+
+/// Closing tab `id` waits for its file to be saved: only in the web app.
+pub fn close_once_saved(_id: u64) {}
+
+/// Whether `path` is being read to be opened: only in the web app.
+pub fn is_waiting(_path: &std::path::Path) -> bool {
+    false
+}
+
 /// Opens the files that were dropped onto the window.
 pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
     let paths = files.iter().map(|f| f.path().to_path_buf()).collect();

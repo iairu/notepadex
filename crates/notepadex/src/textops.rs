@@ -630,7 +630,7 @@ pub fn split(lines: &[String], width: usize) -> Vec<String> {
         let mut rest: &str = line;
         loop {
             // wide (CJK) characters take two columns, as on screen
-            let cols = |t: &str| t.chars().map(crate::editor::char_cols).sum::<usize>();
+            let cols = |t: &str| crate::editor::col_of(t, usize::MAX, 1);
             if cols(rest) <= width {
                 out.push(rest.to_string());
                 break;
@@ -639,13 +639,16 @@ pub fn split(lines: &[String], width: usize) -> Vec<String> {
             // two characters of a wide script (they are written without
             // spaces, and Scintilla breaks between them)
             let mut cut = None;
-            let mut col = 0;
             let mut prev: Option<char> = None;
-            for (i, c) in rest.char_indices() {
+            let cells = crate::editor::columns(rest.chars(), 0, 1);
+            for ((i, _), (c, col, next)) in rest.char_indices().zip(cells) {
                 if col > width {
                     break;
                 }
-                let w = crate::editor::char_cols(c);
+                if next == col {
+                    // goes with the character before it
+                    continue;
+                }
                 let wide = |c: char| crate::editor::char_cols(c) > 1;
                 match prev {
                     Some(_) if c == ' ' => cut = Some(i),
@@ -653,7 +656,6 @@ pub fn split(lines: &[String], width: usize) -> Vec<String> {
                     _ => {}
                 }
                 prev = Some(c);
-                col += w;
             }
             match cut {
                 Some(i) => {

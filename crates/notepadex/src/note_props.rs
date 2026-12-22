@@ -121,7 +121,7 @@ pub fn edit_note(
     app: &mut App,
     ctx: &egui::Context,
     path: &Path,
-    change: impl FnOnce(&str) -> Option<Edit>,
+    change: impl FnOnce(&str) -> Option<Edit> + 'static,
 ) {
     let tab = app
         .tabs
@@ -132,6 +132,19 @@ pub fn edit_note(
         edit_tab(app, ctx, i, change);
         return;
     }
+    // (the web app reads the file first)
+    let (path, ctx) = (path.to_path_buf(), ctx.clone());
+    crate::platform::with_files(app, vec![path.clone()], move |app| {
+        edit_on_disk(app, &ctx, &path, change);
+    });
+}
+
+fn edit_on_disk(
+    app: &mut App,
+    ctx: &egui::Context,
+    path: &Path,
+    change: impl FnOnce(&str) -> Option<Edit>,
+) {
     match edit_file(path, change) {
         Ok(Some(text)) => {
             crate::wiki::note_written(app, path, &text);
@@ -152,7 +165,7 @@ fn edit_file(
     path: &Path,
     change: impl FnOnce(&str) -> Option<Edit>,
 ) -> std::io::Result<Option<String>> {
-    let bytes = std::fs::read(path)?;
+    let bytes = nex_core::fs::read(path)?;
     let mut doc = nex_core::Document::load(path)?;
     // what would not be written back as it was read is left alone
     if doc.file_bytes()? != bytes {

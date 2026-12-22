@@ -33,6 +33,7 @@ mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod convert_ui;
 mod csv_view;
 mod data_view;
 mod database;
@@ -69,6 +70,10 @@ mod fold_scan;
 mod folder_compare;
 mod folder_ops;
 mod folder_watch;
+// The browser has no installed fonts to build features into.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod font_features;
+mod font_prefs;
 mod formatters;
 mod front_matter;
 mod function_list;

@@ -324,7 +324,7 @@ impl HttpClient {
 
 // ---- the machine ----------------------------------------------------------------
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     #[cfg(not(target_arch = "wasm32"))]
     {
         std::time::SystemTime::now()
