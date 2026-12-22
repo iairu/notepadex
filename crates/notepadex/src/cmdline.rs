@@ -437,6 +437,21 @@ fn apply_to_tab(app: &mut App, o: &Options, i: usize) {
             tab.view.monitor_stamp = crate::app::file_stamp(&path);
         }
     }
+    if tab.doc.is_outside() {
+        use crate::huge_view::Place;
+        let place = if let Some(p) = o.position {
+            Place::Select(p as u64, p as u64)
+        } else if o.line.is_some() || o.column.is_some() {
+            let line = o.line.unwrap_or(1).max(1) - 1;
+            Place::Line(line as u64, o.column.unwrap_or(1).max(1) - 1)
+        } else if o.monitor {
+            Place::End
+        } else {
+            return;
+        };
+        crate::huge_view::place(app, i, place);
+        return;
+    }
     let doc = &mut tab.doc;
     let target = if let Some(p) = o.position {
         // a byte offset, as Scintilla counts

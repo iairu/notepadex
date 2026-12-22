@@ -76,6 +76,7 @@ mod hierarchy;
 mod http_client;
 mod http_net;
 mod http_panel;
+mod huge_view;
 mod image_view;
 mod integrations;
 mod kanban;
