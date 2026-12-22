@@ -356,8 +356,10 @@ fn kitty_pixels(
         "100" => decode_file(&bytes).ok_or("EBADPNG:not a picture")?,
         "24" if pixels > 0 && pixels <= MAX_PIXELS && bytes.len() >= pixels * 3 => {
             let rgba = bytes[..pixels * 3]
-                .chunks_exact(3)
-                .flat_map(|p| [p[0], p[1], p[2], 255])
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .flat_map(|&[r, g, b]| [r, g, b, 255])
                 .collect();
             image::RgbaImage::from_raw(w, h, rgba).ok_or("EINVAL:size")?
         }
