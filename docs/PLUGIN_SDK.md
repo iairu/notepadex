@@ -259,3 +259,9 @@ its address in the high 32 bits of the result, its length in the low ones, for t
 
 [`crates/nex-plugin-api`](../crates/nex-plugin-api/src/lib.rs) defines every call and event with
 its fields. API 1 will keep working as it is; what is added later is optional.
+
+## License
+
+The SDK (`nex-plugin` and `nex-plugin-api`) is under the [MIT license](../crates/nex-plugin/LICENSE),
+so a plugin made with it can have any license. NotepadEX itself, and the sample plugin, are under
+the GPL, version 3 or later.

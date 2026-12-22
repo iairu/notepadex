@@ -3,7 +3,8 @@ name = "nex-plugin"
 description = "The SDK for NotepadEX plugins: sandboxed WebAssembly that adds commands, menu entries, panels, decorations and settings"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# not the GPL of NotepadEX: plugins can have any license
+license = "MIT"
 repository.workspace = true
 readme = "README.md"
 

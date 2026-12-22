@@ -22,3 +22,5 @@ nex_plugin::plugin!(Shout, "../plugin.toml");
 
 [docs/PLUGIN_SDK.md](../../docs/PLUGIN_SDK.md) is the guide, and
 [plugins/todo-lens](../../plugins/todo-lens) a plugin that uses all of it.
+
+The SDK is under the [MIT license](LICENSE), so your plugin can have any license you like.

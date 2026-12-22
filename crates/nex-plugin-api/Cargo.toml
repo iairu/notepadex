@@ -3,7 +3,8 @@ name = "nex-plugin-api"
 description = "What NotepadEX and its WebAssembly plugins say to each other: the manifest, the calls, the events and the panels"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# not the GPL of NotepadEX: plugins can have any license
+license = "MIT"
 repository.workspace = true
 
 [dependencies]
