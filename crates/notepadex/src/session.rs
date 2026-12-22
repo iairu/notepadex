@@ -125,7 +125,7 @@ fn eol_from(name: &str) -> Option<Eol> {
 fn lang_key(l: &Language) -> String {
     match l.lang_type {
         LangType::USER => format!("udl:{}", l.short_name),
-        LangType::EXTERNAL => format!("ext:{}", l.short_name),
+        LangType::EXTERNAL if l.name.starts_with("ext:") => format!("ext:{}", l.short_name),
         _ => l.name.to_owned(),
     }
 }
@@ -213,7 +213,10 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
                 view: crate::views::view_of(app, i),
                 shown: crate::views::is_shown(app, i),
                 clone_of,
-                read_only: t.view.read_only && !t.view.monitoring,
+                read_only: app
+                    .logs
+                    .own_read_only(t.id)
+                    .unwrap_or(t.view.read_only && !t.view.monitoring),
                 pinned: t.pinned,
                 colour: t.colour,
                 rtl: t.view.rtl,

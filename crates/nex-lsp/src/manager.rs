@@ -60,6 +60,14 @@ pub struct Diagnostic {
     pub severity: Severity,
     pub message: String,
     pub source: Option<String>,
+    /// The rule or error number ("E0308", "no-unused-vars").
+    pub code: Option<String>,
+    /// Code that does nothing (an unused import), shown faded.
+    pub unnecessary: bool,
+    /// Something deprecated is used, shown struck out.
+    pub deprecated: bool,
+    /// Other places that explain it, with what they say.
+    pub related: Vec<(Location, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -86,6 +94,16 @@ pub struct CompletionItem {
     pub sort_text: String,
     /// The item's documentation, as plain text.
     pub documentation: Option<String>,
+    pub deprecated: bool,
+    /// Edits elsewhere in the document that go with it (an import).
+    pub additional_edits: Vec<TextEdit>,
+    /// The server has more to say about it ([`Query::ResolveCompletion`]).
+    pub resolvable: bool,
+    /// Runs on the server after the item went in.
+    pub command: Option<features::LspCommand>,
+    pub server: u64,
+    /// The item as the server sent it, to resolve it.
+    pub raw: Value,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -139,6 +157,8 @@ pub enum Event {
         doc: DocId,
         request: u64,
         items: Vec<CompletionItem>,
+        /// There are more: ask again when the word grows.
+        incomplete: bool,
     },
     Hover {
         doc: DocId,
@@ -159,6 +179,14 @@ pub enum Event {
     },
     /// `window/showMessage` of type error or warning.
     Message { server: String, text: String },
+    /// `window/showMessageRequest`: a question with buttons, answered by
+    /// [`Command::Reply`].
+    Question {
+        question: u64,
+        server: String,
+        text: String,
+        choices: Vec<String>,
+    },
     /// An install finished; the error says why it failed.
     Installed {
         server: String,
@@ -222,6 +250,9 @@ pub enum Command {
         doc: DocId,
         request: u64,
         pos: Position,
+        /// The character that asked for it, when one of the servers'
+        /// trigger characters did. Only the servers it is one of are asked.
+        trigger: Option<char>,
     },
     Hover {
         doc: DocId,
@@ -239,6 +270,27 @@ pub enum Command {
         doc: DocId,
         request: u64,
         query: Query,
+    },
+    /// A file or folder is about to be renamed: what has to change with it
+    /// (imports of it) comes back as [`Answer::Edit`], for document 0.
+    WillRename {
+        request: u64,
+        from: PathBuf,
+        to: PathBuf,
+        folder: bool,
+    },
+    /// It was renamed. Some servers change the imports of it only now;
+    /// without `update` they are not told in the way that makes them.
+    Renamed {
+        from: PathBuf,
+        to: PathBuf,
+        folder: bool,
+        update: bool,
+    },
+    /// The button chosen for an [`Event::Question`], or none.
+    Reply {
+        question: u64,
+        choice: Option<usize>,
     },
     /// Installs the best server for the document's language and starts it.
     Install {
@@ -299,6 +351,8 @@ impl LspManager {
                     docs: HashMap::new(),
                     next_conn: 1,
                     groups: HashMap::new(),
+                    questions: HashMap::new(),
+                    next_question: 1,
                     installs: Default::default(),
                     installing: Default::default(),
                     launches: Default::default(),
@@ -363,28 +417,23 @@ enum Pending {
     Query {
         doc: DocId,
         request: u64,
-        query: Query,
+        query: Box<Query>,
     },
     /// Code actions are asked of every server and merged.
     CodeActions {
         doc: DocId,
         request: u64,
     },
-    /// `prepareCallHierarchy` / `prepareTypeHierarchy`; the second request
-    /// follows with the first item.
-    Prepare {
-        doc: DocId,
+    /// `workspace/willRenameFiles`, asked of every server and merged.
+    WillRename {
         request: u64,
-        query: Query,
     },
-    Calls {
+    /// `codeLens/resolve` or `documentLink/resolve` of the entry `index`
+    /// of an answer that waits for them all.
+    Entry {
         doc: DocId,
         request: u64,
-        outgoing: bool,
-    },
-    Types {
-        doc: DocId,
-        request: u64,
+        index: usize,
     },
     /// `codeAction/resolve`, then the action runs.
     Resolve {
@@ -439,6 +488,9 @@ struct Doc {
     servers: Vec<u64>,
     /// By server and whether pulled (`textDocument/diagnostic`) or pushed.
     diagnostics: HashMap<(u64, bool), Vec<Diagnostic>>,
+    /// The same as the servers sent them: code actions are asked with the
+    /// diagnostics they are to fix.
+    raw_diagnostics: HashMap<(u64, bool), Vec<Value>>,
     /// The last failure to start its main server.
     failure: Option<ServerState>,
 }
@@ -455,8 +507,16 @@ impl Doc {
 struct Group {
     remaining: usize,
     completions: Vec<CompletionItem>,
+    /// A server left some completions out: typing on has to ask again.
+    incomplete: bool,
     actions: Vec<features::CodeAction>,
+    edit: features::WorkspaceEdit,
+    /// Code lenses or links as the server sent them, being resolved.
+    entries: Option<(Query, u64, Vec<Value>)>,
 }
+
+/// The most code lenses of a document that are resolved.
+const MAX_RESOLVED: usize = 300;
 
 /// A server that was asked to shut down, until its process is gone.
 struct Stopping {
@@ -475,6 +535,10 @@ struct Worker {
     docs: HashMap<DocId, Doc>,
     next_conn: u64,
     groups: HashMap<(DocId, u64), Group>,
+    /// Questions the user has not answered yet: the server's connection,
+    /// the id of its request and the answers it offered.
+    questions: HashMap<u64, (u64, Value, Vec<Value>)>,
+    next_question: u64,
     /// Servers downloaded (or being downloaded) this session, so a failed
     /// download is not tried again for every file opened.
     installs: std::collections::HashSet<String>,
@@ -659,6 +723,23 @@ pub fn expand_snippet(s: &str) -> (String, Option<usize>) {
     (out, first.map(|(_, at)| at))
 }
 
+/// `text` without the Markdown images whose picture is in their address
+/// (`![alt](data:...)`): the HTML server's are kilobytes long.
+fn without_images(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("](data:") {
+        let start = rest[..at].rfind("![");
+        let end = rest[at..].find(')').map(|e| at + e + 1);
+        let (Some(start), Some(end)) = (start, end) else {
+            break;
+        };
+        out.push_str(&rest[..start]);
+        rest = &rest[end..];
+    }
+    out + rest
+}
+
 pub(crate) fn markup_to_text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
@@ -674,7 +755,7 @@ pub(crate) fn markup_to_text(v: &Value) -> String {
                 || o.get("kind").and_then(Value::as_str) == Some("markdown")
             {
                 // drop code fences: the text is shown as is
-                value
+                without_images(value)
                     .lines()
                     .filter(|l| !l.trim_start().starts_with("```"))
                     .collect::<Vec<_>>()
@@ -687,7 +768,14 @@ pub(crate) fn markup_to_text(v: &Value) -> String {
     }
 }
 
-pub(crate) fn parse_completion(item: &Value) -> CompletionItem {
+/// Whether a completion item or diagnostic has LSP tag `tag`.
+fn has_tag(v: &Value, tag: u64) -> bool {
+    v["tags"]
+        .as_array()
+        .is_some_and(|t| t.iter().any(|t| t.as_u64() == Some(tag)))
+}
+
+pub(crate) fn parse_completion(item: &Value, server: u64) -> CompletionItem {
     let label = item["label"].as_str().unwrap_or_default().to_string();
     let snippet = item["insertTextFormat"].as_u64() == Some(2);
     let (raw, range) = match item.get("textEdit") {
@@ -714,6 +802,12 @@ pub(crate) fn parse_completion(item: &Value) -> CompletionItem {
         filter_text: item["filterText"].as_str().unwrap_or(&label).to_string(),
         sort_text: item["sortText"].as_str().unwrap_or(&label).to_string(),
         documentation: features::markup_text(&item["documentation"]),
+        deprecated: item["deprecated"].as_bool() == Some(true) || has_tag(item, 1),
+        additional_edits: features::parse_text_edits(&item["additionalTextEdits"]),
+        resolvable: false,
+        command: features::parse_command(&item["command"]),
+        server,
+        raw: item.clone(),
         label,
         insert_text,
         caret,
@@ -849,6 +943,8 @@ fn registered_capability(method: &str) -> Option<&'static str> {
         "textDocument/prepareTypeHierarchy" => "typeHierarchyProvider",
         "textDocument/semanticTokens" => "semanticTokensProvider",
         "textDocument/inlayHint" => "inlayHintProvider",
+        "textDocument/linkedEditingRange" => "linkedEditingRangeProvider",
+        "textDocument/documentColor" => "colorProvider",
         "textDocument/diagnostic" => "diagnosticProvider",
         "workspace/symbol" => "workspaceSymbolProvider",
         "workspace/executeCommand" => "executeCommandProvider",
@@ -898,6 +994,22 @@ fn parse_diagnostics(v: &Value) -> Vec<Diagnostic> {
                     },
                     message: d["message"].as_str().unwrap_or_default().to_string(),
                     source: d["source"].as_str().map(str::to_owned),
+                    code: match &d["code"] {
+                        Value::String(s) if !s.is_empty() => Some(s.clone()),
+                        Value::Number(n) => Some(n.to_string()),
+                        _ => None,
+                    },
+                    unnecessary: has_tag(d, 1),
+                    deprecated: has_tag(d, 2),
+                    related: d["relatedInformation"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|r| {
+                            let l = parse_locations(&r["location"]).pop()?;
+                            Some((l, r["message"].as_str().unwrap_or_default().to_string()))
+                        })
+                        .collect(),
                 })
                 .collect()
         })
@@ -1059,6 +1171,7 @@ impl Worker {
                         version: 0,
                         servers: Vec::new(),
                         diagnostics: HashMap::new(),
+                        raw_diagnostics: HashMap::new(),
                         failure: None,
                     },
                 );
@@ -1127,9 +1240,25 @@ impl Worker {
                 self.pull_diagnostics(doc);
             }
             Command::Close { doc } => self.close(doc),
-            Command::Completion { doc, request, pos } => {
+            Command::Completion {
+                doc,
+                request,
+                pos,
+                trigger,
+            } => {
                 // every server that completes is asked; the lists merge
-                let targets = self.capable(doc, "completionProvider");
+                let mut targets = self.capable(doc, "completionProvider");
+                let context = match trigger {
+                    Some(c) => {
+                        targets.retain(|t| {
+                            Triggers::from_capabilities(&self.servers[t].capabilities)
+                                .completion
+                                .contains(&c)
+                        });
+                        json!({"triggerKind": 2, "triggerCharacter": c.to_string()})
+                    }
+                    None => json!({"triggerKind": 1}),
+                };
                 let mut sent = 0;
                 for conn in targets {
                     let ok = self.send_to(
@@ -1138,7 +1267,7 @@ impl Worker {
                         "textDocument/completion",
                         |uri| {
                             json!({"textDocument": {"uri": uri}, "position": pos_json(pos),
-                                  "context": {"triggerKind": 1}})
+                                  "context": context})
                         },
                         Pending::Completion { doc, request },
                     );
@@ -1149,6 +1278,7 @@ impl Worker {
                         doc,
                         request,
                         items: Vec::new(),
+                        incomplete: false,
                     });
                 } else {
                     self.groups.insert(
@@ -1197,6 +1327,27 @@ impl Worker {
                 request,
                 query,
             } => self.query(doc, request, query),
+            Command::WillRename {
+                request,
+                from,
+                to,
+                folder,
+            } => self.will_rename(request, &from, &to, folder),
+            Command::Renamed {
+                from,
+                to,
+                folder,
+                update,
+            } => self.renamed(&from, &to, folder, update),
+            Command::Reply { question, choice } => {
+                let Some((conn, id, offered)) = self.questions.remove(&question) else {
+                    return;
+                };
+                if let Some(s) = self.servers.get(&conn) {
+                    let chosen = choice.and_then(|i| offered.get(i).cloned());
+                    let _ = s.conn.respond(id, chosen.unwrap_or(Value::Null));
+                }
+            }
             Command::Install { doc } => self.install(doc),
             Command::Restart { doc } => {
                 // everything gets another chance
@@ -1335,11 +1486,16 @@ impl Worker {
                 let mut sent = 0;
                 for conn in targets {
                     let q = query.clone();
+                    let context = self.diagnostics_at(doc, conn, &query);
                     sent += self.send_to(
                         conn,
                         doc,
                         "textDocument/codeAction",
-                        |uri| q.request(uri).expect("a request").1,
+                        |uri| {
+                            let mut params = q.request(uri).expect("a request").1;
+                            params["context"]["diagnostics"] = context;
+                            params
+                        },
                         Pending::CodeActions { doc, request },
                     ) as usize;
                 }
@@ -1356,28 +1512,23 @@ impl Worker {
                 }
             }
             _ => {
-                let Some(&conn) = self.capable(doc, query.capability()).first() else {
-                    self.answer(doc, request, Answer::Unsupported);
-                    return;
+                // what is about something a server sent goes to that server
+                let conn = match query.server() {
+                    Some(conn) => conn,
+                    None => match self.capable(doc, query.capability()).first() {
+                        Some(&conn) => conn,
+                        None => {
+                            self.answer(doc, request, Answer::Unsupported);
+                            return;
+                        }
+                    },
                 };
-                let two_step = matches!(
-                    query,
-                    Query::CallHierarchy { .. } | Query::TypeHierarchy { .. }
-                );
                 let q = query.clone();
                 let (method, _) = q.request("").expect("a request");
-                let pending = if two_step {
-                    Pending::Prepare {
-                        doc,
-                        request,
-                        query,
-                    }
-                } else {
-                    Pending::Query {
-                        doc,
-                        request,
-                        query,
-                    }
+                let pending = Pending::Query {
+                    doc,
+                    request,
+                    query: Box::new(query),
                 };
                 let sent = self.send_to(
                     conn,
@@ -1390,6 +1541,171 @@ impl Worker {
                     self.answer(doc, request, Answer::Error("the server stopped".into()));
                 }
             }
+        }
+    }
+
+    /// The diagnostics server `conn` reported where a code action query
+    /// asks, as it sent them.
+    fn diagnostics_at(&self, doc: DocId, conn: u64, query: &Query) -> Value {
+        let (Some(d), Query::CodeActions { range, .. }) = (self.docs.get(&doc), query) else {
+            return json!([]);
+        };
+        let mut found: Vec<Value> = Vec::new();
+        for pulled in [false, true] {
+            for v in d.raw_diagnostics.get(&(conn, pulled)).into_iter().flatten() {
+                let r = parse_range(&v["range"]);
+                if r.start <= range.end && range.start <= r.end && !found.contains(v) {
+                    found.push(v.clone());
+                }
+            }
+        }
+        Value::Array(found)
+    }
+
+    /// The running servers whose project holds `path` or lies in it.
+    fn servers_around(&self, path: &Path) -> Vec<u64> {
+        let mut conns: Vec<u64> = self
+            .servers
+            .iter()
+            .filter(|(_, s)| {
+                s.phase == Phase::Running && (path.starts_with(&s.root) || s.root.starts_with(path))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        conns.sort_unstable();
+        conns
+    }
+
+    fn will_rename(&mut self, request: u64, from: &Path, to: &Path, folder: bool) {
+        let mut sent = 0;
+        for conn in self.servers_around(from) {
+            let s = self.servers.get_mut(&conn).expect("listed above");
+            if !features::wants_file_operation(&s.capabilities, "willRename", from, folder) {
+                continue;
+            }
+            let params =
+                json!({"files": [{"oldUri": path_to_uri(from), "newUri": path_to_uri(to)}]});
+            if let Ok(id) = s.conn.request("workspace/willRenameFiles", params) {
+                s.pending.insert(id, Pending::WillRename { request });
+                sent += 1;
+            }
+        }
+        if sent == 0 {
+            self.answer(0, request, Answer::Unsupported);
+        } else {
+            self.groups.insert(
+                (0, request),
+                Group {
+                    remaining: sent,
+                    ..Default::default()
+                },
+            );
+        }
+    }
+
+    fn renamed(&mut self, from: &Path, to: &Path, folder: bool, update: bool) {
+        let (old, new) = (path_to_uri(from), path_to_uri(to));
+        for conn in self.servers_around(from) {
+            let s = &self.servers[&conn];
+            if update && features::wants_file_operation(&s.capabilities, "didRename", from, folder)
+            {
+                let _ = s.conn.notify(
+                    "workspace/didRenameFiles",
+                    json!({"files": [{"oldUri": old, "newUri": new}]}),
+                );
+            }
+            if s.watches_files {
+                let _ = s.conn.notify(
+                    "workspace/didChangeWatchedFiles",
+                    json!({"changes": [{"uri": old, "type": 3}, {"uri": new, "type": 1}]}),
+                );
+            }
+        }
+    }
+
+    /// One server's edits for a rename, merged the same way as completions.
+    fn rename_edits(&mut self, request: u64, edit: features::WorkspaceEdit) {
+        let Some(g) = self.groups.get_mut(&(0, request)) else {
+            return;
+        };
+        // two servers of a language would both change the same import
+        if g.edit.is_empty() {
+            g.edit = edit;
+        }
+        g.remaining -= 1;
+        if g.remaining == 0 {
+            let g = self.groups.remove(&(0, request)).expect("group");
+            self.answer(0, request, Answer::Edit(g.edit));
+        }
+    }
+
+    /// Asks for what the lenses or links in `v` left out. False when
+    /// nothing is missing or the server has no more to say.
+    fn resolve_entries(
+        &mut self,
+        conn: u64,
+        doc: DocId,
+        request: u64,
+        q: &Query,
+        v: &Value,
+    ) -> bool {
+        let (method, missing) = match q {
+            Query::CodeLenses => ("codeLens/resolve", "command"),
+            Query::DocumentLinks => ("documentLink/resolve", "target"),
+            _ => return false,
+        };
+        let Some(s) = self.servers.get_mut(&conn) else {
+            return false;
+        };
+        if s.capabilities[q.capability()]["resolveProvider"].as_bool() != Some(true) {
+            return false;
+        }
+        let entries = v.as_array().cloned().unwrap_or_default();
+        let mut sent = 0;
+        for (index, e) in entries.iter().enumerate() {
+            if !e[missing].is_null() || sent == MAX_RESOLVED {
+                continue;
+            }
+            if let Ok(id) = s.conn.request(method, e.clone()) {
+                s.pending.insert(
+                    id,
+                    Pending::Entry {
+                        doc,
+                        request,
+                        index,
+                    },
+                );
+                sent += 1;
+            }
+        }
+        if sent > 0 {
+            self.groups.insert(
+                (doc, request),
+                Group {
+                    remaining: sent,
+                    entries: Some((q.clone(), conn, entries)),
+                    ..Default::default()
+                },
+            );
+        }
+        sent > 0
+    }
+
+    /// One lens or link resolved (or not); the answer goes out with the
+    /// last.
+    fn entry(&mut self, doc: DocId, request: u64, index: usize, resolved: Option<Value>) {
+        let Some(g) = self.groups.get_mut(&(doc, request)) else {
+            return;
+        };
+        if let (Some((_, _, entries)), Some(v)) = (&mut g.entries, resolved) {
+            entries[index] = v;
+        }
+        g.remaining -= 1;
+        if g.remaining == 0 {
+            let g = self.groups.remove(&(doc, request)).expect("group");
+            let (query, conn, entries) = g.entries.expect("entries");
+            let answer = query.answer(&Value::Array(entries), conn, &Legend::default());
+            self.answer(doc, request, answer);
         }
     }
 
@@ -2051,6 +2367,7 @@ impl Worker {
             if let Some(d) = self.docs.get_mut(doc) {
                 d.servers.retain(|c| *c != conn);
                 d.diagnostics.retain(|(c, _), _| *c != conn);
+                d.raw_diagnostics.retain(|(c, _), _| *c != conn);
             }
         }
         // The protocol wants an answer to `shutdown` before `exit`: servers
@@ -2330,6 +2647,7 @@ impl Worker {
             let was_main = d.servers.first() == Some(&conn);
             d.servers.retain(|c| *c != conn);
             d.diagnostics.retain(|(c, _), _| *c != conn);
+            d.raw_diagnostics.retain(|(c, _), _| *c != conn);
             self.emit_diagnostics(doc);
             if again {
                 self.attach(doc);
@@ -2353,7 +2671,7 @@ impl Worker {
         match p {
             Pending::Initialize | Pending::PullDiagnostics { .. } => {}
             Pending::Completion { doc, request } => {
-                self.completions(doc, request, Vec::new());
+                self.completions(doc, request, Vec::new(), false);
             }
             Pending::CodeActions { doc, request } => self.actions(doc, request, Vec::new()),
             Pending::Hover { doc, request } => self.emit(Event::Hover {
@@ -2366,10 +2684,13 @@ impl Worker {
                 request,
                 locations: Vec::new(),
             }),
+            Pending::WillRename { request } => self.rename_edits(request, Default::default()),
+            Pending::Entry {
+                doc,
+                request,
+                index,
+            } => self.entry(doc, request, index, None),
             Pending::Query { doc, request, .. }
-            | Pending::Prepare { doc, request, .. }
-            | Pending::Calls { doc, request, .. }
-            | Pending::Types { doc, request }
             | Pending::Resolve { doc, request }
             | Pending::Execute { doc, request } => {
                 self.answer(doc, request, Answer::Error("the server stopped".into()));
@@ -2378,10 +2699,17 @@ impl Worker {
     }
 
     /// One server's completions: the lists of all go to the editor together.
-    fn completions(&mut self, doc: DocId, request: u64, items: Vec<CompletionItem>) {
+    fn completions(
+        &mut self,
+        doc: DocId,
+        request: u64,
+        items: Vec<CompletionItem>,
+        incomplete: bool,
+    ) {
         let Some(g) = self.groups.get_mut(&(doc, request)) else {
             return;
         };
+        g.incomplete |= incomplete;
         g.completions.extend(items);
         g.remaining -= 1;
         if g.remaining == 0 {
@@ -2390,6 +2718,7 @@ impl Worker {
                 doc,
                 request,
                 items: g.completions,
+                incomplete: g.incomplete,
             });
         }
     }
@@ -2481,7 +2810,31 @@ impl Worker {
                 }
                 return;
             }
-            "window/workDoneProgress/create" | "window/showMessageRequest" => Value::Null,
+            "window/showMessageRequest" => {
+                let offered = params["actions"].as_array().cloned().unwrap_or_default();
+                let text = params["message"].as_str().unwrap_or_default().to_string();
+                let server = s.id.clone();
+                if offered.is_empty() {
+                    let _ = s.conn.respond(id, Value::Null);
+                    self.emit(Event::Message { server, text });
+                    return;
+                }
+                let question = self.next_question;
+                self.next_question += 1;
+                let choices = offered
+                    .iter()
+                    .map(|a| a["title"].as_str().unwrap_or_default().to_string())
+                    .collect();
+                self.questions.insert(question, (conn, id, offered));
+                self.emit(Event::Question {
+                    question,
+                    server,
+                    text,
+                    choices,
+                });
+                return;
+            }
+            "window/workDoneProgress/create" => Value::Null,
             "workspace/applyEdit" => {
                 let edit = features::parse_workspace_edit(&params["edit"]);
                 let label = params["label"].as_str().map(str::to_owned);
@@ -2544,11 +2897,27 @@ impl Worker {
             Pending::Completion { doc, request } => {
                 let v = result.unwrap_or(Value::Null);
                 let list = v.get("items").unwrap_or(&v);
+                let incomplete = v["isIncomplete"].as_bool() == Some(true);
+                let resolvable =
+                    s.capabilities["completionProvider"]["resolveProvider"].as_bool() == Some(true);
+                let commands = &s.capabilities["executeCommandProvider"]["commands"];
                 let items: Vec<CompletionItem> = list
                     .as_array()
-                    .map(|a| a.iter().map(parse_completion).collect())
-                    .unwrap_or_default();
-                self.completions(doc, request, items);
+                    .into_iter()
+                    .flatten()
+                    .map(|i| {
+                        let mut item = parse_completion(i, conn);
+                        item.resolvable = resolvable;
+                        // (others are commands of VS Code's)
+                        item.command = item.command.filter(|c| {
+                            commands
+                                .as_array()
+                                .is_some_and(|k| k.iter().any(|k| k == c.command.as_str()))
+                        });
+                        item
+                    })
+                    .collect();
+                self.completions(doc, request, items, incomplete);
             }
             Pending::Hover { doc, request } => {
                 let text = result
@@ -2572,11 +2941,28 @@ impl Worker {
                 query,
             } => {
                 let answer = match result {
-                    Ok(v) => query.answer(&v, conn, &s.legend),
+                    Ok(v) => {
+                        let answer = query.answer(&v, conn, &s.legend);
+                        if self.resolve_entries(conn, doc, request, &query, &v) {
+                            return;
+                        }
+                        answer
+                    }
                     Err(e) => Answer::Error(e),
                 };
                 self.answer(doc, request, answer);
             }
+            Pending::WillRename { request } => {
+                let edit = result
+                    .map(|v| features::parse_workspace_edit(&v))
+                    .unwrap_or_default();
+                self.rename_edits(request, edit);
+            }
+            Pending::Entry {
+                doc,
+                request,
+                index,
+            } => self.entry(doc, request, index, result.ok().filter(Value::is_object)),
             Pending::CodeActions { doc, request } => {
                 let actions: Vec<features::CodeAction> = result
                     .ok()
@@ -2586,77 +2972,6 @@ impl Worker {
                     .map(|a| features::parse_code_action(&a, conn))
                     .collect();
                 self.actions(doc, request, actions);
-            }
-            Pending::Prepare {
-                doc,
-                request,
-                query,
-            } => {
-                let item = match result {
-                    Ok(v) => v.get(0).cloned(),
-                    Err(e) => {
-                        self.answer(doc, request, Answer::Error(e));
-                        return;
-                    }
-                };
-                let Some(item) = item else {
-                    let empty = match query {
-                        Query::TypeHierarchy { .. } => Answer::Types(Vec::new()),
-                        _ => Answer::Calls(Vec::new()),
-                    };
-                    self.answer(doc, request, empty);
-                    return;
-                };
-                let (method, pending) = match query {
-                    Query::CallHierarchy { outgoing, .. } => (
-                        if outgoing {
-                            "callHierarchy/outgoingCalls"
-                        } else {
-                            "callHierarchy/incomingCalls"
-                        },
-                        Pending::Calls {
-                            doc,
-                            request,
-                            outgoing,
-                        },
-                    ),
-                    Query::TypeHierarchy { supertypes, .. } => (
-                        if supertypes {
-                            "typeHierarchy/supertypes"
-                        } else {
-                            "typeHierarchy/subtypes"
-                        },
-                        Pending::Types { doc, request },
-                    ),
-                    _ => return,
-                };
-                if let Ok(id) = s.conn.request(method, json!({"item": item})) {
-                    s.pending.insert(id, pending);
-                }
-            }
-            Pending::Calls {
-                doc,
-                request,
-                outgoing,
-            } => {
-                let answer = match result {
-                    Ok(v) => Answer::Calls(features::parse_calls(&v, outgoing)),
-                    Err(e) => Answer::Error(e),
-                };
-                self.answer(doc, request, answer);
-            }
-            Pending::Types { doc, request } => {
-                let answer = match result {
-                    Ok(v) => Answer::Types(
-                        v.as_array()
-                            .into_iter()
-                            .flatten()
-                            .map(features::parse_item)
-                            .collect(),
-                    ),
-                    Err(e) => Answer::Error(e),
-                };
-                self.answer(doc, request, answer);
             }
             Pending::Resolve { doc, request } => match result {
                 Ok(v) => {
@@ -2688,6 +3003,8 @@ impl Worker {
                 };
                 let path = d.path.clone();
                 d.diagnostics.insert((conn, true), items.clone());
+                let raw = v["items"].as_array().cloned().unwrap_or_default();
+                d.raw_diagnostics.insert((conn, true), raw);
                 self.emit_diagnostics(doc);
                 self.emit(Event::FileDiagnostics {
                     server,
@@ -2720,6 +3037,9 @@ impl Worker {
                 if let Some(doc) = doc {
                     let d = self.docs.get_mut(&doc).expect("doc");
                     d.diagnostics.insert((conn, false), items.clone());
+                    let raw = params["diagnostics"].as_array().cloned();
+                    d.raw_diagnostics
+                        .insert((conn, false), raw.unwrap_or_default());
                     self.emit_diagnostics(doc);
                 }
                 if let Some(path) = path {
@@ -2840,6 +3160,11 @@ mod tests {
             "fn x()\ndoc"
         );
         assert_eq!(
+            markup_to_text(&json!({"kind": "markdown",
+                "value": "a ![Baseline](data:image/svg+xml;base64,AAA) b [x](y) ![z](w)"})),
+            "a  b [x](y) ![z](w)"
+        );
+        assert_eq!(
             markup_to_text(&json!(["a", {"language": "c", "value": "int"}])),
             "a\n\nint"
         );
@@ -2847,12 +3172,15 @@ mod tests {
 
     #[test]
     fn completion_items() {
-        let c = parse_completion(&json!({
-            "label": "push", "kind": 2, "insertTextFormat": 2,
-            "textEdit": {"range": {"start": {"line": 1, "character": 4},
-                                   "end": {"line": 1, "character": 6}},
-                         "newText": "push(${1:value})"}
-        }));
+        let c = parse_completion(
+            &json!({
+                "label": "push", "kind": 2, "insertTextFormat": 2,
+                "textEdit": {"range": {"start": {"line": 1, "character": 4},
+                                       "end": {"line": 1, "character": 6}},
+                             "newText": "push(${1:value})"}
+            }),
+            1,
+        );
         assert_eq!(c.insert_text, "push(value)");
         assert_eq!(c.caret, Some(5));
         assert_eq!(
@@ -2862,7 +3190,7 @@ mod tests {
                 character: 4
             }
         );
-        let c = parse_completion(&json!({"label": "x"}));
+        let c = parse_completion(&json!({"label": "x"}), 1);
         assert_eq!(c.insert_text, "x");
     }
 

@@ -41,6 +41,10 @@ pub const ID: &str = "built-in";
 /// How long typing has to pause before problems are looked for.
 const PAUSE: Duration = Duration::from_millis(200);
 
+/// Characters that ask for completion; [`features::triggers`] knows for
+/// which languages.
+const TRIGGERS: &[&str] = &["$", "%", "@", "#", "!", "&", "{", "=", ":"];
+
 /// The languages it reads (`nex_core::lang` names).
 pub fn languages() -> impl Iterator<Item = &'static str> {
     langs::SPECS.iter().map(|s| s.name)
@@ -307,6 +311,10 @@ impl Engine {
             "textDocument/completion" => {
                 let word = features::typed_word(&a, at);
                 let range = range(&a, &word);
+                let typed = params["context"]["triggerCharacter"].as_str();
+                if typed.is_some_and(|c| !features::triggers(&a, at, c)) {
+                    return Some(json!([]));
+                }
                 let items: Vec<Value> = features::completions(p, &path, &a, at)
                     .into_iter()
                     .map(|i| {
@@ -489,7 +497,7 @@ impl Engine {
 fn capabilities() -> Value {
     json!({
         "textDocumentSync": {"openClose": true, "change": 1, "save": true},
-        "completionProvider": {"triggerCharacters": []},
+        "completionProvider": {"triggerCharacters": TRIGGERS},
         "hoverProvider": true,
         "definitionProvider": true,
         "referencesProvider": true,

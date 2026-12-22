@@ -38,6 +38,8 @@ file shared with Zed works as is.
 | `use_autoclose` | `false` stops inserting closing brackets and quotes |
 | `gutter.line_numbers` | `false` hides the line number margin |
 | `formatter`, `format_on_save`, `prettier` | Formatting, see Edit > Format |
+| `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
+| `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
 
 ## Which setting wins
 

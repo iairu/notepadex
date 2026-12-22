@@ -599,8 +599,7 @@ impl Analysis {
         }
         let mut keep = vec![true; self.symbols.len()];
         let mut seen: HashSet<(Option<usize>, String)> = HashSet::new();
-        for i in first..self.symbols.len() {
-            let s = &self.symbols[i];
+        for (keep, s) in keep.iter_mut().zip(&self.symbols).skip(first) {
             if !s.implicit {
                 continue;
             }
@@ -610,7 +609,7 @@ impl Analysis {
             } else {
                 declared.contains(&(None, key.clone()))
             };
-            keep[i] = !global
+            *keep = !global
                 && !declared.contains(&(s.scope, key.clone()))
                 && seen.insert((s.scope, key));
         }
@@ -809,7 +808,8 @@ impl Analysis {
         // an opener as it is written, not the whole statement
         let short = |r: &Range<usize>| {
             let s = &self.statements[r.clone()];
-            r.start..r.start + s.find('\n').unwrap_or(s.len()).min(80).max(1)
+            let end = s.find('\n').unwrap_or(s.len()).min(80);
+            r.start..r.start + s.ceil_char_boundary(end)
         };
         let mut stack: Vec<(usize, Range<usize>)> = Vec::new();
         // conditional compilation: the stack before, and after a branch

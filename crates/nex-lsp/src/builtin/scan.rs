@@ -432,7 +432,8 @@ mod tests {
     #[test]
     fn open_and_escaped_strings() {
         let s = scan("x \"a\"\"b\" \"c\r\ny", &[DQ], None);
-        assert_eq!(s.open_strings, [9..11]);
+        assert_eq!(s.open_strings.len(), 1);
+        assert_eq!(s.open_strings[0], 9..11);
         let s = scan("\"a \\\nb\" c", &[string("\"", Esc::By(b'$'), b'\\')], None);
         assert!(s.open_strings.is_empty());
         let s = scan("(a (b\\) c)) x", &[Rule::Nested(b'(', b')', b'\\')], None);

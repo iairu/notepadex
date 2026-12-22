@@ -179,11 +179,13 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
                 detail: None,
                 kind: None,
                 styled: None,
+                deprecated: false,
             })
             .collect(),
         selected: 0,
         word_start: start,
         local: true,
+        doc: None,
     });
     tab.view.focus = true;
     true

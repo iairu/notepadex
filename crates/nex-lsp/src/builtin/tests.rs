@@ -1041,3 +1041,57 @@ fn a_large_file_is_read_quickly() {
     assert!(took < Duration::from_secs(20), "{took:?}");
     eprintln!("20,400 lines in {took:?}");
 }
+
+/// Typing `$` or `=` opens the list only where the language has names for it.
+#[test]
+fn marks_open_the_list_where_they_begin_a_name() {
+    let cases = [
+        ("autoit", "$x = 1\n$‸", "$", true),
+        ("batch", "set a=1\necho %‸", "%", true),
+        ("batch", "set a=1\necho %a%‸", "%", false),
+        ("batch", "@‸", "@", false),
+        ("inno", "[Setup]\nCompression=‸", "=", true),
+        ("inno", "[Setup]\nAppName=‸", "=", false),
+        ("vb", "x =‸", "=", false),
+        ("nsis", "${‸", "{", true),
+        ("vb", "x = \"$‸", "$", false),
+    ];
+    for (language, text, typed, opens) in cases {
+        let mut d = Doc::one(language, text);
+        let v = d.ask(
+            "completion",
+            json!({"context": {"triggerKind": 2, "triggerCharacter": typed}}),
+        );
+        let any = v["items"].as_array().is_some_and(|i| !i.is_empty());
+        assert_eq!(any, opens, "{language} {text:?}");
+    }
+}
+
+/// Code that is being typed is cut off anywhere.
+#[test]
+fn unfinished_code_is_survived() {
+    for (language, text) in CORRECT {
+        let text = text.replace('e', "é").replace("éx", "ex");
+        for text in [
+            text,
+            CORRECT
+                .iter()
+                .find(|(l, _)| l == language)
+                .unwrap()
+                .1
+                .to_string(),
+        ] {
+            let step = text.len() / 12 + 1;
+            for n in (0..text.len()).step_by(step) {
+                let end = text.floor_char_boundary(n);
+                let mut d = Doc::one(language, &format!("{}‸", &text[..end]));
+                d.problems();
+                d.labels();
+                d.hover();
+                d.definition();
+                d.ask("signatureHelp", json!({}));
+                d.outline();
+            }
+        }
+    }
+}

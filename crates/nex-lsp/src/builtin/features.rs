@@ -86,6 +86,25 @@ pub fn typed_word(a: &Analysis, at: usize) -> Range<usize> {
     start..at
 }
 
+/// Whether the character just typed starts a name in this language, or a
+/// value of a known key.
+pub fn triggers(a: &Analysis, at: usize, typed: &str) -> bool {
+    let spec = a.spec();
+    match typed {
+        "=" | ":" => {
+            let context = context(a, at);
+            values(a, at, at, context.as_deref()).is_some()
+        }
+        // `@echo`: every command could follow
+        "@" if spec.name == "batch" => false,
+        // `a % b`, `x!`: only where a name begins
+        _ => {
+            let start = typed_word(a, at).start;
+            start < at && (spec.sigil.contains(typed) || spec.prefix.contains(typed))
+        }
+    }
+}
+
 pub fn completions(p: &mut Project, path: &Path, a: &Rc<Analysis>, at: usize) -> Vec<Item> {
     let spec = a.spec();
     let word = typed_word(a, at);
@@ -549,7 +568,7 @@ pub fn call(p: &mut Project, path: &Path, a: &Rc<Analysis>, at: usize) -> Option
             (e.signature.clone(), args, e.doc.clone())
         }
     };
-    let params = pieces(&args.replace('[', " ").replace(']', " "), 0..args.len())
+    let params = pieces(&args.replace(['[', ']'], " "), 0..args.len())
         .into_iter()
         .map(|r| args[r].trim_matches([' ', '[', ']', ',']).to_string())
         .filter(|s| !s.is_empty())

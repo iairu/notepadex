@@ -154,9 +154,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     };
     for i in indices {
         let tab = &app.tabs[i];
-        // View > Monitoring reloads by itself; the stand-in of a split
+        // View > Monitoring and the log viewer follow it themselves; the stand-in of a split
         // view has no document of its own
-        if tab.view.monitoring || tab.split.shadow {
+        if tab.view.monitoring || tab.split.shadow || app.logs.is_on(tab.id) {
             continue;
         }
         let (id, dirty) = (tab.id, tab.doc.is_dirty());

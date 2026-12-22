@@ -621,7 +621,8 @@ mod tests {
         assert_eq!(c.candidates("python"), ["basedpyright", "pylsp", "ruff"]);
         assert_eq!(c.candidates("tcl"), ["my-tcl", "built-in"]);
         assert_eq!(c.candidates("go"), ["sqls", "gopls"]);
-        assert!(c.candidates("diff").is_empty());
+        assert_eq!(c.candidates("diff"), ["built-in"]);
+        assert!(c.candidates("nfo").is_empty());
         assert!(Config::parse("{").is_err());
         // the name csharp-ls had before
         let c = Config::parse(r#"{"servers": {"omnisharp": {"enabled": false}}}"#).unwrap();

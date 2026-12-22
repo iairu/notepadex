@@ -230,6 +230,8 @@ pub static LANGUAGES: &[Language] = &[
     Language { name: "visualprolog", short_name: "Visual Prolog", long_name: "Visual Prolog file", lang_type: LangType::VISUALPROLOG, menu_id: Some("IDM_LANG_VISUALPROLOG"), extensions: &["pro", "cl", "i", "pack", "ph"], lsp_id: "prolog" },
     Language { name: "xml", short_name: "XML", long_name: "eXtensible Markup Language file", lang_type: LangType::XML, menu_id: Some("IDM_LANG_XML"), extensions: &["xml", "xaml", "xsl", "xslt", "xsd", "xul", "kml", "svg", "mxml", "xsml", "wsdl", "xlf", "xliff", "xbl", "sxbl", "sitemap", "gml", "gpx", "plist", "slnx", "targets", "vcproj", "vcxproj", "csproj", "csxproj", "vbproj", "dbproj", "dproj", "wxs", "wixproj", "ilproj"], lsp_id: "xml" },
     Language { name: "yaml", short_name: "YAML", long_name: "YAML Ain't Markup Language", lang_type: LangType::YAML, menu_id: Some("IDM_LANG_YAML"), extensions: &["yml", "yaml"], lsp_id: "yaml" },
+    // beyond Notepad++: the requests of the HTTP client (crate nex-http)
+    Language { name: "http", short_name: "HTTP", long_name: "HTTP requests file", lang_type: LangType::EXTERNAL, menu_id: None, extensions: &["http", "rest"], lsp_id: "http" },
     Language { name: "searchResult", short_name: "Internal Search", long_name: "Internal Search", lang_type: LangType::SEARCHRESULT, menu_id: None, extensions: &[], lsp_id: "plaintext" },
 ];
 

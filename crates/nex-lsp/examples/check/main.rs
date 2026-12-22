@@ -224,6 +224,7 @@ impl Session {
                     doc: DOC,
                     request,
                     pos,
+                    trigger: None,
                 });
                 let items = self
                     .until(ANSWER, |e| match e {
