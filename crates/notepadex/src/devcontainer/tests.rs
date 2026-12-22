@@ -89,13 +89,12 @@ fn terminal_hangs_up(s: &Server) {
         sh(s, &format!("({all}) | grep -c '^sleep 432' || true"))
     };
     let start = |script: &str| {
-        crate::terminal::native::Session::start_program(
+        crate::terminal::Session::program(
             &egui::Context::default(),
             None,
-            24,
-            80,
-            crate::terminal::remote_argv(s, script),
-            Vec::new(),
+            Default::default(),
+            &crate::terminal::remote_argv(s, script),
+            &[],
         )
         .unwrap()
     };

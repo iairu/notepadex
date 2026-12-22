@@ -18,6 +18,7 @@ pub mod ssh;
 mod words;
 pub mod wsl;
 
+pub use clock;
 pub use document::{Document, Edit, Encryption, FileFormat, LineMark, Selection};
 pub use encoding::{
     ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, detect_charset,

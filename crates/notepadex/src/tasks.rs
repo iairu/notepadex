@@ -1060,11 +1060,22 @@ pub fn task_files(app: &App, root: Option<&Path>) -> Vec<(PathBuf, bool)> {
         }
     }
     for r in roots {
+        let r = files_root(r);
         out.push((r.join(".zed").join("tasks.json"), false));
         out.push((r.join(".vscode").join("tasks.json"), true));
     }
     out.push((global_tasks_file(), false));
     out
+}
+
+/// Where the files of project `root` are read: a dev container's are on
+/// this computer.
+fn files_root(root: PathBuf) -> PathBuf {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(here) = nex_core::container::mounted_from(&root) {
+        return here;
+    }
+    root
 }
 
 pub fn global_tasks_file() -> PathBuf {
@@ -1720,7 +1731,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let root = project_root(app, app.tabs[di].doc.path.as_deref())
                 .or_else(|| app.panels.folders.first().cloned());
             match root {
-                Some(r) => edit(app, ctx, r.join(".zed").join("tasks.json")),
+                Some(r) => edit(app, ctx, files_root(r).join(".zed").join("tasks.json")),
                 None => app.notify(
                     ctx,
                     "Save the document, or open a folder as workspace, to have project tasks",
@@ -1764,7 +1775,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let Some(index) = crate::views::shown_in(app, v) else {
             continue;
         };
-        let lines: std::collections::BTreeSet<usize> = if crate::platform::IS_WEB {
+        // the requests of a .http file (in the web app too)
+        let requests = crate::http_client::request_lines(app, index);
+        let is_http = requests.is_some();
+        let lines: std::collections::BTreeSet<usize> = if let Some(lines) = requests {
+            lines
+        } else if crate::platform::IS_WEB {
             Default::default()
         } else {
             runnables_of(app, index)
@@ -1778,6 +1794,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             view.runnables = marks;
         }
         if let Some(line) = view.runnable_clicked.take() {
+            if is_http {
+                crate::http_client::send_at(app, ctx, index, line);
+                continue;
+            }
             run_runnable_at(app, ctx, index, line);
         }
     }

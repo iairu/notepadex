@@ -14,7 +14,7 @@
 use crate::ssh::{Kind, Server};
 use serde_json::Value;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -179,6 +179,33 @@ pub fn cached(server: &Server) -> Option<Arc<Info>> {
     let state = state(server);
     let info = state.try_lock().ok()?.info.clone();
     info
+}
+
+/// The file or folder of this computer that `local`, the stand-in of one
+/// in a container's workspace, is a mount of.
+pub fn mounted_from(local: &Path) -> Option<PathBuf> {
+    let (server, path) = crate::ssh::locate(local)?;
+    if !server.is_container() {
+        return None;
+    }
+    source_of(&*cached(&server)?, &path)
+}
+
+fn source_of(info: &Info, path: &str) -> Option<PathBuf> {
+    let from = info.local_folder.trim_end_matches(['/', '\\']);
+    let name = from.rsplit(['/', '\\']).next().filter(|n| !n.is_empty())?;
+    // where VS Code mounts it, for a container of other programs
+    let to = match info.workspace.trim_end_matches('/') {
+        "" => format!("/workspaces/{name}"),
+        w => w.to_string(),
+    };
+    let rest = path.strip_prefix(&to)?;
+    if !rest.is_empty() && !rest.starts_with('/') {
+        return None;
+    }
+    let mut out = PathBuf::from(&info.local_folder);
+    out.extend(rest.split('/').filter(|s| !s.is_empty()));
+    Some(out)
 }
 
 /// What is known of `server`; the first time, it is started when it is
@@ -696,6 +723,25 @@ mod tests {
         list.iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect()
+    }
+
+    #[test]
+    fn files_of_the_workspace_here() {
+        let mut info = Info {
+            local_folder: "/home/me/app".into(),
+            ..Info::default()
+        };
+        let of = |info: &Info, p: &str| source_of(info, p);
+        let here = |p: &str| Some(PathBuf::from(p));
+        assert_eq!(of(&info, "/workspaces/app"), here("/home/me/app"));
+        assert_eq!(of(&info, "/workspaces/app2/x"), None);
+        info.workspace = "/work".into();
+        assert_eq!(
+            of(&info, "/work/.vscode/tasks.json"),
+            here("/home/me/app/.vscode/tasks.json")
+        );
+        assert_eq!(of(&info, "/etc/passwd"), None);
+        assert_eq!(of(&Info::default(), "/work"), None);
     }
 
     #[test]

@@ -3,7 +3,8 @@
 
 use nex_lsp::features::{FileChange, FormatOptions};
 use nex_lsp::{
-    Answer, Command, Config, Event, Exit, LspManager, Position, Query, ServerState, Severity,
+    Answer, Command, Config, Event, Exit, LspManager, Position, Query, Range, ServerState,
+    Severity, Way,
 };
 use std::time::Duration;
 
@@ -117,6 +118,7 @@ fn diagnostics_completion_hover_definition() {
             line: 0,
             character: 3,
         },
+        trigger: None,
     });
     let Event::Completion {
         items, request: r, ..
@@ -349,17 +351,40 @@ fn references_rename_actions_formatting_symbols() {
     assert_eq!(symbols.len(), 2);
     assert_eq!(symbols[1].depth, 1);
 
-    let Answer::Calls(calls) = ask(
-        &mut m,
-        3,
-        Query::CallHierarchy {
-            pos,
-            outgoing: false,
-        },
-    ) else {
+    // the callers of a callee, and theirs
+    let types = false;
+    let Answer::Hierarchy(roots) = ask(&mut m, 3, Query::PrepareHierarchy { pos, types }) else {
         panic!()
     };
-    assert_eq!(calls[0].symbol.name, "caller");
+    assert_eq!(roots[0].symbol.name, "callee");
+    let mut item = roots[0].clone();
+    for callers in [1, 1, 0] {
+        let query = Query::Hierarchy {
+            item: Box::new(item.clone()),
+            way: Way::Callers,
+        };
+        let Answer::Hierarchy(found) = ask(&mut m, 3, query) else {
+            panic!()
+        };
+        assert_eq!(found.len(), callers);
+        if let Some(c) = found.into_iter().next() {
+            assert_eq!(c.symbol.name, "caller");
+            assert_eq!(c.from_ranges.len(), 1);
+            item = c;
+        }
+    }
+    let types = true;
+    let Answer::Hierarchy(roots) = ask(&mut m, 3, Query::PrepareHierarchy { pos, types }) else {
+        panic!()
+    };
+    let query = Query::Hierarchy {
+        item: Box::new(roots[0].clone()),
+        way: Way::Subtypes,
+    };
+    let Answer::Hierarchy(found) = ask(&mut m, 3, query) else {
+        panic!()
+    };
+    assert_eq!(found[0].symbol.name, "Circle");
 
     let Answer::SemanticTokens(tokens) = ask(&mut m, 3, Query::SemanticTokens) else {
         panic!()
@@ -372,6 +397,159 @@ fn references_rename_actions_formatting_symbols() {
     );
 
     m.send(Command::Close { doc: 3 });
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn linked_ranges_colors_lenses_resolve_and_renames() {
+    let mut m = manager();
+    let dir = std::env::temp_dir().join(format!("nex-lsp-more-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("c.tcl");
+    m.send(Command::Open {
+        doc: 5,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\nERR\n".into(),
+    });
+    next(&m, |e| matches!(e, Event::Diagnostics { .. }));
+    let pos = Position::default();
+
+    let Answer::LinkedRanges(ranges) = ask(&mut m, 5, Query::LinkedEditing(pos)) else {
+        panic!()
+    };
+    assert_eq!(ranges.len(), 2);
+
+    let Answer::Colors(colors) = ask(&mut m, 5, Query::DocumentColors) else {
+        panic!()
+    };
+    assert_eq!(colors[0].color, [1.0, 0.5, 0.0, 1.0]);
+    let query = Query::ColorPresentations {
+        range: colors[0].range,
+        color: [0.5, 0.0, 0.0, 1.0],
+        server: colors[0].server,
+    };
+    let Answer::ColorPresentations(ways) = ask(&mut m, 5, query) else {
+        panic!()
+    };
+    assert_eq!(ways[0].edits[0].new_text, "red 0.5");
+
+    // the first lens has no title until it is resolved
+    let Answer::CodeLenses(lenses) = ask(&mut m, 5, Query::CodeLenses) else {
+        panic!()
+    };
+    let titles: Vec<_> = lenses
+        .iter()
+        .map(|l| l.command.as_ref().unwrap().title.as_str())
+        .collect();
+    assert_eq!(titles, ["lens 5", "ready"]);
+
+    // a completion with an import that only resolving tells
+    let request = m.request_id();
+    m.send(Command::Completion {
+        doc: 5,
+        request,
+        pos,
+        trigger: Some('.'),
+    });
+    let Event::Completion { items, .. } = next(&m, |e| matches!(e, Event::Completion { .. }))
+    else {
+        unreachable!()
+    };
+    assert!(items[0].resolvable && items[0].additional_edits.is_empty());
+    let query = Query::ResolveCompletion(Box::new(items[0].clone()));
+    let Answer::Completion(item) = ask(&mut m, 5, query) else {
+        panic!()
+    };
+    assert_eq!(item.documentation.as_deref(), Some("Says hello."));
+    assert_eq!(item.additional_edits.len(), 1);
+    // a character that is no trigger asks no one
+    let request = m.request_id();
+    m.send(Command::Completion {
+        doc: 5,
+        request,
+        pos,
+        trigger: Some('%'),
+    });
+    let Event::Completion { items, .. } = next(&m, |e| matches!(e, Event::Completion { .. }))
+    else {
+        unreachable!()
+    };
+    assert!(items.is_empty());
+
+    // code actions are asked with the diagnostics they are about
+    for (line, known) in [(0, 0), (1, 1)] {
+        let at = Position { line, character: 1 };
+        let query = Query::CodeActions {
+            range: Range { start: at, end: at },
+            only: vec!["diagnostics".into()],
+        };
+        let Answer::CodeActions(actions) = ask(&mut m, 5, query) else {
+            panic!()
+        };
+        assert_eq!(actions.len(), known, "line {line}");
+    }
+
+    // renaming a file
+    let mut rename = |to: &str, from: &std::path::Path| {
+        let request = m.request_id();
+        m.send(Command::WillRename {
+            request,
+            from: from.to_path_buf(),
+            to: dir.join(to),
+            folder: false,
+        });
+        match next(
+            &m,
+            |e| matches!(e, Event::Answer { request: r, .. } if *r == request),
+        ) {
+            Event::Answer { answer, .. } => answer,
+            _ => unreachable!(),
+        }
+    };
+    let Answer::Edit(edit) = rename("d.tcl", &path) else {
+        panic!()
+    };
+    let edit = edit.renamed(&path, &dir.join("d.tcl"));
+    let FileChange::Edit { path: p, edits } = &edit.changes[0] else {
+        panic!()
+    };
+    assert_eq!((p, &*edits[0].new_text), (&dir.join("d.tcl"), "d.tcl"));
+    assert_eq!(rename("x.txt", &dir.join("y.txt")), Answer::Unsupported);
+
+    // a question of the server's
+    let query = Query::ExecuteCommand {
+        server: colors[0].server,
+        command: nex_lsp::features::LspCommand {
+            title: String::new(),
+            command: "fake.edit".into(),
+            arguments: serde_json::json!([nex_lsp::path_to_uri(&path)]),
+        },
+    };
+    let request = m.request_id();
+    m.send(Command::Query {
+        doc: 5,
+        request,
+        query,
+    });
+    let Event::Question {
+        question, choices, ..
+    } = next(&m, |e| matches!(e, Event::Question { .. }))
+    else {
+        unreachable!()
+    };
+    assert_eq!(choices, ["Yes", "No"]);
+    m.send(Command::Reply {
+        question,
+        choice: Some(1),
+    });
+    next(
+        &m,
+        |e| matches!(e, Event::Message { text, .. } if text == "chose \"No\""),
+    );
+
+    m.send(Command::Close { doc: 5 });
     drop(m);
     remove_dir(&dir);
 }
