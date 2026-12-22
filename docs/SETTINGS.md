@@ -38,6 +38,8 @@ file shared with Zed works as is.
 | `use_autoclose` | `false` stops inserting closing brackets and quotes |
 | `gutter.line_numbers` | `false` hides the line number margin |
 | `formatter`, `format_on_save`, `prettier` | Formatting, see Edit > Format |
+| `buffer_font_features` | OpenType features of the editor's font, such as `{ "calt": false, "zero": true, "cv05": 2 }` (global file only) |
+| `buffer_font_fallbacks` | Fonts tried in order for characters the editor's font lacks, such as `["Noto Sans JP"]` (global file only) |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
 

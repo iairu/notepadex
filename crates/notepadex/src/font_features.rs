@@ -90,8 +90,11 @@ fn put16(b: &mut Vec<u8>, v: usize) -> Option<()> {
     Some(())
 }
 
+/// A table of a font file: its tag and its bytes.
+type Table<'a> = ([u8; 4], &'a [u8]);
+
 /// The tables of face `index` of a font file: tag and bytes.
-fn tables(font: &[u8], index: u32) -> Option<(usize, Vec<([u8; 4], &[u8])>)> {
+fn tables(font: &[u8], index: u32) -> Option<(usize, Vec<Table<'_>>)> {
     let start = if font.get(..4)? == b"ttcf" {
         if index as usize >= u32_at(font, 8)? {
             return None;
