@@ -139,6 +139,8 @@ pub struct ViewState {
     /// Vim mode's Normal and Visual modes: a block caret on the
     /// character (crate::vim, set every frame).
     pub vim_block: bool,
+    /// The minimap and the marks along the scroll bar (crate::minimap).
+    pub map: crate::minimap::MapState,
 }
 
 /// Text offered at the caret, not yet in the document.
@@ -559,6 +561,11 @@ pub struct EditorSettings {
     /// A Markdown document: Tab and Shift+Tab move between the cells of
     /// its tables (crate::md_table).
     pub markdown_tables: bool,
+    /// View > Sticky Scroll (crate::sticky).
+    pub sticky_scroll: bool,
+    /// View > Minimap and Scroll Bar Marks (crate::minimap).
+    pub minimap: bool,
+    pub scroll_marks: bool,
 }
 
 /// Columns from the caret to the input method's caret in the text it is
@@ -1749,9 +1756,26 @@ fn show_editor(
     let pad_right = pf.padding_right as f32 + free;
     ui.painter().rect_filled(outer, 0.0, k.bg);
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
+    // Right of the text: the minimap, and the marks under the scroll bar
+    let map_w = if s.minimap {
+        crate::minimap::width(outer.width())
+    } else {
+        0.0
+    };
+    let strip_w = if s.scroll_marks {
+        crate::minimap::STRIP
+    } else {
+        0.0
+    };
+    let side_w = map_w + strip_w;
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
-    let room = outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
+    let room = outer.width()
+        - text_left
+        - pad_right
+        - side_w
+        - ui.spacing().scroll.allocated_width()
+        - 4.0;
     view.text_cols = ((room / char_w).floor() as usize).max(8);
     // View > Word Wrap Column: at a set column, bounded by the window
     view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
@@ -1968,7 +1992,7 @@ fn show_editor(
     let content_w = if lay.is_wrapped() {
         0.0 // fits the window: no horizontal scrolling
     } else {
-        text_left + (view.max_cols + 8) as f32 * char_w
+        text_left + (view.max_cols + 8) as f32 * char_w + side_w
     };
     // Enable scrolling beyond last line: the last line can go up to the
     // top of the window
@@ -1992,21 +2016,42 @@ fn show_editor(
     };
     view.reveal_caret = false;
     let scroll_to = view.scroll_to_line.take().map(|l| lay.row_of_line(l));
+    // Sticky scroll: the caret is not brought under the lines that will be
+    // pinned over it
+    let sticky_levels = view
+        .folds
+        .as_ref()
+        .map(|f| f.2.clone())
+        .filter(|_| s.sticky_scroll);
+    let sticky_max = crate::sticky::limit((outer.height() / row_h) as usize);
+    let sticky_h = match (&sticky_levels, reveal) {
+        (Some(levels), Some(_)) => {
+            let line = doc.line_of(doc.sel.caret);
+            let around = crate::sticky::blocks_around(doc, levels, line, &s.lang_pairs, tab);
+            let above = around.iter().filter(|b| b.line < line).count();
+            above.min(sticky_max) as f32 * row_h
+        }
+        _ => 0.0,
+    };
 
     let area = if lay.is_wrapped() {
         ScrollArea::vertical()
     } else {
         ScrollArea::both()
     };
-    let area = area.id_salt(id).auto_shrink([false, false]);
+    let mut area = area.id_salt(id).auto_shrink([false, false]);
+    if let Some(row) = view.map.scroll_to.take() {
+        area = area.vertical_scroll_offset(row * row_h);
+    }
     area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
             content_w.max(viewport.width()),
             content_h.max(viewport.height()),
         ));
         let origin = ui.min_rect().min;
-        let clip = ui.clip_rect();
-        let painter = ui.painter().clone();
+        let mut clip = ui.clip_rect();
+        clip.max.x = clip.max.x.min(outer.right() - side_w);
+        let painter = ui.painter().with_clip_rect(clip);
         // Edit > Text Direction RTL: everything drawn is mirrored at the end,
         // and the pointer is mirrored back here
         let rtl = view.rtl;
@@ -2025,8 +2070,8 @@ fn show_editor(
                 x - 4.0 * char_w
             };
             let target = Rect::from_min_max(
-                pos2(left.max(origin.x), y),
-                pos2(x + 4.0 * char_w, y + row_h),
+                pos2(left.max(origin.x), (y - sticky_h).max(origin.y)),
+                pos2(x + 4.0 * char_w + side_w, y + row_h),
             );
             ui.scroll_to_rect(target, None);
         }
@@ -2049,6 +2094,30 @@ fn show_editor(
         // syntax highlighting of the lines on screen
         let mut colored = highlight(doc, view.visible_lines.0, view.visible_lines.1);
         let first_line = view.visible_lines.0;
+        view.map.pos = crate::minimap::ScrollPos {
+            row: viewport.top().max(0.0) / row_h,
+            page: outer.height() / row_h,
+            max: ((content_h - outer.height()) / row_h).max(0.0),
+        };
+        // the miniature here and the one in the Document Map panel
+        let map_rect = Rect::from_min_max(
+            pos2(outer.right() - side_w, outer.top()),
+            pos2(outer.right() - strip_w, outer.bottom()),
+        );
+        let ppp = ui.ctx().pixels_per_point();
+        let panel_h = view.map.panel_height.take();
+        for area in [
+            (map_w > 0.0).then_some(map_rect),
+            panel_h.map(|h| Rect::from_min_size(pos2(0.0, 0.0), vec2(1.0, h))),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let map = &mut view.map;
+            map.cache.refresh(doc, tab, view.visible_lines, &colored);
+            let geo = crate::minimap::Geometry::new(area, map.pos, ppp);
+            map.cache.fill(doc, tab, &lay, geo.rows(&lay), highlight);
+        }
         // rainbow brackets: each bracket in the colour of its depth
         if s.rainbow && doc.len_chars() <= crate::brackets::MAX_CHARS {
             let (a, b) = view.visible_lines;
@@ -3829,6 +3898,118 @@ fn show_editor(
                 painter.circle_stroke(c, r, Stroke::new(1.0, Color32::from_rgb(0x20, 0x30, 0x90)));
             }
         }
+        // ---- sticky scroll: the headers of the blocks around the top -----
+        if let Some(levels) = &sticky_levels {
+            let pins = crate::sticky::pins(
+                doc,
+                levels,
+                &lay,
+                viewport.top(),
+                row_h,
+                sticky_max,
+                &s.lang_pairs,
+                tab,
+            );
+            let width = clip.width();
+            // the innermost first: the end of its block pushes it under
+            // the others
+            for (n, pin) in pins.iter().enumerate().rev() {
+                let r = Rect::from_min_size(
+                    pos2(clip.left(), origin.y + viewport.top() + pin.y),
+                    vec2(width, row_h),
+                );
+                let resp = ui
+                    .interact(r.intersect(clip), id.with(("sticky", n)), Sense::click())
+                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                let text = doc.line_text(pin.line);
+                crate::a11y::button(&resp, text.trim());
+                let bg = if resp.hovered() { k.current_line } else { k.bg };
+                painter.rect_filled(r, 0.0, bg);
+                let chars: Vec<char> = text.chars().collect();
+                let (s0, s1) = lay.segment(pin.line, 0, chars.len());
+                let (c0, c1) = (col_of(&text, s0, tab), col_of(&text, s1, tab));
+                let runs = highlight(doc, pin.line, pin.line + 1);
+                let mut cells = row_cells(
+                    &chars,
+                    runs.first().map_or(&[][..], |r| &r[..]),
+                    tab,
+                    c0,
+                    c1,
+                    k.fg,
+                    &s.font_style,
+                );
+                if let Some(m) = crate::bidi::RowMap::new(&chars, s0, s1, tab, rtl) {
+                    for cell in &mut cells {
+                        if let Some(p) = m.place(cell.at) {
+                            cell.col = p.vcol + cell.col - p.lcol;
+                            cell.rtl = p.rtl;
+                            if p.rtl {
+                                cell.c = crate::bidi::mirrored(cell.c);
+                            }
+                        }
+                    }
+                    cells.sort_by_key(|c| c.col);
+                }
+                let mut glyph = |c: char| ui.fonts_mut(|f| f.glyph_width(&font, c));
+                let mut shape = |t: &str, f: &FontId| {
+                    ui.fonts_mut(|x| x.layout_no_wrap(t.to_string(), f.clone(), k.fg))
+                        .size()
+                        .x
+                };
+                let job = grid_job(
+                    &cells,
+                    (c0, c1),
+                    rtl,
+                    char_w,
+                    &mut glyph,
+                    &mut shape,
+                    &font,
+                    None,
+                );
+                let galley = painter.layout_job(job);
+                let mut x = origin.x + text_left;
+                if rtl {
+                    x += (c1 - c0) as f32 * char_w - galley.size().x;
+                }
+                painter.galley(pos2(x, r.top()), galley, k.fg);
+                // its line number, over the margins
+                let margin = Rect::from_min_size(r.min, vec2(fold_left, row_h));
+                painter.rect_filled(margin, 0.0, k.margin_bg);
+                let fold = Rect::from_min_size(margin.right_top(), vec2(fold_w, row_h));
+                painter.rect_filled(fold, 0.0, k.fold_margin);
+                if number_w > 0.0 {
+                    painter.text(
+                        pos2(gx + number_w - 4.0, r.top()),
+                        Align2::RIGHT_TOP,
+                        (pin.line + 1).to_string(),
+                        font.clone(),
+                        k.margin_fg,
+                    );
+                }
+                if resp.clicked() {
+                    let lead = chars.iter().take_while(|c| c.is_whitespace()).count();
+                    view.rect = None;
+                    view.virtual_space = None;
+                    view.desired_col = None;
+                    doc.set_caret(doc.line_start(pin.line) + lead, false);
+                    view.reveal_caret = true;
+                    view.focus = true;
+                    ui.ctx().request_repaint();
+                }
+            }
+            if let Some(pin) = pins.last() {
+                // a line under them, fading out over the text
+                let y = (origin.y + viewport.top() + pin.y + row_h)
+                    .max(origin.y + viewport.top() + (pins.len() - 1) as f32 * row_h);
+                for (i, a) in [0.28, 0.12, 0.05].into_iter().enumerate() {
+                    painter.rect_filled(
+                        Rect::from_min_size(pos2(clip.left(), y + i as f32), vec2(width, 1.0)),
+                        0.0,
+                        k.fg.gamma_multiply(a),
+                    );
+                }
+            }
+        }
         if rtl {
             let layer = painter.layer_id();
             ui.ctx().graphics_mut(|g| {
@@ -3838,6 +4019,50 @@ fn show_editor(
                     list.mutate_shape(egui::layers::ShapeIdx(i), |c| mirror(&mut c.shape, axis));
                 }
             });
+        }
+
+        // ---- the minimap and the marks along the scroll bar --------------
+        if side_w > 0.0 {
+            let marks = crate::minimap::marks(doc, view);
+            let map = &mut view.map;
+            if map_w > 0.0 {
+                let geo = crate::minimap::Geometry::new(map_rect, map.pos, ppp);
+                let resp = ui.interact(map_rect, id.with("minimap"), Sense::click_and_drag());
+                crate::a11y::button(&resp, crate::minimap::TITLE);
+                crate::minimap::paint(
+                    ui.painter(),
+                    &geo,
+                    doc,
+                    &lay,
+                    &map.cache,
+                    &marks,
+                    &k,
+                    tab,
+                    resp.hovered() || map.drag.is_some(),
+                );
+                if resp.hovered() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::Default);
+                }
+                if let Some(row) = geo.interact(&resp, map.pos, &mut map.drag) {
+                    map.scroll_to = Some(row);
+                    ui.ctx().request_repaint();
+                }
+                let on = [s.sticky_scroll, s.minimap, s.scroll_marks];
+                resp.scroll_context_menu(|ui| {
+                    if let Some(id) = crate::minimap::context_menu(ui, on) {
+                        map.command = Some(id);
+                        ui.close();
+                    }
+                });
+            }
+            if strip_w > 0.0 {
+                let strip = Rect::from_min_max(
+                    pos2(outer.right() - strip_w, outer.top()),
+                    outer.right_bottom(),
+                );
+                let total = content_h.max(outer.height()) / row_h;
+                crate::minimap::paint_strip(ui.painter(), strip, &marks, &lay, total, map.pos, &k);
+            }
         }
     });
 }
@@ -4412,6 +4637,9 @@ mod tests {
             colors: crate::theme::Theme::new(crate::theme::Mode::Light).editor,
             font_style: Default::default(),
             markdown_tables: false,
+            sticky_scroll: false,
+            minimap: false,
+            scroll_marks: false,
         }
     }
 
@@ -5032,5 +5260,127 @@ mod tests {
         assert!(view.lsp.calltip.is_none());
         assert_eq!(doc.text(), "hello help he");
         assert!(ctx.memory(|m| m.has_focus(id)));
+    }
+
+    /// Draws `doc` in a window of 800 by 400 points.
+    fn draw(
+        ctx: &egui::Context,
+        doc: &mut Document,
+        view: &mut ViewState,
+        s: &EditorSettings,
+        time: f64,
+        events: Vec<Event>,
+    ) {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 400.0))),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
+            let id = egui::Id::unique("sticky test");
+            show(ui, doc, view, s, id, &mut highlight, |_, _| {});
+        });
+        out.textures_delta.clear();
+    }
+
+    /// A function of 200 lines in an impl block.
+    fn nested() -> (Document, ViewState) {
+        let body = "        call();\n".repeat(200);
+        let text = format!("impl A {{\n    fn f() {{\n{body}    }}\n}}\n");
+        let mut doc = Document::new();
+        doc.insert(&text);
+        let levels = crate::fold::levels_of(nex_core::LangType::RUST, &text);
+        let view = ViewState {
+            folds: Some((doc.revision(), "Rust", std::sync::Arc::new(levels))),
+            ..Default::default()
+        };
+        (doc, view)
+    }
+
+    #[test]
+    fn the_caret_stays_below_pinned_lines() {
+        let mut s = settings();
+        s.sticky_scroll = true;
+        s.prefs.plain_scrolling = true;
+        let (mut doc, mut view) = nested();
+        let ctx = egui::Context::default();
+        let mut time = 0.0;
+        for line in [150, 100, 60] {
+            // up to a line above the screen
+            doc.set_caret(doc.line_start(line), false);
+            view.reveal_caret = true;
+            for _ in 0..4 {
+                time += 0.5;
+                draw(&ctx, &mut doc, &mut view, &s, time, Vec::new());
+            }
+            let caret = view.caret_rect.expect("on screen");
+            let top = view.text_rect.unwrap().top();
+            let row_h = caret.height();
+            // `impl A` and `fn f` are pinned over the text
+            assert!(
+                caret.top() >= top + 2.0 * row_h - 0.5,
+                "line {line}: {caret:?}"
+            );
+        }
+        // a click on the second pinned line goes to it
+        let row_h = view.caret_rect.unwrap().height();
+        let top = view.text_rect.unwrap().top();
+        let at = pos2(200.0, top + 1.5 * row_h);
+        let button = |pressed| Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        for e in [Event::PointerMoved(at), button(true), button(false)] {
+            time += 0.05;
+            draw(&ctx, &mut doc, &mut view, &s, time, vec![e]);
+        }
+        assert_eq!(doc.sel.caret, doc.line_start(1) + 4);
+        assert!(doc.sel.is_empty());
+    }
+
+    #[test]
+    fn a_click_in_the_minimap_scrolls_and_leaves_the_caret() {
+        let mut s = settings();
+        s.minimap = true;
+        s.scroll_marks = true;
+        let (mut doc, mut view) = nested();
+        doc.set_caret(0, false);
+        let ctx = egui::Context::default();
+        draw(&ctx, &mut doc, &mut view, &s, 0.0, Vec::new());
+        // the text ends where the minimap begins
+        let side = crate::minimap::width(800.0) + crate::minimap::STRIP;
+        assert!(view.text_rect.unwrap().right() <= 800.0 - side);
+        let at = pos2(800.0 - side + 20.0, 300.0);
+        let press = Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: Modifiers::NONE,
+        };
+        draw(
+            &ctx,
+            &mut doc,
+            &mut view,
+            &s,
+            0.1,
+            vec![Event::PointerMoved(at)],
+        );
+        draw(&ctx, &mut doc, &mut view, &s, 0.2, vec![press]);
+        for i in 0..3 {
+            draw(
+                &ctx,
+                &mut doc,
+                &mut view,
+                &s,
+                0.3 + i as f64 * 0.1,
+                Vec::new(),
+            );
+        }
+        assert!(view.visible_lines.0 > 50, "{:?}", view.visible_lines);
+        assert_eq!(doc.sel.caret, 0);
     }
 }

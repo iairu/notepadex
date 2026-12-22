@@ -14,6 +14,19 @@ description: Navigate code with the Function List panel, the breadcrumbs above t
 <p>The bar above each view shows where the caret is: the file's path, from its workspace folder when it is in one, followed by the items around the caret, such as <code>impl Display for Point › fn fmt</code>. Click an item to go to it, or click the path to open the file's outline in the command palette. <b>View &gt; Breadcrumbs</b> shows or hides the bar.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="The breadcrumbs bar above a Rust file showing the file path, impl fmt::Display for Point and the method fmt, with a tooltip on an item"><figcaption>Breadcrumbs above the editor.</figcaption></figure>
 
+<h2>Sticky scroll</h2>
+<p>As you scroll through a long function, the lines that open the blocks you are in, such as the <code>impl</code>, the function and the loop, stay pinned at the top of the editor, up to five of them. Click a pinned line to go to it. It works in every language that folds. <b>View &gt; Sticky Scroll</b> turns it on or off.</p>
+
+<h2>Minimap and scroll bar marks</h2>
+<p>The minimap on the right of the editor shows the document in miniature, in the colours of the text. Click in it to go there, or drag the shaded part to scroll. It hides in a narrow editor and while the Document Map is open.</p>
+<p>Marks along the scroll bar, and in the minimap, show where things are in the whole document:</p>
+<ul>
+<li><b>Left:</b> lines added, modified or deleted since the last git commit.</li>
+<li><b>Middle:</b> search hits: the matches of the Find dialog while it is open or while one of them is selected, the other places of the selected word, and marked text.</li>
+<li><b>Right:</b> errors, warnings and notes of the <a href="/docs/code/language-servers/">language server</a>.</li>
+</ul>
+<p><b>View &gt; Minimap</b> and <b>View &gt; Scroll Bar Marks</b> turn them on or off, and so does a right-click in the minimap.</p>
+
 <h2>Outline in the palette</h2>
 <p>Press <kbd>Ctrl+Shift+P</kbd> and type <code>@</code> to list the symbols of the document; keep typing to filter, and press <kbd>Enter</kbd> to go there. Type <code>#</code> instead to search the symbols of the whole project, which needs a <a href="/docs/code/language-servers/">language server</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="The command palette after typing @, listing pub struct Point, its fields, impl Display for Point, fn fmt, mod geometry and fn main with their line numbers"><figcaption><code>@</code> lists the outline with line numbers.</figcaption></figure>
@@ -21,6 +34,6 @@ description: Navigate code with the Function List panel, the breadcrumbs above t
 <h2>Document List and Document Map</h2>
 <ul>
 <li><b>View &gt; Document List</b> lists the open documents in a panel, with their extension; click one to switch to it.</li>
-<li><b>View &gt; Document Map</b> shows a miniature of the whole document; click or drag in it to scroll.</li>
+<li><b>View &gt; Document Map</b> shows a miniature of the document in a panel, with the same marks as the minimap; click or drag in it to scroll.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="The Document List panel on the left listing three open files, and the Document Map on the right showing a miniature of the code"><figcaption>Document List on the left, Document Map on the right.</figcaption></figure>
