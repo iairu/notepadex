@@ -103,13 +103,13 @@ impl RowMap {
 
         let mut places = Vec::with_capacity(s1 - s0);
         let mut col = 0;
-        for (i, &c) in chars[..s1].iter().enumerate() {
-            let next = crate::editor::next_col(c, col, tab);
+        let cells = crate::editor::columns(chars.iter().copied(), 0, tab).take(s1);
+        for (i, (_, at, next)) in cells.enumerate() {
             if i >= s0 {
                 let rtl = levels[i - s0].is_rtl();
                 places.push(Place {
-                    lcol: col,
-                    cols: next - col,
+                    lcol: at,
+                    cols: next - at,
                     vcol: 0,
                     fwd: rtl == base_rtl,
                     rtl,

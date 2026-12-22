@@ -151,6 +151,8 @@ pub struct Document {
     /// Find dialog, 1 to 5 the token styles of the Search menu. Anchored,
     /// so they follow the text.
     marks: Vec<(u8, Anchor, Anchor)>,
+    /// Sets of ranges by number: see [`Document::set_ranges`].
+    ranges: HashMap<u64, Vec<(Anchor, Anchor)>>,
     /// Change History: text changed since the document was opened, and
     /// whether it has been saved since.
     changes: Vec<(Anchor, Anchor, bool)>,
@@ -268,6 +270,7 @@ impl Document {
             format: None,
             bookmarks: Vec::new(),
             marks: Vec::new(),
+            ranges: HashMap::new(),
             changes: Vec::new(),
             folds: Vec::new(),
             hidden: Vec::new(),
@@ -329,7 +332,7 @@ impl Document {
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
-        let bytes = std::fs::read(path)?;
+        let bytes = crate::fs::read(path)?;
         if crate::age::is_encrypted(&bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -361,7 +364,7 @@ impl Document {
 
     /// Writes a copy without changing the document's path or dirty state.
     pub fn write_to(&self, path: &Path) -> io::Result<()> {
-        std::fs::write(path, self.file_bytes()?)
+        crate::fs::write(path, &self.file_bytes()?)
     }
 
     /// The text as bytes in the document's encoding, never encrypted: for
@@ -1092,7 +1095,8 @@ impl Document {
 
     // ----- navigation helpers -------------------------------------------
 
-    /// Position one step left; a CR LF pair counts as one step.
+    /// Position one step left; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn prev_pos(&self, pos: usize) -> usize {
         if pos == 0 {
             return 0;
@@ -1100,11 +1104,17 @@ impl Document {
         if pos >= 2 && self.char_at(pos - 1) == '\n' && self.char_at(pos - 2) == '\r' {
             pos - 2
         } else {
-            pos - 1
+            crate::emoji::prev(pos, |i| self.char_before(i, pos))
         }
     }
 
-    /// Position one step right; a CR LF pair counts as one step.
+    /// The character at `pos` when it is before `end`.
+    fn char_before(&self, pos: usize, end: usize) -> Option<char> {
+        (pos < end).then(|| self.char_at(pos))
+    }
+
+    /// Position one step right; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn next_pos(&self, pos: usize) -> usize {
         let len = self.len_chars();
         if pos >= len {
@@ -1113,7 +1123,7 @@ impl Document {
         if self.char_at(pos) == '\r' && pos + 1 < len && self.char_at(pos + 1) == '\n' {
             pos + 2
         } else {
-            pos + 1
+            crate::emoji::next(pos, |i| self.char_before(i, len))
         }
     }
 
@@ -1331,6 +1341,44 @@ impl Document {
 
     pub fn has_marks(&self) -> bool {
         !self.marks.is_empty()
+    }
+
+    // ----- ranges that follow the text ----------------------------------
+
+    /// Keeps `ranges` (chars) as set `set`, in place of the ones it had:
+    /// they move with the text around them (the decorations of NotepadEX
+    /// plugins). A document read anew has none.
+    pub fn set_ranges(&mut self, set: u64, ranges: &[(usize, usize)]) {
+        if ranges.is_empty() {
+            self.ranges.remove(&set);
+            return;
+        }
+        let len = self.len_chars();
+        let anchors = ranges
+            .iter()
+            .map(|&(a, b)| {
+                let (a, b) = (a.min(len), b.min(len));
+                let (a, b) = (self.char_to_offset(a), self.char_to_offset(b.max(a)));
+                (self.buffer.anchor_after(a), self.buffer.anchor_before(b))
+            })
+            .collect();
+        self.ranges.insert(set, anchors);
+    }
+
+    /// Where the ranges of set `set` are now, in the order they were
+    /// given; one whose text was deleted is empty.
+    pub fn ranges(&self, set: u64) -> Vec<(usize, usize)> {
+        let snapshot = self.buffer.snapshot();
+        self.ranges
+            .get(&set)
+            .into_iter()
+            .flatten()
+            .map(|(a, b)| {
+                let a = self.offset_to_char(a.summary::<usize>(snapshot));
+                let b = self.offset_to_char(b.summary::<usize>(snapshot));
+                (a, b.max(a))
+            })
+            .collect()
     }
 
     // ----- bookmarks ----------------------------------------------------
@@ -1903,6 +1951,24 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ranges_follow_the_text() {
+        let mut d = Document::new();
+        d.insert("één two three");
+        d.set_ranges(7, &[(4, 7), (8, 13), (4, 4)]);
+        d.replace_range(0, 0, "ab\n");
+        assert_eq!(d.ranges(7), [(7, 10), (11, 16), (7, 7)]);
+        // typed beside a range, the text is not in it
+        d.replace_range(10, 10, "x");
+        assert_eq!(d.ranges(7)[0], (7, 10));
+        d.replace_range(6, 11, "");
+        let (a, b) = d.ranges(7)[0];
+        assert_eq!(a, b);
+        assert!(d.ranges(8).is_empty());
+        d.set_ranges(7, &[]);
+        assert!(d.ranges(7).is_empty());
+    }
 
     #[test]
     fn a_stand_in_is_never_written() {

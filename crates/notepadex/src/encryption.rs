@@ -17,7 +17,6 @@ use crate::app::App;
 use egui::{Align, Layout};
 use nex_core::{Document, Encryption};
 use std::collections::VecDeque;
-#[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -121,6 +120,18 @@ const SNIFF: usize = 64;
 
 /// Opening `path`: when it is an encrypted file, it waits for its password
 /// and true is returned; the caller opens other files as usual.
+#[cfg(target_arch = "wasm32")]
+pub fn intercept_path(app: &mut App, path: &Path) -> bool {
+    match nex_core::fs::read(path) {
+        Ok(bytes) if nex_core::age::is_encrypted(&bytes) => {
+            queue(app, path.to_path_buf(), bytes);
+            true
+        }
+        _ => false,
+    }
+}
+
+/// The desktop reads the start of the file only, unless it looks encrypted.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn intercept_path(app: &mut App, path: &Path) -> bool {
     use std::io::Read;

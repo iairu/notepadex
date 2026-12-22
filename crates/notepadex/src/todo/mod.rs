@@ -58,7 +58,6 @@ pub const CMD_SETTINGS: i32 = 927_406;
 
 const SETTINGS_FILE: &str = "todo.ini";
 /// The files are looked at again after this long while the panel is open.
-#[cfg(not(target_arch = "wasm32"))]
 const RESCAN_SECONDS: f64 = 10.0;
 
 pub fn handles(id: i32) -> bool {
@@ -250,6 +249,9 @@ pub struct Todo {
     generation: usize,
     #[cfg(not(target_arch = "wasm32"))]
     pending: Option<(Scope, std::sync::mpsc::Receiver<Index>)>,
+    /// Files of the web app's folders are being read.
+    #[cfg(target_arch = "wasm32")]
+    reading: bool,
     /// What the index was made for.
     scope: Scope,
     asked_at: Option<f64>,
@@ -471,6 +473,26 @@ fn caret_entry(app: &App) -> Option<Entry> {
 // ----- changing tasks ----------------------------------------------------------------
 
 pub fn act(app: &mut App, ctx: &egui::Context, action: Action) {
+    // the web app reads a file that is not open first
+    let paths = match &action {
+        Action::Tick(e) | Action::Status(e, _) | Action::Priority(e, _) | Action::Due(e, _) => {
+            unopened(app, e)
+        }
+        Action::Edit(_) | Action::Go(_) => Vec::new(),
+    };
+    let ctx = ctx.clone();
+    crate::platform::with_files(app, paths, move |app| act_now(app, &ctx, action));
+}
+
+/// The file of `e`, when no tab holds it.
+fn unopened(app: &App, e: &Entry) -> Vec<PathBuf> {
+    match tab_of(app, &e.source) {
+        Some(_) => Vec::new(),
+        None => e.source.path.iter().cloned().collect(),
+    }
+}
+
+fn act_now(app: &mut App, ctx: &egui::Context, action: Action) {
     let today = date::today();
     match action {
         Action::Tick(e) => tick(app, ctx, &e, today),
@@ -571,7 +593,7 @@ fn change_doc(
 
 /// Reads a note that is not open.
 fn load(path: &Path) -> Result<nex_core::Document, String> {
-    if crate::platform::IS_WEB {
+    if crate::platform::IS_WEB && !nex_core::fs::covers(path) {
         let text = crate::notes::read_text(path).ok_or("the note was not found")?;
         Ok(nex_core::Document::from_bytes(text.as_bytes()))
     } else {
@@ -591,7 +613,12 @@ fn save(app: &App, path: &Path, doc: &nex_core::Document) -> Result<(), String> 
         doc.write_to(path).map_err(|e| e.to_string())
     }
     #[cfg(target_arch = "wasm32")]
-    crate::notes::store_text(path, &doc.text()).map_err(|e| e.to_string())
+    if nex_core::fs::covers(path) {
+        doc.write_to(path)
+    } else {
+        crate::notes::store_text(path, &doc.text())
+    }
+    .map_err(|e| e.to_string())
 }
 
 fn change_file(app: &mut App, e: &Entry, f: impl FnOnce(Line) -> Vec<Line>) -> Result<(), String> {
@@ -633,6 +660,13 @@ fn reread(app: &mut App, source: &Source, doc: &nex_core::Document) {
 
 /// Goes to the task's line (on a board, its card).
 fn go(app: &mut App, e: &Entry) {
+    if let (None, Some(p)) = (tab_of(app, &e.source), &e.source.path) {
+        if nex_core::fs::covers(p) {
+            let e = e.clone();
+            crate::wiki::open_then(app, &p.clone(), move |app| go(app, &e));
+            return;
+        }
+    }
     let opened = match tab_of(app, &e.source) {
         Some(i) => {
             app.activate(i);
@@ -795,14 +829,65 @@ fn refresh_index(app: &mut App, ctx: &egui::Context) {
     app.todo.pending = Some((asked, rx));
 }
 
-/// The web app has no folders: the tasks file kept in the browser is read
-/// besides the open documents.
+/// The web app: the tasks file kept in the browser, and the files of the
+/// open folder, of which those that changed are read a few at a time.
 #[cfg(target_arch = "wasm32")]
-fn refresh_index(app: &mut App, _ctx: &egui::Context) {
+fn refresh_index(app: &mut App, ctx: &egui::Context) {
     let scope = scope(app);
-    if app.todo.asked_at.is_some() && app.todo.scope == scope {
+    let now = ctx.input(|i| i.time);
+    let every = RESCAN_SECONDS.max(app.todo.index.files.len() as f64 / 50.0);
+    let changed = app.todo.scope != scope;
+    let stale = changed
+        || app
+            .todo
+            .asked_at
+            .is_none_or(|t| now < t || (!scope.folders.is_empty() && now - t > every));
+    // (the page wakes us when the folders are listed)
+    if app.todo.reading || !stale || nex_core::fs::scanning() {
         return;
     }
+    app.todo.asked_at = Some(now);
+    app.todo.daily = None;
+    if app.todo.scope.marks != scope.marks {
+        app.todo.index = Arc::default();
+    }
+    app.todo.scope = scope.clone();
+    let index = scan::scan(&scope, &app.todo.index);
+    if index.unread.is_empty() {
+        take_index(app, index);
+        return;
+    }
+    app.todo.reading = true;
+    let mut index = index;
+    let mut rels: HashMap<PathBuf, String> =
+        std::mem::take(&mut index.unread).into_iter().collect();
+    let paths = rels.keys().cloned().collect();
+    let index = std::rc::Rc::new(std::cell::RefCell::new(index));
+    let (into, marks) = (index.clone(), scope.marks.clone());
+    crate::platform::web_fs::for_each_file(
+        paths,
+        move |_, path, bytes| {
+            if let (Ok(bytes), Some(rel)) = (bytes, rels.remove(path)) {
+                into.borrow_mut().add(path, rel, &bytes, &marks);
+            }
+        },
+        move |app| {
+            app.todo.reading = false;
+            // (one asked for before a change of the scope, or of a task,
+            // is out of date)
+            if app.todo.scope == scope && app.todo.asked_at.is_some() {
+                take_index(app, index.take());
+            }
+        },
+    );
+}
+
+/// Shows the tasks of `index`, with those of the file in the browser's
+/// storage.
+#[cfg(target_arch = "wasm32")]
+fn take_index(app: &mut App, index: Index) {
+    app.todo.index = Arc::new(index);
+    app.todo.generation += 1;
     let path = app.todo.settings().tasks_file();
     if let Some(text) = crate::notes::read_text(&path) {
         let source = Source {
@@ -810,14 +895,15 @@ fn refresh_index(app: &mut App, _ctx: &egui::Context) {
             rel: scan::file_name(&path),
             path: Some(path),
         };
+        let at = app.todo.asked_at;
         reread(
             app,
             &source,
             &nex_core::Document::from_bytes(text.as_bytes()),
         );
+        // (reread asks for another look at the disk)
+        app.todo.asked_at = at;
     }
-    app.todo.scope = scope;
-    app.todo.asked_at = Some(0.0);
 }
 
 /// The tasks of the open documents, and of the other files as on disk.

@@ -8,16 +8,27 @@
 //! installed, the editor keeps the built-in monospace font. Its bold face
 //! (or the bold of a variable font) draws the styles that are bold; italic
 //! is slanted by egui.
+//!
+//! Preferences > Fonts (crate::font_prefs) adds to it: the OpenType
+//! features built into the font as it loads ([`crate::font_features`]),
+//! the fallback fonts for characters it lacks, and a colour emoji font.
 
 use crate::syntax::Paint;
 use egui::{Color32, FontFamily, FontId};
 use nex_syntax::StyleSheet;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// The egui family of the chosen font, the built-in fonts after it.
 pub const FAMILY: &str = "nex-editor";
 /// The same with the font's bold face first.
 pub const BOLD_FAMILY: &str = "nex-editor-bold";
+
+/// The colour emoji font, the built-in fonts after it.
+pub const EMOJI_FAMILY: &str = "nex-emoji";
+
+/// [`EMOJI_FAMILY`] can be drawn with.
+static EMOJI: AtomicBool = AtomicBool::new(false);
 
 const DEFAULT: &str = "Default Style";
 const OVERRIDE: &str = "Global override";
@@ -45,6 +56,11 @@ pub struct Style {
     pub force_underline: Option<bool>,
     /// The chosen font is loaded: its families can be drawn with.
     pub custom: bool,
+    /// Columns are a whole number of pixels wide (Fonts > Sharp text).
+    pub snap: bool,
+    /// The characters of a ligature are drawn one by one while the caret
+    /// is on it.
+    pub split_at_caret: bool,
 }
 
 impl Spec {
@@ -84,6 +100,8 @@ impl Spec {
                 force_italic: force("italicOverride", 2),
                 force_underline: force("underlineOverride", 4),
                 custom: false,
+                snap: false,
+                split_at_caret: false,
             },
         }
     }
@@ -116,6 +134,41 @@ impl Style {
         let family = if bold { BOLD_FAMILY } else { FAMILY };
         FontId::new(size, FontFamily::Name(family.into()))
     }
+
+    /// The width of a column of text in `font`, whose characters are
+    /// `advance` wide: with [`Style::snap`] rounded to whole pixels of the
+    /// screen, whatever its scale, so that every character starts on a
+    /// pixel and looks the same wherever it stands.
+    pub fn column(&self, ui: &egui::Ui, font: &FontId, advance: f32) -> f32 {
+        if !self.snap || (self.custom && joins_glyphs(ui, font)) {
+            return advance;
+        }
+        snapped(advance, ui.ctx().pixels_per_point())
+    }
+}
+
+/// `width` as a whole number of pixels, at least one.
+fn snapped(width: f32, pixels_per_point: f32) -> f32 {
+    (width * pixels_per_point).round().max(1.0) / pixels_per_point
+}
+
+/// Does `font` draw ligatures as one wide glyph? Room added between
+/// characters cannot go inside such a glyph. (Most programming fonts draw
+/// one glyph for each character, shaped to look joined.)
+fn joins_glyphs(ui: &egui::Ui, font: &FontId) -> bool {
+    const SAMPLES: &str = "-> => == != <= >= === !== :: // /* && || ++ -- <- |> www fi fl ff";
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(SAMPLES.into(), font.clone(), Color32::WHITE));
+    galley
+        .rows
+        .iter()
+        .any(|r| r.glyphs.iter().any(|g| g.advance_width == 0.0))
+}
+
+/// The font that draws emoji beside text in `font`, once it is there.
+pub fn emoji_of(font: &FontId) -> Option<FontId> {
+    EMOJI
+        .load(Ordering::Relaxed)
+        .then(|| FontId::new(font.size, FontFamily::Name(EMOJI_FAMILY.into())))
 }
 
 /// The bold of `font`: the bold family of the chosen font; the built-in
@@ -135,119 +188,250 @@ pub fn pixels(points: f32) -> f32 {
     (points * crate::app::DEFAULT_FONT_SIZE / 10.0 * 2.0).round() / 2.0
 }
 
-/// The regular and bold faces of the chosen font.
+/// What the editor's fonts are made of.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Wanted {
+    /// The family of the editor's font; empty: the built-in one.
+    pub name: String,
+    /// Families for the characters it lacks, the first that has one wins.
+    pub fallbacks: Vec<String>,
+    pub features: crate::font_features::Features,
+    /// Emoji in colour.
+    pub emoji: bool,
+}
+
+/// The regular and bold faces of a font.
 #[derive(Clone)]
 pub struct Faces {
     pub regular: Arc<egui::FontData>,
     pub bold: Arc<egui::FontData>,
 }
 
-/// The chosen font as it loads.
+/// The fonts of a [`Wanted`] that are installed.
+#[derive(Clone, Default)]
+pub struct Loaded {
+    pub editor: Option<Faces>,
+    pub fallbacks: Vec<Faces>,
+    pub emoji: Option<Arc<egui::FontData>>,
+    /// Families that are not installed.
+    pub missing: Vec<String>,
+}
+
+/// The editor's fonts as they load.
 #[derive(Default)]
 pub struct EditorFont {
-    /// The family asked for.
-    wanted: String,
-    pub faces: Option<Faces>,
+    wanted: Wanted,
+    loaded: Loaded,
+    /// Stems and columns on whole pixels.
+    sharp: bool,
     /// Given to egui this frame: drawn with from the next one.
     pending: bool,
     ready: bool,
 }
 
 impl EditorFont {
-    /// Follows the theme's font name. True when egui's fonts must be set
-    /// again (a font was loaded, or the one there is no longer wanted).
-    pub fn sync(&mut self, name: &str) -> bool {
+    /// Follows the theme's font name and Preferences > Fonts; `sharp`
+    /// fits the stems of the letters to the pixels. True when egui's fonts
+    /// must be set again.
+    pub fn sync(&mut self, wanted: Wanted, sharp: bool) -> bool {
         let mut rebuild = false;
-        if name != self.wanted {
-            self.wanted = name.to_string();
-            self.ready = false;
-            self.pending = false;
-            rebuild |= self.faces.take().is_some();
-            if !name.is_empty() {
-                loader::load(name.to_string());
-            }
+        if sharp != self.sharp {
+            self.sharp = sharp;
+            rebuild = true;
         }
-        for (name, faces) in loader::take() {
-            if name == self.wanted {
-                if let Some(faces) = faces {
-                    self.faces = Some(faces);
-                    self.ready = false;
-                    self.pending = true;
-                    rebuild = true;
+        if wanted != self.wanted {
+            // another font: the built-in one until it is there. Other
+            // features or fallbacks: the fonts as they are until then.
+            if wanted.name != self.wanted.name {
+                self.ready = false;
+                rebuild |= self.loaded.editor.take().is_some();
+            }
+            if !wanted.emoji {
+                EMOJI.store(false, Ordering::Relaxed);
+            }
+            self.wanted = wanted.clone();
+            loader::load(wanted);
+        }
+        for (wanted, loaded) in loader::take() {
+            if wanted == self.wanted {
+                self.ready &= loaded.editor.is_some();
+                if loaded.emoji.is_none() && !crate::platform::IS_WEB {
+                    EMOJI.store(false, Ordering::Relaxed);
                 }
+                self.loaded = loaded;
+                self.pending = true;
+                rebuild = true;
             }
         }
         rebuild
     }
 
-    /// After the fonts of this frame are set (`rebuilt`: anew): the font
-    /// given to egui a frame ago can now be drawn with.
-    pub fn settle(&mut self, rebuilt: bool) {
-        if !rebuilt && self.pending {
-            self.pending = false;
-            self.ready = true;
+    /// After the fonts of this frame are set (`rebuilt`: anew): the fonts
+    /// given to egui a frame ago can now be drawn with. True when they
+    /// are, from now on.
+    pub fn settle(&mut self, rebuilt: bool) -> bool {
+        if rebuilt || !self.pending {
+            return false;
         }
+        self.pending = false;
+        self.ready = true;
+        EMOJI.store(self.has_emoji(), Ordering::Relaxed);
+        true
     }
 
     pub fn ready(&self) -> bool {
-        self.ready && self.faces.is_some()
+        self.ready && self.loaded.editor.is_some()
     }
 
-    /// The editor's families, for egui's font definitions.
+    /// The faces of the chosen font, once found.
+    pub fn faces(&self) -> Option<&Faces> {
+        self.loaded.editor.as_ref()
+    }
+
+    /// The families asked for that are not installed.
+    pub fn missing(&self) -> &[String] {
+        &self.loaded.missing
+    }
+
+    /// The browser draws the web app's emoji, in colour.
+    fn has_emoji(&self) -> bool {
+        self.wanted.emoji && (self.loaded.emoji.is_some() || crate::platform::IS_WEB)
+    }
+
+    /// The editor's families, for egui's font definitions, and the
+    /// fallback fonts in the built-in monospaced one.
     pub fn add_to(&self, defs: &mut egui::FontDefinitions) {
-        let Some(faces) = &self.faces else {
-            return;
+        let fit = |data: &Arc<egui::FontData>| {
+            let mut data = data.clone();
+            if self.sharp {
+                Arc::make_mut(&mut data).tweak.hinting_target = sharp_hinting();
+            }
+            data
         };
-        let builtin = defs
+        for data in defs.font_data.values_mut() {
+            *data = fit(data);
+        }
+        let mut builtin = defs
             .families
             .get(&FontFamily::Monospace)
             .cloned()
             .unwrap_or_default();
-        for (family, key, face) in [
-            (FAMILY, "editor", &faces.regular),
-            (BOLD_FAMILY, "editor-bold", &faces.bold),
-        ] {
-            defs.font_data.insert(key.into(), face.clone());
-            let mut list = vec![key.to_string()];
-            list.extend(builtin.iter().cloned());
-            defs.families.insert(FontFamily::Name(family.into()), list);
+        let (mut regular, mut bold) = (Vec::new(), Vec::new());
+        for (i, f) in self.loaded.fallbacks.iter().enumerate() {
+            for (key, face, list) in [
+                (format!("fallback-{i}"), &f.regular, &mut regular),
+                (format!("fallback-bold-{i}"), &f.bold, &mut bold),
+            ] {
+                defs.font_data.insert(key.clone(), fit(face));
+                list.push(key);
+            }
+        }
+        if let Some(faces) = &self.loaded.editor {
+            for (family, key, face, fallbacks) in [
+                (FAMILY, "editor", &faces.regular, &regular),
+                (BOLD_FAMILY, "editor-bold", &faces.bold, &bold),
+            ] {
+                defs.font_data.insert(key.into(), fit(face));
+                let mut list = vec![key.to_string()];
+                list.extend(fallbacks.iter().chain(&builtin).cloned());
+                defs.families.insert(FontFamily::Name(family.into()), list);
+            }
+        }
+        // after the font itself, before those egui falls back on
+        let at = builtin.len().min(1);
+        builtin.splice(at..at, regular);
+        defs.families.insert(FontFamily::Monospace, builtin.clone());
+        if self.has_emoji() {
+            let list = match &self.loaded.emoji {
+                Some(face) => {
+                    defs.font_data.insert("emoji".into(), face.clone());
+                    std::iter::once("emoji".to_string())
+                        .chain(builtin)
+                        .collect()
+                }
+                // egui's few icons, no emoji among them: the browser is
+                // asked for every one
+                None => vec!["egui-icons".to_string()],
+            };
+            defs.families
+                .insert(FontFamily::Name(EMOJI_FAMILY.into()), list);
         }
     }
 }
 
+/// Hinting that fits the stems to the pixels across as well as up and
+/// down, for screens whose pixels show.
+fn sharp_hinting() -> egui::epaint::text::HintingTarget {
+    egui::epaint::text::HintingTarget::Smooth(egui::epaint::text::SmoothHinting {
+        light: false,
+        symmetric_rendering: false,
+        preserve_linear_metrics: false,
+    })
+}
+
+/// Below this many pixels a point, stems are fitted to the pixels; finer
+/// screens show the letters as they were drawn.
+pub const SHARP_BELOW: f32 = 1.75;
+
 #[cfg(not(target_arch = "wasm32"))]
 mod loader {
-    use super::Faces;
-    use fontique::{FontStyle, FontWeight, FontWidth};
+    use super::{Faces, Loaded, Wanted};
+    use fontique::{Collection, FontStyle, FontWeight, FontWidth, GenericFamily};
     use std::sync::{Arc, Mutex};
 
-    /// Fonts looked up: the name, and its faces when installed.
-    type Found = (String, Option<Faces>);
-    static FOUND: Mutex<Vec<Found>> = Mutex::new(Vec::new());
+    static FOUND: Mutex<Vec<(Wanted, Loaded)>> = Mutex::new(Vec::new());
 
-    /// Starts looking up `family` among the installed fonts.
-    pub fn load(family: String) {
+    /// Starts looking up the fonts of `wanted` among the installed ones.
+    pub fn load(wanted: Wanted) {
         std::thread::spawn(move || {
-            let faces = faces(&family);
-            FOUND.lock().unwrap().push((family, faces));
+            let loaded = find(&wanted);
+            FOUND.lock().unwrap().push((wanted, loaded));
         });
     }
 
-    pub fn take() -> Vec<Found> {
+    pub fn take() -> Vec<(Wanted, Loaded)> {
         std::mem::take(&mut *FOUND.lock().unwrap())
     }
 
-    fn faces(family: &str) -> Option<Faces> {
-        let mut c = fontique::Collection::new(fontique::CollectionOptions {
+    fn find(wanted: &Wanted) -> Loaded {
+        let mut c = Collection::new(fontique::CollectionOptions {
             shared: false,
             system_fonts: true,
         });
+        let mut out = Loaded::default();
+        if !wanted.name.is_empty() {
+            out.editor = faces(&mut c, &wanted.name, wanted);
+            if out.editor.is_none() {
+                out.missing.push(wanted.name.clone());
+            }
+        }
+        for name in &wanted.fallbacks {
+            match faces(&mut c, name, wanted) {
+                Some(f) => out.fallbacks.push(f),
+                None => out.missing.push(name.clone()),
+            }
+        }
+        if wanted.emoji {
+            out.emoji = emoji(&mut c);
+        }
+        out
+    }
+
+    fn data(font: &fontique::FontInfo) -> Option<egui::FontData> {
+        // shared with the file in memory, not copied
+        let (blob, _) = font.load(None)?.into_raw_parts();
+        Some(egui::FontData::from_blob(blob, font.index()))
+    }
+
+    fn faces(c: &mut Collection, family: &str, wanted: &Wanted) -> Option<Faces> {
         let info = c.family_by_name(family)?;
         let face = |weight: FontWeight| -> Option<egui::FontData> {
             let font = info.match_font(FontWidth::NORMAL, FontStyle::Normal, weight, false)?;
-            let blob = font.load(None)?;
-            let mut data = egui::FontData::from_owned(blob.data().to_vec());
-            data.index = font.index();
+            let mut data = data(font)?;
+            let changed = crate::font_features::apply(data.bytes(), data.index, &wanted.features);
+            if let Some(bytes) = changed {
+                data = egui::FontData::from_owned(bytes);
+            }
             // a variable font: its weight axis set to the weight
             let synthesis = font.synthesis(font.width(), FontStyle::Normal, weight);
             for (tag, value) in synthesis.variation_settings() {
@@ -261,13 +445,38 @@ mod loader {
             .unwrap_or_else(|| regular.clone());
         Some(Faces { regular, bold })
     }
+
+    /// The system's colour emoji font.
+    fn emoji(c: &mut Collection) -> Option<Arc<egui::FontData>> {
+        let ids: Vec<_> = c.generic_families(GenericFamily::Emoji).collect();
+        let mut families: Vec<_> = ids.into_iter().filter_map(|id| c.family(id)).collect();
+        for name in ["Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji"] {
+            families.extend(c.family_by_name(name));
+        }
+        families
+            .iter()
+            .filter_map(|f| data(f.default_font()?))
+            .find(|d| crate::font_features::has_colour(d.bytes(), d.index))
+            .map(Arc::new)
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
 mod loader {
-    pub fn load(_family: String) {}
-    pub fn take() -> Vec<(String, Option<super::Faces>)> {
-        Vec::new()
+    use super::{Loaded, Wanted};
+    use std::cell::RefCell;
+
+    thread_local! {
+        static FOUND: RefCell<Vec<(Wanted, Loaded)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// A browser offers no font files: only the emoji it draws itself.
+    pub fn load(wanted: Wanted) {
+        FOUND.with(|f| f.borrow_mut().push((wanted, Loaded::default())));
+    }
+
+    pub fn take() -> Vec<(Wanted, Loaded)> {
+        FOUND.with(|f| std::mem::take(&mut *f.borrow_mut()))
     }
 }
 
@@ -320,6 +529,53 @@ mod tests {
     fn notepad_plus_plus_default_size_is_the_editor_default() {
         assert_eq!(pixels(10.0), crate::app::DEFAULT_FONT_SIZE);
         assert_eq!(pixels(12.0), 15.5);
+    }
+
+    #[test]
+    fn columns_are_whole_pixels_at_every_scale() {
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0, 3.0] {
+            for size in [9.0f32, 13.0, 14.5, 22.0] {
+                let natural = size * 0.602;
+                let w = snapped(natural, scale);
+                let px = w * scale;
+                assert!((px - px.round()).abs() < 1e-3, "{size} at {scale}");
+                assert!((w - natural).abs() * scale <= 0.501);
+            }
+        }
+        assert_eq!(snapped(0.2, 1.0), 1.0);
+    }
+
+    #[test]
+    fn fallbacks_come_after_the_font_and_before_the_built_in_ones() {
+        let face = |b: u8| Faces {
+            regular: Arc::new(egui::FontData::from_owned(vec![b])),
+            bold: Arc::new(egui::FontData::from_owned(vec![b, b])),
+        };
+        let f = EditorFont {
+            loaded: Loaded {
+                editor: Some(face(1)),
+                fallbacks: vec![face(2), face(3)],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut defs = egui::FontDefinitions::default();
+        f.add_to(&mut defs);
+        let list = |n: &str| defs.families[&FontFamily::Name(n.into())].clone();
+        assert_eq!(
+            list(FAMILY)[..4],
+            ["editor", "fallback-0", "fallback-1", "Hack"]
+        );
+        assert_eq!(
+            list(BOLD_FAMILY)[..3],
+            ["editor-bold", "fallback-bold-0", "fallback-bold-1"]
+        );
+        // the terminal and the other views in the built-in font too
+        let mono = &defs.families[&FontFamily::Monospace];
+        assert_eq!(mono[..3], ["Hack", "fallback-0", "fallback-1"]);
+        assert!(!defs
+            .families
+            .contains_key(&FontFamily::Name(EMOJI_FAMILY.into())));
     }
 
     #[test]
