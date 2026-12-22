@@ -31,5 +31,22 @@ description: Compare um documento com o arquivo salvo, outro documento, a área 
 <li>Clique duas vezes em uma linha do seu documento, ou pressione <kbd>Esc</kbd>, para voltar a editá-lo naquele ponto; <b>Close Compare</b> encerra a comparação.</li>
 </ul>
 
+<h2>Comparar pastas</h2>
+<p><b>Visualizar &gt; Compare &gt; Compare Folders…</b> mostra duas pastas lado a lado em uma única árvore (desktop). Os arquivos diferentes ficam em azul, os que só existem à esquerda em vermelho e os que só existem à direita em verde; os idênticos ficam ocultos no início.</p>
+<ul>
+<li>Clique duas vezes em um arquivo para comparar suas duas versões.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) e <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copiam os arquivos e pastas selecionados após uma confirmação; os arquivos substituídos ficam no <a href="/docs/files/local-history/">histórico local</a>.</li>
+</ul>
+
+<h2>Mesclagem de três vias</h2>
+<p>O editor de mesclagem mostra lado a lado a versão atual, a base comum e a versão recebida, e abaixo o resultado no editor normal. Abra-o com <b>Visualizar &gt; Compare &gt; Three-Way Merge…</b> ou com <b>Merge</b> no <a href="/docs/code/git/">painel do Git</a>.</p>
+<ul>
+<li>As alterações feitas em apenas um lado já estão no resultado. Em um conflito, marque <b>Current</b>, <b>Incoming</b> ou <b>Base</b>; marcar os dois lados mantém ambos.</li>
+<li>Você também pode digitar no resultado. <b>Complete Merge</b> o salva quando não resta nenhum conflito e marca o arquivo do git como resolvido.</li>
+</ul>
+
+<h2>Usar a partir do git</h2>
+<p><b>Visualizar &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configura o git para que <code>git mergetool</code> abra o editor de mesclagem e <code>git difftool</code> compare arquivos e pastas.</p>
+
 <h2>Comparar com uma versão anterior</h2>
 <p>O <a href="/docs/files/local-history/">histórico local</a> guarda os salvamentos anteriores de cada arquivo. <b>Arquivo &gt; Local History &gt; Compare with Previous Version</b> compara o documento com o salvamento anterior ao último.</p>

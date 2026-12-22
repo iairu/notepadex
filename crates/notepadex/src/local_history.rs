@@ -228,6 +228,14 @@ pub fn saved(app: &mut App, index: usize) {
     }
 }
 
+/// Keeps a file about to be replaced by something other than a save, as it
+/// is on disk.
+pub fn keep(path: &Path, source: &str) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), source);
+    }
+}
+
 fn read_version(path: &Path) -> Option<String> {
     let bytes = std::fs::read(path).ok()?;
     Some(nex_core::Document::from_bytes(&bytes).text())

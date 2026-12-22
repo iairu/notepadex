@@ -53,6 +53,11 @@ pub const MENU: &[(&str, i32)] = &[
     ),
     ("Compare with File…", CMD_COMPARE_FILE),
     ("Compare with Last Commit", CMD_COMPARE_HEAD),
+    (
+        "Compare Folders…",
+        crate::folder_compare::CMD_COMPARE_FOLDERS,
+    ),
+    ("Three-Way Merge…", crate::merge::CMD_MERGE_FILES),
     ("", 0),
     ("Next Change", CMD_COMPARE_NEXT),
     ("Previous Change", CMD_COMPARE_PREV),
@@ -66,8 +71,19 @@ pub const MENU: &[(&str, i32)] = &[
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     MENU.iter()
         .filter(|(_, id)| *id != 0)
-        .filter(|(_, id)| !crate::platform::IS_WEB || *id != CMD_COMPARE_HEAD)
+        .filter(|(_, id)| available(*id))
         .map(|(t, id)| (format!("Compare: {t}"), *id))
+}
+
+/// Whether an entry has its place here: the web app has no files to read.
+pub fn available(id: i32) -> bool {
+    !crate::platform::IS_WEB
+        || !matches!(
+            id,
+            CMD_COMPARE_HEAD
+                | crate::folder_compare::CMD_COMPARE_FOLDERS
+                | crate::merge::CMD_MERGE_FILES
+        )
 }
 
 // ---- the diff --------------------------------------------------------------
@@ -212,7 +228,7 @@ pub fn diff(left: &str, right: &str, o: Options) -> Diff {
 }
 
 /// The changed words of two versions of a line (chars of each).
-fn inline(a: &str, b: &str, o: Options) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
+pub(crate) fn inline(a: &str, b: &str, o: Options) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
     let (la, lb) = if o.ignore_case {
         (a.to_lowercase(), b.to_lowercase())
     } else {
@@ -270,7 +286,7 @@ fn push(v: &mut Vec<Range<usize>>, r: Range<usize>) {
 }
 
 /// A line cut into words, runs of spaces and single other characters.
-fn words(s: &str) -> Vec<&str> {
+pub(crate) fn words(s: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0;
     let mut kind = 0u8;
@@ -352,6 +368,8 @@ pub struct Compare {
     h_off: f32,
     /// The other document's revision last copied (Source::Document).
     other_revision: Option<u64>,
+    /// The other text is a file of the user's: changes can go into it.
+    writable: bool,
 }
 
 impl Compare {
@@ -370,7 +388,13 @@ impl Compare {
             scroll_to: None,
             h_off: 0.0,
             other_revision: None,
+            writable: false,
         }
+    }
+
+    /// Whether changes can be copied from the document to the other text.
+    fn takes_changes(&self) -> bool {
+        self.frozen_right.is_none() && (self.writable || matches!(self.source, Source::Document(_)))
     }
 
     fn set_other(&mut self, text: String) {
@@ -381,7 +405,7 @@ impl Compare {
     }
 }
 
-fn doc_of(text: &str) -> nex_core::Document {
+pub(crate) fn doc_of(text: &str) -> nex_core::Document {
     let mut d = nex_core::Document::new();
     d.set_text(text);
     d
@@ -460,7 +484,13 @@ fn start(app: &mut App, index: usize, source: Source, title: String, other: Stri
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn compare_with_file(app: &mut App, path: PathBuf) {
     let title = path.display().to_string();
+    let title = title.strip_prefix(r"\\?\").unwrap_or(&title).to_string();
+    let source = Source::File(path.clone());
     compare_with_file_titled(app, path, title);
+    let id = app.tabs[app.active.min(app.tabs.len() - 1)].id;
+    if let Some(c) = app.compares.get_mut(&id).filter(|c| c.source == source) {
+        c.writable = true;
+    }
 }
 
 /// The same, with a title of its own for the other side (a local
@@ -500,6 +530,10 @@ fn clipboard(app: &App) -> Option<String> {
 /// Runs a View > Compare command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     let index = app.active.min(app.tabs.len() - 1);
+    // two folders have these commands too
+    if crate::folder_compare::command(app, ctx, index, id) {
+        return;
+    }
     let di = crate::views::document_index(app, index);
     let tab_id = app.tabs[index].id;
     let name = app.tabs[index].name();
@@ -625,11 +659,44 @@ pub fn close(app: &mut App, index: usize) {
     app.tabs[index].view.focus = true;
 }
 
+/// Alt+Down and Alt+Up in a comparison, of files or folders, or a merge: to
+/// its next and previous change. Taken before the menus' shortcuts, since a
+/// keymap may move lines with them.
+pub fn take_keys(app: &App, ctx: &egui::Context, commands: &mut Vec<i32>) {
+    let index = app.active.min(app.tabs.len() - 1);
+    let merge = crate::merge::shows(app, index);
+    if !merge && of(app, index).is_none() && !crate::folder_compare::shows(app, index) {
+        return;
+    }
+    let (next, prev) = if merge {
+        (crate::merge::CMD_NEXT, crate::merge::CMD_PREV)
+    } else {
+        (CMD_COMPARE_NEXT, CMD_COMPARE_PREV)
+    };
+    for (key, id) in [(egui::Key::ArrowDown, next), (egui::Key::ArrowUp, prev)] {
+        let shortcut = egui::KeyboardShortcut::new(egui::Modifiers::ALT, key);
+        if ctx.input_mut(|i| crate::app::consume_shortcut(i, &shortcut)) {
+            commands.push(id);
+        }
+    }
+}
+
 /// Whether a menu entry of View > Compare can be used now.
 pub fn enabled(app: &App, id: i32) -> bool {
     let index = app.active.min(app.tabs.len() - 1);
     let di = crate::views::document_index(app, index);
     let open = of(app, index).is_some();
+    if crate::folder_compare::shows(app, index) {
+        return !handles(id)
+            || matches!(
+                id,
+                CMD_COMPARE_NEXT
+                    | CMD_COMPARE_PREV
+                    | CMD_COMPARE_CLOSE
+                    | CMD_COMPARE_SWAP
+                    | CMD_COMPARE_REFRESH
+            );
+    }
     match id {
         CMD_COMPARE_NEXT
         | CMD_COMPARE_PREV
@@ -698,13 +765,15 @@ enum Ask {
     Command(i32),
     /// Copy hunk `i` from the other text into the document.
     Revert(usize),
+    /// Copy hunk `i` from the document into the other text.
+    Push(usize),
     /// Edit the document at this line.
     Edit(usize),
 }
 
 const HEADER_H: f32 = 28.0;
 const RULER_W: f32 = 12.0;
-const MIDDLE_W: f32 = 22.0;
+const ARROW_W: f32 = 22.0;
 
 /// Draws tab `index`'s comparison in place of its editor.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
@@ -855,15 +924,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let focused = index == app.active && !app.palette.open;
     if focused {
         ui.input_mut(|i| {
-            if i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowDown)
-                || i.consume_key(egui::Modifiers::NONE, egui::Key::F7)
-            {
-                ask = Some(Ask::Command(CMD_COMPARE_NEXT));
-            }
-            if i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowUp)
-                || i.consume_key(egui::Modifiers::SHIFT, egui::Key::F7)
-            {
+            if i.consume_key(egui::Modifiers::SHIFT, egui::Key::F7) {
                 ask = Some(Ask::Command(CMD_COMPARE_PREV));
+            }
+            if i.consume_key(egui::Modifiers::NONE, egui::Key::F7) {
+                ask = Some(Ask::Command(CMD_COMPARE_NEXT));
             }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
                 ask = Some(Ask::Command(CMD_COMPARE_CLOSE));
@@ -874,11 +939,14 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     // the two columns, the arrows between them, and the ruler
     let body = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);
     let content = Rect::from_min_max(body.min, pos2(body.right() - RULER_W, body.bottom()));
-    let half = (content.width() - MIDDLE_W) / 2.0;
+    // two arrows where the other text can take changes too
+    let both_ways = app.compares[&tab_id].takes_changes();
+    let middle_w = if both_ways { 2.0 * ARROW_W } else { ARROW_W };
+    let half = (content.width() - middle_w) / 2.0;
     let left_col = Rect::from_min_size(content.min, vec2(half, content.height()));
     let mid = Rect::from_min_size(
         pos2(left_col.right(), content.top()),
-        vec2(MIDDLE_W, content.height()),
+        vec2(middle_w, content.height()),
     );
     let right_col = Rect::from_min_max(pos2(mid.right(), content.top()), content.max);
     let row_h = ui.fonts_mut(|f| f.row_height(&font)).ceil() + 2.0;
@@ -1117,7 +1185,32 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     continue;
                 }
                 let y = top + (h.rows.start - range.start) as f32 * row_h;
-                let r = Rect::from_min_size(pos2(mid.left(), y), vec2(MIDDLE_W, row_h));
+                // into the text on the left, then the one on the right
+                if both_ways {
+                    let x = if swapped { mid.left() + ARROW_W } else { mid.left() };
+                    let r = Rect::from_min_size(pos2(x, y), vec2(ARROW_W, row_h));
+                    let resp = ui.interact(
+                        r,
+                        ui.scope_id().with(("compare_push", hi)),
+                        Sense::click(),
+                    );
+                    crate::a11y::button(&resp, "Copy this change to the other file");
+                    painter.text(
+                        r.center(),
+                        egui::Align2::CENTER_CENTER,
+                        if swapped { "→" } else { "←" },
+                        FontId::proportional(app.settings.font_size),
+                        if resp.hovered() { t.accent } else { t.dim_text },
+                    );
+                    if resp
+                        .on_hover_text("Copy this change to the other file (it opens in a tab, to save or undo)")
+                        .clicked()
+                    {
+                        ask = Some(Ask::Push(hi));
+                    }
+                }
+                let x = if both_ways && !swapped { mid.left() + ARROW_W } else { mid.left() };
+                let r = Rect::from_min_size(pos2(x, y), vec2(ARROW_W, row_h));
                 let resp = ui.interact(
                     r,
                     ui.scope_id().with(("compare_revert", hi)),
@@ -1236,6 +1329,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             app.pending_commands.push(id);
         }
         Some(Ask::Revert(hi)) => revert(app, index, &d, hi),
+        Some(Ask::Push(hi)) => push_hunk(app, index, &d, hi),
         Some(Ask::Edit(line)) => {
             close(app, index);
             let tab = &mut app.tabs[di];
@@ -1252,7 +1346,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
 }
 
 /// A line's text in its syntax colours.
-fn line_job(
+pub(crate) fn line_job(
     text: &str,
     runs: Option<&[crate::syntax::Run]>,
     font: &FontId,
@@ -1310,6 +1404,66 @@ fn revert(app: &mut App, index: usize, d: &Diff, hi: usize) {
     doc.begin_undo_group();
     doc.replace_range(start, end, &text);
     doc.end_undo_group();
+}
+
+/// Copies hunk `hi` from the document into the other text: an edit of the
+/// other document (one undo step). A file that is not open is opened for it,
+/// behind the comparison.
+fn push_hunk(app: &mut App, index: usize, d: &Diff, hi: usize) {
+    let Some(h) = d.hunks.get(hi) else {
+        return;
+    };
+    let tab_id = app.tabs[index].id;
+    let Some(c) = app.compares.get(&tab_id) else {
+        return;
+    };
+    let other = match c.source.clone() {
+        Source::Document(id) => id,
+        Source::File(path) => {
+            let focus = app.tabs[app.active.min(app.tabs.len() - 1)].id;
+            app.open_path(&path);
+            let opened = app.tab().id;
+            if let Some(i) = app.tabs.iter().position(|t| t.id == focus) {
+                app.activate(i);
+            }
+            // it could not be opened
+            if opened == tab_id || opened == focus {
+                return;
+            }
+            opened
+        }
+        _ => return,
+    };
+    let Some(oi) = app.tabs.iter().position(|t| t.id == other) else {
+        return;
+    };
+    let oi = crate::views::document_index(app, oi);
+    // open with changes the comparison does not show: those are followed
+    // first, and the change is copied with another click
+    let c = app.compares.get_mut(&tab_id).expect("compared");
+    let followed = c.source == Source::Document(other);
+    c.source = Source::Document(other);
+    let now = app.tabs[oi].doc.text();
+    if !followed && lines(&now) != lines(&c.other) {
+        return;
+    }
+    let index = app.tabs.iter().position(|t| t.id == tab_id);
+    let Some(index) = index else {
+        return;
+    };
+    let di = crate::views::document_index(app, index);
+    let text = app.tabs[di].doc.text();
+    let back = Hunk {
+        rows: h.rows.clone(),
+        left: h.right.clone(),
+        right: h.left.clone(),
+    };
+    let doc = &mut app.tabs[oi].doc;
+    if let Some((start, end, text)) = revert_edit(&text, &now, &back, doc.eol.as_str()) {
+        doc.begin_undo_group();
+        doc.replace_range(start, end, &text);
+        doc.end_undo_group();
+    }
 }
 
 /// Lines with their line endings; one empty line for an empty text.

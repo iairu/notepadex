@@ -3313,8 +3313,13 @@ fn show_editor(
                     origin.y + row as f32 * row_h,
                 )
             };
+            // (a conflict's first line has its actions there)
+            let on_conflict = |l: usize| {
+                let list = view.conflicts.as_ref();
+                list.is_some_and(|c| c.iter().any(|c| c.start == l))
+            };
             if let Some((line, text, tip)) = view.git_blame.clone() {
-                if line < doc.len_lines() {
+                if line < doc.len_lines() && !on_conflict(line) {
                     let (row, mut x, y) = end_of(line);
                     // after an inlay hint or code lens of the line
                     if let Some((_, t)) = view.lsp.virtual_text.iter().find(|(l, _)| *l == line) {
