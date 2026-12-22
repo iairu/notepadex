@@ -80,6 +80,24 @@ impl Watch {
     }
 }
 
+impl Watch {
+    /// The file the document of `tab` goes with, for the session.
+    pub fn stamp(&self, tab: u64) -> Option<(u64, u64)> {
+        let (time, size) = self.known.get(&tab)?.1?;
+        let time = time.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+        Some((u64::try_from(time.as_nanos()).ok()?, size))
+    }
+
+    /// Unsaved text came back from the session: a file changed since then
+    /// is asked about, or saving would undo the change unseen.
+    pub fn restored(&mut self, tab: u64, path: PathBuf, (time, size): (u64, u64)) {
+        if file_stamp(&path).is_some() {
+            let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_nanos(time);
+            self.known.insert(tab, (path, Some((time, size))));
+        }
+    }
+}
+
 /// What a look at one document found.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Change {
@@ -305,7 +323,13 @@ mod tests {
         let mut w = Watch::default();
         assert_eq!(look(&mut w, 1, &path), Change::None, "first look");
         assert_eq!(look(&mut w, 1, &path), Change::None);
+        // the same after a restart, from the session
+        let stamp = w.stamp(1).unwrap();
+        w.restored(2, path.clone(), stamp);
+        assert_eq!(look(&mut w, 2, &path), Change::None);
         std::fs::write(&path, "one two").unwrap();
+        w.restored(3, path.clone(), stamp);
+        assert_eq!(look(&mut w, 3, &path), Change::Modified, "while closed");
         assert_eq!(look(&mut w, 1, &path), Change::Modified);
         assert_eq!(look(&mut w, 1, &path), Change::None, "asked once");
         w.synced(1, path.clone());

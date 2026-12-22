@@ -511,7 +511,7 @@ fn store_cloud_choice(app: &mut App) {
     match want {
         Some(dir) => {
             let _ = std::fs::create_dir_all(local.join("cloud"));
-            let _ = std::fs::write(&file, &dir);
+            let _ = nex_core::safe_write::write(&file, &dir);
             // the settings files, unless the folder has its own
             if let Ok(entries) = std::fs::read_dir(crate::app::config_dir()) {
                 for e in entries.flatten() {

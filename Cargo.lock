@@ -4610,6 +4610,8 @@ dependencies = [
  "sha2 0.11.3",
  "sum_tree",
  "text",
+ "windows-sys 0.61.2",
+ "xattr",
 ]
 
 [[package]]

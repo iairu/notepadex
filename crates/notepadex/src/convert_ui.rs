@@ -306,7 +306,8 @@ fn write(
     )?;
     #[cfg(not(target_arch = "wasm32"))]
     {
-        std::fs::write(target, out.bytes).map_err(|e| format!("{}: {e}", target.display()))?;
+        nex_core::safe_write::write(target, out.bytes)
+            .map_err(|e| format!("{}: {e}", target.display()))?;
         Ok((format!("Exported to {}", target.display()), out.warnings))
     }
     #[cfg(target_arch = "wasm32")]
@@ -511,7 +512,7 @@ fn save_import(import: &Import, target: &std::path::Path) -> Result<usize, Strin
         };
         for (name, bytes) in &import.media {
             let path = dir.join(name);
-            std::fs::write(&path, bytes).map_err(|e| told(&path, e))?;
+            nex_core::safe_write::write(&path, bytes).map_err(|e| told(&path, e))?;
         }
     }
     // what an address may not have as it is
@@ -525,7 +526,7 @@ fn save_import(import: &Import, target: &std::path::Path) -> Result<usize, Strin
         })
         .collect();
     let text = import.to_markdown(&|name| format!("{folder}/{name}"));
-    std::fs::write(target, text).map_err(|e| told(target, e))?;
+    nex_core::safe_write::write(target, text).map_err(|e| told(target, e))?;
     Ok(import.media.len())
 }
 

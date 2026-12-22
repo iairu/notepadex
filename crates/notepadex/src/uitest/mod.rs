@@ -35,10 +35,15 @@ pub fn ran(id: i32) {
     RAN.with(|r| r.borrow_mut().push(id));
 }
 
+/// Whether this process runs an interface test.
+pub fn running() -> bool {
+    std::env::var_os(CHILD).is_some()
+}
+
 /// Called by [`crate::outside::kept_in`]. Only the interface tests keep
 /// things in; the other tests run as before.
 pub fn outside(what: &str, detail: &str) -> bool {
-    if std::env::var_os(CHILD).is_none() {
+    if !running() {
         return false;
     }
     OUTSIDE
@@ -80,7 +85,12 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
     let log = home.join("output.txt");
     let out = std::fs::File::create(&log).unwrap();
     let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([&format!("uitest::{name}"), "--exact", "--nocapture"])
+        .args([
+            &format!("uitest::{name}"),
+            "--exact",
+            "--nocapture",
+            "--include-ignored",
+        ])
         .arg("--test-threads=1")
         .env(CHILD, name)
         .env("HOME", &home)

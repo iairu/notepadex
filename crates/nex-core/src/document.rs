@@ -363,8 +363,9 @@ impl Document {
     }
 
     /// Writes a copy without changing the document's path or dirty state.
+    /// The file is never half written ([`crate::safe_write`]).
     pub fn write_to(&self, path: &Path) -> io::Result<()> {
-        crate::fs::write(path, &self.file_bytes()?)
+        crate::safe_write::write(path, self.file_bytes()?)
     }
 
     /// The text as bytes in the document's encoding, never encrypted: for
@@ -1656,6 +1657,17 @@ impl Document {
 
     /// Ends every open compound action: undoing and redoing need the
     /// history closed, also when a script holds one open between frames.
+    /// After an edit that was cut short by a panic: ends its undo step and
+    /// puts the carets where the text is.
+    pub fn recover(&mut self) {
+        self.close_undo_groups();
+        let len = self.len_chars();
+        for s in std::iter::once(&mut self.sel).chain(&mut self.extra) {
+            s.anchor = s.anchor.min(len);
+            s.caret = s.caret.min(len);
+        }
+    }
+
     fn close_undo_groups(&mut self) {
         while self.open_groups > 0 {
             self.end_undo_group();

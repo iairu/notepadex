@@ -682,7 +682,7 @@ impl App {
         );
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
             ui.set_clip_rect(body.intersect(ui.clip_rect()));
-            match shown {
+            crate::crash::area(ui, shown.title(), |ui| match shown {
                 Panel::DocumentList => self.document_list_ui(ui),
                 Panel::FolderAsWorkspace => self.explorer_ui(ui),
                 Panel::DocumentMap => self.document_map_ui(ui),
@@ -715,7 +715,7 @@ impl App {
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
                 Panel::Plugin(_) => crate::nexplugins::panel_ui(self, ui, shown),
-            }
+            });
         });
         if place == Place::Float {
             // a window takes the room its panel asks for

@@ -1620,7 +1620,7 @@ fn export(app: &mut App, index: usize) {
         .add_filter("UDL", &["xml"])
         .save_file()
     {
-        if let Err(e) = std::fs::write(&path, xml) {
+        if let Err(e) = nex_core::safe_write::write(&path, xml) {
             app.dialogs
                 .message("Export", format!("Fail to export.\n{e}"));
         }

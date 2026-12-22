@@ -874,7 +874,7 @@ pub fn save_choice(name: Option<&str>) {
     if file == CHOICE_FILE {
         if let Some(dir) = crate::lsp::config_dir() {
             let _ = std::fs::create_dir_all(&dir);
-            let _ = std::fs::write(dir.join(CHOICE_FILE), name.unwrap_or(""));
+            let _ = nex_core::safe_write::write(dir.join(CHOICE_FILE), name.unwrap_or(""));
         }
         return;
     }
