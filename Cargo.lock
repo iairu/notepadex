@@ -4385,6 +4385,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-log"
+version = "0.6.0"
+dependencies = [
+ "fancy-regex 0.21.0",
+ "miniz_oxide 0.8.9",
+ "nex-core",
+]
+
+[[package]]
 name = "nex-lsp"
 version = "0.6.0"
 dependencies = [
@@ -4579,6 +4588,7 @@ dependencies = [
  "nex-ext-host",
  "nex-http",
  "nex-kernel",
+ "nex-log",
  "nex-lsp",
  "nex-rc",
  "nex-session",

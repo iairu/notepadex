@@ -267,8 +267,14 @@ pub struct App {
     pub ocr: crate::ocr::Ocr,
     /// Plugins > HEX-Editor (crate::hex_view).
     pub hex: crate::hex_view::Hex,
+    /// View > Log Viewer (crate::log_viewer).
+    pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// View > To-Do (crate::todo).
+    pub todo: crate::todo::Todo,
+    /// Kanban boards, Markdown files shown as columns (crate::kanban).
+    pub kanban: crate::kanban::Boards,
     /// The PDF viewer (crate::pdf_view).
     pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
@@ -278,6 +284,8 @@ pub struct App {
     pub encryption: crate::encryption::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
+    /// Search > Structural Search and Replace (crate::structural).
+    pub structural: crate::structural::Structural,
     /// Edit > Format Document (crate::formatters).
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
@@ -614,7 +622,12 @@ impl App {
             return;
         }
         self.monitor_next = now + 0.5;
+        let logs = &self.logs;
         for tab in self.tabs.iter_mut().filter(|t| t.view.monitoring) {
+            // the log viewer follows the file itself
+            if logs.is_on(tab.id) {
+                continue;
+            }
             let Some(path) = tab.doc.path.clone() else {
                 continue;
             };
@@ -691,7 +704,19 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::todo::palette_entries().chain(crate::kanban::palette_entries()) {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::canvas::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::log_viewer::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -754,7 +779,9 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
-    for (label, id) in crate::http_client::palette_entries() {
+    for (label, id) in
+        crate::structural::palette_entries().chain(crate::http_client::palette_entries())
+    {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1146,7 +1173,10 @@ impl App {
             images: Default::default(),
             ocr: Default::default(),
             hex: Default::default(),
+            logs: Default::default(),
             canvas: Default::default(),
+            todo: Default::default(),
+            kanban: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
             repl: Default::default(),
@@ -1154,6 +1184,7 @@ impl App {
             finder: Default::default(),
             notes: Default::default(),
             sftp: Default::default(),
+            structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
@@ -1968,6 +1999,16 @@ impl App {
                         {
                             *clicked = Some(nc);
                         }
+                        // beyond Notepad++: a board of tasks in columns
+                        if ui
+                            .button(crate::kanban::NEW_TITLE)
+                            .on_hover_text(
+                                "Tasks in columns, kept as plain Markdown (as Obsidian Kanban)",
+                            )
+                            .clicked()
+                        {
+                            *clicked = Some(crate::kanban::CMD_NEW);
+                        }
                         // beyond Notepad++: templates, daily notes, scratchpad
                         crate::notes::file_menu(self, ui, clicked, &|id| {
                             self.shortcut_text.get(&id).cloned()
@@ -2052,6 +2093,7 @@ impl App {
                     let run_menu = text == "&Run";
                     let edit_menu = text == "&Edit";
                     let file_menu = text == "&File";
+                    let search_menu = text == "&Search";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.scroll_menu_button(label, |ui| {
                         if plugins_menu {
@@ -2081,6 +2123,19 @@ impl App {
                             }
                             if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
+                            }
+                        }
+                        if search_menu {
+                            // Beyond Notepad++: code found by its syntax
+                            ui.separator();
+                            let id = crate::structural::CMD_STRUCTURAL;
+                            let title = format!("{}...", crate::structural::TITLE);
+                            let mut button = egui::Button::new(title);
+                            if let Some(s) = self.shortcut_text.get(&id) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
                             }
                         }
                         if file_menu {
@@ -2488,6 +2543,7 @@ impl App {
         for (id, title) in [
             (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
             (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
+            (crate::todo::CMD_TODO, crate::todo::TITLE),
         ] {
             if ui.button(check(self.command_checked(id), title)).clicked() {
                 *clicked = Some(id);
@@ -2565,6 +2621,21 @@ impl App {
             .clicked()
         {
             *clicked = Some(hx);
+        }
+        let lv = crate::log_viewer::CMD_LOG_VIEWER;
+        let mut button =
+            egui::Button::new(check(self.command_checked(lv), crate::log_viewer::TITLE));
+        if let Some(s) = self.shortcut_text(lv) {
+            button = button.shortcut_text(s);
+        }
+        if ui
+            .add(button)
+            .on_hover_text(
+                "Follow a log with its levels in colour, filters, several logs merged by time",
+            )
+            .clicked()
+        {
+            *clicked = Some(lv);
         }
         let pv = crate::pdf_view::CMD_PDF_VIEWER;
         if ui
@@ -2667,6 +2738,7 @@ impl App {
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
+            crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
@@ -2675,7 +2747,9 @@ impl App {
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
+            id if crate::log_viewer::handles(id) => crate::log_viewer::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
+            id if crate::kanban::handles(id) => crate::kanban::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
@@ -3555,6 +3629,7 @@ impl App {
         crate::find_ops::finder_keys(self, &ctx);
         // the Explorer's tree's own keys, while it has the keyboard
         crate::explorer::take_keys(self, &ctx);
+        crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
             // Vim or Helix mode takes the keys it uses before the
@@ -3580,6 +3655,7 @@ impl App {
             let viewer = !self.tabs.is_empty()
                 && (crate::pdf_view::active(self)
                     || crate::canvas::active(self)
+                    || crate::kanban::active(self)
                     || crate::hex_view::active(self)
                     || crate::image_view::shows(
                         self,
@@ -4036,6 +4112,11 @@ impl App {
             crate::hex_view::show(self, ui, shown_doc);
             return;
         }
+        // View > Log Viewer: the log's lines
+        if crate::log_viewer::shows(self, shown_doc) {
+            crate::log_viewer::show(self, ui, shown_doc);
+            return;
+        }
         // a picture: the image viewer
         if crate::image_view::shows(self, shown_doc) {
             crate::image_view::show(self, ui, shown_doc);
@@ -4044,6 +4125,11 @@ impl App {
         // a .canvas file: the board
         if crate::canvas::shows(self, shown_doc) {
             crate::canvas::show(self, ui, shown_doc);
+            return;
+        }
+        // a Markdown file that is a Kanban board: its columns
+        if crate::kanban::shows(self, shown_doc) {
+            crate::kanban::show(self, ui, shown_doc);
             return;
         }
         // a PDF file: the PDF viewer
@@ -4260,8 +4346,12 @@ impl App {
         crate::compare::frame(self);
         crate::image_view::frame(self);
         crate::hex_view::frame(self);
+        crate::log_viewer::frame(self, &ctx);
+        crate::log_viewer::rules_window(self, &ctx);
         crate::hex_view::windows(self, &ctx);
         crate::canvas::frame(self);
+        crate::kanban::frame(self);
+        crate::todo::frame(self, &ctx);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::repl::frame(self, &ctx);
@@ -4272,6 +4362,7 @@ impl App {
         crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
         crate::sftp::frame(self, &ctx);
+        crate::structural::frame(self, &ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::collab::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);

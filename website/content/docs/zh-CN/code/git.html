@@ -31,6 +31,14 @@ description: 在 NotepadEX 中使用 git：边栏中标出更改的行，状态�
 <h2>分支</h2>
 <p>单击 Git 面板顶部的分支名，或使用 <b>视图 &gt; Git &gt; Switch Branch…</b>，即可打开分支选择器。它先列出本地分支（最近修改的在前），再列出远程分支。输入文字可筛选列表，单击某个分支（或按 Enter）即可切换过去；远程分支会检出为跟踪它的本地分支。要新建分支，输入名称并单击 <b>Create branch</b>：它从当前提交开始，并立即检出。如果切换会覆盖你的更改，git 会拒绝，面板会显示原因。</p>
 
+<h2>改写历史</h2>
+<p>在 <b>History</b> 中右键单击一个提交，选择 <b>Interactive Rebase from Here…</b>。拖动提交或用 <b>Alt+Up</b>/<b>Alt+Down</b> 调整顺序，并为每个提交选择 <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>，依次表示：保留、修改说明、在此停下、并入前一个提交（保留或不保留说明）、去掉。</p>
+<p><b>Reset … to Here…</b> 把分支移到某个提交：<b>Soft</b> 让更改保持暂存，<b>Mixed</b> 把更改留在文件中，<b>Hard</b> 则丢弃更改。窗口会事先说明将丢失什么。</p>
+<p>Git 面板中的 <b>Undo…</b> 撤销在 NotepadEX 中进行的上一个操作，例如提交、rebase 或 reset。未提交的更改会保留。<b>Force Push…</b> 在改写历史后替换远程分支。</p>
+
+<h2>标签和 worktree</h2>
+<p><b>Tags</b> 列出标签，可以创建、推送或删除。<b>Worktrees</b> 列出检出此仓库的文件夹。<b>New Worktree…</b> 在单独的文件夹中打开一个分支，<b>Remove…</b> 删除该文件夹并保留分支。</p>
+
 <h2>合并冲突</h2>
 <p>当 merge、rebase、cherry-pick 或 revert 因冲突而停止时，Git 面板会提示，把文件列在 <b>Merge Conflicts</b> 下，并提供 <b>Continue</b> 和 <b>Abort</b>。打开文件来解决冲突：</p>
 <ul>
@@ -70,4 +78,4 @@ description: 在 NotepadEX 中使用 git：边栏中标出更改的行，状态�
 <p>网页版没有 git。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>拉取和推送使用 git 自己的凭据，与命令行相同。要开始 merge 或 rebase，请使用<a href="/docs/code/terminal/">终端</a>；NotepadEX 会帮助你完成它。</p>
+<p>拉取和推送使用 git 自己的凭据，与命令行相同。要开始 merge，请使用<a href="/docs/code/terminal/">终端</a>；NotepadEX 会帮助你完成它。</p>
