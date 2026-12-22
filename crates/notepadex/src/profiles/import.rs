@@ -112,6 +112,7 @@ impl State {
         self.result = Some(result);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn add(&mut self, app: &App, found: Found) {
         self.found.push(found);
         self.picked = self.found.len() - 1;
@@ -121,6 +122,7 @@ impl State {
 
 pub fn open(app: &mut App, ctx: &egui::Context, kind: Kind) {
     app.profiles.refresh();
+    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
     let mut s = State::new(kind);
     #[cfg(not(target_arch = "wasm32"))]
     {

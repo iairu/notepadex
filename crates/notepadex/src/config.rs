@@ -420,6 +420,28 @@ pub fn dialog_values(dialogs: &crate::dialogs::Dialogs) -> Values {
     out
 }
 
+/// Whether a key is of a setting there is: a row of [`VIEW`], or a control
+/// of a Preferences page. For the tests of what writes keys by hand.
+#[cfg(test)]
+pub fn is_known_key(key: &str) -> bool {
+    if let Some(rest) = key.strip_prefix("GUIConfig/") {
+        return VIEW
+            .iter()
+            .any(|s| rest.split_once('/') == Some((s.gui_config, s.attribute)));
+    }
+    let Some((page, _, id)) = split_preference(key) else {
+        return false;
+    };
+    let id = id.strip_prefix("radio:").unwrap_or(id);
+    let id = id.strip_suffix("#picker").unwrap_or(id);
+    let pages = PREFERENCE_PAGES.iter().filter(|(t, _)| *t == page);
+    let mut dialogs = pages.map(|(_, d)| crate::resources::dialog(d));
+    id.starts_with('#')
+        || id == crate::window_prefs::FONT_CHOSEN
+        || id == crate::window_prefs::TOOLBAR_PICKER
+        || dialogs.any(|d| d.control(id).is_some())
+}
+
 /// Every persisted value of the window's own settings (not Preferences).
 fn view_values(app: &App) -> Values {
     VIEW.iter()
@@ -714,11 +736,6 @@ impl Config {
         }
         app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
         app.config.pending_since = None;
-    }
-
-    /// The defaults a launch starts from.
-    pub fn defaults(&self) -> &Values {
-        &self.defaults
     }
 
     /// Finishes reading `config.xml` once the window is built: its View

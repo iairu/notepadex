@@ -227,13 +227,7 @@ fn save_export(b: &bundle::Bundle) -> std::io::Result<Option<String>> {
     let name: String = b
         .name
         .chars()
-        .map(|c| {
-            if "\\/:*?\"<>|".contains(c) {
-                '_'
-            } else {
-                c
-            }
-        })
+        .map(|c| if "\\/:*?\"<>|".contains(c) { '_' } else { c })
         .collect();
     let file = format!("{name}.{}", bundle::EXTENSION);
     #[cfg(not(target_arch = "wasm32"))]
@@ -275,7 +269,11 @@ fn side_list(app: &App, ui: &mut Ui, w: &State, ask: &mut Option<Ask>) {
                         .truncate()
                         .right_text(if p.id == current.id { "✔" } else { "" }),
                 );
-                super::dot(ui, resp.rect.left_center() + egui::vec2(12.0, 0.0), p.colour);
+                super::dot(
+                    ui,
+                    resp.rect.left_center() + egui::vec2(12.0, 0.0),
+                    p.colour,
+                );
                 if resp.clicked() {
                     *ask = Some(Ask::Select(p.id.clone()));
                 }
@@ -416,11 +414,7 @@ fn details(app: &App, ui: &mut Ui, w: &mut State, ask: &mut Option<Ask>) {
     }
     ui.add_space(10.0);
     ui.horizontal_wrapped(|ui| {
-        let text = if in_use {
-            "In Use"
-        } else {
-            "Switch to It"
-        };
+        let text = if in_use { "In Use" } else { "Switch to It" };
         if ui.add_enabled(!in_use, egui::Button::new(text)).clicked() {
             *ask = Some(Ask::Switch);
         }

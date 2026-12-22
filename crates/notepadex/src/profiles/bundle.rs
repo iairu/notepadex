@@ -325,7 +325,10 @@ impl Bundle {
                 let taken = place_xml("themes", file, xml)?;
                 // it was there with something else in it: the profile picks
                 // the copy
-                let (old, new) = (file.trim_end_matches(".xml"), taken.trim_end_matches(".xml"));
+                let (old, new) = (
+                    file.trim_end_matches(".xml"),
+                    taken.trim_end_matches(".xml"),
+                );
                 if let Some(choice) = files.get_mut(crate::syntax::CHOICE_FILE) {
                     if choice.trim() == old {
                         *choice = new.to_string();
@@ -446,7 +449,13 @@ mod tests {
 
     #[test]
     fn paths_stay_on_the_device() {
-        for p in ["/home/me", "C:\\Users\\me", "\\\\server\\x", "~/notes", "d:/x"] {
+        for p in [
+            "/home/me",
+            "C:\\Users\\me",
+            "\\\\server\\x",
+            "~/notes",
+            "d:/x",
+        ] {
             assert!(is_path(p), "{p}");
         }
         for p in ["", "/", "4 tab -", "IDC_RADIO_BOX", "c", "a:b", "000000"] {

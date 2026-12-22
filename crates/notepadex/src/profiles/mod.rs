@@ -81,21 +81,22 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         .map(|(id, title)| (format!("Profiles: {title}"), id))
 }
 
-/// "Switch to ..." for each profile there is, in the command palette.
-pub fn palette_switches(app: &App) -> Vec<(String, i32)> {
-    app.profiles
-        .list
-        .iter()
-        .enumerate()
-        .filter(|_| app.profiles.list.len() > 1)
-        .take((CMD_LAST - CMD_FIRST) as usize)
-        .map(|(i, p)| {
-            (
-                format!("Profiles: Switch to {}", p.name),
-                CMD_FIRST + i as i32,
-            )
-        })
-        .collect()
+/// "Switch to ..." for each profile there is, given to the command palette
+/// when it opens.
+pub fn update_palette(app: &mut App) {
+    use crate::palette::{Action, Entry};
+    let of_a_profile =
+        |e: &Entry| matches!(e.action, Action::Command(id) if (CMD_FIRST..=CMD_LAST).contains(&id));
+    app.palette.entries.retain(|e| !of_a_profile(e));
+    if app.profiles.list.len() < 2 {
+        return;
+    }
+    for (id, p) in (CMD_FIRST..=CMD_LAST).zip(&app.profiles.list) {
+        app.palette.entries.push(Entry {
+            label: format!("Profiles: Switch to {}", p.name),
+            action: Action::Command(id),
+        });
+    }
 }
 
 // ----- a profile -----------------------------------------------------------
@@ -171,11 +172,7 @@ pub const FILES: [(&str, &str, Part); 5] = [
     ("settings.json", "settings.json", Part::Preferences),
     ("shortcuts.xml", "shortcuts.xml", Part::Shortcuts),
     ("stylers.xml", "stylers.xml", Part::Theme),
-    (
-        "themes/DarkModeDefault.xml",
-        "stylersDark.xml",
-        Part::Theme,
-    ),
+    ("themes/DarkModeDefault.xml", "stylersDark.xml", Part::Theme),
     (
         crate::syntax::CHOICE_FILE,
         crate::syntax::CHOICE_FILE,
@@ -535,7 +532,8 @@ pub fn name_problem(list: &[Profile], id: &str, name: &str) -> Option<&'static s
         return Some("A profile needs a name");
     }
     list.iter()
-        .any(|p| p.id != id && p.name.to_lowercase() == name)
+        // a new one ("") is not the Default profile, whose id is empty too
+        .any(|p| (id.is_empty() || p.id != id) && p.name.to_lowercase() == name)
         .then_some("There is a profile of that name")
 }
 
@@ -1123,7 +1121,11 @@ pub fn picker(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
         // room for the dot
         let text = format!("      {}", p.name);
         let resp = ui.selectable_label(p.id == current.id, text);
-        dot(ui, resp.rect.left_center() + egui::vec2(12.0, 0.0), p.colour);
+        dot(
+            ui,
+            resp.rect.left_center() + egui::vec2(12.0, 0.0),
+            p.colour,
+        );
         if resp.clicked() {
             *clicked = Some(CMD_FIRST + i as i32);
             ui.close();
@@ -1342,26 +1344,14 @@ mod tests {
 
     #[test]
     fn templates_are_settings_that_exist() {
-        let dialogs = crate::dialogs::Dialogs::new();
-        let known = config::dialog_values(&dialogs);
         for t in TEMPLATES {
             for (key, value) in t.values {
-                if let Some(rest) = key.strip_prefix("GUIConfig/") {
-                    let (name, attr) = rest.split_once('/').unwrap();
-                    assert!(
-                        config::VIEW
-                            .iter()
-                            .any(|s| s.gui_config == name && s.attribute == attr),
-                        "{key}"
-                    );
-                    if attr == "panels" {
-                        for id in value.split_whitespace() {
-                            let panel = crate::panels::Panel::from_command(id.parse().unwrap());
-                            assert!(panel.is_some(), "{id}");
-                        }
+                assert!(config::is_known_key(key), "{key}");
+                if key.ends_with("/panels") {
+                    for id in value.split_whitespace() {
+                        let panel = crate::panels::Panel::from_command(id.parse().unwrap());
+                        assert!(panel.is_some(), "{id}");
                     }
-                } else {
-                    assert!(known.contains_key(*key), "{key}");
                 }
             }
         }

@@ -4,7 +4,9 @@
 //! counterpart for is listed, not guessed.
 
 use super::bundle::Bundle;
-use super::import::{Files, Found, Imported};
+#[cfg(not(target_arch = "wasm32"))]
+use super::import::Found;
+use super::import::{Files, Imported};
 use super::Part;
 use crate::keymap::parse_key;
 use crate::styler::Model;
@@ -104,6 +106,7 @@ pub fn read_folder(dir: &std::path::Path) -> Files {
 
 /// The profiles in VS Code's `storage.json`: name, folder, and whether it
 /// uses the default profile's settings and keybindings.
+#[cfg(not(target_arch = "wasm32"))]
 fn profiles_of(text: &str) -> Vec<(String, String, [bool; 2])> {
     let v: Value = serde_json::from_str(text).unwrap_or_default();
     v.get("userDataProfiles")
@@ -168,6 +171,7 @@ pub fn convert(name: &str, files: &Files) -> Result<Imported, String> {
     }
     let mut c = Converter::default();
     c.bundle.name = name;
+    c.bundle.colour = Some(0x3B82C4);
     if let Some(text) = files.get(SETTINGS) {
         let v = jsonc(text).map_err(|e| format!("{SETTINGS}: {e}"))?;
         c.settings(v.as_object().cloned().unwrap_or_default());
@@ -431,16 +435,12 @@ impl Converter {
             ("files.autoGuessEncoding", Some(b)) => {
                 self.set("Preferences/MISC./Check/IDC_CHECK_DETECTENCODING", yes(b))
             }
-            ("workbench.statusBar.visible", Some(b)) => self.set(
-                "Preferences/General/Check/IDC_CHECK_HIDESTATUSBAR",
-                yes(!b),
-            ),
+            ("workbench.statusBar.visible", Some(b)) => {
+                self.set("Preferences/General/Check/IDC_CHECK_HIDESTATUSBAR", yes(!b))
+            }
             ("window.menuBarVisibility", _) => {
                 let hide = matches!(text, "hidden" | "toggle" | "compact");
-                self.set(
-                    "Preferences/General/Check/IDC_CHECK_HIDEMENUBAR",
-                    yes(hide),
-                );
+                self.set("Preferences/General/Check/IDC_CHECK_HIDEMENUBAR", yes(hide));
             }
             ("window.titleBarStyle", _) => self.set(
                 &format!(
@@ -579,7 +579,12 @@ impl Converter {
                 .find(|t| t.name == name)
                 .and_then(|t| t.xml().ok());
             if let Some(xml) = xml.and_then(|x| font.give(&x)) {
-                self.bundle.themes.insert(format!("{name}.xml"), xml);
+                // a theme of its own: Monokai stays as it is for the others
+                let own = format!("{name} (VS Code)");
+                self.bundle.themes.insert(format!("{own}.xml"), xml);
+                self.bundle
+                    .files
+                    .insert(crate::syntax::CHOICE_FILE.into(), own);
             }
         }
         for (file, xml) in [
@@ -660,7 +665,10 @@ fn editor_setting(key: &str, v: &Value) -> Option<(&'static str, Value)> {
     let on = v.as_bool();
     let text = v.as_str().unwrap_or_default();
     Some(match key {
-        "editor.tabSize" => ("tab_size", v.as_u64().filter(|n| (1..=99).contains(n))?.into()),
+        "editor.tabSize" => (
+            "tab_size",
+            v.as_u64().filter(|n| (1..=99).contains(n))?.into(),
+        ),
         "editor.insertSpaces" => ("hard_tabs", (!on?).into()),
         "editor.autoIndent" => ("auto_indent", (text != "none").into()),
         "editor.wordWrap" => (
@@ -835,10 +843,7 @@ fn parse_vscode_key(key: &str) -> Option<KeyboardShortcut> {
         (_, "oem_period") => ".".into(),
         (_, k) => {
             let mut c = k.chars();
-            match c.next() {
-                Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
-                None => return None,
-            }
+            c.next()?.to_uppercase().collect::<String>() + c.as_str()
         }
     };
     mods.dedup();
@@ -851,7 +856,7 @@ fn parse_vscode_key(key: &str) -> Option<KeyboardShortcut> {
 }
 
 /// VS Code's commands: Notepad++'s, by the name of their id.
-const MENU: [(&str, &str); 68] = [
+const MENU: [(&str, &str); 60] = [
     ("workbench.action.files.newUntitledFile", "IDM_FILE_NEW"),
     ("workbench.action.files.openFile", "IDM_FILE_OPEN"),
     ("workbench.action.files.openFileFolder", "IDM_FILE_OPEN"),
@@ -862,30 +867,46 @@ const MENU: [(&str, &str); 68] = [
     ("workbench.action.files.revert", "IDM_FILE_RELOAD"),
     ("workbench.action.closeActiveEditor", "IDM_FILE_CLOSE"),
     ("workbench.action.closeAllEditors", "IDM_FILE_CLOSEALL"),
-    ("workbench.action.closeOtherEditors", "IDM_FILE_CLOSEALL_BUT_CURRENT"),
-    ("workbench.action.reopenClosedEditor", "IDM_FILE_RESTORELASTCLOSEDFILE"),
+    (
+        "workbench.action.closeOtherEditors",
+        "IDM_FILE_CLOSEALL_BUT_CURRENT",
+    ),
+    (
+        "workbench.action.reopenClosedEditor",
+        "IDM_FILE_RESTORELASTCLOSEDFILE",
+    ),
     ("workbench.action.quit", "IDM_FILE_EXIT"),
-    ("revealFileInOS", "IDM_FILE_CONTAININGFOLDERASWORKSPACE"),
-    ("undo", "IDM_EDIT_UNDO"),
-    ("redo", "IDM_EDIT_REDO"),
-    ("editor.action.selectAll", "IDM_EDIT_SELECTALL"),
-    ("editor.action.copyLinesDownAction", "IDM_EDIT_DUP_LINE"),
-    ("editor.action.duplicateSelection", "IDM_EDIT_DUP_LINE"),
+    ("revealFileInOS", "IDM_FILE_OPEN_FOLDER"),
     ("editor.action.moveLinesUpAction", "IDM_EDIT_LINE_UP"),
     ("editor.action.moveLinesDownAction", "IDM_EDIT_LINE_DOWN"),
-    ("editor.action.insertLineAfter", "IDM_EDIT_BLANKLINEBELOWCURRENT"),
-    ("editor.action.insertLineBefore", "IDM_EDIT_BLANKLINEABOVECURRENT"),
+    (
+        "editor.action.insertLineAfter",
+        "IDM_EDIT_BLANKLINEBELOWCURRENT",
+    ),
+    (
+        "editor.action.insertLineBefore",
+        "IDM_EDIT_BLANKLINEABOVECURRENT",
+    ),
     ("editor.action.joinLines", "IDM_EDIT_JOIN_LINES"),
     ("editor.action.commentLine", "IDM_EDIT_BLOCK_COMMENT"),
     ("editor.action.addCommentLine", "IDM_EDIT_BLOCK_COMMENT_SET"),
-    ("editor.action.removeCommentLine", "IDM_EDIT_BLOCK_UNCOMMENT"),
+    (
+        "editor.action.removeCommentLine",
+        "IDM_EDIT_BLOCK_UNCOMMENT",
+    ),
     ("editor.action.blockComment", "IDM_EDIT_STREAM_COMMENT"),
     ("editor.action.indentLines", "IDM_EDIT_INS_TAB"),
     ("editor.action.outdentLines", "IDM_EDIT_RMV_TAB"),
     ("editor.action.transformToUppercase", "IDM_EDIT_UPPERCASE"),
     ("editor.action.transformToLowercase", "IDM_EDIT_LOWERCASE"),
-    ("editor.action.transformToTitlecase", "IDM_EDIT_PROPERCASE_FORCE"),
-    ("editor.action.trimTrailingWhitespace", "IDM_EDIT_TRIMTRAILING"),
+    (
+        "editor.action.transformToTitlecase",
+        "IDM_EDIT_PROPERCASE_FORCE",
+    ),
+    (
+        "editor.action.trimTrailingWhitespace",
+        "IDM_EDIT_TRIMTRAILING",
+    ),
     (
         "editor.action.sortLinesAscending",
         "IDM_EDIT_SORTLINES_LEXICOGRAPHIC_ASCENDING",
@@ -894,54 +915,77 @@ const MENU: [(&str, &str); 68] = [
         "editor.action.sortLinesDescending",
         "IDM_EDIT_SORTLINES_LEXICOGRAPHIC_DESCENDING",
     ),
-    ("editor.action.removeDuplicateLines", "IDM_EDIT_REMOVE_ANY_DUP_LINES"),
-    ("editor.action.addSelectionToNextFindMatch", "IDM_EDIT_MULTISELECTNEXT"),
+    (
+        "editor.action.removeDuplicateLines",
+        "IDM_EDIT_REMOVE_ANY_DUP_LINES",
+    ),
+    (
+        "editor.action.addSelectionToNextFindMatch",
+        "IDM_EDIT_MULTISELECTNEXT",
+    ),
     ("editor.action.selectHighlights", "IDM_EDIT_MULTISELECTALL"),
     ("editor.action.changeAll", "IDM_EDIT_MULTISELECTALL"),
     ("editor.action.triggerSuggest", "IDM_EDIT_AUTOCOMPLETE"),
     ("actions.find", "IDM_SEARCH_FIND"),
     ("editor.action.startFindReplaceAction", "IDM_SEARCH_REPLACE"),
     ("editor.action.nextMatchFindAction", "IDM_SEARCH_FINDNEXT"),
-    ("editor.action.previousMatchFindAction", "IDM_SEARCH_FINDPREV"),
+    (
+        "editor.action.previousMatchFindAction",
+        "IDM_SEARCH_FINDPREV",
+    ),
     ("workbench.action.findInFiles", "IDM_SEARCH_FINDINFILES"),
     ("workbench.view.search", "IDM_SEARCH_FINDINFILES"),
     ("workbench.action.gotoLine", "IDM_SEARCH_GOTOLINE"),
-    ("editor.action.jumpToBracket", "IDM_SEARCH_GOTOMATCHINGBRACE"),
-    ("editor.action.selectToBracket", "IDM_SEARCH_SELECTMATCHINGBRACES"),
+    (
+        "editor.action.jumpToBracket",
+        "IDM_SEARCH_GOTOMATCHINGBRACE",
+    ),
+    (
+        "editor.action.selectToBracket",
+        "IDM_SEARCH_SELECTMATCHINGBRACES",
+    ),
     ("editor.fold", "IDM_VIEW_FOLD_CURRENT"),
     ("editor.unfold", "IDM_VIEW_UNFOLD_CURRENT"),
     ("editor.foldAll", "IDM_VIEW_FOLDALL"),
     ("editor.unfoldAll", "IDM_VIEW_UNFOLDALL"),
     ("editor.action.toggleWordWrap", "IDM_VIEW_WRAP"),
     ("editor.action.toggleRenderWhitespace", "IDM_VIEW_TAB_SPACE"),
-    ("workbench.action.toggleSidebarVisibility", "IDM_VIEW_FILEBROWSER"),
+    (
+        "workbench.action.toggleSidebarVisibility",
+        "IDM_VIEW_FILEBROWSER",
+    ),
     ("workbench.view.explorer", "IDM_VIEW_FILEBROWSER"),
     ("outline.focus", "IDM_VIEW_FUNC_LIST"),
-    ("workbench.action.toggleFullScreen", "IDM_VIEW_FULLSCREENTOGGLE"),
+    (
+        "workbench.action.toggleFullScreen",
+        "IDM_VIEW_FULLSCREENTOGGLE",
+    ),
     ("workbench.action.toggleZenMode", "IDM_VIEW_DISTRACTIONFREE"),
-    ("workbench.action.splitEditor", "IDM_VIEW_CLONE_TO_ANOTHER_VIEW"),
+    (
+        "workbench.action.splitEditor",
+        "IDM_VIEW_CLONE_TO_ANOTHER_VIEW",
+    ),
     ("workbench.action.nextEditor", "IDM_VIEW_TAB_NEXT"),
     ("workbench.action.previousEditor", "IDM_VIEW_TAB_PREV"),
-    ("editor.action.fontZoomIn", "IDM_VIEW_ZOOMIN"),
-    ("editor.action.fontZoomOut", "IDM_VIEW_ZOOMOUT"),
-    ("editor.action.fontZoomReset", "IDM_VIEW_ZOOMRESTORE"),
     ("workbench.action.openSettings", "IDM_SETTING_PREFERENCE"),
 ];
 
 /// VS Code's commands: NotepadEX's own.
-const OWN: [(&str, i32); 37] = [
+const OWN: [(&str, i32); 36] = [
     ("editor.action.deleteLines", crate::keymap::CMD_DELETE_LINE),
     ("expandLineSelection", crate::keymap::CMD_SELECT_LINE),
     (
-        "workbench.action.showCommands",
-        crate::keymap::CMD_COMMAND_PALETTE,
+        "workbench.action.quickOpen",
+        crate::file_finder::CMD_GO_TO_FILE,
     ),
-    ("workbench.action.quickOpen", crate::file_finder::CMD_GO_TO_FILE),
     (
         "workbench.action.openRecent",
         crate::file_finder::CMD_OPEN_RECENT_FOLDER,
     ),
-    ("workbench.action.navigateBack", crate::navigation::CMD_GO_BACK),
+    (
+        "workbench.action.navigateBack",
+        crate::navigation::CMD_GO_BACK,
+    ),
     (
         "workbench.action.navigateForward",
         crate::navigation::CMD_GO_FORWARD,
@@ -958,7 +1002,10 @@ const OWN: [(&str, i32); 37] = [
         "workbench.action.terminal.toggleTerminal",
         crate::terminal::CMD_TERMINAL,
     ),
-    ("workbench.action.terminal.new", crate::terminal::CMD_TERMINAL_NEW),
+    (
+        "workbench.action.terminal.new",
+        crate::terminal::CMD_TERMINAL_NEW,
+    ),
     (
         "workbench.action.terminal.split",
         crate::terminal::CMD_TERMINAL_SPLIT_RIGHT,
@@ -967,7 +1014,10 @@ const OWN: [(&str, i32); 37] = [
         "workbench.action.terminal.runSelectedText",
         crate::terminal::CMD_TERMINAL_RUN_SELECTION,
     ),
-    ("editor.action.revealDefinition", crate::lsp::CMD_LSP_DEFINITION),
+    (
+        "editor.action.revealDefinition",
+        crate::lsp::CMD_LSP_DEFINITION,
+    ),
     (
         "editor.action.revealDeclaration",
         crate::lsp::CMD_LSP_DECLARATION,
@@ -980,7 +1030,10 @@ const OWN: [(&str, i32); 37] = [
         "editor.action.goToImplementation",
         crate::lsp::CMD_LSP_IMPLEMENTATION,
     ),
-    ("editor.action.goToReferences", crate::lsp::CMD_LSP_REFERENCES),
+    (
+        "editor.action.goToReferences",
+        crate::lsp::CMD_LSP_REFERENCES,
+    ),
     (
         "references-view.findReferences",
         crate::lsp::CMD_LSP_REFERENCES,
@@ -1034,8 +1087,14 @@ const OWN: [(&str, i32); 37] = [
         "editor.debug.action.toggleBreakpoint",
         crate::debugger::CMD_BREAKPOINT,
     ),
-    ("workbench.view.extensions", crate::extensions::CMD_EXT_MANAGER),
-    ("workbench.profiles.actions.manageProfiles", super::CMD_MANAGE),
+    (
+        "workbench.view.extensions",
+        crate::extensions::CMD_EXT_MANAGER,
+    ),
+    (
+        "workbench.profiles.actions.manageProfiles",
+        super::CMD_MANAGE,
+    ),
 ];
 
 fn command_id(command: &str) -> Option<i32> {
@@ -1062,13 +1121,13 @@ mod tests {
             .into_iter()
             .map(|c| c.0)
             .collect();
-        for (command, name) in MENU {
-            let id = command_id(command).unwrap_or_else(|| panic!("{name}"));
-            assert!(known.contains(&id), "{command}: {name}");
-        }
-        for (command, id) in OWN {
-            assert!(known.contains(&id), "{command}: {id}");
-        }
+        let lost: Vec<_> = MENU
+            .iter()
+            .filter(|(c, _)| command_id(c).is_none_or(|id| !known.contains(&id)))
+            .collect();
+        assert!(lost.is_empty(), "{lost:?}");
+        let lost: Vec<_> = OWN.iter().filter(|(_, id)| !known.contains(id)).collect();
+        assert!(lost.is_empty(), "{lost:?}");
     }
 
     #[test]
@@ -1094,31 +1153,8 @@ mod tests {
         }"#;
         let i = convert("x", &files(&[(SETTINGS, all)])).unwrap();
         assert!(i.left.is_empty(), "{:?}", i.left);
-        let mut dialogs = crate::dialogs::Dialogs::new();
-        // lists whose control has no value until it is touched
-        let mut known = crate::config::dialog_values(&dialogs);
-        crate::config::apply_dialogs(&mut dialogs, &i.bundle.config);
-        for (t, dlg) in crate::dialogs::PREFERENCE_PAGES {
-            for c in &crate::resources::dialog(dlg).controls {
-                for kind in ["Check", "Text", "Select", "Slider"] {
-                    known.insert(
-                        format!("Preferences/{t}/{kind}/{}", c.id_name),
-                        String::new(),
-                    );
-                }
-            }
-        }
         for key in i.bundle.config.keys() {
-            let Some((_, _, id)) = crate::config::split_preference(key) else {
-                assert!(key.starts_with("GUIConfig/"), "{key}");
-                continue;
-            };
-            let first = id.strip_prefix("radio:");
-            let key = match first {
-                Some(first) => key.replace(id, first),
-                None => key.clone(),
-            };
-            assert!(known.contains_key(&key), "{key}");
+            assert!(crate::config::is_known_key(key), "{key}");
         }
         let get = |k: &str| i.bundle.config[k].as_str();
         assert_eq!(
@@ -1169,11 +1205,14 @@ mod tests {
             b.config["Preferences/Dark Mode/Text/radio:IDC_RADIO_DARKMODE_LIGHTMODE"],
             "IDC_RADIO_DARKMODE_LIGHTMODE"
         );
-        assert_eq!(b.files[crate::syntax::CHOICE_FILE], "Solarized-light");
+        assert_eq!(
+            b.files[crate::syntax::CHOICE_FILE],
+            "Solarized-light (VS Code)"
+        );
         for xml in [
             &b.files["stylers.xml"],
             &b.files["stylersDark.xml"],
-            &b.themes["Solarized-light.xml"],
+            &b.themes["Solarized-light (VS Code).xml"],
         ] {
             let m = Model::parse(xml).unwrap();
             let s = m

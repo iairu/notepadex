@@ -3,7 +3,9 @@
 //! user-defined languages become a profile.
 
 use super::bundle::{is_plain_xml_name, Bundle};
-use super::import::{Files, Found, Imported};
+#[cfg(not(target_arch = "wasm32"))]
+use super::import::Found;
+use super::import::{Files, Imported};
 use super::Part;
 use crate::styler::Model;
 
@@ -195,14 +197,22 @@ const TABLE: &[(&str, &str, To)] = &[
     ),
     ("TabBar", "hide", Check(TABS, "IDC_CHECK_TAB_HIDE")),
     ("TabBar", "vertical", Check(TABS, "IDC_CHECK_TAB_VERTICAL")),
-    ("TabBar", "multiLine", Check(TABS, "IDC_CHECK_TAB_MULTILINE")),
+    (
+        "TabBar",
+        "multiLine",
+        Check(TABS, "IDC_CHECK_TAB_MULTILINE"),
+    ),
     ("TabBar", "dragAndDrop", Not(TABS, "IDC_CHECK_LOCK")),
     (
         "TabBar",
         "doubleClick2Close",
         Check(TABS, "IDC_CHECK_DBCLICK2CLOSE"),
     ),
-    ("TabBar", "quitOnEmpty", Check(TABS, "IDC_CHECK_TAB_LAST_EXIT")),
+    (
+        "TabBar",
+        "quitOnEmpty",
+        Check(TABS, "IDC_CHECK_TAB_LAST_EXIT"),
+    ),
     ("TabBar", "reduce", Check(TABS, "IDC_CHECK_REDUCE")),
     (
         "TabBar",
@@ -587,7 +597,11 @@ const TABLE: &[(&str, &str, To)] = &[
         "onAnotherView",
         Check(HIGHLIGHT, "IDC_CHECK_SMARTHILITEANOTHERRVIEW"),
     ),
-    ("Print", "lineNumber", Check(PRINT, "IDC_CHECK_PRINTLINENUM")),
+    (
+        "Print",
+        "lineNumber",
+        Check(PRINT, "IDC_CHECK_PRINTLINENUM"),
+    ),
     (
         "Print",
         "printOption",
@@ -685,14 +699,22 @@ const TABLE: &[(&str, &str, To)] = &[
         "isSnapshotMode",
         Check(BACKUP, "IDC_BACKUPDIR_RESTORESESSION_CHECK"),
     ),
-    ("Backup", "useCustumDir", Check(BACKUP, "IDC_BACKUPDIR_CHECK")),
+    (
+        "Backup",
+        "useCustumDir",
+        Check(BACKUP, "IDC_BACKUPDIR_CHECK"),
+    ),
     ("Backup", "dir", Text(BACKUP, "IDC_BACKUPDIR_EDIT")),
     (
         "auto-completion",
         "autoCBrief",
         Check(AUTOC, "IDD_AUTOC_BRIEF_CHECK"),
     ),
-    ("auto-completion", "funcParams", Check(AUTOC, "IDD_FUNC_CHECK")),
+    (
+        "auto-completion",
+        "funcParams",
+        Check(AUTOC, "IDD_FUNC_CHECK"),
+    ),
     (
         "auto-completion",
         "insertSelectedItemUseTAB",
@@ -719,7 +741,11 @@ const TABLE: &[(&str, &str, To)] = &[
         "parentheses",
         Check(AUTOC, "IDD_AUTOCPARENTHESES_CHECK"),
     ),
-    ("auto-insert", "brackets", Check(AUTOC, "IDD_AUTOCBRACKET_CHECK")),
+    (
+        "auto-insert",
+        "brackets",
+        Check(AUTOC, "IDD_AUTOCBRACKET_CHECK"),
+    ),
     (
         "auto-insert",
         "curlyBrackets",
@@ -730,8 +756,16 @@ const TABLE: &[(&str, &str, To)] = &[
         "doubleQuotes",
         Check(AUTOC, "IDD_AUTOC_DOUBLEQUOTESCHECK"),
     ),
-    ("auto-insert", "quotes", Check(AUTOC, "IDD_AUTOC_QUOTESCHECK")),
-    ("auto-insert", "htmlXmlTag", Check(AUTOC, "IDD_AUTOCTAG_CHECK")),
+    (
+        "auto-insert",
+        "quotes",
+        Check(AUTOC, "IDD_AUTOC_QUOTESCHECK"),
+    ),
+    (
+        "auto-insert",
+        "htmlXmlTag",
+        Check(AUTOC, "IDD_AUTOCTAG_CHECK"),
+    ),
     (
         "multiInst",
         "setting",
@@ -844,7 +878,11 @@ const TABLE: &[(&str, &str, To)] = &[
     ),
     ("TaskList", "", Check(MISC, "IDC_CHECK_ENABLEDOCSWITCHER")),
     ("MRU", "", Check(MISC, "IDC_CHECK_STYLEMRU")),
-    ("MISC", "docPeekOnTab", Check(MISC, "IDC_CHECK_ENABLEDOCPEEKER")),
+    (
+        "MISC",
+        "docPeekOnTab",
+        Check(MISC, "IDC_CHECK_ENABLEDOCPEEKER"),
+    ),
     (
         "MISC",
         "docPeekOnMap",
@@ -861,9 +899,17 @@ const TABLE: &[(&str, &str, To)] = &[
         "",
         Item(MISC, "IDC_COMBO_SYSTRAY_ACTION_CHOICE"),
     ),
-    ("DetectEncoding", "", Check(MISC, "IDC_CHECK_DETECTENCODING")),
+    (
+        "DetectEncoding",
+        "",
+        Check(MISC, "IDC_CHECK_DETECTENCODING"),
+    ),
     ("titleBar", "short", Check(MISC, "IDC_CHECK_SHORTTITLE")),
-    ("SaveAllConfirm", "", Check(MISC, "IDC_CHECK_SAVEALLCONFIRM")),
+    (
+        "SaveAllConfirm",
+        "",
+        Check(MISC, "IDC_CHECK_SAVEALLCONFIRM"),
+    ),
     ("sessionExt", "", Text(MISC, "IDC_EDIT_SESSIONFILEEXT")),
     ("workspaceExt", "", Text(MISC, "IDC_EDIT_WORKSPACEFILEEXT")),
 ];
@@ -936,6 +982,7 @@ const DARK_COLOURS: [&str; 12] = [
 pub fn convert(name: &str, files: &Files) -> Result<Imported, String> {
     let mut b = Bundle {
         name: name.to_string(),
+        colour: Some(0x4F9D69),
         ..Bundle::default()
     };
     let mut taken = Vec::new();
@@ -1047,8 +1094,10 @@ fn config(
             continue;
         }
         if let Some(v) = find(s.gui_config).and_then(|n| n.attribute(s.attribute)) {
-            b.config
-                .insert(format!("GUIConfig/{}/{}", s.gui_config, s.attribute), v.into());
+            b.config.insert(
+                format!("GUIConfig/{}/{}", s.gui_config, s.attribute),
+                v.into(),
+            );
         }
     }
     let mut set = |k: &str, v: String| {
@@ -1129,10 +1178,7 @@ fn config(
                     .and_then(|v| v.parse().ok())
                     .and_then(char::from_u32);
                 if let Some(c) = c {
-                    set(
-                        &format!("Preferences/{AUTOC}/Text/{id}"),
-                        c.to_string(),
-                    );
+                    set(&format!("Preferences/{AUTOC}/Text/{id}"), c.to_string());
                 }
             }
         }
@@ -1203,7 +1249,10 @@ fn config(
         if let Some(v) = n.attribute("inSubMenu") {
             set(&format!("{page}/Check/IDC_CHECK_INSUBMENU"), v.into());
         }
-        if let Some(v) = n.attribute("customLength").and_then(|v| v.parse::<i32>().ok()) {
+        if let Some(v) = n
+            .attribute("customLength")
+            .and_then(|v| v.parse::<i32>().ok())
+        {
             let id = match v {
                 0 => "IDC_RADIO_ONLYFILENAME",
                 v if v < 0 => "IDC_RADIO_FULLFILENAMEPATH",
@@ -1237,7 +1286,10 @@ fn config(
             "32" => "IDC_RADIO_DARKMODE_CUSTOMIZED",
             _ => "IDC_RADIO_DARKMODE_BLACK",
         };
-        set(&format!("{page}/radio:IDC_RADIO_DARKMODE_BLACK"), tone.into());
+        set(
+            &format!("{page}/radio:IDC_RADIO_DARKMODE_BLACK"),
+            tone.into(),
+        );
         for (a, (_, label)) in DARK_COLOURS.iter().zip(crate::theme::CUSTOM_COLOURS) {
             if let Some(c) = n.attribute(*a).and_then(colour) {
                 set(&format!("{page}/{}", crate::window_prefs::picker(label)), c);
@@ -1250,10 +1302,17 @@ fn config(
         } else {
             "IDC_RADIO_DARKMODE_LIGHTMODE"
         };
-        set(&format!("{page}/radio:IDC_RADIO_DARKMODE_LIGHTMODE"), mode.into());
+        set(
+            &format!("{page}/radio:IDC_RADIO_DARKMODE_LIGHTMODE"),
+            mode.into(),
+        );
         // following Windows, each mode has its default theme here
         if !flag(n, "enableWindowsMode") {
-            theme = n.attribute(if dark { "darkThemeName" } else { "lightThemeName" });
+            theme = n.attribute(if dark {
+                "darkThemeName"
+            } else {
+                "lightThemeName"
+            });
         }
     } else {
         set(
@@ -1326,7 +1385,6 @@ fn with_forced(xml: &str, forced: &[(&'static str, String)]) -> Result<String, S
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::split_preference;
 
     #[test]
     fn the_table_is_of_controls_that_exist() {
@@ -1399,12 +1457,7 @@ mod tests {
     fn a_settings_folder() {
         let i = convert("Notepad++", &files()).unwrap();
         let b = &i.bundle;
-        let get = |k: &str| {
-            b.config
-                .get(k)
-                .unwrap_or_else(|| panic!("{k}"))
-                .as_str()
-        };
+        let get = |k: &str| b.config.get(k).unwrap_or_else(|| panic!("{k}")).as_str();
         for (key, value) in [
             ("Preferences/Toolbar/Check/IDC_CHECK_HIDE", "yes"),
             (
@@ -1441,7 +1494,10 @@ mod tests {
                 "Preferences/Auto-Completion/Text/radio:IDD_AUTOC_FUNCRADIO",
                 "IDD_AUTOC_WORDRADIO",
             ),
-            ("Preferences/Auto-Completion/Slider/IDC_AUTOC_CHAR_SLIDER", "3"),
+            (
+                "Preferences/Auto-Completion/Slider/IDC_AUTOC_CHAR_SLIDER",
+                "3",
+            ),
             (
                 "Preferences/Auto-Completion/Text/IDC_MACHEDPAIROPEN_EDIT1",
                 "<",
@@ -1471,9 +1527,8 @@ mod tests {
         ] {
             assert_eq!(get(key), value, "{key}");
         }
-        // every key is of a page, and is this kind of value
-        for key in b.config.keys().filter(|k| k.starts_with("Preferences/")) {
-            assert!(split_preference(key).is_some(), "{key}");
+        for key in b.config.keys() {
+            assert!(crate::config::is_known_key(key), "{key}");
         }
         assert_eq!(b.files[crate::syntax::CHOICE_FILE], "Obsidian");
         // Global override's font is forced in the theme itself
