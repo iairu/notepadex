@@ -21,8 +21,8 @@ pub mod html_out;
 pub mod markdown;
 pub mod markdown_out;
 pub mod math;
-pub mod picture;
 mod package;
+pub mod picture;
 
 use std::collections::{HashMap, HashSet};
 
@@ -248,7 +248,12 @@ impl Import {
                 i.src = media(name);
             }
         });
-        if let Some(name) = doc.meta.cover.as_deref().and_then(|c| c.strip_prefix(MEDIA)) {
+        if let Some(name) = doc
+            .meta
+            .cover
+            .as_deref()
+            .and_then(|c| c.strip_prefix(MEDIA))
+        {
             doc.meta.cover = Some(media(name));
         }
         markdown_out::write(&doc)
@@ -424,6 +429,13 @@ impl Slugs {
     }
 }
 
+/// Whether text is read from right to left: its first letter is.
+pub(crate) fn rtl(s: &str) -> bool {
+    s.chars()
+        .find(|c| c.is_alphabetic())
+        .is_some_and(|c| matches!(c as u32, 0x590..=0x8ff | 0xfb1d..=0xfdff | 0xfe70..=0xfeff))
+}
+
 /// `s` for XML and HTML text.
 pub(crate) fn esc(s: &str) -> String {
     let mut o = String::with_capacity(s.len());
@@ -495,7 +507,9 @@ fn hoist(v: Vec<Inline>) -> Vec<Inline> {
                     push_text(&mut out, " ");
                 }
                 match out.last_mut() {
-                    Some(Inline::Link { url: u, text: t, .. }) if *u == url => {
+                    Some(Inline::Link {
+                        url: u, text: t, ..
+                    }) if *u == url => {
                         let mut joined = std::mem::take(t);
                         joined.extend(text);
                         *t = hoist(joined);
@@ -635,6 +649,26 @@ pub(crate) fn paragraph(v: Vec<Inline>) -> Vec<Block> {
         return vec![Block::Math(tex.clone())];
     }
     vec![Block::Para(v)]
+}
+
+/// Pictures without the caption under them that only says what their
+/// description does.
+pub(crate) fn without_caption(mut v: Vec<Block>) -> Vec<Block> {
+    let mut i = 1;
+    while i < v.len() {
+        let same = match (&v[i - 1], &v[i]) {
+            (Block::Para(p), Block::Para(c)) => {
+                matches!(p.as_slice(), [Inline::Image(i)] if !i.alt.is_empty() && plain(c) == i.alt)
+            }
+            _ => false,
+        };
+        if same {
+            v.remove(i);
+        } else {
+            i += 1;
+        }
+    }
+    v
 }
 
 #[cfg(test)]

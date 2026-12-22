@@ -421,8 +421,8 @@ impl Writer {
 
     fn inlines(&self, v: &[Inline]) -> String {
         let mut out = String::new();
-        let dollars = plain(v).matches('$').count() > 1
-            || v.iter().any(|i| matches!(i, Inline::Math { .. }));
+        let dollars =
+            plain(v).matches('$').count() > 1 || v.iter().any(|i| matches!(i, Inline::Math { .. }));
         self.put(v, &mut out, dollars, None);
         out
     }

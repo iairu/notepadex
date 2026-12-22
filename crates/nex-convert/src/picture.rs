@@ -196,7 +196,11 @@ impl<'a> Pictures<'a> {
         match picture {
             Ok(p) => Some(p),
             Err(e) => {
-                let name = if src.starts_with("data:") { "a picture" } else { src };
+                let name = if src.starts_with("data:") {
+                    "a picture"
+                } else {
+                    src
+                };
                 self.warn(format!("{name}: {e}"));
                 None
             }

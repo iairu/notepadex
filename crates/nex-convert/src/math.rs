@@ -444,7 +444,10 @@ impl Tex {
                 self.sym(out, text, Kind::Ord, var)
             }
             P::SpacingNode { text, .. } => {
-                if matches!(text.as_str(), "\\ " | " " | "~" | "\\space" | "\\nobreakspace") {
+                if matches!(
+                    text.as_str(),
+                    "\\ " | " " | "~" | "\\space" | "\\nobreakspace"
+                ) {
                     out.push(M::Space(0.25));
                 }
             }
@@ -568,7 +571,9 @@ impl Tex {
             P::Op {
                 symbol, name, body, ..
             } => match (name, body) {
-                (Some(name), _) if *symbol => out.push(M::sym(char_of(name, Mode::Math), Kind::Big)),
+                (Some(name), _) if *symbol => {
+                    out.push(M::sym(char_of(name, Mode::Math), Kind::Big))
+                }
                 (Some(name), _) => out.push(M::Name(
                     match name.trim_start_matches('\\') {
                         "limsup" => "lim sup",
@@ -603,7 +608,9 @@ impl Tex {
                     None => out.push(self.row(body, v)),
                 }
             }
-            P::DelimSizing { mclass, delim: d, .. } => out.push(M::sym(
+            P::DelimSizing {
+                mclass, delim: d, ..
+            } => out.push(M::sym(
                 delim(d),
                 match mclass.as_str() {
                     "mopen" => Kind::Open,
@@ -666,9 +673,7 @@ impl Tex {
             P::Enclose { label, body, .. } => {
                 let inner = self.boxed(body, var);
                 match label.as_str() {
-                    "\\cancel" | "\\bcancel" | "\\xcancel" | "\\sout" => {
-                        out.push(M::Cancel(inner))
-                    }
+                    "\\cancel" | "\\bcancel" | "\\xcancel" | "\\sout" => out.push(M::Cancel(inner)),
                     "\\fbox" | "\\boxed" | "\\fcolorbox" => out.push(M::Boxed(inner)),
                     _ => out.push(*inner),
                 }
@@ -845,7 +850,11 @@ fn ml(m: &M, s: &mut String) {
                     }
                 }
                 Kind::Open | Kind::Close => {
-                    let form = if *kind == Kind::Open { "prefix" } else { "postfix" };
+                    let form = if *kind == Kind::Open {
+                        "prefix"
+                    } else {
+                        "postfix"
+                    };
                     s.push_str(&format!("<mo form=\"{form}\" stretchy=\"false\">{t}</mo>"))
                 }
                 Kind::Bin | Kind::Rel | Kind::Punct | Kind::Big => {
@@ -924,9 +933,7 @@ fn ml(m: &M, s: &mut String) {
             };
             s.push_str(&format!("<{tag} {at}=\"true\">"));
             ml_row(base, s);
-            s.push_str(&format!(
-                "<mo stretchy=\"{stretchy}\">{mark}</mo></{tag}>"
-            ));
+            s.push_str(&format!("<mo stretchy=\"{stretchy}\">{mark}</mo></{tag}>"));
         }
         M::Fence { open, close, body } => {
             s.push_str("<mrow>");
@@ -1435,12 +1442,10 @@ fn from_mathml(e: &El) -> M {
                 .els()
                 .filter(|r| r.name == "mtr" || r.name == "mlabeledtr")
                 .collect();
-            let side = |c: &El| {
-                match c.attr("columnalign") {
-                    Some("left") => 'l',
-                    Some("right") => 'r',
-                    _ => 'c',
-                }
+            let side = |c: &El| match c.attr("columnalign") {
+                Some("left") => 'l',
+                Some("right") => 'r',
+                _ => 'c',
             };
             M::Table {
                 align: rows
@@ -1704,7 +1709,14 @@ fn delim_text(m: &M) -> Option<String> {
 fn closes(open: &str, close: &str) -> bool {
     matches!(
         (open, close),
-        ("(", ")") | ("[", "]") | ("{", "}") | ("|", "|") | ("‖", "‖") | ("⟨", "⟩") | ("⌈", "⌉") | ("⌊", "⌋")
+        ("(", ")")
+            | ("[", "]")
+            | ("{", "}")
+            | ("|", "|")
+            | ("‖", "‖")
+            | ("⟨", "⟩")
+            | ("⌈", "⌉")
+            | ("⌊", "⌋")
     )
 }
 
@@ -1734,11 +1746,7 @@ fn from_omml(e: &El) -> M {
     let on = |v: Option<&str>| matches!(v, Some("1" | "on" | "true"));
     match e.name.as_str() {
         "r" => {
-            let text: String = e
-                .els()
-                .filter(|t| t.name == "t")
-                .map(El::text)
-                .collect();
+            let text: String = e.els().filter(|t| t.name == "t").map(El::text).collect();
             if e.child("rPr").is_some_and(|p| p.child("nor").is_some()) {
                 return M::Text(text, Var::Roman);
             }
@@ -1958,7 +1966,8 @@ fn om_text(text: &str, var: Var) -> M {
             '\u{2002}' => out.push(M::Space(0.5)),
             '\u{2003}' => out.push(M::Space(1.0)),
             '0'..='9' | '.' | ',' => {
-                let after = matches!(out.last(), Some(M::Sym { kind: Kind::Num, var: v, .. }) if *v == var);
+                let after =
+                    matches!(out.last(), Some(M::Sym { kind: Kind::Num, var: v, .. }) if *v == var);
                 if after && c != ',' {
                     if let Some(M::Sym { text, .. }) = out.last_mut() {
                         text.push(c);
@@ -1973,7 +1982,9 @@ fn om_text(text: &str, var: Var) -> M {
                     });
                 }
             }
-            c if c.is_alphabetic() || unstyled(c).is_some() => out.push(letters(&c.to_string(), var)),
+            c if c.is_alphabetic() || unstyled(c).is_some() => {
+                out.push(letters(&c.to_string(), var))
+            }
             c => out.push(symbol(&c.to_string())),
         }
     }
@@ -1996,9 +2007,7 @@ impl Out {
     /// Adds `s`, with a space after a command that a letter would join.
     fn add(&mut self, s: &str) {
         if s.starts_with(|c: char| c.is_ascii_alphabetic()) {
-            let tail = self
-                .0
-                .trim_end_matches(|c: char| c.is_ascii_alphabetic());
+            let tail = self.0.trim_end_matches(|c: char| c.is_ascii_alphabetic());
             if tail.len() < self.0.len() && tail.ends_with('\\') && !tail.ends_with("\\\\") {
                 self.0.push(' ');
             }
@@ -2274,8 +2283,15 @@ impl Out {
                         return self.table(env, "", rows);
                     }
                 }
-                if let (M::Frac { num, den, bar: false }, "(", ")") =
-                    (&**body, open.as_str(), close.as_str())
+                if let (
+                    M::Frac {
+                        num,
+                        den,
+                        bar: false,
+                    },
+                    "(",
+                    ")",
+                ) = (&**body, open.as_str(), close.as_str())
                 {
                     self.cmd("\\binom", num);
                     self.group(den);
@@ -2406,7 +2422,6 @@ pub fn parse_xml(xml: &str) -> El {
         Err(e) => panic!("{e}\n{xml}"),
     }
 }
-
 
 #[cfg(test)]
 mod tests {

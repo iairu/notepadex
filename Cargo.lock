@@ -4060,6 +4060,7 @@ dependencies = [
  "ratex-parser",
  "roxmltree 0.20.0",
  "sha1",
+ "unicode-width",
  "zip",
 ]
 

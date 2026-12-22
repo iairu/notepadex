@@ -2,8 +2,8 @@
 //! the HTML Markdown is turned into ([`crate::markdown`]).
 
 use crate::dom::{El, Node};
-use crate::{math, paragraph, tidy, Align, Block, Document, Image, Import, Inline, Item};
-use crate::{Style, Table, MEDIA};
+use crate::{math, paragraph, tidy, Align, Block, Document, Image, Import, Inline, Item, Meta};
+use crate::{without_caption, Style, Table, MEDIA};
 use std::collections::{HashMap, HashSet};
 
 /// An HTML file: its text and the pictures inside it (`data:` addresses).
@@ -12,23 +12,25 @@ pub fn read_file(bytes: &[u8]) -> Import {
     let root = crate::dom::from_html(&text);
     let mut doc = read(&root);
     let meta = |name: &str| {
-        let mut found = None;
+        let mut found = Vec::new();
         root.walk(&mut |e| {
             if e.name == "meta" && e.attr("name").is_some_and(|n| n.eq_ignore_ascii_case(name)) {
-                found = found
-                    .take()
-                    .or(e.attr("content").map(|c| c.trim().to_string()));
+                found.extend(e.attr("content").map(|c| c.trim().to_string()));
             }
         });
-        found.filter(|v: &String| !v.is_empty())
+        found.retain(|v| !v.is_empty());
+        found
     };
-    doc.meta.authors = meta("author").into_iter().collect();
+    let authors = meta("author");
+    if !authors.is_empty() {
+        doc.meta.authors = authors;
+    }
     // the title, when the page does not show one
     let has_h1 = doc
         .blocks
         .iter()
         .any(|b| matches!(b, Block::Heading { level: 1, .. }));
-    if !has_h1 {
+    if !has_h1 && doc.meta.title.is_none() {
         doc.meta.title = root
             .find("title")
             .map(|t| t.text().split_whitespace().collect::<Vec<_>>().join(" "))
@@ -171,9 +173,7 @@ impl Look {
             let v = v.replace("!important", "").trim().to_ascii_lowercase();
             match k.trim().to_ascii_lowercase().as_str() {
                 "font-weight" => {
-                    l.bold = Some(
-                        v.starts_with("bold") || v.parse::<u32>().is_ok_and(|w| w >= 600),
-                    )
+                    l.bold = Some(v.starts_with("bold") || v.parse::<u32>().is_ok_and(|w| w >= 600))
                 }
                 "font-style" => l.italic = Some(v == "italic" || v == "oblique"),
                 "text-decoration" | "text-decoration-line" => {
@@ -307,10 +307,11 @@ fn read_with(root: &El, from_markdown: bool) -> Document {
         pending: Vec::new(),
         notes: Vec::new(),
         task: None,
+        meta: Meta::default(),
     };
     let body = root.find("body").unwrap_or(root);
     let blocks = r.flow(&body.children);
-    let mut notes = r.notes;
+    let mut notes = std::mem::take(&mut r.notes);
     // in the order they are referred to
     let mut order = Vec::new();
     let mut doc = Document {
@@ -324,6 +325,30 @@ fn read_with(root: &El, from_markdown: bool) -> Document {
         }))
     });
     notes.sort_by_key(|(n, _)| order.iter().position(|o| o == n).unwrap_or(usize::MAX));
+    if !from_markdown {
+        // the names of the elements mean nothing outside the page
+        let names: HashMap<String, String> = notes
+            .iter()
+            .enumerate()
+            .map(|(i, (n, _))| (n.clone(), (i + 1).to_string()))
+            .collect();
+        let rename = |n: &mut String| {
+            if let Some(new) = names.get(n) {
+                *n = new.clone();
+            }
+        };
+        notes.iter_mut().for_each(|(n, _)| rename(n));
+        doc.notes = std::mem::take(&mut notes);
+        doc.each_inlines(&mut |v| {
+            v.iter_mut().for_each(|i| {
+                if let Inline::Note(n) = i {
+                    rename(n);
+                }
+            })
+        });
+        notes = std::mem::take(&mut doc.notes);
+        doc.meta = r.meta;
+    }
     doc.notes = notes;
     doc
 }
@@ -405,6 +430,28 @@ struct Reader {
     notes: Vec<(String, Vec<Block>)>,
     /// The task box met in this item.
     task: Option<bool>,
+    /// What the title block over the text says.
+    meta: Meta,
+}
+
+/// The title, authors and date over a text, as this crate and Pandoc write
+/// them.
+fn title_block(e: &El) -> Option<Meta> {
+    let mut meta = Meta::default();
+    for c in e.els() {
+        let text = c.text().split_whitespace().collect::<Vec<_>>().join(" ");
+        if c.name == "h1" && c.has_class("title") {
+            meta.title = Some(text);
+        } else if c.name == "p" && c.has_class("author") {
+            meta.authors.extend(text.split(", ").map(|a| a.to_string()));
+        } else if c.name == "p" && c.has_class("date") {
+            meta.date = Some(text);
+        } else {
+            return None;
+        }
+    }
+    meta.title.as_ref()?;
+    Some(meta)
 }
 
 impl Reader {
@@ -429,9 +476,14 @@ impl Reader {
             || e.has_class("katex-html")
             || e.has_class("MJX_Assistive_MathML")
             || e.attr("role") == Some("doc-backlink")
-            || ["footnote-back", "footnote-backref", "headerlink", "footnote-definition-label"]
-                .iter()
-                .any(|c| e.has_class(c))
+            || [
+                "footnote-back",
+                "footnote-backref",
+                "headerlink",
+                "footnote-definition-label",
+            ]
+            .iter()
+            .any(|c| e.has_class(c))
             || self.look(e).hidden
     }
 
@@ -496,17 +548,35 @@ impl Reader {
             // "1. " or "[1]" that the page puts before the note
             if let Some(Block::Para(v)) = blocks.first_mut() {
                 if let Some(Inline::Text(t)) = v.first_mut() {
-                    let rest = t
-                        .trim_start_matches(|c: char| c.is_ascii_digit() || "[](). *".contains(c));
-                    if rest.len() < t.len() && t.starts_with(['[', '*']) {
+                    let rest =
+                        t.trim_start_matches(|c: char| c.is_ascii_digit() || "[](). *".contains(c));
+                    let number = t.trim_start_matches(|c: char| c.is_ascii_digit());
+                    let numbered = number.len() < t.len()
+                        && (number == "." || number.is_empty() || number.starts_with(". "));
+                    if t.starts_with(['[', '*', '.']) || numbered {
                         *t = rest.to_string();
                     }
+                    if t.is_empty() {
+                        v.remove(0);
+                    }
+                }
+                if v.is_empty() {
+                    blocks.remove(0);
                 }
             }
             if !self.notes.iter().any(|(n, _)| *n == id) {
                 self.notes.push((id, blocks));
             }
             return;
+        }
+        if self.meta.title.is_none()
+            && !self.from_markdown
+            && matches!(e.name.as_str(), "header" | "section" | "div")
+        {
+            if let Some(meta) = title_block(e) {
+                self.meta = meta;
+                return;
+            }
         }
         match e.name.as_str() {
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
@@ -580,6 +650,10 @@ impl Reader {
             )),
             "div" if e.has_class("mermaid") && e.els().next().is_none() => {
                 out.push(Block::Diagram(e.text().trim().to_string()))
+            }
+            "figure" => {
+                let blocks = self.flow(&e.children);
+                out.extend(without_caption(blocks));
             }
             "summary" => {
                 let text = tidy(self.line(&e.children));
@@ -746,15 +820,12 @@ impl Reader {
         }
         let mut grid = Grid::default();
         let mut align: Vec<Align> = Vec::new();
-        let mut head = false;
-        for (i, (r, in_head)) in rows.iter().enumerate() {
-            let mut all_th = true;
+        for (i, (r, _)) in rows.iter().enumerate() {
             grid.start_row();
             for c in r.els() {
                 if c.name != "td" && c.name != "th" {
                     continue;
                 }
-                all_th &= c.name == "th";
                 let span = |n: &str| {
                     c.attr(n)
                         .and_then(|s| s.trim().parse::<usize>().ok())
@@ -762,11 +833,7 @@ impl Reader {
                         .clamp(1, 100)
                 };
                 let a = self.look(c).align.unwrap_or_else(|| {
-                    match c
-                        .attr("align")
-                        .map(str::to_ascii_lowercase)
-                        .as_deref()
-                    {
+                    match c.attr("align").map(str::to_ascii_lowercase).as_deref() {
                         Some("center") => Align::Center,
                         Some("right") => Align::Right,
                         Some("left") => Align::Left,
@@ -782,19 +849,11 @@ impl Reader {
                     align[col] = a;
                 }
             }
-            if i == 0 {
-                head = *in_head || all_th;
-            }
         }
-        out.extend(grid.table(align, head).map(Block::Table));
+        out.extend(grid.table(align).map(Block::Table));
     }
 
-    fn styled(
-        &mut self,
-        e: &El,
-        style: Option<Style>,
-        out: &mut Vec<Inline>,
-    ) {
+    fn styled(&mut self, e: &El, style: Option<Style>, out: &mut Vec<Inline>) {
         let l = self.look(e);
         let mut inner = self.line(&e.children);
         // <b style="font-weight: normal">, around all that Google Docs copies
@@ -873,7 +932,9 @@ impl Reader {
                 out.push(Inline::Text(")".into()));
             }
             "a" => {
-                if let Some(note) = Some(e).filter(|e| is_note_ref(e)).and_then(|a| self.note_of(a))
+                if let Some(note) = Some(e)
+                    .filter(|e| is_note_ref(e))
+                    .and_then(|a| self.note_of(a))
                 {
                     out.push(Inline::Note(note));
                     return;
@@ -884,8 +945,7 @@ impl Reader {
                     out.extend(text);
                     return;
                 };
-                let empty = crate::plain(&text).trim().is_empty()
-                    && !text.iter().any(has_image);
+                let empty = crate::plain(&text).trim().is_empty() && !text.iter().any(has_image);
                 if empty || matches!(crate::plain(&text).trim(), "¶" | "#" | "§") {
                     return;
                 }
@@ -1036,7 +1096,7 @@ impl Grid {
         at
     }
 
-    pub fn table(self, mut align: Vec<Align>, head: bool) -> Option<Table> {
+    pub fn table(self, mut align: Vec<Align>) -> Option<Table> {
         let cols = self.rows.iter().map(Vec::len).max().unwrap_or(0);
         let mut rows: Vec<Vec<Vec<Block>>> = self
             .rows
@@ -1053,7 +1113,6 @@ impl Grid {
         }
         align.resize(cols, Align::None);
         // Markdown has no table without a header: the first row is it
-        let _ = head;
         let head = rows.remove(0);
         Some(Table { align, head, rows })
     }

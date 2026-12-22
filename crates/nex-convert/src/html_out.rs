@@ -64,11 +64,7 @@ pub(crate) fn language(doc: &Document) -> &str {
     doc.meta
         .language
         .as_deref()
-        .filter(|l| {
-            !l.is_empty()
-                && l.chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '-')
-        })
+        .filter(|l| !l.is_empty() && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
         .unwrap_or("en")
 }
 
@@ -181,7 +177,9 @@ impl<'a> Writer<'a> {
             return items;
         }
         if self.epub {
-            format!("<section class=\"footnotes\" epub:type=\"footnotes\">\n<hr/>\n{items}</section>\n")
+            format!(
+                "<section class=\"footnotes\" epub:type=\"footnotes\">\n<hr/>\n{items}</section>\n"
+            )
         } else {
             format!("<section class=\"footnotes\" role=\"doc-endnotes\">\n<hr/>\n<ol>\n{items}</ol>\n</section>\n")
         }
@@ -192,12 +190,13 @@ impl<'a> Writer<'a> {
             Block::Heading { level, id, text } => {
                 let l = (*level).clamp(1, 6);
                 format!(
-                    "<h{l} id=\"{}\">{}</h{l}>\n",
+                    "<h{l} id=\"{}\"{}>{}</h{l}>\n",
                     attr_esc(&place_name(id)),
+                    direction(text),
                     self.inlines(text)
                 )
             }
-            Block::Para(v) => format!("<p>{}</p>\n", self.inlines(v)),
+            Block::Para(v) => format!("<p{}>{}</p>\n", direction(v), self.inlines(v)),
             Block::Code { lang, text } => {
                 let class = if lang.is_empty() {
                     String::new()
@@ -350,7 +349,9 @@ impl<'a> Writer<'a> {
                         "☐ "
                     }
                 }
-                Some(true) => "<input type=\"checkbox\" disabled=\"disabled\" checked=\"checked\"/> ",
+                Some(true) => {
+                    "<input type=\"checkbox\" disabled=\"disabled\" checked=\"checked\"/> "
+                }
                 Some(false) => "<input type=\"checkbox\" disabled=\"disabled\"/> ",
             };
             let body = if tight || i.blocks.is_empty() {
@@ -421,7 +422,11 @@ impl<'a> Writer<'a> {
                     } else {
                         String::new()
                     };
-                    let epub = if self.epub { " epub:type=\"noteref\"" } else { "" };
+                    let epub = if self.epub {
+                        " epub:type=\"noteref\""
+                    } else {
+                        ""
+                    };
                     s.push_str(&format!(
                         "<sup><a href=\"#fn{n}\"{id} class=\"footnote-ref\"{epub} role=\"doc-noteref\">{n}</a></sup>"
                     ));
@@ -475,14 +480,31 @@ impl<'a> Writer<'a> {
         let alt = attr_esc(&i.alt);
         match &self.placed[&i.src] {
             Some((url, _, _)) => {
-                format!("<img src=\"{}\" alt=\"{alt}\"{title}{width}/>", attr_esc(url))
+                format!(
+                    "<img src=\"{}\" alt=\"{alt}\"{title}{width}/>",
+                    attr_esc(url)
+                )
             }
             // a web page can still find it on the web
             None if !self.epub && (i.src.starts_with("http:") || i.src.starts_with("https:")) => {
-                format!("<img src=\"{}\" alt=\"{alt}\"{title}{width}/>", attr_esc(&i.src))
+                format!(
+                    "<img src=\"{}\" alt=\"{alt}\"{title}{width}/>",
+                    attr_esc(&i.src)
+                )
             }
-            None => format!("<em>[{}]</em>", if i.alt.is_empty() { "picture" } else { &alt }),
+            None => format!(
+                "<em>[{}]</em>",
+                if i.alt.is_empty() { "picture" } else { &alt }
+            ),
         }
+    }
+}
+
+fn direction(v: &[Inline]) -> &'static str {
+    if crate::rtl(&crate::plain(v)) {
+        " dir=\"rtl\""
+    } else {
+        ""
     }
 }
 

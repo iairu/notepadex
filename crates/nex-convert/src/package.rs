@@ -61,6 +61,7 @@ impl<'a> Package<'a> {
             let found = self
                 .zip
                 .file_names()
+                .flatten()
                 .find(|n| n.eq_ignore_ascii_case(name))?
                 .to_string();
             self.zip.index_for_name(&found)
@@ -126,7 +127,11 @@ pub fn media_name(path: &str, bytes: &[u8], used: &[(String, Vec<u8>)]) -> Optio
         })
         .take(60)
         .collect();
-    let stem = if stem.is_empty() { "image".into() } else { stem };
+    let stem = if stem.is_empty() {
+        "image".into()
+    } else {
+        stem
+    };
     let mut name = format!("{stem}.{ext}");
     let mut n = 1;
     while used.iter().any(|(u, _)| u.eq_ignore_ascii_case(&name)) {

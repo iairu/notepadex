@@ -49,8 +49,13 @@ impl El {
 
     /// The first element named `name` in the tree below.
     pub fn find(&self, name: &str) -> Option<&El> {
-        self.els()
-            .find_map(|e| if e.name == name { Some(e) } else { e.find(name) })
+        self.els().find_map(|e| {
+            if e.name == name {
+                Some(e)
+            } else {
+                e.find(name)
+            }
+        })
     }
 
     /// Calls `f` for every element below, in document order.
