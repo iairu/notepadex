@@ -1,0 +1,119 @@
+[command]
+after ms ?script? | Waits, or runs a script after so many milliseconds; after idle when nothing else is to do.
+append varName ?value value ...? | Adds text to the end of a variable.
+apply lambda ?arg ...? | Calls a function without a name: apply {{x} {expr {$x * 2}}} 21
+array option arrayName ?arg ...? | Arrays: exists, get, names, set, size, unset.
+binary option ?arg ...? | Binary data: format, scan, encode, decode.
+break | Leaves the loop.
+catch script ?resultVar? ?optionsVar? | Runs a script and returns 0, or the code of what went wrong.
+cd ?dirName? | Changes the current folder.
+chan option channel ?arg ...? | Works on channels: configure, copy, puts, read...
+clock option ?arg ...? | Time: seconds, milliseconds, format, scan, add.
+close channel | Closes a file or another channel.
+concat ?arg arg ...? | Joins lists into one.
+continue | Goes on with the next round of the loop.
+coroutine name command ?arg ...? | Starts a coroutine; yield pauses it.
+dict option ?arg ...? | Dictionaries: create, get, set, exists, for, keys, merge, size, with...
+encoding option ?arg ...? | Character sets: convertfrom, convertto, names, system.
+eof channel | 1 at the end of a file.
+error message ?info? ?code? | Raises an error.
+eval arg ?arg ...? | Runs a script put together from the arguments.
+exec arg ?arg ...? | Runs programs and returns their output.
+exit ?code? | Ends the program.
+expr arg ?arg ...? | Calculates an expression; put it in braces: expr {$a + 1}
+fblocked channel | 1 when the last read had to wait for more.
+fconfigure channel ?option value ...? | Sets options of a channel: -encoding, -translation, -buffering, -blocking.
+fcopy inchan outchan ?-size n? ?-command cb? | Copies from one channel to another.
+file option name ?arg ...? | Files: exists, dirname, tail, join, extension, size, copy, delete, mkdir, rename...
+fileevent channel readable|writable ?script? | Runs a script when a channel can be read or written.
+flush channel | Writes what is buffered.
+for start test next body | A loop: for {set i 0} {$i < 10} {incr i} { ... }
+foreach varName list ?varName list ...? body | Runs the body for each element of a list.
+format formatString ?arg ...? | Text from a pattern: %s, %d, %.2f, %05d...
+gets channel ?varName? | Reads a line; with a variable it returns the length, -1 at the end.
+glob ?options? pattern ?pattern ...? | The files that fit a pattern; -nocomplain allows none.
+global varname ?varname ...? | Uses global variables in a procedure.
+if test ?then? body ?elseif test body? ?else body? | Runs a script when a condition is true.
+incr varName ?increment? | Adds to a number in a variable.
+info option ?arg ...? | About the interpreter: exists, commands, procs, body, args, level, script...
+interp option ?arg ...? | Works on other interpreters: create, eval, alias, delete.
+join list ?joinString? | One text of the elements of a list.
+lappend varName ?value value ...? | Adds elements to the list in a variable.
+lassign list ?varName ...? | Puts the elements of a list into variables.
+lindex list ?index ...? | An element of a list; end is the last.
+linsert list index ?element ...? | The list with elements put in.
+list ?arg arg ...? | A list of the arguments.
+llength list | The number of elements.
+lmap varname list body | A list of the results of the body for each element.
+lrange list first last | A part of a list.
+lrepeat count ?element ...? | A list that repeats elements.
+lreplace list first last ?element ...? | The list with elements replaced.
+lreverse list | The list in reverse order.
+lsearch ?options? list pattern | The index of an element, or -1; -exact, -glob, -regexp, -all, -inline.
+lset varName ?index ...? newValue | Changes an element of the list in a variable.
+lsort ?options? list | The list in order: -integer, -real, -dictionary, -decreasing, -unique, -index, -command.
+namespace option ?arg ...? | Namespaces: eval, current, export, import, ensemble, which...
+open fileName ?access? ?permissions? | Opens a file: r, w, a, r+, w+; "|command" a program.
+package option ?arg ...? | Packages: require, provide, ifneeded, names, versions.
+pid ?channel? | The process id.
+proc name args body | Defines a procedure; args takes any number of arguments, {x 1} has a default.
+puts ?-nonewline? ?channel? string | Writes text.
+pwd | The current folder.
+read ?-nonewline? channel ?numChars? | Reads the rest of a file, or so many characters.
+regexp ?options? exp string ?matchVar? ?subMatchVar ...? | Tests a regular expression; -nocase, -all, -inline, -indices.
+regsub ?options? exp string subSpec ?varName? | Replaces the matches of a regular expression; -all for all of them.
+rename oldName newName | Renames a command, or deletes it with {}.
+return ?-code code? ?result? | Leaves the procedure, with a value.
+scan string format ?varName ...? | Reads values out of a text by a pattern.
+seek channelId offset ?origin? | Moves the position in a file.
+set varName ?value? | Sets or reads a variable.
+socket ?options? host port | Connects to a server; -server command listens.
+source fileName | Runs a script file.
+split string ?splitChars? | A list of the parts of a text.
+string option arg ?arg ...? | Text: length, index, range, equal, compare, match, map, first, last, replace, tolower, toupper, trim, is...
+subst ?options? string | Replaces variables, commands and backslashes in a text.
+switch ?options? string pattern body ?pattern body ...? | Runs the script of the pattern that fits; -exact, -glob, -regexp; default for the rest.
+tailcall command ?arg ...? | Replaces the procedure by another command.
+tell channelId | The position in a file.
+throw type message | Raises an error with a type.
+time script ?count? | Measures how long a script takes.
+trace option ?arg ...? | Watches variables and commands.
+try body ?handler...? ?finally script? | Handles errors: on error {msg opts} { ... }, trap, finally.
+unset ?-nocomplain? ?name name ...? | Deletes variables.
+update ?idletasks? | Handles waiting events.
+uplevel ?level? arg ?arg ...? | Runs a script in the caller's scope.
+upvar ?level? otherVar myVar | Links a variable of the caller to one here.
+variable ?name value...? name ?value? | Uses or makes variables of the namespace.
+vwait varName | Handles events until a variable changes.
+while test body | Repeats while a condition is true.
+yield ?value? | Pauses a coroutine.
+bind tag ?sequence? ?script? | Tk: runs a script for an event, such as <Button-1> or <Key-Return>.
+button pathName ?options? | Tk: a button; -text, -command.
+canvas pathName ?options? | Tk: an area to draw on.
+checkbutton pathName ?options? | Tk: a check box; -variable.
+entry pathName ?options? | Tk: a text field; -textvariable.
+frame pathName ?options? | Tk: a container for other widgets.
+grid option arg ?arg ...? | Tk: places widgets in rows and columns.
+label pathName ?options? | Tk: a text or picture.
+listbox pathName ?options? | Tk: a list.
+menu pathName ?options? | Tk: a menu.
+pack option arg ?arg ...? | Tk: places widgets at the sides of their container.
+scrollbar pathName ?options? | Tk: a scroll bar.
+text pathName ?options? | Tk: a text of several lines.
+toplevel pathName ?options? | Tk: a window.
+wm option window ?args? | Tk: the window manager: title, geometry, protocol, resizable...
+winfo option ?arg ...? | Tk: about windows: exists, width, height, children...
+destroy ?window window ...? | Tk: removes widgets.
+[variable]
+$argc | The number of arguments of the script.
+$argv | The arguments of the script, a list.
+$argv0 | The name the script was started with.
+$env | The environment variables, an array: $env(PATH)
+$errorInfo | Where the last error happened.
+$tcl_platform | About the system, an array: platform, os, machine...
+[snippet]
+proc | proc ${1:name} {args} {\n    $0\n}
+foreach | foreach ${1:item} \$list {\n    $0\n}
+if | if {${1:condition}} {\n    $0\n}
+for | for {set i 0} {\$i < ${1:10}} {incr i} {\n    $0\n}
+namespace | namespace eval ${1:name} {\n    $0\n}

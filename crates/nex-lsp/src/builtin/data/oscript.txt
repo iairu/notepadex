@@ -1,0 +1,35 @@
+[keyword]
+function type name(parameters) | Defines a function, up to end.
+end | Ends a function or block.
+if condition | Runs code when a condition is true, up to end.
+elseif condition | Another condition of if.
+else | The other branch of if.
+for i = 1 to 10 | Repeats up to end.
+while condition | Repeats up to end.
+switch value | Compares a value with several cases, up to end.
+case value | A branch of switch.
+default | The branch of switch for everything else.
+break | Leaves the loop.
+continue | Goes on with the next round of the loop.
+return value | Leaves the function, with a value.
+goto label | Goes on at a label.
+in | for item in list
+[type]
+Assoc | Values by keys.
+Boolean | TRUE or FALSE.
+Date | A date and time.
+Dynamic | Any type.
+Integer | A whole number.
+List | A list of values: {1, 2, 3}
+Object | An object with features.
+Real | A floating-point number.
+Record | A value with named fields.
+String | Text.
+[function]
+Assoc.CreateAssoc() | Makes an empty Assoc.
+Echo(value, ...) | Writes to the output.
+IsDefined(value) | True when a value is defined.
+IsError(value) | True for an error value.
+Length(value) | The number of characters or elements.
+Str.Format(pattern, value, ...) | Text from a pattern: %1, %2...
+Str.String(value) | A value as text.

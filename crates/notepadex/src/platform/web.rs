@@ -455,3 +455,13 @@ pub fn fetch_pair(
     });
     fetch_pair_js(first, second, &deliver);
 }
+
+/// Plugins > NotepadEX Plugins > Install Plugin...: asks for a .wasm file.
+pub fn pick_plugin(done: impl FnOnce(String, Vec<u8>) + 'static) {
+    #[wasm_bindgen(module = "/src/platform/web.js")]
+    extern "C" {
+        #[wasm_bindgen(js_name = pickPlugin)]
+        fn pick_plugin_js(deliver: &JsValue);
+    }
+    pick_plugin_js(&Closure::once_into_js(done));
+}

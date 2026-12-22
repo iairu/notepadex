@@ -1,0 +1,84 @@
+[keyword]
+PROGRAM name | A program, up to END_PROGRAM.
+FUNCTION name : type | A function with a result, up to END_FUNCTION. It keeps no values.
+FUNCTION_BLOCK name | A block that keeps its values, up to END_FUNCTION_BLOCK; every use needs an instance.
+VAR | Variables of the block, up to END_VAR.
+VAR_INPUT | Inputs, up to END_VAR.
+VAR_OUTPUT | Outputs, up to END_VAR.
+VAR_IN_OUT | Parameters the block can change, up to END_VAR.
+VAR_GLOBAL | Variables for all programs, up to END_VAR.
+VAR_EXTERNAL | Global variables used here, up to END_VAR.
+VAR_TEMP | Variables that are not kept, up to END_VAR.
+CONSTANT | The values cannot change.
+RETAIN | The values are kept without power.
+AT %address | Binds a variable to an address: AT %IX0.0 : BOOL
+TYPE | Types of your own, up to END_TYPE.
+STRUCT | A record, up to END_STRUCT.
+ARRAY [1..10] OF type | A list of values.
+IF condition THEN | Runs code when a condition is true, up to END_IF.
+ELSIF condition THEN | Another condition of IF.
+ELSE | The other branch of IF or CASE.
+CASE value OF | Compares a value with several cases, up to END_CASE.
+FOR i := 1 TO 10 BY 1 DO | Repeats up to END_FOR.
+WHILE condition DO | Repeats up to END_WHILE.
+REPEAT | Repeats up to UNTIL condition END_REPEAT.
+UNTIL condition | REPEAT runs until this is true.
+EXIT | Leaves the loop.
+RETURN | Leaves the block.
+AND | True when both sides are, or bit by bit.
+OR | True when one of the sides is, or bit by bit.
+XOR | True when only one of the sides is, or bit by bit.
+NOT | Turns a condition or all bits around.
+MOD | The remainder of a division.
+[type]
+BOOL | TRUE or FALSE.
+BYTE | 8 bits.
+WORD | 16 bits.
+DWORD | 32 bits.
+LWORD | 64 bits.
+SINT | A whole number of 8 bits.
+INT | A whole number of 16 bits.
+DINT | A whole number of 32 bits.
+LINT | A whole number of 64 bits.
+USINT | A whole number of 8 bits without sign.
+UINT | A whole number of 16 bits without sign.
+UDINT | A whole number of 32 bits without sign.
+REAL | A floating-point number of 32 bits.
+LREAL | A floating-point number of 64 bits.
+TIME | A duration, such as T#1s500ms
+DATE | A date, such as D#2024-01-31
+TIME_OF_DAY | A time of day, such as TOD#12:30:00
+STRING | Text.
+TON | A timer that switches on late: IN, PT, then Q, ET.
+TOF | A timer that switches off late: IN, PT, then Q, ET.
+TP | A pulse of a fixed length: IN, PT, then Q, ET.
+CTU | Counts up: CU, RESET, PV, then Q, CV.
+CTD | Counts down: CD, LOAD, PV, then Q, CV.
+CTUD | Counts up and down.
+R_TRIG | True for one cycle when CLK becomes true.
+F_TRIG | True for one cycle when CLK becomes false.
+SR | A memory where setting comes first.
+RS | A memory where resetting comes first.
+[function]
+ABS(IN) | The absolute value.
+CONCAT(IN1, IN2) | Joins texts.
+FIND(IN1, IN2) | The position of a text in another, or 0.
+LEFT(IN, L) | The first characters.
+LEN(IN) | The number of characters.
+LIMIT(MN, IN, MX) | The value, but not below MN or above MX.
+MAX(IN1, IN2) | The larger value.
+MID(IN, L, P) | L characters from position P.
+MIN(IN1, IN2) | The smaller value.
+MUX(K, IN0, IN1) | One of several values.
+RIGHT(IN, L) | The last characters.
+ROL(IN, N) | Turns the bits to the left.
+ROR(IN, N) | Turns the bits to the right.
+SEL(G, IN0, IN1) | IN0 when G is FALSE, IN1 when it is TRUE.
+SHL(IN, N) | Shifts the bits to the left.
+SHR(IN, N) | Shifts the bits to the right.
+SQRT(IN) | The square root.
+INT_TO_REAL(IN) | Converts; there is one for each pair of types.
+REAL_TO_INT(IN) | Converts and rounds.
+[snippet]
+IF | IF ${1:condition} THEN\n    $0\nEND_IF;
+FUNCTION_BLOCK | FUNCTION_BLOCK ${1:Name}\nVAR_INPUT\n    $0\nEND_VAR\n\nEND_FUNCTION_BLOCK

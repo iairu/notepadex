@@ -1,0 +1,319 @@
+[keyword]
+#include | Includes a file: <File.au3> from AutoIt's Include folder, "File.au3" from the folder of the script.
+#include-once | This file is included only once.
+#NoTrayIcon | The script starts without an icon in the notification area.
+#RequireAdmin | The script asks for administrator rights.
+#OnAutoItStartRegister | Calls a function when the script starts.
+#Region | Starts a part that editors can fold.
+#EndRegion | Ends a #Region.
+#cs | Starts a comment of several lines.
+#ce | Ends a comment of several lines.
+And | True when both sides are; the right side is only looked at when needed.
+ByRef | The function changes the caller's variable.
+Case | A branch of Select or Switch.
+Const | Declares a value that cannot change.
+ContinueCase | Goes on with the code of the next Case.
+ContinueLoop [level] | Goes on with the next round of a loop.
+Default | The default of a parameter, or the value that stands for it.
+Dim | Declares a variable in the current scope; Local and Global say which.
+Do | Do ... Until condition: a loop that runs at least once.
+Else | The branch of If for everything else.
+ElseIf | Another condition of If.
+EndFunc | Ends a function.
+EndIf | Ends an If of several lines.
+EndSelect | Ends Select.
+EndSwitch | Ends Switch.
+EndWith | Ends With.
+Enum | Declares constants that count up: Global Enum $A, $B
+Exit [code] | Ends the script.
+ExitLoop [level] | Leaves a loop.
+False | The boolean value false.
+For | For $i = 1 To 10 [Step 1] ... Next, or For $x In $collection ... Next
+Func | Func name($a, $b = 1) ... EndFunc
+Global | Declares a variable of the whole script.
+If | If condition Then statement, or If condition Then ... EndIf
+In | For $x In $collection
+Local | Declares a variable of the function.
+Next | Ends For.
+Not | Turns a condition around.
+Null | The null value.
+Or | True when one of the sides is.
+ReDim | Changes the size of an array and keeps its contents.
+Return [value] | Leaves the function, with a value.
+Select | Runs the first Case whose condition is true.
+Static | Declares a variable that keeps its value between calls.
+Step | The step of For.
+Switch | Compares an expression with the values of each Case.
+Then | Comes after the condition of If.
+To | The end of a range.
+True | The boolean value true.
+Until | Ends Do: the loop runs until this is true.
+Volatile | The function can be interrupted by calls from outside.
+WEnd | Ends While.
+While | While condition ... WEnd
+With | With $object ... EndWith: .Property is one of the object.
+[function]
+Abs(expression) | The absolute value.
+ACos(expression) | The arccosine, in radians.
+AdlibRegister("function" [, time = 250]) | Calls a function every so many milliseconds.
+AdlibUnRegister("function") | Stops calling a function registered with AdlibRegister.
+Asc("char") | The ASCII code of a character.
+AscW("char") | The Unicode code of a character.
+ASin(expression) | The arcsine, in radians.
+Assign("varname", "data" [, flag = 0]) | Sets a variable by its name.
+ATan(expression) | The arctangent, in radians.
+AutoItSetOption("option" [, param]) | Changes how functions work; Opt is the same.
+Opt("option" [, param]) | Changes how functions work, such as "GUIOnEventMode" or "WinTitleMatchMode".
+Beep([frequency = 500 [, duration = 1000]]) | Plays a tone.
+Binary(expression) | Binary data of a value.
+BinaryLen(binary) | The number of bytes.
+BinaryMid(binary, start [, count = Default]) | A part of binary data.
+BinaryToString(expression [, flag = 1]) | Text from binary data: 1 ANSI, 2 UTF-16 LE, 3 UTF-16 BE, 4 UTF-8.
+BitAND(value1, value2 [, value n]) | Bits set in all values.
+BitNOT(value) | All bits turned around.
+BitOR(value1, value2 [, value n]) | Bits set in any value.
+BitShift(value, shift) | Shifts right, or left when shift is negative.
+BitXOR(value1, value2 [, value n]) | Bits set in one of the values only.
+BlockInput(flag) | Blocks the mouse and keyboard (1) or allows them (0).
+Call("function" [, param1 [, param n]]) | Calls a function by its name.
+Ceiling(expression) | Rounds up.
+Chr(code) | The character of an ASCII code.
+ChrW(code) | The character of a Unicode code.
+ClipGet() | The text on the clipboard.
+ClipPut(value) | Puts text on the clipboard.
+ConsoleWrite("data") | Writes to the standard output, which editors show.
+ConsoleWriteError("data") | Writes to the standard error output.
+ControlClick("title", "text", controlID [, button = "left" [, clicks = 1 [, x [, y]]]]) | Clicks a control of a window.
+ControlCommand("title", "text", controlID, "command" [, "option"]) | Sends a command to a control, such as "Check" or "IsVisible".
+ControlFocus("title", "text", controlID) | Gives a control the input focus.
+ControlGetText("title", "text", controlID) | The text of a control.
+ControlSend("title", "text", controlID, "string" [, flag = 0]) | Sends keys to a control.
+ControlSetText("title", "text", controlID, "new text" [, flag = 0]) | Sets the text of a control.
+Cos(expression) | The cosine of an angle in radians.
+Dec("hex" [, flag = 0]) | A number from hexadecimal text.
+DirCopy("source", "dest" [, flag = 0]) | Copies a folder; flag 1 overwrites.
+DirCreate("path") | Makes a folder, with those above it.
+DirGetSize("path" [, flag = 0]) | The size of a folder in bytes.
+DirMove("source", "dest" [, flag = 0]) | Moves a folder.
+DirRemove("path" [, recurse = 0]) | Deletes a folder; 1 with everything in it.
+DllCall("dll", "return type", "function" [, type1, param1 [, type n, param n]]) | Calls a function of a DLL.
+DllClose(dllhandle) | Closes a DLL.
+DllOpen("filename") | Opens a DLL for DllCall.
+DllStructCreate("struct" [, pointer]) | Makes a structure for DllCall.
+DllStructGetData(struct, element [, index = Default]) | Reads an element of a structure.
+DllStructSetData(struct, element, value [, index = Default]) | Writes an element of a structure.
+DriveGetDrive("type") | The drives of a type, in an array: "ALL", "FIXED", "REMOVABLE"...
+DriveSpaceFree("path") | The free space in megabytes.
+EnvGet("envvariable") | The value of an environment variable.
+EnvSet("envvariable" [, "value"]) | Sets an environment variable for this script and the programs it starts.
+Eval("varname") | The value of a variable by its name.
+Execute("string") | Evaluates an expression in a text.
+Exp(expression) | e to the power of the expression.
+FileChangeDir("path") | Changes the current folder.
+FileClose(filehandle) | Closes a file.
+FileCopy("source", "dest" [, flag = 0]) | Copies files: 1 overwrites, 8 makes the folder.
+FileCreateShortcut("file", "lnk" [, "workdir" [, "args" [, "desc" [, "icon"]]]]) | Makes a shortcut (.lnk).
+FileDelete("filename") | Deletes files; wildcards are allowed.
+FileExists("path") | 1 when a file or folder exists.
+FileFindFirstFile("filename") | Starts a search; FileFindNextFile gives the names.
+FileFindNextFile(search) | The next file of a search; @error is 1 at the end.
+FileGetAttrib("filename") | The attributes of a file, such as "RA" or "D".
+FileGetSize("filename") | The size in bytes.
+FileGetTime("filename" [, option = 0 [, format = 0]]) | The time a file was changed (0), made (1) or read (2).
+FileGetVersion("filename" [, "stringname"]) | The version of a program file.
+FileInstall("source", "dest" [, flag = 0]) | Puts a file into the compiled script and writes it out when the script runs.
+FileMove("source", "dest" [, flag = 0]) | Moves or renames files.
+FileOpen("filename" [, mode = 0]) | Opens a file: 0 read, 1 append, 2 write over; +8 makes the folder, +128 UTF-8 with mark, +256 UTF-8.
+FileOpenDialog("title", "init dir", "filter" [, options = 0 [, "default name" [, hwnd]]]) | Asks for a file to open.
+FileRead(file [, count = Default]) | Reads a file, by name or handle.
+FileReadLine(file [, line = 1]) | Reads a line of a file.
+FileRecycle("source") | Puts files into the recycle bin.
+FileSaveDialog("title", "init dir", "filter" [, options = 0 [, "default name" [, hwnd]]]) | Asks for a name to save as.
+FileSelectFolder("dialog text", "root dir" [, flag = 0 [, "initial dir" [, hwnd]]]) | Asks for a folder.
+FileSetAttrib("file pattern", "+-RASHNOT" [, recurse = 0]) | Changes the attributes of files.
+FileWrite(file, "text") | Appends text to a file, by name or handle.
+FileWriteLine(file, "line") | Appends a line to a file.
+Floor(expression) | Rounds down.
+GUICreate("title" [, width [, height [, left = -1 [, top = -1 [, style = -1 [, exStyle = -1 [, parent = 0]]]]]]]) | Makes a window; GUISetState shows it.
+GUICtrlCreateButton("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a button.
+GUICtrlCreateCheckbox("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a check box.
+GUICtrlCreateCombo("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a drop-down list.
+GUICtrlCreateEdit("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a text box of several lines.
+GUICtrlCreateGroup("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a frame around controls.
+GUICtrlCreateInput("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a text box of one line.
+GUICtrlCreateLabel("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a label.
+GUICtrlCreateList("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a list.
+GUICtrlCreateListView("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a list with columns, "A|B|C".
+GUICtrlCreateMenu("submenutext" [, menuID = -1 [, menuentry = -1]]) | Adds a menu.
+GUICtrlCreateMenuItem("text", menuID [, menuentry = -1 [, menuradioitem = 0]]) | Adds a menu entry.
+GUICtrlCreatePic(filename, left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a picture.
+GUICtrlCreateProgress(left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a progress bar.
+GUICtrlCreateRadio("text", left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a radio button.
+GUICtrlCreateTab(left, top [, width [, height [, style = -1 [, exStyle = -1]]]]) | Adds a tab control.
+GUICtrlCreateTabItem("text") | Starts a page of a tab control; "" ends the last one.
+GUICtrlDelete(controlID) | Removes a control.
+GUICtrlRead(controlID [, advanced = 0]) | The state or text of a control.
+GUICtrlSetBkColor(controlID, backgroundcolor) | Sets the background colour, such as 0xFF0000 for red.
+GUICtrlSetColor(controlID, textcolor) | Sets the text colour.
+GUICtrlSetData(controlID, data [, default]) | Changes the text or entries of a control.
+GUICtrlSetFont(controlID, size [, weight [, attribute [, fontname [, quality]]]]) | Sets the font of a control.
+GUICtrlSetOnEvent(controlID, "function") | Calls a function when the control is used, in OnEvent mode.
+GUICtrlSetState(controlID, state) | Changes a control: $GUI_ENABLE, $GUI_DISABLE, $GUI_HIDE, $GUI_CHECKED...
+GUIDelete([winhandle]) | Closes a window of the script.
+GUIGetMsg([advanced = 0]) | What happened in the window since the last call: a control ID or an event such as $GUI_EVENT_CLOSE.
+GUISetOnEvent(specialID, "function" [, winhandle]) | Calls a function for a window event, in OnEvent mode.
+GUISetState([flag [, winhandle]]) | Shows (@SW_SHOW) or hides (@SW_HIDE) a window.
+Hex(expression [, length]) | A number as hexadecimal text.
+HotKeySet("key" [, "function"]) | Calls a function when a key is pressed anywhere.
+HttpSetProxy(mode [, "proxy:port" [, "username" [, "password"]]]) | Sets the proxy for InetGet and InetRead.
+HWnd(expression) | A window handle from a number.
+InetGet("URL" [, "filename" [, options = 0 [, background = 0]]]) | Downloads a file.
+InetRead("URL" [, options = 0]) | Downloads into a variable, as binary data.
+IniDelete("filename", "section" [, "key"]) | Deletes a key or a section of an ini file.
+IniRead("filename", "section", "key", "default") | Reads a value of an ini file.
+IniReadSection("filename", "section") | The keys and values of a section, in an array.
+IniWrite("filename", "section", "key", "value") | Writes a value to an ini file.
+InputBox("title", "prompt" [, "default" [, "password char" [, width [, height [, left [, top [, timeout [, hwnd]]]]]]]]) | Asks for a text.
+Int(expression [, flag = 0]) | The integer part of a number.
+IsAdmin() | 1 when the script has administrator rights.
+IsArray(variable) | 1 for an array.
+IsDeclared(expression) | Whether a variable of that name exists.
+IsNumber(expression) | 1 for a number.
+IsObj(variable) | 1 for an object.
+IsString(variable) | 1 for a text.
+Log(expression) | The natural logarithm.
+Mod(value1, value2) | The remainder of a division.
+MouseClick("button" [, x, y [, clicks = 1 [, speed = 10]]]) | Clicks with the mouse.
+MouseGetPos([dimension]) | The position of the mouse, in an array.
+MouseMove(x, y [, speed = 10]) | Moves the mouse.
+MsgBox(flag, "title", "text" [, timeout = 0 [, hwnd]]) | Shows a message; the result is the button, such as $IDYES.
+Number(expression [, flag = 0]) | A number from text.
+ObjCreate("classname" [, "servername" [, "username" [, "password"]]]) | Makes a COM object.
+ObjEvent(object, "prefix" [, "interface name"]) | Handles the events of a COM object.
+ObjGet("filename" [, "classname" [, instance]]) | A COM object of a running program or a file.
+OnAutoItExitRegister("function") | Calls a function when the script ends.
+PixelGetColor(x, y [, hwnd]) | The colour of a point on the screen.
+PixelSearch(left, top, right, bottom, color [, shade-variation = 0 [, step = 1 [, hwnd]]]) | Finds a point of a colour in a rectangle.
+ProcessClose("process") | Ends a program.
+ProcessExists("process") | The process ID of a program, or 0.
+ProcessList(["name"]) | The running programs, in an array.
+ProcessWait("process" [, timeout = 0]) | Waits until a program runs.
+ProcessWaitClose("process" [, timeout = 0]) | Waits until a program ended.
+ProgressOff() | Closes the progress window.
+ProgressOn("title", "maintext" [, "subtext" [, x pos [, y pos [, opt]]]]) | Shows a progress window.
+ProgressSet(percent [, "subtext" [, "maintext"]]) | Moves the bar of the progress window.
+Random([Min = 0 [, Max = 1 [, Flag = 0]]]) | A random number; flag 1 for whole ones.
+RegDelete("keyname" [, "valuename"]) | Deletes a registry key or value.
+RegRead("keyname", "valuename") | Reads a registry value.
+RegWrite("keyname" [, "valuename", "type", value]) | Writes a registry value: "REG_SZ", "REG_DWORD"...
+Round(expression [, decimalplaces]) | Rounds a number.
+Run("program" [, "workingdir" [, show_flag [, opt_flag]]]) | Starts a program and goes on; the result is its process ID.
+RunAs("username", "domain", "password", logon_flag, "program" [, "workingdir" [, show_flag [, opt_flag]]]) | Starts a program as another user.
+RunWait("program" [, "workingdir" [, show_flag [, opt_flag]]]) | Starts a program and waits; the result is its exit code.
+Send("keys" [, flag = 0]) | Types keys: ! Alt, + Shift, ^ Ctrl, # Windows, {ENTER}...
+SetError(code [, extended [, return value]]) | Sets @error for the caller.
+SetExtended(code [, return value]) | Sets @extended for the caller.
+ShellExecute("filename" [, "parameters" [, "workingdir" [, "verb" [, showflag]]]]) | Opens a file with its program.
+ShellExecuteWait("filename" [, "parameters" [, "workingdir" [, "verb" [, showflag]]]]) | Opens a file with its program and waits.
+Shutdown(code) | Shuts down (1), restarts (2) or signs out (0); +4 forces.
+Sin(expression) | The sine of an angle in radians.
+Sleep(delay) | Waits for so many milliseconds.
+SoundPlay("filename" [, wait = 0]) | Plays a sound file.
+SplashTextOn("title", "text" [, w [, h [, x pos [, y pos [, opt [, "fontname" [, fontsz [, fontwt]]]]]]]]) | Shows a text window without buttons.
+SplashOff() | Closes the splash window.
+Sqrt(expression) | The square root.
+StderrRead(process_id [, peek = False [, binary = False]]) | Reads the error output of a program started with Run.
+StdinWrite(process_id [, data]) | Writes to the input of a program started with Run.
+StdoutRead(process_id [, peek = False [, binary = False]]) | Reads the output of a program started with Run.
+String(expression) | A value as text.
+StringFormat("format control", var1 [, ... var32]) | Text from a pattern: %s, %d, %.2f, %05d...
+StringInStr("string", "substring" [, casesense = 0 [, occurrence = 1 [, start = 1 [, count]]]]) | The position of a text in another, or 0.
+StringIsDigit("string") | 1 when there are only digits.
+StringLeft("string", count) | The first characters.
+StringLen("string") | The number of characters.
+StringLower("string") | In lower case.
+StringMid("string", start [, count = -1]) | A part of a text; the first character is 1.
+StringRegExp("test", "pattern" [, flag = 0 [, offset = 1]]) | Tests a regular expression, or gives its matches (flags 1 to 4).
+StringRegExpReplace("test", "pattern", "replace" [, count = 0]) | Replaces the matches of a regular expression.
+StringReplace("string", "searchstring", "replacestring" [, occurrence = 0 [, casesense = 0]]) | Replaces text; @extended is how often.
+StringRight("string", count) | The last characters.
+StringSplit("string", "delimiters" [, flag = 0]) | Splits a text into an array; element 0 is the number of parts.
+StringStripWS("string", flag) | Removes spaces: 1 at the start, 2 at the end, 4 double ones, 8 all.
+StringToBinary(expression [, flag = 1]) | Text as binary data.
+StringTrimLeft("string", count) | Without the first characters.
+StringTrimRight("string", count) | Without the last characters.
+StringUpper("string") | In upper case.
+Tan(expression) | The tangent of an angle in radians.
+TCPConnect(IPAddr, port) | Connects to a server.
+TCPRecv(mainsocket, maxlen [, flag = 0]) | Receives data.
+TCPSend(mainsocket, data) | Sends data.
+TCPStartup() | Starts TCP; before any other TCP function.
+TimerDiff(handle) | The milliseconds since TimerInit.
+TimerInit() | Starts a timer for TimerDiff.
+ToolTip("text" [, x [, y [, "title" [, icon = 0 [, options]]]]]) | Shows a tip; "" hides it.
+TrayTip("title", "text", timeout [, option = 0]) | Shows a notification from the tray icon.
+UBound(array [, dimension = 1]) | The size of an array.
+VarGetType(expression) | The type of a value: "String", "Int32", "Array"...
+WinActivate("title" [, "text"]) | Brings a window to the front.
+WinActive("title" [, "text"]) | The handle of a window when it is in front, or 0.
+WinClose("title" [, "text"]) | Closes a window.
+WinExists("title" [, "text"]) | 1 when a window exists.
+WinGetHandle("title" [, "text"]) | The handle of a window.
+WinGetPos("title" [, "text"]) | The position and size of a window, in an array.
+WinGetText("title" [, "text"]) | The text in a window.
+WinGetTitle("title" [, "text"]) | The whole title of a window.
+WinMove("title", "text", x, y [, width [, height [, speed]]]) | Moves or resizes a window.
+WinSetState("title", "text", flag) | Shows, hides or resizes a window: @SW_HIDE, @SW_MAXIMIZE...
+WinSetOnTop("title", "text", flag) | Keeps a window in front (1) or not (0).
+WinWait("title" [, "text" [, timeout = 0]]) | Waits until a window exists.
+WinWaitActive("title" [, "text" [, timeout = 0]]) | Waits until a window is in front.
+WinWaitClose("title" [, "text" [, timeout = 0]]) | Waits until a window is gone.
+[macro]
+@AppDataDir | The user's folder for settings of programs.
+@AutoItVersion | The version of AutoIt.
+@AutoItX64 | 1 when the script runs as a 64-bit program.
+@Compiled | 1 when the script is compiled to a program.
+@ComputerName | The name of the computer.
+@CR | A carriage return.
+@CRLF | The end of a line in Windows.
+@DesktopDir | The user's desktop folder.
+@DesktopHeight | The height of the screen.
+@DesktopWidth | The width of the screen.
+@error | Set by functions that failed; every call sets it again.
+@extended | More about the result of the last function.
+@HOUR | The hour, 00 to 23.
+@IPAddress1 | The first network address of the computer.
+@LF | A line feed.
+@LocalAppDataDir | The user's folder for data of programs on this computer.
+@MDAY | The day of the month, 01 to 31.
+@MIN | The minute, 00 to 59.
+@MON | The month, 01 to 12.
+@MSEC | The millisecond, 000 to 999.
+@MyDocumentsDir | The user's Documents folder.
+@OSArch | "X86", "X64" or "ARM64" of the system.
+@OSVersion | The version of Windows, such as "WIN_10".
+@ProgramFilesDir | The folder of installed programs.
+@ScriptDir | The folder of the script.
+@ScriptFullPath | The path of the script.
+@ScriptLineNumber | The number of this line, for debugging.
+@ScriptName | The file name of the script.
+@SEC | The second, 00 to 59.
+@SW_HIDE | Hides a window.
+@SW_MAXIMIZE | Maximizes a window.
+@SW_MINIMIZE | Minimizes a window.
+@SW_RESTORE | Shows a window at its normal size.
+@SW_SHOW | Shows a window.
+@SystemDir | The System32 folder of Windows.
+@TAB | A tab.
+@TempDir | The folder for temporary files.
+@UserName | The name of the user.
+@UserProfileDir | The user's folder.
+@WindowsDir | The Windows folder.
+@WorkingDir | The current folder.
+@YEAR | The year, with four digits.
+[snippet]
+Func | Func ${1:Name}()\n\t$0\nEndFunc
+If | If ${1:condition} Then\n\t$0\nEndIf
+For | For \$i = ${1:1} To 10\n\t$0\nNext
+While | While ${1:True}\n\t$0\nWEnd
+Switch | Switch ${1:\$value}\n\tCase 1\n\t\t$0\n\tCase Else\n\t\t\nEndSwitch
