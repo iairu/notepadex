@@ -14,6 +14,12 @@ description: Naviga nel codice con il pannello Elenco funzioni, i breadcrumb sop
 <p>La barra sopra ogni vista mostra dove si trova il cursore: il percorso del file, a partire dalla cartella dell'area di lavoro se ne fa parte, seguito dagli elementi intorno al cursore, come <code>impl Display for Point › fn fmt</code>. Fai clic su un elemento per andarci, oppure sul percorso per aprire la struttura del file nella palette dei comandi. <b>Visualizza &gt; Breadcrumbs</b> mostra o nasconde la barra.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="La barra dei breadcrumb sopra un file Rust che mostra il percorso del file, impl fmt::Display for Point e il metodo fmt, con un tooltip su un elemento"><figcaption>I breadcrumb sopra l'editor.</figcaption></figure>
 
+<h2>Righe fissate</h2>
+<p>Mentre scorrete una funzione lunga, le righe che aprono i blocchi circostanti restano in cima all’editor, al massimo cinque. Fate clic su una riga per raggiungerla. Si attiva nel menu Visualizza con <b>Sticky Scroll</b>.</p>
+
+<h2>Minimappa e segni sulla barra di scorrimento</h2>
+<p>La minimappa a destra mostra il documento in miniatura; fate clic o trascinate per scorrere. I segni sulla barra mostrano a sinistra le modifiche dall’ultimo commit, al centro i risultati della ricerca e a destra errori e avvisi. Si attivano nel menu Visualizza con <b>Minimap</b> e <b>Scroll Bar Marks</b>.</p>
+
 <h2>La struttura nella palette</h2>
 <p>Premi <kbd>Ctrl+Shift+P</kbd> e digita <code>@</code> per elencare i simboli del documento; continua a scrivere per filtrare, e premi <kbd>Enter</kbd> per andarci. Digita invece <code>#</code> per cercare tra i simboli dell'intero progetto, cosa che richiede un <a href="/docs/code/language-servers/">language server</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="La palette dei comandi dopo aver digitato @, che elenca pub struct Point, i suoi campi, impl Display for Point, fn fmt, mod geometry e fn main con i numeri di riga"><figcaption><code>@</code> elenca la struttura con i numeri di riga.</figcaption></figure>
