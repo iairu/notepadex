@@ -188,6 +188,8 @@ impl App {
     /// Runs a command. A read-only document stays as it was: a command that
     /// would change it is undone and reported.
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        #[cfg(test)]
+        crate::uitest::ran(id);
         // Find, Go To, Undo... in a file too large to load, and the
         // commands that need its whole text
         let id = crate::huge_view::translate(self, id).unwrap_or(id);

@@ -1,0 +1,16 @@
+[package]
+name = "nex-dialogs"
+description = "The system's file and message boxes, which the interface tests answer from a script"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+doctest = false
+
+[features]
+# The interface tests: boxes are answered from a script instead of shown.
+script = []
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rfd = "0.18"

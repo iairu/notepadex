@@ -359,21 +359,27 @@ fn compare_natural(a: &[char], b: &[char]) -> std::cmp::Ordering {
 }
 
 /// Windows' locale order, roughly: letters compare without case and
-/// accents first, hyphens and apostrophes are ignored, then case decides
-/// (lower before upper).
-fn locale_key(s: &str) -> (Vec<char>, Vec<u8>) {
+/// accents first, hyphens and apostrophes are ignored, then accents decide
+/// (none before any), then case (lower before upper).
+fn locale_key(s: &str) -> (Vec<char>, Vec<char>, Vec<u8>) {
     let fold: Vec<char> = s
         .chars()
         .filter(|c| !matches!(c, '-' | '\'' | '\u{2019}'))
         .map(|c| lower(strip_accent(c)))
         .collect();
+    let accents: Vec<char> = s
+        .chars()
+        .map(|c| if strip_accent(c) == c { '\0' } else { lower(c) })
+        .collect();
     let case: Vec<u8> = s.chars().map(|c| c.is_uppercase() as u8).collect();
-    (fold, case)
+    (fold, accents, case)
 }
 
 fn strip_accent(c: char) -> char {
-    const FROM: &str = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ";
-    const TO: &str = "aaaaaaceeeeiiiinooooouuuuyyAAAAAACEEEEIIIINOOOOOUUUUY";
+    const FROM: &str = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿāăąćčďēęěğģīįķĺļľńņňōőŕřśşšţťūůűųźż\
+        žÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŸĀĂĄĆČĎĒĘĚĞĢĪĮĶĹĻĽŃŅŇŌŐŔŘŚŞŠŢŤŪŮŰŲŹŻŽ";
+    const TO: &str = "aaaaaaceeeeiiiinooooouuuuyyaaaccdeeeggiiklllnnnoorrsssttuuuuzz\
+        zAAAAAACEEEEIIIINOOOOOUUUUYYAAACCDEEEGGIIKLLLNNNOORRSSSTTUUUUZZZ";
     FROM.chars()
         .position(|f| f == c)
         .and_then(|i| TO.chars().nth(i))

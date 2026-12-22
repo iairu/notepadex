@@ -476,6 +476,9 @@ pub fn launch(app: &mut App, ctx: &egui::Context, command: &str) {
             .path
             .as_ref()
             .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+        if crate::outside::kept_in("run", &line) {
+            return;
+        }
         let mut c = std::process::Command::new(program);
         c.args(&parts[1..]);
         if let Some(dir) = dir.filter(|d| d.is_dir()) {

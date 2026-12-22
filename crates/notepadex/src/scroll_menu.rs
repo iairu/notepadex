@@ -33,6 +33,9 @@ fn max_height(ui: &Ui, below: bool) -> f32 {
 
 fn scroll<R>(ui: &mut Ui, below: bool, add_contents: impl FnOnce(&mut Ui) -> R) -> R {
     let height = max_height(ui, below);
+    // egui gives a new popup 400 points of height, and a scroll area takes
+    // no more than it is given: every longer menu scrolled at half height
+    ui.set_max_height(height);
     ScrollArea::vertical()
         .max_height(height)
         .auto_shrink([true, true])
