@@ -219,7 +219,9 @@ foreach ($ext in '.md', '.txt') {
 
 Write-Host '== repair =='
 Clear-MenuStatus
-Invoke-Msi @('/fa', "`"$Msi`"") 'repair.log'
+# v: from this package. Otherwise Windows Installer looks for the one that was
+# installed, which the updater had downloaded and which is gone by now.
+Invoke-Msi @('/fav', "`"$Msi`"") 'repair.log'
 Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is still installed'
 Assert ((Get-Installed).Count -eq 1) 'still one entry in Installed apps'
 Write-Host "context menu after the repair: $(Wait-MenuStatus)"

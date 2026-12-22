@@ -112,9 +112,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+      # Everything that fails, in one run.
       - name: Unit and UI tests
-        run: cargo test --workspace --all-targets ${{ needs.detect.outputs.lockfile }}
+        run: cargo test --workspace --all-targets --no-fail-fast ${{ needs.detect.outputs.lockfile }}
       - name: Clippy
+        if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
 
   # The web app is the same program compiled to WebAssembly and built by
