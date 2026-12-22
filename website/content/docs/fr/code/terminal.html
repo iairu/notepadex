@@ -39,3 +39,18 @@ description: Ouvrez un shell sous l’éditeur : PowerShell, bash, zsh ou une di
 <li>Comme les autres panneaux, celui-ci peut être ancré sur n’importe quel côté ou rendu flottant : faites glisser sa barre de titre, ou utilisez son menu ▾.</li>
 <li>Les <a href="/docs/code/tasks/">tâches</a> s’exécutent dans leurs propres terminaux, à côté de vos shells.</li>
 </ul>
+
+<h2>Touches dans le terminal</h2>
+<p><kbd>Ctrl+Shift+D</kbd> et <kbd>Ctrl+Shift+E</kbd> divisent le terminal vers la droite et vers le bas, <kbd>Alt+Arrow</kbd> passe au voisin et <kbd>Ctrl+Shift+W</kbd> le ferme. <kbd>Ctrl+Shift+F</kbd> lance une recherche, <kbd>Ctrl+Shift+Up</kbd> et <kbd>Ctrl+Shift+Down</kbd> vont à la commande précédente et suivante, <kbd>Shift+Page Up</kbd> et <kbd>Shift+Page Down</kbd> font défiler.</p>
+
+<h2>Les commandes et leurs résultats</h2>
+<p>Chaque commande reçoit une marque à côté de son invite : un point vert si elle a réussi, une croix rouge si elle a échoué. Survolez-la pour voir le code de sortie, la durée et le dossier, ou cliquez pour copier la commande ou sa sortie. Cela fonctionne dans bash, zsh, fish et PowerShell ; dans l’invite de commandes, les marques sont grises. Pour le désactiver, mettez <code>"terminal": { "shell_integration": false }</code> dans <code>settings.json</code>.</p>
+
+<h2>Ouvrir des fichiers et des liens</h2>
+<p>Maintenez <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> sous macOS) et cliquez sur une adresse web ou un nom de fichier dans la sortie. Un emplacement comme <code>src/main.rs:10:5</code> s’ouvre à cette ligne et cette colonne.</p>
+
+<h2>Images</h2>
+<p>Les programmes peuvent afficher des images avec les protocoles d’iTerm2 et de kitty ou avec Sixel, par exemple <code>chafa picture.png</code>. Sous Windows, certaines versions de ConPTY omettent les images.</p>
+
+<h2>Après un redémarrage</h2>
+<p>Les terminaux reviennent avec la session : les onglets et les divisions, chacun avec son shell, son dossier et ses 500 dernières lignes. Les programmes en cours ne sont pas relancés. Le texte reste sur cet ordinateur. Pour le désactiver, mettez <code>"terminal": { "restore": false }</code>.</p>

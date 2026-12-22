@@ -742,8 +742,9 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
     let mut dirty = false;
     for tab in &app.tabs {
         // Password-protected documents stay off the cloud: their text
-        // would leave this device unencrypted (crate::encryption).
-        if tab.doc.is_encrypted() {
+        // would leave this device unencrypted (crate::encryption). So do
+        // huge files, which are not in memory.
+        if tab.doc.is_encrypted() || tab.doc.is_outside() {
             if let Some(tracked) = cloud.tracked.remove(&tab.id) {
                 cloud.close_doc(tracked.doc);
                 dirty = true;
@@ -1050,7 +1051,7 @@ pub fn flush(app: &mut App) {
     let Some(host) = &cloud.host else { return };
     let mut changed = false;
     for tab in &app.tabs {
-        if tab.doc.is_encrypted() {
+        if tab.doc.is_encrypted() || tab.doc.is_outside() {
             continue;
         }
         if let Some(tracked) = cloud.tracked.get_mut(&tab.id) {

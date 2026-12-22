@@ -110,6 +110,9 @@ fn apply_indent(config: &EditorConfig, base: Indent) -> (Indent, usize) {
 /// Reads a file in the encoding its EditorConfig `charset` names, with the
 /// line ending its `end_of_line` names for new lines.
 pub fn load(app: &App, path: &Path) -> std::io::Result<Document> {
+    if let Some(huge) = crate::huge_view::open(app, path) {
+        return huge;
+    }
     let config = app.editorconfig.get(path);
     if config.is_empty() {
         return Document::load(path);

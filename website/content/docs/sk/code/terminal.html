@@ -39,3 +39,18 @@ description: Otvorte v NotepadEX shell pod editorom: PowerShell, bash, zsh alebo
 <li>Panel môžete ukotviť na ktorúkoľvek stranu alebo nechať plávať, ako ostatné panely: potiahnite jeho titulok alebo použite jeho ponuku ▾.</li>
 <li><a href="/docs/code/tasks/">Úlohy</a> bežia vo vlastných termináloch vedľa vašich shellov.</li>
 </ul>
+
+<h2>Klávesy v termináli</h2>
+<p><kbd>Ctrl+Shift+D</kbd> a <kbd>Ctrl+Shift+E</kbd> rozdelia terminál doprava a nadol, <kbd>Alt+Arrow</kbd> prejde do susedného a <kbd>Ctrl+Shift+W</kbd> terminál zatvorí. <kbd>Ctrl+Shift+F</kbd> hľadá, <kbd>Ctrl+Shift+Up</kbd> a <kbd>Ctrl+Shift+Down</kbd> prejdú na predchádzajúci a ďalší príkaz, <kbd>Shift+Page Up</kbd> a <kbd>Shift+Page Down</kbd> posúvajú text.</p>
+
+<h2>Príkazy a ich výsledky</h2>
+<p>Každý príkaz má vedľa výzvy značku: zelenú bodku, keď uspel, a červený krížik, keď zlyhal. Prejdením myšou zobrazíte návratový kód, trvanie a priečinok, kliknutím skopírujete príkaz alebo jeho výstup. Funguje to v bash, zsh, fish a PowerShelli; v príkazovom riadku Windows sú značky sivé. Vypnete to voľbou <code>"terminal": { "shell_integration": false }</code> v <code>settings.json</code>.</p>
+
+<h2>Otváranie súborov a odkazov</h2>
+<p>Podržte <kbd>Ctrl</kbd> (na macOS <kbd>Cmd</kbd>) a kliknite vo výstupe na webovú adresu alebo názov súboru. Miesto ako <code>src/main.rs:10:5</code> sa otvorí na danom riadku a stĺpci.</p>
+
+<h2>Obrázky</h2>
+<p>Programy môžu zobrazovať obrázky protokolmi iTerm2, kitty alebo Sixel, napríklad <code>chafa picture.png</code>. Vo Windows niektoré verzie ConPTY obrázky vynechajú.</p>
+
+<h2>Po reštarte</h2>
+<p>Terminály sa vrátia s reláciou: karty a rozdelenia, každý so svojím shellom, priečinkom a poslednými 500 riadkami. Spustené programy sa znova nespustia. Text zostáva iba v tomto počítači. Vypnete to voľbou <code>"terminal": { "restore": false }</code>.</p>

@@ -14,6 +14,12 @@ description: Parcourez le code avec le panneau Liste des fonctions, le fil d’A
 <p>La barre au-dessus de chaque vue indique où se trouve le curseur : le chemin du fichier, à partir de son dossier d’espace de travail s’il est dans l’un d’eux, suivi des éléments qui entourent le curseur, comme <code>impl Display for Point › fn fmt</code>. Cliquez sur un élément pour vous y rendre, ou sur le chemin pour ouvrir le plan du fichier dans la palette de commandes. <b>Affichage &gt; Breadcrumbs</b> affiche ou masque la barre.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="La barre du fil d’Ariane au-dessus d’un fichier Rust montrant le chemin du fichier, impl fmt::Display for Point et la méthode fmt, avec une info-bulle sur un élément"><figcaption>Le fil d’Ariane au-dessus de l’éditeur.</figcaption></figure>
 
+<h2>Lignes épinglées</h2>
+<p>Quand vous faites défiler une longue fonction, les lignes qui ouvrent les blocs englobants restent en haut de l’éditeur, cinq au plus. Cliquez sur l’une d’elles pour y aller. Le réglage <b>Sticky Scroll</b> se trouve dans le menu Affichage.</p>
+
+<h2>Minimap et marques de la barre de défilement</h2>
+<p>La minimap à droite montre le document en miniature ; cliquez ou faites glisser pour défiler. Les marques de la barre montrent à gauche les modifications depuis le dernier commit, au milieu les résultats de recherche et à droite les erreurs et avertissements. <b>Minimap</b> et <b>Scroll Bar Marks</b> se trouvent dans le menu Affichage.</p>
+
 <h2>Le plan dans la palette</h2>
 <p>Appuyez sur <kbd>Ctrl+Shift+P</kbd> et tapez <code>@</code> pour lister les symboles du document ; continuez à taper pour filtrer, puis appuyez sur <kbd>Enter</kbd> pour vous y rendre. Tapez plutôt <code>#</code> pour chercher parmi les symboles de tout le projet, ce qui nécessite un <a href="/docs/code/language-servers/">serveur de langage</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="La palette de commandes après la saisie de @, listant pub struct Point, ses champs, impl Display for Point, fn fmt, mod geometry et fn main avec leurs numéros de ligne"><figcaption><code>@</code> liste le plan avec les numéros de ligne.</figcaption></figure>

@@ -39,3 +39,18 @@ description: Öffnen Sie eine Shell unter dem Editor: PowerShell, bash, zsh oder
 <li>Das Fenster lässt sich wie andere Fenster an jeder Seite andocken oder frei schweben lassen: Ziehen Sie seine Titelzeile oder verwenden Sie sein Menü ▾.</li>
 <li><a href="/docs/code/tasks/">Tasks</a> laufen in eigenen Terminals neben Ihren Shells.</li>
 </ul>
+
+<h2>Tasten im Terminal</h2>
+<p><kbd>Ctrl+Shift+D</kbd> und <kbd>Ctrl+Shift+E</kbd> teilen das Terminal nach rechts und nach unten, <kbd>Alt+Arrow</kbd> wechselt ins benachbarte, und <kbd>Ctrl+Shift+W</kbd> schließt es. <kbd>Ctrl+Shift+F</kbd> sucht, <kbd>Ctrl+Shift+Up</kbd> und <kbd>Ctrl+Shift+Down</kbd> springen zum vorherigen und nächsten Befehl, <kbd>Shift+Page Up</kbd> und <kbd>Shift+Page Down</kbd> scrollen.</p>
+
+<h2>Befehle und ihre Ergebnisse</h2>
+<p>Jeder Befehl erhält neben seinem Prompt eine Markierung: einen grünen Punkt bei Erfolg, ein rotes Kreuz bei einem Fehler. Zeigen Sie darauf, um Exitcode, Dauer und Ordner zu sehen, oder klicken Sie, um den Befehl oder seine Ausgabe zu kopieren. Das funktioniert in bash, zsh, fish und PowerShell; in der Eingabeaufforderung sind die Markierungen grau. Mit <code>"terminal": { "shell_integration": false }</code> in <code>settings.json</code> schalten Sie es ab.</p>
+
+<h2>Dateien und Links öffnen</h2>
+<p>Halten Sie <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> unter macOS) gedrückt und klicken Sie in der Ausgabe auf eine Webadresse oder einen Dateinamen. Eine Stelle wie <code>src/main.rs:10:5</code> öffnet sich in dieser Zeile und Spalte.</p>
+
+<h2>Bilder</h2>
+<p>Programme können Bilder über die Protokolle von iTerm2 und kitty oder über Sixel anzeigen, zum Beispiel <code>chafa picture.png</code>. Unter Windows lassen manche Versionen von ConPTY Bilder weg.</p>
+
+<h2>Nach einem Neustart</h2>
+<p>Die Terminals kommen mit der Sitzung zurück: Tabs und Teilungen, jeweils mit Shell, Ordner und den letzten 500 Zeilen. Laufende Programme werden nicht neu gestartet. Der Text bleibt nur auf diesem Computer. Mit <code>"terminal": { "restore": false }</code> schalten Sie es ab.</p>
