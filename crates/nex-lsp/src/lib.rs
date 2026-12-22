@@ -23,7 +23,7 @@ pub mod servers;
 mod uri;
 
 pub use config::Config;
-pub use features::{Answer, Query, Triggers, WorkspaceEdit};
+pub use features::{Answer, HierarchyItem, Query, Triggers, Way, WorkspaceEdit};
 pub use manager::{
     Command, CompletionItem, Diagnostic, DocId, Event, Exit, Location, LspManager, Position, Range,
     ServerState, Severity, TextEdit,

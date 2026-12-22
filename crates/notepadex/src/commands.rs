@@ -220,6 +220,10 @@ impl App {
             crate::local_history::run(self, ctx, id);
             return;
         }
+        if crate::structural::handles(id) {
+            crate::structural::run(self);
+            return;
+        }
         if crate::formatters::handles(id) {
             crate::formatters::run(self, ctx, id);
             return;
@@ -232,6 +236,10 @@ impl App {
             crate::repl::run(self, ctx, id);
             return;
         }
+        if crate::http_client::handles(id) {
+            crate::http_client::run(self, ctx, id);
+            return;
+        }
         if crate::notes::handles(id) {
             crate::notes::run(self, ctx, id);
             return;
@@ -242,6 +250,10 @@ impl App {
         }
         if crate::print_ui::handles(id) {
             crate::print_ui::export_pdf(self, ctx);
+            return;
+        }
+        if crate::collab::handles(id) {
+            crate::collab::run(self, ctx, id);
             return;
         }
         if crate::sftp::handles(id) {
@@ -265,9 +277,31 @@ impl App {
             crate::pdf_view::run(self, ctx, id);
             return;
         }
+        // View > Log Viewer, and Find, Copy, Select All and Go To in it
+        if crate::log_viewer::handles(id) {
+            crate::log_viewer::run(self, ctx, id);
+            return;
+        }
+        if let Some(l) = crate::log_viewer::translate(self, id) {
+            crate::log_viewer::run(self, ctx, l);
+            return;
+        }
         // Find, Copy, Select All, Go To and Zoom in a PDF file
         if let Some(pdf) = crate::pdf_view::translate(self, id) {
             crate::pdf_view::run(self, ctx, pdf);
+            return;
+        }
+        if crate::todo::handles(id) {
+            crate::todo::run(self, ctx, id);
+            return;
+        }
+        if crate::kanban::handles(id) {
+            crate::kanban::run(self, ctx, id);
+            return;
+        }
+        // Copy, Cut, Paste, Delete and the line commands on a board
+        if let Some(k) = crate::kanban::translate(self, id) {
+            crate::kanban::run(self, ctx, k);
             return;
         }
         if crate::canvas::handles(id) {
@@ -301,6 +335,10 @@ impl App {
         }
         if crate::breadcrumbs::handles(id) {
             self.breadcrumbs.show = !self.breadcrumbs.show;
+            return;
+        }
+        if crate::minimap::handles(id) {
+            crate::minimap::run(self, id);
             return;
         }
         if crate::wiki::handles(id) {

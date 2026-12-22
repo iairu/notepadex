@@ -22,7 +22,13 @@ mod canvas;
 mod chrome;
 mod clipper;
 mod cloud;
+// File > Collaborate: sessions between desktop apps.
 mod cmdline;
+#[cfg(not(target_arch = "wasm32"))]
+mod collab;
+#[cfg(target_arch = "wasm32")]
+#[path = "collab_web.rs"]
+mod collab;
 mod commands;
 mod compare;
 mod config;
@@ -66,14 +72,21 @@ mod git;
 mod hash;
 mod helix;
 mod hex_view;
+#[cfg(not(target_arch = "wasm32"))]
+mod hierarchy;
+mod http_client;
+mod http_net;
+mod http_panel;
 mod image_view;
 mod integrations;
+mod kanban;
 mod keymap;
 mod lang_prefs;
 mod links;
 mod live_images;
 mod live_markdown;
 mod local_history;
+mod log_viewer;
 mod lsp;
 #[cfg(not(target_arch = "wasm32"))]
 mod lsp_features;
@@ -85,6 +98,7 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod minimap;
 mod multibuffer;
 mod multiwindow;
 mod native_lang;
@@ -126,6 +140,8 @@ mod shells;
 mod shortcuts;
 mod spell;
 mod startup;
+mod sticky;
+mod structural;
 mod styler;
 mod switcher;
 mod syntax;
@@ -134,6 +150,7 @@ mod tasks;
 mod terminal;
 mod textops;
 mod theme;
+mod todo;
 mod tool_panels;
 mod tray;
 mod typing;

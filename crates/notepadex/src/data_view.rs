@@ -15,16 +15,16 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 pub use ui::{panel_ui, take_keys};
 
-pub const CMD_DATA_TREE: i32 = 927_400;
-const CMD_FORMAT: i32 = 927_401;
-const CMD_MINIFY: i32 = 927_402;
-const CMD_SORT: i32 = 927_403;
-const CMD_TO_JSON: i32 = 927_404;
-const CMD_TO_YAML: i32 = 927_405;
-const CMD_TO_TOML: i32 = 927_406;
-const CMD_TO_XML: i32 = 927_407;
-const CMD_CHECK: i32 = 927_408;
-const CMD_COPY_PATH: i32 = 927_409;
+pub const CMD_DATA_TREE: i32 = 941_300;
+const CMD_FORMAT: i32 = 941_301;
+const CMD_MINIFY: i32 = 941_302;
+const CMD_SORT: i32 = 941_303;
+const CMD_TO_JSON: i32 = 941_304;
+const CMD_TO_YAML: i32 = 941_305;
+const CMD_TO_TOML: i32 = 941_306;
+const CMD_TO_XML: i32 = 941_307;
+const CMD_CHECK: i32 = 941_308;
+const CMD_COPY_PATH: i32 = 941_309;
 
 pub const TITLE: &str = "Data Tree";
 pub const SUBMENU: &str = "Structured Data";

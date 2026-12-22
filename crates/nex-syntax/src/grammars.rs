@@ -191,6 +191,20 @@ pub fn for_npp_language(lang: &NppLanguage, file_name: Option<&str>) -> Option<&
     by_name(name)
 }
 
+/// The grammars whose files hold the same code as those of `name`, itself
+/// first: a pattern for JavaScript is looked for in TypeScript too.
+pub fn family(name: &str) -> Vec<String> {
+    let all: &[&str] = match name {
+        "javascript" | "tsx" | "typescript" => &["javascript", "tsx", "typescript"],
+        "c" | "cpp" => &["c", "cpp"],
+        "json" | "jsonc" => &["json", "jsonc"],
+        _ => &[],
+    };
+    let mut out = vec![name.to_string()];
+    out.extend(all.iter().filter(|n| **n != name).map(|n| n.to_string()));
+    out
+}
+
 /// A grammar for a file that Notepad++ has no language for, by its name
 /// (`README.md`).
 pub fn for_file_name(file_name: &str) -> Option<&'static Grammar> {

@@ -15,6 +15,10 @@ nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
 # Run > Run Cell or Selection: the REPL, Jupyter kernels and notebooks.
 nex-kernel = { path = "../nex-kernel" }
+# View > Log Viewer: levels, filters, merged logs and rotated files.
+nex-log = { path = "../nex-log" }
+# Run > HTTP Client: .http and .rest files, cURL commands.
+nex-http = { path = "../nex-http" }
 # Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
 nex-spell = { path = "../nex-spell" }
 # Syntax highlighting. The web app has the smaller set of grammars.
@@ -72,6 +76,8 @@ unicode-bidi = "0.3"
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 nex-lsp = { path = "../nex-lsp" }
+# File > Collaborate: several people edit a document at once.
+nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
@@ -86,7 +92,10 @@ arboard = { version = "3", default-features = false, features = ["image-data"] }
 ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
 rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
 getrandom = "0.3"
-ureq = { version = "2.12", features = ["native-certs"] }
+# "cookies": the HTTP client keeps the cookies servers set.
+ureq = { version = "2.12", features = ["native-certs", "cookies"] }
+# The HTTP client: where a redirect leads.
+url = "2"
 # The Agent Panel's Claude models: the official Anthropic SDK.
 anthropic = { version = "0.3", default-features = false, features = ["rustls"] }
 tokio = { version = "1", features = ["rt"] }

@@ -31,6 +31,14 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <h2>ブランチ</h2>
 <p>Git パネル上部のブランチ名をクリックするか、<b>表示 &gt; Git &gt; Switch Branch…</b> を使うと、ブランチの選択が開きます。ローカルブランチが最近変更された順に、続いてリモートブランチが並びます。入力して絞り込み、ブランチをクリック（または Enter）すると切り替わります。リモートブランチは、それを追跡するローカルブランチとしてチェックアウトされます。ブランチを作るには名前を入力して <b>Create branch</b> をクリックします。現在のコミットから始まり、そのままチェックアウトされます。切り替えで変更が上書きされる場合、git は拒否し、パネルに理由が表示されます。</p>
 
+<h2>履歴の書き換え</h2>
+<p><b>History</b> でコミットを右クリックし、<b>Interactive Rebase from Here…</b> を選びます。コミットはドラッグまたは <b>Alt+Up</b>/<b>Alt+Down</b> で並べ替えられ、それぞれに <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b> を選べます。順に、残す、メッセージを変える、そこで止まる、前のコミットにまとめる（メッセージあり、なし）、取り除く、という意味です。</p>
+<p><b>Reset … to Here…</b> はブランチをそのコミットに移します。<b>Soft</b> は変更をステージに残し、<b>Mixed</b> はファイルに残し、<b>Hard</b> は破棄します。何が失われるかは、実行前にウィンドウに表示されます。</p>
+<p>Git パネルの <b>Undo…</b> は、コミット、rebase、reset など、NotepadEX で最後に行った操作を取り消します。コミットしていない変更は残ります。<b>Force Push…</b> は、履歴を書き換えたあとでリモートのブランチを置き換えます。</p>
+
+<h2>タグと worktree</h2>
+<p><b>Tags</b> にはタグが並び、作成、プッシュ、削除ができます。<b>Worktrees</b> には、リポジトリをチェックアウトしているフォルダーが並びます。<b>New Worktree…</b> はブランチを専用のフォルダーで開き、<b>Remove…</b> はブランチを残してフォルダーを削除します。</p>
+
 <h2>マージ競合</h2>
 <p>merge、rebase、cherry-pick、revert が競合で止まると、Git パネルがそれを示し、ファイルを <b>Merge Conflicts</b> に一覧し、<b>Continue</b> と <b>Abort</b> を表示します。ファイルを開いて解決します:</p>
 <ul>
@@ -70,4 +78,4 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <p>Web アプリには git はありません。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>プルとプッシュは、コマンドラインと同じく git 自身の資格情報を使います。merge や rebase は<a href="/docs/code/terminal/">ターミナル</a>で始めてください。完了までは NotepadEX が手伝います。</p>
+<p>プルとプッシュは、コマンドラインと同じく git 自身の資格情報を使います。merge は<a href="/docs/code/terminal/">ターミナル</a>で始めてください。完了までは NotepadEX が手伝います。</p>
