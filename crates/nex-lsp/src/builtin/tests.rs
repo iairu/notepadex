@@ -5,7 +5,6 @@ use super::*;
 
 struct Doc {
     engine: Engine,
-    _rx: Receiver<Vec<u8>>,
     dir: PathBuf,
     path: PathBuf,
     /// Where `‸` was.
@@ -21,8 +20,7 @@ impl Doc {
         let dir = std::env::temp_dir().join(format!("nex-built-in-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let dir = dir.canonicalize().unwrap();
-        let (tx, rx) = channel();
-        let mut engine = Engine::new(PipeWriter(tx), None);
+        let mut engine = Engine::new(Box::new(|_| ()), None);
         engine.project.root = dir.clone();
         let mut at = (0, 0);
         let mut path = PathBuf::new();
@@ -41,7 +39,6 @@ impl Doc {
         }
         Doc {
             engine,
-            _rx: rx,
             dir,
             path,
             at,
@@ -1038,7 +1035,7 @@ fn a_large_file_is_read_quickly() {
     assert_eq!(d.problems(), Vec::<String>::new());
     let took = start.elapsed();
     // without optimization, on a busy machine
-    assert!(took < Duration::from_secs(20), "{took:?}");
+    assert!(took < std::time::Duration::from_secs(20), "{took:?}");
     eprintln!("20,400 lines in {took:?}");
 }
 

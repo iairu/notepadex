@@ -161,6 +161,14 @@ cargo build --locked --profile web --target "$target" -p notepadex
 rm -rf "$out/grammars"
 node "$repo/crates/nex-syntax/wasm/build-grammars.mjs" "$out/grammars"
 
+# ----- language servers -------------------------------------------------------
+# JSON, CSS, HTML, TOML and YAML: web workers in lsp/, each fetched when a
+# document of its language is first opened (crates/nex-lsp/web).
+servers="$repo/crates/nex-lsp/web"
+npm ci --prefix "$servers" --ignore-scripts --no-audit --no-fund --loglevel=error
+rm -rf "$out/lsp"
+node "$servers/build.mjs" "$out/lsp"
+
 # Smaller still when Binaryen is installed (optional).
 if command -v wasm-opt >/dev/null 2>&1; then
   wasm-opt -Os --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \

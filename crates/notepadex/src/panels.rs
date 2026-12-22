@@ -31,8 +31,14 @@ pub enum Panel {
     Graph,
     /// Beyond Notepad++: View > Tags (crate::notes_graph).
     Tags,
+    /// Beyond Notepad++: View > To-Do (crate::todo).
+    Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: Run > Tests > Test Explorer.
+    Tests,
+    /// Beyond Notepad++: Plugins > Lua Scripts > Show Script Console.
+    ScriptConsole,
     /// Beyond Notepad++: the calls or types around a symbol
     /// (crate::hierarchy).
     Hierarchy,
@@ -58,7 +64,10 @@ impl Panel {
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
+            Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::Tests => crate::test_explorer::TITLE,
+            Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
         }
@@ -78,7 +87,10 @@ impl Panel {
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
+            Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
+            Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
         }
@@ -100,7 +112,10 @@ impl Panel {
             Panel::Backlinks,
             Panel::Graph,
             Panel::Tags,
+            Panel::Todo,
             Panel::TableView,
+            Panel::Tests,
+            Panel::ScriptConsole,
             Panel::Hierarchy,
             Panel::Http,
         ]
@@ -113,10 +128,14 @@ impl Panel {
     pub fn default_place(self) -> Place {
         if matches!(
             self,
-            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
+            Panel::FolderAsWorkspace
+                | Panel::DocumentList
+                | Panel::Project(_)
+                | Panel::Git
+                | Panel::Tests
         ) {
             Place::Left
-        } else if self == Panel::TableView {
+        } else if matches!(self, Panel::TableView | Panel::ScriptConsole) {
             // wide rather than tall
             Place::Bottom
         } else {
@@ -499,6 +518,7 @@ impl App {
                 (_, Panel::Characters) => 300.0,
                 (_, Panel::MarkdownPreview | Panel::Http) => 420.0,
                 (_, Panel::Git) => 260.0,
+                (_, Panel::Tests) => 320.0,
                 (_, Panel::FolderAsWorkspace) => 250.0,
                 _ => 220.0,
             };
@@ -630,12 +650,11 @@ impl App {
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
+                Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
-                #[cfg(not(target_arch = "wasm32"))]
+                Panel::Tests => crate::test_explorer::panel_ui(self, ui),
+                Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
-                // (no language servers there)
-                #[cfg(target_arch = "wasm32")]
-                Panel::Hierarchy => {}
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
             }
         });

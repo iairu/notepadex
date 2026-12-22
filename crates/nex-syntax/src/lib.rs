@@ -28,6 +28,7 @@ pub mod registry;
 pub mod runnables;
 pub mod structural;
 pub mod syntax;
+pub mod testcases;
 
 pub use npp_style::{Style, StyleSheet};
 pub use outline::{symbols_containing, OutlineConfig, OutlineItem};

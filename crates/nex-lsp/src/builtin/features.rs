@@ -587,7 +587,8 @@ pub fn missing(p: &mut Project, path: &Path, a: &Rc<Analysis>) -> Vec<(Range<usi
     let spec = a.spec();
     let mut out = Vec::new();
     let (files, complete) = p.included(path, spec.name);
-    if spec.include_strict {
+    // the web app has no folders to look in
+    if spec.include_strict && !cfg!(target_arch = "wasm32") {
         for i in a.includes.iter().filter(|i| !i.system) {
             let known = !i.name.contains(['$', '%', '{', '~', '*']);
             if known && p.find_file(path, &i.name, spec.include_ext).is_none() {

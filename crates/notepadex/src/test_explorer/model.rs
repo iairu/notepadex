@@ -1,0 +1,1030 @@
+//! The projects with tests found in the open folders, their tests and
+//! what the last runs said about them.
+
+use super::Status;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Framework {
+    Cargo,
+    Pytest,
+    Jest,
+    Vitest,
+    Go,
+}
+
+impl Framework {
+    pub fn name(self) -> &'static str {
+        match self {
+            Framework::Cargo => "cargo test",
+            Framework::Pytest => "pytest",
+            Framework::Jest => "Jest",
+            Framework::Vitest => "Vitest",
+            Framework::Go => "go test",
+        }
+    }
+
+    pub fn javascript(self) -> bool {
+        matches!(self, Framework::Jest | Framework::Vitest)
+    }
+
+    /// How a test's names read as one.
+    pub fn join(self, path: &[String]) -> String {
+        match self {
+            Framework::Cargo => path.join("::"),
+            Framework::Go => path.join("/"),
+            Framework::Pytest => path.join("::").replace("::[", "["),
+            _ => path.join(" "),
+        }
+    }
+}
+
+/// A test (or a group) of a project: what holds it (a Cargo target, a
+/// Python or JavaScript file, a Go package) and its names in there. An
+/// empty path is the container itself.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct CaseId {
+    pub container: String,
+    pub path: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Case {
+    pub id: CaseId,
+    pub group: bool,
+    pub file: PathBuf,
+    /// 0-based, of its name and of its end.
+    pub line: usize,
+    pub end: usize,
+    pub ignored: bool,
+    /// Makes several tests when it runs.
+    pub many: bool,
+    /// Found in the source; the others only showed up in a run (a
+    /// parameter set, a subtest).
+    pub found: bool,
+    /// The name the tool gave it, when `id` is not that (Jest's `each`).
+    pub reported: Option<Vec<String>>,
+}
+
+/// What a run said about a test.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Outcome {
+    pub status: Status,
+    pub seconds: Option<f64>,
+    /// Why it failed, in a line.
+    pub message: String,
+    /// The failure and what the test printed.
+    pub output: String,
+    /// Where it failed: file, line (0-based) and the text of that line.
+    pub at: Option<(PathBuf, usize, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Project {
+    pub framework: Framework,
+    pub dir: PathBuf,
+    pub name: String,
+    /// Cargo: what `--lib` and `--bins` have to run. Go: the module.
+    pub lib: bool,
+    pub bins: bool,
+    pub module: String,
+    pub cases: Vec<Case>,
+    pub results: HashMap<CaseId, Outcome>,
+}
+
+// ---- finding them ----------------------------------------------------------
+
+const SKIPPED: &[&str] = &[
+    "target",
+    "node_modules",
+    "dist",
+    "vendor",
+    "venv",
+    "env",
+    "__pycache__",
+    "site-packages",
+    "coverage",
+    "testdata",
+];
+
+/// Files looked at in one search, so that a folder such as the home
+/// folder does not take forever.
+const MAX_FILES: usize = 100_000;
+
+pub fn grammar(path: &Path) -> Option<&'static str> {
+    Some(match path.extension()?.to_str()? {
+        "rs" => "rust",
+        "py" => "python",
+        "go" => "go",
+        "js" | "jsx" | "mjs" | "cjs" => "javascript",
+        "ts" | "mts" | "cts" => "typescript",
+        "tsx" => "tsx",
+        _ => return None,
+    })
+}
+
+/// Whether a file's name says it may hold tests.
+fn candidate(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    match grammar(path) {
+        Some("rust") => true,
+        Some("python") => {
+            name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py"
+        }
+        Some("go") => name.ends_with("_test.go"),
+        Some(_) => {
+            name.contains(".test.")
+                || name.contains(".spec.")
+                || path.parent().is_some_and(|d| d.ends_with("__tests__"))
+        }
+        None => false,
+    }
+}
+
+/// `/` between the parts of a relative path, on every system.
+pub fn slashes(p: &Path) -> String {
+    p.components()
+        .map(|c| c.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// The Cargo target a source file of a crate belongs to, as `cargo test`
+/// names it ("src" for the unit tests of the library and the program),
+/// and the file's module path in it. `None` for a file that is in none.
+fn cargo_target(dir: &Path, rel: &str) -> Option<(String, Vec<String>)> {
+    let parts: Vec<&str> = rel.trim_end_matches(".rs").split('/').collect();
+    let modules = |from: usize| -> Vec<String> {
+        let mut m: Vec<String> = parts[from..].iter().map(|s| s.to_string()).collect();
+        if m.last().is_some_and(|l| l == "mod") {
+            m.pop();
+        }
+        m
+    };
+    let root = |m: Vec<String>| match m.as_slice() {
+        [one] if one == "lib" || one == "main" => Vec::new(),
+        _ => m,
+    };
+    match parts.as_slice() {
+        ["src", "bin", _] => Some((rel.to_string(), Vec::new())),
+        ["src", "bin", name, ..] => Some((format!("src/bin/{name}/main.rs"), root(modules(3)))),
+        ["src", ..] => Some(("src".into(), root(modules(1)))),
+        [kind @ ("tests" | "examples" | "benches"), _] => {
+            let _ = kind;
+            Some((rel.to_string(), Vec::new()))
+        }
+        [kind @ ("tests" | "examples" | "benches"), name, ..] => {
+            let main = format!("{kind}/{name}/main.rs");
+            dir.join(&main).is_file().then(|| (main, root(modules(2))))
+        }
+        // a crate whose files are beside its Cargo.toml
+        [_] if rel != "build.rs" => Some(("src".into(), root(modules(0)))),
+        _ => None,
+    }
+}
+
+/// The container of a file of `project` and the names its tests start
+/// with.
+fn container_of(project: &Project, file: &Path) -> Option<(String, Vec<String>)> {
+    let rel = slashes(file.strip_prefix(&project.dir).ok()?);
+    match project.framework {
+        Framework::Cargo => cargo_target(&project.dir, &rel),
+        Framework::Go => {
+            let dir = rel.rsplit_once('/').map_or(".", |(d, _)| d);
+            Some((dir.to_string(), Vec::new()))
+        }
+        _ => Some((rel, Vec::new())),
+    }
+}
+
+/// The tests of one file of a project.
+pub fn cases_of(project: &Project, file: &Path, text: &str) -> Vec<Case> {
+    let Some(grammar) = grammar(file) else {
+        return Vec::new();
+    };
+    if project.framework.javascript() && text.contains("@playwright/test") {
+        return Vec::new(); // run by Playwright, not by Jest or Vitest
+    }
+    let Some((container, prefix)) = container_of(project, file) else {
+        return Vec::new();
+    };
+    nex_syntax::testcases::find(grammar, text)
+        .into_iter()
+        .map(|t| Case {
+            id: CaseId {
+                container: container.clone(),
+                path: prefix.iter().cloned().chain(t.path).collect(),
+            },
+            group: t.group,
+            file: file.to_path_buf(),
+            line: t.line,
+            end: t.end,
+            ignored: t.ignored,
+            many: t.many,
+            found: true,
+            reported: None,
+        })
+        .collect()
+}
+
+fn read(p: PathBuf) -> Option<String> {
+    std::fs::read_to_string(p).ok()
+}
+
+fn dir_name(dir: &Path) -> String {
+    dir.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| dir.display().to_string())
+}
+
+/// The project folder `dir` is the top of, for files of `grammar`.
+fn project_at(dir: &Path, grammar: &str) -> Option<Project> {
+    let new = |framework, name: String| Project {
+        framework,
+        dir: dir.to_path_buf(),
+        name,
+        lib: false,
+        bins: false,
+        module: String::new(),
+        cases: Vec::new(),
+        results: HashMap::new(),
+    };
+    match grammar {
+        "rust" => {
+            let toml = read(dir.join("Cargo.toml"))?;
+            let mut p = new(Framework::Cargo, crate::tasks::cargo_package(&toml)?);
+            let has = |t: &str| toml.lines().any(|l| l.trim() == t);
+            p.lib = has("[lib]") || dir.join("src/lib.rs").is_file();
+            p.bins =
+                has("[[bin]]") || dir.join("src/main.rs").is_file() || dir.join("src/bin").is_dir();
+            Some(p)
+        }
+        "go" => {
+            let text = read(dir.join("go.mod"))?;
+            let module = text
+                .lines()
+                .find_map(|l| l.trim().strip_prefix("module "))?
+                .trim()
+                .trim_matches('"')
+                .to_string();
+            let name = module.rsplit('/').next().unwrap_or(&module).to_string();
+            let mut p = new(Framework::Go, name);
+            p.module = module;
+            Some(p)
+        }
+        "python" => [
+            "pytest.ini",
+            "pyproject.toml",
+            "tox.ini",
+            "setup.cfg",
+            "setup.py",
+        ]
+        .iter()
+        .any(|f| dir.join(f).is_file())
+        .then(|| new(Framework::Pytest, dir_name(dir))),
+        _ => {
+            let text = read(dir.join("package.json"))?;
+            let config = |stem: &str| {
+                ["js", "ts", "mjs", "mts", "cjs", "cts", "json"]
+                    .iter()
+                    .any(|e| dir.join(format!("{stem}.config.{e}")).is_file())
+            };
+            let framework = if text.contains("\"vitest\"") || config("vitest") {
+                Framework::Vitest
+            } else if text.contains("\"jest\"") || config("jest") {
+                Framework::Jest
+            } else {
+                return None;
+            };
+            let name = serde_json::from_str::<serde_json::Value>(&text)
+                .ok()
+                .and_then(|v| v["name"].as_str().map(str::to_string))
+                .unwrap_or_else(|| dir_name(dir));
+            Some(new(framework, name))
+        }
+    }
+}
+
+/// Every project with tests in `roots`.
+pub fn scan(roots: &[PathBuf]) -> Vec<Project> {
+    let mut projects: Vec<Project> = Vec::new();
+    // folder and grammar: the index of the project its files are of
+    let mut owners: HashMap<(PathBuf, &'static str), Option<usize>> = HashMap::new();
+    let mut seen = HashSet::new();
+    let mut looked = 0;
+    for root in roots {
+        let mut dirs = vec![root.clone()];
+        while let Some(dir) = dirs.pop() {
+            if !seen.insert(dir.clone()) || looked > MAX_FILES {
+                continue;
+            }
+            let mut entries: Vec<_> = std::fs::read_dir(&dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .collect();
+            entries.sort_by_key(|e| e.file_name());
+            for e in entries {
+                let Ok(kind) = e.file_type() else { continue };
+                let name = e.file_name().to_string_lossy().into_owned();
+                if kind.is_dir() {
+                    if !name.starts_with('.') && !SKIPPED.contains(&name.as_str()) {
+                        dirs.push(e.path());
+                    }
+                    continue;
+                }
+                looked += 1;
+                let path = e.path();
+                if !candidate(&path) {
+                    continue;
+                }
+                let kind = match grammar(&path) {
+                    Some(g @ ("rust" | "python" | "go")) => g,
+                    Some(_) => "javascript",
+                    None => continue,
+                };
+                let owner = *owners.entry((dir.clone(), kind)).or_insert_with(|| {
+                    let found =
+                        dir.ancestors()
+                            .find_map(|d| project_at(d, kind))
+                            .or_else(|| {
+                                // pytest needs no settings file: the open folder
+                                (kind == "python").then(|| Project {
+                                    framework: Framework::Pytest,
+                                    dir: root.clone(),
+                                    name: dir_name(root),
+                                    lib: false,
+                                    bins: false,
+                                    module: String::new(),
+                                    cases: Vec::new(),
+                                    results: HashMap::new(),
+                                })
+                            })?;
+                    let known = projects
+                        .iter()
+                        .position(|p| p.framework == found.framework && p.dir == found.dir);
+                    Some(known.unwrap_or_else(|| {
+                        projects.push(found);
+                        projects.len() - 1
+                    }))
+                });
+                let Some(owner) = owner else { continue };
+                if e.metadata().is_ok_and(|m| m.len() > 4_000_000) {
+                    continue;
+                }
+                let Some(text) = read(path.clone()) else {
+                    continue;
+                };
+                if !text.contains("test") && !text.contains("Test") && !text.contains("it(") {
+                    continue;
+                }
+                let cases = cases_of(&projects[owner], &path, &text);
+                projects[owner].cases.extend(cases);
+            }
+        }
+    }
+    projects.retain(|p| !p.cases.is_empty());
+    for p in &mut projects {
+        p.sort();
+    }
+    projects.sort_by(|a, b| a.dir.cmp(&b.dir));
+    projects
+}
+
+impl Project {
+    /// In the order they are shown: by container and file, then as
+    /// written, what a run added after the test it is of.
+    fn sort(&mut self) {
+        self.cases.sort_by(|a, b| {
+            (&a.id.container, &a.file, a.line, !a.found).cmp(&(
+                &b.id.container,
+                &b.file,
+                b.line,
+                !b.found,
+            ))
+        });
+    }
+
+    /// Takes over what the last runs said from before a new search.
+    pub fn keep_from(&mut self, old: Project) {
+        let have: HashSet<CaseId> = self.cases.iter().map(|c| c.id.clone()).collect();
+        let containers: HashSet<&str> = have.iter().map(|i| i.container.as_str()).collect();
+        let mut added: Vec<Case> = old
+            .cases
+            .into_iter()
+            .filter(|c| !c.found && !have.contains(&c.id))
+            .filter(|c| containers.contains(c.id.container.as_str()) || c.id.container == "doc")
+            .collect();
+        // where the test they are of is now
+        for c in &mut added {
+            if let Some(p) = self.parent_of(&c.id) {
+                (c.file, c.line, c.end) = (p.file.clone(), p.line, p.end);
+            }
+        }
+        self.cases.extend(added);
+        self.results = old.results;
+        self.sort();
+    }
+
+    /// Reads one file again (a document being edited). Whether anything
+    /// changed.
+    pub fn rescan(&mut self, file: &Path, text: &str) -> bool {
+        let new = cases_of(self, file, text);
+        let old: Vec<&Case> = self
+            .cases
+            .iter()
+            .filter(|c| c.found && c.file == file)
+            .collect();
+        if old.iter().copied().eq(new.iter()) {
+            return false;
+        }
+        let ids: HashSet<&CaseId> = new.iter().map(|c| &c.id).collect();
+        self.cases
+            .retain(|c| !(c.file == file && (c.found || ids.contains(&c.id))));
+        self.cases.extend(new);
+        self.sort();
+        true
+    }
+
+    /// The nearest known test or group `id` is in.
+    fn parent_of(&self, id: &CaseId) -> Option<&Case> {
+        (1..id.path.len()).rev().find_map(|n| {
+            self.cases
+                .iter()
+                .find(|c| c.id.container == id.container && c.id.path == id.path[..n])
+        })
+    }
+
+    pub fn case(&self, id: &CaseId) -> Option<&Case> {
+        self.cases.iter().find(|c| c.id == *id)
+    }
+
+    /// The tests (not groups) at or inside `id`.
+    pub fn tests_in<'a>(&'a self, id: &'a CaseId) -> impl Iterator<Item = &'a Case> + 'a {
+        self.cases.iter().filter(move |c| {
+            !c.group && c.id.container == id.container && c.id.path.starts_with(&id.path)
+        })
+    }
+
+    /// Marks what is about to run.
+    pub fn start(&mut self, selection: &[CaseId]) {
+        let ids: Vec<CaseId> = if selection.is_empty() {
+            self.cases
+                .iter()
+                .filter(|c| !c.group)
+                .map(|c| c.id.clone())
+                .collect()
+        } else {
+            selection
+                .iter()
+                .flat_map(|s| self.tests_in(s).map(|c| c.id.clone()))
+                .collect()
+        };
+        // what a file or package itself failed with is asked again
+        self.results.retain(|id, _| {
+            !(id.path.is_empty()
+                && (selection.is_empty() || selection.iter().any(|s| s.container == id.container)))
+        });
+        for id in ids {
+            self.results.insert(
+                id,
+                Outcome {
+                    status: Status::Running,
+                    ..Default::default()
+                },
+            );
+        }
+    }
+
+    /// The run ended: what did not report has not run.
+    pub fn finish(&mut self) {
+        self.results.retain(|_, o| o.status != Status::Running);
+        self.finish_cleared();
+    }
+
+    /// Whether `id` or a test it is of is being run.
+    fn running(&self, id: &CaseId) -> bool {
+        (1..=id.path.len()).any(|n| {
+            let of = CaseId {
+                container: id.container.clone(),
+                path: id.path[..n].to_vec(),
+            };
+            self.results
+                .get(&of)
+                .is_some_and(|o| o.status == Status::Running)
+        })
+    }
+
+    /// The results were cleared: what only a run had shown goes.
+    pub fn finish_cleared(&mut self) {
+        let results = &self.results;
+        self.cases
+            .retain(|c| c.found || results.contains_key(&c.id));
+    }
+
+    /// Takes in what a tool said about a test.
+    pub fn report(&mut self, mut id: CaseId, outcome: Outcome) {
+        let mut reported = None;
+        if self.framework.javascript() && !id.path.is_empty() && self.case(&id).is_none() {
+            // a test of `each`: under the declaration that made it
+            let maker = self.cases.iter().find(|c| {
+                c.found
+                    && !c.group
+                    && c.id.container == id.container
+                    && c.id.path.len() == id.path.len()
+                    && c.id.path.iter().zip(&id.path).all(|(t, s)| fits(t, s))
+            });
+            if let Some(m) = maker {
+                reported = Some(id.path.clone());
+                let shown: Vec<&str> =
+                    m.id.path
+                        .iter()
+                        .zip(&id.path)
+                        .filter(|(t, s)| t != s)
+                        .map(|(_, s)| s.as_str())
+                        .collect();
+                let shown = shown.join(" \u{203A} ");
+                id.path = m.id.path.clone();
+                id.path.push(shown);
+            }
+        }
+        if self.framework.javascript()
+            && outcome.status == Status::Skipped
+            && !id.path.is_empty()
+            && !self.running(&id)
+        {
+            // Jest and Vitest list the tests they were not asked for as
+            // skipped: what is known of them stays
+            return;
+        }
+        if !id.path.is_empty() && self.case(&id).is_none() {
+            let (file, line, end) = match self.parent_of(&id) {
+                Some(p) => (p.file.clone(), p.line, p.end),
+                None => self.place_of(&id),
+            };
+            self.cases.push(Case {
+                id: id.clone(),
+                group: false,
+                file,
+                line,
+                end,
+                ignored: false,
+                many: false,
+                found: false,
+                reported,
+            });
+            self.sort();
+        }
+        if self.framework != Framework::Go {
+            // `test_x` of `test_x[1]` never reports: it only holds it
+            for n in 1..id.path.len() {
+                let of = CaseId {
+                    container: id.container.clone(),
+                    path: id.path[..n].to_vec(),
+                };
+                if self
+                    .results
+                    .get(&of)
+                    .is_some_and(|o| o.status == Status::Running)
+                {
+                    self.results.remove(&of);
+                }
+            }
+        }
+        // the library and the program can both have the test: the worse
+        // counts
+        if let Some(old) = self.results.get(&id) {
+            let kept = old.status == Status::Failed
+                && match outcome.status {
+                    Status::Running => false,
+                    // cargo says why after it said that
+                    Status::Failed => outcome.output.is_empty(),
+                    _ => true,
+                };
+            if kept {
+                return;
+            }
+        }
+        self.results.insert(id, outcome);
+    }
+
+    /// Where a test found only by running it is, as far as its names tell:
+    /// a doc test's name is `src/lib.rs - area (line 6)`.
+    fn place_of(&self, id: &CaseId) -> (PathBuf, usize, usize) {
+        if id.container == "doc" {
+            let name = id.path.concat();
+            if let Some((file, rest)) = name.split_once(" - ") {
+                let line = rest
+                    .rsplit_once("(line ")
+                    .and_then(|(_, n)| n.trim_end_matches(')').parse::<usize>().ok())
+                    .unwrap_or(1);
+                let line = line.saturating_sub(1);
+                return (self.dir.join(file), line, line);
+            }
+        }
+        let file = match self.framework {
+            Framework::Go | Framework::Cargo => PathBuf::new(),
+            _ => self.dir.join(&id.container),
+        };
+        (file, 0, 0)
+    }
+}
+
+/// Whether `s` can be a title made from `template`: `%s`, `$name` and
+/// `${...}` stand for any text.
+pub fn fits(template: &str, s: &str) -> bool {
+    fancy_regex::Regex::new(&format!("(?s)^{}$", title_pattern(template)))
+        .ok()
+        .and_then(|r| r.is_match(s).ok())
+        .unwrap_or(false)
+}
+
+/// A regular expression (of Rust and of JavaScript) for a title.
+pub fn title_pattern(template: &str) -> String {
+    let c: Vec<char> = template.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < c.len() {
+        let next = c.get(i + 1).copied().unwrap_or(' ');
+        match c[i] {
+            '%' if "sdifjopc#$".contains(next) => {
+                out.push_str("[\\s\\S]*");
+                i += 2;
+            }
+            '%' if next == '%' => {
+                out.push('%');
+                i += 2;
+            }
+            '$' if next == '{' => {
+                let mut depth = 0;
+                while i < c.len() {
+                    match c[i] {
+                        '{' => depth += 1,
+                        '}' => depth -= 1,
+                        _ => {}
+                    }
+                    i += 1;
+                    if depth == 0 && c[i - 1] == '}' {
+                        break;
+                    }
+                }
+                out.push_str("[\\s\\S]*");
+            }
+            '$' if next.is_alphabetic() || next == '_' || next == '#' => {
+                i += 2;
+                while i < c.len() && (c[i].is_alphanumeric() || "_.".contains(c[i])) {
+                    i += 1;
+                }
+                out.push_str("[\\s\\S]*");
+            }
+            ch => {
+                if "\\^$.|?*+()[]{}/".contains(ch) {
+                    out.push('\\');
+                }
+                out.push(ch);
+                i += 1;
+            }
+        }
+    }
+    out
+}
+
+// ---- the tree ----------------------------------------------------------------
+
+/// A row of the panel: a project, a container, a group or a test.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Node {
+    pub project: usize,
+    /// `None`: the project itself.
+    pub id: Option<CaseId>,
+    pub label: String,
+    /// A test, though it may hold others (a Go test with subtests).
+    pub test: bool,
+    pub depth: usize,
+    pub children: Vec<usize>,
+    pub place: Option<(PathBuf, usize)>,
+    pub status: Status,
+    pub seconds: Option<f64>,
+    /// How many tests it holds, itself counted.
+    pub tests: usize,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Tree {
+    pub nodes: Vec<Node>,
+    pub roots: Vec<usize>,
+    pub passed: usize,
+    pub failed: usize,
+    pub skipped: usize,
+    pub total: usize,
+}
+
+/// What a file, group or project shows for the tests in it.
+fn combined(states: impl Iterator<Item = Status>) -> Status {
+    let mut out = Status::None;
+    let rank = |s: Status| match s {
+        Status::None => 0,
+        Status::Skipped => 1,
+        Status::Passed => 2,
+        Status::Failed => 3,
+        Status::Running => 4,
+    };
+    for s in states {
+        if rank(s) > rank(out) {
+            out = s;
+        }
+    }
+    out
+}
+
+/// The tree of `projects`: the tests whose names hold `filter`, and only
+/// those that failed when `failed`.
+pub fn tree(projects: &[Project], filter: &str, failed: bool) -> Tree {
+    let mut t = Tree::default();
+    let filter = filter.trim().to_lowercase();
+    for (pi, p) in projects.iter().enumerate() {
+        let status = |id: &CaseId| p.results.get(id).map(|o| o.status).unwrap_or_default();
+        let root = t.nodes.len();
+        t.nodes.push(Node {
+            project: pi,
+            id: None,
+            label: p.name.clone(),
+            test: false,
+            depth: 0,
+            children: Vec::new(),
+            place: None,
+            status: Status::None,
+            seconds: None,
+            tests: 0,
+        });
+        let mut at: BTreeMap<CaseId, usize> = BTreeMap::new();
+        for c in &p.cases {
+            if c.group {
+                continue;
+            }
+            // a parameter set is not counted apart from its test's filter
+            if !filter.is_empty() {
+                let name = format!(
+                    "{} {} {}",
+                    p.name,
+                    c.id.container,
+                    p.framework.join(&c.id.path)
+                );
+                if !name.to_lowercase().contains(&filter) {
+                    continue;
+                }
+            }
+            if failed && status(&c.id) != Status::Failed {
+                continue;
+            }
+            let mut parent = root;
+            for n in 0..=c.id.path.len() {
+                let id = CaseId {
+                    container: c.id.container.clone(),
+                    path: c.id.path[..n].to_vec(),
+                };
+                let last = n == c.id.path.len();
+                if let Some(&i) = at.get(&id) {
+                    parent = i;
+                    continue;
+                }
+                let place = if last {
+                    Some((c.file.clone(), c.line))
+                } else if n == 0 {
+                    let file = match p.framework {
+                        Framework::Go => PathBuf::new(),
+                        _ if id.container == "src" || id.container == "doc" => PathBuf::new(),
+                        _ => p.dir.join(&id.container),
+                    };
+                    Some((file, 0))
+                } else {
+                    let of = p.cases.iter().find(|g| g.id == id);
+                    Some(of.map_or((c.file.clone(), 0), |g| (g.file.clone(), g.line)))
+                };
+                let i = t.nodes.len();
+                t.nodes.push(Node {
+                    project: pi,
+                    label: match n {
+                        0 => match (p.framework, id.container.as_str()) {
+                            (Framework::Cargo, "src") => "Unit tests".into(),
+                            (Framework::Cargo, "doc") => "Doc tests".into(),
+                            (Framework::Go, ".") => p.name.clone(),
+                            (_, c) => c.to_string(),
+                        },
+                        _ => id.path[n - 1].clone(),
+                    },
+                    test: last,
+                    depth: n + 1,
+                    children: Vec::new(),
+                    place: place.filter(|(f, _)| !f.as_os_str().is_empty()),
+                    status: status(&id),
+                    seconds: p.results.get(&id).and_then(|o| o.seconds),
+                    tests: 0,
+                    id: Some(id.clone()),
+                });
+                t.nodes[parent].children.push(i);
+                at.insert(id, i);
+                parent = i;
+            }
+        }
+        if t.nodes[root].children.is_empty() {
+            t.nodes.truncate(root);
+            continue;
+        }
+        t.roots.push(root);
+        // from the leaves up: children come after what holds them
+        for i in (root..t.nodes.len()).rev() {
+            let own = t.nodes[i].status;
+            let children = t.nodes[i].children.clone();
+            if children.is_empty() {
+                t.nodes[i].tests = 1;
+                t.total += 1;
+                match own {
+                    Status::Passed => t.passed += 1,
+                    Status::Failed => t.failed += 1,
+                    Status::Skipped => t.skipped += 1,
+                    _ => {}
+                }
+                continue;
+            }
+            t.nodes[i].tests = children.iter().map(|&c| t.nodes[c].tests).sum();
+            let below = combined(children.iter().map(|&c| t.nodes[c].status));
+            t.nodes[i].status = combined([own, below].into_iter());
+            if t.nodes[i].seconds.is_none() {
+                let sum: f64 = children.iter().filter_map(|&c| t.nodes[c].seconds).sum();
+                t.nodes[i].seconds = (sum > 0.0).then_some(sum);
+            }
+        }
+    }
+    t
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+
+    pub fn id(container: &str, path: &[&str]) -> CaseId {
+        CaseId {
+            container: container.into(),
+            path: path.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+
+    pub fn project(framework: Framework, files: &[(&str, &str)]) -> Project {
+        let mut p = Project {
+            framework,
+            dir: PathBuf::from("/p"),
+            name: "demo".into(),
+            lib: true,
+            bins: false,
+            module: "example.com/demo".into(),
+            cases: Vec::new(),
+            results: HashMap::new(),
+        };
+        for (f, text) in files {
+            let cases = cases_of(&p, &p.dir.join(f), text);
+            p.cases.extend(cases);
+        }
+        p.sort();
+        p
+    }
+
+    fn passed() -> Outcome {
+        Outcome {
+            status: Status::Passed,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn cargo_targets_and_modules() {
+        let t = |rel: &str| {
+            cargo_target(Path::new("/none"), rel).map(|(c, m)| format!("{c}:{}", m.join("::")))
+        };
+        assert_eq!(t("src/lib.rs").as_deref(), Some("src:"));
+        assert_eq!(t("src/a/b.rs").as_deref(), Some("src:a::b"));
+        assert_eq!(t("src/a/mod.rs").as_deref(), Some("src:a"));
+        assert_eq!(t("src/bin/tool.rs").as_deref(), Some("src/bin/tool.rs:"));
+        assert_eq!(
+            t("src/bin/big/x.rs").as_deref(),
+            Some("src/bin/big/main.rs:x")
+        );
+        assert_eq!(t("tests/api.rs").as_deref(), Some("tests/api.rs:"));
+        assert_eq!(t("tests/common/mod.rs"), None);
+        assert_eq!(t("build.rs"), None);
+    }
+
+    #[test]
+    fn titles_with_placeholders() {
+        assert!(fits("sum of %i is %i", "sum of 1 is 2"));
+        assert!(fits("has ${n.name}!", "has x!"));
+        assert!(fits("$a + $b.c", "1 + 2"));
+        assert!(fits("costs $5 (now)", "costs $5 (now)"));
+        assert!(!fits("sum of %i", "product of 1"));
+    }
+
+    #[test]
+    fn tests_of_each_go_under_their_declaration() {
+        let mut p = project(
+            Framework::Vitest,
+            &[(
+                "a.test.ts",
+                "describe('d', () => { it.each([1])('n %i', () => {}); it('x', () => {}) })",
+            )],
+        );
+        p.start(&[]);
+        p.report(id("a.test.ts", &["d", "n 1"]), passed());
+        p.report(
+            id("a.test.ts", &["d", "n 2"]),
+            Outcome {
+                status: Status::Failed,
+                ..Default::default()
+            },
+        );
+        p.report(id("a.test.ts", &["d", "x"]), passed());
+        let t = tree(&[p.clone()], "", false);
+        let mut shown = Vec::new();
+        let mut stack = t.roots.clone();
+        while let Some(i) = stack.pop() {
+            let n = &t.nodes[i];
+            shown.push(format!("{}{} {:?}", " ".repeat(n.depth), n.label, n.status));
+            stack.extend(n.children.iter().rev());
+        }
+        assert_eq!(
+            shown,
+            [
+                "demo Failed",
+                " a.test.ts Failed",
+                "  d Failed",
+                "   n %i Failed",
+                "    n 1 Passed",
+                "    n 2 Failed",
+                "   x Passed"
+            ]
+        );
+        assert_eq!((t.total, t.passed, t.failed), (3, 2, 1));
+        let made = p.case(&id("a.test.ts", &["d", "n %i", "n 2"])).unwrap();
+        assert_eq!(made.reported, Some(vec!["d".into(), "n 2".into()]));
+        // only the failed ones; and by name
+        assert_eq!(tree(&[p.clone()], "", true).total, 1);
+        assert_eq!(tree(&[p], "d x", false).total, 1);
+    }
+
+    #[test]
+    fn a_new_search_keeps_the_results() {
+        let text = "def test_a(): pass\n@pytest.mark.parametrize('n', [1])\ndef test_b(n): pass\n";
+        let mut p = project(Framework::Pytest, &[("test_a.py", text)]);
+        p.start(&[]);
+        p.report(id("test_a.py", &["test_b", "[1]"]), passed());
+        p.finish();
+        assert_eq!(p.results.len(), 1);
+        let moved = format!("import x\n{text}");
+        assert!(p.rescan(Path::new("/p/test_a.py"), &moved));
+        assert!(!p.rescan(Path::new("/p/test_a.py"), &moved));
+        let mut new = project(Framework::Pytest, &[("test_a.py", &moved)]);
+        new.keep_from(p);
+        let b = new.case(&id("test_a.py", &["test_b", "[1]"])).unwrap();
+        assert_eq!(b.line, 3);
+        assert_eq!(tree(&[new], "", false).passed, 1);
+    }
+
+    #[test]
+    fn finds_projects_in_folders() {
+        let root = std::env::temp_dir().join(format!("nex-tests-{}", std::process::id()));
+        let put = |f: &str, text: &str| {
+            let f = root.join(f);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, text).unwrap();
+        };
+        put("rs/Cargo.toml", "[package]\nname = \"r\"\n");
+        put("rs/src/lib.rs", "#[test]\nfn a() {}\n");
+        put("rs/target/x.rs", "#[test]\nfn no() {}\n");
+        put("go/go.mod", "module example.com/m\n");
+        put("go/a/a_test.go", "package a\nfunc TestX(t *testing.T) {}\n");
+        put(
+            "web/package.json",
+            "{\"name\": \"w\", \"devDependencies\": {\"jest\": \"1\"}}",
+        );
+        put("web/src/a.spec.tsx", "test('t', () => {})\n");
+        put(
+            "web/e2e/b.spec.ts",
+            "import {test} from '@playwright/test'\ntest('t', () => {})\n",
+        );
+        put("loose/test_x.py", "def test_x(): pass\n");
+        let found = scan(std::slice::from_ref(&root));
+        let _ = std::fs::remove_dir_all(&root);
+        let mut names: Vec<String> = found
+            .iter()
+            .map(|p| format!("{:?} {} {}", p.framework, p.name, p.cases.len()))
+            .collect();
+        names.sort();
+        assert_eq!(names[0], "Cargo r 1");
+        assert_eq!(names[1], "Go m 1");
+        assert_eq!(names[2], "Jest w 1");
+        assert!(names[3].starts_with("Pytest nex-tests-"));
+        assert_eq!(names.len(), 4);
+    }
+}

@@ -9,9 +9,10 @@
 //! `If` without its `EndIf`, a `goto` to a label that is not there, a wrong
 //! checksum in a hex file.
 //!
-//! The engine is a language server on a thread of its own ([`start`]), so
+//! The engine is a language server on a thread of its own ([`native`]), so
 //! the rest of NotepadEX treats it as any other one, and a server from an
-//! extension or `lsp.json` takes its place.
+//! extension or `lsp.json` takes its place. The web app has no threads: the
+//! engine answers there within `web::post`.
 
 mod analyze;
 mod features;
@@ -23,23 +24,17 @@ mod spec;
 
 pub use spec::Keywords;
 
-use crate::rpc::{read_message, write_message};
-use crate::uri::{path_from_uri, path_to_uri};
+use crate::uri::{path_in_uri as path_from_uri, path_to_uri};
 use analyze::{Analysis, Level};
 use project::Project;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
-use std::io::{self, BufReader, Read, Write};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
-use std::time::Duration;
 
 /// The id of the engine among the servers, for `lsp.json`.
 pub const ID: &str = "built-in";
-/// How long typing has to pause before problems are looked for.
-const PAUSE: Duration = Duration::from_millis(200);
 
 /// Characters that ask for completion; [`features::triggers`] knows for
 /// which languages.
@@ -50,80 +45,16 @@ pub fn languages() -> impl Iterator<Item = &'static str> {
     langs::SPECS.iter().map(|s| s.name)
 }
 
-/// One direction of the connection to the engine.
-struct PipeWriter(Sender<Vec<u8>>);
+#[cfg(not(target_arch = "wasm32"))]
+mod native;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native::start;
 
-struct PipeReader {
-    rx: Receiver<Vec<u8>>,
-    rest: Vec<u8>,
-    at: usize,
-}
+/// Hands on what the engine sends.
+type Out = Box<dyn FnMut(&Value)>;
 
-fn pipe() -> (PipeReader, PipeWriter) {
-    let (tx, rx) = channel();
-    let reader = PipeReader {
-        rx,
-        rest: Vec::new(),
-        at: 0,
-    };
-    (reader, PipeWriter(tx))
-}
-
-impl Write for PipeWriter {
-    fn write(&mut self, b: &[u8]) -> io::Result<usize> {
-        self.0
-            .send(b.to_vec())
-            .map_err(|_| io::Error::from(io::ErrorKind::BrokenPipe))?;
-        Ok(b.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-impl Read for PipeReader {
-    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
-        while self.at == self.rest.len() {
-            match self.rx.recv() {
-                Ok(b) => (self.rest, self.at) = (b, 0),
-                Err(_) => return Ok(0),
-            }
-        }
-        let n = out.len().min(self.rest.len() - self.at);
-        out[..n].copy_from_slice(&self.rest[self.at..self.at + n]);
-        self.at += n;
-        Ok(n)
-    }
-}
-
-type Pipes = (Box<dyn Read + Send>, Box<dyn Write + Send>);
-
-/// Starts the engine; the pipes are its output and its input.
-pub fn start(keywords: Option<Keywords>) -> io::Result<Pipes> {
-    let (from_client, to_engine) = pipe();
-    let (from_engine, to_client) = pipe();
-    let (tx, rx) = channel();
-    std::thread::Builder::new()
-        .name("built-in-read".into())
-        .spawn(move || {
-            let mut r = BufReader::new(from_client);
-            while let Ok(Some(m)) = read_message(&mut r) {
-                if tx.send(m).is_err() {
-                    return;
-                }
-            }
-        })?;
-    std::thread::Builder::new()
-        .name("built-in".into())
-        // deep recursion is not expected, long regex matches are
-        .stack_size(8 << 20)
-        .spawn(move || Engine::new(to_client, keywords).run(rx))?;
-    Ok((Box::new(from_engine), Box::new(to_engine)))
-}
-
-struct Engine {
-    out: PipeWriter,
+pub(crate) struct Engine {
+    out: Out,
     project: Project,
     /// Documents changed since their problems were last sent.
     dirty: HashSet<PathBuf>,
@@ -132,7 +63,7 @@ struct Engine {
 }
 
 impl Engine {
-    fn new(out: PipeWriter, keywords: Option<Keywords>) -> Engine {
+    pub(crate) fn new(out: Out, keywords: Option<Keywords>) -> Engine {
         Engine {
             out,
             project: Project::new(PathBuf::new(), keywords),
@@ -141,35 +72,18 @@ impl Engine {
         }
     }
 
-    fn run(mut self, rx: Receiver<Value>) {
-        loop {
-            let m = if self.dirty.is_empty() {
-                rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
-            } else {
-                rx.recv_timeout(PAUSE)
-            };
-            match m {
-                Ok(m) => {
-                    if m["method"] == "exit" {
-                        return;
-                    }
-                    self.message(m);
-                }
-                Err(RecvTimeoutError::Timeout) => {
-                    for path in std::mem::take(&mut self.dirty) {
-                        self.publish(&path);
-                    }
-                }
-                Err(RecvTimeoutError::Disconnected) => return,
-            }
+    /// Sends the problems of the documents that changed.
+    pub(crate) fn publish_changed(&mut self) {
+        for path in std::mem::take(&mut self.dirty) {
+            self.publish(&path);
         }
     }
 
     fn send(&mut self, v: &Value) {
-        let _ = write_message(&mut self.out, v);
+        (self.out)(v);
     }
 
-    fn message(&mut self, m: Value) {
+    pub(crate) fn message(&mut self, m: Value) {
         let method = m["method"].as_str().unwrap_or_default();
         let params = &m["params"];
         let Some(id) = m.get("id").filter(|i| !i.is_null()) else {

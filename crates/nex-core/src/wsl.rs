@@ -358,6 +358,12 @@ mod process {
     }
 }
 
+/// A browser has no WSL.
+#[cfg(target_arch = "wasm32")]
+pub fn which(_distro: &str, _name: &str) -> Option<String> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

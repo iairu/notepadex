@@ -276,6 +276,24 @@ pub fn store_text(path: &Path, text: &str) -> std::io::Result<()> {
     store::write(path, text)
 }
 
+/// Opens a file that may be missing, made with `text` then (web: in the
+/// browser's storage).
+pub fn open_or_make(app: &mut App, path: &Path, text: &str) {
+    if !store::exists(path) {
+        let _ = store::write(path, text);
+    }
+    open_note(app, path);
+}
+
+/// A note's text; none when there is no such note.
+pub fn read_text(path: &Path) -> Option<String> {
+    store::read(path)
+}
+
+pub fn exists(path: &Path) -> bool {
+    store::exists(path)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 mod store {
     use std::path::{Path, PathBuf};
@@ -538,7 +556,7 @@ fn show_folder(app: &mut App, ctx: &egui::Context, dir: &Path) {
 
 /// Opens a note, from disk or (web) from the browser's storage. Returns
 /// false when it can't be read.
-fn open_note(app: &mut App, path: &Path) -> bool {
+pub(crate) fn open_note(app: &mut App, path: &Path) -> bool {
     if let Some(i) = app
         .tabs
         .iter()

@@ -6,7 +6,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::ops::Range;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
-use std::time::{Duration, Instant, SystemTime};
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+use std::time::{Duration, SystemTime};
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 /// Larger files of the project are not looked into.
 const MAX_FILE: u64 = 2 << 20;

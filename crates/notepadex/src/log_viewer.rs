@@ -560,6 +560,7 @@ impl View {
 
     /// Takes in what the threads read and the documents' changes.
     #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    #[cfg_attr(target_arch = "wasm32", allow(clippy::ptr_arg))]
     fn pump(&mut self, texts: &[(u64, u64, String, i64)], zone: i64, notes: &mut Vec<String>) {
         let mut cleared = false;
         for (s, feed) in self.feeds.iter_mut().enumerate() {
@@ -800,6 +801,12 @@ fn file_of(app: &App, index: usize) -> Option<PathBuf> {
 
 /// Shows the document of tab `index` as a log.
 fn open(app: &mut App, ctx: &egui::Context, index: usize) {
+    // the text of a huge file is not in the document
+    let doc = &app.tabs[index].doc;
+    if doc.is_outside() && doc.is_dirty() {
+        app.notify(ctx, "Save the file first");
+        return;
+    }
     let file = file_of(app, index);
     let mut view = View::new();
     let tab = &mut app.tabs[index];
@@ -854,6 +861,11 @@ fn close(app: &mut App, index: usize) {
         .first()
         .is_some_and(|f| f.skipped == 0 && !f.with_older && f.marks.is_empty());
     if let Some(c) = view.caret.filter(|c| same && c.id.source == 0) {
+        if crate::huge_view::shows(app, index) {
+            let line = crate::huge_view::Place::Line(c.id.line as u64, 0);
+            crate::huge_view::place(app, index, line);
+            return;
+        }
         let tab = &mut app.tabs[index];
         if (c.id.line as usize) < tab.doc.len_lines() {
             let at = tab.doc.line_start(c.id.line as usize);

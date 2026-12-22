@@ -39,3 +39,18 @@ description: Deschide un shell sub editor în NotepadEX: PowerShell, bash, zsh s
 <li>Panoul poate fi andocat pe orice latură sau lăsat flotant, ca celelalte panouri: trage-i bara de titlu sau folosește meniul său ▾.</li>
 <li><a href="/docs/code/tasks/">Sarcinile</a> rulează în terminale proprii, lângă shell-urile tale.</li>
 </ul>
+
+<h2>Taste în terminal</h2>
+<p><kbd>Ctrl+Shift+D</kbd> și <kbd>Ctrl+Shift+E</kbd> împart terminalul la dreapta și în jos, <kbd>Alt+Arrow</kbd> trece la cel vecin, iar <kbd>Ctrl+Shift+W</kbd> îl închide. <kbd>Ctrl+Shift+F</kbd> caută, <kbd>Ctrl+Shift+Up</kbd> și <kbd>Ctrl+Shift+Down</kbd> merg la comanda anterioară și la următoarea, <kbd>Shift+Page Up</kbd> și <kbd>Shift+Page Down</kbd> derulează.</p>
+
+<h2>Comenzile și rezultatele lor</h2>
+<p>Fiecare comandă are un semn lângă prompt: un punct verde dacă a reușit, o cruce roșie dacă a eșuat. Puneți cursorul pe el pentru codul de ieșire, durată și folder, sau faceți clic pentru a copia comanda ori rezultatul ei. Funcționează în bash, zsh, fish și PowerShell; în Command Prompt semnele sunt gri. Pentru dezactivare, puneți <code>"terminal": { "shell_integration": false }</code> în <code>settings.json</code>.</p>
+
+<h2>Deschiderea fișierelor și a linkurilor</h2>
+<p>Țineți apăsat <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> pe macOS) și faceți clic pe o adresă web sau pe un nume de fișier din rezultat. Un loc precum <code>src/main.rs:10:5</code> se deschide la acea linie și coloană.</p>
+
+<h2>Imagini</h2>
+<p>Programele pot afișa imagini cu protocoalele iTerm2 și kitty sau cu Sixel, de exemplu <code>chafa picture.png</code>. Pe Windows, unele versiuni de ConPTY omit imaginile.</p>
+
+<h2>După o repornire</h2>
+<p>Terminalele revin odată cu sesiunea: filele și împărțirile, fiecare cu shell-ul, folderul și ultimele 500 de linii. Programele care rulau nu sunt repornite. Textul rămâne doar pe acest computer. Pentru dezactivare, puneți <code>"terminal": { "restore": false }</code>.</p>

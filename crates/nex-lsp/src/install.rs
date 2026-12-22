@@ -637,7 +637,8 @@ fn unpack(name: &str, bytes: &[u8], dir: &Path, bin: &str) -> Result<PathBuf, St
         make_executable(&file);
         Ok(file)
     };
-    if lower.ends_with(".zip") {
+    // a .vsix (CodeLLDB) is a zip
+    if lower.ends_with(".zip") || lower.ends_with(".vsix") {
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
         z.extract(dir).map_err(|e| e.to_string())?;
     } else if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {
