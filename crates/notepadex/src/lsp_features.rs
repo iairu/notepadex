@@ -729,7 +729,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         l.revision == revision && l.ranges.iter().any(|r| r.0 <= caret && caret <= r.1)
     });
     let options = state(app, ctx).options;
-    let (due, highlight_due, outline_due, linked_due) = {
+    let (due, highlight_due, outline_due, linked_due, wait) = {
         let a = state(app, ctx).auto.entry(tab).or_default();
         if a.revision != revision {
             a.revision = revision;
@@ -757,10 +757,28 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         if linked_due {
             a.linked_sent = Some((revision, caret));
         }
-        (due, highlight_due, outline_due, linked_due)
+        // when the next of these is due; nothing once all were asked for
+        let settled = a.changed_at + SETTLE;
+        let wait = [
+            (a.sent != Some(revision), settled),
+            (
+                a.highlight_sent != Some((revision, caret)),
+                settled.max(a.caret_at + CARET_SETTLE),
+            ),
+            (
+                !linked && a.linked_sent != Some((revision, caret)),
+                a.caret_at.max(a.changed_at) + LINKED_SETTLE,
+            ),
+        ]
+        .into_iter()
+        .filter(|(open, _)| *open)
+        .map(|(_, at)| (at - t).max(0.0))
+        .reduce(f64::min);
+        (due, highlight_due, outline_due, linked_due, wait)
     };
-    if !due || !highlight_due {
-        ctx.request_repaint_after(std::time::Duration::from_millis(120));
+    if let Some(wait) = wait {
+        // a little late rather than a frame too early
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait + 0.005));
     }
     let doc = &app.tabs[index].doc;
     let whole = Range {

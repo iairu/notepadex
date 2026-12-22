@@ -90,24 +90,44 @@ pub fn outline(app: &mut App, index: usize) -> Option<(Source, Vec<Entry>)> {
     let doc_index = crate::views::document_index(app, index);
     let language = crate::lsp::language_of(app, doc_index);
     let tab = &app.tabs[doc_index];
-    if let Some(items) = app.syntax.outline(tab.id, language, &tab.doc) {
-        let doc = &tab.doc;
-        let c = |b: usize| doc.offset_to_char(b);
-        let entries = items
-            .iter()
-            .map(|i| Entry {
-                depth: i.depth,
-                text: i.text.clone(),
-                names: i.name_ranges.clone(),
-                start: c(i.range.start),
-                end: c(i.range.end),
-                name_start: c(i.name_range.start),
-                name_end: c(i.name_range.end),
-            })
-            .collect();
+    if let Some(items) = app.syntax.outline(tab.id, language, &tab.doc, false) {
+        let entries = items.iter().map(|i| entry(&tab.doc, i)).collect();
         return Some((Source::SyntaxTree, entries));
     }
     server_outline(app, doc_index).map(|e| (Source::LanguageServer, e))
+}
+
+/// An item of the syntax tree's outline of `doc`.
+fn entry(doc: &nex_core::Document, i: &nex_syntax::OutlineItem) -> Entry {
+    let c = |b: usize| doc.offset_to_char(b);
+    Entry {
+        depth: i.depth,
+        text: i.text.clone(),
+        names: i.name_ranges.clone(),
+        start: c(i.range.start),
+        end: c(i.range.end),
+        name_start: c(i.name_range.start),
+        name_end: c(i.name_range.end),
+    }
+}
+
+/// The items of tab `index`'s outline around char `caret`, outermost
+/// first. The bar asks for them every frame, so only these few are made
+/// into entries, not the whole outline.
+fn crumbs(app: &mut App, index: usize, caret: usize) -> Vec<Entry> {
+    let doc_index = crate::views::document_index(app, index);
+    let language = crate::lsp::language_of(app, doc_index);
+    let tab = &app.tabs[doc_index];
+    let busy = app.pace.busy(tab.id, &tab.doc);
+    if let Some(items) = app.syntax.outline(tab.id, language, &tab.doc, busy) {
+        let at = tab.doc.char_to_offset(caret);
+        return nex_syntax::outline::symbols_containing(&items, at)
+            .into_iter()
+            .map(|i| entry(&tab.doc, i))
+            .collect();
+    }
+    let entries = server_outline(app, doc_index).unwrap_or_default();
+    containing(&entries, caret).into_iter().cloned().collect()
 }
 
 fn server_outline(app: &App, index: usize) -> Option<Vec<Entry>> {
@@ -196,7 +216,6 @@ enum Click {
 /// top of `ui`, and does what is clicked.
 pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
     let doc_index = crate::views::document_index(app, index);
-    let entries = outline(app, index).map(|(_, e)| e).unwrap_or_default();
     let t = app.theme;
     let (label, full_path) = {
         let tab = &app.tabs[doc_index];
@@ -215,7 +234,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
     } else {
         app.tabs[index].doc.sel.caret
     };
-    let crumbs: Vec<Entry> = containing(&entries, caret).into_iter().cloned().collect();
+    let crumbs = crumbs(app, index, caret);
 
     let width = ui.available_width();
     // no gap below the bar: the editor starts right under it (a gap would

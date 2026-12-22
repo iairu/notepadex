@@ -5042,6 +5042,7 @@ dependencies = [
  "js-sys",
  "krilla",
  "md-5",
+ "memchr",
  "mermaid-rs-renderer",
  "miniz_oxide 0.8.9",
  "mlua",

@@ -455,6 +455,9 @@ pub struct Git {
     pub repos: HashMap<PathBuf, Status>,
     /// What the marks of each tab were made from: revision and base.
     made: HashMap<u64, (u64, usize)>,
+    /// The text the marks of each tab fit.
+    #[cfg(not(target_arch = "wasm32"))]
+    marks_at: HashMap<u64, nex_core::TextState>,
     /// Questions asked and not answered yet.
     asked: std::collections::HashSet<String>,
     /// When each repository's status was last asked for.
@@ -1256,6 +1259,23 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             if app.git.made.get(&tab.id) == Some(&key) {
                 continue;
             }
+            // while it is typed in the marks move along with the text
+            if tab.view.conflicts.is_none() && app.pace.busy(tab.id, &tab.doc) {
+                let at = app.git.marks_at.get(&tab.id);
+                let change = at.and_then(|at| tab.doc.change_since(at));
+                if let (Some(c), Some(marks)) = (change, &tab.view.git) {
+                    let moved = marks
+                        .iter()
+                        .filter_map(|(l, m)| match c.line_now(*l) {
+                            Some(l) => Some((l, *m)),
+                            None => (*l == c.start_point.0).then_some((*l, *m)),
+                        })
+                        .collect();
+                    app.git.marks_at.insert(tab.id, tab.doc.text_state());
+                    app.tabs[i].view.git = Some(Arc::new(moved));
+                }
+                continue;
+            }
             let small = tab.doc.len_bytes() < 4 << 20;
             let text = if small { tab.doc.text() } else { String::new() };
             // the merge conflicts, when the text changed
@@ -1282,6 +1302,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 _ => None,
             };
             let id = tab.id;
+            app.git.marks_at.insert(id, app.tabs[i].doc.text_state());
             app.tabs[i].view.git = marks;
             app.git.made.insert(id, key);
         }

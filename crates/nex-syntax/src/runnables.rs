@@ -48,6 +48,8 @@ pub fn runnables(config: &RunnablesConfig, tree: &Tree, text: &str) -> Vec<Runna
     let bytes = text.as_bytes();
     let names = config.query.capture_names();
     let mut out: Vec<Runnable> = Vec::new();
+    // where each `@run` node's are in `out`
+    let mut at: std::collections::HashMap<(usize, usize), Vec<usize>> = Default::default();
     let mut cursor = QueryCursor::new();
     let mut matches = cursor.matches(&config.query, tree.root_node(), bytes);
     while let Some(m) = matches.next() {
@@ -78,13 +80,16 @@ pub fn runnables(config: &RunnablesConfig, tree: &Tree, text: &str) -> Vec<Runna
         }
         let range = run.node.byte_range();
         let symbol = text[range.clone()].to_string();
-        if let Some(r) = out.iter_mut().find(|r| r.run == range && r.tags == tags) {
+        let same = at.entry((range.start, range.end)).or_default();
+        if let Some(&i) = same.iter().find(|&&i| out[i].tags == tags) {
             // the same place from two patterns: keep what both found
+            let r = &mut out[i];
             for (k, v) in captures {
                 r.captures.entry(k).or_insert(v);
             }
             continue;
         }
+        same.push(out.len());
         out.push(Runnable {
             tags,
             run: range,

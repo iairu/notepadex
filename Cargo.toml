@@ -65,6 +65,8 @@ opt-level = 2
 [profile.release]
 opt-level = 3
 lto = "thin"
+# The names of functions: a seventh of the program, for debuggers only.
+strip = "symbols"
 
 # The web app (website/build-app.sh): small first, it is downloaded on phones.
 [profile.web]
@@ -73,6 +75,7 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"
+strip = "none"
 
 # The web app's tree-sitter: see crates/nex-syntax/wasm/README.md.
 [patch.crates-io]

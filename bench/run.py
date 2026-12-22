@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Measures NotepadEX: startup, idle, typing, scrolling, memory and size.
+
+    cargo build --release -p notepadex
+    python3 bench/run.py --save before.json
+    ... change something, build again ...
+    python3 bench/run.py --compare before.json
+
+Every run starts with an empty settings folder and the documents made here,
+so two builds are measured on the same work. Compare numbers of one computer
+only, and leave it alone meanwhile. On Linux without a display it runs under
+Xvfb. What is measured, and how: crates/notepadex/src/bench.rs.
+"""
+
+import argparse
+import gzip
+import json
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EXE = "notepadex.exe" if os.name == "nt" else "notepadex"
+
+RUST = """\
+/// Item {n}: what a part of the program looks like.
+pub fn item_{n}(values: &[u32], name: &str) -> Option<String> {{
+    let total: u32 = values.iter().map(|v| v * {n}).sum();
+    if total > 1_000 && !name.is_empty() {{
+        // the text and the number, as "name: total"
+        return Some(format!("{{name}}: {{total}}"));
+    }}
+    match name.len() {{
+        0 => None,
+        n => Some("x".repeat(n)),
+    }}
+}}
+
+"""
+
+
+def documents(folder: Path) -> dict[str, list[str]]:
+    """The documents, by the name of their case."""
+    small = folder / "small.rs"
+    small.write_text("".join(RUST.format(n=n) for n in range(20)))
+    big = folder / "big.rs"
+    big.write_text("".join(RUST.format(n=n) for n in range(4_000)))
+    text = folder / "text.txt"
+    line = "{n:07} the quick brown fox jumps over the lazy dog, again and again\n"
+    text.write_text("".join(line.format(n=n) for n in range(150_000)))
+    notes = folder / "notes.md"
+    part = "## Part {n}\n\nSome *text* with `code`, a [link](https://example.com) and:\n\n- one\n- [ ] two\n\n"
+    notes.write_text("".join(part.format(n=n) for n in range(2_000)))
+    return {
+        "empty": [],
+        "small.rs": [str(small)],
+        "big.rs": [str(big)],
+        "text.txt": [str(text)],
+        "notes.md": [str(notes)],
+    }
+
+
+def run_once(exe: Path, files: list[str], folder: Path) -> dict[str, float]:
+    settings = Path(tempfile.mkdtemp(dir=folder))
+    out = settings / "result.json"
+    env = dict(os.environ, NOTEPADEX_CONFIG_DIR=str(settings), NOTEPADEX_BENCH=str(out))
+    command = [str(exe), "-multiInst", *files]
+    if sys.platform == "linux" and not (env.get("DISPLAY") or env.get("WAYLAND_DISPLAY")):
+        if not shutil.which("xvfb-run"):
+            sys.exit("no display: install xvfb, or run this in a desktop session")
+        command = ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *command]
+    subprocess.run(command, env=env, timeout=180, stderr=subprocess.DEVNULL, check=True)
+    return json.loads(out.read_text())
+
+
+def size_of(exe: Path) -> dict[str, float]:
+    data = exe.read_bytes()
+    mb = 1024 * 1024
+    return {
+        "program_mb": round(len(data) / mb, 2),
+        "download_mb": round(len(gzip.compress(data, 6)) / mb, 2),
+    }
+
+
+def show(result: dict, before: dict | None) -> None:
+    for case, values in result.items():
+        old = (before or {}).get(case, {})
+        print(f"\n{case}")
+        for name, value in values.items():
+            row = f"  {name:<20} {value:>10.2f}"
+            if name in old:
+                change = f"{(value / old[name] - 1) * 100:+.0f}%" if old[name] else ""
+                row = f"  {name:<20} {old[name]:>10.2f} -> {value:>10.2f}  {change}"
+            print(row)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Measures NotepadEX (see the top of this file).")
+    parser.add_argument("--exe", type=Path, default=ROOT / "target" / "release" / EXE)
+    parser.add_argument("--runs", type=int, default=3, help="runs of each case; the median counts")
+    parser.add_argument("--case", action="append", help="only this case (may be repeated)")
+    parser.add_argument("--save", type=Path, help="write the numbers to this file")
+    parser.add_argument("--compare", type=Path, help="show the numbers of this file beside them")
+    args = parser.parse_args()
+    exe = args.exe.resolve()
+    if not exe.is_file():
+        sys.exit(f"{exe} not found: run cargo build --release -p notepadex first")
+    result = {"size": size_of(exe)}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        folder = Path(tmp)
+        cases = documents(folder)
+        for name in args.case or []:
+            if name not in cases:
+                sys.exit(f"no case {name}: there are {', '.join(cases)}")
+        for case, files in cases.items():
+            if args.case and case not in args.case:
+                continue
+            print(f"{case}...", file=sys.stderr)
+            runs = [run_once(exe, files, folder) for _ in range(args.runs)]
+            result[case] = {
+                name: statistics.median(r[name] for r in runs if name in r) for name in runs[0]
+            }
+    show(result, json.loads(args.compare.read_text()) if args.compare else None)
+    if args.save:
+        args.save.write_text(json.dumps(result, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

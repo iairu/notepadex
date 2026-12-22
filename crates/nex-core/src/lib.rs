@@ -24,7 +24,9 @@ mod words;
 pub mod wsl;
 
 pub use clock;
-pub use document::{Document, Edit, Encryption, FileFormat, LineMark, Selection};
+pub use document::{
+    Change, Document, Edit, Encryption, FileFormat, LineMark, Selection, TextState,
+};
 pub use encoding::{
     ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, detect_charset,
     detect_eol, encode, encode_code_page, set_detect_encoding, set_system_locale, Encoding, Eol,

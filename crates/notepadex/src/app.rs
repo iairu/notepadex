@@ -377,6 +377,11 @@ pub struct App {
     /// When View > Monitoring next looks at the files.
     monitor_next: f64,
     screenshot: Option<(PathBuf, u32)>,
+    /// Which documents are being typed in.
+    pub pace: crate::pace::Pace,
+    /// The benchmark of this run (`NOTEPADEX_BENCH`).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub bench: Option<Box<crate::bench::Bench>>,
     /// Cloud sync of the open documents (Dropbox, Google Drive, OneDrive).
     pub cloud: crate::cloud::Cloud,
     /// Settings > Profiles.
@@ -1377,6 +1382,9 @@ impl App {
             table_view: Default::default(),
             database: Default::default(),
             screenshot: None,
+            pace: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            bench: crate::bench::start(),
             cloud,
             profiles: crate::profiles::Profiles::new(launch.cmdline.profile.is_some()),
             extensions,
@@ -3915,6 +3923,11 @@ impl App {
 }
 
 impl eframe::App for App {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::bench::input(self, raw_input);
+    }
+
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -3932,6 +3945,8 @@ impl eframe::App for App {
         let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
         crate::crash::after_frame(self, &ctx, whole, viewport);
         crate::npp::ui_end();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::bench::frame(self, ui.ctx());
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -3953,6 +3968,7 @@ impl App {
     fn ui_frame(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
+        crate::pace::frame(self, &ctx);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
         crate::a11y::live_region(&ctx);
@@ -4670,6 +4686,8 @@ impl App {
             .and_then(|n| udl.get(n).cloned());
         let tab_id = self.tabs[index].id;
         let saved_sel = self.tabs[index].split.saved_sel;
+        let pace = &self.pace;
+        let doc_tab_id = self.tabs[doc_index].id;
         let (view, doc): (&mut ViewState, &mut nex_core::Document) = if doc_index == index {
             let tab = &mut self.tabs[index];
             (&mut tab.view, &mut tab.doc)
@@ -4693,6 +4711,7 @@ impl App {
                 caret: sel.caret.min(len),
             };
         }
+        view.busy = pace.busy(doc_tab_id, doc);
         view.fold_levels(doc, language, udl_lang.as_ref());
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));

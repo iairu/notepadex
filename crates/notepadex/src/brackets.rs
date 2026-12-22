@@ -407,6 +407,8 @@ pub fn scan_line(
 #[derive(Debug, Clone, Default)]
 pub struct Rainbow {
     key: Option<(u64, LangPairs)>,
+    /// The text they are of.
+    at: Option<nex_core::TextState>,
     /// `starts[n]`: the state line `n` starts in, for the lines scanned.
     starts: Vec<LineState>,
 }
@@ -421,8 +423,16 @@ impl Rainbow {
     fn start_of(&mut self, doc: &Document, lp: &LangPairs, line: usize) -> LineState {
         let key = (doc.revision(), *lp);
         if self.key != Some(key) {
+            // the lines before a change start as they did
+            let change = self
+                .at
+                .as_ref()
+                .filter(|_| self.key.is_some_and(|k| k.1 == *lp))
+                .and_then(|at| doc.change_since(at));
+            self.starts
+                .truncate(change.map_or(0, |c| c.start_point.0 + 1));
             self.key = Some(key);
-            self.starts.clear();
+            self.at = Some(doc.text_state());
         }
         if self.starts.is_empty() {
             self.starts.push(LineState::default());

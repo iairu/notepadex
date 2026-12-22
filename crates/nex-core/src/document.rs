@@ -112,6 +112,73 @@ impl std::fmt::Debug for Encryption {
 #[derive(Clone, Debug)]
 pub struct LineMark(Anchor);
 
+/// A state of a document's text, for [`Document::change_since`].
+#[derive(Clone, Debug)]
+pub struct TextState {
+    lineage: u64,
+    revision: u64,
+    version: clock::Global,
+}
+
+impl TextState {
+    /// The [`Document::revision`] it is of.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+}
+
+/// What changed between two states of a text, as one stretch: the text
+/// before `start` and that after the ends is the same in both. Offsets are
+/// bytes of [`Document::rope`], and columns are bytes too.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Change {
+    pub start: usize,
+    pub old_end: usize,
+    pub new_end: usize,
+    /// Line and column of `start`, `old_end` and `new_end`.
+    pub start_point: (usize, usize),
+    pub old_end_point: (usize, usize),
+    pub new_end_point: (usize, usize),
+}
+
+impl Change {
+    /// Where line `line` of the old text is now; `None` when it is one of
+    /// those that changed.
+    pub fn line_now(&self, line: usize) -> Option<usize> {
+        if line < self.start_point.0 {
+            Some(line)
+        } else if line > self.old_end_point.0 {
+            Some(line - self.old_end_point.0 + self.new_end_point.0)
+        } else {
+            None
+        }
+    }
+
+    /// Where byte `offset` of the old text is now: one inside what was
+    /// replaced goes to its end.
+    pub fn offset_now(&self, offset: usize) -> usize {
+        if offset <= self.start {
+            offset
+        } else {
+            offset.max(self.old_end) - self.old_end + self.new_end
+        }
+    }
+
+    /// Brings a list with an item for each line of the old text to the
+    /// lines of the new one: a line that changed gets what the first of
+    /// them had, and a new one gets `new` of that.
+    pub fn move_lines<T: Clone>(&self, list: &mut Vec<T>, new: impl Fn(&T) -> T) {
+        let (a, b) = (self.start_point.0, self.old_end_point.0 + 1);
+        let added = self.new_end_point.0 - a;
+        let Some(first) = list.get(a).cloned() else {
+            return;
+        };
+        let more = std::iter::repeat_n(new(&first), added);
+        let b = b.min(list.len());
+        list.splice(a..b, std::iter::once(first).chain(more));
+    }
+}
+
 pub struct Document {
     buffer: Buffer,
     /// Set for a password-protected document: see [`Encryption`].
@@ -526,6 +593,47 @@ impl Document {
     /// [`Document::buffer`] compare only while it stays the same.
     pub fn lineage(&self) -> u64 {
         self.lineage
+    }
+
+    /// The text as it is now, to ask later what changed since.
+    pub fn text_state(&self) -> TextState {
+        TextState {
+            lineage: self.lineage,
+            revision: self.revision,
+            version: self.buffer.version(),
+        }
+    }
+
+    /// What changed since `then`, undo and redo included. `None` when
+    /// nothing did, or when `then` is of another document (this one was
+    /// loaded again): see [`Document::is_state`] to tell the two apart.
+    pub fn change_since(&self, then: &TextState) -> Option<Change> {
+        if then.lineage != self.lineage {
+            return None;
+        }
+        let mut change: Option<Change> = None;
+        let at = |p: Point| (p.row as usize, p.column as usize);
+        for e in self
+            .buffer
+            .edits_since::<sum_tree::Dimensions<usize, Point>>(&then.version)
+        {
+            let c = change.get_or_insert(Change {
+                start: e.new.start.0,
+                old_end: 0,
+                new_end: 0,
+                start_point: at(e.new.start.1),
+                old_end_point: (0, 0),
+                new_end_point: (0, 0),
+            });
+            (c.old_end, c.old_end_point) = (e.old.end.0, at(e.old.end.1));
+            (c.new_end, c.new_end_point) = (e.new.end.0, at(e.new.end.1));
+        }
+        change
+    }
+
+    /// Whether the text is still the one of `then`.
+    pub fn is_state(&self, then: &TextState) -> bool {
+        then.lineage == self.lineage && then.revision == self.revision
     }
 
     /// Changes made by somebody else (real-time collaboration): byte
@@ -2450,5 +2558,35 @@ mod tests {
         let mut d = Document::from_bytes(b"x\ry ");
         assert!(d.tidy_for_save(false, true));
         assert_eq!(d.text(), "x\ry \r");
+    }
+
+    #[test]
+    fn a_change_since_an_earlier_state() {
+        let mut d = Document::from_bytes(b"one\ntwo\nthree\nfour\n");
+        let then = d.text_state();
+        assert!(d.is_state(&then));
+        assert_eq!(d.change_since(&then), None);
+        d.replace_range(5, 6, "x\ny");
+        d.replace_range(12, 12, "!");
+        let c = d.change_since(&then).unwrap();
+        assert_eq!((c.start, c.old_end, c.new_end), (5, 10, 13));
+        assert_eq!(c.start_point, (1, 1));
+        assert_eq!((c.old_end_point, c.new_end_point), ((2, 2), (3, 3)));
+        assert_eq!(c.line_now(0), Some(0));
+        assert_eq!(c.line_now(1), None);
+        assert_eq!(c.line_now(3), Some(4));
+        assert_eq!(
+            (c.offset_now(3), c.offset_now(7), c.offset_now(14)),
+            (3, 13, 17)
+        );
+        let mut lines = vec![0, 1, 2, 3, 4];
+        c.move_lines(&mut lines, |_| 9);
+        assert_eq!(lines, [0, 1, 9, 9, 3, 4]);
+        assert_eq!(lines.len(), d.len_lines());
+        // undone, and in another document
+        let now = d.text_state();
+        d.undo();
+        assert!(d.change_since(&now).is_some());
+        assert_eq!(d.clone().change_since(&now), None);
     }
 }
