@@ -115,7 +115,7 @@ pub fn words(text: &str) -> Vec<String> {
             .filter(|c| !unicode_normalization::char::is_combining_mark(*c))
             .flat_map(char::to_lowercase)
             .collect();
-        if w.chars().count() > 1 || w.chars().any(|c| !c.is_ascii()) {
+        if w.chars().count() > 1 || !w.is_ascii() {
             out.push(w);
         }
     };
@@ -398,7 +398,10 @@ impl Index {
 mod tests {
     use super::*;
 
-    fn index(files: &[(&str, &[(&str, [f32; 3])])]) -> Index {
+    /// A passage's text and its vector.
+    type Given<'a> = (&'a str, [f32; 3]);
+
+    fn index(files: &[(&str, &[Given])]) -> Index {
         Index {
             model: "m".into(),
             files: files
