@@ -370,8 +370,29 @@ pub const VIEW: &[Setting] = &[
 
 /// Not kept: the program's own marks (`<id>#disabled`, `#...`) and texts
 /// it writes itself, such as the date format preview.
+/// The indentation of each language, the languages switched off, the dialog
+/// font and the customized colours are stored under such names too, and are
+/// kept.
 fn kept(id: &str) -> bool {
-    !id.contains('#') && !crate::prefs::COMPUTED.contains(&id)
+    if id.contains('#') {
+        return id.starts_with("#tab:")
+            || id == "#disabled_langs"
+            || id == crate::window_prefs::FONT_CHOSEN
+            || id.ends_with("#picker");
+    }
+    !crate::prefs::COMPUTED.contains(&id)
+}
+
+/// The page, the kind of control and the control of a `Preferences/...`
+/// key. A page's title can have slashes: "Margins/Border/Edge".
+pub fn split_preference(key: &str) -> Option<(&str, &str, &str)> {
+    let rest = key.strip_prefix("Preferences/")?;
+    let (title, control) = PREFERENCE_PAGES
+        .iter()
+        .find_map(|(t, _)| Some((*t, rest.strip_prefix(t)?.strip_prefix('/')?)))
+        .or_else(|| rest.split_once('/'))?;
+    let (kind, id) = control.split_once('/')?;
+    Some((title, kind, id))
 }
 
 /// Every persisted value of a Preferences page.
@@ -418,21 +439,62 @@ pub fn snapshot(app: &App) -> Values {
     out
 }
 
-/// The stored settings; none when there is no `config.xml` yet.
+/// The stored settings of the profile in use; none when there is no
+/// `config.xml` yet.
 pub fn read() -> Values {
-    crate::app::read_config(FILE)
+    read_for(&crate::profiles::active())
+}
+
+/// The stored settings of a profile: its own `config.xml` for the parts
+/// that belong to it, the shared one for the rest.
+pub fn read_for(profile: &crate::profiles::Profile) -> Values {
+    let shared = read_file(FILE);
+    if profile.is_default() {
+        return shared;
+    }
+    profile.merge(shared, read_file(&profile.file(FILE)))
+}
+
+/// One `config.xml`, by its name relative to the settings folder.
+pub fn read_file(name: &str) -> Values {
+    crate::app::read_raw(name)
         .map(|t| from_xml(&t))
         .unwrap_or_default()
+}
+
+/// Writes changed values (None: removed) into the files they belong to,
+/// over what is there now.
+pub fn write_changes(
+    profile: &crate::profiles::Profile,
+    changes: Vec<(String, Option<String>)>,
+) -> std::io::Result<()> {
+    let (own, shared): (Vec<_>, Vec<_>) =
+        changes.into_iter().partition(|(k, _)| profile.owns_key(k));
+    for (name, changes) in [(FILE.to_string(), shared), (profile.file(FILE), own)] {
+        if changes.is_empty() {
+            continue;
+        }
+        let mut disk = read_file(&name);
+        for (key, value) in changes {
+            match value {
+                Some(v) => {
+                    disk.insert(key, v);
+                }
+                None => {
+                    disk.remove(&key);
+                }
+            }
+        }
+        crate::app::write_raw(&name, &to_xml(&disk))?;
+    }
+    Ok(())
 }
 
 /// Sets the Preferences pages from stored values. It comes before the
 /// window is built, so that the first frame already has the right theme.
 pub fn apply_dialogs(dialogs: &mut crate::dialogs::Dialogs, stored: &Values) {
     for (key, value) in stored {
-        let mut parts = key.splitn(4, '/');
-        let (Some("Preferences"), Some(title), Some(kind), Some(id)) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
-        else {
+        let Some((title, kind, id)) = split_preference(key) else {
             continue;
         };
         let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == title) else {
@@ -496,13 +558,13 @@ pub fn to_xml(values: &Values) -> String {
     let mut gui: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
     let mut pages: BTreeMap<&str, Vec<(&str, &str, &str)>> = BTreeMap::new();
     for (key, value) in values {
-        let parts: Vec<&str> = key.splitn(4, '/').collect();
-        match parts.as_slice() {
-            ["GUIConfig", name, attr] => gui.entry(name).or_default().push((attr, value)),
-            ["Preferences", page, kind, id] => {
-                pages.entry(page).or_default().push((kind, id, value))
-            }
-            _ => {}
+        if let Some((page, kind, id)) = split_preference(key) {
+            pages.entry(page).or_default().push((kind, id, value));
+            continue;
+        }
+        let parts: Vec<&str> = key.splitn(3, '/').collect();
+        if let ["GUIConfig", name, attr] = parts.as_slice() {
+            gui.entry(name).or_default().push((attr, value));
         }
     }
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<NotepadPlus>\n");
@@ -579,6 +641,9 @@ fn without_defaults(values: Values, defaults: &Values) -> Values {
         .collect()
 }
 
+/// The Explorer's folders, in [`Values`].
+pub const EXPLORER_FOLDERS: &str = "GUIConfig/NotepadEXView/explorerFolders";
+
 /// True for values that belong to this device and are not synced to the
 /// others (Settings Sync): the settings folder of Preferences > Cloud & Link.
 pub fn device_only(key: &str) -> bool {
@@ -588,7 +653,7 @@ pub fn device_only(key: &str) -> bool {
 /// `config.xml` as Settings Sync sends it: without the values of this
 /// device alone. None when there is no `config.xml`.
 pub fn synced_text() -> Option<String> {
-    let values = crate::app::read_config(FILE).map(|t| from_xml(&t))?;
+    let values = crate::app::read_raw(FILE).map(|t| from_xml(&t))?;
     Some(to_xml(
         &values
             .into_iter()
@@ -605,15 +670,55 @@ impl Config {
             .into_iter()
             .filter(|(k, _)| !device_only(k))
             .collect();
-        values.extend(read().into_iter().filter(|(k, _)| device_only(k)));
-        crate::app::write_config(FILE, &to_xml(&values))?;
+        values.extend(read_file(FILE).into_iter().filter(|(k, _)| device_only(k)));
+        crate::app::write_raw(FILE, &to_xml(&values))?;
+        // the settings of the profile in use stay over the shared ones
         let mut all = app.config.defaults.clone();
-        all.extend(values);
+        all.extend(read());
         apply_dialogs(&mut app.dialogs, &all);
         apply_view(app, &all);
         app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
         app.config.pending_since = None;
         Ok(())
+    }
+
+    /// Puts the window in the state of the stored settings, as at a launch:
+    /// after another profile was picked. The Explorer's folders are the
+    /// window's, not the profile's, and stay.
+    pub fn reapply(app: &mut App) {
+        let mut all = app.config.defaults.clone();
+        all.extend(read());
+        all.remove(EXPLORER_FOLDERS);
+        for ((title, _), page) in PREFERENCE_PAGES
+            .iter()
+            .zip(app.dialogs.preference_pages_mut())
+        {
+            let has = |kind: &str, id: &str| {
+                all.contains_key(&format!("Preferences/{title}/{kind}/{id}"))
+            };
+            page.checks.retain(|id, _| !kept(id) || has("Check", id));
+            page.texts.retain(|id, _| !kept(id) || has("Text", id));
+            page.selected.retain(|id, _| !kept(id) || has("Select", id));
+            page.sliders.retain(|id, _| has("Slider", id));
+            // lists filled with what is chosen selected, and the language
+            // whose indentation the page shows
+            page.items.remove("IDC_COMBO_DIALOG_FONT_NAME");
+            page.texts.remove("#tab_shown");
+        }
+        app.panels.dock.reset();
+        apply_dialogs(&mut app.dialogs, &all);
+        apply_view(app, &all);
+        crate::prefs::replace_panels(app);
+        if let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == "General") {
+            crate::native_lang::fill_combo(&mut app.dialogs.preference_pages_mut()[i]);
+        }
+        app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
+        app.config.pending_since = None;
+    }
+
+    /// The defaults a launch starts from.
+    pub fn defaults(&self) -> &Values {
+        &self.defaults
     }
 
     /// Finishes reading `config.xml` once the window is built: its View
@@ -645,21 +750,29 @@ impl Config {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(SAVE_DELAY));
             return;
         }
-        // only what this window changed, over what is on disk now
-        let mut disk = read();
-        let saved = &app.config.saved;
-        for key in saved.keys().chain(current.keys()) {
-            match (saved.get(key), current.get(key)) {
-                (a, b) if a == b => {}
-                (_, Some(v)) => {
-                    disk.insert(key.clone(), v.clone());
-                }
-                (_, None) => {
-                    disk.remove(key);
-                }
-            }
+        Config::write(app, current, now);
+    }
+
+    /// Writes what changed and was not written yet, before the window takes
+    /// another profile.
+    pub fn flush(app: &mut App, now: f64) {
+        let current = without_defaults(snapshot(app), &app.config.defaults);
+        if current != app.config.saved {
+            Config::write(app, current, now);
         }
-        if let Err(e) = crate::app::write_config(FILE, &to_xml(&disk)) {
+    }
+
+    /// Only what this window changed, over what is on disk now.
+    fn write(app: &mut App, current: Values, now: f64) {
+        let saved = &app.config.saved;
+        let keys: std::collections::BTreeSet<&String> =
+            saved.keys().chain(current.keys()).collect();
+        let changes = keys
+            .into_iter()
+            .filter(|k| saved.get(*k) != current.get(*k))
+            .map(|k| (k.clone(), current.get(k).cloned()))
+            .collect();
+        if let Err(e) = write_changes(&crate::profiles::active(), changes) {
             app.status_message = Some((format!("{FILE}: {e}"), now + 5.0));
         }
         app.config.saved = current;
@@ -701,6 +814,40 @@ mod tests {
             "Preferences/Cloud & Link/Text/IDC_CLOUDPATH_EDIT"
         ));
         assert_eq!(from_xml(&xml), v);
+    }
+
+    #[test]
+    fn every_page_and_store_comes_back() {
+        // a title with slashes in it, and the values kept under marks
+        let mut d = crate::dialogs::Dialogs::new();
+        let defaults = dialog_values(&d);
+        let changes: Values = [
+            (
+                "Preferences/Margins/Border/Edge/Check/IDC_CHECK_LINENUMBERMARGE",
+                "no",
+            ),
+            ("Preferences/Indentation/Text/#tab:default", "2 space -"),
+            ("Preferences/Indentation/Text/#tab:python", ""),
+            ("Preferences/Language/Text/#disabled_langs", "ada"),
+            (
+                "Preferences/General/Text/IDC_COMBO_DIALOG_FONT_NAME#chosen",
+                "Inter",
+            ),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+        apply_dialogs(&mut d, &from_xml(&to_xml(&changes)));
+        assert_eq!(without_defaults(dialog_values(&d), &defaults), changes);
+        // written by an earlier version: the title cut at its first slash
+        let old = r#"<NotepadPlus><Preferences><Page name="Margins">
+            <Border id="Edge/Check/IDC_CHECK_LINENUMBERMARGE" value="no" />
+            </Page></Preferences></NotepadPlus>"#;
+        let mut d = crate::dialogs::Dialogs::new();
+        apply_dialogs(&mut d, &from_xml(old));
+        assert!(!d
+            .preference_page("Margins/Border/Edge")
+            .checked("IDC_CHECK_LINENUMBERMARGE"));
     }
 
     #[test]

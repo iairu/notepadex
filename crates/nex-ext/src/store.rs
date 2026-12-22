@@ -134,6 +134,34 @@ pub struct State {
     pub icon_theme: Option<String>,
 }
 
+impl State {
+    /// These choices with those of a settings profile over them: which
+    /// extensions are off when `disabled`, the themes when `themes`.
+    pub fn with_profile(&self, own: &State, disabled: bool, themes: bool) -> State {
+        let mut out = self.clone();
+        if disabled {
+            out.disabled = own.disabled.clone();
+        }
+        if themes {
+            out.theme = own.theme.clone();
+            out.built_in = own.built_in;
+            out.icon_theme = own.icon_theme.clone();
+        }
+        out
+    }
+}
+
+/// The choices of a settings profile, kept in a file of their own. The
+/// extensions themselves are shared.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProfileChoices {
+    pub path: PathBuf,
+    /// The profile has its own set of switched off extensions.
+    pub disabled: bool,
+    /// The profile has its own theme and icon theme.
+    pub themes: bool,
+}
+
 /// All installed extensions.
 #[derive(Debug, Default)]
 pub struct Store {
@@ -146,6 +174,23 @@ pub struct Store {
     /// The window is in dark mode (Preferences > Dark Mode): which of the
     /// default themes applies.
     pub dark: bool,
+    /// The settings profile in use, unless it is the default one.
+    pub profile: Option<ProfileChoices>,
+}
+
+fn read_state(path: &Path) -> State {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn write_state(path: &Path, state: &State) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let text = serde_json::to_string_pretty(state).map_err(std::io::Error::other)?;
+    std::fs::write(path, text)
 }
 
 impl Store {
@@ -213,10 +258,12 @@ impl Store {
 
     /// Reads the state and every extension again.
     pub fn reload(&mut self) {
-        self.state = std::fs::read_to_string(self.state_path())
-            .ok()
-            .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default();
+        self.state = read_state(&self.state_path());
+        if let Some(p) = &self.profile {
+            self.state = self
+                .state
+                .with_profile(&read_state(&p.path), p.disabled, p.themes);
+        }
         self.extensions.clear();
         self.broken.clear();
         let mut dirs: Vec<PathBuf> = std::fs::read_dir(self.installed_dir())
@@ -253,9 +300,19 @@ impl Store {
             // the web app keeps its choices in the browser's storage
             return Ok(());
         }
-        std::fs::create_dir_all(&self.root)?;
-        let text = serde_json::to_string_pretty(&self.state).map_err(std::io::Error::other)?;
-        std::fs::write(self.state_path(), text)
+        let Some(p) = &self.profile else {
+            return write_state(&self.state_path(), &self.state);
+        };
+        // the profile's own choices go to its file; the rest stays shared
+        let shared = self
+            .state
+            .with_profile(&read_state(&self.state_path()), p.disabled, p.themes);
+        write_state(&self.state_path(), &shared)?;
+        let own = State {
+            dev: BTreeSet::new(),
+            ..self.state.clone()
+        };
+        write_state(&p.path, &own)
     }
 
     pub fn get(&self, id: &str) -> Option<&Extension> {
@@ -487,6 +544,11 @@ pub(crate) fn check_id(id: &str) -> Result<(), String> {
     } else {
         Err(format!("\"{id}\" is not a valid extension id"))
     }
+}
+
+/// Whether `id` can be the id of an extension.
+pub fn is_valid_id(id: &str) -> bool {
+    check_id(id).is_ok()
 }
 
 /// Copies a directory tree, leaving out version control and build output.

@@ -55,6 +55,8 @@ pub struct Options {
     /// `-qSpeed1` (slow) to `-qSpeed3` (fastest); 2 by default.
     pub ghost_speed: u8,
     pub settings_dir: Option<PathBuf>,
+    /// `-profile="name"`: the settings profile of the window (NotepadEX).
+    pub profile: Option<String>,
     pub title_add: Option<String>,
     pub plugin_message: Option<String>,
 }
@@ -94,6 +96,10 @@ impl Options {
                     self.title_add = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-settingsDir") {
                     self.settings_dir = Some(PathBuf::from(v));
+                } else if let Some(v) = value(arg.strip_prefix('-').unwrap_or(arg), "-profile")
+                    .or_else(|| value(arg, "-profile"))
+                {
+                    self.profile = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-pluginMessage") {
                     self.plugin_message = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-qn") {
@@ -300,6 +306,12 @@ pub fn startup(
     files: &[PathBuf],
     folders_as_workspace: bool,
 ) {
+    // the profile itself was picked before the window was built
+    if let Some(name) = &o.profile {
+        if crate::profiles::by_name(name).is_none() {
+            app.notify(ctx, format!("There is no profile named {name}"));
+        }
+    }
     app.cmdline.no_tabbar = o.no_tabbar;
     app.cmdline.title_add = o.title_add.clone();
     app.cmdline.full_read_only = o.full_read_only;

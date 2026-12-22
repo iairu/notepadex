@@ -370,6 +370,8 @@ pub struct App {
     screenshot: Option<(PathBuf, u32)>,
     /// Cloud sync of the open documents (Dropbox, Google Drive, OneDrive).
     pub cloud: crate::cloud::Cloud,
+    /// Settings > Profiles.
+    pub profiles: crate::profiles::Profiles,
     /// zedex extensions (not plugins): Extensions menu and manager.
     pub extensions: crate::extensions::Extensions,
     /// Slash commands and context servers of extensions.
@@ -442,8 +444,15 @@ pub struct App {
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
 /// contextMenu.xml...).
 /// Reads a settings file of NotepadEX (shortcuts.xml...): from the
-/// settings folder, or the browser's storage in the web app.
+/// settings folder, or the browser's storage in the web app. A file that
+/// belongs to the settings profile in use is the profile's.
 pub fn read_config(name: &str) -> Option<String> {
+    read_raw(&crate::profiles::resolve(name))
+}
+
+/// Reads a file of the settings folder by its real name, whatever profile
+/// is in use.
+pub fn read_raw(name: &str) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         std::fs::read_to_string(config_dir().join(name)).ok()
@@ -456,11 +465,22 @@ pub fn read_config(name: &str) -> Option<String> {
 
 /// Writes a settings file (see [`read_config`]).
 pub fn write_config(name: &str, text: &str) -> std::io::Result<()> {
+    write_raw(&crate::profiles::resolve(name), text)
+}
+
+/// Writes a file of the settings folder by its real name.
+pub fn write_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let dir = config_dir();
         std::fs::create_dir_all(&dir)?;
-        std::fs::write(dir.join(name), text)
+        let path = dir.join(name);
+        if name.starts_with("profiles/") {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+        }
+        std::fs::write(path, text)
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -704,6 +724,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SESSIONS_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
     });
+    for (label, id) in crate::profiles::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     // Zed's tasks: in the web app too
     for (label, id) in crate::tasks::palette_entries() {
         out.push(Entry {
@@ -1310,6 +1336,7 @@ impl App {
             database: Default::default(),
             screenshot: None,
             cloud,
+            profiles: crate::profiles::Profiles::new(launch.cmdline.profile.is_some()),
             extensions,
             ext_tools: Default::default(),
             debugger: Default::default(),
@@ -2249,8 +2276,10 @@ impl App {
                         }
                         self.menu_items(ui, items, clicked);
                         if settings_menu {
-                            // Beyond Notepad++: sync of the open documents.
+                            // Beyond Notepad++: settings profiles, and sync of
+                            // the open documents.
                             ui.separator();
+                            crate::profiles::menu(self, ui, clicked);
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
                             }
@@ -3647,6 +3676,38 @@ impl App {
                         self.theme.text,
                     );
                 }
+                // the settings profile, when there are several
+                if let Some(p) = crate::profiles::status_text(self) {
+                    let galley = ui.painter().layout_no_wrap(
+                        p.name.clone(),
+                        FontId::proportional(12.0),
+                        self.theme.text,
+                    );
+                    let width = galley.size().x + 24.0;
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
+                    crate::a11y::button(&resp, &format!("Profile: {}", p.name));
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
+                    }
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, self.theme.line),
+                    );
+                    let dot = pos2(rect.left() + 10.0, rect.center().y);
+                    crate::profiles::dot(ui, dot, p.colour);
+                    ui.painter().galley(
+                        pos2(rect.left() + 18.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        self.theme.text,
+                    );
+                    let resp = resp.on_hover_text("Settings Profile");
+                    egui::Popup::menu(&resp).show(|ui| {
+                        let mut clicked = None;
+                        crate::profiles::picker(self, ui, &mut clicked);
+                        self.pending_commands.extend(clicked);
+                    });
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Some(text) = python {
                     let galley = ui.painter().layout_no_wrap(
@@ -4621,6 +4682,7 @@ impl App {
         crate::file_ops::show(self, &ctx);
         crate::update::frame(self, &ctx);
         crate::cloud::poll(self, &ctx);
+        crate::profiles::frame(self, &ctx);
         crate::cloud::show(self, &ctx);
         crate::extensions::show(self, &ctx);
         crate::ext_tools::frame(self, &ctx);

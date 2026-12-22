@@ -907,6 +907,19 @@ pub fn load(app: &mut App) {
     apply(app, parsed);
 }
 
+/// Another shortcuts.xml took the place of the one the window has: the
+/// default keys first, then what the file changes.
+pub fn reload(app: &mut App) {
+    let defaults: std::collections::HashMap<i32, Option<KeyboardShortcut>> = menu_commands()
+        .into_iter()
+        .map(|(id, key, _)| (id, key))
+        .collect();
+    for (id, _) in current(app).internal {
+        set_key(app, id, defaults.get(&id).copied().flatten());
+    }
+    load(app);
+}
+
 /// Takes the shortcuts, macros and Run commands of a shortcuts.xml.
 pub fn apply(app: &mut App, p: Parsed) {
     for (id, key) in p.internal {

@@ -342,6 +342,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     }
     let opened = OPENED.with(|o| std::mem::take(&mut *o.borrow_mut()));
     for (name, bytes) in opened {
+        if crate::profiles::import::take_opened(app, &name, &bytes) {
+            continue;
+        }
         app.open_bytes(&name, &bytes);
     }
     let stored = session::autosave(app, ctx);

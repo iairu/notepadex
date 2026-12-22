@@ -255,7 +255,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
                 d.set_checked("IDC_CHECK_DEFAULTTABVALUE", sel > 0 && stored.is_none());
                 show_indent(d, stored.unwrap_or(defaults));
             } else if sel > 0 && d.checked("IDC_CHECK_DEFAULTTABVALUE") {
-                d.texts.remove(&key);
+                // empty, not gone: Python has values of its own to begin with
+                d.set_text(&key, "");
                 show_indent(d, defaults);
             } else {
                 let now = indent_of_controls(d, stored.unwrap_or(defaults));
