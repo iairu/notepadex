@@ -56,6 +56,7 @@ pub fn offer(app: &mut App) -> Server {
         Kind::WindowsZip,
         Kind::MacApp,
         Kind::LinuxTar,
+        Kind::AppImage,
         Kind::Deb,
     ];
     let sha256: String = sha2::Sha256::digest([7; SIZE])

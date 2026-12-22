@@ -2,7 +2,7 @@
 title: Install NotepadEX
 nav: Install
 seo: Install NotepadEX on Windows, macOS, Linux
-description: How to download and install NotepadEX: the Windows installer or portable zip, the macOS disk image, the Linux .deb or .tar.gz, and the web app.
+description: How to download and install NotepadEX: the Windows installer or portable zip, the macOS disk image, the Linux .deb, AppImage or .tar.gz, and the web app.
 -->
 <p>NotepadEX is free and open source under the GPL-3.0 licence. Every release has builds for Windows, macOS and Linux, plus the web app. Get the newest one from the <a href="/downloads/">download page</a> or from <a href="{{repo}}/releases/latest">GitHub releases</a>. Each file has a <code>.sha256</code> file beside it to check the download.</p>
 
@@ -39,11 +39,13 @@ description: How to download and install NotepadEX: the Windows installer or por
 <ul>
 <li><a href="/downloads/latest/linux-deb/"><b>Package (.deb)</b></a> for Debian, Ubuntu, Linux Mint, Pop!_OS and other Debian-based systems. It adds NotepadEX to the applications menu and <code>notepadex</code> to the <code>PATH</code>.</li>
 <li><a href="/downloads/latest/linux-tar/"><b>Portable (.tar.gz)</b></a> for any distribution.</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a> for any distribution: one file, nothing to unpack or install.</li>
 </ul>
 <ol class="steps" data-howto="Install NotepadEX on Linux">
-<li>Download the .deb or the .tar.gz from the download page.</li>
+<li>Download the .deb, the .tar.gz or the AppImage from the download page.</li>
 <li>For the .deb, run <code>sudo apt install ./notepadex_*_amd64.deb</code> in the folder you downloaded it to.</li>
 <li>For the .tar.gz, unpack it and run <code>./notepadex</code>. To add it to the applications menu with its icon, run <code>packaging/linux/install.sh</code> from the unpacked folder.</li>
+<li>For the AppImage, run <code>chmod +x NotepadEX-*.AppImage</code> (or allow it to run in the file's properties), then open it. If it says that FUSE is missing, install your distribution's <code>fuse3</code> package, or start it with <code>--appimage-extract-and-run</code>.</li>
 </ol>
 <p>Your settings are kept in <code>~/.config/notepadex</code> (or <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->
@@ -76,5 +78,5 @@ cargo build --release</code></pre>
 <h2>Frequently asked</h2>
 <details class="faq"><summary>Is NotepadEX free?</summary><p>Yes. NotepadEX is free software under the GNU General Public License, version 3. There is no paid edition, no account and no telemetry.</p></details>
 <details class="faq"><summary>Why does Windows warn about the installer?</summary><p>The installer is not code-signed yet, so SmartScreen does not know it. Choose More info, then Run anyway. You can check the download against the .sha256 file published beside it.</p></details>
-<details class="faq"><summary>Can I run NotepadEX without installing it?</summary><p>Yes. Use the portable .zip on Windows, the .tar.gz on Linux, or open the web app in a browser.</p></details>
+<details class="faq"><summary>Can I run NotepadEX without installing it?</summary><p>Yes. Use the portable .zip on Windows, the AppImage or the .tar.gz on Linux, or open the web app in a browser.</p></details>
 <details class="faq"><summary>Can NotepadEX and Notepad++ be installed side by side?</summary><p>Yes. They use different folders and settings, and NotepadEX never changes Notepad++'s files.</p></details>

@@ -122,6 +122,7 @@ Every push to `main` that passes CI is published as a new release, and the links
 | macOS (Apple silicon and Intel) | [Disk image (`.dmg`)](https://www.notepadex.com/downloads/latest/macos-dmg/) or [app (`.zip`)](https://www.notepadex.com/downloads/latest/macos-zip/) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
 | Linux (Debian, Ubuntu) | [Package (`.deb`)](https://www.notepadex.com/downloads/latest/linux-deb/) | `sudo apt install ./notepadex_*_amd64.deb` |
 | Linux, portable | [Portable (`.tar.gz`)](https://www.notepadex.com/downloads/latest/linux-tar/) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Linux, any distribution | [AppImage](https://www.notepadex.com/downloads/latest/linux-appimage/) | One file: `chmod +x NotepadEX-*.AppImage`, then run it. Needs FUSE, which most desktops have. |
 | Web | [Web app (`.zip`)](https://www.notepadex.com/downloads/latest/web-zip/) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
 
 On Windows, `notepadex` also works from WSL shells, and files inside WSL distros get the distro's git, language servers and shell: see [docs/WSL.md](docs/WSL.md).
@@ -175,7 +176,7 @@ CI does not run on every commit or feature pull request. It runs on pull request
 
 ### Releasing
 
-Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
+Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
 
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 

@@ -12,6 +12,7 @@ mod agent;
 mod agent;
 mod ai_complete;
 mod app;
+mod appimage;
 mod autocomplete;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]
@@ -196,6 +197,8 @@ mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    #[cfg(target_os = "linux")]
+    appimage::start();
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()

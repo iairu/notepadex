@@ -945,7 +945,7 @@ mod native {
             random_token()
         ));
         let result = std::fs::write(&file, payload.to_json().to_string())
-            .and_then(|_| std::env::current_exe())
+            .and_then(|_| crate::appimage::program())
             .and_then(|exe| {
                 if crate::outside::kept_in("new window", &file.display().to_string()) {
                     return Ok(());

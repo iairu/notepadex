@@ -19,6 +19,7 @@ export const PACKAGES = [
   { key: "macos-zip", file: (v) => `NotepadEX-${v}-macos-universal.zip`, platform: "macOS (Apple silicon and Intel)", label: "App (.zip)", how: "Unzip and drag NotepadEX to Applications. The first time, right-click it and choose Open." },
   { key: "linux-deb", file: (v) => `notepadex_${v}_amd64.deb`, platform: "Linux x64 (Debian, Ubuntu)", label: "Package (.deb)", button: "Linux (.deb)", how: (v) => `<code>sudo apt install ./notepadex_${v}_amd64.deb</code>` },
   { key: "linux-tar", file: (v) => `NotepadEX-${v}-linux-x64.tar.gz`, platform: "Linux x64, portable", label: "Portable (.tar.gz)", how: "Unpack and run <code>./notepadex</code>, or <code>packaging/linux/install.sh</code> to add it to the menu. Needs GTK 3." },
+  { key: "linux-appimage", since: "0.6.6", file: (v) => `NotepadEX-${v}-linux-x64.AppImage`, platform: "Linux x64, any distribution", label: "AppImage", how: "Make it executable (<code>chmod +x</code>) and run it: nothing to unpack. Needs FUSE, which most desktops have." },
   { key: "web-zip", file: (v) => `NotepadEX-${v}-web.zip`, platform: "Web", label: "Web app (.zip)", how: `The web app as static files, to host yourself. Or just <a href="/app/">open it here</a>.` },
 ];
 
@@ -100,8 +101,11 @@ function cleanFeedHtml(html) {
   return items.length ? `<ul>\n  ${items.join("\n  ")}\n</ul>\n` : "";
 }
 
-// The packages a release has. Unknown files (feed fallback): all of them.
-export const packagesOf = (r) => PACKAGES.filter((p) => !r.assets || r.assets.has(p.file(r.version)));
+const older = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;
+
+// The packages a release has. Unknown files (feed fallback): all that were
+// made at its time (`since`: the first version with that package).
+export const packagesOf = (r) => PACKAGES.filter((p) => (r.assets ? r.assets.has(p.file(r.version)) : !p.since || !older(r.version, p.since)));
 
 export function downloadTable(repo, r) {
   const v = r.version;
