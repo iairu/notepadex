@@ -285,6 +285,8 @@ pub struct App {
     /// Plugins > Lua Scripts (crate::scripts).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub scripts: crate::scripts::Scripts,
+    /// Run > HTTP Client: requests of .http files (crate::http_client).
+    pub http: crate::http_client::HttpClient,
     /// Go to File's listing of the workspace (crate::file_finder).
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
@@ -743,6 +745,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::http_client::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::notes::palette_entries() {
         out.push(Entry {
             label,
@@ -1133,6 +1141,7 @@ impl App {
             tasks: Default::default(),
             repl: Default::default(),
             scripts: Default::default(),
+            http: Default::default(),
             finder: Default::default(),
             notes: Default::default(),
             sftp: Default::default(),
@@ -2206,6 +2215,13 @@ impl App {
                                 }
                             }
                         }
+                        if run_menu {
+                            // Beyond Notepad++: the requests of .http files
+                            ui.separator();
+                            ui.scroll_menu_button(crate::http_client::TITLE, |ui| {
+                                crate::http_client::menu(self, ui, clicked);
+                            });
+                        }
                         if run_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's REPL and Jupyter kernels
                             ui.separator();
@@ -2587,6 +2603,7 @@ impl App {
             crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
             crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
+            crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
@@ -3351,6 +3368,8 @@ impl eframe::App for App {
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         crate::scripts::shutdown(self);
+        // View > Terminal: the shells come back at the next launch
+        crate::terminal::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
         // Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit"
@@ -4150,6 +4169,7 @@ impl App {
         crate::tasks::frame(self, &ctx);
         crate::repl::frame(self, &ctx);
         crate::scripts::frame(self, &ctx);
+        crate::http_client::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
         crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);
