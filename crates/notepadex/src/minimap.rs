@@ -1,0 +1,841 @@
+//! Beyond Notepad++: a miniature of the document beside the text, as in
+//! Visual Studio Code, and marks along the scroll bar for search hits, git
+//! changes and diagnostics. View > Minimap and View > Scroll Bar Marks show
+//! or hide them. View > Document Map draws the same miniature in its panel.
+//!
+//! The miniature shows the rows of the editor (folded lines left out, long
+//! lines wrapped where the editor wraps them), each word as a bar in the
+//! colour of its text. The colours are kept per line until the document or
+//! its colours change ([`Cache`]).
+
+use crate::app::App;
+use crate::editor::ViewState;
+use crate::find::Query;
+use crate::git::LineMark;
+use crate::syntax::Run;
+use crate::theme::EditorColors;
+use crate::wrap::Layout;
+use egui::{pos2, vec2, Color32, Painter, Rect, Response, Stroke};
+use nex_core::Document;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+pub const CMD_MINIMAP: i32 = 917_410;
+pub const CMD_SCROLL_MARKS: i32 = 917_411;
+pub const TITLE: &str = "Minimap";
+pub const MARKS_TITLE: &str = "Scroll Bar Marks";
+
+/// The commands of the View menu, with sticky scroll.
+pub const MENU: [(i32, &str); 3] = [
+    (crate::sticky::CMD_STICKY_SCROLL, crate::sticky::TITLE),
+    (CMD_MINIMAP, TITLE),
+    (CMD_SCROLL_MARKS, MARKS_TITLE),
+];
+
+pub fn handles(id: i32) -> bool {
+    MENU.iter().any(|(c, _)| *c == id)
+}
+
+pub fn checked(app: &App, id: i32) -> bool {
+    match id {
+        CMD_MINIMAP => app.settings.minimap,
+        CMD_SCROLL_MARKS => app.settings.scroll_marks,
+        _ => app.settings.sticky_scroll,
+    }
+}
+
+pub fn run(app: &mut App, id: i32) {
+    let on = match id {
+        CMD_MINIMAP => &mut app.settings.minimap,
+        CMD_SCROLL_MARKS => &mut app.settings.scroll_marks,
+        _ => &mut app.settings.sticky_scroll,
+    };
+    *on = !*on;
+}
+
+/// Width of the strip the marks are in: that of the scroll bar.
+pub const STRIP: f32 = 10.0;
+/// Width of a column of text in the miniature.
+const COL: f32 = 1.2;
+/// Room left of the miniature's text, where the git changes are.
+const LEFT: f32 = 5.0;
+/// Columns of a line that are drawn at most.
+const MAX_COLS: usize = 4000;
+/// Lines whose colours are kept at most.
+const MAX_CACHED: usize = 20_000;
+/// Larger documents are not searched for marks as they change.
+const MAX_SEARCH: usize = 4 << 20;
+
+/// The width of the minimap in an editor `width` points wide; none in a
+/// narrow one, which has no room to spare.
+pub fn width(width: f32) -> f32 {
+    if width < 500.0 {
+        0.0
+    } else {
+        (width * 0.1).clamp(60.0, 120.0).floor()
+    }
+}
+
+/// How far the editor is scrolled, in rows.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ScrollPos {
+    /// The first row on screen, and its part that is scrolled out.
+    pub row: f32,
+    /// Rows that fit on screen.
+    pub page: f32,
+    /// The furthest [`Self::row`] can go.
+    pub max: f32,
+}
+
+/// Per-view state of the miniature and the marks.
+#[derive(Debug, Clone, Default)]
+pub struct MapState {
+    pub cache: Cache,
+    /// Where the editor is scrolled to (set every frame).
+    pub pos: ScrollPos,
+    /// Scroll so that this row is at the top.
+    pub scroll_to: Option<f32>,
+    /// The part shown is being dragged: the pointer's y and the row at the
+    /// top when it began.
+    pub drag: Option<(f32, f32)>,
+    /// The same in the Document Map panel.
+    pub panel_drag: Option<(f32, f32)>,
+    /// The height of the Document Map while it shows this view: the
+    /// editor, which has the colours, keeps those of its lines too.
+    pub panel_height: Option<f32>,
+    /// The lines with search hits, by colour (set before each frame).
+    pub hits: Vec<(Arc<Vec<usize>>, Color32)>,
+    searches: Vec<Search>,
+    marked: Option<(u64, Vec<(usize, Color32)>)>,
+    /// A command picked in the miniature's context menu.
+    pub command: Option<i32>,
+}
+
+impl MapState {
+    /// The tab width the editor drew the document with.
+    pub fn tab_width(&self) -> Option<usize> {
+        self.cache.key.map(|k| k.1)
+    }
+}
+
+/// Every hit of a query in a revision of the document.
+#[derive(Debug, Clone)]
+struct Search {
+    revision: u64,
+    query: Query,
+    /// Char ranges.
+    ranges: Arc<Vec<(usize, usize)>>,
+    lines: Arc<Vec<usize>>,
+}
+
+/// A stretch of a line without white space: its columns and colour (`None`
+/// in the colour of plain text).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Seg {
+    from: usize,
+    to: usize,
+    color: Option<Color32>,
+}
+
+fn segments(text: &str, runs: &[Run], tab: usize) -> Vec<Seg> {
+    let mut out: Vec<Seg> = Vec::new();
+    let mut col = 0;
+    let mut r = 0;
+    for (i, c) in text.chars().enumerate() {
+        if col >= MAX_COLS {
+            break;
+        }
+        let next = crate::editor::next_col(c, col, tab);
+        if !c.is_whitespace() && next > col {
+            while runs.get(r).is_some_and(|run| run.end <= i) {
+                r += 1;
+            }
+            let color = runs
+                .get(r)
+                .filter(|run| run.start <= i)
+                .map(|run| run.paint.color);
+            match out.last_mut() {
+                Some(s) if s.to == col && s.color == color => s.to = next,
+                _ => out.push(Seg {
+                    from: col,
+                    to: next,
+                    color,
+                }),
+            }
+        }
+        col = next;
+    }
+    out
+}
+
+/// The coloured lines of the miniature, for one revision of the document.
+#[derive(Debug, Clone, Default)]
+pub struct Cache {
+    key: Option<(u64, usize)>,
+    lines: HashMap<usize, Vec<Seg>>,
+    /// The editor drew since the Document Map did. The panel is drawn
+    /// before the editor, so right after a command changed the text it
+    /// shows the colours of the text before for that frame.
+    pub drawn: bool,
+}
+
+impl Cache {
+    fn sync(&mut self, doc: &Document, tab: usize) {
+        let key = Some((doc.revision(), tab));
+        if self.key != key || self.lines.len() > MAX_CACHED {
+            self.key = key;
+            self.lines.clear();
+        }
+    }
+
+    /// Takes the colours of the lines on screen, which the editor has just
+    /// made. When they are not those kept (another theme or language, a
+    /// grammar that has loaded), all the others are out of date too.
+    pub fn refresh(
+        &mut self,
+        doc: &Document,
+        tab: usize,
+        (first, last): (usize, usize),
+        colored: &[Vec<Run>],
+    ) {
+        self.sync(doc, tab);
+        self.drawn = true;
+        for line in first..last.min(doc.len_lines()) {
+            let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
+            let new = segments(&doc.line_text(line), runs, tab);
+            if self.lines.get(&line).is_some_and(|old| *old != new) {
+                self.lines.clear();
+            }
+            self.lines.insert(line, new);
+        }
+    }
+
+    /// Makes the lines of `rows` that are missing.
+    pub fn fill(
+        &mut self,
+        doc: &Document,
+        tab: usize,
+        lay: &Layout,
+        rows: std::ops::Range<usize>,
+        highlight: &mut crate::syntax::Highlighter,
+    ) {
+        self.sync(doc, tab);
+        let mut missing: Vec<usize> = lines_of(lay, rows)
+            .filter(|l| !self.lines.contains_key(l))
+            .collect();
+        missing.dedup();
+        // neighbours are highlighted together
+        for run in missing.chunk_by(|a, b| a + 1 == *b) {
+            let (first, last) = (run[0], run[run.len() - 1] + 1);
+            let colored = highlight(doc, first, last);
+            for line in first..last {
+                let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
+                let segs = segments(&doc.line_text(line), runs, tab);
+                self.lines.insert(line, segs);
+            }
+        }
+    }
+
+    fn line(&self, doc: &Document, tab: usize, line: usize) -> std::borrow::Cow<'_, [Seg]> {
+        let kept = (self.drawn || self.key == Some((doc.revision(), tab)))
+            .then(|| self.lines.get(&line))
+            .flatten();
+        match kept {
+            Some(s) => s.into(),
+            None => segments(&doc.line_text(line), &[], tab).into(),
+        }
+    }
+}
+
+/// The lines on `rows`, each once.
+fn lines_of(lay: &Layout, rows: std::ops::Range<usize>) -> impl Iterator<Item = usize> + '_ {
+    let mut row = rows.start;
+    let end = rows.end.min(lay.rows());
+    std::iter::from_fn(move || {
+        if row >= end {
+            return None;
+        }
+        let line = lay.line_of_row(row).0;
+        row = (lay.row_of_line(line) + lay.row_count(line) + lay.note_rows(line)).max(row + 1);
+        Some(line)
+    })
+}
+
+/// Where the rows of the miniature are.
+#[derive(Debug, Clone, Copy)]
+pub struct Geometry {
+    pub area: Rect,
+    /// Height of a row.
+    line_h: f32,
+    /// The row at the top of the area.
+    top: f32,
+    /// The part the editor shows.
+    zone: Rect,
+    /// Rows the editor scrolls when the zone is dragged by a point.
+    speed: f32,
+}
+
+impl Geometry {
+    /// A document too long for `area` scrolls in it as far as the editor
+    /// is scrolled: the zone reaches the bottom with the end.
+    pub fn new(area: Rect, pos: ScrollPos, pixels_per_point: f32) -> Geometry {
+        let px = 1.0 / pixels_per_point.max(0.1);
+        let line_h = (2.0 / px).round().max(1.0) * px;
+        let zone_h = (pos.page * line_h).min(area.height());
+        let fits = (pos.max + pos.page) * line_h <= area.height();
+        let track = (area.height() - zone_h).max(1.0);
+        let (y, speed) = if fits || pos.max <= 0.0 {
+            (pos.row * line_h, 1.0 / line_h)
+        } else {
+            ((pos.row / pos.max).clamp(0.0, 1.0) * track, pos.max / track)
+        };
+        // whole pixels, so that the rows stay sharp
+        let top = ((pos.row * line_h - y).max(0.0) / px).round() * px / line_h;
+        let zone = Rect::from_min_size(
+            pos2(area.left(), area.top() + (pos.row - top) * line_h),
+            vec2(area.width(), zone_h),
+        );
+        Geometry {
+            area,
+            line_h,
+            top,
+            zone,
+            speed,
+        }
+    }
+
+    pub fn rows(&self, lay: &Layout) -> std::ops::Range<usize> {
+        let end = (self.top + self.area.height() / self.line_h).ceil() as usize;
+        let end = end.min(lay.rows());
+        (self.top.floor() as usize).min(end)..end
+    }
+
+    fn y(&self, row: usize) -> f32 {
+        self.area.top() + (row as f32 - self.top) * self.line_h
+    }
+
+    /// A press beside the zone brings the text there to the middle of the
+    /// editor, and a drag moves the zone. Returns the row to scroll to.
+    pub fn interact(
+        &self,
+        resp: &Response,
+        pos: ScrollPos,
+        drag: &mut Option<(f32, f32)>,
+    ) -> Option<f32> {
+        let p = resp
+            .interact_pointer_pos()
+            .filter(|_| resp.is_pointer_button_down_on() && !resp.secondary_clicked());
+        let Some(p) = p.filter(|_| resp.ctx.input(|i| i.pointer.primary_down())) else {
+            *drag = None;
+            return None;
+        };
+        self.press(p.y, pos, drag)
+    }
+
+    fn press(&self, y: f32, pos: ScrollPos, drag: &mut Option<(f32, f32)>) -> Option<f32> {
+        match *drag {
+            Some((from, row)) => {
+                let to = (row + (y - from) * self.speed).clamp(0.0, pos.max.max(0.0));
+                (to != pos.row).then_some(to)
+            }
+            None if self.zone.y_range().contains(y) => {
+                *drag = Some((y, pos.row));
+                None
+            }
+            None => {
+                let at = self.top + (y - self.area.top()) / self.line_h;
+                let to = (at - pos.page / 2.0).clamp(0.0, pos.max.max(0.0));
+                *drag = Some((y, to));
+                Some(to)
+            }
+        }
+    }
+}
+
+/// Which part of the strip a mark takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lane {
+    Git,
+    Search,
+    Diagnostic,
+}
+
+/// A mark on lines `first..=last`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Mark {
+    pub first: usize,
+    pub last: usize,
+    pub lane: Lane,
+    pub color: Color32,
+}
+
+pub fn git_colour(mark: LineMark) -> Color32 {
+    match mark {
+        LineMark::Added => Color32::from_rgb(0x2E, 0xA0, 0x43),
+        LineMark::Modified => Color32::from_rgb(0x3B, 0x82, 0xD6),
+        LineMark::Deleted => Color32::from_rgb(0xD0, 0x40, 0x40),
+    }
+}
+
+/// The marks of the document, those drawn on top last.
+pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
+    let mut out: Vec<Mark> = Vec::new();
+    for (&line, &mark) in view.git.iter().flat_map(|g| g.iter()) {
+        let color = git_colour(mark);
+        match out.last_mut() {
+            Some(m) if m.last + 1 == line && m.color == color => m.last = line,
+            _ => out.push(Mark {
+                first: line,
+                last: line,
+                lane: Lane::Git,
+                color,
+            }),
+        }
+    }
+    let one = |line: usize, lane: Lane, color: Color32| Mark {
+        first: line,
+        last: line,
+        lane,
+        color,
+    };
+    for (line, color) in marked_lines(doc, &mut view.map.marked) {
+        out.push(one(*line, Lane::Search, *color));
+    }
+    for (lines, color) in &view.map.hits {
+        out.extend(lines.iter().map(|&l| one(l, Lane::Search, *color)));
+    }
+    // the most severe on top; hints are too many to help
+    for severity in (1..=3).rev() {
+        for s in view.lsp.squiggles.iter().filter(|s| s.severity == severity) {
+            let last = doc.len_chars();
+            out.push(Mark {
+                first: doc.line_of(s.start.min(last)),
+                last: doc.line_of(s.end.min(last)),
+                lane: Lane::Diagnostic,
+                color: crate::lsp_ui::severity_color(severity),
+            });
+        }
+    }
+    out
+}
+
+/// The lines with text marked by Search > Mark, Mark All of a style or
+/// Incremental Search, found again only when the marks changed.
+fn marked_lines<'a>(
+    doc: &Document,
+    kept: &'a mut Option<(u64, Vec<(usize, Color32)>)>,
+) -> &'a [(usize, Color32)] {
+    use std::hash::{Hash, Hasher};
+    if !doc.has_marks() {
+        *kept = None;
+        return &[];
+    }
+    let all = doc.all_marks();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (doc.revision(), &all).hash(&mut h);
+    let key = h.finish();
+    if kept.as_ref().is_none_or(|k| k.0 != key) {
+        let mut lines: Vec<(usize, u8)> = all
+            .iter()
+            .map(|&(style, a, _)| (doc.line_of(a), style))
+            .collect();
+        lines.sort_unstable();
+        lines.dedup();
+        let lines = lines
+            .into_iter()
+            .map(|(l, style)| (l, crate::editor::mark_colour(style).to_opaque()))
+            .collect();
+        *kept = Some((key, lines));
+    }
+    kept.as_ref().map_or(&[], |k| &k.1)
+}
+
+/// Draws the miniature.
+#[allow(clippy::too_many_arguments)]
+pub fn paint(
+    painter: &Painter,
+    geo: &Geometry,
+    doc: &Document,
+    lay: &Layout,
+    cache: &Cache,
+    marks: &[Mark],
+    colors: &EditorColors,
+    tab: usize,
+    hovered: bool,
+) {
+    let area = geo.area;
+    let painter = painter.with_clip_rect(area.intersect(painter.clip_rect()));
+    painter.rect_filled(area, 0.0, colors.bg);
+    let rows = geo.rows(lay);
+    let mut mesh = egui::Mesh::default();
+    // under the text: the lines with a search hit or a diagnostic
+    for m in marks {
+        let first = lay.row_of_line(m.first);
+        let last = lay.row_of_line(m.last) + lay.row_count(m.last).max(1);
+        if last <= rows.start || first >= rows.end {
+            continue;
+        }
+        let (y0, y1) = (geo.y(first), geo.y(last));
+        let (x0, x1, color) = match m.lane {
+            Lane::Git => (area.left() + 1.0, area.left() + 3.0, m.color),
+            _ => (
+                area.left() + LEFT - 1.0,
+                area.right(),
+                m.color.gamma_multiply(0.45),
+            ),
+        };
+        mesh.add_colored_rect(Rect::from_min_max(pos2(x0, y0), pos2(x1, y1)), color);
+    }
+    let px = 1.0 / painter.pixels_per_point();
+    let ink_h = ((geo.line_h * 0.7) / px).round().max(1.0) * px;
+    let plain = colors.fg.gamma_multiply(0.55);
+    let left = area.left() + LEFT;
+    let cols = ((area.width() - LEFT) / COL).ceil().max(0.0) as usize;
+    for line in lines_of(lay, rows.clone()) {
+        let segs = cache.line(doc, tab, line);
+        if segs.is_empty() {
+            continue;
+        }
+        let head = lay.row_of_line(line);
+        let count = lay.row_count(line);
+        let text = if count > 1 {
+            doc.line_text(line)
+        } else {
+            String::new()
+        };
+        let chars = text.chars().count();
+        for part in 0..count {
+            let row = head + part;
+            if !rows.contains(&row) {
+                continue;
+            }
+            // the columns of the line on this row
+            let (c0, c1) = if count > 1 {
+                let (a, b) = lay.segment(line, part, chars);
+                (
+                    crate::editor::col_of(&text, a, tab),
+                    crate::editor::col_of(&text, b, tab),
+                )
+            } else {
+                (0, usize::MAX)
+            };
+            let c1 = c1.min(c0 + cols);
+            let x = left + lay.indent(line, part) as f32 * COL;
+            let y = geo.y(row);
+            for s in segs.iter() {
+                let (a, b) = (s.from.max(c0), s.to.min(c1));
+                if a >= b {
+                    continue;
+                }
+                let r = Rect::from_min_max(
+                    pos2(x + (a - c0) as f32 * COL, y),
+                    pos2(x + (b - c0) as f32 * COL, y + ink_h),
+                );
+                let color = s.color.map_or(plain, |c| c.gamma_multiply(0.75));
+                mesh.add_colored_rect(r, color);
+            }
+        }
+    }
+    painter.add(mesh);
+    // the part shown in the editor
+    let strength = if hovered { 0.22 } else { 0.12 };
+    painter.rect_filled(geo.zone, 0.0, colors.fg.gamma_multiply(strength));
+    painter.line_segment(
+        [area.left_top(), area.left_bottom()],
+        Stroke::new(1.0, colors.fg.gamma_multiply(0.12)),
+    );
+}
+
+/// Draws the marks along the scroll bar: git changes at the left, search
+/// hits in the middle and diagnostics at the right of `strip`, which
+/// stands for `rows` rows.
+pub fn paint_strip(
+    painter: &Painter,
+    strip: Rect,
+    marks: &[Mark],
+    lay: &Layout,
+    rows: f32,
+    pos: ScrollPos,
+    colors: &EditorColors,
+) {
+    let painter = painter.with_clip_rect(strip.intersect(painter.clip_rect()));
+    painter.rect_filled(strip, 0.0, colors.bg);
+    let y = |row: f32| strip.top() + row / rows.max(1.0) * strip.height();
+    painter.rect_filled(
+        Rect::from_x_y_ranges(strip.x_range(), y(pos.row)..=y(pos.row + pos.page)),
+        0.0,
+        colors.fg.gamma_multiply(0.1),
+    );
+    let mut mesh = egui::Mesh::default();
+    // several marks on one pixel are drawn once
+    let mut before: Option<(Lane, Color32, f32)> = None;
+    for m in marks {
+        let top = y(lay.row_of_line(m.first) as f32);
+        let end = y((lay.row_of_line(m.last) + lay.row_count(m.last).max(1)) as f32);
+        let bottom = end.max(top + 3.0);
+        if before
+            .is_some_and(|(l, c, b)| l == m.lane && c == m.color && bottom <= b && top >= b - 3.0)
+        {
+            continue;
+        }
+        before = Some((m.lane, m.color, bottom));
+        let (x0, x1) = match m.lane {
+            Lane::Git => (0.0, 0.3),
+            Lane::Search => (0.35, 0.65),
+            Lane::Diagnostic => (0.7, 1.0),
+        };
+        let x = |f: f32| strip.left() + 1.0 + f * (strip.width() - 1.0);
+        mesh.add_colored_rect(
+            Rect::from_min_max(pos2(x(x0), top), pos2(x(x1), bottom)),
+            m.color,
+        );
+    }
+    painter.add(mesh);
+}
+
+/// Before the editor of tab `index` is drawn: the lines of its search
+/// hits. They are the matches of Smart Highlighting (`smart`, here in the
+/// whole document) and of the Find dialog: while it is open, and after it
+/// is closed as long as one of them is selected (Find Next).
+pub fn prepare(app: &mut App, index: usize, doc_index: usize, smart: Option<Query>) {
+    let on = app.settings.minimap || app.settings.scroll_marks;
+    let active = app.active.min(app.tabs.len() - 1);
+    let find_open = app.dialogs.find_open && crate::views::document_index(app, active) == doc_index;
+    let find = Query::from_dialog(&app.dialogs.find);
+    let mut state = std::mem::take(&mut app.tabs[index].view.map);
+    let doc = &app.tabs[doc_index].doc;
+    state.hits.clear();
+    let mut kept = Vec::new();
+    if on && doc.len_bytes() <= MAX_SEARCH {
+        let mut search = |q: Query| -> Search {
+            let old = state
+                .searches
+                .iter()
+                .find(|s| s.revision == doc.revision() && s.query == q);
+            let s = old.cloned().unwrap_or_else(|| search_all(doc, q));
+            kept.push(s.clone());
+            s
+        };
+        if let Some(q) = smart.filter(|q| !q.text.is_empty()) {
+            let s = search(q);
+            let color = crate::editor::mark_colour(crate::editor::SMART_STYLE).to_opaque();
+            state.hits.push((s.lines, color));
+        }
+        if !find.text.is_empty() && (find_open || !doc.sel.is_empty()) {
+            let s = search(find);
+            let sel = (doc.sel.start(), doc.sel.end());
+            if find_open || s.ranges.binary_search(&sel).is_ok() {
+                state
+                    .hits
+                    .push((s.lines, Color32::from_rgb(0xF0, 0x80, 0x10)));
+            }
+        }
+    }
+    state.searches = kept;
+    app.tabs[index].view.map = state;
+}
+
+fn search_all(doc: &Document, query: Query) -> Search {
+    let ranges = crate::find::find_chars(&query, &doc.text(), 0, doc.len_chars());
+    // an empty match (`^`, `x*`) marks nothing
+    let ranges: Vec<(usize, usize)> = ranges
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(a, b)| b > a)
+        .collect();
+    let mut lines: Vec<usize> = ranges.iter().map(|r| doc.line_of(r.0)).collect();
+    lines.dedup();
+    Search {
+        revision: doc.revision(),
+        query,
+        ranges: Arc::new(ranges),
+        lines: Arc::new(lines),
+    }
+}
+
+/// The context menu of the miniature.
+pub fn context_menu(ui: &mut egui::Ui, on: [bool; 3]) -> Option<i32> {
+    let mut picked = None;
+    for ((id, title), on) in MENU.into_iter().zip(on) {
+        let label = if on {
+            format!("✔ {title}")
+        } else {
+            title.to_string()
+        };
+        if ui.button(label).clicked() {
+            picked = Some(id);
+        }
+    }
+    picked
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::syntax::Paint;
+
+    fn doc(text: &str) -> Document {
+        let mut d = Document::new();
+        d.insert(text);
+        d
+    }
+
+    fn run(start: usize, end: usize, color: Color32) -> Run {
+        Run {
+            start,
+            end,
+            paint: Paint {
+                color,
+                bold: false,
+                italic: false,
+                underline: false,
+            },
+        }
+    }
+
+    #[test]
+    fn words_become_bars_in_their_colours() {
+        let s = segments("\tfn ab(x)", &[run(1, 3, Color32::RED)], 4);
+        let got: Vec<_> = s.iter().map(|s| (s.from, s.to, s.color)).collect();
+        assert_eq!(got, [(4, 6, Some(Color32::RED)), (7, 12, None)]);
+        assert!(segments("   ", &[], 4).is_empty());
+    }
+
+    #[test]
+    fn new_colours_on_screen_drop_the_kept_ones() {
+        let d = doc("a\nb\nc\nd");
+        let lay = Layout::new(&d, None, 4);
+        let mut asked = Vec::new();
+        let mut cache = Cache::default();
+        let mut highlight = |_: &Document, a: usize, b: usize| {
+            asked.push((a, b));
+            vec![vec![run(0, 1, Color32::RED)]; b - a]
+        };
+        cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::RED)]]);
+        cache.fill(&d, 4, &lay, 0..4, &mut highlight);
+        // only the lines not on screen, neighbours together
+        assert_eq!(asked, [(0, 1), (2, 4)]);
+        assert_eq!(cache.lines.len(), 4);
+        cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::RED)]]);
+        assert_eq!(cache.lines.len(), 4);
+        cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::BLUE)]]);
+        assert_eq!(cache.lines.len(), 1);
+    }
+
+    #[test]
+    fn a_long_document_scrolls_with_the_editor() {
+        let area = Rect::from_min_size(pos2(0.0, 0.0), vec2(80.0, 200.0));
+        let at = |row| ScrollPos {
+            row,
+            page: 20.0,
+            max: 980.0,
+        };
+        let geo = |row| Geometry::new(area, at(row), 1.0);
+        // 100 of the 1000 rows fit
+        assert_eq!(geo(0.0).top, 0.0);
+        assert_eq!(geo(0.0).zone.top(), 0.0);
+        let end = geo(980.0);
+        assert_eq!(end.top, 900.0);
+        assert_eq!(end.zone.bottom(), 200.0);
+        // dragging the zone down the whole way scrolls to the end
+        let g = geo(0.0);
+        let mut drag = None;
+        assert_eq!(g.press(10.0, at(0.0), &mut drag), None);
+        assert_eq!(g.press(170.0, at(0.0), &mut drag), Some(980.0));
+        assert_eq!(g.press(500.0, at(0.0), &mut drag), Some(980.0));
+        // a press beside it brings that row to the middle
+        let mut drag = None;
+        assert_eq!(g.press(100.0, at(0.0), &mut drag), Some(40.0));
+    }
+
+    #[test]
+    fn a_short_document_does_not_scroll() {
+        let area = Rect::from_min_size(pos2(0.0, 50.0), vec2(80.0, 200.0));
+        let pos = ScrollPos {
+            row: 5.0,
+            page: 20.0,
+            max: 30.0,
+        };
+        let g = Geometry::new(area, pos, 1.0);
+        assert_eq!((g.top, g.zone.top()), (0.0, 60.0));
+        let lay = Layout::new(&doc("a\nb\nc"), None, 4);
+        assert_eq!(g.rows(&lay), 0..3);
+    }
+
+    #[test]
+    fn folded_lines_are_left_out() {
+        let d = doc("a\nb\nc\nd");
+        let lay = Layout::with_hidden(&d, None, 4, &[false, true, true, false]);
+        assert_eq!(lines_of(&lay, 0..9).collect::<Vec<_>>(), [0, 3]);
+    }
+
+    #[test]
+    fn marks_come_from_git_search_and_diagnostics() {
+        let mut d = doc("one\ntwo two\nthree\ntwo\n");
+        let mut view = ViewState {
+            git: Some(Arc::new(
+                [
+                    (0, LineMark::Added),
+                    (1, LineMark::Added),
+                    (3, LineMark::Deleted),
+                ]
+                .into_iter()
+                .collect(),
+            )),
+            ..Default::default()
+        };
+        let s = search_all(&d, Query::plain("TWO", false, true));
+        assert_eq!(*s.lines, [1, 3]);
+        assert_eq!(s.ranges.len(), 3);
+        view.map.hits.push((s.lines, Color32::GREEN));
+        for (line, severity) in [(2, 1), (0, 2), (1, 4)] {
+            let start = d.line_start(line);
+            view.lsp.squiggles.push(crate::lsp_ui::Squiggle {
+                start,
+                end: start + 1,
+                severity,
+                message: String::new(),
+            });
+        }
+        let got: Vec<_> = marks(&d, &mut view)
+            .iter()
+            .map(|m| (m.lane, m.first, m.last))
+            .collect();
+        use Lane::*;
+        assert_eq!(
+            got,
+            [
+                (Git, 0, 1),
+                (Git, 3, 3),
+                (Search, 1, 1),
+                (Search, 3, 3),
+                // the warning, then the error over it; no hint
+                (Diagnostic, 0, 0),
+                (Diagnostic, 2, 2),
+            ]
+        );
+        d.add_mark(2, 0, 3);
+        assert_eq!(marks(&d, &mut view).len(), 7);
+        d.clear_marks(None);
+        assert_eq!(marks(&d, &mut view).len(), 6);
+    }
+
+    #[test]
+    fn an_empty_or_broken_pattern_marks_nothing() {
+        let d = doc("a\nb");
+        let regex = |t: &str| Query {
+            text: t.into(),
+            mode: crate::find::Mode::Regex,
+            ..Default::default()
+        };
+        assert!(search_all(&d, regex("^")).lines.is_empty());
+        assert!(search_all(&d, regex("(a")).lines.is_empty());
+    }
+
+    #[test]
+    fn narrow_editors_have_no_minimap() {
+        assert_eq!(width(420.0), 0.0);
+        assert_eq!(width(900.0), 90.0);
+        assert_eq!(width(4000.0), 120.0);
+    }
+}
