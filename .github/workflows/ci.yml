@@ -186,6 +186,10 @@ jobs:
         with:
           cache-on-failure: true
           key: ${{ matrix.target }}
+      # With the version in Cargo.toml the auto-updater would replace this
+      # build by the newest release, which is older.
+      - name: Give the build the version of the next release
+        run: .github/scripts/stamp-version.sh "$(.github/scripts/next-version.sh)"
       - name: Build
         run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
       - name: Collect the program files
