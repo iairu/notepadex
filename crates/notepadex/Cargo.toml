@@ -70,6 +70,8 @@ unicode-bidi = "0.3"
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 nex-lsp = { path = "../nex-lsp" }
+# View > Database: SQLite, PostgreSQL and MySQL connections.
+nex-db = { path = "../nex-db" }
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }

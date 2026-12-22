@@ -33,6 +33,8 @@ pub enum Panel {
     Tags,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: View > Database (crate::database).
+    Database,
 }
 
 impl Panel {
@@ -53,6 +55,7 @@ impl Panel {
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::Database => crate::database::TITLE,
         }
     }
 
@@ -71,6 +74,7 @@ impl Panel {
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::Database => crate::database::CMD_DATABASE,
         }
     }
 
@@ -91,6 +95,7 @@ impl Panel {
             Panel::Graph,
             Panel::Tags,
             Panel::TableView,
+            Panel::Database,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -104,7 +109,7 @@ impl Panel {
             Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
         ) {
             Place::Left
-        } else if self == Panel::TableView {
+        } else if matches!(self, Panel::TableView | Panel::Database) {
             // wide rather than tall
             Place::Bottom
         } else {
@@ -148,6 +153,14 @@ pub struct Panels {
 }
 
 impl Panels {
+    /// Shows a panel, in front of the others in its dock.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn show(&mut self, p: Panel) {
+        if !self.visible(p) {
+            self.toggle(p);
+        }
+    }
+
     pub fn is_open(&self, p: Panel) -> bool {
         self.open.contains(&p)
     }
@@ -475,6 +488,8 @@ impl App {
             let size = match (side, shown) {
                 (Place::Top | Place::Bottom, Panel::TableView) => 280.0,
                 (_, Panel::TableView) => 420.0,
+                (Place::Top | Place::Bottom, Panel::Database) => 320.0,
+                (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
                 (_, Panel::Characters) => 300.0,
@@ -612,6 +627,7 @@ impl App {
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                Panel::Database => crate::database::panel_ui(self, ui),
             }
         });
         if place == Place::Float {

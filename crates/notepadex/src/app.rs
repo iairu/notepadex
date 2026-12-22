@@ -220,6 +220,8 @@ pub struct App {
     pub live_markdown: crate::live_markdown::Live,
     /// View > CSV Table View (crate::csv_view).
     pub table_view: crate::csv_view::TableView,
+    /// View > Database (crate::database).
+    pub database: crate::database::Database,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -727,6 +729,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
+        for (label, id) in crate::database::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::repl::palette_entries() {
             out.push(Entry {
                 label,
@@ -1153,6 +1161,7 @@ impl App {
             wiki: Default::default(),
             live_markdown: Default::default(),
             table_view: Default::default(),
+            database: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -1377,6 +1386,10 @@ impl App {
         // a password-protected file asks for its password first
         #[cfg(not(target_arch = "wasm32"))]
         if crate::encryption::intercept_path(self, &path) {
+            return;
+        }
+        // a SQLite database opens in the Database panel
+        if crate::database::intercept_path(self, &path) {
             return;
         }
         // a Jupyter notebook opens as its cells
@@ -2194,6 +2207,34 @@ impl App {
                                     *clicked = Some(*id);
                                 }
                             }
+                            // Beyond Notepad++: SQL on the connections of
+                            // View > Database
+                            if !crate::platform::IS_WEB {
+                                ui.scroll_menu_button("SQL", |ui| {
+                                    for (title, id) in crate::database::MENU {
+                                        if *id == 0 {
+                                            ui.separator();
+                                            continue;
+                                        }
+                                        let mut button = egui::Button::new(*title);
+                                        // in a SQL document Run Cell's keys
+                                        // run the statement
+                                        let key = if *id == crate::database::CMD_DB_RUN {
+                                            self.shortcut_text
+                                                .get(id)
+                                                .or(self.shortcut_text.get(&crate::repl::CMD_REPL_RUN))
+                                        } else {
+                                            self.shortcut_text.get(id)
+                                        };
+                                        if let Some(s) = key {
+                                            button = button.shortcut_text(s.as_str());
+                                        }
+                                        if ui.add(button).clicked() {
+                                            *clicked = Some(*id);
+                                        }
+                                    }
+                                });
+                            }
                         }
                         if view_menu {
                             // Beyond Notepad++: the tools of Zed and VS Code
@@ -2408,6 +2449,16 @@ impl App {
             .clicked()
         {
             *clicked = Some(tv);
+        }
+        if !crate::platform::IS_WEB {
+            let db = crate::database::CMD_DATABASE;
+            if ui
+                .button(check(self.command_checked(db), crate::database::TITLE))
+                .on_hover_text("Browse SQLite, PostgreSQL and MySQL databases and run SQL")
+                .clicked()
+            {
+                *clicked = Some(db);
+            }
         }
         let bc = crate::breadcrumbs::CMD_BREADCRUMBS;
         if ui
@@ -4089,6 +4140,7 @@ impl App {
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::repl::frame(self, &ctx);
+        crate::database::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
         crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);

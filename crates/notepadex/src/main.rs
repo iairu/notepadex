@@ -28,6 +28,7 @@ mod compare;
 mod config;
 mod context_menu;
 mod csv_view;
+mod database;
 mod debugger;
 mod dialog;
 mod dialog_ops;

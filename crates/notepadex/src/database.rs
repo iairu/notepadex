@@ -1,0 +1,116 @@
+//! Beyond Notepad++: View > Database. SQLite files, PostgreSQL and MySQL
+//! servers: their tables in a tree, the rows of a table in a grid, and the
+//! SQL of the document run on them (crate `nex-db`).
+//!
+//! * Ctrl+Shift+Enter in a SQL document runs the selection, or the
+//!   statement at the caret; Run > SQL > Run All Statements the whole
+//!   document. Each statement that gives rows has a tab in the panel, and
+//!   Messages lists what every statement did.
+//! * A double click on a table shows its rows, page by page, sorted and
+//!   filtered by the database.
+//! * Export writes the rows as CSV, TSV, JSON, Markdown or INSERT
+//!   statements, to a file, the clipboard or a new document.
+//! * File > Open of a SQLite file opens it here.
+//! * Connections are kept in `databases.json` in the settings folder,
+//!   without their passwords: a password is saved only when asked to, and
+//!   only in the system's credential store (`agent::secrets`); without one
+//!   it is asked for in each run.
+//!
+//! The web app has none of it: a browser opens no database connections.
+
+use crate::app::App;
+use egui::Ui;
+
+#[cfg(not(target_arch = "wasm32"))]
+mod desktop;
+#[cfg(not(target_arch = "wasm32"))]
+mod results;
+#[cfg(not(target_arch = "wasm32"))]
+mod saved;
+#[cfg(not(target_arch = "wasm32"))]
+mod windows;
+
+pub const TITLE: &str = "Database";
+
+pub const CMD_DATABASE: i32 = 927_300;
+pub const CMD_DB_RUN: i32 = 927_301;
+pub const CMD_DB_RUN_ALL: i32 = 927_302;
+pub const CMD_DB_STOP: i32 = 927_303;
+pub const CMD_DB_NEW: i32 = 927_304;
+pub const CMD_DB_OPEN_FILE: i32 = 927_305;
+
+/// Run > SQL.
+pub const MENU: &[(&str, i32)] = &[
+    ("Run Statement or Selection", CMD_DB_RUN),
+    ("Run All Statements", CMD_DB_RUN_ALL),
+    ("Stop", CMD_DB_STOP),
+    ("", 0),
+    ("New Connection...", CMD_DB_NEW),
+    ("Open SQLite File...", CMD_DB_OPEN_FILE),
+];
+
+pub fn handles(id: i32) -> bool {
+    (CMD_DATABASE..=CMD_DB_OPEN_FILE).contains(&id)
+}
+
+pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
+    MENU.iter()
+        .filter(|(_, id)| *id != 0)
+        .map(|(t, id)| (format!("Database: {}", t.trim_end_matches("...")), *id))
+        .chain([(format!("View: {TITLE}"), CMD_DATABASE)])
+}
+
+/// Whether the document of the active tab is SQL.
+fn is_sql(app: &App) -> bool {
+    if app.tabs.is_empty() {
+        return false;
+    }
+    let di = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+    crate::lsp::language_of(app, di).lsp_id == "sql"
+}
+
+/// In a SQL document the commands (and so the keys) of the REPL run its
+/// statements: there are no kernels for SQL.
+pub fn translate(app: &App, id: i32) -> Option<i32> {
+    if crate::platform::IS_WEB {
+        return None;
+    }
+    let to = match id {
+        crate::repl::CMD_REPL_RUN => CMD_DB_RUN,
+        crate::repl::CMD_REPL_RUN_ALL => CMD_DB_RUN_ALL,
+        crate::repl::CMD_REPL_INTERRUPT => CMD_DB_STOP,
+        _ => return None,
+    };
+    is_sql(app).then_some(to)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use desktop::{frame, intercept_path, panel_ui, run, Database};
+
+#[cfg(target_arch = "wasm32")]
+#[derive(Default)]
+pub struct Database;
+
+#[cfg(target_arch = "wasm32")]
+const DESKTOP_ONLY: &str = "Databases need the desktop app: a browser cannot connect to them.";
+
+#[cfg(target_arch = "wasm32")]
+pub fn run(app: &mut App, _: &egui::Context, _: i32) {
+    app.dialogs.message(TITLE, DESKTOP_ONLY);
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn frame(app: &mut App, _: &egui::Context) {
+    let Database = app.database;
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn intercept_path(_: &mut App, _: &std::path::Path) -> bool {
+    false
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn panel_ui(_: &mut App, ui: &mut Ui) {
+    ui.add_space(6.0);
+    ui.label(DESKTOP_ONLY);
+}

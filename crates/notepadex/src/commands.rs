@@ -228,6 +228,15 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        // View > Database; in a SQL document, Run Cell runs the statement
+        if crate::database::handles(id) {
+            crate::database::run(self, ctx, id);
+            return;
+        }
+        if let Some(db) = crate::database::translate(self, id) {
+            crate::database::run(self, ctx, db);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
             return;
