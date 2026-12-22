@@ -1129,6 +1129,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
         // the marks of the documents in a repository
         for i in 0..app.tabs.len() {
+            // a huge file has none: its text is not in memory
+            if app.tabs[i].doc.is_outside() {
+                continue;
+            }
             let Some(path) = app.tabs[i].doc.path.clone() else {
                 continue;
             };

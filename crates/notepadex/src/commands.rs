@@ -188,6 +188,9 @@ impl App {
     /// Runs a command. A read-only document stays as it was: a command that
     /// would change it is undone and reported.
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        // Find, Go To, Undo... in a file too large to load, and the
+        // commands that need its whole text
+        let id = crate::huge_view::translate(self, id).unwrap_or(id);
         if crate::extensions::handles(id) {
             crate::extensions::run(self, ctx, id);
             return;
@@ -232,6 +235,10 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        if crate::test_explorer::handles(id) {
+            crate::test_explorer::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
             return;
@@ -266,6 +273,14 @@ impl App {
         }
         if crate::file_finder::handles(id) {
             crate::file_finder::run(self, ctx, id);
+            return;
+        }
+        // a file too large to load: what its view does, and what it cannot
+        if crate::huge_view::handles(id) {
+            crate::huge_view::run(self, ctx, id);
+            return;
+        }
+        if crate::huge_view::encode(self, ctx, id) {
             return;
         }
         // Plugins > HEX-Editor, and the editing commands in a hex view
@@ -428,6 +443,9 @@ impl App {
             }
             IDM_FILE_SAVEAS => {
                 self.save_tab(active, true);
+            }
+            IDM_FILE_SAVECOPYAS if crate::huge_view::active(self) => {
+                crate::huge_view::save_copy(self)
             }
             IDM_FILE_SAVECOPYAS => crate::platform::save_copy(self),
             IDM_FILE_SAVEALL => crate::prefs::save_all_confirm(self),

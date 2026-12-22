@@ -22,7 +22,7 @@ pub mod install;
 mod manager;
 pub mod position;
 #[cfg(not(target_arch = "wasm32"))]
-mod process;
+pub mod process;
 pub mod python;
 mod rpc;
 pub mod servers;
