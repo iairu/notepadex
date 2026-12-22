@@ -103,8 +103,9 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
     let Some(path) = app.tabs[index].doc.path.clone() else {
         return false;
     };
-    let loaded =
-        crate::repl::load_notebook(&path).unwrap_or_else(|| crate::editorconfig::load(app, &path));
+    let loaded = crate::huge_view::open(app, &path)
+        .or_else(|| crate::repl::load_notebook(&path))
+        .unwrap_or_else(|| crate::editorconfig::load(app, &path));
     let Ok(doc) = loaded else {
         return false;
     };

@@ -39,3 +39,18 @@ description: Buka shell di bawah editor NotepadEX: PowerShell, bash, zsh, atau d
 <li>Panel bisa ditambatkan di sisi mana pun atau dibuat mengambang, seperti panel lain: seret judulnya, atau gunakan menu ▾-nya.</li>
 <li><a href="/docs/code/tasks/">Tugas</a> berjalan di terminalnya sendiri, di samping shell Anda.</li>
 </ul>
+
+<h2>Tombol di terminal</h2>
+<p><kbd>Ctrl+Shift+D</kbd> dan <kbd>Ctrl+Shift+E</kbd> membagi terminal ke kanan dan ke bawah, <kbd>Alt+Arrow</kbd> pindah ke terminal di sebelahnya, dan <kbd>Ctrl+Shift+W</kbd> menutupnya. <kbd>Ctrl+Shift+F</kbd> mencari, <kbd>Ctrl+Shift+Up</kbd> dan <kbd>Ctrl+Shift+Down</kbd> menuju perintah sebelumnya dan berikutnya, <kbd>Shift+Page Up</kbd> dan <kbd>Shift+Page Down</kbd> menggulir.</p>
+
+<h2>Perintah dan hasilnya</h2>
+<p>Setiap perintah mendapat tanda di samping prompt-nya: titik hijau bila berhasil, silang merah bila gagal. Arahkan penunjuk ke tanda itu untuk melihat kode keluar, lamanya, dan foldernya, atau klik untuk menyalin perintah atau keluarannya. Ini berfungsi di bash, zsh, fish, dan PowerShell; di Command Prompt tandanya abu-abu. Untuk mematikannya, atur <code>"terminal": { "shell_integration": false }</code> di <code>settings.json</code>.</p>
+
+<h2>Membuka file dan tautan</h2>
+<p>Tahan <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> di macOS) lalu klik alamat web atau nama file di keluaran. Lokasi seperti <code>src/main.rs:10:5</code> terbuka di baris dan kolom itu.</p>
+
+<h2>Gambar</h2>
+<p>Program dapat menampilkan gambar dengan protokol iTerm2 dan kitty atau Sixel, misalnya <code>chafa picture.png</code>. Di Windows, beberapa versi ConPTY menghilangkan gambar.</p>
+
+<h2>Setelah dimulai ulang</h2>
+<p>Terminal kembali bersama sesi: tab dan panel terbagi, masing-masing dengan shell, folder, dan 500 baris terakhirnya. Program yang sedang berjalan tidak dimulai lagi. Teksnya hanya disimpan di komputer ini. Untuk mematikannya, atur <code>"terminal": { "restore": false }</code>.</p>

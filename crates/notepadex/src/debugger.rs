@@ -531,7 +531,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::panel_ui;
+pub use desktop::{panel_ui, start_session};
 
 #[cfg(target_arch = "wasm32")]
 pub fn panel_ui(_app: &mut App, _ui: &mut egui::Ui) {}

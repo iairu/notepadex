@@ -31,6 +31,14 @@ description: Git in NotepadEX: gewijzigde regels in de marge, de branch in de st
 <h2>Branches</h2>
 <p>Klik op de branchnaam boven in het Git-paneel, of gebruik <b>Beeld &gt; Git &gt; Switch Branch…</b>, om de branchkiezer te openen. Die toont de lokale branches, de laatst gewijzigde eerst, en daarna de externe. Typ om de lijst te filteren en klik op een branch (of druk op Enter) om ernaar over te schakelen; een externe branch wordt uitgecheckt als lokale branch die hem volgt. Typ voor een nieuwe branch de naam en klik op <b>Create branch</b>: hij begint bij de huidige commit en wordt uitgecheckt. Zou het wisselen uw wijzigingen overschrijven, dan weigert git en toont het paneel waarom.</p>
 
+<h2>Geschiedenis herschrijven</h2>
+<p>Klik met de rechtermuisknop op een commit in <b>History</b> en kies <b>Interactive Rebase from Here…</b>. Sleep de commits in een andere volgorde of verplaats ze met <b>Alt+Up</b>/<b>Alt+Down</b>, en kies voor elke commit <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: behouden, het bericht wijzigen, daar stoppen, samenvoegen met de vorige (met of zonder het bericht) of weglaten.</p>
+<p><b>Reset … to Here…</b> verplaatst de branch naar een commit: <b>Soft</b> houdt de wijzigingen gestaged, <b>Mixed</b> houdt ze in de bestanden en <b>Hard</b> gooit ze weg. Het venster zegt vooraf wat er verloren gaat.</p>
+<p><b>Undo…</b> in het Git-paneel maakt de laatste actie in NotepadEX ongedaan, zoals een commit, rebase of reset. Niet-gecommitte wijzigingen blijven behouden. <b>Force Push…</b> vervangt na het herschrijven de branch op de remote.</p>
+
+<h2>Tags en worktrees</h2>
+<p><b>Tags</b> toont de tags, die u kunt maken, pushen of verwijderen. <b>Worktrees</b> toont de mappen waarin de repository is uitgecheckt. <b>New Worktree…</b> opent een branch in een eigen map, en <b>Remove…</b> verwijdert de map en behoudt de branch.</p>
+
 <h2>Mergeconflicten</h2>
 <p>Als een merge, rebase, cherry-pick of revert stopt door conflicten, meldt het Git-paneel dat, toont het de bestanden onder <b>Merge Conflicts</b> en biedt het <b>Continue</b> en <b>Abort</b>. Open een bestand om het op te lossen:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Git in NotepadEX: gewijzigde regels in de marge, de branch in de st
 <p>De web-app heeft geen git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull en push gebruiken de inloggegevens van git zelf, net als op de opdrachtregel. Start een merge of rebase in de <a href="/docs/code/terminal/">terminal</a>; NotepadEX helpt u hem af te ronden.</p>
+<p>Pull en push gebruiken de inloggegevens van git zelf, net als op de opdrachtregel. Start een merge in de <a href="/docs/code/terminal/">terminal</a>; NotepadEX helpt u hem af te ronden.</p>

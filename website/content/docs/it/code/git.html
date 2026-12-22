@@ -31,6 +31,14 @@ description: Usa git in NotepadEX: righe modificate nel margine, il branch nella
 <h2>Rami</h2>
 <p>Fate clic sul nome del ramo in cima al pannello Git, o usate <b>Visualizza &gt; Git &gt; Switch Branch…</b>, per aprire il selettore di rami. Elenca i rami locali, i più recenti per primi, poi quelli remoti. Scrivete per filtrare l’elenco e fate clic su un ramo (o premete Invio) per passarci; un ramo remoto viene estratto come ramo locale che lo segue. Per creare un ramo, scrivetene il nome e fate clic su <b>Create branch</b>: parte dal commit attuale e viene estratto. Se il passaggio sovrascriverebbe le vostre modifiche, git rifiuta e il pannello spiega perché.</p>
 
+<h2>Riscrivere la cronologia</h2>
+<p>Fate clic destro su un commit in <b>History</b> e scegliete <b>Interactive Rebase from Here…</b>. Trascinate i commit per riordinarli, o spostateli con <b>Alt+Up</b>/<b>Alt+Down</b>, e scegliete per ciascuno <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: tenerlo, cambiarne il messaggio, fermarsi lì, unirlo al precedente (con o senza il suo messaggio) o toglierlo.</p>
+<p><b>Reset … to Here…</b> sposta il branch su un commit: <b>Soft</b> lascia le modifiche in stage, <b>Mixed</b> le lascia nei file e <b>Hard</b> le scarta. La finestra dice prima che cosa andrà perso.</p>
+<p><b>Undo…</b> nel pannello Git annulla l’ultima azione fatta in NotepadEX, come un commit, un rebase o un reset. Le modifiche non ancora in un commit restano. <b>Force Push…</b> sostituisce il branch sul remoto dopo la riscrittura.</p>
+
+<h2>Tag e worktree</h2>
+<p><b>Tags</b> elenca i tag, che potete creare, inviare o eliminare. <b>Worktrees</b> elenca le cartelle in cui è estratto il repository. <b>New Worktree…</b> apre un branch in una cartella propria, e <b>Remove…</b> elimina la cartella e conserva il branch.</p>
+
 <h2>Conflitti di merge</h2>
 <p>Quando un merge, un rebase, un cherry-pick o un revert si ferma per conflitti, il pannello Git lo segnala, elenca i file sotto <b>Merge Conflicts</b> e offre <b>Continue</b> e <b>Abort</b>. Aprite un file per risolverlo:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Usa git in NotepadEX: righe modificate nel margine, il branch nella
 <p>L'app web non ha git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull e push usano le credenziali di git stesso, come dalla riga di comando. Per avviare un merge o un rebase usate il <a href="/docs/code/terminal/">terminale</a>; NotepadEX vi aiuta a concluderlo.</p>
+<p>Pull e push usano le credenziali di git stesso, come dalla riga di comando. Per avviare un merge usate il <a href="/docs/code/terminal/">terminale</a>; NotepadEX vi aiuta a concluderlo.</p>
