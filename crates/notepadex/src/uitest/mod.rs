@@ -8,6 +8,7 @@
 //!
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
+//! - `update` downloads a new version in the updater's window.
 //!
 //! Each test runs in a process of its own, with an empty home folder
 //! ([`isolated`]): the settings of one test, or of whoever runs them, never
@@ -18,6 +19,7 @@ mod cases;
 mod driver;
 mod menus;
 mod raster;
+mod update;
 
 use std::cell::RefCell;
 use std::path::PathBuf;

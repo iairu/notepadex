@@ -208,6 +208,10 @@ fn main() -> eframe::Result {
     if let Some(code) = sftp::askpass() {
         std::process::exit(code);
     }
+    // started by the NotepadEX that was quit, to update it
+    if let Some(code) = update::helper() {
+        std::process::exit(code);
+    }
     startup::begin();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
