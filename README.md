@@ -84,5 +84,127 @@ NotepadEX has 62.5 of the 72 features, up from 53 (74%) on 17 December, before v
 NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 
 - **Everywhere:** a web app, WSL support, and opening and saving files over SFTP/SSH.
-- **Code tools:** a command palette, language servers, a terminal with split panes, search, clickable paths, pictures and command results, git with inline blame, a branch picker, hunk staging and a merge-conflict resolver, a compare view for files and folders, a three-way merge editor that git can use as its merge tool, breadcrumbs, sticky scroll, a minimap with search, git and diagnostic marks, a debugger, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`), Prettier and formatter commands, and a local history of every save.
+- **Code tools:** a command palette, language servers, a terminal with split panes, search, clickable paths, pictures and command results, git with inline blame, a branch picker, hunk staging, interactive rebase, worktrees, undo of the last git action and a merge-conflict resolver, a compare view for files and folders, a three-way merge editor that git can use as its merge tool, breadcrumbs, sticky scroll, a minimap with search, git and diagnostic marks, a debugger, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`), Prettier and formatter commands, and a local history of every save.
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out. See [docs/HTTP_CLIENT.md](docs/HTTP_CLIENT.md).
+- **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, rainbow brackets, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
+- **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
+- **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, a CSV table view and Markdown table tools.
+- **Together:** several people edit a document at once and see each other's carets, connected directly and encrypted, with no server or account. See [docs/COLLABORATION.md](docs/COLLABORATION.md).
+- **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, an image viewer and a PDF viewer.
+- **Extending:** Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
+
+## Goals
+
+1. **A complete classic editor.** Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window.
+2. **Extended.** Once that is complete, new features on top.
+3. **Everywhere.** Windows is the first platform. Ports to other platforms follow.
+
+## Download
+
+On Windows 10 and 11, once the package is accepted into the Windows Package Manager catalog (it is in review now):
+
+```sh
+winget install notepadex
+```
+
+Every push to `main` that passes CI is published as a new release, and the links below always lead to the newest one. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
+
+| Platform | File | How |
+| --- | --- | --- |
+| Windows | [Installer (`.msi`)](https://www.notepadex.com/downloads/latest/windows-msi/) | Not code-signed yet, so SmartScreen asks once: More info, Run anyway. Or `winget install notepadex` once it is in the catalog. |
+| Windows, portable | [Portable (`.zip`)](https://www.notepadex.com/downloads/latest/windows-zip/) | Unzip anywhere and run `notepadex.exe`. |
+| macOS (Apple silicon and Intel) | [Disk image (`.dmg`)](https://www.notepadex.com/downloads/latest/macos-dmg/) or [app (`.zip`)](https://www.notepadex.com/downloads/latest/macos-zip/) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
+| Linux (Debian, Ubuntu) | [Package (`.deb`)](https://www.notepadex.com/downloads/latest/linux-deb/) | `sudo apt install ./notepadex_*_amd64.deb` |
+| Linux, portable | [Portable (`.tar.gz`)](https://www.notepadex.com/downloads/latest/linux-tar/) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Web | [Web app (`.zip`)](https://www.notepadex.com/downloads/latest/web-zip/) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
+
+On Windows, `notepadex` also works from WSL shells, and files inside WSL distros get the distro's git, language servers and shell: see [docs/WSL.md](docs/WSL.md).
+
+## Build from source
+
+You need [Rust](https://rustup.rs/) (the stable toolchain) on Windows 10 or later, with the MSVC build tools that `rustup` offers to install.
+
+```sh
+git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release
+```
+
+The program is written to `target/release/`. On Windows the NotepadEX icon is built into `notepadex.exe`. On Linux, `packaging/linux/install.sh` adds the launcher entry and icon; on macOS, `packaging/macos/make-app.sh` makes `NotepadEX.app` (see [packaging/README.md](packaging/README.md)).
+
+To run the same checks as the build server before sending a change:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets
+```
+
+## Roadmap
+
+- [ ] Complete the editor: menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
+- [x] First public release (v0.2.1: Windows, macOS, Linux, web)
+- [x] Ahead of VS Code and Zed in the [feature comparison](https://www.notepadex.com/compare/) (v0.6.0: 87%)
+- [ ] In the Windows Package Manager catalog (`winget install notepadex`, in review)
+- [ ] New features beyond the classic editor
+- [ ] Ports to other platforms
+
+## Support
+
+GitHub issues are NotepadEX's main source of support. [Open a new issue](https://github.com/iairu/notepadex/issues/new/choose) and we will get back to you.
+
+- **Bug report:** something went wrong. Say what you expected and what NotepadEX did instead.
+- **Feature request:** an idea or a missing feature.
+- **Feedback:** a question or what you think. In the app, **? > Submit Feedback...** opens this form with your version filled in, and **? > NotepadEX Support (GitHub Issues)** opens the issue list.
+
+Please search the [existing issues](https://github.com/iairu/notepadex/issues?q=is%3Aissue) first. See also [SUPPORT.md](.github/SUPPORT.md).
+
+## Contributing
+
+Bugs and ideas go to the [issue tracker](https://github.com/iairu/notepadex/issues/new/choose), as described under [Support](#support).
+
+Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` through a pull request once it has gathered 10 or more commits and its CI passes.
+
+CI does not run on every commit or feature pull request. It runs on pull requests from `develop` into `main` and on pushes to `main`: formatting, Clippy with warnings as errors, the tests, the web app build and the Windows release with its installer tests and app artifacts. To get an app build of `develop` in between, start the NotepadEX workflow by hand from the Actions tab.
+
+### Releasing
+
+Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
+
+The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
+
+The website follows on its own: [`website/build.mjs`](website/build.mjs) reads the published releases from GitHub, makes a download page for any release that has no hand-written one in `website/content/downloads/`, and points every download button and the `notepadex.com/downloads/latest/...` links at the newest release. After publishing, the release workflow rebuilds the site through a Vercel deploy hook (the `VERCEL_DEPLOY_HOOK` secret).
+
+When started by hand (it does not run on releases), the [winget workflow](.github/workflows/winget.yml) submits a release's .msi to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `iairu.notepadex` (it needs the `WINGET_TOKEN` secret); see [packaging/winget/README.md](packaging/winget/README.md).
+
+A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
+
+## Credits
+
+The editing model follows [Scintilla](https://www.scintilla.org/) and Lexilla by Neil Hodgson.
+
+Syntax highlighting uses [tree-sitter](https://tree-sitter.github.io/) and its grammars, with the highlight queries of [zedex](https://github.com/iairu/zedex) (from [Zed](https://zed.dev)) and, for a few languages, of [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (Apache-2.0); the colours come from the Style Configurator themes.
+
+The default themes, Catppuccin Latte (light) and Catppuccin Frappé (dark), and their Macchiato and Mocha flavours come built in from [Catppuccin for Zed](https://github.com/catppuccin/zed) (MIT).
+
+## Star history
+
+<a href="https://star-history.com/#iairu/notepadex&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=iairu/notepadex&type=Date&theme=dark">
+    <img alt="Star history chart for iairu/notepadex" src="https://api.star-history.com/svg?repos=iairu/notepadex&type=Date" width="640">
+  </picture>
+</a>
+
+If NotepadEX is useful to you, a ⭐ helps other people find it.
+
+## License
+
+NotepadEX is free software under the [GNU General Public License, version 3 or later](LICENSE).
+
+It derives from, and uses code from, two projects, and [LICENSE](LICENSE) carries the terms of both:
+
+- **Notepad++**, Copyright (C) Don HO and contributors, under the GNU GPL version 3 (with the clarifications of its COPYING file).
+- **Zed**, through the [zedex](https://github.com/iairu/zedex) fork, Copyright Zed Industries, Inc., under GPL-3.0-or-later, with some library crates (such as `sum_tree`, `collections` and `gpui`) under the Apache License 2.0.
+
+The Apache License 2.0 is compatible with GPL version 3, so NotepadEX as a whole is distributed under the GPL; the Apache-licensed parts keep their own notices, and the full text of both licenses is in [LICENSE](LICENSE).

@@ -31,6 +31,14 @@ description: Git in NotepadEX nutzen: geänderte Zeilen im Rand, den Branch in d
 <h2>Branches</h2>
 <p>Klicken Sie oben im Git-Fenster auf den Branch-Namen oder verwenden Sie <b>Ansicht &gt; Git &gt; Switch Branch…</b>, um die Branch-Auswahl zu öffnen. Sie listet die lokalen Branches, die zuletzt geänderten zuerst, danach die entfernten. Tippen Sie, um die Liste zu filtern, und klicken Sie auf einen Branch (oder drücken Sie Eingabe), um zu ihm zu wechseln; ein entfernter Branch wird als lokaler Branch ausgecheckt, der ihm folgt. Für einen neuen Branch tippen Sie seinen Namen und klicken auf <b>Create branch</b>: Er beginnt beim aktuellen Commit und wird ausgecheckt. Würde der Wechsel Ihre Änderungen überschreiben, lehnt Git ab und das Fenster zeigt den Grund.</p>
 
+<h2>Verlauf umschreiben</h2>
+<p>Klicken Sie in <b>History</b> mit der rechten Maustaste auf einen Commit und wählen Sie <b>Interactive Rebase from Here…</b>. Ziehen Sie die Commits in eine andere Reihenfolge oder verschieben Sie sie mit <b>Alt+Up</b>/<b>Alt+Down</b>, und wählen Sie für jeden <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: behalten, Nachricht ändern, dort anhalten, mit dem vorherigen verbinden (mit oder ohne dessen Nachricht) oder weglassen.</p>
+<p><b>Reset … to Here…</b> verschiebt den Branch auf einen Commit: <b>Soft</b> lässt die Änderungen gestagt, <b>Mixed</b> lässt sie in den Dateien, und <b>Hard</b> verwirft sie. Das Fenster sagt vorher, was verloren geht.</p>
+<p><b>Undo…</b> im Git-Fenster nimmt die letzte Aktion in NotepadEX zurück, etwa einen Commit, Rebase oder Reset. Nicht committete Änderungen bleiben erhalten. <b>Force Push…</b> ersetzt nach dem Umschreiben den Branch auf dem Remote.</p>
+
+<h2>Tags und Worktrees</h2>
+<p><b>Tags</b> listet die Tags auf, die Sie anlegen, pushen oder löschen können. <b>Worktrees</b> listet die Ordner auf, in denen das Repository ausgecheckt ist. <b>New Worktree…</b> öffnet einen Branch in einem eigenen Ordner, <b>Remove…</b> löscht den Ordner und behält den Branch.</p>
+
 <h2>Merge-Konflikte</h2>
 <p>Wenn ein Merge, Rebase, Cherry-Pick oder Revert wegen Konflikten anhält, meldet das Git-Fenster das, listet die Dateien unter <b>Merge Conflicts</b> und bietet <b>Continue</b> und <b>Abort</b>. Öffnen Sie eine Datei, um sie aufzulösen:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Git in NotepadEX nutzen: geänderte Zeilen im Rand, den Branch in d
 <p>Die Web-App hat kein Git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull und Push verwenden die Zugangsdaten von Git selbst, genau wie in der Befehlszeile. Einen Merge oder Rebase starten Sie im <a href="/docs/code/terminal/">Terminal</a>; NotepadEX hilft Ihnen, ihn abzuschließen.</p>
+<p>Pull und Push verwenden die Zugangsdaten von Git selbst, genau wie in der Befehlszeile. Einen Merge starten Sie im <a href="/docs/code/terminal/">Terminal</a>; NotepadEX hilft Ihnen, ihn abzuschließen.</p>
