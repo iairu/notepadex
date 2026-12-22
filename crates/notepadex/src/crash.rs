@@ -87,6 +87,11 @@ fn faults<R>(f: impl FnOnce(&mut Faults) -> R) -> R {
 
 /// Runs `f`; None when it panicked.
 fn guarded<R>(name: &str, f: impl FnOnce() -> R) -> Option<R> {
+    // a failure must fail an interface test, not be survived
+    #[cfg(test)]
+    if crate::uitest::running() {
+        return Some(f());
+    }
     let depth = faults(|x| {
         x.running.push(name.to_owned());
         x.running.len()

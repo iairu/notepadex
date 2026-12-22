@@ -413,6 +413,9 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
 
 /// Opens a stored session in a window of its own.
 pub fn reopen(id: &str) {
+    if crate::outside::kept_in("new window", id) {
+        return;
+    }
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::process::Command::new(exe)
             .arg("--session")
@@ -506,6 +509,9 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
 /// Opens a file, folder or URL with the program the system picks for it
 /// (Open in Default Viewer, Search on Internet, the help links).
 pub fn open_with_system(target: &str) -> std::io::Result<()> {
+    if crate::outside::kept_in("open", target) {
+        return Ok(());
+    }
     if is_web_address(target) {
         // The default browser, through the system's own call for it
         // (ShellExecute on Windows). Not through cmd, where `&` ends the
@@ -538,6 +544,9 @@ pub fn open_with_system(target: &str) -> std::io::Result<()> {
 /// sound on Windows, the alert sound on macOS, the desktop's bell on Linux
 /// (through libcanberra, when it is installed).
 pub fn beep() {
+    if crate::outside::kept_in("beep", "") {
+        return;
+    }
     #[cfg(windows)]
     {
         // MB_OK: the "Default Beep" of the sound scheme
@@ -581,6 +590,9 @@ pub fn open_url(_ctx: &egui::Context, url: &str) -> std::io::Result<()> {
 /// File > Open Containing Folder > Explorer: the system's file manager,
 /// with the file selected where it can do that.
 pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
+    if crate::outside::kept_in("reveal", &path.display().to_string()) {
+        return Ok(());
+    }
     if cfg!(target_os = "windows") {
         std::process::Command::new("explorer")
             .arg(format!("/select,{}", path.display()))
@@ -606,6 +618,9 @@ pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
 /// Other systems open their own terminal there.
 pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result<()> {
     use std::process::Command;
+    if crate::outside::kept_in("terminal", &dir.display().to_string()) {
+        return Ok(());
+    }
     if cfg!(target_os = "windows") {
         let program = if powershell { "powershell" } else { "cmd" };
         let mut c = Command::new("cmd");
@@ -646,6 +661,9 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
 /// Moves a file to the system's recycle bin / trash.
 pub fn move_to_trash(path: &std::path::Path) -> std::io::Result<()> {
     use std::process::Command;
+    if crate::outside::kept_in("trash", &path.display().to_string()) {
+        return std::fs::remove_file(path);
+    }
     let status = if cfg!(target_os = "windows") {
         let script = format!(
             "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{}','OnlyErrorDialogs','SendToRecycleBin')",
@@ -750,6 +768,10 @@ thread_local! {
 /// Edit > Paste Special > Paste HTML / RTF Content: reads that flavour of
 /// the clipboard; [`take_special_paste`] hands it over.
 pub fn request_special_paste(_ctx: &egui::Context, html: bool) {
+    if crate::outside::kept_in("read clipboard", if html { "html" } else { "rtf" }) {
+        SPECIAL_PASTE.with(|p| *p.borrow_mut() = Some(None));
+        return;
+    }
     let content = arboard::Clipboard::new().ok().and_then(|mut c| {
         if html {
             c.get().html().ok()
@@ -811,7 +833,7 @@ fn rtf_from_clipboard(_c: &mut arboard::Clipboard) -> Option<String> {
 /// NppExport's Copy RTF / HTML / all formats to clipboard do, so a word
 /// processor or a mail pastes the colours.
 pub fn copy_formats(ctx: &egui::Context, text: &str, rtf: Option<&str>, html: Option<&str>) {
-    if !copy_formats_native(text, rtf, html) {
+    if crate::outside::kept_in("copy formats", text) || !copy_formats_native(text, rtf, html) {
         ctx.copy_text(text.to_string());
     }
 }
@@ -980,6 +1002,9 @@ mod win_clipboard {
 
 /// The clipboard's text (View > Compare with Clipboard).
 pub fn clipboard_text() -> Option<String> {
+    if crate::outside::kept_in("read clipboard", "text") {
+        return None;
+    }
     arboard::Clipboard::new()
         .ok()?
         .get_text()
@@ -994,6 +1019,9 @@ pub fn take_special_paste() -> Option<Option<String>> {
 /// Preferences > File Association: makes NotepadEX open files of `ext`
 /// (".txt") for this user, or gives them back.
 pub fn associate(ext: &str, register: bool) -> Result<(), String> {
+    if crate::outside::kept_in("associate", ext) {
+        return Ok(());
+    }
     #[cfg(windows)]
     {
         windows_associate(ext, register)

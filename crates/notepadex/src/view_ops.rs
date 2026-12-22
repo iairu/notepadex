@@ -315,10 +315,11 @@ fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
 
 /// The code page of an Encoding > Character sets command.
 pub fn character_set(id: i32) -> Option<u16> {
-    let name = crate::resources::npp().command_names.get(&id)?;
+    // by number: IDM_FORMAT_WIN_1250 is IDM_FORMAT_ENCODE too, so its
+    // number has two names
     nex_core::CHARACTER_SETS
         .iter()
-        .find(|c| c.0 == name)
+        .find(|c| crate::resources::command_id(c.0) == Some(id))
         .map(|c| c.1)
 }
 
@@ -343,6 +344,9 @@ fn reinterpret(app: &mut App, cp: u16) {
 #[cfg(not(target_arch = "wasm32"))]
 fn view_in_browser(id: i32, path: &std::path::Path) -> std::io::Result<()> {
     use std::process::Command;
+    if crate::outside::kept_in("browser", &path.display().to_string()) {
+        return Ok(());
+    }
     let candidates: &[&str] = match id {
         IDM_VIEW_IN_FIREFOX => &["firefox", "firefox-esr"],
         IDM_VIEW_IN_CHROME => &[

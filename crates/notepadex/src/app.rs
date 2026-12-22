@@ -3043,6 +3043,9 @@ impl App {
     /// Whether a menu entry shows a check mark (and its toolbar button
     /// shows as pressed).
     fn command_checked(&self, id: i32) -> bool {
+        if let Some(on) = crate::menu_state::checked(self, id) {
+            return on;
+        }
         let s = &self.settings;
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
@@ -3141,6 +3144,9 @@ impl App {
     }
 
     pub(crate) fn command_enabled(&self, id: i32) -> bool {
+        if let Some(on) = crate::menu_state::enabled(self, id) {
+            return on;
+        }
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         match id {
             // the stand-in of a huge file does not know

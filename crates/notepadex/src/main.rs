@@ -107,6 +107,7 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod menu_state;
 mod merge;
 mod minimap;
 mod multibuffer;
@@ -123,6 +124,8 @@ mod notes_graph;
 mod npp;
 mod ocr;
 mod os_window;
+#[cfg(not(target_arch = "wasm32"))]
+mod outside;
 mod palette;
 mod panels;
 mod pdf_view;
@@ -172,6 +175,8 @@ mod tool_panels;
 mod tray;
 mod typing;
 mod udl;
+#[cfg(test)]
+mod uitest;
 mod update;
 mod view_ops;
 mod views;
