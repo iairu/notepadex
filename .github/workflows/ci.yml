@@ -9,7 +9,7 @@ name: NotepadEX
 # CI runs only where it matters, not on every commit or feature PR:
 #
 # - Pull requests from `develop` into `main` run the full suite: formatting,
-#   the tests and Clippy on Windows, the web app (WebAssembly) build and the
+#   the tests and Clippy on Windows, the interface tests, the web app (WebAssembly) build and the
 #   Windows release build with its installer tests and app artifacts.
 # - Pushes to `main` (the merge of such a pull request) run the same suite,
 #   because release.yml publishes a release only after CI passes on main.
@@ -116,6 +116,29 @@ jobs:
         run: cargo test --workspace --all-targets ${{ needs.detect.outputs.lockfile }}
       - name: Clippy
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
+
+  # Clicks every menu entry, dialog and Preferences page of the real program
+  # (crates/notepadex/src/uitest). It takes many minutes, so it has a job of
+  # its own next to the unit tests.
+  interface:
+    name: Interface tests (Linux)
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Interface tests
+        run: |
+          cargo test -p notepadex ${{ needs.detect.outputs.lockfile }} uitest:: -- --include-ignored
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change

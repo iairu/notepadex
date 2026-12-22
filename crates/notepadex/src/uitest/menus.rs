@@ -505,6 +505,7 @@ fn try_menu(title: &str) {
 macro_rules! menus {
     ($($test:ident $title:literal,)*) => {
         $(#[test]
+        #[ignore = "takes minutes: cargo test -p notepadex uitest:: -- --include-ignored"]
         fn $test() {
             isolated(concat!("menus::", stringify!($test)), || try_menu($title));
         })*

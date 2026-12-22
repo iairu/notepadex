@@ -279,6 +279,7 @@ fn try_dialogs(title: &str) {
 macro_rules! dialogs {
     ($($test:ident $title:literal,)*) => {
         $(#[test]
+        #[ignore = "takes minutes: cargo test -p notepadex uitest:: -- --include-ignored"]
         fn $test() {
             isolated(concat!("dialogs::", stringify!($test)), || try_dialogs($title));
         })*
@@ -296,8 +297,8 @@ dialogs! {
     tools "Tools",
     macros "Macro",
     run "Run",
-    plugins "Plugins",
-    extensions "Extensions",
+    plugins "NPP Plug-Ins",
+    extensions "Zed Extensions",
     agents "Agents",
     window "Window",
     help "?",
@@ -364,11 +365,13 @@ fn preferences(dark: bool) {
 }
 
 #[test]
+#[ignore = "takes minutes: cargo test -p notepadex uitest:: -- --include-ignored"]
 fn preferences_light() {
     isolated("dialogs::preferences_light", || preferences(false));
 }
 
 #[test]
+#[ignore = "takes minutes: cargo test -p notepadex uitest:: -- --include-ignored"]
 fn preferences_dark() {
     isolated("dialogs::preferences_dark", || preferences(true));
 }

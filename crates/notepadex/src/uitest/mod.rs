@@ -13,6 +13,10 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `update` downloads a new version in the updater's window.
 //!
+//! The tests that go through a whole menu take minutes and are ignored by
+//! `cargo test`; CI runs them in a job of their own:
+//! `cargo test -p notepadex uitest:: -- --include-ignored`.
+//!
 //! Each test runs in a process of its own, with an empty home folder
 //! ([`isolated`]): the settings of one test, or of whoever runs them, never
 //! reach another. Programs, the browser, the clipboard and the system's

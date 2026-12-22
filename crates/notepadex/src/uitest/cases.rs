@@ -683,7 +683,7 @@ pub const CASES: &[Case] = &[
 /// "*" at the end stands for any entry of that menu.
 pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
     (
-        "Plugins > DSpellCheck > Spell Check Document Automatically",
+        "NPP Plug-Ins > DSpellCheck > Spell Check Document Automatically",
         "no dictionary here",
     ),
     (
