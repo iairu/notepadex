@@ -1707,7 +1707,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let Some(index) = crate::views::shown_in(app, v) else {
             continue;
         };
-        let lines: std::collections::BTreeSet<usize> = if crate::platform::IS_WEB {
+        // the requests of a .http file (in the web app too)
+        let requests = crate::http_client::request_lines(app, index);
+        let is_http = requests.is_some();
+        let lines: std::collections::BTreeSet<usize> = if let Some(lines) = requests {
+            lines
+        } else if crate::platform::IS_WEB {
             Default::default()
         } else {
             runnables_of(app, index)
@@ -1721,6 +1726,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             view.runnables = marks;
         }
         if let Some(line) = view.runnable_clicked.take() {
+            if is_http {
+                crate::http_client::send_at(app, ctx, index, line);
+                continue;
+            }
             if crate::test_explorer::margin_clicked(app, ctx, index, line) {
                 continue;
             }

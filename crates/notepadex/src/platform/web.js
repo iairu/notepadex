@@ -227,6 +227,44 @@ export function fetchPair(first, second, deliver) {
     });
 }
 
+// The HTTP client (crate::http_net): sends a request with fetch.
+// `deliver(status, reason, headers, url, bytes)` gets the response, or
+// status 0 and the error in place of the reason. The page sees only what
+// the server allows it to (CORS).
+export function httpSend(method, url, headers, body, follow, timeoutMs, deliver) {
+  const call = new AbortController();
+  const timer = setTimeout(() => call.abort("timeout"), timeoutMs);
+  const fail = (err) => {
+    const why = call.signal.aborted ? "timeout" : String((err && err.message) || err);
+    deliver(0, why, "[]", url, null);
+  };
+  try {
+    fetch(url, {
+      method,
+      headers: JSON.parse(headers),
+      body: body && body.length ? body : undefined,
+      redirect: follow ? "follow" : "manual",
+      cache: "no-store",
+      signal: call.signal,
+    })
+      .then(async (r) => {
+        if (r.type === "opaqueredirect") throw new Error("redirect");
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        deliver(r.status, r.statusText, JSON.stringify([...r.headers]), r.url, bytes);
+      })
+      .catch(fail)
+      .finally(() => clearTimeout(timer));
+  } catch (err) {
+    clearTimeout(timer);
+    fail(err);
+  }
+  return call;
+}
+
+export function httpCancel(call) {
+  call.abort("cancelled");
+}
+
 // Tasks (crate::tasks): JavaScript run in a worker of its own, so that a
 // long loop does not stop the editor and Stop Task can end it. The
 // worker's console lines go to `deliver(0, line)`; the end of the code

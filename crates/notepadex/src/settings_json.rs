@@ -104,6 +104,16 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "",
     ),
     (
+        "terminal.shell_integration",
+        "Mark each command and its result in the terminal",
+        "",
+    ),
+    (
+        "terminal.restore",
+        "Bring the terminals back with the session",
+        "",
+    ),
+    (
         "languages",
         "Per-language overrides: { \"Python\": { \"tab_size\": 4 } }",
         "",
@@ -163,9 +173,48 @@ impl Overrides {
     }
 }
 
+/// `"terminal"`: View > Terminal. Only the global file's counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub struct Terminal {
+    pub shell_integration: bool,
+    pub restore: bool,
+}
+
+impl Default for Terminal {
+    fn default() -> Terminal {
+        Terminal {
+            shell_integration: true,
+            restore: true,
+        }
+    }
+}
+
+fn parse_terminal(v: &Value) -> Result<Terminal, String> {
+    let mut t = Terminal::default();
+    match v.get("terminal") {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(o)) => {
+            for (key, to) in [
+                ("shell_integration", &mut t.shell_integration),
+                ("restore", &mut t.restore),
+            ] {
+                match o.get(key) {
+                    None | Some(Value::Null) => {}
+                    Some(Value::Bool(b)) => *to = *b,
+                    Some(_) => return Err(format!("\"terminal.{key}\" must be true or false")),
+                }
+            }
+        }
+        Some(_) => return Err("\"terminal\" must be an object".into()),
+    }
+    Ok(t)
+}
+
 /// One `settings.json`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct File {
+    pub terminal: Terminal,
     pub top: Overrides,
     /// By the name the file gives the language.
     pub languages: BTreeMap<String, Overrides>,
@@ -247,6 +296,7 @@ pub fn parse(text: &str) -> Result<File, String> {
         return Err("the settings must be an object".into());
     }
     let mut f = File {
+        terminal: parse_terminal(&v)?,
         top: parse_level(&v)?,
         languages: BTreeMap::new(),
     };
@@ -343,6 +393,15 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
         },
     );
     parsed
+}
+
+/// The global file's `"terminal"` settings.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn terminal() -> Terminal {
+    CACHE.with(|c| {
+        let f = read(&mut c.borrow_mut(), &global_file());
+        f.as_ref().as_ref().map(|f| f.terminal).unwrap_or_default()
+    })
 }
 
 /// The settings files for a document in project `root`, global first.
@@ -518,6 +577,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "gutter": { "line_numbers": true },
   // "format_on_save": "off",
   // "formatter": "auto",
+  // "terminal": { "shell_integration": true, "restore": true },
   "languages": {
     // "Python": { "tab_size": 4, "format_on_save": "on" },
     // "Makefile": { "hard_tabs": true },
