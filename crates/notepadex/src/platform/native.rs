@@ -420,11 +420,12 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // asked about
         let stored = crate::session::write(app, true);
         // the session never keeps the text of a password-protected
-        // document, so its unsaved changes are asked about
+        // document or of a huge file, so their unsaved changes are asked
+        // about
         let protected = app
             .tabs
             .iter()
-            .any(|t| t.doc.is_encrypted() && t.doc.is_dirty());
+            .any(|t| (t.doc.is_encrypted() || t.doc.is_outside()) && t.doc.is_dirty());
         return stored && crate::file_prefs::snapshot_mode(app) && !protected;
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {

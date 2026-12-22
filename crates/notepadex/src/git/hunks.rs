@@ -68,7 +68,7 @@ impl FileDiff {
 
 /// "-12,3" or "+7" to (12, 3) or (7, 1).
 fn range(s: &str) -> Option<(usize, usize)> {
-    let s = &s[1..];
+    let s = s.get(1..)?;
     match s.split_once(',') {
         Some((a, b)) => Some((a.parse().ok()?, b.parse().ok()?)),
         None => Some((s.parse().ok()?, 1)),

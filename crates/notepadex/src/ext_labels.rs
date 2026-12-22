@@ -2,7 +2,7 @@
 //! (`labels-for-completions`, `labels-for-symbols`), as zedex shows them:
 //! the extension turns `add` with detail `fn(a: i32) -> i32` into
 //! `add(a: i32) -> i32`, its parts coloured as the language's code is.
-//! Desktop only.
+//! Desktop only: the web app has `ext_labels_web.rs` in its place.
 
 use crate::app::App;
 use crate::lsp_ui::StyledLabel;
@@ -18,7 +18,7 @@ const LABEL_TAB: u64 = u64::MAX - 0x1abe1;
 
 /// The language servers of extensions with Wasm code that serve tab
 /// `index`'s language: server name and extension.
-pub fn servers_of(app: &App, index: usize) -> Vec<(String, ExtensionInfo)> {
+fn servers_of(app: &App, index: usize) -> Vec<(String, ExtensionInfo)> {
     let language = crate::lsp::language_of(app, index).name;
     if language == "normal" {
         return Vec::new();
@@ -40,7 +40,7 @@ pub fn servers_of(app: &App, index: usize) -> Vec<(String, ExtensionInfo)> {
 /// Asks the extensions for the labels of `n` items in the background.
 /// `ask` calls the extension; the first label an extension gives an item
 /// is kept. `None` when no extension serves the language.
-pub fn ask(
+fn ask(
     servers: Vec<(String, ExtensionInfo)>,
     n: usize,
     ctx: &egui::Context,
@@ -75,6 +75,37 @@ pub fn ask(
         ctx.request_repaint();
     });
     Some(slot)
+}
+
+/// Labels for `items`, the completions of tab `index`.
+pub fn for_completions(
+    app: &App,
+    index: usize,
+    items: &[nex_lsp::CompletionItem],
+    ctx: &egui::Context,
+) -> Option<LabelSlot> {
+    let asked: Vec<_> = items.iter().map(completion).collect();
+    ask(servers_of(app, index), items.len(), ctx, move |ext, s| {
+        ext.labels_for_completions(s, asked.clone())
+    })
+}
+
+/// Labels for `symbols`, listed for tab `index`.
+pub fn for_symbols(
+    app: &App,
+    index: usize,
+    symbols: &[nex_lsp::features::Symbol],
+    ctx: &egui::Context,
+) -> Option<LabelSlot> {
+    let asked: Vec<_> = symbols.iter().map(symbol).collect();
+    ask(servers_of(app, index), symbols.len(), ctx, move |ext, s| {
+        ext.labels_for_symbols(s, asked.clone())
+    })
+}
+
+/// A label's text without its colours.
+pub fn text(label: &CodeLabel) -> Option<String> {
+    nex_ext_host::label_text(label).map(|t| t.text)
 }
 
 /// The labels, once the extensions answered.
@@ -158,7 +189,7 @@ fn char_to_byte(s: &str, chars: usize) -> usize {
 }
 
 /// A completion as the extension API has it.
-pub fn completion(item: &nex_lsp::CompletionItem) -> nex_ext_host::Completion {
+fn completion(item: &nex_lsp::CompletionItem) -> nex_ext_host::Completion {
     nex_ext_host::Completion {
         label: item.label.clone(),
         label_details: None,
@@ -169,7 +200,7 @@ pub fn completion(item: &nex_lsp::CompletionItem) -> nex_ext_host::Completion {
 }
 
 /// A symbol as the extension API has it.
-pub fn symbol(s: &nex_lsp::features::Symbol) -> nex_ext_host::Symbol {
+fn symbol(s: &nex_lsp::features::Symbol) -> nex_ext_host::Symbol {
     nex_ext_host::Symbol {
         kind: nex_ext_host::symbol_kind(s.kind),
         name: s.name.clone(),

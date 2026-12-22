@@ -11,6 +11,11 @@ pub mod blame;
 pub mod branches;
 pub mod conflicts;
 pub mod dialogs;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod github;
+#[cfg(target_arch = "wasm32")]
+#[path = "git/github_web.rs"]
+pub mod github;
 pub mod graph;
 pub mod hunks;
 pub mod ops;
@@ -62,6 +67,10 @@ pub const CMD_GIT_NEW_WORKTREE: i32 = 900_346;
 pub const CMD_GIT_FORCE_PUSH: i32 = 900_347;
 pub const CMD_GIT_FIRST: i32 = CMD_GIT_PANEL;
 pub const CMD_GIT_LAST: i32 = CMD_GIT_FORCE_PUSH;
+/// The GitHub panel (crate::git::github).
+pub const CMD_GITHUB_PANEL: i32 = 917_500;
+pub const CMD_GITHUB_NEW_PULL: i32 = 917_501;
+pub const CMD_GITHUB_OF_BRANCH: i32 = 917_502;
 
 /// View > Git: its entries (a separator is "-").
 pub const MENU: &[(&str, i32)] = &[
@@ -71,6 +80,9 @@ pub const MENU: &[(&str, i32)] = &[
     ("Tags", CMD_GIT_TAGS),
     ("Worktrees", CMD_GIT_WORKTREES),
     ("Switch Branch...", CMD_GIT_SWITCH_BRANCH),
+    ("GitHub Pull Requests and Issues", CMD_GITHUB_PANEL),
+    ("Pull Request of This Branch", CMD_GITHUB_OF_BRANCH),
+    ("New Pull Request...", CMD_GITHUB_NEW_PULL),
     ("Inline Blame", CMD_GIT_INLINE_BLAME),
     ("-", 0),
     ("Next Change", CMD_GIT_NEXT_CHANGE),
@@ -115,6 +127,7 @@ pub const MENU: &[(&str, i32)] = &[
 
 pub fn handles(id: i32) -> bool {
     (CMD_GIT_FIRST..=CMD_GIT_LAST).contains(&id)
+        || (CMD_GITHUB_PANEL..=CMD_GITHUB_OF_BRANCH).contains(&id)
 }
 
 /// The palette's "Git: ..." entries.
@@ -454,6 +467,8 @@ pub struct Git {
     pub message: String,
     /// The last command's output, shown in the Git Panel.
     pub output: Option<(String, bool)>,
+    /// The GitHub panel.
+    pub github: github::GitHub,
     /// View > Git > Inline Blame unticked.
     pub blame_off: bool,
     /// The blame of each tab: the revision it is of, and the blame.
@@ -1170,6 +1185,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         for reply in replies {
             take_reply(app, ctx, reply);
         }
+        github::frame(app, ctx);
         // the folders of the open documents and of Folder as Workspace
         let mut dirs: Vec<PathBuf> = app
             .tabs
@@ -1187,7 +1203,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         // the active repository's status every few seconds
         if let Some(root) = current_root(app) {
             let last = app.git.polled.get(&root).copied().unwrap_or(f64::MIN);
-            let every = if app.panels.is_open(crate::panels::Panel::Git) {
+            let every = if app.panels.is_open(crate::panels::Panel::Git)
+                || app.panels.is_open(crate::panels::Panel::GitHub)
+            {
                 3.0
             } else {
                 10.0
@@ -1200,6 +1218,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
         // the marks of the documents in a repository
         for i in 0..app.tabs.len() {
+            // a huge file has none: its text is not in memory
+            if app.tabs[i].doc.is_outside() {
+                continue;
+            }
             let Some(path) = app.tabs[i].doc.path.clone() else {
                 continue;
             };
@@ -1600,10 +1622,27 @@ fn open_text(app: &mut App, name: &str, text: &str, lang: Option<&str>) {
     }
 }
 
+/// Opens file `path` with the caret on line `line` (from 0).
+fn open_at(app: &mut App, path: &Path, line: Option<usize>) {
+    app.open_path(path);
+    let Some(line) = line else {
+        return;
+    };
+    if app.tab().doc.path.as_deref() == Some(path) {
+        let tab = app.tab();
+        let l = line.min(tab.doc.len_lines().saturating_sub(1));
+        let pos = tab.doc.line_start(l);
+        tab.doc.set_caret(pos, false);
+        tab.view.reveal_caret = true;
+        tab.view.focus = true;
+    }
+}
+
 /// Runs a command of [`MENU`].
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_GIT_PANEL => app.panels.toggle(crate::panels::Panel::Git),
+        CMD_GITHUB_PANEL | CMD_GITHUB_NEW_PULL | CMD_GITHUB_OF_BRANCH => github::run(app, ctx, id),
         CMD_GIT_HISTORY | CMD_GIT_STASHES | CMD_GIT_TAGS | CMD_GIT_WORKTREES => {
             if !app.panels.is_open(crate::panels::Panel::Git) {
                 app.panels.toggle(crate::panels::Panel::Git);
@@ -2297,17 +2336,7 @@ fn panel_acts(
         app.git.dialog_new = true;
     }
     if let Some((p, line)) = act.open {
-        app.open_path(&p);
-        if let Some(line) = line {
-            if app.tab().doc.path.as_deref() == Some(p.as_path()) {
-                let tab = app.tab();
-                let l = line.min(tab.doc.len_lines().saturating_sub(1));
-                let pos = tab.doc.line_start(l);
-                tab.doc.set_caret(pos, false);
-                tab.view.reveal_caret = true;
-                tab.view.focus = true;
-            }
-        }
+        open_at(app, &p, line);
     }
     if let Some(p) = act.merge {
         crate::merge::open_conflict(app, &ctx, &root, &p);

@@ -39,3 +39,18 @@ description: Apri una shell sotto l'editor in NotepadEX: PowerShell, bash, zsh o
 <li>Il pannello si può agganciare su qualsiasi lato o rendere mobile, come gli altri pannelli: trascina la sua barra del titolo, oppure usa il suo menu ▾.</li>
 <li>I <a href="/docs/code/tasks/">task</a> vengono eseguiti in terminali propri, accanto alle tue shell.</li>
 </ul>
+
+<h2>Tasti nel terminale</h2>
+<p><kbd>Ctrl+Shift+D</kbd> e <kbd>Ctrl+Shift+E</kbd> dividono il terminale a destra e in basso, <kbd>Alt+Arrow</kbd> passa a quello vicino e <kbd>Ctrl+Shift+W</kbd> lo chiude. <kbd>Ctrl+Shift+F</kbd> cerca, <kbd>Ctrl+Shift+Up</kbd> e <kbd>Ctrl+Shift+Down</kbd> vanno al comando precedente e successivo, <kbd>Shift+Page Up</kbd> e <kbd>Shift+Page Down</kbd> scorrono.</p>
+
+<h2>I comandi e i loro risultati</h2>
+<p>Ogni comando ha un segno accanto al prompt: un punto verde se è riuscito, una croce rossa se è fallito. Passateci sopra il puntatore per vedere codice di uscita, durata e cartella, o fate clic per copiare il comando o il suo output. Funziona in bash, zsh, fish e PowerShell; nel prompt dei comandi i segni sono grigi. Per disattivarlo impostate <code>"terminal": { "shell_integration": false }</code> in <code>settings.json</code>.</p>
+
+<h2>Aprire file e collegamenti</h2>
+<p>Tenete premuto <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> su macOS) e fate clic su un indirizzo web o sul nome di un file nell’output. Una posizione come <code>src/main.rs:10:5</code> si apre a quella riga e colonna.</p>
+
+<h2>Immagini</h2>
+<p>I programmi possono mostrare immagini con i protocolli di iTerm2 e kitty o con Sixel, per esempio <code>chafa picture.png</code>. Su Windows alcune versioni di ConPTY tralasciano le immagini.</p>
+
+<h2>Dopo un riavvio</h2>
+<p>I terminali tornano con la sessione: schede e divisioni, ognuna con la sua shell, la sua cartella e le ultime 500 righe. I programmi in esecuzione non vengono riavviati. Il testo resta solo su questo computer. Per disattivarlo impostate <code>"terminal": { "restore": false }</code>.</p>

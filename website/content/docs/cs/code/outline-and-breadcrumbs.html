@@ -14,6 +14,12 @@ description: Procházejte kód pomocí panelu Seznam funkcí, drobečkové navig
 <p>Lišta nad každým pohledem ukazuje, kde je kurzor: cestu k souboru, od složky pracovní plochy, pokud v nějaké je, a za ní položky kolem kurzoru, například <code>impl Display for Point › fn fmt</code>. Kliknutím na položku na ni přejdete, kliknutím na cestu otevřete osnovu souboru v paletě příkazů. <b>Zobrazit &gt; Breadcrumbs</b> lištu zobrazí nebo skryje.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Lišta drobečkové navigace nad souborem v Rustu s cestou k souboru, impl fmt::Display for Point a metodou fmt a s bublinou u jedné položky"><figcaption>Drobečková navigace nad editorem.</figcaption></figure>
 
+<h2>Ukotvené řádky</h2>
+<p>Při posouvání dlouhou funkcí zůstávají nahoře v editoru řádky, které otevírají okolní bloky, nejvýše pět. Kliknutím na řádek na něj přejdete. Zapíná se v nabídce Zobrazit: <b>Sticky Scroll</b>.</p>
+
+<h2>Minimapa a značky na posuvníku</h2>
+<p>Minimapa vpravo ukazuje zmenšený dokument; klikněte do ní nebo táhněte pro posun. Značky na posuvníku ukazují vlevo změny od posledního commitu, uprostřed nálezy hledání a vpravo chyby a varování. Zapínají se v nabídce Zobrazit: <b>Minimap</b> a <b>Scroll Bar Marks</b>.</p>
+
 <h2>Osnova v paletě</h2>
 <p>Stiskněte <kbd>Ctrl+Shift+P</kbd> a napište <code>@</code>; zobrazí se symboly dokumentu. Dalším psaním je filtrujete a klávesou <kbd>Enter</kbd> na vybraný přejdete. Napíšete-li místo toho <code>#</code>, prohledáte symboly celého projektu, k čemuž je potřeba <a href="/docs/code/language-servers/">jazykový server</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Paleta příkazů po napsání @ s položkami pub struct Point, její pole, impl Display for Point, fn fmt, mod geometry a fn main s čísly řádků"><figcaption><code>@</code> vypíše osnovu s čísly řádků.</figcaption></figure>

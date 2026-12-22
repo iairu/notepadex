@@ -44,6 +44,10 @@ pub fn path_to_uri(path: &Path) -> String {
 
 /// The reverse of [`path_to_uri`]; `None` for anything but a `file:` URI.
 pub fn path_from_uri(uri: &str) -> Option<PathBuf> {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(path) = crate::web::path_of(uri) {
+        return Some(path);
+    }
     let rest = uri.strip_prefix("file://")?;
     // an optional authority ("localhost") before the path; any other is
     // the server of a UNC path
