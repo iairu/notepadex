@@ -277,15 +277,13 @@ pub struct Target {
 #[derive(Debug, Default)]
 pub struct Resolver {
     pub targets: Vec<Target>,
+    paths: std::collections::HashSet<PathBuf>,
     by_key: HashMap<String, Vec<usize>>,
 }
 
 impl Resolver {
     pub fn new(targets: Vec<Target>) -> Self {
-        let mut r = Resolver {
-            targets: Vec::new(),
-            by_key: HashMap::new(),
-        };
+        let mut r = Resolver::default();
         for t in targets {
             r.add(t);
         }
@@ -293,7 +291,7 @@ impl Resolver {
     }
 
     pub fn add(&mut self, t: Target) {
-        if self.targets.iter().any(|o| o.path == t.path) {
+        if !self.paths.insert(t.path.clone()) {
             return;
         }
         let i = self.targets.len();
@@ -322,19 +320,46 @@ impl Resolver {
 
 // ----- the index ---------------------------------------------------------------
 
+/// What the file system says of a note.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Stat {
+    pub size: Option<u64>,
+    /// Local seconds since 1970.
+    pub modified: Option<i64>,
+    pub created: Option<i64>,
+}
+
+impl Stat {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn of(m: &std::fs::Metadata, utc_offset: i64) -> Stat {
+        let secs = |t: std::io::Result<std::time::SystemTime>| {
+            let t = t.ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+            Some(t.as_secs() as i64 + utc_offset)
+        };
+        let modified = secs(m.modified());
+        Stat {
+            size: Some(m.len()),
+            modified,
+            // not every file system keeps when a file was made
+            created: secs(m.created()).or(modified),
+        }
+    }
+}
+
 /// A note and its links.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Note {
     pub path: PathBuf,
     pub rel: String,
-    pub refs: Vec<Ref>,
+    pub refs: Arc<Vec<Ref>>,
     /// Its tags and front matter (crate::note_meta).
     pub meta: Arc<NoteMeta>,
+    pub stat: Stat,
 }
 
 /// The workspace's files, and the links of its notes, as on disk.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Index {
     pub roots: Vec<PathBuf>,
     pub files: Vec<Target>,
@@ -346,14 +371,22 @@ pub struct Index {
 pub fn scan(roots: &[PathBuf]) -> Index {
     let files = crate::file_finder::list_files(roots);
     let mut notes = Vec::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    let utc_offset = crate::platform::utc_offset_secs();
     for f in &files {
         if !is_note_path(&f.path) {
             continue;
         }
-        let small = std::fs::metadata(&f.path).is_ok_and(|m| m.len() <= MAX_NOTE_BYTES);
-        if !small {
+        let Ok(m) = std::fs::metadata(&f.path) else {
+            continue;
+        };
+        if m.len() > MAX_NOTE_BYTES {
             continue;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let stat = Stat::of(&m, utc_offset);
+        #[cfg(target_arch = "wasm32")]
+        let stat = Stat::default();
         let Ok(bytes) = std::fs::read(&f.path) else {
             continue;
         };
@@ -366,8 +399,9 @@ pub fn scan(roots: &[PathBuf]) -> Index {
         notes.push(Note {
             path: f.path.clone(),
             rel: f.rel.clone(),
-            refs: r,
+            refs: Arc::new(r),
             meta: Arc::new(crate::note_meta::parse(&text)),
+            stat,
         });
     }
     Index {
@@ -414,6 +448,9 @@ type ShownFor = (u64, Vec<(u64, u64)>, usize);
 /// An open document's revision, links, and tags and properties.
 type TabNote = (u64, Arc<Vec<Ref>>, Arc<NoteMeta>);
 
+/// An open note the vault was made from: its path, links and tags.
+type TabSource = (PathBuf, Arc<Vec<Ref>>, Arc<NoteMeta>);
+
 /// A note the vault is made from: its path, rel, links, and tags and
 /// properties.
 pub type Source = (PathBuf, String, Arc<Vec<Ref>>, Arc<NoteMeta>);
@@ -435,6 +472,12 @@ pub struct Wiki {
     /// panel, and what it was made from.
     vault: Arc<Vault>,
     vault_for: Option<(Vec<(u64, u64)>, usize)>,
+    /// The files links go to, and the index generation and the open
+    /// documents it was made from.
+    resolver: Arc<Resolver>,
+    resolver_for: Option<(usize, Vec<PathBuf>)>,
+    /// The links and tags of the open notes the vault was made from.
+    vault_open: Vec<TabSource>,
     /// View > Graph View.
     pub graph: crate::notes_graph::GraphState,
     /// View > Tags.
@@ -488,18 +531,23 @@ fn rel_of(app: &App, path: &Path) -> String {
         .unwrap_or_else(|| path.display().to_string())
 }
 
-/// The resolver over the index and the open documents.
-fn resolver(app: &App) -> Resolver {
-    let mut r = Resolver::new(app.wiki.index.files.clone());
-    for t in &app.tabs {
-        if let Some(p) = &t.doc.path {
+/// The resolver over the index and the open documents, made again when
+/// the files changed.
+pub(crate) fn resolver(app: &mut App) -> Arc<Resolver> {
+    let open: Vec<PathBuf> = app.tabs.iter().filter_map(|t| t.doc.path.clone()).collect();
+    let key = (app.wiki.index_generation, open);
+    if app.wiki.resolver_for.as_ref() != Some(&key) {
+        let mut r = Resolver::new(app.wiki.index.files.clone());
+        for p in &key.1 {
             r.add(Target {
                 path: p.clone(),
                 rel: rel_of(app, p),
             });
         }
+        app.wiki.resolver = Arc::new(r);
+        app.wiki.resolver_for = Some(key);
     }
-    r
+    app.wiki.resolver.clone()
 }
 
 /// Once a frame: marks the notes' links in the editor, follows a link
@@ -531,6 +579,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     if app.panels.is_open(crate::panels::Panel::Graph)
         || app.panels.is_open(crate::panels::Panel::Tags)
+        || app.panels.is_open(crate::panels::Panel::Properties)
+        || crate::note_query::ui::wanted(app)
     {
         refresh_index(app, ctx);
         refresh_vault(app);
@@ -593,6 +643,10 @@ fn refresh_index(app: &mut App, ctx: &egui::Context) {
 
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn set_index(app: &mut App, index: Index) {
+    // read again and nothing changed: what was made from it stays
+    if *app.wiki.index == index {
+        return;
+    }
     app.wiki.index = Arc::new(index);
     app.wiki.index_generation += 1;
 }
@@ -600,6 +654,24 @@ fn set_index(app: &mut App, index: Index) {
 /// Asks for the workspace to be read again (a note was created).
 fn rescan_soon(app: &mut App) {
     app.wiki.asked_at = None;
+}
+
+/// A note was written to disk by the app: its tags and properties are
+/// taken over at once, and the workspace is read again.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn note_written(app: &mut App, path: &Path, text: &str) {
+    let mut index = (*app.wiki.index).clone();
+    if let Some(n) = index.notes.iter_mut().find(|n| n.path == path) {
+        n.meta = Arc::new(crate::note_meta::parse(text));
+        n.refs = Arc::new(refs(text));
+        set_index(app, index);
+    }
+    // a scan under way may have read the note as it was
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        app.wiki.pending = None;
+    }
+    rescan_soon(app);
 }
 
 /// The links of open tab `i`, read again when it changed.
@@ -650,6 +722,7 @@ pub struct VaultNote {
     pub meta: Arc<NoteMeta>,
     /// Not a note (a picture, say): it has no links or tags of its own.
     pub attachment: bool,
+    pub stat: Stat,
 }
 
 /// Every note of the workspace and the open documents, and the links
@@ -681,6 +754,7 @@ pub fn build_vault(sources: Vec<Source>, resolver: &Resolver, generation: u64) -
             name: note_name(path),
             meta: meta.clone(),
             attachment: false,
+            stat: Stat::default(),
         })
         .collect();
     let mut by_path: HashMap<PathBuf, usize> = notes
@@ -705,6 +779,7 @@ pub fn build_vault(sources: Vec<Source>, resolver: &Resolver, generation: u64) -
                                 name: note_name(&t.path),
                                 meta: Arc::new(NoteMeta::default()),
                                 attachment: !is_note_path(&t.path),
+                                stat: Stat::default(),
                             });
                             by_path.insert(t.path.clone(), i);
                             i
@@ -746,33 +821,71 @@ fn refresh_vault(app: &mut App) {
     }
     let ids: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.wiki.tab_refs.retain(|id, _| ids.contains(id));
-    let resolver = resolver(app);
-    let mut sources = Vec::new();
+    let mut open: Vec<TabSource> = Vec::new();
     for i in 0..app.tabs.len() {
-        if !app.tabs[i].view.wiki_links {
+        // a document in two views counts once
+        if !app.tabs[i].view.wiki_links || crate::views::document_index(app, i) != i {
             continue;
         }
         if let Some(p) = app.tabs[i].doc.path.clone() {
-            let (r, m) = tab_note(app, i);
-            let rel = rel_of(app, &p);
-            sources.push((p, rel, r, m));
+            if !open.iter().any(|(o, _, _)| *o == p) {
+                let (r, m) = tab_note(app, i);
+                open.push((p, r, m));
+            }
         }
     }
+    // typing that changes no link, tag or property leaves it as it is
+    let same = |a: &TabSource, b: &TabSource| {
+        a.0 == b.0
+            && a.2 == b.2
+            && a.1.len() == b.1.len()
+            && a.1
+                .iter()
+                .zip(b.1.iter())
+                .all(|(x, y)| x.target == y.target)
+    };
+    let old = &app.wiki.vault_open;
+    let unchanged = app.wiki.vault_for.as_ref().is_some_and(|k| k.1 == key.1)
+        && old.len() == open.len()
+        && old.iter().zip(&open).all(|(a, b)| same(a, b));
+    if unchanged {
+        app.wiki.vault_for = Some(key);
+        return;
+    }
+    let resolver = resolver(app);
     let index = app.wiki.index.clone();
+    let shown: std::collections::HashSet<&Path> =
+        open.iter().map(|(p, _, _)| p.as_path()).collect();
+    let mut sources: Vec<Source> = open
+        .iter()
+        .map(|(p, r, m)| (p.clone(), rel_of(app, p), r.clone(), m.clone()))
+        .collect();
     for n in &index.notes {
-        if !sources.iter().any(|(p, _, _, _)| *p == n.path) {
+        if !shown.contains(n.path.as_path()) {
             sources.push((
                 n.path.clone(),
                 n.rel.clone(),
-                Arc::new(n.refs.clone()),
+                n.refs.clone(),
                 n.meta.clone(),
             ));
         }
     }
     sources.sort_by_key(|s| s.1.to_lowercase());
     let generation = app.wiki.vault.generation + 1;
-    app.wiki.vault = Arc::new(build_vault(sources, &resolver, generation));
+    let mut vault = build_vault(sources, &resolver, generation);
+    let stats: HashMap<&Path, Stat> = index
+        .notes
+        .iter()
+        .map(|n| (n.path.as_path(), n.stat))
+        .collect();
+    for n in &mut vault.notes {
+        if let Some(s) = stats.get(n.path.as_path()) {
+            n.stat = *s;
+        }
+    }
+    app.wiki.vault = Arc::new(vault);
     app.wiki.vault_for = Some(key);
+    app.wiki.vault_open = open;
 }
 
 fn refresh_shown(app: &mut App) {
@@ -802,7 +915,7 @@ fn refresh_shown(app: &mut App) {
     let index_arc = app.wiki.index.clone();
     for n in &index_arc.notes {
         if !sources.iter().any(|(p, _, _)| *p == n.path) {
-            sources.push((n.path.clone(), n.rel.clone(), Arc::new(n.refs.clone())));
+            sources.push((n.path.clone(), n.rel.clone(), n.refs.clone()));
         }
     }
     let mut backlinks = Vec::new();

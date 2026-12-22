@@ -31,6 +31,8 @@ pub enum Panel {
     Graph,
     /// Beyond Notepad++: View > Tags (crate::notes_graph).
     Tags,
+    /// Beyond Notepad++: View > Properties (crate::note_props).
+    Properties,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
 }
@@ -52,6 +54,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
+            Panel::Properties => crate::note_props::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
         }
     }
@@ -70,6 +73,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
+            Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
         }
     }
@@ -90,6 +94,7 @@ impl Panel {
             Panel::Backlinks,
             Panel::Graph,
             Panel::Tags,
+            Panel::Properties,
             Panel::TableView,
         ]
         .into_iter()
@@ -479,6 +484,7 @@ impl App {
                 (_, Panel::DocumentMap) => 140.0,
                 (_, Panel::Characters) => 300.0,
                 (_, Panel::MarkdownPreview) => 420.0,
+                (_, Panel::Properties) => 320.0,
                 (_, Panel::Git) => 260.0,
                 (_, Panel::FolderAsWorkspace) => 250.0,
                 _ => 220.0,
@@ -611,6 +617,7 @@ impl App {
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
+                Panel::Properties => crate::note_props::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
             }
         });

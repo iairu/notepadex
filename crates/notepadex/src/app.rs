@@ -216,6 +216,10 @@ pub struct App {
     pub markdown: crate::markdown::Preview,
     /// `[[links]]` between notes and View > Backlinks (crate::wiki).
     pub wiki: crate::wiki::Wiki,
+    /// View > Properties (crate::note_props).
+    pub note_props: crate::note_props::State,
+    /// Query blocks in the Markdown Preview (crate::note_query).
+    pub note_query: crate::note_query::ui::State,
     /// View > Live Markdown Editing (crate::live_markdown).
     pub live_markdown: crate::live_markdown::Live,
     /// View > CSV Table View (crate::csv_view).
@@ -664,7 +668,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
-    for (label, id) in crate::wiki::palette_entries() {
+    for (label, id) in crate::wiki::palette_entries()
+        .into_iter()
+        .chain(crate::note_props::palette_entries())
+    {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1151,6 +1158,8 @@ impl App {
             ai_complete: Default::default(),
             markdown: Default::default(),
             wiki: Default::default(),
+            note_props: Default::default(),
+            note_query: Default::default(),
             live_markdown: Default::default(),
             table_view: Default::default(),
             screenshot: None,
@@ -2385,6 +2394,7 @@ impl App {
         for (id, title) in [
             (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
             (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
+            (crate::note_props::CMD_PROPERTIES, crate::note_props::TITLE),
         ] {
             if ui.button(check(self.command_checked(id), title)).clicked() {
                 *clicked = Some(id);
@@ -2545,6 +2555,9 @@ impl App {
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
+            crate::note_props::CMD_PROPERTIES => {
+                self.panels.is_open(crate::panels::Panel::Properties)
+            }
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),

@@ -307,6 +307,10 @@ impl App {
             crate::wiki::run(self, ctx, id);
             return;
         }
+        if crate::note_props::handles(id) {
+            crate::note_props::run(self, ctx, id);
+            return;
+        }
         if crate::live_markdown::handles(id) {
             crate::live_markdown::run(self);
             return;
