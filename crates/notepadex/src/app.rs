@@ -2558,6 +2558,7 @@ impl App {
             id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
             id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
+            crate::git::CMD_GITHUB_PANEL => self.panels.is_open(crate::panels::Panel::GitHub),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
