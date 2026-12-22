@@ -758,7 +758,8 @@ impl Request {
             }
         }
         let wake = ctx.clone();
-        let call = http_net::Client::default().send(sent.clone(), move || wake.request_repaint());
+        let call = <http_net::Client as Default>::default()
+            .send(sent.clone(), move || wake.request_repaint());
         Ok(Request {
             id,
             call,

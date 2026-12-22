@@ -9,7 +9,7 @@
 
 use anyhow::{anyhow, bail, ensure, Result};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use wasmtime::{
@@ -120,15 +120,9 @@ impl Running {
     /// What the plugin sent, waiting up to `wait` for it.
     pub fn next(&self, wait: Duration) -> Option<Message> {
         if wait.is_zero() {
-            return match self.messages.try_recv() {
-                Ok(m) => Some(m),
-                Err(TryRecvError::Empty | TryRecvError::Disconnected) => None,
-            };
+            return self.messages.try_recv().ok();
         }
-        match self.messages.recv_timeout(wait) {
-            Ok(m) => Some(m),
-            Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => None,
-        }
+        self.messages.recv_timeout(wait).ok()
     }
 }
 

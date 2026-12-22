@@ -82,10 +82,12 @@ mod web {
         fn plugin_event(instance: &JsValue, json: &[u8]) -> Option<String>;
     }
 
+    type Host = dyn FnMut(&[u8]) -> Vec<u8>;
+
     thread_local! {
         /// Who answers the calls of the plugin that runs now. The browser
         /// calls back while [`Runtime::pump`] is on the stack.
-        static ANSWER: Cell<Option<*mut (dyn FnMut(&[u8]) -> Vec<u8> + 'static)>> =
+        static ANSWER: Cell<Option<*mut Host>> =
             const { Cell::new(None) };
         /// The `nex.call` of every plugin.
         static CALL: JsValue = Closure::<dyn FnMut(Vec<u8>) -> Vec<u8>>::new(|json: Vec<u8>| {
