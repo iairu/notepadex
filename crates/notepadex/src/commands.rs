@@ -227,6 +227,10 @@ impl App {
             crate::structural::run(self);
             return;
         }
+        if crate::semantic::handles(id) {
+            crate::semantic::run(self);
+            return;
+        }
         if crate::formatters::handles(id) {
             crate::formatters::run(self, ctx, id);
             return;

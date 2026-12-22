@@ -36,6 +36,8 @@ The agent works in the project: the folders of **Folder as Workspace**, or, with
 
 It has Zed's file tools: `read_file`, `write_file` (creates or overwrites a file), `edit_file`, `list_directory`, `find_path`, `grep`, `create_directory`, `copy_path`, `move_path` and `delete_path` (to the Recycle Bin). It also has the editor tools of the MCP server: `list_documents`, `read_document`, `get_selection`, `search`, `replace_text`, `insert_text`, `replace_selection`, `set_document_text`, `create_file` (a new untitled tab, or a file on disk), `open_file` and `save_document`.
 
+When a folder of the project is indexed for **Search > Search by Meaning**, the agent also has `semantic_search`: it finds passages by what they say. The search runs with the embedding model chosen there; the passages found go to the model of the chat, as the files it reads do. The ☰ menu of that panel can take the tool away.
+
 A tool that changes something waits on a card that shows the change: the new file, or a diff. **Allow** runs it once. **Always Allow** runs that tool without asking from then on (Settings lists those tools and can take them back). **Deny** tells the model it was refused. Created and edited files open in tabs.
 
 The profile next to the model chooses the tools, as in Zed:
