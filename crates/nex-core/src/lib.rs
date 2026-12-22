@@ -11,6 +11,7 @@ pub mod container;
 mod document;
 pub mod editorconfig;
 mod encoding;
+pub mod fs;
 pub mod huge;
 pub mod lang;
 mod oem;

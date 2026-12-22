@@ -631,8 +631,8 @@ fn vk_display(vk: &str) -> String {
 
 /// A file's modification time and size, to tell when it changed.
 pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
-    let meta = std::fs::metadata(path).ok()?;
-    Some((meta.modified().ok()?, meta.len()))
+    let meta = nex_core::fs::metadata(path).ok()?;
+    Some((meta.modified?, meta.len))
 }
 
 impl App {
@@ -1533,7 +1533,7 @@ impl App {
         if crate::sftp::intercept_open(self, path) {
             return;
         }
-        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let path = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         // a file inside WSL: \\wsl.localhost\..., not \\?\UNC\wsl.localhost\...
         let path = nex_core::wsl::normalize(&path);
         if let Some(i) = self
@@ -1544,6 +1544,14 @@ impl App {
             self.activate(i);
             return;
         }
+        // the web app: opened once its browser has read it
+        #[cfg(target_arch = "wasm32")]
+        {
+            let again = path.clone();
+            if crate::platform::web_fs::wait_for(&path, move |app| app.open_path(&again)) {
+                return;
+            }
+        }
         // Preferences > Performance: a 2 GB+ file asks first, unless it is
         // read as needed
         if !crate::huge_view::wants(self, &path) && !crate::prefs::may_open(self, &path) {
@@ -1552,7 +1560,7 @@ impl App {
         // Preferences > MISC. > Session / Workspace file ext.
         match crate::prefs::special_file(self, &path) {
             Some(crate::prefs::Special::Session) => {
-                if let Ok(xml) = std::fs::read_to_string(&path) {
+                if let Ok(xml) = nex_core::fs::read_to_string(&path) {
                     if crate::file_ops::open_session(self, &xml) > 0 {
                         return;
                     }
@@ -1565,7 +1573,6 @@ impl App {
             None => {}
         }
         // a password-protected file asks for its password first
-        #[cfg(not(target_arch = "wasm32"))]
         if crate::encryption::intercept_path(self, &path) {
             return;
         }
@@ -1593,6 +1600,22 @@ impl App {
                 format!("Cannot open file \"{}\".\n{e}", path.display()),
             ),
         }
+    }
+
+    /// Opens `path` and does `then` with the document in front. The web app
+    /// reads files in the background, so there it can happen a little later.
+    pub fn open_path_then(
+        &mut self,
+        path: &std::path::Path,
+        then: impl FnOnce(&mut App) + 'static,
+    ) {
+        self.open_path(path);
+        #[cfg(target_arch = "wasm32")]
+        if crate::platform::is_waiting(path) {
+            crate::platform::web_fs::after(path, then);
+            return;
+        }
+        then(self);
     }
 
     /// Opens a document from its content, for hosts that hand over files as
@@ -2003,6 +2026,7 @@ impl App {
                         self.close_queue.pop_front();
                         self.close_tab(id);
                     } else {
+                        crate::platform::close_once_saved(id);
                         self.close_queue.clear();
                         self.exit_after_close = false;
                     }
@@ -2077,20 +2101,25 @@ impl App {
         let saved = crate::platform::save_tab(self, index, ask);
         crate::npp::saving(self, index, Some(saved));
         if saved {
-            // what is on disk now is our own writing
-            if let Some(path) = self.tabs[index].doc.path.clone() {
-                let id = self.tabs[index].id;
-                self.watch.synced(id, path);
-            }
-            crate::local_history::saved(self, index);
-            crate::folder_compare::saved(self, None, index);
-            crate::merge::saved(self, index);
-            crate::editorconfig::saved(self, index);
-            // a copy of a remote file goes to its server
-            crate::sftp::saved(self, index);
-            crate::scripts::saved(self, index);
+            self.saved(index);
         }
         saved
+    }
+
+    /// Tab `index` was just written to its file.
+    pub fn saved(&mut self, index: usize) {
+        // what is on disk now is our own writing
+        if let Some(path) = self.tabs[index].doc.path.clone() {
+            let id = self.tabs[index].id;
+            self.watch.synced(id, path);
+        }
+        crate::local_history::saved(self, index);
+        crate::folder_compare::saved(self, None, index);
+        crate::merge::saved(self, index);
+        crate::editorconfig::saved(self, index);
+        // a copy of a remote file goes to its server
+        crate::sftp::saved(self, index);
+        crate::scripts::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------

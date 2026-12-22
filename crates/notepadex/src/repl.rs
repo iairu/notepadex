@@ -215,7 +215,7 @@ pub fn load_notebook(path: &Path) -> Option<std::io::Result<Document>> {
     if !is_notebook(path) {
         return None;
     }
-    Some(std::fs::read(path).and_then(|bytes| {
+    Some(nex_core::fs::read(path).and_then(|bytes| {
         // an empty file is a new notebook
         if bytes.iter().all(u8::is_ascii_whitespace) {
             let nb = Notebook::empty("python");
@@ -232,7 +232,7 @@ pub fn restored(doc: &mut Document) {
     let Some(path) = doc.path.clone().filter(|p| is_notebook(p)) else {
         return;
     };
-    let nb = std::fs::read(&path)
+    let nb = nex_core::fs::read(&path)
         .ok()
         .and_then(|b| Notebook::parse(&b).ok())
         .unwrap_or_else(|| Notebook::empty("python"));

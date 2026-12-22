@@ -164,7 +164,6 @@ pub fn heading(line: &str) -> Option<&str> {
 }
 
 /// What is known of a file from the last time: its size and time.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 type Stamp = (u64, Option<std::time::SystemTime>);
 
 /// The tasks of the files on disk.
@@ -172,8 +171,10 @@ type Stamp = (u64, Option<std::time::SystemTime>);
 pub struct Index {
     pub files: Vec<Arc<FileItems>>,
     /// Every file read, with or without tasks.
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     seen: HashMap<PathBuf, (Stamp, Option<Arc<FileItems>>)>,
+    /// Files the web app has yet to read.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    pub unread: Vec<(PathBuf, String)>,
 }
 
 /// What [`scan`] reads.
@@ -186,15 +187,13 @@ pub struct Scope {
     pub marks: Vec<String>,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn stamp(path: &Path) -> Option<Stamp> {
-    let m = std::fs::metadata(path).ok()?;
-    Some((m.len(), m.modified().ok()))
+    let m = nex_core::fs::metadata(path).ok()?;
+    Some((m.len, m.modified))
 }
 
 /// Reads the files of `scope`; the ones that did not change since `old`
 /// are taken from it.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn scan(scope: &Scope, old: &Index) -> Index {
     let mut files: Vec<(PathBuf, String)> = crate::file_finder::list_files(&scope.folders)
         .into_iter()
@@ -208,13 +207,13 @@ pub fn scan(scope: &Scope, old: &Index) -> Index {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        if extra.is_dir() {
+        if nex_core::fs::is_dir(extra) {
             files.extend(
                 crate::file_finder::list_files(std::slice::from_ref(extra))
                     .into_iter()
                     .map(|f| (f.path, format!("{name}/{}", f.rel))),
             );
-        } else if extra.is_file() {
+        } else if nex_core::fs::is_file(extra) {
             files.push((extra.clone(), name));
         }
     }
@@ -228,16 +227,31 @@ pub fn scan(scope: &Scope, old: &Index) -> Index {
         if !note && comments::syntax_of(&name).is_none() {
             continue;
         }
-        let Some(st) = stamp(&path).filter(|s| s.0 <= MAX_BYTES) else {
+        let Some(st) = stamp(&path) else {
+            // (the web app: not looked at yet)
+            index.unread.push((path, rel));
             continue;
         };
+        if st.0 > MAX_BYTES {
+            continue;
+        }
         let known = old
             .seen
             .get(&path)
             .filter(|(s, f)| *s == st && f.as_ref().is_none_or(|f| f.source.rel == rel));
         let found = match known {
             Some((_, f)) => f.clone(),
-            None => read_file(&path, rel, &scope.marks),
+            // a file that is gone, or that the web app has not read yet
+            None => match nex_core::fs::read(&path) {
+                Ok(bytes) => items_in(&path, rel.clone(), &bytes, &scope.marks),
+                Err(e) => {
+                    if nex_core::fs::is_pending(&e) {
+                        index.unread.push((path, rel));
+                        continue;
+                    }
+                    None
+                }
+            },
         };
         index.files.extend(found.clone());
         index.seen.insert(path, (st, found));
@@ -245,10 +259,21 @@ pub fn scan(scope: &Scope, old: &Index) -> Index {
     index
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-fn read_file(path: &Path, rel: String, marks: &[String]) -> Option<Arc<FileItems>> {
-    let bytes = std::fs::read(path).ok()?;
-    let text = Document::from_bytes(&bytes).text();
+#[cfg(target_arch = "wasm32")]
+impl Index {
+    /// Adds the tasks of a file that was not read when [`scan`] ran.
+    pub fn add(&mut self, path: &Path, rel: String, bytes: &[u8], marks: &[String]) {
+        let Some(st) = stamp(path).filter(|s| s.0 <= MAX_BYTES) else {
+            return;
+        };
+        let found = items_in(path, rel, bytes, marks);
+        self.files.extend(found.clone());
+        self.seen.insert(path.to_path_buf(), (st, found));
+    }
+}
+
+fn items_in(path: &Path, rel: String, bytes: &[u8], marks: &[String]) -> Option<Arc<FileItems>> {
+    let text = Document::from_bytes(bytes).text();
     let note = crate::wiki::is_note_path(path);
     let items = items_of(&file_name(path), &text, note, marks);
     (!items.is_empty()).then(|| {

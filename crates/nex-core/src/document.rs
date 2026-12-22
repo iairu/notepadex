@@ -332,7 +332,7 @@ impl Document {
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
-        let bytes = std::fs::read(path)?;
+        let bytes = crate::fs::read(path)?;
         if crate::age::is_encrypted(&bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -364,7 +364,7 @@ impl Document {
 
     /// Writes a copy without changing the document's path or dirty state.
     pub fn write_to(&self, path: &Path) -> io::Result<()> {
-        std::fs::write(path, self.file_bytes()?)
+        crate::fs::write(path, &self.file_bytes()?)
     }
 
     /// The text as bytes in the document's encoding, never encrypted: for

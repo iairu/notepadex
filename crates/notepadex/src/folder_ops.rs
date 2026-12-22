@@ -94,21 +94,17 @@ pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
                 valid_name(part)?;
             }
             let path = dir.join(text);
-            if path.exists() {
+            if nex_core::fs::exists(&path) {
                 return Err(format!("\"{text}\" already exists."));
             }
             if matches!(action, Action::NewFolder(_)) {
-                std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+                nex_core::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
                 Ok(None)
             } else {
                 if let Some(parent) = path.parent() {
-                    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+                    nex_core::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
                 }
-                std::fs::OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .open(&path)
-                    .map_err(|e| e.to_string())?;
+                nex_core::fs::create_new(&path).map_err(|e| e.to_string())?;
                 Ok(Some(path))
             }
         }
@@ -120,17 +116,17 @@ pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
             }
             // a change of case alone is a rename on Windows and macOS too
             let same_but_case = file_name(from).eq_ignore_ascii_case(text);
-            if to.exists() && !same_but_case {
+            if nex_core::fs::exists(&to) && !same_but_case {
                 return Err(format!("\"{text}\" already exists."));
             }
-            std::fs::rename(from, &to).map_err(|e| e.to_string())?;
+            nex_core::fs::rename(from, &to).map_err(|e| e.to_string())?;
             Ok(None)
         }
         Action::Delete(path) => {
             #[cfg(not(target_arch = "wasm32"))]
             trash::delete(path).map_err(|e| e.to_string())?;
             #[cfg(target_arch = "wasm32")]
-            let _ = path;
+            nex_core::fs::remove(path).map_err(|e| e.to_string())?;
             Ok(None)
         }
         _ => Ok(None),
@@ -158,15 +154,21 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
             format!("New name of \"{}\":", file_name(p)),
             "Rename",
         ),
-        Action::Delete(p) if nex_core::ssh::locate(p).is_some() => (
+        Action::Delete(p) if nex_core::ssh::locate(p).is_some() || crate::platform::IS_WEB => (
             "Delete",
             format!(
-                "Delete \"{}\"{} on the server? It cannot be undone.",
+                "Delete \"{}\"{}{}? It cannot be undone.",
                 file_name(p),
-                if p.is_dir() {
+                if nex_core::fs::is_dir(p) {
                     " and everything in it"
                 } else {
                     ""
+                },
+                // (a browser has no trash to move it to)
+                if crate::platform::IS_WEB {
+                    " from the disk"
+                } else {
+                    " on the server"
                 },
             ),
             "Delete",
@@ -289,7 +291,7 @@ pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBu
             file_name(from)
         ));
     }
-    if to.exists() || to.symlink_metadata().is_ok() {
+    if nex_core::fs::exists(&to) || to.symlink_metadata().is_ok() {
         return Err(format!(
             "\"{}\" already exists in {}.",
             name.to_string_lossy(),
@@ -300,7 +302,7 @@ pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBu
         copy_all(from, &to).map_err(|e| e.to_string())?;
         return Ok(Some(to));
     }
-    match std::fs::rename(from, &to) {
+    match nex_core::fs::rename(from, &to) {
         Ok(()) => Ok(Some(to)),
         // another drive: copied, then the original removed
         Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => {
@@ -319,6 +321,14 @@ pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBu
 /// Copies a file, or a folder and everything in it (links to folders are
 /// made again as links, not followed).
 pub fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
+    #[cfg(target_arch = "wasm32")]
+    return nex_core::fs::copy(from, to);
+    #[cfg(not(target_arch = "wasm32"))]
+    copy_on_disk(from, to)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn copy_on_disk(from: &Path, to: &Path) -> std::io::Result<()> {
     let meta = std::fs::symlink_metadata(from)?;
     if meta.file_type().is_symlink() && from.is_dir() {
         let target = std::fs::read_link(from)?;

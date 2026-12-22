@@ -976,9 +976,8 @@ fn roots(app: &App, index: usize) -> Vec<PathBuf> {
             out.push(f.clone());
         }
     }
-    #[cfg(not(target_arch = "wasm32"))]
     for dir in path.ancestors().skip(1) {
-        if dir.join(".obsidian").is_dir() {
+        if nex_core::fs::is_dir(&dir.join(".obsidian")) {
             out.push(dir.to_path_buf());
             break;
         }
@@ -992,11 +991,14 @@ fn roots(app: &App, index: usize) -> Vec<PathBuf> {
 /// The file of a note: the first root it is found under.
 fn resolve(file: &str, roots: &[PathBuf]) -> Option<PathBuf> {
     let p = Path::new(file);
-    if p.is_absolute() {
+    if nex_core::fs::is_absolute(p) {
         return Some(p.to_path_buf());
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(found) = roots.iter().map(|r| r.join(p)).find(|c| c.exists()) {
+    if let Some(found) = roots
+        .iter()
+        .map(|r| r.join(p))
+        .find(|c| nex_core::fs::exists(c))
+    {
         return Some(found);
     }
     roots.first().map(|r| r.join(p))
@@ -1012,6 +1014,13 @@ fn preview(app: &App, view: &mut View, path: &Path) -> Option<String> {
     {
         let n = t.doc.len_chars().min(3000);
         return Some(t.doc.slice(0, n));
+    }
+    // the web app: shown once it is read
+    #[cfg(target_arch = "wasm32")]
+    if !view.previews.contains_key(path)
+        && nex_core::fs::read(path).is_err_and(|e| nex_core::fs::is_pending(&e))
+    {
+        return None;
     }
     view.previews
         .entry(path.to_path_buf())
@@ -1032,8 +1041,9 @@ fn read_start(path: &Path) -> Option<String> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn read_start(_path: &Path) -> Option<String> {
-    None
+fn read_start(path: &Path) -> Option<String> {
+    let bytes = nex_core::fs::read(path).ok()?;
+    Some(String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]).into_owned())
 }
 
 /// Writes the board back into the document, as one undo step.
