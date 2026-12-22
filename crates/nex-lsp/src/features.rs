@@ -6,15 +6,15 @@
 //! request: references, rename, code actions, formatting, signature help,
 //! document and workspace symbols, inlay hints, semantic tokens, document
 //! highlights, folding and selection ranges, call and type hierarchy, code
-//! lenses, document links, declaration, type definition and
-//! implementation). Like the rest of this crate the values are plain data:
+//! lenses, document links, linked editing, document colours, declaration,
+//! type definition and implementation). Like the rest of this crate the values are plain data:
 //! positions are LSP positions and paths are file paths.
 
 use crate::manager::{parse_locations, parse_pos, parse_range, pos_json, Location};
-use crate::manager::{Position, Range, TextEdit};
+use crate::manager::{CompletionItem, Position, Range, TextEdit};
 use crate::uri::{path_from_uri, path_to_uri};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// A request about a document. Positions and ranges are in the document.
 #[derive(Debug, Clone, PartialEq)]
@@ -68,18 +68,58 @@ pub enum Query {
     FoldingRanges,
     /// Ranges around `pos`, innermost first (expand selection).
     SelectionRanges(Position),
-    /// Callers (`outgoing` false) or callees of the function here.
-    CallHierarchy {
+    /// The function (or with `types` the type) here, as the root of a
+    /// call or type hierarchy.
+    PrepareHierarchy {
         pos: Position,
-        outgoing: bool,
+        types: bool,
     },
-    /// Supertypes or subtypes of the type here.
-    TypeHierarchy {
-        pos: Position,
-        supertypes: bool,
+    /// One level below `item`: its callers, its callees, the types above
+    /// or below it.
+    Hierarchy {
+        item: Box<HierarchyItem>,
+        way: Way,
     },
     CodeLenses,
     DocumentLinks,
+    /// Ranges that are edited together with the one here (the two names of
+    /// an HTML element).
+    LinkedEditing(Position),
+    /// The colours written in the document.
+    DocumentColors,
+    /// How `color` can be written in place of `range`.
+    ColorPresentations {
+        range: Range,
+        color: [f32; 4],
+        server: u64,
+    },
+    /// What a completion item left out: its documentation and the edits
+    /// elsewhere in the document (a missing import).
+    ResolveCompletion(Box<CompletionItem>),
+}
+
+/// Which way a hierarchy goes from an item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Way {
+    Callers,
+    Callees,
+    Supertypes,
+    Subtypes,
+}
+
+impl Way {
+    pub fn is_types(self) -> bool {
+        matches!(self, Way::Supertypes | Way::Subtypes)
+    }
+
+    fn method(self) -> &'static str {
+        match self {
+            Way::Callers => "callHierarchy/incomingCalls",
+            Way::Callees => "callHierarchy/outgoingCalls",
+            Way::Supertypes => "typeHierarchy/supertypes",
+            Way::Subtypes => "typeHierarchy/subtypes",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,10 +156,13 @@ pub enum Answer {
     SemanticTokens(Vec<SemanticToken>),
     FoldingRanges(Vec<FoldingRange>),
     SelectionRanges(Vec<Range>),
-    Calls(Vec<CallItem>),
-    Types(Vec<Symbol>),
+    Hierarchy(Vec<HierarchyItem>),
     CodeLenses(Vec<CodeLens>),
     Links(Vec<DocumentLink>),
+    LinkedRanges(Vec<Range>),
+    Colors(Vec<ColorInfo>),
+    ColorPresentations(Vec<ColorPresentation>),
+    Completion(Box<CompletionItem>),
     /// A command ran; nothing to show.
     Done,
     /// No server of the document offers the feature.
@@ -146,6 +189,23 @@ impl WorkspaceEdit {
             FileChange::Edit { edits, .. } => edits.is_empty(),
             _ => false,
         })
+    }
+
+    /// The edit as it is after `from` (a file or a folder) was renamed to
+    /// `to`: a server that was told of the rename still names the old path.
+    pub fn renamed(mut self, from: &Path, to: &Path) -> WorkspaceEdit {
+        for c in &mut self.changes {
+            if let FileChange::Edit { path, .. } = c {
+                if let Ok(rest) = path.strip_prefix(from) {
+                    *path = if rest.as_os_str().is_empty() {
+                        to.to_path_buf()
+                    } else {
+                        to.join(rest)
+                    };
+                }
+            }
+        }
+        self
     }
 
     /// Number of text edits over all files.
@@ -261,12 +321,33 @@ pub struct FoldingRange {
     pub kind: Option<String>,
 }
 
+/// A function or type of a hierarchy.
 #[derive(Debug, Clone, PartialEq)]
-pub struct CallItem {
+pub struct HierarchyItem {
     pub symbol: Symbol,
-    /// Where in the caller the calls are (in `symbol.path` for incoming
-    /// calls, in the queried document for outgoing ones).
+    /// Where the calls are: in this item for a caller, in the item it was
+    /// asked for for a callee.
     pub from_ranges: Vec<Range>,
+    /// The server that knows it (its own hierarchy is asked there).
+    pub server: u64,
+    /// The item as the server sent it.
+    pub raw: Value,
+}
+
+/// A colour written in the document, as red, green, blue and alpha from 0
+/// to 1.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColorInfo {
+    pub range: Range,
+    pub color: [f32; 4],
+    pub server: u64,
+}
+
+/// A way to write a colour (`#ff0000`, `rgb(255, 0, 0)`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ColorPresentation {
+    pub label: String,
+    pub edits: Vec<TextEdit>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -305,10 +386,28 @@ impl Query {
             Query::SemanticTokens => "semanticTokensProvider",
             Query::FoldingRanges => "foldingRangeProvider",
             Query::SelectionRanges(_) => "selectionRangeProvider",
-            Query::CallHierarchy { .. } => "callHierarchyProvider",
-            Query::TypeHierarchy { .. } => "typeHierarchyProvider",
+            Query::PrepareHierarchy { types: false, .. } => "callHierarchyProvider",
+            Query::PrepareHierarchy { types: true, .. } => "typeHierarchyProvider",
+            Query::Hierarchy { way, .. } if way.is_types() => "typeHierarchyProvider",
+            Query::Hierarchy { .. } => "callHierarchyProvider",
             Query::CodeLenses => "codeLensProvider",
             Query::DocumentLinks => "documentLinkProvider",
+            Query::LinkedEditing(_) => "linkedEditingRangeProvider",
+            Query::DocumentColors | Query::ColorPresentations { .. } => "colorProvider",
+            Query::ResolveCompletion(_) => "completionProvider",
+        }
+    }
+
+    /// The server that has to answer, for a query about something it sent.
+    pub fn server(&self) -> Option<u64> {
+        match self {
+            Query::RunCodeAction(a) => Some(a.server),
+            Query::ExecuteCommand { server, .. } | Query::ColorPresentations { server, .. } => {
+                Some(*server)
+            }
+            Query::Hierarchy { item, .. } => Some(item.server),
+            Query::ResolveCompletion(item) => Some(item.server),
+            _ => None,
         }
     }
 
@@ -386,10 +485,27 @@ impl Query {
                 "textDocument/selectionRange",
                 json!({"textDocument": doc, "positions": [pos_json(*p)]}),
             ),
-            Query::CallHierarchy { pos, .. } => ("textDocument/prepareCallHierarchy", at(pos)),
-            Query::TypeHierarchy { pos, .. } => ("textDocument/prepareTypeHierarchy", at(pos)),
+            Query::PrepareHierarchy { pos, types: false } => {
+                ("textDocument/prepareCallHierarchy", at(pos))
+            }
+            Query::PrepareHierarchy { pos, types: true } => {
+                ("textDocument/prepareTypeHierarchy", at(pos))
+            }
+            Query::Hierarchy { item, way } => (way.method(), json!({"item": item.raw})),
             Query::CodeLenses => ("textDocument/codeLens", json!({"textDocument": doc})),
             Query::DocumentLinks => ("textDocument/documentLink", json!({"textDocument": doc})),
+            Query::LinkedEditing(p) => ("textDocument/linkedEditingRange", at(p)),
+            Query::DocumentColors => ("textDocument/documentColor", json!({"textDocument": doc})),
+            Query::ColorPresentations {
+                range,
+                color: [r, g, b, a],
+                ..
+            } => (
+                "textDocument/colorPresentation",
+                json!({"textDocument": doc, "range": range_json(range),
+                       "color": {"red": r, "green": g, "blue": b, "alpha": a}}),
+            ),
+            Query::ResolveCompletion(item) => ("completionItem/resolve", item.raw.clone()),
         })
     }
 
@@ -477,11 +593,76 @@ impl Query {
                     })
                     .collect(),
             ),
-            // two-step requests and commands are answered by the worker
-            Query::CallHierarchy { .. }
-            | Query::TypeHierarchy { .. }
-            | Query::RunCodeAction(_)
-            | Query::ExecuteCommand { .. } => Answer::Done,
+            Query::PrepareHierarchy { .. } => Answer::Hierarchy(
+                v.as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|i| parse_hierarchy_item(i, &Value::Null, server))
+                    .collect(),
+            ),
+            Query::Hierarchy { way, .. } => Answer::Hierarchy(
+                v.as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|c| match way {
+                        Way::Callers => parse_hierarchy_item(&c["from"], &c["fromRanges"], server),
+                        Way::Callees => parse_hierarchy_item(&c["to"], &c["fromRanges"], server),
+                        _ => parse_hierarchy_item(c, &Value::Null, server),
+                    })
+                    .collect(),
+            ),
+            Query::LinkedEditing(_) => Answer::LinkedRanges(
+                v["ranges"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(parse_range)
+                    .collect(),
+            ),
+            Query::DocumentColors => Answer::Colors(
+                v.as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|c| {
+                        let part =
+                            |k: &str, d: f64| c["color"][k].as_f64().unwrap_or(d).clamp(0.0, 1.0);
+                        ColorInfo {
+                            range: parse_range(&c["range"]),
+                            color: [
+                                part("red", 0.0) as f32,
+                                part("green", 0.0) as f32,
+                                part("blue", 0.0) as f32,
+                                part("alpha", 1.0) as f32,
+                            ],
+                            server,
+                        }
+                    })
+                    .collect(),
+            ),
+            Query::ColorPresentations { range, .. } => Answer::ColorPresentations(
+                v.as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|p| {
+                        let label = p["label"].as_str().unwrap_or_default().to_string();
+                        // without an edit the label itself is written
+                        let mut edits = match p.get("textEdit").filter(|e| e.is_object()) {
+                            Some(e) => parse_text_edits(&json!([e])),
+                            None => vec![TextEdit {
+                                range: *range,
+                                new_text: label.clone(),
+                            }],
+                        };
+                        edits.extend(parse_text_edits(&p["additionalTextEdits"]));
+                        ColorPresentation { label, edits }
+                    })
+                    .collect(),
+            ),
+            Query::ResolveCompletion(_) => {
+                Answer::Completion(Box::new(crate::manager::parse_completion(v, server)))
+            }
+            // commands are answered by the worker
+            Query::RunCodeAction(_) | Query::ExecuteCommand { .. } => Answer::Done,
         }
     }
 }
@@ -711,22 +892,43 @@ pub fn parse_item(v: &Value) -> Symbol {
     }
 }
 
-/// `CallHierarchyIncomingCall[]` (`from`) or `...OutgoingCall[]` (`to`).
-pub fn parse_calls(v: &Value, outgoing: bool) -> Vec<CallItem> {
-    let key = if outgoing { "to" } else { "from" };
-    v.as_array()
-        .into_iter()
-        .flatten()
-        .map(|c| CallItem {
-            symbol: parse_item(&c[key]),
-            from_ranges: c["fromRanges"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(parse_range)
-                .collect(),
-        })
-        .collect()
+fn parse_hierarchy_item(v: &Value, from_ranges: &Value, server: u64) -> HierarchyItem {
+    HierarchyItem {
+        symbol: parse_item(v),
+        from_ranges: from_ranges
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(parse_range)
+            .collect(),
+        server,
+        raw: v.clone(),
+    }
+}
+
+/// Whether the server wants to hear of a rename of `path` for file
+/// operation `operation` (`willRename`, `didRename`).
+pub fn wants_file_operation(caps: &Value, operation: &str, path: &Path, folder: bool) -> bool {
+    let filters = &caps["workspace"]["fileOperations"][operation]["filters"];
+    filters.as_array().into_iter().flatten().any(|f| {
+        if f["scheme"].as_str().is_some_and(|s| s != "file") {
+            return false;
+        }
+        let pattern = &f["pattern"];
+        let kind_fits = match pattern["matches"].as_str() {
+            Some("file") => !folder,
+            Some("folder") => folder,
+            _ => true,
+        };
+        let Some(glob) = pattern["glob"].as_str().filter(|_| kind_fits) else {
+            return false;
+        };
+        globset::GlobBuilder::new(glob)
+            .literal_separator(true)
+            .case_insensitive(pattern["options"]["ignoreCase"].as_bool() == Some(true))
+            .build()
+            .is_ok_and(|g| g.compile_matcher().is_match(path))
+    })
 }
 
 fn parse_inlay_hint(h: &Value) -> InlayHint {
@@ -891,6 +1093,10 @@ pub fn client_capabilities() -> Value {
                     "deprecatedSupport": true,
                     "labelDetailsSupport": true,
                     "insertReplaceSupport": true,
+                    "tagSupport": {"valueSet": [1]},
+                    "resolveSupport": {"properties": [
+                        "documentation", "detail", "additionalTextEdits",
+                    ]},
                 },
                 "contextSupport": true,
             },
@@ -931,12 +1137,22 @@ pub fn client_capabilities() -> Value {
             "rangeFormatting": {"dynamicRegistration": true},
             "onTypeFormatting": {"dynamicRegistration": true},
             "rename": {"prepareSupport": true},
-            "publishDiagnostics": {"relatedInformation": false, "versionSupport": false},
-            "diagnostic": {"relatedDocumentSupport": false},
+            "publishDiagnostics": {
+                "relatedInformation": true, "versionSupport": false,
+                "tagSupport": {"valueSet": [1, 2]},
+                "codeDescriptionSupport": true, "dataSupport": true,
+            },
+            "diagnostic": {
+                "relatedDocumentSupport": false, "relatedInformation": true,
+                "tagSupport": {"valueSet": [1, 2]},
+                "codeDescriptionSupport": true, "dataSupport": true,
+            },
             "foldingRange": {"lineFoldingOnly": true},
             "selectionRange": {},
             "callHierarchy": {},
             "typeHierarchy": {},
+            "linkedEditingRange": {"dynamicRegistration": true},
+            "colorProvider": {"dynamicRegistration": true},
             "inlayHint": {},
             "semanticTokens": {
                 "requests": {"full": true, "range": false},
@@ -970,8 +1186,13 @@ pub fn client_capabilities() -> Value {
             "semanticTokens": {"refreshSupport": true},
             "codeLens": {"refreshSupport": true},
             "diagnostics": {"refreshSupport": true},
+            "fileOperations": {"willRename": true, "didRename": true},
         },
-        "window": {"workDoneProgress": true, "showDocument": {"support": true}},
+        "window": {
+            "workDoneProgress": true,
+            "showDocument": {"support": true},
+            "showMessage": {"messageActionItem": {"additionalPropertiesSupport": true}},
+        },
     })
 }
 
@@ -1106,6 +1327,85 @@ mod tests {
             1,
         );
         assert_eq!(c.command.unwrap().command, "x.run");
+    }
+
+    #[test]
+    fn hierarchy_items_keep_what_the_server_sent() {
+        let item = json!({"name": "f", "kind": 12, "uri": "file:///a.rs", "data": {"id": 7},
+                          "range": r(0, 0, 3, 1), "selectionRange": r(0, 3, 0, 4)});
+        let root = Query::PrepareHierarchy {
+            pos: Position::default(),
+            types: false,
+        };
+        let Answer::Hierarchy(roots) = root.answer(&json!([item]), 4, &Legend::default()) else {
+            panic!()
+        };
+        let q = Query::Hierarchy {
+            item: Box::new(roots[0].clone()),
+            way: Way::Callers,
+        };
+        assert_eq!(q.server(), Some(4));
+        let (method, params) = q.request("").unwrap();
+        assert_eq!(method, "callHierarchy/incomingCalls");
+        assert_eq!(params["item"]["data"]["id"], 7);
+        let Answer::Hierarchy(callers) = q.answer(
+            &json!([{"from": item, "fromRanges": [r(2, 0, 2, 1)]}]),
+            4,
+            &Legend::default(),
+        ) else {
+            panic!()
+        };
+        assert_eq!(callers[0].from_ranges[0].start.line, 2);
+    }
+
+    #[test]
+    fn colors() {
+        let q = Query::ColorPresentations {
+            range: Range::default(),
+            color: [1.0, 0.0, 0.0, 1.0],
+            server: 1,
+        };
+        let a = q.answer(
+            &json!([{"label": "red"},
+                    {"label": "#f00", "textEdit": {"range": r(1, 0, 1, 3), "newText": "#f00"}}]),
+            1,
+            &Legend::default(),
+        );
+        let Answer::ColorPresentations(p) = a else {
+            panic!()
+        };
+        assert_eq!(p[0].edits[0].new_text, "red");
+        assert_eq!(p[1].edits[0].range.start.line, 1);
+    }
+
+    #[test]
+    fn file_operations() {
+        let caps = json!({"workspace": {"fileOperations": {"willRename": {"filters": [
+            {"scheme": "file", "pattern": {"glob": "**/*.{ts,js}", "matches": "file"}},
+            {"pattern": {"glob": "**", "matches": "folder"}},
+        ]}}}});
+        let wants =
+            |p: &str, folder| wants_file_operation(&caps, "willRename", Path::new(p), folder);
+        assert!(wants("/p/src/a.ts", false));
+        assert!(!wants("/p/src/a.rs", false));
+        assert!(wants("/p/src", true));
+        assert!(!wants_file_operation(
+            &caps,
+            "didRename",
+            Path::new("/p/a.ts"),
+            false
+        ));
+
+        let edit = |p: &str| WorkspaceEdit {
+            changes: vec![FileChange::Edit {
+                path: p.into(),
+                edits: vec![],
+            }],
+        };
+        let (from, to) = (Path::new("/p/old"), Path::new("/p/new"));
+        assert_eq!(edit("/p/old/a.ts").renamed(from, to), edit("/p/new/a.ts"));
+        assert_eq!(edit("/p/old").renamed(from, to), edit("/p/new"));
+        assert_eq!(edit("/p/older").renamed(from, to), edit("/p/older"));
     }
 
     #[test]

@@ -58,6 +58,7 @@ fn main() {
                         doc: 1,
                         request: r,
                         pos,
+                        trigger: None,
                     });
                     let r = m.request_id();
                     m.send(Command::Definition {
