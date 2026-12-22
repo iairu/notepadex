@@ -377,6 +377,12 @@ fn readable(app: &App, document: u64) -> Result<usize> {
             app.tabs[t].name()
         ));
     }
+    if app.tabs[t].doc.is_outside() {
+        return Err(format!(
+            "{} is too large: its text is not in memory",
+            app.tabs[t].name()
+        ));
+    }
     Ok(t)
 }
 

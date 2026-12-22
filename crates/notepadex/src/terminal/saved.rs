@@ -92,7 +92,13 @@ fn keep(app: &App) -> (Print, Vec<Kept>) {
     let mut kept = Vec::new();
     for (id, p) in &t.panes {
         seen.push((*id, p.session.screen().revision));
-        if let Some(shell) = &p.shell {
+        // a dev container's shell goes with the container, and its command
+        // has the container's environment in it
+        let shell = p
+            .shell
+            .as_ref()
+            .filter(|s| !super::desktop::in_container(s));
+        if let Some(shell) = shell {
             kept.push((*id, shell.clone(), p.session.cwd(), p.session.shared()));
         }
     }

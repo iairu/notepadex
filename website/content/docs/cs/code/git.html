@@ -31,6 +31,14 @@ description: Používejte git v NotepadEX: změněné řádky na okraji, větev 
 <h2>Větve</h2>
 <p>Klikněte na název větve nahoře v panelu Git nebo použijte <b>Zobrazit &gt; Git &gt; Switch Branch…</b> a otevře se výběr větve. Ukazuje místní větve, naposledy změněné první, a pak vzdálené. Psaním seznam filtrujete, kliknutím na větev (nebo Enterem) na ni přepnete; vzdálená větev se vytvoří jako místní větev, která ji sleduje. Novou větev vytvoříte tak, že napíšete její název a kliknete na <b>Create branch</b>: začne od aktuálního commitu a přepne se na ni. Pokud by přepnutí přepsalo vaše změny, git ho odmítne a panel ukáže proč.</p>
 
+<h2>Přepisování historie</h2>
+<p>Klikněte pravým tlačítkem na commit v <b>History</b> a zvolte <b>Interactive Rebase from Here…</b>. Commity můžete přetáhnout nebo přesunout pomocí <b>Alt+Up</b>/<b>Alt+Down</b> a u každého zvolit <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: ponechat, změnit zprávu, zastavit se u něj, spojit s předchozím (se zprávou, nebo bez ní), nebo vynechat.</p>
+<p><b>Reset … to Here…</b> přesune větev na commit: <b>Soft</b> ponechá změny připravené, <b>Mixed</b> je ponechá v souborech a <b>Hard</b> je zahodí. Okno předem řekne, co se ztratí.</p>
+<p><b>Undo…</b> v panelu Git vrátí poslední akci provedenou v NotepadEX, například commit, rebase nebo reset. Nezapsané změny zůstanou. <b>Force Push…</b> po přepsání historie nahradí větev na vzdáleném serveru.</p>
+
+<h2>Značky a worktree</h2>
+<p><b>Tags</b> vypíše značky, které můžete vytvořit, odeslat nebo smazat. <b>Worktrees</b> vypíše složky, ve kterých je repozitář rozbalený. <b>New Worktree…</b> otevře větev ve vlastní složce, <b>Remove…</b> složku smaže a větev ponechá.</p>
+
 <h2>Konflikty sloučení</h2>
 <p>Když se merge, rebase, cherry-pick nebo revert zastaví kvůli konfliktům, panel Git to oznámí, vypíše soubory pod <b>Merge Conflicts</b> a nabídne <b>Continue</b> a <b>Abort</b>. Konflikt vyřešíte v otevřeném souboru:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Používejte git v NotepadEX: změněné řádky na okraji, větev 
 <p>Webová aplikace git nemá.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull a push používají přihlašovací údaje samotného gitu, stejně jako v příkazovém řádku. Merge nebo rebase spusťte v <a href="/docs/code/terminal/">terminálu</a>; NotepadEX vám ho pomůže dokončit.</p>
+<p>Pull a push používají přihlašovací údaje samotného gitu, stejně jako v příkazovém řádku. Merge spusťte v <a href="/docs/code/terminal/">terminálu</a>; NotepadEX vám ho pomůže dokončit.</p>

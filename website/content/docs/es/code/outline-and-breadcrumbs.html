@@ -14,6 +14,12 @@ description: Recorre el código con el panel Lista de funciones, la barra Breadc
 <p>La barra que hay sobre cada vista muestra dónde está el cursor: la ruta del archivo, desde su carpeta del espacio de trabajo cuando está en una, seguida de los elementos que rodean el cursor, como <code>impl Display for Point › fn fmt</code>. Haz clic en un elemento para ir a él, o haz clic en la ruta para abrir el esquema del archivo en la paleta de comandos. <b>Vista &gt; Breadcrumbs</b> muestra u oculta la barra.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="La barra Breadcrumbs sobre un archivo Rust con la ruta del archivo, impl fmt::Display for Point y el método fmt, con una información emergente sobre un elemento"><figcaption>Breadcrumbs sobre el editor.</figcaption></figure>
 
+<h2>Líneas fijas</h2>
+<p>Al desplazarse por una función larga, las líneas que abren los bloques que la rodean quedan fijas arriba, cinco como máximo. Haga clic en una para ir a ella. Se activa en el menú Vista con <b>Sticky Scroll</b>.</p>
+
+<h2>Minimapa y marcas en la barra de desplazamiento</h2>
+<p>El minimapa de la derecha muestra el documento en miniatura; haga clic o arrastre en él para desplazarse. Las marcas de la barra muestran a la izquierda los cambios desde el último commit, en el centro los resultados de búsqueda y a la derecha los errores y avisos. Se activan en el menú Vista con <b>Minimap</b> y <b>Scroll Bar Marks</b>.</p>
+
 <h2>Esquema en la paleta</h2>
 <p>Pulsa <kbd>Ctrl+Shift+P</kbd> y escribe <code>@</code> para ver los símbolos del documento; sigue escribiendo para filtrar y pulsa <kbd>Enter</kbd> para ir allí. Escribe <code>#</code> en su lugar para buscar en los símbolos de todo el proyecto, lo que requiere un <a href="/docs/code/language-servers/">servidor de lenguaje</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="La paleta de comandos tras escribir @, con pub struct Point, sus campos, impl Display for Point, fn fmt, mod geometry y fn main con sus números de línea"><figcaption><code>@</code> muestra el esquema con los números de línea.</figcaption></figure>

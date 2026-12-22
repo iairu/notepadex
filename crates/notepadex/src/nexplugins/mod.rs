@@ -32,13 +32,13 @@ use std::sync::{Arc, Mutex};
 use store::Entry;
 
 /// Plugins > NotepadEX Plugins...
-pub const CMD_MANAGER: i32 = 960_000;
-/// The commands of the plugins, in the order they were first seen.
-const CMD_FIRST: i32 = 960_100;
-const CMD_LAST: i32 = 964_999;
+pub const CMD_MANAGER: i32 = 990_000;
+/// The commands of the plugins, by a hash of their names.
+const CMD_FIRST: i32 = 990_100;
+const CMD_LAST: i32 = 997_999;
 /// The panels of the plugins, as [`Panel::Plugin`] numbers them.
-const CMD_PANEL_FIRST: i32 = 965_000;
-const CMD_PANEL_LAST: i32 = 966_999;
+const CMD_PANEL_FIRST: i32 = 998_000;
+const CMD_PANEL_LAST: i32 = 999_999;
 
 pub const MANAGER_TITLE: &str = "NotepadEX Plugins...";
 
@@ -287,8 +287,8 @@ pub struct NexPlugins {
     list: Vec<Plugin>,
     /// Plugins that could not be read, by id, and why.
     broken: BTreeMap<String, String>,
-    /// The number of each command: plugin and command, by position.
-    commands: Vec<(String, String)>,
+    /// "plugin/command" of each number that was given.
+    commands: HashMap<i32, String>,
     seen: Seen,
     decorations: panel::Decorations,
     next_request: u64,
@@ -300,16 +300,20 @@ impl NexPlugins {
         self.list.iter().position(|p| p.id() == id)
     }
 
+    /// The number of a command: a hash of its name, so that a macro that
+    /// uses it finds it again.
     fn command_number(&mut self, plugin: &str, command: &str) -> Option<i32> {
-        let known = self
-            .commands
-            .iter()
-            .position(|(p, c)| p == plugin && c == command);
-        let n = known.unwrap_or_else(|| {
-            self.commands.push((plugin.into(), command.into()));
-            self.commands.len() - 1
+        const IDS: u32 = (CMD_LAST - CMD_FIRST + 1) as u32;
+        let name = format!("{plugin}/{command}");
+        let hash = name.bytes().fold(0x811c_9dc5u32, |h, b| {
+            (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
         });
-        Some(CMD_FIRST + n as i32).filter(|id| *id <= CMD_LAST)
+        // the next free one when two names meet
+        let cmd = (0..IDS)
+            .map(|n| CMD_FIRST + ((hash % IDS + n) % IDS) as i32)
+            .find(|cmd| self.commands.get(cmd).is_none_or(|n| *n == name))?;
+        self.commands.insert(cmd, name);
+        Some(cmd)
     }
 
     /// The plugin and command of number `cmd`, while the plugin is on.
@@ -980,6 +984,24 @@ mod tests {
     }
 
     /// The bundled sample is built from the sources beside it.
+    #[test]
+    fn commands_keep_their_numbers() {
+        let mut a = NexPlugins::default();
+        let go = a.command_number("p", "go").unwrap();
+        assert!(handles(go));
+        assert_ne!(a.command_number("p", "stop"), Some(go));
+        assert_eq!(a.command_number("p", "go"), Some(go));
+        // in another run, with other plugins first
+        let mut b = NexPlugins::default();
+        b.command_number("x", "y").unwrap();
+        assert_eq!(b.command_number("p", "go"), Some(go));
+        // one after the other when all are given
+        let all: std::collections::HashSet<_> = (0..500)
+            .map(|n| a.command_number("q", &n.to_string()).unwrap())
+            .collect();
+        assert_eq!(all.len(), 500);
+    }
+
     #[test]
     fn the_sample_is_up_to_date() {
         let toml = include_str!("../../../../plugins/todo-lens/plugin.toml");

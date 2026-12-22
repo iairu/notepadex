@@ -13,6 +13,8 @@
 //!   Rename and Delete happen on the server.
 //! * The terminal (crate::terminal), git (crate::git) and the language
 //!   servers (nex_lsp) of a remote folder run on the server over `ssh`.
+//! * A folder in a dev container (crate::devcontainer) is a remote folder
+//!   as well, reached with `docker exec`.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::folder_watch::Entry;
@@ -243,6 +245,15 @@ pub fn root_label(root: &Path) -> Option<String> {
         .next()
         .filter(|n| !n.is_empty())
         .unwrap_or("/");
+    if server.is_container() {
+        // the name its devcontainer.json has, once it is known
+        let of = nex_core::container::cached(&server)
+            .map(|i| i.name.clone())
+            .filter(|n| !n.is_empty())
+            .map(|n| format!(": {n}"))
+            .unwrap_or_default();
+        return Some(format!("{name} [Dev Container{of}]"));
+    }
     Some(format!("{name} [{server}]"))
 }
 

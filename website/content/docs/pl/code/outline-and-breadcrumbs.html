@@ -14,6 +14,12 @@ description: Poruszaj się po kodzie za pomocą panelu Lista funkcji, ścieżki 
 <p>Pasek nad każdym widokiem pokazuje, gdzie jest kursor: ścieżkę pliku, liczoną od folderu obszaru roboczego, jeśli plik w nim jest, a po niej elementy otaczające kursor, na przykład <code>impl Display for Point › fn fmt</code>. Kliknij element, aby do niego przejść, lub kliknij ścieżkę, aby otworzyć konspekt pliku w palecie poleceń. <b>Widok &gt; Breadcrumbs</b> pokazuje lub ukrywa ten pasek.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Pasek breadcrumbs nad plikiem Rust pokazujący ścieżkę pliku, impl fmt::Display for Point i metodę fmt, z dymkiem nad jednym z elementów"><figcaption>Breadcrumbs nad edytorem.</figcaption></figure>
 
+<h2>Przypięte wiersze</h2>
+<p>Podczas przewijania długiej funkcji wiersze otwierające otaczające bloki pozostają u góry edytora, najwyżej pięć. Kliknij wiersz, aby do niego przejść. Włącza się to w menu Widok poleceniem <b>Sticky Scroll</b>.</p>
+
+<h2>Minimapa i znaczniki na pasku przewijania</h2>
+<p>Minimapa po prawej pokazuje pomniejszony dokument; kliknij ją lub przeciągnij, aby przewinąć. Znaczniki na pasku pokazują po lewej zmiany od ostatniego commita, pośrodku wyniki wyszukiwania, a po prawej błędy i ostrzeżenia. Włącza się je w menu Widok poleceniami <b>Minimap</b> i <b>Scroll Bar Marks</b>.</p>
+
 <h2>Konspekt w palecie</h2>
 <p>Naciśnij <kbd>Ctrl+Shift+P</kbd> i wpisz <code>@</code>, aby wyświetlić symbole dokumentu; pisz dalej, aby filtrować, i naciśnij <kbd>Enter</kbd>, aby przejść do symbolu. Zamiast tego wpisz <code>#</code>, aby przeszukać symbole całego projektu, co wymaga <a href="/docs/code/language-servers/">serwera języka</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Paleta poleceń po wpisaniu @ z listą pub struct Point, jej pól, impl Display for Point, fn fmt, mod geometry i fn main wraz z numerami linii"><figcaption><code>@</code> wyświetla konspekt z numerami linii.</figcaption></figure>

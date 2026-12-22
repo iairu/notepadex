@@ -78,7 +78,8 @@ pub fn minimize(app: &mut App, ctx: &Context) -> bool {
 /// went to the tray instead; the close is then cancelled.
 pub fn intercept_close(app: &mut App, ctx: &Context) -> bool {
     let quitting = std::mem::take(&mut app.tray.quitting);
-    if crate::platform::IS_WEB || app.is_exiting() {
+    // git waits for this window to close
+    if crate::platform::IS_WEB || app.is_exiting() || app.merge.waited_for {
         return false;
     }
     // with -systemtray even File > Exit only hides the window (WM_CLOSE

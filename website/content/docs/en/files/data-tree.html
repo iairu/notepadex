@@ -1,0 +1,56 @@
+<!--
+title: Data Tree for JSON, YAML, TOML and XML
+nav: Data Tree
+seo: Data Tree: edit JSON, YAML, TOML and XML as a tree
+description: Edit JSON, YAML, TOML and XML as a tree beside the text in NotepadEX, find values with JSONPath and XPath, format, minify, sort, convert, and check against a JSON Schema.
+-->
+<p>The Data Tree shows a JSON, YAML, TOML or XML document as a tree beside its text. Both stay together: click a value in the tree and the caret goes to it, move the caret and the tree follows, change one and the other changes.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="A JSON file with its Data Tree on the right, and the results of a JSONPath query under it"><figcaption>A JSON file, its tree and the results of a query.</figcaption></figure>
+
+<h2>Open the tree</h2>
+<ol class="steps" data-howto="Open the Data Tree in NotepadEX">
+<li>Open a JSON, YAML, TOML or XML file.</li>
+<li>Choose <b>View &gt; Data Tree</b>.</li>
+<li>If the file has another extension, pick its format at the top left of the panel.</li>
+</ol>
+
+<h2>Edit in the tree</h2>
+<table>
+<thead><tr><th>To</th><th>Do this</th></tr></thead>
+<tbody>
+<tr><td>Change a value</td><td>Double-click it, or press <kbd>Enter</kbd></td></tr>
+<tr><td>Rename a key</td><td>Double-click it, or press <kbd>F2</kbd></td></tr>
+<tr><td>Delete</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Move up or down</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> or <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Undo</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Add, duplicate, change the type, sort, copy the path</td><td>Right-click</td></tr>
+</tbody>
+</table>
+<p>An edit changes only its own place in the text. Comments, spacing and the order of everything else stay as they are. When an edit can't be made safely, such as in a YAML file with unusual anchors, the panel says so and leaves the text alone.</p>
+
+<h2>Find values with a query</h2>
+<p>Type a query in the field above the tree: JSONPath for JSON, YAML and TOML, XPath 1.0 for XML. The results are listed below and marked in the tree. <kbd>Enter</kbd> goes to the first, and <b>Copy</b> copies the values.</p>
+<table>
+<thead><tr><th>Query</th><th>Finds</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>The title of the first book</td></tr>
+<tr><td><code>$..price</code></td><td>Every price, at any depth</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>The titles of books under 10</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>In XML, the title of the book with that id</td></tr>
+<tr><td><code>count(//book)</code></td><td>In XML, how many books there are</td></tr>
+</tbody>
+</table>
+
+<h2>Format, minify, sort and convert</h2>
+<p>These are buttons of the panel, and commands in <b>Edit &gt; Structured Data</b> that work without it. With JSON or XML selected in any document, such as a line of a log, the commands in the menu work on the selection.</p>
+<ul>
+<li><b>Format</b> lays the document out with the indentation of its language. Comments stay.</li>
+<li><b>Minify</b> makes it as small as it goes and drops comments.</li>
+<li><b>Sort</b> puts all keys in order. To sort a list by a value or by one of its fields, right-click the list.</li>
+<li><b>Convert</b> opens the document as JSON, YAML, TOML or XML in a new tab. A message says what the other format has no place for, such as null in TOML.</li>
+</ul>
+
+<h2>Check against a schema</h2>
+<p><b>Schema</b> checks JSON, YAML and TOML against a JSON Schema: the one the document names, a file, or a document that is open. The problems are listed under the tree, and the check runs again as you edit.</p>
+<p>A <a href="/docs/code/language-servers/">language server</a> that runs for the document already checks the schema the document names, and marks the problems in the text. For XML, use the XML language server, which knows XSD and DTD.</p>
+<div class="callout"><p>In the web app, a schema has to be open in another tab, or at a web address whose site allows it.</p></div>

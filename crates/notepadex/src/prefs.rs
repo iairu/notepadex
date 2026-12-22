@@ -768,14 +768,21 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         Panel::FunctionList => "IDC_CHECK_FUNCLIST",
         // NotepadEX's own panels go with the plugins' panels
         Panel::Git
+        | Panel::GitHub
         | Panel::MarkdownPreview
         | Panel::TableView
+        | Panel::DataTree
+        | Panel::Database
+        | Panel::Tests
+        | Panel::ScriptConsole
         | Panel::Hierarchy
         | Panel::Backlinks
         | Panel::Graph
         | Panel::Tags
+        | Panel::Properties
         | Panel::Http
-        | Panel::Plugin(_) => "IDC_CHECK_PLUGINPANEL",
+        | Panel::Plugin(_)
+        | Panel::Todo => "IDC_CHECK_PLUGINPANEL",
     }
 }
 

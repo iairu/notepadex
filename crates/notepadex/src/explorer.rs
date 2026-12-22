@@ -110,6 +110,8 @@ pub struct Explorer {
     inline: Option<Inline>,
     /// Cut (true) or copied file, to paste.
     clip: Option<(PathBuf, bool)>,
+    /// Select for Compare: the first of two files or folders.
+    compare: Option<PathBuf>,
     /// Timeline: the versions of a file, and when they were read.
     timeline: Option<(PathBuf, f64, Vec<crate::local_history::Entry>)>,
 }
@@ -133,6 +135,7 @@ impl Default for Explorer {
             filter_focus: false,
             inline: None,
             clip: None,
+            compare: None,
             timeline: None,
         }
     }
@@ -650,7 +653,7 @@ fn tool_button(ui: &mut Ui, r: Rect, id: Id, g: Glyph, tip: &str, t: &crate::the
 }
 
 /// The ▸ / ▾ of a folder or section.
-fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
+pub fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
     let s = Stroke::new(1.3, c);
     if open {
         p.add(egui::Shape::line(
@@ -743,6 +746,9 @@ enum Act {
     /// of folder_ops.
     Fs(Action),
     FindIn(PathBuf),
+    /// Select for Compare, and Compare with Selected.
+    ComparePick(PathBuf),
+    CompareWith(PathBuf),
     Cut(PathBuf),
     Copy(PathBuf),
     Paste(PathBuf),
@@ -900,6 +906,12 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             tab.view.reveal_caret = true;
             tab.view.desired_col = None;
             tab.view.focus = true;
+        }
+        Act::ComparePick(p) => app.panels.explorer.compare = Some(p),
+        Act::CompareWith(p) => {
+            if let Some(first) = app.panels.explorer.compare.clone() {
+                crate::folder_compare::open_pair(app, ctx, &first, &p);
+            }
         }
         Act::History(file, e) => crate::local_history::compare(app, &file, &e),
         Act::Command(id) => app.pending_commands.push(id),
@@ -1115,9 +1127,20 @@ impl App {
             },
             _ => s.name().to_string(),
         };
-        let galley =
-            ui.painter()
-                .layout_no_wrap(title.to_uppercase(), FontId::proportional(11.0), t.text);
+        // a long name ("app [Dev Container: ...]") ends before the buttons
+        let buttons = match s {
+            _ if !hovered => 0.0,
+            Section::Folders => 104.0,
+            _ => 44.0,
+        };
+        let mut job = egui::text::LayoutJob::simple_singleline(
+            title.to_uppercase(),
+            FontId::proportional(11.0),
+            t.text,
+        );
+        job.wrap =
+            egui::text::TextWrapping::truncate_at_width((head.width() - 24.0 - buttons).max(20.0));
+        let galley = ui.painter().layout_job(job);
         let title_w = galley.size().x;
         ui.painter().galley(
             pos2(head.left() + 20.0, head.center().y - galley.size().y / 2.0),
@@ -1527,7 +1550,15 @@ impl App {
             }
             background.scroll_context_menu(|ui| {
                 if let Some(root) = roots.first() {
-                    row_menu(ui, root, true, roots.len() == 1, ex.clip.is_some(), acts);
+                    row_menu(
+                        ui,
+                        root,
+                        true,
+                        roots.len() == 1,
+                        ex.clip.is_some(),
+                        ex.compare.as_deref(),
+                        acts,
+                    );
                 }
             });
         }
@@ -1948,6 +1979,7 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
     }
     let single_root = tree.roots.len() == 1;
     let has_clip = ex.clip.is_some();
+    let first = ex.compare.clone();
     resp.scroll_context_menu(|ui| {
         row_menu(
             ui,
@@ -1955,6 +1987,7 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
             row.dir,
             row.root && !single_root,
             has_clip,
+            first.as_deref(),
             acts,
         );
         if row.root && !single_root {
@@ -1968,7 +2001,16 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
 }
 
 /// The context menu of a file or folder, as VS Code's Explorer has it.
-fn row_menu(ui: &mut Ui, path: &Path, dir: bool, root: bool, clip: bool, acts: &mut Vec<Act>) {
+/// `compare` is what Select for Compare was used on.
+fn row_menu(
+    ui: &mut Ui,
+    path: &Path,
+    dir: bool,
+    root: bool,
+    clip: bool,
+    compare: Option<&Path>,
+    acts: &mut Vec<Act>,
+) {
     let mut pick = |ui: &mut Ui, label: &str, shortcut: &str, a: Act| {
         let b = egui::Button::new(label).shortcut_text(shortcut);
         if ui.add(b).clicked() {
@@ -2014,6 +2056,15 @@ fn row_menu(ui: &mut Ui, path: &Path, dir: bool, root: bool, clip: bool, acts: &
     if dir {
         ui.separator();
         pick(ui, "Find in Folder...", "", Act::FindIn(folder.clone()));
+    }
+    if !crate::platform::IS_WEB {
+        ui.separator();
+        let path = path.to_path_buf();
+        pick(ui, "Select for Compare", "", Act::ComparePick(path.clone()));
+        // two files, or two folders
+        if compare.is_some_and(|c| c != path && c.exists() && c.is_dir() == dir) {
+            pick(ui, "Compare with Selected", "", Act::CompareWith(path));
+        }
     }
     ui.separator();
     if !root {

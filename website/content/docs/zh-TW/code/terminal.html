@@ -39,3 +39,18 @@ description: 在 NotepadEX 的編輯器下方開啟殼層：在真正的終端�
 <li>和其他面板一樣，此面板可以停駐在任何一側或浮動顯示：拖曳它的標題，或使用它的 ▾ 選單。</li>
 <li><a href="/docs/code/tasks/">工作</a>會在各自的終端機中執行，與你的殼層並列。</li>
 </ul>
+
+<h2>終端機中的按鍵</h2>
+<p><kbd>Ctrl+Shift+D</kbd> 和 <kbd>Ctrl+Shift+E</kbd> 分別向右和向下分割終端機，<kbd>Alt+Arrow</kbd> 切換到相鄰的終端機，<kbd>Ctrl+Shift+W</kbd> 關閉終端機。<kbd>Ctrl+Shift+F</kbd> 用於尋找，<kbd>Ctrl+Shift+Up</kbd> 和 <kbd>Ctrl+Shift+Down</kbd> 移到上一個和下一個命令，<kbd>Shift+Page Up</kbd> 和 <kbd>Shift+Page Down</kbd> 用於捲動。</p>
+
+<h2>命令及其結果</h2>
+<p>每個命令的提示字元旁都有一個標記：成功為綠點，失敗為紅叉。將指標移到標記上可查看結束代碼、耗時和資料夾，按一下可複製命令或其輸出。此功能適用於 bash、zsh、fish 和 PowerShell；在命令提示字元中標記為灰色。若要關閉，請在 <code>settings.json</code> 中設定 <code>"terminal": { "shell_integration": false }</code>。</p>
+
+<h2>開啟檔案和連結</h2>
+<p>按住 <kbd>Ctrl</kbd>（macOS 上為 <kbd>Cmd</kbd>）並按一下輸出中的網址或檔名。像 <code>src/main.rs:10:5</code> 這樣的位置會在對應的行和欄開啟。</p>
+
+<h2>圖片</h2>
+<p>程式可以透過 iTerm2 和 kitty 的協定或 Sixel 顯示圖片，例如 <code>chafa picture.png</code>。在 Windows 上，某些版本的 ConPTY 會遺漏圖片。</p>
+
+<h2>重新啟動之後</h2>
+<p>終端機會隨工作階段恢復：分頁和分割窗格，各自帶有自己的殼層、資料夾和最後 500 行。執行中的程式不會重新啟動。文字只儲存在這台電腦上。若要關閉，請設定 <code>"terminal": { "restore": false }</code>。</p>
