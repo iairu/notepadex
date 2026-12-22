@@ -112,6 +112,7 @@ mod multiwindow;
 mod native_lang;
 mod navigation;
 mod netpath;
+mod nexplugins;
 mod note_meta;
 mod note_props;
 mod note_query;

@@ -18,6 +18,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL and MySQL connections on a worker thread, a splitter of SQL scripts, export of results | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
+| `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
 | `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, panels, commands, Notepad++ plugin host. Also built for the browser as the web app | `PowerEditor/src` |
 
@@ -200,7 +201,7 @@ dialogs, Windows installer and the Explorer context menu entry.
 
 Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed extensions
 (grammars, themes, icon themes, language servers, slash commands, debug adapters), a
-debugger, git with gutter marks, inline blame, a branch picker, staging single hunks,
+debugger, NotepadEX's own WebAssembly plugins with a plugin SDK, git with gutter marks, inline blame, a branch picker, staging single hunks,
 interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
