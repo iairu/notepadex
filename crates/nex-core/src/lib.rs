@@ -13,6 +13,8 @@ mod encoding;
 pub mod huge;
 pub mod lang;
 mod oem;
+pub mod panics;
+pub mod safe_write;
 mod search;
 pub mod ssh;
 mod words;

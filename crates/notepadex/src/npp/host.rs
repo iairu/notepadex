@@ -718,7 +718,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         NPPM_SAVECURRENTSESSION => {
             let path = from_wide(l as *const u16);
             let xml = crate::session::to_npp_xml(app);
-            if !path.is_empty() && std::fs::write(&path, xml).is_ok() {
+            if !path.is_empty() && nex_core::safe_write::write(&path, xml).is_ok() {
                 l
             } else {
                 0
@@ -754,7 +754,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 };
                 nex_session::npp::to_xml(&session, app.settings.word_wrap)
             };
-            if !path.is_empty() && std::fs::write(&path, xml).is_ok() {
+            if !path.is_empty() && nex_core::safe_write::write(&path, xml).is_ok() {
                 info.path as isize
             } else {
                 0

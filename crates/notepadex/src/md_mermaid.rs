@@ -36,8 +36,8 @@ pub fn to_svg(source: &str, dark: bool) -> Result<String, String> {
     }
     // a diagram can be big: don't let a panic in the layout take the
     // program with it
-    std::panic::catch_unwind(|| mermaid_rs_renderer::render_with_options(source, options))
-        .map_err(|_| "the diagram could not be laid out".to_string())?
+    nex_core::panics::quietly(|| mermaid_rs_renderer::render_with_options(source, options))
+        .ok_or_else(|| "the diagram could not be laid out".to_string())?
         .map_err(|e| format!("{e:#}"))
 }
 

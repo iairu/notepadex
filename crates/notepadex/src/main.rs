@@ -33,6 +33,7 @@ mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod crash;
 mod csv_view;
 mod data_view;
 mod database;
@@ -198,6 +199,7 @@ fn main() -> eframe::Result {
         let _ = std::fs::create_dir_all(&dir);
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
+    crash::install();
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {

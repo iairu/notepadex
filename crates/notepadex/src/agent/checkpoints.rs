@@ -171,7 +171,7 @@ pub fn restore(checkpoints: &[Checkpoint]) -> Restored {
                         Some(bytes) => path
                             .parent()
                             .map_or(Ok(()), std::fs::create_dir_all)
-                            .and_then(|_| std::fs::write(path, bytes)),
+                            .and_then(|_| nex_core::safe_write::write(path, bytes)),
                         None if path.is_file() => std::fs::remove_file(path),
                         None => Ok(()),
                     };

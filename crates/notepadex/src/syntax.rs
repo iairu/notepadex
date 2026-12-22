@@ -861,7 +861,7 @@ pub fn save_choice(name: Option<&str>) {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = crate::lsp::config_dir() {
         let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(dir.join("stylerTheme.txt"), name.unwrap_or(""));
+        let _ = nex_core::safe_write::write(dir.join("stylerTheme.txt"), name.unwrap_or(""));
     }
     #[cfg(target_arch = "wasm32")]
     let _ = crate::app::write_config("stylerTheme.txt", name.unwrap_or(""));

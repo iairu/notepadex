@@ -397,11 +397,13 @@ impl Docking {
         } else {
             Rect::NOTHING
         };
-        let (out, rect) = container(ui, key, place, size, fill, float, |ui| body(ui, self));
+        let (out, rect) = container(ui, key, place, size, fill, float, |ui| {
+            crate::crash::area(ui, key, |ui| body(ui, self))
+        });
         if let Some(r) = rect {
             self.set_float(key, r);
         }
-        out
+        out.flatten()
     }
 
     /// After the panes are drawn: moves the pane being dragged and docks

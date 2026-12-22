@@ -572,7 +572,7 @@ fn save(app: &mut App, ctx: &egui::Context, x: &Exchange) {
         else {
             return;
         };
-        match std::fs::write(&path, &r.body) {
+        match nex_core::safe_write::write(&path, &r.body) {
             Ok(()) => app.notify(ctx, format!("Saved to {}", path.display())),
             Err(e) => app
                 .dialogs

@@ -508,7 +508,7 @@ fn save_pdf(
             return;
         };
         let result = pdf(job, sheet, ranges, selection).and_then(|bytes| {
-            std::fs::write(&path, bytes)
+            nex_core::safe_write::write(&path, bytes)
                 .map(|_| Some(format!("Exported to {}", path.display())))
                 .map_err(|e| format!("{}: {e}", path.display()))
         });
@@ -824,7 +824,8 @@ pub mod cups {
             std::process::id(),
             crate::platform::clock_secs()
         ));
-        std::fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        nex_core::safe_write::write(&path, bytes)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         let mut cmd = Command::new("lp");
         if let Some(p) = printer {
             cmd.args(["-d", p]);

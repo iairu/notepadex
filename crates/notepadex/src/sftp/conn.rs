@@ -418,7 +418,7 @@ fn do_job(s: &mut Session, job: &Job) -> std::io::Result<Done> {
             if let Some(dir) = local.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            std::fs::write(local, &data)?;
+            nex_core::safe_write::write(local, &data)?;
             Done::Downloaded {
                 remote: remote.clone(),
                 local: local.clone(),

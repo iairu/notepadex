@@ -38,6 +38,14 @@ regex = "1"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.3", features = ["wasm_js"] }
 
+# Saving a file (nex_core::safe_write): the new file keeps the attributes of
+# the one it replaces.
+[target.'cfg(unix)'.dependencies]
+xattr = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
 [dev-dependencies]
 # Checks that files written here open in age / rage and the other way round.
 age = { version = "0.13", default-features = false, features = ["armor"] }

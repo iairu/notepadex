@@ -463,7 +463,7 @@ fn read_file(path: &Path) -> Option<String> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
-    std::fs::write(path, text)
+    nex_core::safe_write::write(path, text)
 }
 
 #[cfg(target_arch = "wasm32")]

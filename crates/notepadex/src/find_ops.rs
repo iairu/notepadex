@@ -1152,7 +1152,10 @@ fn replace_in_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
             let (text, encoding) = nex_core::decode(&bytes);
             let len = text.chars().count();
             if let Ok((new, n)) = replace_in(&q, &with, &text, 0, len) {
-                if n > 0 && std::fs::write(path, nex_core::encode(&new, encoding)).is_ok() {
+                if n > 0
+                    && nex_core::safe_write::write_quick(path, nex_core::encode(&new, encoding))
+                        .is_ok()
+                {
                     total += n;
                     changed += 1;
                 }
