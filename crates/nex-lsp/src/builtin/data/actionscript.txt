@@ -1,0 +1,80 @@
+[keyword]
+break | Leaves a loop or switch.
+case value: | A branch of switch.
+catch (e:Error) | Handles an error of try.
+class Name | Defines a class.
+const name:Type | A value that cannot change.
+continue | Goes on with the next round of the loop.
+default | The branch of switch for everything else.
+delete object.property | Removes a property of a dynamic object.
+do | do { ... } while (condition)
+dynamic | Properties can be added to the class's objects.
+each | for each (var item:Type in collection)
+else | The branch of if for everything else.
+extends Class | The class builds on another one.
+final | The class or method cannot be changed by others that extend it.
+finally | Runs after try in any case.
+for (var i:int = 0; i < n; i++) | Repeats; also for (var key:String in object).
+function name(parameters):Type | Defines a function.
+get | function get name():Type is read as a property.
+if (condition) | Runs code when a condition is true.
+implements Interface | The class has the methods of an interface.
+import package.Class | Makes a class of a package known.
+include "file.as" | Includes a file.
+interface Name | Defines an interface.
+internal | Visible in the package.
+is Type | True when the value has the type.
+as Type | The value as the type, or null.
+namespace name | Defines a visibility of your own.
+new Class() | Makes an object.
+override | Changes a method of the class that is extended.
+package name | The package of the file.
+private | Visible in the class.
+protected | Visible in the class and those that extend it.
+public | Visible everywhere.
+return value | Leaves the function, with a value.
+set | function set name(value:Type):void is written as a property.
+static | Belongs to the class, not to an object.
+super | The class that is extended.
+switch (value) | Compares a value with several cases.
+this | The object the code belongs to.
+throw error | Raises an error.
+try | Handles errors with catch and finally.
+typeof value | The type as a text.
+var name:Type | Declares a variable.
+void | The function has no result.
+while (condition) | Repeats while a condition is true.
+with (object) | Names are looked for in the object first.
+[type]
+Array | A list of any values: push, pop, splice, sort, length...
+Boolean | true or false.
+ByteArray | Bytes, in flash.utils.
+Date | A date and time.
+Dictionary | Values by keys of any type, in flash.utils.
+Error | An error for throw.
+Event | An event, in flash.events: ENTER_FRAME, COMPLETE...
+int | A whole number of 32 bits.
+Math | Functions such as Math.random() and Math.round().
+MouseEvent | An event of the mouse, in flash.events: CLICK, MOUSE_MOVE...
+MovieClip | A Sprite with frames, in flash.display.
+Number | A floating-point number of 64 bits.
+Object | Any object; the base of all classes.
+RegExp | A regular expression.
+Sprite | An object on the stage that can hold others, in flash.display.
+String | Text.
+TextField | A text on the stage, in flash.text.
+Timer | Raises an event again and again, in flash.utils.
+uint | A whole number of 32 bits without sign.
+Vector | A list of one type: Vector.<int>
+XML | An XML document, with E4X.
+[function]
+decodeURIComponent(uri) | Text from an encoded part of an address.
+encodeURIComponent(uri) | Encodes a text as part of an address.
+isFinite(num) | False for infinity and NaN.
+isNaN(num) | True when it is not a number.
+parseFloat(str) | A number at the start of a text.
+parseInt(str, radix) | A whole number at the start of a text.
+trace(... arguments) | Writes to the output panel or the log of the debugger.
+[snippet]
+class | package {\n\tpublic class ${1:Name} {\n\t\tpublic function ${1:Name}() {\n\t\t\t$0\n\t\t}\n\t}\n}
+function | public function ${1:name}():void {\n\t$0\n}

@@ -1,0 +1,69 @@
+[keyword]
+self | The object that got the message.
+super | The object, but methods are looked for from the class above.
+nil | No object.
+true | The boolean value true.
+false | The boolean value false.
+thisContext | The method that is running.
+[function]
+ifTrue: | Evaluates a block when the receiver is true.
+ifFalse: | Evaluates a block when the receiver is false.
+ifTrue:ifFalse: | Evaluates one of two blocks.
+ifNil: | Evaluates a block when the receiver is nil.
+isNil | True for nil.
+notNil | False for nil.
+whileTrue: | Repeats a block while the receiver, a block, is true.
+whileFalse: | Repeats a block while the receiver, a block, is false.
+timesRepeat: | Evaluates a block so many times.
+to:do: | Counts: 1 to: 10 do: [:i | ... ]
+to:by:do: | Counts with a step.
+do: | Evaluates a block for each element.
+do:separatedBy: | Evaluates another block between elements.
+collect: | The results of a block for each element.
+select: | The elements for which a block is true.
+reject: | The elements for which a block is false.
+detect:ifNone: | The first element for which a block is true.
+inject:into: | Combines all elements to one value.
+at: | An element by its index or key.
+at:put: | Sets an element.
+at:ifAbsent: | An element, or the value of a block.
+add: | Adds an element.
+remove: | Removes an element.
+includes: | True when the element is there.
+isEmpty | True when there is nothing.
+size | The number of elements.
+new | A new object.
+new: | A new object of a size.
+value | Evaluates a block.
+value: | Evaluates a block with a parameter.
+printString | The object as text for programmers.
+displayString | The object as text.
+printNl | GNU Smalltalk: writes the object and a line end.
+displayNl | GNU Smalltalk: writes the object as text and a line end.
+copy | A copy.
+class | The class of the object.
+isKindOf: | True for objects of a class or below it.
+respondsTo: | True when the object knows a message.
+subclass:instanceVariableNames:classVariableNames:package: | Pharo: defines a class.
+subclassResponsibility | The method has to be defined in a subclass.
+error: | Raises an error.
+ensure: | Evaluates another block in any case.
+on:do: | Handles errors: [ ... ] on: Error do: [:e | ... ]
+yourself | The object; after a cascade.
+[type]
+Array | A list of fixed size.
+Boolean | true and false.
+Character | A character, such as $a
+Date | A date.
+Dictionary | Values by keys.
+Error | An error for on:do:
+Float | A floating-point number.
+Integer | A whole number of any size.
+Object | The class above all others.
+OrderedCollection | A list that grows.
+Set | Elements without doubles.
+SortedCollection | Elements in order.
+String | Text.
+Symbol | A name, such as #name; the same text is the same object.
+Transcript | The output window: Transcript showCr: 'text'
+WriteStream | Puts a text or list together.

@@ -11,6 +11,7 @@
 //! Positions on the wire are LSP positions (zero-based line, UTF-16
 //! column); [`position`] converts them to and from char offsets.
 
+pub mod builtin;
 pub mod config;
 pub mod features;
 pub mod install;

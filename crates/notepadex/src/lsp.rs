@@ -475,6 +475,22 @@ fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
         None => (Config::default(), None),
     };
     config.install_dir = config_dir().map(|d| d.join("lsp-servers"));
+    // the built-in engine offers the words of Notepad++'s langs.model too
+    config.keywords = Some(nex_lsp::config::KeywordSource(std::sync::Arc::new(
+        |lang| {
+            let lists = crate::styler::language_model(lang).map(|(_, l)| l);
+            lists
+                .into_iter()
+                .flatten()
+                .flat_map(|(_, words)| {
+                    words
+                        .split_whitespace()
+                        .map(str::to_string)
+                        .collect::<Vec<_>>()
+                })
+                .collect()
+        },
+    )));
     (config, error)
 }
 

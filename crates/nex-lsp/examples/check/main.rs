@@ -50,6 +50,7 @@ fn kind(s: &ServerSpec) -> &'static str {
         Install::GitHub(_) | Install::Url(_) => "download",
         Install::Npm(_) => "npm",
         Install::Manual => "hand",
+        Install::BuiltIn => "built in",
         _ => "toolchain",
     }
 }
@@ -344,7 +345,7 @@ fn check(case: &'static Case, dir: &Path, verbose: bool) -> Outcome {
     if config.resolve_server(spec.id).is_none() {
         if !nex_lsp::install::can_install(spec) {
             out.skipped = Some(match spec.install {
-                Install::Manual => "not on this machine".into(),
+                Install::Manual | Install::BuiltIn => "not on this machine".into(),
                 Install::GitHub(_) | Install::Url(_) => "no download for this system".into(),
                 _ => "its toolchain is not on this machine".into(),
             });

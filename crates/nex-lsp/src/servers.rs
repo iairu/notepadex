@@ -38,6 +38,8 @@ pub enum Install {
     GitHub(&'static Download),
     /// A download from a fixed address (Eclipse JDT LS).
     Url(&'static Download),
+    /// Part of NotepadEX ([`crate::builtin`]).
+    BuiltIn,
     /// Installed by hand (a toolchain component or a download); `hint`
     /// says how.
     Manual,
@@ -442,6 +444,14 @@ pub static SERVERS: &[ServerSpec] = &[
         Manual, "Run `raco pkg install racket-langserver`."),
     server!("cobol-lsp", "cobol-language-support", [], ["cobol"], GIT,
         Manual, "Install the Eclipse Che4z COBOL language server and set its start command in lsp.json."),
+    // ---- languages without a server anywhere: NotepadEX's own engine --
+    server!("built-in", "", [],
+        ["actionscript", "asn1", "autoit", "avs", "baanc", "batch", "blitzbasic", "csound", "diff",
+         "errorlist", "escript", "escseq", "fcST", "freebasic", "gui4cli", "hollywood", "ihex", "ini",
+         "inno", "kix", "nncrontab", "nsis", "oscript", "postscript", "props", "purebasic", "rc",
+         "rebol", "registry", "sas", "smalltalk", "spice", "srec", "tcl", "tehex", "txt2tags", "vb",
+         "visualprolog"],
+        GIT, BuiltIn, "It is part of NotepadEX."),
     // ---- add-ons: run beside the main server, as zedex runs them ------
     ServerSpec {
         addon: true,
@@ -677,54 +687,20 @@ mod tests {
 
     #[test]
     fn programming_languages_have_servers() {
-        // Notepad++ languages that are data or markup without any language
-        // server anywhere.
-        const NONE: &[&str] = &[
-            "normal",
-            "nfo",
-            "diff",
-            "ini",
-            "props",
-            "registry",
-            "errorlist",
-            "escseq",
-            "searchResult",
-            "ihex",
-            "srec",
-            "tehex",
-            "txt2tags",
-            "nncrontab",
-            "rc",
-            "actionscript",
-            "asn1",
-            "avs",
-            "baanc",
-            "blitzbasic",
-            "csound",
-            "escript",
-            "freebasic",
-            "gui4cli",
-            "hollywood",
-            "inno",
-            "kix",
-            "oscript",
-            "purebasic",
-            "rebol",
-            "smalltalk",
-            "spice",
-            "visualprolog",
-            "fcST",
-            "tcl",
-            "vb",
-            "batch",
-            "autoit",
-            "postscript",
-            "sas",
-            "nsis",
-        ];
+        // Plain text has nothing to say.
+        const NONE: &[&str] = &["normal", "nfo", "searchResult"];
         for l in LANGUAGES {
             let has = for_language(l.name).next().is_some();
             assert_eq!(has, !NONE.contains(&l.name), "{}", l.name);
         }
+    }
+
+    #[test]
+    fn the_built_in_engine_reads_what_it_is_listed_for() {
+        let mut listed = by_id(crate::builtin::ID).unwrap().languages.to_vec();
+        let mut read: Vec<_> = crate::builtin::languages().collect();
+        listed.sort();
+        read.sort();
+        assert_eq!(listed, read);
     }
 }

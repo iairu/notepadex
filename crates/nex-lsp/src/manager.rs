@@ -1466,7 +1466,7 @@ impl Worker {
         let installable: Vec<_> = ids
             .iter()
             .filter_map(|id| servers::by_id(id))
-            .filter(|s| s.install != Install::Manual)
+            .filter(|s| !matches!(s.install, Install::Manual | Install::BuiltIn))
             .collect();
         let spec = installable
             .iter()
@@ -1478,7 +1478,7 @@ impl Worker {
             Some(s) => ServerState::Missing {
                 server: s.id.to_string(),
                 hint: s.hint.to_string(),
-                installable: s.install != Install::Manual,
+                installable: !matches!(s.install, Install::Manual | Install::BuiltIn),
             },
             None => ServerState::Missing {
                 server: first.to_string(),
@@ -1610,6 +1610,8 @@ impl Worker {
         let mut failure = None;
         for (i, r) in resolved.iter().enumerate() {
             let root = match &ssh {
+                // no round trip to the server for what runs here
+                Some(_) if r.launch == Launch::BuiltIn => path.parent().map(Path::to_path_buf),
                 Some((server, remote)) => remote_root(server, &path, remote, r),
                 None => find_root_strict(&path, &r.root_markers, r.requires_marker),
             };
@@ -1825,7 +1827,10 @@ impl Worker {
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
     ) -> Result<u64, String> {
+        // the built-in engine runs here and names files as NotepadEX does
+        let here = r.launch == Launch::BuiltIn;
         let map = match (wsl, ssh) {
+            _ if here => None,
             (Some(d), _) => Some(crate::uri::PathMap::Wsl(crate::uri::WslMap::new(d.clone()))),
             (None, Some(s)) => Some(crate::uri::PathMap::Ssh(crate::uri::SshMap::new(s.clone()))),
             (None, None) => None,
@@ -1966,6 +1971,11 @@ impl Worker {
                     Connection::new(id, Box::new(read), Box::new(Socket(stream)), inbound, None),
                     None,
                 )
+            }
+            Launch::BuiltIn => {
+                let keywords = self.config.keywords.as_ref().map(|k| k.0.clone());
+                let (read, write) = crate::builtin::start(keywords).map_err(|e| e.to_string())?;
+                (Connection::new(id, read, write, inbound, None), None)
             }
             Launch::Extension { .. } => {
                 return Err(format!("{} has not been asked how to start", r.id));

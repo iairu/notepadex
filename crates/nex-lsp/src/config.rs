@@ -46,6 +46,16 @@ impl std::fmt::Debug for Launcher {
     }
 }
 
+/// The [`crate::builtin::Keywords`] of a [`Config`].
+#[derive(Clone)]
+pub struct KeywordSource(pub crate::builtin::Keywords);
+
+impl std::fmt::Debug for KeywordSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("KeywordSource")
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ServerConfig {
     pub enabled: Option<bool>,
@@ -82,6 +92,8 @@ pub struct Config {
     pub options: HashMap<String, bool>,
     /// Starts the servers of zedex extensions.
     pub launcher: Option<Launcher>,
+    /// Notepad++'s keywords, for the built-in engine.
+    pub keywords: Option<KeywordSource>,
     /// The Python environment chosen for each project folder: Python
     /// servers started there get it (see [`crate::python::apply`]).
     pub python: Vec<(PathBuf, crate::python::PythonEnv)>,
@@ -119,6 +131,8 @@ pub enum Launch {
     Extension {
         language: String,
     },
+    /// NotepadEX's own engine ([`crate::builtin`]).
+    BuiltIn,
 }
 
 fn strings(v: &Value) -> Option<Vec<String>> {
@@ -315,7 +329,7 @@ impl Config {
             let name = Path::new(cmd).file_stem()?.to_string_lossy().into_owned();
             nex_core::ssh::which(server, &name).map(PathBuf::from)
         };
-        let process = |r: &Resolved| matches!(r.launch, Launch::Process { .. });
+        let process = |r: &Resolved| matches!(r.launch, Launch::Process { .. } | Launch::BuiltIn);
         let ids = self.candidates(language);
         let main = ids
             .iter()
@@ -370,6 +384,13 @@ impl Config {
                 }),
                 None,
             ) => Launch::Tcp(*port),
+            (
+                Some(ServerSpec {
+                    install: servers::Install::BuiltIn,
+                    ..
+                }),
+                None,
+            ) => Launch::BuiltIn,
             (Some(spec), None) => {
                 let program = which(spec.command)?;
                 let mut args: Vec<String> = user
@@ -598,7 +619,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(c.candidates("python"), ["basedpyright", "pylsp", "ruff"]);
-        assert_eq!(c.candidates("tcl"), ["my-tcl"]);
+        assert_eq!(c.candidates("tcl"), ["my-tcl", "built-in"]);
         assert_eq!(c.candidates("go"), ["sqls", "gopls"]);
         assert!(c.candidates("diff").is_empty());
         assert!(Config::parse("{").is_err());

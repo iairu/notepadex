@@ -1,0 +1,91 @@
+[key @editorconfig]
+root = true, false | true: EditorConfig files in the folders above are not looked at. It stands before the first section.
+charset = utf-8, utf-8-bom, latin1, utf-16le, utf-16be | The character set of the files.
+end_of_line = lf, crlf, cr | How lines end.
+indent_size = 2, 4, 8, tab | The width of an indentation level; tab uses tab_width.
+indent_style = space, tab | What indentation is made of.
+insert_final_newline = true, false | Whether files end with a line break.
+max_line_length = 80, 100, 120, off | The longest line allowed, in some editors.
+tab_width = 2, 4, 8 | The width of a tab; indent_size when it is not set.
+trim_trailing_whitespace = true, false | Whether spaces at the end of lines are removed on saving.
+[key @gitconfig:user]
+name | The name in your commits.
+email | The address in your commits.
+signingkey | The key that signs your commits.
+[key @gitconfig:core]
+autocrlf = true, false, input | Converts line ends: true to CRLF in the working folder, input only when committing.
+bare = true, false | A repository without a working folder.
+editor | The editor for messages.
+excludesfile | A file of patterns to ignore everywhere.
+fileMode = true, false | Whether the executable bit of files counts.
+hooksPath | The folder of the hooks.
+ignorecase = true, false | For file systems that ignore case.
+longpaths = true, false | Allows paths of more than 260 characters on Windows.
+pager | The program that shows long output.
+quotepath = true, false | false shows file names with other letters as they are.
+symlinks = true, false | Whether symbolic links are made as links.
+sshCommand | The ssh program git uses.
+[key @gitconfig:alias]
+st | An alias of your own: st = status
+[key @gitconfig:branch]
+autoSetupMerge = true, false, always, inherit, simple | Whether new branches follow the one they start from.
+autoSetupRebase = never, local, remote, always | Whether new branches pull with rebase.
+merge | The branch that pull merges.
+rebase = true, false, merges, interactive | Whether pull rebases this branch.
+remote | Where the branch is fetched from.
+sort | The order git branch lists branches in.
+[key @gitconfig:commit]
+gpgSign = true, false | Signs all commits.
+template | A file with the start of the message.
+verbose = true, false | Shows the changes below the message.
+[key @gitconfig:credential]
+helper | Stores passwords, such as manager, store or cache.
+[key @gitconfig:diff]
+algorithm = myers, minimal, patience, histogram | How differences are found.
+colorMoved = no, default, plain, blocks, zebra, dimmed-zebra | Shows moved lines in another colour.
+tool | The program of git difftool.
+[key @gitconfig:fetch]
+prune = true, false | Removes remote branches that are gone.
+[key @gitconfig:init]
+defaultBranch | The name of the first branch of new repositories.
+templateDir | A folder copied into new repositories.
+[key @gitconfig:merge]
+conflictStyle = merge, diff3, zdiff3 | How conflicts are written; diff3 also shows the common version.
+ff = true, false, only | Whether a merge without own commits just moves the branch.
+tool | The program of git mergetool.
+[key @gitconfig:pull]
+ff = true, false, only | Whether pull only moves the branch forward.
+rebase = true, false, merges, interactive | Whether pull rebases instead of merging.
+[key @gitconfig:push]
+autoSetupRemote = true, false | Sets the remote branch on the first push.
+default = nothing, current, upstream, simple, matching | What push sends when nothing is named.
+followTags = true, false | Also pushes the tags of the commits.
+[key @gitconfig:rebase]
+autoSquash = true, false | Moves fixup! commits to where they belong.
+autoStash = true, false | Puts local changes aside during a rebase.
+[key @gitconfig:remote]
+url | The address of the remote repository.
+pushurl | Another address for pushing.
+fetch | What is fetched to where: +refs/heads/*:refs/remotes/origin/*
+[key @gitconfig:rerere]
+enabled = true, false | Remembers how conflicts were solved.
+[key @gitmodules]
+path | The folder of the submodule.
+url | The address of its repository.
+branch | The branch git submodule update --remote follows.
+ignore = all, dirty, untracked, none | Which changes in it git status leaves out.
+shallow = true, false | Fetches only the last commit.
+update = checkout, rebase, merge, none | How it is updated.
+[keyword @gitattributes]
+text | Line ends are converted; text=auto lets git decide.
+-text | Line ends stay as they are.
+binary | No conversion, no text differences: -diff -merge -text
+eol=lf | LF in the working folder.
+eol=crlf | CRLF in the working folder.
+diff= | The driver that shows differences.
+merge= | The driver that merges.
+filter=lfs | Git LFS stores the file.
+export-ignore | git archive leaves it out.
+linguist-generated | GitHub hides its changes.
+linguist-language= | The language GitHub counts it as.
+linguist-vendored | GitHub does not count it.

@@ -8,6 +8,8 @@ license.workspace = true
 [dependencies]
 nex-core = { path = "../nex-core" }
 serde_json = "1"
+# The patterns of the built-in engine for languages without a server.
+regex = "1"
 # Downloading servers and Node.js (as zedex does), and unpacking them.
 ureq = { version = "2.12", features = ["native-certs", "proxy-from-env"] }
 flate2 = "1"
