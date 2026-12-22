@@ -15,6 +15,11 @@ nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
+# Plugins > NotepadEX Plugins: what plugins and NotepadEX say to each other.
+nex-plugin-api = { path = "../nex-plugin-api", features = ["manifest"] }
+serde = { version = "1", features = ["derive"] }
+# Where the requests of the HTTP client and of plugins lead.
+url = "2"
 # Run > Run Cell or Selection: the REPL, Jupyter kernels and notebooks.
 nex-kernel = { path = "../nex-kernel" }
 # View > Log Viewer: levels, filters, merged logs and rotated files.
@@ -100,8 +105,6 @@ rten = { version = "0.28", default-features = false, features = ["onnx_format"] 
 getrandom = "0.3"
 # "cookies": the HTTP client keeps the cookies servers set.
 ureq = { version = "2.12", features = ["native-certs", "cookies"] }
-# The HTTP client: where a redirect leads.
-url = "2"
 # The Agent Panel's Claude models: the official Anthropic SDK.
 anthropic = { version = "0.3", default-features = false, features = ["rustls"] }
 tokio = { version = "1", features = ["rt"] }

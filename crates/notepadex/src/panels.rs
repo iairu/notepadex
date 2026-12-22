@@ -55,6 +55,9 @@ pub enum Panel {
     /// Beyond Notepad++: Run > HTTP Client > HTTP Response
     /// (crate::http_panel).
     Http,
+    /// Beyond Notepad++: a panel of a NotepadEX plugin, by number
+    /// (crate::nexplugins).
+    Plugin(u16),
 }
 
 impl Panel {
@@ -85,6 +88,7 @@ impl Panel {
             Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
+            Panel::Plugin(n) => crate::nexplugins::panel_def(n).map_or("Plugin", |d| &d.title),
         }
     }
 
@@ -113,6 +117,7 @@ impl Panel {
             Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
+            Panel::Plugin(n) => crate::nexplugins::panel_command(n),
         }
     }
 
@@ -146,11 +151,20 @@ impl Panel {
         ]
         .into_iter()
         .find(|p| p.command() == id)
+        .or_else(|| crate::nexplugins::panel_of_command(id))
     }
 
     /// Where the panel docks until it is moved: Notepad++'s left and
     /// right docks.
     pub fn default_place(self) -> Place {
+        use nex_plugin_api::manifest::Place as Asked;
+        if let Panel::Plugin(n) = self {
+            return match crate::nexplugins::panel_def(n).map(|d| d.place) {
+                Some(Asked::Left) => Place::Left,
+                Some(Asked::Bottom) => Place::Bottom,
+                Some(Asked::Right) | None => Place::Right,
+            };
+        }
         if matches!(
             self,
             Panel::FolderAsWorkspace
@@ -175,6 +189,9 @@ impl Panel {
     pub fn key(self) -> String {
         match self {
             Panel::Project(n) => format!("project{}", n + 1),
+            Panel::Plugin(n) => {
+                crate::nexplugins::panel_def(n).map_or_else(String::new, |d| d.key.clone())
+            }
             p => format!("{p:?}").to_ascii_lowercase(),
         }
     }
@@ -697,6 +714,7 @@ impl App {
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
+                Panel::Plugin(_) => crate::nexplugins::panel_ui(self, ui, shown),
             }
         });
         if place == Place::Float {

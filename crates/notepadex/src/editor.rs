@@ -256,6 +256,9 @@ pub struct PluginDecor {
     pub annotations: std::collections::BTreeMap<usize, AnnotationLook>,
     /// Annotations after the end of lines (`SCI_EOLANNOTATIONSETTEXT`).
     pub eol_annotations: std::collections::BTreeMap<usize, AnnotationLook>,
+    /// The decorated ranges of NotepadEX plugins (crate::nexplugins), by
+    /// where they start.
+    pub ranges: Vec<RangeLook>,
 }
 
 impl PluginDecor {
@@ -264,6 +267,7 @@ impl PluginDecor {
             && self.lines.is_empty()
             && self.annotations.is_empty()
             && self.eol_annotations.is_empty()
+            && self.ranges.is_empty()
     }
 
     /// The rows each annotated line has under it.
@@ -273,6 +277,17 @@ impl PluginDecor {
             .map(|(&l, a)| (l, a.rows.len()))
             .collect()
     }
+}
+
+/// A range of text a NotepadEX plugin decorated.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RangeLook {
+    /// In chars.
+    pub start: usize,
+    pub end: usize,
+    pub look: IndicatorLook,
+    /// Shown while the pointer is on it.
+    pub hover: Option<std::sync::Arc<str>>,
 }
 
 /// A piece of an annotation in one style.
@@ -2563,6 +2578,16 @@ fn show_editor(
             view.extra_marks.clone()
         };
         let plugin = view.plugin.clone();
+        // the visible ranges NotepadEX plugins decorated
+        let decorated: Vec<&RangeLook> = {
+            let lo = doc.line_start(lay.line_of_row(first).0);
+            let hi = doc.line_full_end(lay.line_of_row(last.saturating_sub(1).max(first)).0);
+            let all = plugin.iter().flat_map(|p| &p.ranges);
+            all.filter(|d| d.end > lo && d.start < hi).collect()
+        };
+        // the tip of the one under the pointer
+        let pointer_on_text = resp.hover_pos().filter(|p| clip.contains(*p));
+        let mut decor_tip: Option<std::sync::Arc<str>> = None;
         let plugin_line = |line: usize| plugin.as_ref().and_then(|p| p.lines.get(&line).copied());
         let mut guides = egui::Mesh::default();
         let ws = Stroke::new(1.0, k.whitespace);
@@ -2805,6 +2830,18 @@ fn show_editor(
                             paint_indicator(&painter, r, look);
                         } else {
                             painter.rect_filled(r, 2.0, mark_colour(style));
+                        }
+                    }
+                }
+                let in_row = |d: &&&RangeLook| d.end > start + s0 && d.start < start + s1;
+                for d in decorated.iter().filter(in_row) {
+                    let a = d.start.saturating_sub(start).clamp(s0, s1);
+                    let b = (d.end - start).clamp(s0, s1);
+                    for (x0, x1) in spans(a, b).into_iter().filter(|(x0, x1)| x1 > x0) {
+                        let r = Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h));
+                        paint_indicator(&painter, r, d.look);
+                        if d.hover.is_some() && pointer_on_text.is_some_and(|p| r.contains(p)) {
+                            decor_tip = d.hover.clone();
                         }
                     }
                 }
@@ -3508,6 +3545,12 @@ fn show_editor(
                     .request_repaint_after(std::time::Duration::from_millis(550));
             }
             None => view.lsp.hover_sent = None,
+        }
+        if let Some(tip) = &decor_tip {
+            resp.clone().on_hover_ui_at_pointer(|ui| {
+                ui.set_max_width(480.0);
+                ui.label(tip.as_ref());
+            });
         }
 
         // ---- matching braces ------------------------------------------------

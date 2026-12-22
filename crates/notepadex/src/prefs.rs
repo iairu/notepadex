@@ -782,6 +782,7 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::Tags
         | Panel::Properties
         | Panel::Http
+        | Panel::Plugin(_)
         | Panel::Todo => "IDC_CHECK_PLUGINPANEL",
     }
 }
@@ -791,6 +792,8 @@ pub fn panels_value(app: &App) -> String {
     app.panels
         .open
         .iter()
+        // crate::nexplugins opens these, with their plugin
+        .filter(|p| !matches!(p, crate::panels::Panel::Plugin(_)))
         .map(|p| p.command().to_string())
         .collect::<Vec<_>>()
         .join(" ")
