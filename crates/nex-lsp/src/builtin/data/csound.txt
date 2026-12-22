@@ -1,0 +1,72 @@
+[directive]
+sr | The sample rate.
+kr | The control rate.
+ksmps | The samples in a control period; sr / kr.
+nchnls | The number of output channels.
+0dbfs | The amplitude of full scale; 1 is usual, the default 32768.
+instr name | Defines an instrument, up to endin.
+endin | Ends an instrument.
+opcode name, outtypes, intypes | Defines an opcode of your own, up to endop.
+endop | Ends an opcode.
+<CsoundSynthesizer> | A file with options, orchestra and score.
+<CsOptions> | The command line options.
+<CsInstruments> | The orchestra: the instruments.
+<CsScore> | The score: when they play.
+[keyword]
+if condition then | Runs code when a condition is true, up to endif.
+elseif condition then | Another condition of if.
+else | The other branch of if.
+endif | Ends if.
+while condition do | Repeats up to od.
+until condition do | Repeats up to od.
+od | Ends while or until.
+goto label | Goes on at a label.
+igoto label | Goes on at a label when the note starts.
+kgoto label | Goes on at a label while the note plays.
+p4 | A field of the score line: p1 instrument, p2 start, p3 duration, p4 and more of your own.
+[opcode]
+adsr iatt, idec, islev, irel | An envelope: attack, decay, sustain level, release.
+ampdb(x) | An amplitude from decibels.
+ampdbfs(x) | An amplitude from decibels below full scale.
+balance asig, acomp | Gives a signal the loudness of another.
+butterhp asig, kfreq | A high-pass filter.
+butterlp asig, kfreq | A low-pass filter.
+chnget Sname | Reads a channel of the software bus.
+chnset xval, Sname | Writes a channel of the software bus.
+clear avar | Sets signals to zero.
+cpsmidi | The frequency of the MIDI note.
+cpsmidinn(x) | The frequency of a MIDI note number; 69 is 440 Hz.
+cpspch(x) | The frequency of a pitch such as 8.09, the 440 Hz A.
+delay asig, idlt | Delays a signal by seconds.
+diskin2 ifilcod, kpitch | Plays a sound file.
+expon ia, idur, ib | An exponential curve; not from or to 0.
+expseg ia, idur1, ib, idur2, ic | Several exponential curves.
+foscili xamp, kcps, xcar, xmod, kndx, ifn | A pair of oscillators for frequency modulation.
+ftgen ifn, itime, isize, igen, iarga | Makes a function table.
+in | The input, one channel.
+init value | Sets a variable when the note starts.
+line ia, idur, ib | A straight line.
+linen xamp, irise, idur, idec | An envelope with straight rise and decay.
+linseg ia, idur1, ib, idur2, ic | Several straight lines.
+linsegr ia, idur1, ib, irel, iz | Several straight lines with a release.
+madsr iatt, idec, islev, irel | An envelope with a release, for MIDI.
+moogladder asig, kcf, kres | A low-pass filter like that of a Moog.
+noise xamp, kbeta | Noise.
+oscil xamp, xcps, ifn | An oscillator that reads a table.
+oscili xamp, xcps, ifn | An oscillator that reads a table and interpolates.
+out asig | The output, one channel.
+outs asig1, asig2 | The output, left and right.
+pan2 asig, xp | Two channels: 0 left, 1 right.
+pluck kamp, kcps, icps, ifn, imeth | A plucked string.
+poscil aamp, acps, ifn | A precise oscillator.
+printk itime, kval | Writes a value again and again.
+prints "string" | Writes a text when the note starts.
+rand xamp | Random noise.
+reson asig, kcf, kbw | A band-pass filter.
+reverb asig, krvt | Reverberation.
+reverbsc ainL, ainR, kfblvl, kfco | Reverberation in stereo.
+schedule insnum, iwhen, idur | Plays an instrument.
+tone asig, khp | A simple low-pass filter.
+vco2 kamp, kcps | An oscillator without aliasing: saw, square and more.
+xin | The parameters of an opcode of your own.
+xout | The results of an opcode of your own.

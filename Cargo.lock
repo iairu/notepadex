@@ -4586,6 +4586,7 @@ dependencies = [
  "libc",
  "lzma-rs",
  "nex-core",
+ "regex",
  "serde_json",
  "tar",
  "ureq",

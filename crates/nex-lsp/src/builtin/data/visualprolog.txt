@@ -1,0 +1,56 @@
+[keyword]
+implement class | The implementation of a class, up to end implement.
+interface name | Defines an interface, up to end interface.
+class name | Declares a class, up to end class.
+goal | Where the program starts: goal mainExe::run(main::run).
+open class | Names of the class can be used alone.
+inherits class | Uses the implementation of another class.
+supports interface | The objects also have this interface.
+clauses | The section for the clauses of predicates.
+predicates | The section that declares predicates.
+constructors | The section that declares constructors.
+class predicates | Predicates of the class, not of an object.
+class facts | Facts of the class.
+facts | The section that declares facts.
+domains | The section that defines domains.
+constants | The section that defines constants.
+properties | The section that declares properties.
+delegate | Passes predicates on to another object.
+resolve | Where predicates are taken from.
+if | if condition then ... elseif ... else ... end if
+then | Comes after the condition of if.
+elseif | Another condition of if.
+else | The other branch of if.
+end if | Ends if.
+foreach | foreach member(X, List) do ... end foreach
+do | Comes after the condition of foreach.
+try | try ... catch TraceId do ... end try
+catch | Handles an error of try.
+finally | Runs after try in any case.
+procedure | The predicate always succeeds, once.
+determ | The predicate succeeds once or fails.
+nondeterm | The predicate can succeed any number of times.
+multi | The predicate succeeds at least once.
+failure | The predicate always fails.
+erroneous | The predicate never ends by itself.
+[function]
+assert(Fact) | Adds a fact.
+asserta(Fact) | Adds a fact before the others.
+assertz(Fact) | Adds a fact behind the others.
+retract(Fact) | Removes a fact.
+retractall(Fact) | Removes all facts that fit.
+bound(Variable) | Succeeds when the variable has a value.
+free(Variable) | Succeeds when the variable has no value.
+fail() | Fails, so that the next solution is looked for.
+succeed() | Succeeds.
+not(Goal) | Succeeds when the goal fails.
+[type]
+binary | Bytes.
+char | A character.
+integer | A whole number of 32 bits.
+integer64 | A whole number of 64 bits.
+real | A floating-point number.
+string | Text.
+symbol | A text that is stored only once.
+unsigned | A whole number of 32 bits without sign.
+boolean | true or false.

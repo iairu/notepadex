@@ -1,0 +1,117 @@
+[command]
+PROC name | Starts a procedure: PROC PRINT DATA=name; ... RUN;
+DATA name; | Starts a data step that makes a table, up to RUN;
+RUN; | Runs the step.
+QUIT; | Ends procedures such as SQL and DATASETS.
+ARRAY name{n} variables; | A name for several variables.
+ATTRIB variable LABEL= FORMAT= LENGTH=; | Attributes of variables.
+BY variables; | Works on groups; the table has to be sorted.
+CALL routine(...); | Calls a routine, such as CALL SYMPUT.
+CLASS variables; | The variables that make the groups.
+DATALINES; | Data in the program, up to a line with a semicolon.
+CARDS; | Data in the program; the same as DATALINES.
+DELETE; | Leaves this observation out.
+DO i = 1 TO 10; | A group or loop, up to END;
+DO WHILE(condition); | Repeats while a condition is true.
+DO UNTIL(condition); | Repeats until a condition is true.
+DROP variables; | Leaves variables out of the table.
+ELSE statement; | The other branch of IF.
+END; | Ends DO or SELECT.
+FILE fileref; | Where PUT writes.
+FILENAME fileref 'path'; | A name for a file.
+FOOTNOTE 'text'; | A line at the end of each page.
+FORMAT variables format.; | How values are shown, such as DATE9. or 8.2
+IF condition THEN statement; | Runs a statement when a condition is true; alone, keeps only those observations.
+INFILE file options; | The file INPUT reads, with DLM=, DSD, FIRSTOBS=...
+INFORMAT variables informat.; | How values are read.
+INPUT variables; | Reads variables from text; $ for characters.
+KEEP variables; | Only these variables go into the table.
+LABEL variable='text'; | A description for a variable.
+LENGTH variables $n; | The length of variables.
+LIBNAME libref 'path'; | A name for a library.
+MERGE tables; | Joins tables by the variables of BY.
+ODS destination; | Where the output goes: ODS HTML FILE=...
+OPTIONS name=value; | Settings of SAS.
+OTHERWISE statement; | The branch of SELECT for everything else.
+OUTPUT; | Writes the observation to the table.
+PUT values; | Writes to the log or a file.
+RENAME old=new; | Renames variables.
+RETAIN variables; | Keeps values for the next observation.
+SELECT (value); | Compares a value with several cases, up to END;
+SET tables; | Reads tables.
+STOP; | Ends the data step.
+TABLES variables; | The tables of PROC FREQ.
+TITLE 'text'; | A line at the start of each page.
+UPDATE master transactions; | Changes a table by another.
+VAR variables; | The variables to analyse.
+WHEN (value) statement; | A branch of SELECT.
+WHERE condition; | Reads only these observations.
+[macro]
+%DO | A group or loop in a macro, up to %END.
+%ELSE | The other branch of %IF.
+%END | Ends %DO.
+%EVAL(expression) | Calculates with whole numbers.
+%GLOBAL names; | Macro variables for the whole program.
+%IF condition %THEN | Makes code when a condition is true.
+%INCLUDE 'file'; | Includes a file.
+%LET name = value; | Sets a macro variable, used as &name.
+%LOCAL names; | Macro variables of the macro.
+%MACRO name(parameters); | Defines a macro, up to %MEND.
+%MEND name; | Ends a macro.
+%PUT text; | Writes to the log.
+%QSCAN(argument, n, delimiters) | The nth word, with its special characters masked.
+%SCAN(argument, n, delimiters) | The nth word of a text.
+%STR(text) | Masks special characters.
+%NRSTR(text) | Masks special characters, & and % too.
+%SUBSTR(argument, position, length) | A part of a text.
+%SYSEVALF(expression) | Calculates with decimals.
+%SYSFUNC(function(arguments), format) | Calls a function of the data step.
+%TO | The end of %DO.
+%UPCASE(text) | In upper case.
+[function]
+ABS(x) | The absolute value.
+CAT(items) | Joins values.
+CATS(items) | Joins values without spaces around them.
+CATX(delimiter, items) | Joins values with a delimiter.
+COALESCE(values) | The first number that is not missing.
+COMPRESS(source, chars, modifiers) | Removes characters; spaces when none are given.
+COUNT(string, substring) | How often a text is in another.
+DATE() | Today as a SAS date.
+DATEPART(datetime) | The date of a datetime.
+DAY(date) | The day of the month.
+FIND(string, substring) | The position of a text in another, or 0.
+INDEX(source, excerpt) | The position of a text in another, or 0.
+INPUT(source, informat) | A value from text.
+INT(x) | Without decimals.
+INTCK(interval, start, end) | The number of intervals between two dates.
+INTNX(interval, start, increment, alignment) | Moves a date by intervals.
+LAG(x) | The value of the last call.
+LEFT(string) | Moves spaces to the end.
+LENGTH(string) | The length without spaces at the end.
+LOG(x) | The natural logarithm.
+LOWCASE(string) | In lower case.
+MAX(values) | The largest value.
+MDY(month, day, year) | A SAS date.
+MEAN(values) | The mean, without missing values.
+MIN(values) | The smallest value.
+MISSING(value) | 1 when a value is missing.
+MONTH(date) | The month.
+N(values) | How many values are not missing.
+NMISS(values) | How many values are missing.
+PUT(source, format) | Text from a value.
+ROUND(x, unit) | Rounds.
+SCAN(string, n, delimiters) | The nth word of a text.
+SQRT(x) | The square root.
+STRIP(string) | Without spaces at both ends.
+SUBSTR(string, position, length) | A part of a text.
+SUM(values) | The sum, without missing values.
+SYMGET(name) | The value of a macro variable.
+TODAY() | Today as a SAS date.
+TRANWRD(source, target, replacement) | Replaces text.
+TRIM(string) | Without spaces at the end.
+UPCASE(string) | In upper case.
+YEAR(date) | The year.
+[snippet]
+data | data ${1:name};\n    set ${2:source};\n    $0\nrun;
+proc sql | proc sql;\n    $0\nquit;
+macro | %macro ${1:name}();\n    $0\n%mend ${1:name};

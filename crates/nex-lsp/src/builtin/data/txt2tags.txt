@@ -1,0 +1,14 @@
+[directive]
+%!target: | The format that is made: html, tex, md, wiki, txt...
+%!options: | Options as on the command line, such as --toc or --style.
+%!encoding: | The character set of the file.
+%!style: | The style sheet.
+%!include: | Includes another file.
+%!preproc: | Replaces a text before the file is read: pattern, then replacement.
+%!postproc: | Replaces a text in the result.
+%!includeconf: | Includes settings from another file.
+%%date | The current date; %%date(%Y-%m-%d) with a format.
+%%mtime | The date the file was changed.
+%%infile | The name of the file.
+%%outfile | The name of the result.
+%%toc | The table of contents.
