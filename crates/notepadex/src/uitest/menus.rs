@@ -306,6 +306,8 @@ fn try_case(case: &Case, entry: &Entry, problems: &mut Problems) {
 struct State {
     texts: Vec<(String, String)>,
     selection: String,
+    /// The colours of the tabs.
+    colours: Vec<Option<u8>>,
     screen: Vec<String>,
     clipboard: String,
     settings: String,
@@ -334,6 +336,7 @@ impl State {
                 .iter()
                 .map(|t| (t.name(), t.doc.text().to_string()))
                 .collect(),
+            colours: app.tabs.iter().map(|t| t.colour).collect(),
             selection: format!("{:?} {:?}", app.active, app.tabs[app.active].doc.sel),
             screen,
             clipboard,
@@ -362,6 +365,9 @@ impl State {
         }
         if self.selection != after.selection {
             out.push("selection".to_string());
+        }
+        if self.colours != after.colours {
+            out.push("tab colours".to_string());
         }
         if self.clipboard != after.clipboard {
             out.push(format!("clipboard {:?}", after.clipboard));

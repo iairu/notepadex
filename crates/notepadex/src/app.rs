@@ -3260,6 +3260,7 @@ impl App {
                 id == cmd::IDM_EDIT_COPY || !tab.view.read_only
             }
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
+            crate::terminal::CMD_TERMINAL_CLOSE => self.terminal.can_close(),
             id if crate::convert_ui::exports(id) => {
                 !tab.doc.is_outside()
                     && crate::markdown::is_markdown(self, self.active.min(self.tabs.len() - 1))
