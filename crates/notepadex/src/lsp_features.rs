@@ -948,7 +948,7 @@ fn set_palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, symbols: &[
     let slot =
         tab_index(app, tab).and_then(|i| crate::ext_labels::for_symbols(app, i, symbols, ctx));
     let depths = symbols.iter().map(|s| s.depth).collect();
-    state(app, ctx).palette_labels = slot.map(|s| (s, depths));
+    state(app, ctx).palette_labels = slot.zip(Some(depths));
 }
 
 /// Puts the labels extensions made in place of the palette's symbol
