@@ -332,7 +332,7 @@ impl Document {
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
-        let bytes = std::fs::read(path)?;
+        let bytes = crate::fs::read(path)?;
         if crate::age::is_encrypted(&bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -1096,7 +1096,8 @@ impl Document {
 
     // ----- navigation helpers -------------------------------------------
 
-    /// Position one step left; a CR LF pair counts as one step.
+    /// Position one step left; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn prev_pos(&self, pos: usize) -> usize {
         if pos == 0 {
             return 0;
@@ -1104,11 +1105,17 @@ impl Document {
         if pos >= 2 && self.char_at(pos - 1) == '\n' && self.char_at(pos - 2) == '\r' {
             pos - 2
         } else {
-            pos - 1
+            crate::emoji::prev(pos, |i| self.char_before(i, pos))
         }
     }
 
-    /// Position one step right; a CR LF pair counts as one step.
+    /// The character at `pos` when it is before `end`.
+    fn char_before(&self, pos: usize, end: usize) -> Option<char> {
+        (pos < end).then(|| self.char_at(pos))
+    }
+
+    /// Position one step right; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn next_pos(&self, pos: usize) -> usize {
         let len = self.len_chars();
         if pos >= len {
@@ -1117,7 +1124,7 @@ impl Document {
         if self.char_at(pos) == '\r' && pos + 1 < len && self.char_at(pos + 1) == '\n' {
             pos + 2
         } else {
-            pos + 1
+            crate::emoji::next(pos, |i| self.char_before(i, len))
         }
     }
 

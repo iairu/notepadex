@@ -739,7 +739,7 @@ pub fn graph_ui(app: &mut App, ui: &mut Ui) {
             "This document links to no notes, and none link to it."
         } else if !g.filter.trim().is_empty() {
             "No notes match the filter."
-        } else if app.panels.folders.is_empty() && !crate::platform::IS_WEB {
+        } else if app.panels.folders.is_empty() && crate::platform::has_folders() {
             "Open a folder as workspace to see the links between its notes."
         } else {
             "No notes yet."
@@ -791,9 +791,9 @@ pub fn graph_ui(app: &mut App, ui: &mut Ui) {
     }
     if let Some((from, name)) = create {
         let path = vault.notes[from].path.clone();
-        if crate::wiki::open(app, &path) {
+        crate::wiki::open_then(app, &path, move |app| {
             crate::wiki::follow(app, &ctx, &name, None);
-        }
+        });
     }
 }
 
@@ -1069,7 +1069,7 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                             }
                         }
                     }
-                    if !crate::platform::IS_WEB && app.panels.folders.is_empty() {
+                    if crate::platform::has_folders() && app.panels.folders.is_empty() {
                         ui.add_space(8.0);
                         ui.label(
                             egui::RichText::new(

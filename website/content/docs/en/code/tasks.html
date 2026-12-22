@@ -50,7 +50,7 @@ description: Run build commands, tests and scripts as tasks in NotepadEX, with Z
 <p>An extension that adds a language can bring tasks for it in <code>languages/&lt;name&gt;/tasks.json</code>, in Zed's format. They are listed for documents in that language while the extension is enabled.</p>
 
 <h2>Tasks in the web app</h2>
-<p>The web app runs JavaScript in the browser, in a background worker. A one-off command runs as JavaScript, and a task that runs <code>node</code>, <code>deno</code>, <code>bun</code> on an open document runs that document. The output appears in a tab of its own, and <b>Run &gt; Stop Task</b> stops it. The browser has no project folders, so tasks come from open documents named <code>tasks.json</code>; <b>Run &gt; Edit Project Tasks</b> creates one.</p>
+<p>The web app runs JavaScript in the browser, in a background worker. A one-off command runs as JavaScript, and a task that runs <code>node</code>, <code>deno</code>, <code>bun</code> on an open document runs that document. The output appears in a tab of its own, and <b>Run &gt; Stop Task</b> stops it. Tasks come from open documents named <code>tasks.json</code>; <b>Run &gt; Edit Project Tasks</b> creates one.</p>
 
 <h2>The classic Run menu</h2>
 <p><b>Run &gt; Run</b> (<kbd>F5</kbd>) is Notepad++'s: type a command with variables such as <code>$(FULL_CURRENT_PATH)</code> and run it, or <b>Save</b> it under a name and shortcut at the bottom of the Run menu. These commands start a program and do not show its output; tasks do.</p>

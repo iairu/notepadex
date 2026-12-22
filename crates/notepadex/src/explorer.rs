@@ -768,11 +768,16 @@ enum Act {
     Commit(Action, String),
 }
 
+/// Whether something can be made in the folders of the workspace.
+fn can_write(roots: &[PathBuf]) -> bool {
+    roots.iter().any(|r| nex_core::fs::writable(r))
+}
+
 /// The folder a new file goes in: the one selected, the folder of the
 /// file selected, else the first root.
 fn target_dir(ex: &Explorer, roots: &[PathBuf]) -> Option<PathBuf> {
     match &ex.selected {
-        Some(p) if p.is_dir() => Some(p.clone()),
+        Some(p) if nex_core::fs::is_dir(p) => Some(p.clone()),
         Some(p) => p.parent().map(Path::to_path_buf),
         None => roots.first().cloned(),
     }
@@ -783,7 +788,7 @@ pub fn copy_name(dir: &Path, name: &str) -> PathBuf {
     let mut n = 1;
     loop {
         let p = dir.join(copy_candidate(name, n));
-        if p.symlink_metadata().is_err() {
+        if !nex_core::fs::exists(&p) && p.symlink_metadata().is_err() {
             return p;
         }
         n += 1;
@@ -810,12 +815,14 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             app.panels.explorer.selected = Some(p.clone());
             // the file is revealed already
             app.panels.explorer.revealed = Some(p.clone());
-            app.open_path(&p);
-            if !focus {
-                // a single click: the keyboard stays in the tree
-                app.tab().view.focus = false;
-                ctx.memory_mut(|m| m.request_focus(tree_id()));
-            }
+            let ctx = ctx.clone();
+            app.open_path_then(&p, move |app| {
+                if !focus {
+                    // a single click: the keyboard stays in the tree
+                    app.tab().view.focus = false;
+                    ctx.memory_mut(|m| m.request_focus(tree_id()));
+                }
+            });
         }
         Act::Select(p) => app.panels.explorer.selected = Some(p),
         Act::Toggle(p, root) => {
@@ -989,7 +996,7 @@ pub fn caption_menu(app: &mut App, ui: &mut Ui, bar: Rect) {
                 "Auto Reveal Active File",
             );
             ui.separator();
-            if !crate::platform::IS_WEB && ui.button("Open Folder...").clicked() {
+            if crate::platform::has_folders() && ui.button("Open Folder...").clicked() {
                 acts.push(Act::Command(cmd::IDM_FILE_OPENFOLDERASWORKSPACE));
                 ui.close();
             }
@@ -1207,7 +1214,7 @@ impl App {
                         acts.push(Act::ToggleFilter);
                         handled = true;
                     }
-                    if !crate::platform::IS_WEB {
+                    if can_write(&self.panels.folders) {
                         let dir = target_dir(&self.panels.explorer, &self.panels.folders);
                         if button(ui, Glyph::NewFolder, "New Folder...") {
                             if let Some(d) = dir.clone() {
@@ -1402,7 +1409,8 @@ impl App {
                     ui.set_max_width(body.width() - 28.0);
                     ui.label("You have not yet opened a folder.");
                     ui.add_space(6.0);
-                    if crate::platform::IS_WEB {
+                    if !crate::platform::has_folders() {
+                        ui.weak("This browser cannot open folders.");
                         return;
                     }
                     let wide = vec2(ui.available_width(), 26.0);
@@ -1475,6 +1483,24 @@ impl App {
             }
             area.min.y += 28.0;
         }
+        // the web app: a folder of the last visit, until the user allows
+        // the browser to use it again
+        #[cfg(target_arch = "wasm32")]
+        if let Some(root) = self
+            .panels
+            .folders
+            .iter()
+            .find(|r| crate::platform::web_fs::locked(r))
+        {
+            let r =
+                Rect::from_min_size(area.min + vec2(10.0, 4.0), vec2(area.width() - 20.0, 26.0));
+            let text = format!("Allow Access to {}", root_name(root));
+            let button = egui::Button::new(egui::RichText::new(text).color(on(t.accent)));
+            if ui.put(r, button.fill(t.accent).truncate()).clicked() {
+                crate::platform::web_fs::unlock(root);
+            }
+            area.min.y += 36.0;
+        }
         // a remote folder being reached, or that cannot be
         let remote_note = self.panels.folders.iter().find_map(|root| {
             let (server, _) = nex_core::ssh::locate(root)?;
@@ -1534,34 +1560,25 @@ impl App {
             });
         }
         // the empty room under the rows: clicks deselect, menus act on the
-        // (first) root, drops go into it
+        // (first) root, drops go into it (below)
         let background = ui.interact(area, id, Sense::click());
         if background.clicked() {
             ex.selected = None;
             acts.push(Act::Focus);
         }
-        if !crate::platform::IS_WEB {
-            if let [root] = roots.as_slice() {
-                let mut dropped = None;
-                drop_target(ui, &background, root, &mut dropped);
-                if let Some(d) = dropped {
-                    acts.push(Act::Dropped(d));
-                }
+        background.scroll_context_menu(|ui| {
+            if let Some(root) = roots.first() {
+                row_menu(
+                    ui,
+                    root,
+                    true,
+                    roots.len() == 1,
+                    ex.clip.is_some(),
+                    ex.compare.as_deref(),
+                    acts,
+                );
             }
-            background.scroll_context_menu(|ui| {
-                if let Some(root) = roots.first() {
-                    row_menu(
-                        ui,
-                        root,
-                        true,
-                        roots.len() == 1,
-                        ex.clip.is_some(),
-                        ex.compare.as_deref(),
-                        acts,
-                    );
-                }
-            });
-        }
+        });
         if focused && ex.inline.is_none() {
             keys(ex, &rows, acts);
         }
@@ -1615,6 +1632,20 @@ impl App {
             ui.ctx()
                 .data_mut(|d| d.insert_temp(Id::unique("explorer_scroll"), offset));
         });
+        // the background is under the rows too, and each takes its own drops
+        let shown = ui
+            .ctx()
+            .data(|d| d.get_temp::<f32>(Id::unique("explorer_scroll")))
+            .unwrap_or(0.0);
+        let rows_end = area.top() + rows.len() as f32 * ROW_H - shown;
+        let below = ui.input(|i| i.pointer.latest_pos().is_some_and(|p| p.y >= rows_end));
+        if let ([root], true) = (roots.as_slice(), below) {
+            let mut dropped = None;
+            drop_target(ui, &background, root, &mut dropped);
+            if let Some(d) = dropped {
+                acts.push(Act::Dropped(d));
+            }
+        }
     }
 
     fn outline_ui(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -1940,10 +1971,7 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
     if resp.secondary_clicked() {
         acts.push(Act::Select(row.path.clone()));
     }
-    if crate::platform::IS_WEB {
-        return;
-    }
-    if !row.root {
+    if !row.root && nex_core::fs::writable(&row.path) {
         drag_source(ui, &resp, &row.path, &row.name);
     }
     let into = if row.dir {
@@ -2023,7 +2051,9 @@ fn row_menu(
     } else {
         path.parent().unwrap_or(path).to_path_buf()
     };
-    if dir {
+    // the web app can only read the folders of some browsers
+    let writable = nex_core::fs::writable(path);
+    if dir && writable {
         pick(
             ui,
             "New File...",
@@ -2037,25 +2067,32 @@ fn row_menu(
             Act::Fs(Action::NewFolder(folder.clone())),
         );
         ui.separator();
-    } else {
+    } else if !dir {
         pick(ui, "Open", "", Act::Open(path.to_path_buf(), true));
         ui.separator();
     }
-    pick(
-        ui,
-        "Reveal in File Manager",
-        "",
-        Act::Fs(Action::Reveal(folder.clone())),
-    );
-    pick(
-        ui,
-        "Open in Integrated Terminal",
-        "",
-        Act::Fs(Action::Terminal(folder.clone())),
-    );
+    if !crate::platform::IS_WEB {
+        pick(
+            ui,
+            "Reveal in File Manager",
+            "",
+            Act::Fs(Action::Reveal(folder.clone())),
+        );
+        pick(
+            ui,
+            "Open in Integrated Terminal",
+            "",
+            Act::Fs(Action::Terminal(folder.clone())),
+        );
+    }
     if dir {
-        ui.separator();
+        if !crate::platform::IS_WEB {
+            ui.separator();
+        }
         pick(ui, "Find in Folder...", "", Act::FindIn(folder.clone()));
+        if crate::platform::IS_WEB {
+            ui.separator();
+        }
     }
     if !crate::platform::IS_WEB {
         ui.separator();
@@ -2065,16 +2102,18 @@ fn row_menu(
         if compare.is_some_and(|c| c != path && c.exists() && c.is_dir() == dir) {
             pick(ui, "Compare with Selected", "", Act::CompareWith(path));
         }
+        ui.separator();
     }
-    ui.separator();
-    if !root {
+    if !root && writable {
         pick(ui, "Cut", "Ctrl+X", Act::Cut(path.to_path_buf()));
         pick(ui, "Copy", "Ctrl+C", Act::Copy(path.to_path_buf()));
     }
-    if clip {
+    if clip && writable {
         pick(ui, "Paste", "Ctrl+V", Act::Paste(folder.clone()));
     }
-    ui.separator();
+    if writable {
+        ui.separator();
+    }
     pick(
         ui,
         "Copy Path",
@@ -2093,7 +2132,7 @@ fn row_menu(
         "",
         Act::Fs(Action::CopyName(path.to_path_buf())),
     );
-    if !root {
+    if !root && writable {
         ui.separator();
         pick(
             ui,
@@ -2225,7 +2264,7 @@ fn keys(ex: &mut Explorer, rows: &[Row], acts: &mut Vec<Act>) {
             acts.push(Act::Open(row.path.clone(), true));
         }
     }
-    if crate::platform::IS_WEB {
+    if !nex_core::fs::writable(&row.path) {
         return;
     }
     if f2 && !row.root {

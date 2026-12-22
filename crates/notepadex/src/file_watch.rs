@@ -63,6 +63,21 @@ impl Watch {
         let stamp = file_stamp(&path);
         self.known.insert(tab, (path, stamp));
     }
+
+    /// The document of `tab` was read from `path` when that had `stamp`.
+    #[cfg(target_arch = "wasm32")]
+    pub fn known_as(&mut self, tab: u64, path: PathBuf, stamp: (SystemTime, u64)) {
+        self.known.insert(tab, (path, Some(stamp)));
+    }
+
+    /// The stamp of `path` when its document was last read or written.
+    #[cfg(target_arch = "wasm32")]
+    pub fn stamp_of(&self, path: &std::path::Path) -> Stamp {
+        self.known
+            .values()
+            .find(|(p, _)| p == path)
+            .and_then(|(_, s)| *s)
+    }
 }
 
 impl Watch {
@@ -121,6 +136,19 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
     let Some(path) = app.tabs[index].doc.path.clone() else {
         return false;
     };
+    // the web app: reloaded once the browser has read it
+    #[cfg(target_arch = "wasm32")]
+    {
+        let id = app.tabs[index].id;
+        let again = move |app: &mut App| {
+            if let Some(i) = app.tabs.iter().position(|t| t.id == id) {
+                reload(app, i, go_to_end);
+            }
+        };
+        if crate::platform::web_fs::wait_for(&path, again) {
+            return true;
+        }
+    }
     let loaded = crate::huge_view::open(app, &path)
         .or_else(|| crate::repl::load_notebook(&path))
         .unwrap_or_else(|| crate::editorconfig::load(app, &path));
@@ -141,9 +169,6 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
 
 /// Every frame: looks at the files now and then and asks what to do.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
-    if crate::platform::IS_WEB {
-        return;
-    }
     // forget closed tabs
     if app.watch.known.len() > app.tabs.len() {
         let open: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
@@ -182,6 +207,18 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let Some(path) = tab.doc.path.clone() else {
             continue;
         };
+        // the web app: files opened in place, once they can be looked at
+        #[cfg(target_arch = "wasm32")]
+        {
+            let settled = nex_core::fs::with(|f| {
+                // (asks for the size and time)
+                let _ = f.metadata(&path);
+                !f.unsettled(&path)
+            });
+            if !settled {
+                continue;
+            }
+        }
         match look(&mut app.watch, id, &path) {
             Change::None => {}
             Change::Modified if detect.silent && !dirty => {

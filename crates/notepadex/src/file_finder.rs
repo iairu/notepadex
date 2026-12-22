@@ -9,6 +9,7 @@
 use crate::app::App;
 use crate::palette::{FileEntry, Mode};
 use crate::scroll_menu::UiExt as _;
+use nex_core::fs::SKIPPED;
 use std::path::{Path, PathBuf};
 
 pub const CMD_GO_TO_FILE: i32 = 902_100;
@@ -18,24 +19,6 @@ pub const CMD_CLEAR_RECENT_FOLDERS: i32 = 902_102;
 pub const ID_RECENT_FOLDER: i32 = 902_110;
 pub const MAX_RECENT_FOLDERS: usize = 15;
 
-/// Folders never listed: version control, dependencies and build output.
-const SKIPPED: &[&str] = &[
-    ".git",
-    ".hg",
-    ".svn",
-    "node_modules",
-    "target",
-    "__pycache__",
-    ".venv",
-    "venv",
-    ".idea",
-    ".vs",
-    ".gradle",
-    ".next",
-    "dist",
-    "build",
-    "obj",
-];
 /// The most files listed: a home folder opened by mistake stays usable.
 const MAX_FILES: usize = 50_000;
 /// A list older than this is made again when the palette opens.
@@ -124,7 +107,7 @@ fn push_recent(list: &mut Vec<PathBuf>, dir: &Path) {
 /// Opens a recent folder as the workspace, in place of the folders there
 /// (as VS Code and Zed switch projects). One that is gone leaves the list.
 pub fn open_recent(app: &mut App, ctx: &egui::Context, dir: &Path) {
-    if !dir.is_dir() {
+    if !nex_core::fs::is_dir(dir) {
         app.file_prefs.folders.retain(|d| d != dir);
         crate::file_prefs::store(app);
         app.notify(
@@ -135,6 +118,11 @@ pub fn open_recent(app: &mut App, ctx: &egui::Context, dir: &Path) {
             ),
         );
         return;
+    }
+    // the web app asks the browser's leave for a folder of another visit
+    #[cfg(target_arch = "wasm32")]
+    if crate::platform::web_fs::locked(dir) {
+        crate::platform::web_fs::unlock(dir);
     }
     app.panels.folders.clear();
     add_folder(app, dir.to_path_buf());
@@ -258,8 +246,15 @@ fn refresh_files(app: &mut App, ctx: &egui::Context) {
     }
     #[cfg(target_arch = "wasm32")]
     {
+        // the web app's folders are listed in the background: what is
+        // known so far, and again until they are done
         set_files(app, Some(list_files(&roots)));
         app.finder.roots = roots;
+        if nex_core::fs::scanning() {
+            app.palette.scanning = true;
+            app.finder.asked_at = Some(now + 0.4 - RESCAN_SECONDS);
+            ctx.request_repaint_after(std::time::Duration::from_millis(450));
+        }
     }
 }
 
@@ -295,18 +290,17 @@ pub fn list_files(roots: &[PathBuf]) -> Vec<FileEntry> {
         }
         let mut stack = vec![(root.clone(), prefix)];
         while let Some((dir, rel)) = stack.pop() {
-            let Ok(entries) = std::fs::read_dir(&dir) else {
+            let Ok(entries) = nex_core::fs::list(&dir) else {
                 continue;
             };
-            for e in entries.flatten() {
-                let Ok(kind) = e.file_type() else { continue };
-                let name = e.file_name().to_string_lossy().into_owned();
-                if kind.is_dir() {
+            for e in entries.into_iter().filter(|e| !e.link && !e.special) {
+                let name = e.name;
+                if e.dir {
                     if !name.starts_with('.') && !SKIPPED.contains(&name.as_str()) {
-                        stack.push((e.path(), format!("{rel}{name}/")));
+                        stack.push((e.path, format!("{rel}{name}/")));
                     }
-                } else if kind.is_file() {
-                    out.push(FileEntry::new(e.path(), format!("{rel}{name}")));
+                } else {
+                    out.push(FileEntry::new(e.path, format!("{rel}{name}")));
                     if out.len() >= MAX_FILES {
                         out.sort_by(|a, b| a.rel.cmp(&b.rel));
                         return out;

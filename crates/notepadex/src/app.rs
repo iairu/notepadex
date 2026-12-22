@@ -319,6 +319,8 @@ pub struct App {
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
     pub notes: crate::notes::Notes,
+    /// File > Export Markdown and Import as Markdown (crate::convert_ui).
+    pub convert: crate::convert_ui::ConvertUi,
     /// File > Print's dialog on macOS and Linux (crate::print_ui).
     pub print_ui: crate::print_ui::PrintUi,
     /// File > Open from Server (SFTP) (crate::sftp; desktop only).
@@ -631,8 +633,8 @@ fn vk_display(vk: &str) -> String {
 
 /// A file's modification time and size, to tell when it changed.
 pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
-    let meta = std::fs::metadata(path).ok()?;
-    Some((meta.modified().ok()?, meta.len()))
+    let meta = nex_core::fs::metadata(path).ok()?;
+    Some((meta.modified?, meta.len))
 }
 
 impl App {
@@ -900,6 +902,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::file_finder::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::convert_ui::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1176,6 +1184,9 @@ impl App {
             crate::print_ui::CMD_EXPORT_PDF,
             crate::print_ui::EXPORT_PDF_TITLE.to_string(),
         );
+        for (title, id) in crate::convert_ui::palette_entries() {
+            command_titles.insert(id, title);
+        }
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SESSIONS,
             crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
@@ -1364,6 +1375,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
+            convert: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
             config: Default::default(),
@@ -1532,7 +1544,7 @@ impl App {
         if crate::sftp::intercept_open(self, path) {
             return;
         }
-        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let path = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         // a file inside WSL: \\wsl.localhost\..., not \\?\UNC\wsl.localhost\...
         let path = nex_core::wsl::normalize(&path);
         if let Some(i) = self
@@ -1543,6 +1555,14 @@ impl App {
             self.activate(i);
             return;
         }
+        // the web app: opened once its browser has read it
+        #[cfg(target_arch = "wasm32")]
+        {
+            let again = path.clone();
+            if crate::platform::web_fs::wait_for(&path, move |app| app.open_path(&again)) {
+                return;
+            }
+        }
         // Preferences > Performance: a 2 GB+ file asks first, unless it is
         // read as needed
         if !crate::huge_view::wants(self, &path) && !crate::prefs::may_open(self, &path) {
@@ -1551,7 +1571,7 @@ impl App {
         // Preferences > MISC. > Session / Workspace file ext.
         match crate::prefs::special_file(self, &path) {
             Some(crate::prefs::Special::Session) => {
-                if let Ok(xml) = std::fs::read_to_string(&path) {
+                if let Ok(xml) = nex_core::fs::read_to_string(&path) {
                     if crate::file_ops::open_session(self, &xml) > 0 {
                         return;
                     }
@@ -1564,7 +1584,6 @@ impl App {
             None => {}
         }
         // a password-protected file asks for its password first
-        #[cfg(not(target_arch = "wasm32"))]
         if crate::encryption::intercept_path(self, &path) {
             return;
         }
@@ -1592,6 +1611,22 @@ impl App {
                 format!("Cannot open file \"{}\".\n{e}", path.display()),
             ),
         }
+    }
+
+    /// Opens `path` and does `then` with the document in front. The web app
+    /// reads files in the background, so there it can happen a little later.
+    pub fn open_path_then(
+        &mut self,
+        path: &std::path::Path,
+        then: impl FnOnce(&mut App) + 'static,
+    ) {
+        self.open_path(path);
+        #[cfg(target_arch = "wasm32")]
+        if crate::platform::is_waiting(path) {
+            crate::platform::web_fs::after(path, then);
+            return;
+        }
+        then(self);
     }
 
     /// Opens a document from its content, for hosts that hand over files as
@@ -2002,6 +2037,7 @@ impl App {
                         self.close_queue.pop_front();
                         self.close_tab(id);
                     } else {
+                        crate::platform::close_once_saved(id);
                         self.close_queue.clear();
                         self.exit_after_close = false;
                     }
@@ -2076,20 +2112,25 @@ impl App {
         let saved = crate::platform::save_tab(self, index, ask);
         crate::npp::saving(self, index, Some(saved));
         if saved {
-            // what is on disk now is our own writing
-            if let Some(path) = self.tabs[index].doc.path.clone() {
-                let id = self.tabs[index].id;
-                self.watch.synced(id, path);
-            }
-            crate::local_history::saved(self, index);
-            crate::folder_compare::saved(self, None, index);
-            crate::merge::saved(self, index);
-            crate::editorconfig::saved(self, index);
-            // a copy of a remote file goes to its server
-            crate::sftp::saved(self, index);
-            crate::scripts::saved(self, index);
+            self.saved(index);
         }
         saved
+    }
+
+    /// Tab `index` was just written to its file.
+    pub fn saved(&mut self, index: usize) {
+        // what is on disk now is our own writing
+        if let Some(path) = self.tabs[index].doc.path.clone() {
+            let id = self.tabs[index].id;
+            self.watch.synced(id, path);
+        }
+        crate::local_history::saved(self, index);
+        crate::folder_compare::saved(self, None, index);
+        crate::merge::saved(self, index);
+        crate::editorconfig::saved(self, index);
+        // a copy of a remote file goes to its server
+        crate::sftp::saved(self, index);
+        crate::scripts::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
@@ -2190,6 +2231,8 @@ impl App {
                         {
                             *clicked = Some(pdf);
                         }
+                        // beyond Notepad++: Markdown as Word, EPUB and HTML
+                        crate::convert_ui::file_menu(self, ui, clicked);
                     }
                     if *id == cmd::IDM_FILE_OPENFOLDERASWORKSPACE {
                         // beyond Notepad++: Go to File and the recent folders
@@ -3078,6 +3121,10 @@ impl App {
                 id == cmd::IDM_EDIT_COPY || !tab.view.read_only
             }
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
+            id if crate::convert_ui::exports(id) => {
+                !tab.doc.is_outside()
+                    && crate::markdown::is_markdown(self, self.active.min(self.tabs.len() - 1))
+            }
             cmd::IDM_FILE_SAVE => tab.doc.is_dirty(),
             cmd::IDM_FILE_SAVEALL => self.tabs.iter().any(|t| t.doc.is_dirty()),
             cmd::IDM_EDIT_PASTE | cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO if tab.view.read_only => {
@@ -3950,11 +3997,19 @@ impl App {
             .sync_theme(self.extensions.store.theme(), &self.theme);
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
         let font = self.syntax.editor_font();
-        let rebuild = self.editor_font.sync(&font.name);
+        let fonts = crate::font_prefs::read(self);
+        // "Enable smooth font" asks for the opposite
+        let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
+        let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
+        let rebuild = self
+            .editor_font
+            .sync(fonts.wanted(&font.name), sharp && coarse);
         self.editor_font_base = font.points.map(crate::editor_font::pixels);
         self.settings.font_size = self.editor_font_size();
         self.settings.font_style = crate::editor_font::Style {
             custom: self.editor_font.ready(),
+            snap: sharp,
+            split_at_caret: fonts.split_at_caret,
             ..font.style
         };
 
@@ -4130,8 +4185,8 @@ impl App {
         } else if std::mem::take(&mut self.dialog_font_pending) {
             crate::dialog::set_font_family_ready(true);
         }
-        self.editor_font.settle(rebuild);
-        if !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
+        let settled = self.editor_font.settle(rebuild);
+        if settled || !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
             // drawn with from the next frame
             ctx.request_repaint();
         }
@@ -4683,6 +4738,7 @@ impl App {
         part("notes", || crate::notes::frame(self, &ctx));
         part("wrap_column", || crate::wrap_column::frame(self, &ctx));
         part("print_ui", || crate::print_ui::frame(self, &ctx));
+        part("convert_ui", || crate::convert_ui::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));

@@ -398,7 +398,10 @@ impl Index {
 mod tests {
     use super::*;
 
-    fn index(files: &[(&str, &[(&str, [f32; 3])])]) -> Index {
+    /// A passage's text and its vector.
+    type Given<'a> = (&'a str, [f32; 3]);
+
+    fn index(files: &[(&str, &[Given])]) -> Index {
         Index {
             model: "m".into(),
             files: files

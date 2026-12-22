@@ -91,7 +91,7 @@ mod imp {
     use super::*;
 
     pub fn write(path: &Path, bytes: &[u8], _: bool, _: Option<&Path>) -> io::Result<()> {
-        std::fs::write(path, bytes)
+        crate::fs::write(path, bytes)
     }
 
     pub fn unfinished(_: &Path) -> Vec<Unfinished> {

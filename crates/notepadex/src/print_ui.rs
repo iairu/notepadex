@@ -223,8 +223,7 @@ pub fn job(app: &mut App) -> Job {
     };
     let editor_faces = app
         .editor_font
-        .faces
-        .as_ref()
+        .faces()
         .filter(|_| app.editor_font.ready() && !spec.name.is_empty())
         .map(|f| {
             let mut bold = FontFile::from_egui(&f.bold);
