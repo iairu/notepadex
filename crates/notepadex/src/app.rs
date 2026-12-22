@@ -716,14 +716,20 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::formatters::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::lsp::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     if !crate::platform::IS_WEB {
         for (label, id) in crate::local_history::palette_entries() {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
-        for (label, id) in crate::formatters::palette_entries() {
             out.push(Entry {
                 label,
                 action: Action::Command(id),
@@ -811,12 +817,6 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             .chain(crate::terminal::palette_entries())
             .chain(crate::agent::palette_entries())
         {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
-        for (label, id) in crate::lsp::palette_entries() {
             out.push(Entry {
                 label,
                 action: Action::Command(id),
@@ -2029,9 +2029,7 @@ impl App {
                             let checked = |id: i32| self.command_checked(id);
                             crate::bundled_plugins::menu(ui, &self.spell, &shortcut, &checked, clicked);
                             // language servers, as a plugin would add them
-                            if !crate::platform::IS_WEB {
-                                crate::lsp::plugin_menu(ui, clicked);
-                            }
+                            crate::lsp::plugin_menu(ui, clicked);
                             // Notepad++ plugin DLLs
                             crate::npp::menu(self, ui, clicked);
                             ui.separator();
@@ -2116,8 +2114,7 @@ impl App {
                             crate::ai_complete::edit_menu(self, ui, clicked);
                         }
                         if edit_menu && !crate::platform::IS_WEB {
-                            // Beyond Notepad++: Zed's inline assistant and
-                            // formatters
+                            // Beyond Notepad++: Zed's inline assistant
                             ui.separator();
                             // the text of a screenshot (crate::ocr)
                             let ocr = crate::ocr::CMD_OCR_PASTE;
@@ -2144,6 +2141,10 @@ impl App {
                             {
                                 *clicked = Some(ia);
                             }
+                        }
+                        if edit_menu {
+                            // Beyond Notepad++: Zed's formatters; in the web
+                            // app its language servers format
                             ui.scroll_menu_button("Format", |ui| {
                                 for (title, id) in crate::formatters::MENU {
                                     let title = if self.command_checked(*id) {
@@ -2158,6 +2159,9 @@ impl App {
                                     if ui.add(button).clicked() {
                                         *clicked = Some(*id);
                                     }
+                                }
+                                if crate::platform::IS_WEB {
+                                    return;
                                 }
                                 ui.separator();
                                 for (title, id) in [

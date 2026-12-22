@@ -276,6 +276,21 @@ pub fn store_text(path: &Path, text: &str) -> std::io::Result<()> {
     store::write(path, text)
 }
 
+/// Reads a note (web: from the browser's storage).
+#[cfg(target_arch = "wasm32")]
+pub fn load_text(path: &Path) -> Option<String> {
+    store::read(path)
+}
+
+/// Opens a file that may be missing, made with `text` then (web: in the
+/// browser's storage).
+pub fn open_or_make(app: &mut App, path: &Path, text: &str) {
+    if !store::exists(path) {
+        let _ = store::write(path, text);
+    }
+    open_note(app, path);
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 mod store {
     use std::path::{Path, PathBuf};

@@ -8,6 +8,8 @@ license.workspace = true
 [dependencies]
 nex-core = { path = "../nex-core" }
 nex-rc = { path = "../nex-rc" }
+# Language servers: programs on the desktop, web workers in the web app.
+nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
@@ -71,7 +73,6 @@ unicode-bidi = "0.3"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-nex-lsp = { path = "../nex-lsp" }
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }

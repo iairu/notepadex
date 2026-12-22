@@ -119,6 +119,8 @@ pub enum Launch {
     Extension {
         language: String,
     },
+    /// A web worker of the web app: its script ([`servers::WEB_WORKERS`]).
+    Worker(&'static str),
 }
 
 fn strings(v: &Value) -> Option<Vec<String>> {
@@ -211,6 +213,10 @@ impl Config {
             }
         }
         ids.retain(|id| self.servers.get(id).and_then(|s| s.enabled) != Some(false));
+        // a browser starts no programs
+        if cfg!(target_arch = "wasm32") {
+            ids.retain(|id| servers::web_worker(id).is_some());
+        }
         ids
     }
 
@@ -351,6 +357,7 @@ impl Config {
         let mut found = None;
         let mut env = user.map(|u| u.env.clone()).unwrap_or_default();
         let launch = match (spec, user.and_then(|u| u.command.clone())) {
+            _ if cfg!(target_arch = "wasm32") => Launch::Worker(servers::web_worker(id)?),
             _ if from_extension => Launch::Extension {
                 language: user
                     .and_then(|u| u.languages.first().cloned())

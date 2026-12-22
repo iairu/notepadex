@@ -142,6 +142,9 @@ jobs:
         env:
           CFLAGS_wasm32_unknown_unknown: -I${{ github.workspace }}/crates/nex-syntax/wasm/include
         run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D warnings
+      - name: Test the web app's language servers
+        working-directory: crates/nex-lsp/web
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test
       - name: Build the website and the web app
         working-directory: website
         run: node build.mjs && bash build-app.sh
