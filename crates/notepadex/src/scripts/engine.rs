@@ -1,4 +1,4 @@
-//! The Lua interpreter of Plugins > Lua Scripts, on a thread of its own.
+//! The Lua interpreter of NPP Plug-Ins > Lua Scripts, on a thread of its own.
 //!
 //! Scripts never touch the app: what they ask for (`npp.open`,
 //! `editor:insert`...) goes to the window's thread as a [`FromWorker::Call`]

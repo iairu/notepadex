@@ -3,14 +3,14 @@ title: Debugger
 seo: Ladění programů pomocí debug adaptérů
 description: Laďte programy v NotepadEX pomocí debug adaptérů z rozšíření Zed: nastavujte zarážky, krokujte kódem a prohlížejte zásobník volání a proměnné.
 -->
-<p>NotepadEX rozumí protokolu Debug Adapter Protocol, stejnému, jaký používají VS Code a Zed, a spouští debug adaptéry, které přinášejí rozšíření Zed, například pro Python (debugpy), Go (Delve), Rust a C (CodeLLDB) nebo JavaScript. Nejprve si nainstalujte rozšíření pro svůj jazyk přes <b>Extensions &gt; Extensions Manager</b>.</p>
+<p>NotepadEX rozumí protokolu Debug Adapter Protocol, stejnému, jaký používají VS Code a Zed, a spouští debug adaptéry, které přinášejí rozšíření Zed, například pro Python (debugpy), Go (Delve), Rust a C (CodeLLDB) nebo JavaScript. Nejprve si nainstalujte rozšíření pro svůj jazyk přes <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Panel Debugger ukotvený dole s výběrem debug adaptéru, tlačítky Continue, Pause, Step Over, Step Into, Step Out a Stop, zásobníkem volání, proměnnými, zarážkami a výstupem"><figcaption>Panel Debugger ukotvený pod editorem.</figcaption></figure>
 
 <h2>Ladění programu</h2>
 <ol class="steps" data-howto="Ladění programu v NotepadEX">
 <li>Uložte soubor: zarážky se nastavují v souborech.</li>
-<li>Klikněte na okraj vlevo od čísla řádku, nebo použijte <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, a nastavíte zarážku (červenou tečku).</li>
-<li>Otevřete <b>Extensions &gt; Debug &gt; Debugger</b>. Vyberte <b>Debug adapter</b>.</li>
+<li>Klikněte na okraj vlevo od čísla řádku, nebo použijte <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, a nastavíte zarážku (červenou tečku).</li>
+<li>Otevřete <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Vyberte <b>Debug adapter</b>.</li>
 <li>Zkontrolujte <b>launch configuration</b>, vlastní nastavení adaptéru v JSON. <b>Configuration for Current File</b> vyplní konfiguraci, která spustí aktuální soubor.</li>
 <li>Klikněte na <b>Start</b> (později <b>Continue</b>). Program se zastaví na zarážce a řádek se zvýrazní.</li>
 <li>Krokujte pomocí <b>Step Over</b>, <b>Step Into</b> a <b>Step Out</b>; <b>Pause</b> a <b>Stop</b> ladění zastaví, kde chcete.</li>

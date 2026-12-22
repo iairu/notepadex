@@ -6,7 +6,7 @@
 //! * **slash commands** run from the command palette (`/name arguments`,
 //!   with the extension's argument completions) and their output is
 //!   inserted at the caret;
-//! * **context servers** (MCP) start from Extensions > Context Servers,
+//! * **context servers** (MCP) start from Zed Extensions > Context Servers,
 //!   where their tools can be called, their prompts filled in and their
 //!   resources read, each into the document or a new tab.
 
@@ -565,7 +565,7 @@ mod desktop {
                 );
                 ui.separator();
                 if state.servers.is_empty() {
-                    ui.label("No context servers. Install an extension that provides one (Extensions Manager > Browse, filter Context servers), or add one under \"context_servers\" in Extension Settings.");
+                    ui.label("No context servers. Install a Zed extension that provides one (Zed Extensions Manager > Browse, filter Context servers), or add one under \"context_servers\" in Extension Settings.");
                 }
                 let mut start_id = None;
                 let mut stop_id = None;

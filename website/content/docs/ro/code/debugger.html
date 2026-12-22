@@ -3,14 +3,14 @@ title: Depanatorul
 seo: Depanează programe în NotepadEX cu adaptoare
 description: Depanează programe în NotepadEX cu adaptoarele extensiilor Zed: puncte de întrerupere, rulare pas cu pas, stiva de apeluri și variabilele.
 -->
-<p>NotepadEX vorbește Debug Adapter Protocol, același protocol pe care îl folosesc VS Code și Zed, și rulează adaptoarele de depanare aduse de extensiile Zed, cum ar fi cele pentru Python (debugpy), Go (Delve), Rust și C (CodeLLDB) sau JavaScript. Instalează mai întâi extensia pentru limbajul tău din <b>Extensions &gt; Extensions Manager</b>.</p>
+<p>NotepadEX vorbește Debug Adapter Protocol, același protocol pe care îl folosesc VS Code și Zed, și rulează adaptoarele de depanare aduse de extensiile Zed, cum ar fi cele pentru Python (debugpy), Go (Delve), Rust și C (CodeLLDB) sau JavaScript. Instalează mai întâi extensia pentru limbajul tău din <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Panoul Debugger andocat jos, cu selectorul de adaptor de depanare, butoanele Continue, Pause, Step Over, Step Into, Step Out și Stop, stiva de apeluri, variabilele, punctele de întrerupere și ieșirea"><figcaption>Panoul Debugger, andocat sub editor.</figcaption></figure>
 
 <h2>Depanează un program</h2>
 <ol class="steps" data-howto="Depanează un program în NotepadEX">
 <li>Salvează fișierul: punctele de întrerupere se setează în fișiere.</li>
-<li>Dă clic în marginea din stânga numărului unei linii sau folosește <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b> ca să setezi un punct de întrerupere (un punct roșu).</li>
-<li>Deschide <b>Extensions &gt; Debug &gt; Debugger</b>. Alege <b>Debug adapter</b>.</li>
+<li>Dă clic în marginea din stânga numărului unei linii sau folosește <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b> ca să setezi un punct de întrerupere (un punct roșu).</li>
+<li>Deschide <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Alege <b>Debug adapter</b>.</li>
 <li>Verifică <b>launch configuration</b>, setările proprii ale adaptorului, în JSON. <b>Configuration for Current File</b> completează una care rulează fișierul curent.</li>
 <li>Dă clic pe <b>Start</b> (apoi <b>Continue</b>). Programul se oprește la punctul de întrerupere, iar linia este evidențiată.</li>
 <li>Avansează cu <b>Step Over</b>, <b>Step Into</b> și <b>Step Out</b>; <b>Pause</b> și <b>Stop</b> opresc execuția unde vrei.</li>

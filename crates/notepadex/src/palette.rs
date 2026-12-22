@@ -179,7 +179,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     (":", "Go to Line", "Ctrl+G"),
     ("@", "Go to Symbol in Document", "outline"),
     ("#", "Go to Symbol in Project", "language server"),
-    ("/", "Run Slash Command", "extensions"),
+    ("/", "Run Slash Command", "Zed extensions"),
     ("!", "Run Task", "tasks.json"),
     ("~", "Open Recent Folder", "workspace folders"),
     ("?", "Help", ""),
@@ -198,7 +198,7 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
                 {
                     continue;
                 }
-                let title = strip_mnemonic(text);
+                let title = strip_mnemonic(crate::native_lang::english_name(text));
                 let label = if path.is_empty() {
                     title
                 } else {
@@ -210,7 +210,7 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
                 });
             }
             MenuItem::Popup { text, items } => {
-                let title = strip_mnemonic(text);
+                let title = strip_mnemonic(crate::native_lang::english_name(text));
                 let title = if title == "?" {
                     "Help".to_string()
                 } else {
@@ -651,7 +651,7 @@ impl Palette {
         };
         if self.slash.is_empty() {
             return vec![plain(
-                "No installed extension has slash commands".into(),
+                "No installed Zed extension has slash commands".into(),
                 String::new(),
                 None,
             )];

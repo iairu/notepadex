@@ -49,9 +49,10 @@ impl Default for Tree {
             roots: Vec::new(),
             selected: None,
             asked: 0,
-            note: "Put the caret on a function or type, then choose Plugins > Language Server > \
+            note:
+                "Put the caret on a function or type, then choose NPP Plug-Ins > Language Server > \
                    Show Calls To, Show Calls From, Show Supertypes or Show Subtypes."
-                .into(),
+                    .into(),
             reveal: false,
         }
     }

@@ -287,7 +287,7 @@ pub struct App {
     pub images: crate::image_view::Images,
     /// Text from pictures (crate::ocr).
     pub ocr: crate::ocr::Ocr,
-    /// Plugins > HEX-Editor (crate::hex_view).
+    /// NPP Plug-Ins > HEX-Editor (crate::hex_view).
     pub hex: crate::hex_view::Hex,
     /// Files too large to load, shown from the disk (crate::huge_view).
     pub huge: crate::huge_view::Huge,
@@ -322,7 +322,7 @@ pub struct App {
     pub tests: crate::test_explorer::TestExplorer,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
-    /// Plugins > Lua Scripts (crate::scripts).
+    /// NPP Plug-Ins > Lua Scripts (crate::scripts).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub scripts: crate::scripts::Scripts,
     /// Run > HTTP Client: requests of .http files (crate::http_client).
@@ -434,7 +434,7 @@ pub struct App {
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
-    /// Plugins > DSpellCheck.
+    /// NPP Plug-Ins > DSpellCheck.
     pub spell: crate::spell::State,
     pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
@@ -769,12 +769,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     out.push(Entry {
-        label: format!("Plugins: {}", crate::nexplugins::MANAGER_TITLE),
+        label: format!("NPP Plug-Ins: {}", crate::nexplugins::MANAGER_TITLE),
         action: Action::Command(crate::nexplugins::CMD_MANAGER),
     });
     for (id, title) in crate::extensions::titles() {
         out.push(Entry {
-            label: format!("Extensions: {title}"),
+            label: format!("{}: {title}", crate::extensions::MENU_TITLE),
             action: Action::Command(id),
         });
     }
@@ -1087,8 +1087,11 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
     for item in items {
         match item {
             MenuItem::Item { text, id, .. } => {
-                out.entry(*id)
-                    .or_insert_with(|| strip_mnemonic(text).trim_end_matches("...").to_string());
+                out.entry(*id).or_insert_with(|| {
+                    strip_mnemonic(crate::native_lang::english_name(text))
+                        .trim_end_matches("...")
+                        .to_string()
+                });
             }
             MenuItem::Popup { items, .. } => collect_titles(items, out),
             MenuItem::Separator => {}
@@ -3030,7 +3033,7 @@ impl App {
         }
         if ui
             .add(button)
-            .on_hover_text("Show the document's bytes, and edit them (Plugins > HEX-Editor)")
+            .on_hover_text("Show the document's bytes, and edit them (NPP Plug-Ins > HEX-Editor)")
             .clicked()
         {
             *clicked = Some(hx);
@@ -4642,7 +4645,7 @@ impl App {
             crate::huge_view::show(self, ui, shown_doc);
             return;
         }
-        // Plugins > HEX-Editor > View in HEX: the bytes
+        // NPP Plug-Ins > HEX-Editor > View in HEX: the bytes
         if crate::hex_view::shows(self, shown_doc) {
             crate::hex_view::show(self, ui, shown_doc);
             return;
@@ -4684,7 +4687,7 @@ impl App {
         let touch = self.touch;
         // View > Live Markdown Editing
         crate::live_markdown::prepare(self, index, doc_tab);
-        // Plugins > DSpellCheck: the misspelt words around the screen
+        // NPP Plug-Ins > DSpellCheck: the misspelt words around the screen
         {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);

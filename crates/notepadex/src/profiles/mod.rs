@@ -125,7 +125,7 @@ impl Part {
             Part::Preferences => "Preferences",
             Part::Shortcuts => "Shortcuts",
             Part::Theme => "Theme",
-            Part::Extensions => "Extensions",
+            Part::Extensions => "Zed extensions",
             Part::Layout => "Panel layout",
         }
     }

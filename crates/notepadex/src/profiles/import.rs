@@ -404,10 +404,12 @@ fn preview(
         if crate::extensions::can_install() {
             ui.checkbox(
                 extensions,
-                format!("Install the extensions it uses: {names}"),
+                format!("Install the Zed extensions it uses: {names}"),
             );
         } else {
-            ui.weak(format!("Used with extensions that are not here: {names}"));
+            ui.weak(format!(
+                "Used with Zed extensions that are not here: {names}"
+            ));
         }
     }
     for w in i.bundle.warnings(parts) {

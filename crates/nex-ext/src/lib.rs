@@ -23,10 +23,10 @@
 //!   server, as in zedex;
 //! * **slash commands**: run from the command palette (`/`), with argument
 //!   completions, through the Wasm code;
-//! * **context servers**: MCP servers started from Extensions > Context
+//! * **context servers**: MCP servers started from Zed Extensions > Context
 //!   Servers;
 //! * **debug adapters**: started through the Wasm code by the debugger
-//!   (Extensions > Debug).
+//!   (Zed Extensions > Debug).
 //!
 //! Layout on disk (see [`Store`]):
 //!

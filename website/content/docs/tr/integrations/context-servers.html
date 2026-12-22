@@ -5,11 +5,11 @@ seo: NotepadEX içinde MCP bağlam sunucuları
 description: Zed uzantılarının ya da kendi MCP sunucularınızı başlatın; araçlarını, istemlerini ve kaynaklarını doğrudan bir belgeye getirin.
 -->
 <p><a href="/docs/integrations/claude-mcp/">MCP sunucusu</a>, asistanların NotepadEX'i kullanmasını sağlar. Bağlam sunucuları ise tersini yapar: NotepadEX, MCP sunucularını kendisi başlatır ve onların araçlarını, istemlerini (prompt) ve kaynaklarını doğrudan kullanmanıza olanak tanır; sonuç belgenize gider. Bu sunucular <a href="/docs/extensions/zed-extensions/">Zed uzantılarından</a> ya da kendi ayarlarınızdan gelir.</p>
-<figure><img src="/docs-img/context-servers.webp" alt="Çalışan bir sunucuyla Context Servers penceresi; Tools, Prompts ve Resources sekmeleri, JSON biçiminde bir aracın argümanları ve bir Call Tool düğmesi"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+<figure><img src="/docs-img/context-servers.webp" alt="Çalışan bir sunucuyla Context Servers penceresi; Tools, Prompts ve Resources sekmeleri, JSON biçiminde bir aracın argümanları ve bir Call Tool düğmesi"><figcaption>Zed Extensions &gt; Context Servers.</figcaption></figure>
 
 <h2 id="use">Bir bağlam sunucusu kullanın</h2>
 <ol class="steps" data-howto="NotepadEX'te bir MCP bağlam sunucusunun aracını çağırın">
-<li><b>Extensions &gt; Context Servers...</b> seçeneğini seçin. Etkin uzantılarınızın ve ayarlarınızın sunucularını listeler.</li>
+<li><b>Zed Extensions &gt; Context Servers...</b> seçeneğini seçin. Etkin uzantılarınızın ve ayarlarınızın sunucularını listeler.</li>
 <li>Bir sunucunun yanındaki <b>Start</b>'a tıklayın. Çalışmaya başladığında <b>Tools</b>, <b>Prompts</b> ve <b>Resources</b> öğeleri, her birinden kaç tane olduğuyla birlikte listelenir.</li>
 <li>Bir araç seçin, <b>Arguments (JSON):</b> alanını doldurun ve <b>Call Tool</b>'a tıklayın. Bir istem için argümanlarını doldurup <b>Get Prompt</b>'a, bir kaynak için <b>Read Resource</b>'a tıklayın.</li>
 <li>Sonuç için <b>Insert at Caret</b> ya da <b>Open in New Tab</b> seçeneğini seçin.</li>
@@ -17,7 +17,7 @@ description: Zed uzantılarının ya da kendi MCP sunucularınızı başlatın; 
 <p><b>Stop</b> sunucuyu sonlandırır. Bir sunucu API anahtarı gibi ayarlara ihtiyaç duyuyorsa pencere bunları <b>Setting it up</b> altında gösterir.</p>
 
 <h2 id="settings">Ayarlar ve kendi sunucularınız</h2>
-<p><b>Extensions &gt; Extension Settings</b>, Zed'in ayar biçimindeki <code>extension-settings.json</code> dosyasını açar. Bu dosyanın <code>context_servers</code> bölümü uzantı sunucularının ayarlarını tutar ve kendi sunucularınızı da ekleyebilir: program olarak çalışan herhangi bir MCP sunucusu.</p>
+<p><b>Zed Extensions &gt; Extension Settings</b>, Zed'in ayar biçimindeki <code>extension-settings.json</code> dosyasını açar. Bu dosyanın <code>context_servers</code> bölümü uzantı sunucularının ayarlarını tutar ve kendi sunucularınızı da ekleyebilir: program olarak çalışan herhangi bir MCP sunucusu.</p>
 <pre><code>{
   "context_servers": {
     // settings for an extension's server
