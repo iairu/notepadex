@@ -279,11 +279,13 @@ pub enum Command {
         to: PathBuf,
         folder: bool,
     },
-    /// It was renamed.
+    /// It was renamed. Some servers change the imports of it only now;
+    /// without `update` they are not told in the way that makes them.
     Renamed {
         from: PathBuf,
         to: PathBuf,
         folder: bool,
+        update: bool,
     },
     /// The button chosen for an [`Event::Question`], or none.
     Reply {
@@ -415,7 +417,7 @@ enum Pending {
     Query {
         doc: DocId,
         request: u64,
-        query: Query,
+        query: Box<Query>,
     },
     /// Code actions are asked of every server and merged.
     CodeActions {
@@ -721,6 +723,23 @@ pub fn expand_snippet(s: &str) -> (String, Option<usize>) {
     (out, first.map(|(_, at)| at))
 }
 
+/// `text` without the Markdown images whose picture is in their address
+/// (`![alt](data:...)`): the HTML server's are kilobytes long.
+fn without_images(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("](data:") {
+        let start = rest[..at].rfind("![");
+        let end = rest[at..].find(')').map(|e| at + e + 1);
+        let (Some(start), Some(end)) = (start, end) else {
+            break;
+        };
+        out.push_str(&rest[..start]);
+        rest = &rest[end..];
+    }
+    out + rest
+}
+
 pub(crate) fn markup_to_text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
@@ -736,7 +755,7 @@ pub(crate) fn markup_to_text(v: &Value) -> String {
                 || o.get("kind").and_then(Value::as_str) == Some("markdown")
             {
                 // drop code fences: the text is shown as is
-                value
+                without_images(value)
                     .lines()
                     .filter(|l| !l.trim_start().starts_with("```"))
                     .collect::<Vec<_>>()
@@ -1314,7 +1333,12 @@ impl Worker {
                 to,
                 folder,
             } => self.will_rename(request, &from, &to, folder),
-            Command::Renamed { from, to, folder } => self.renamed(&from, &to, folder),
+            Command::Renamed {
+                from,
+                to,
+                folder,
+                update,
+            } => self.renamed(&from, &to, folder, update),
             Command::Reply { question, choice } => {
                 let Some((conn, id, offered)) = self.questions.remove(&question) else {
                     return;
@@ -1504,7 +1528,7 @@ impl Worker {
                 let pending = Pending::Query {
                     doc,
                     request,
-                    query,
+                    query: Box::new(query),
                 };
                 let sent = self.send_to(
                     conn,
@@ -1579,11 +1603,12 @@ impl Worker {
         }
     }
 
-    fn renamed(&mut self, from: &Path, to: &Path, folder: bool) {
+    fn renamed(&mut self, from: &Path, to: &Path, folder: bool, update: bool) {
         let (old, new) = (path_to_uri(from), path_to_uri(to));
         for conn in self.servers_around(from) {
             let s = &self.servers[&conn];
-            if features::wants_file_operation(&s.capabilities, "didRename", from, folder) {
+            if update && features::wants_file_operation(&s.capabilities, "didRename", from, folder)
+            {
                 let _ = s.conn.notify(
                     "workspace/didRenameFiles",
                     json!({"files": [{"oldUri": old, "newUri": new}]}),
@@ -3123,6 +3148,11 @@ mod tests {
         assert_eq!(
             markup_to_text(&json!({"kind": "markdown", "value": "```rust\nfn x()\n```\ndoc"})),
             "fn x()\ndoc"
+        );
+        assert_eq!(
+            markup_to_text(&json!({"kind": "markdown",
+                "value": "a ![Baseline](data:image/svg+xml;base64,AAA) b [x](y) ![z](w)"})),
+            "a  b [x](y) ![z](w)"
         );
         assert_eq!(
             markup_to_text(&json!(["a", {"language": "c", "value": "int"}])),

@@ -65,6 +65,8 @@ mod git;
 mod hash;
 mod helix;
 mod hex_view;
+#[cfg(not(target_arch = "wasm32"))]
+mod hierarchy;
 mod image_view;
 mod integrations;
 mod keymap;

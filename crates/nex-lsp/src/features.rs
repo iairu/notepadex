@@ -600,7 +600,7 @@ impl Query {
                     .map(|i| parse_hierarchy_item(i, &Value::Null, server))
                     .collect(),
             ),
-            Query::Hierarchy { way, .. } => Answer::Hierarchy(
+            Query::Hierarchy { item, way } => Answer::Hierarchy(
                 v.as_array()
                     .into_iter()
                     .flatten()
@@ -608,6 +608,14 @@ impl Query {
                         Way::Callers => parse_hierarchy_item(&c["from"], &c["fromRanges"], server),
                         Way::Callees => parse_hierarchy_item(&c["to"], &c["fromRanges"], server),
                         _ => parse_hierarchy_item(c, &Value::Null, server),
+                    })
+                    .map(|mut below| {
+                        // vtsls marks only the root as its own, and fails
+                        // on items without the mark
+                        if below.raw["data"].is_null() && !item.raw["data"].is_null() {
+                            below.raw["data"] = item.raw["data"].clone();
+                        }
+                        below
                     })
                     .collect(),
             ),
@@ -1356,6 +1364,13 @@ mod tests {
             panic!()
         };
         assert_eq!(callers[0].from_ranges[0].start.line, 2);
+        let mut bare = item.clone();
+        bare.as_object_mut().unwrap().remove("data");
+        let Answer::Hierarchy(callers) = q.answer(&json!([{"from": bare}]), 4, &Legend::default())
+        else {
+            panic!()
+        };
+        assert_eq!(callers[0].raw["data"]["id"], 7, "the parent's");
     }
 
     #[test]

@@ -33,6 +33,9 @@ pub enum Panel {
     Tags,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: the calls or types around a symbol
+    /// (crate::hierarchy).
+    Hierarchy,
 }
 
 impl Panel {
@@ -53,6 +56,7 @@ impl Panel {
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::Hierarchy => "Hierarchy",
         }
     }
 
@@ -71,6 +75,7 @@ impl Panel {
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
         }
     }
 
@@ -91,6 +96,7 @@ impl Panel {
             Panel::Graph,
             Panel::Tags,
             Panel::TableView,
+            Panel::Hierarchy,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -158,7 +164,7 @@ impl Panels {
 
     /// Whether the panel can be seen: open, and the one shown in its dock
     /// (floating panels always are).
-    fn visible(&self, p: Panel) -> bool {
+    pub fn visible(&self, p: Panel) -> bool {
         let place = self.place(p);
         self.is_open(p)
             && (place == Place::Float || self.shown_on(place, self.second(p)) == Some(p))
@@ -612,6 +618,11 @@ impl App {
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                #[cfg(not(target_arch = "wasm32"))]
+                Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
+                // (no language servers there)
+                #[cfg(target_arch = "wasm32")]
+                Panel::Hierarchy => {}
             }
         });
         if place == Place::Float {

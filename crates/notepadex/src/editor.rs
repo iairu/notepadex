@@ -1827,8 +1827,10 @@ fn show_editor(
                     };
                     if (!(m.ctrl || m.command) || m.alt) && !t.is_empty() {
                         fill_virtual(doc, view);
+                        let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         after_typing(doc, view, &t, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
                     }
                 }
@@ -1846,9 +1848,11 @@ fn show_editor(
                     view.preedit_range = None;
                     if !t.is_empty() {
                         fill_virtual(doc, view);
+                        let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         // as typed characters are (SCN_CHARADDED)
                         after_typing(doc, view, &t, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
                     }
                 }
@@ -1939,7 +1943,17 @@ fn show_editor(
                         && !(pf.virtual_space
                             && virtual_key(doc, view, key, modifiers, page_rows, s))
                     {
+                        let deletes = matches!(key, Key::Backspace | Key::Delete);
+                        let linked = (deletes && modifiers.is_none())
+                            .then(|| crate::lsp_ui::linked_begin(doc, &view.lsp))
+                            .flatten();
+                        let revision = doc.revision();
                         handle_key_multi(doc, view, key, modifiers, page_rows, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
+                        // servers may format the line that ended
+                        if key == Key::Enter && plain && doc.revision() != revision {
+                            view.lsp.typed = Some('\n');
+                        }
                     }
                 }
                 _ => {}
@@ -3193,6 +3207,19 @@ fn show_editor(
         }
 
         // ---- language server: diagnostics and hover ----------------------
+        if !(view.lsp.squiggles.is_empty() && view.lsp.colors.is_empty()) {
+            crate::lsp_ui::paint_marks(
+                &painter,
+                doc,
+                &lay,
+                &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + row as f32 * row_h,
+                (k.bg, k.fg),
+            );
+        }
         if !view.lsp.squiggles.is_empty() {
             crate::lsp_ui::paint_squiggles(
                 &painter,
@@ -5008,11 +5035,13 @@ mod tests {
                     detail: None,
                     kind: None,
                     styled: None,
+                    deprecated: false,
                 })
                 .collect(),
             selected: 0,
             word_start: 11,
             local: true,
+            doc: None,
         };
         frame(&mut doc, &mut view, false);
         frame(&mut doc, &mut view, false);
