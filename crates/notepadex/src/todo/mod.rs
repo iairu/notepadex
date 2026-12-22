@@ -1065,6 +1065,8 @@ mod tests {
     fn new_tasks_go_after_the_last() {
         let added = |text: &str| {
             let mut d = nex_core::Document::from_bytes(text.as_bytes());
+            // a text without a line ending gets the system's
+            d.eol = nex_core::Eol::Unix;
             append(&mut d, "- [ ] new");
             d.text()
         };

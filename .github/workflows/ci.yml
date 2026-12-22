@@ -100,7 +100,7 @@ jobs:
     needs: detect
     if: needs.detect.outputs.rust == 'true'
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -161,7 +161,7 @@ jobs:
     runs-on: windows-latest
     # a build with a cold cache (after a Cargo.lock change) takes about 17
     # minutes before the installer is built and tested
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:

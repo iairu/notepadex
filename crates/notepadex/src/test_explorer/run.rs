@@ -1103,7 +1103,7 @@ mod tests {
             .unwrap()
             .steps
             .iter()
-            .map(|s| s.args.join(" "))
+            .map(|s| s.args.join(" ").replace(r"/s\", "/s/"))
             .collect()
     }
 

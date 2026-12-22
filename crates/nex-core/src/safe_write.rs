@@ -194,7 +194,7 @@ mod imp {
         let temp = path.with_file_name(name);
         let done = fill(&temp, bytes, old.is_some(), sync)
             .and_then(|()| old.map_or(Ok(()), |m| like_old(path, m, &temp)))
-            .and_then(|()| swap(&temp, path, old.is_some()));
+            .and_then(|()| swap(&temp, path));
         if done.is_err() {
             let _ = std::fs::remove_file(&temp);
         } else if sync {
@@ -246,48 +246,194 @@ mod imp {
         std::fs::set_permissions(temp, old.permissions())
     }
 
-    /// `ReplaceFileW` keeps them.
+    /// Gives the new file the creation time, permissions, named streams and
+    /// attributes of the old one. Not with `ReplaceFileW`, which does all
+    /// that: it moves the old file away before the new one gets its name, so
+    /// a program killed in between leaves no file at all.
     #[cfg(windows)]
-    fn like_old(_: &Path, _: &Metadata, _: &Path) -> io::Result<()> {
-        Ok(())
+    fn like_old(path: &Path, old: &Metadata, temp: &Path) -> io::Result<()> {
+        use std::os::windows::fs::{FileTimesExt, MetadataExt};
+        use windows_sys::Win32::Storage::FileSystem::*;
+        // how the disk stores the file: the old one is written in place when
+        // the new one is not stored alike
+        const STORED: u32 = FILE_ATTRIBUTE_COMPRESSED
+            | FILE_ATTRIBUTE_ENCRYPTED
+            | FILE_ATTRIBUTE_SPARSE_FILE
+            | FILE_ATTRIBUTE_REPARSE_POINT
+            | FILE_ATTRIBUTE_INTEGRITY_STREAM;
+        const KEPT: u32 =
+            FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_NOT_CONTENT_INDEXED;
+        let (was, is) = (
+            old.file_attributes(),
+            std::fs::metadata(temp)?.file_attributes(),
+        );
+        if (was ^ is) & STORED != 0 {
+            return Err(io::Error::other("stored in another way"));
+        }
+        for name in streams(path)? {
+            std::fs::write(
+                with_stream(temp, &name),
+                std::fs::read(with_stream(path, &name))?,
+            )?;
+        }
+        if let Ok(created) = old.created() {
+            let times = std::fs::FileTimes::new().set_created(created);
+            OpenOptions::new()
+                .write(true)
+                .open(temp)?
+                .set_times(times)?;
+        }
+        let access = access_list(path)?;
+        if access != access_list(temp)? {
+            set_access_list(temp, access)?;
+        }
+        // last: a hidden file is not as easily written
+        let attributes = (was & KEPT) | FILE_ATTRIBUTE_ARCHIVE;
+        succeeded(unsafe { SetFileAttributesW(wide(temp).as_ptr(), attributes) })
     }
 
-    #[cfg(unix)]
-    fn swap(temp: &Path, path: &Path, _: bool) -> io::Result<()> {
-        std::fs::rename(temp, path)
-    }
-
-    /// The new file takes the attributes, permissions, creation time and
-    /// named streams of the old one.
     #[cfg(windows)]
-    fn swap(temp: &Path, path: &Path, exists: bool) -> io::Result<()> {
+    fn wide(p: &Path) -> Vec<u16> {
         use std::os::windows::ffi::OsStrExt;
-        use windows_sys::Win32::Storage::FileSystem::ReplaceFileW;
-        if !exists {
-            return std::fs::rename(temp, path);
+        p.as_os_str().encode_wide().chain([0]).collect()
+    }
+
+    #[cfg(windows)]
+    fn succeeded(result: i32) -> io::Result<()> {
+        if result == 0 {
+            Err(io::Error::last_os_error())
+        } else {
+            Ok(())
         }
-        let wide = |p: &Path| -> Vec<u16> { p.as_os_str().encode_wide().chain([0]).collect() };
-        let (to, from) = (wide(path), wide(temp));
-        let ok = unsafe {
-            ReplaceFileW(
-                to.as_ptr(),
-                from.as_ptr(),
-                std::ptr::null(),
-                0,
-                std::ptr::null(),
-                std::ptr::null(),
-            )
+    }
+
+    #[cfg(windows)]
+    fn with_stream(path: &Path, stream: &std::ffi::OsStr) -> PathBuf {
+        let mut p = path.as_os_str().to_os_string();
+        p.push(stream);
+        PathBuf::from(p)
+    }
+
+    /// The named streams of a file, as `:name:$DATA`.
+    #[cfg(windows)]
+    fn streams(path: &Path) -> io::Result<Vec<OsString>> {
+        use std::os::windows::ffi::OsStringExt;
+        use windows_sys::Win32::Foundation::{
+            ERROR_CALL_NOT_IMPLEMENTED, ERROR_HANDLE_EOF, ERROR_INVALID_FUNCTION,
+            ERROR_INVALID_PARAMETER, ERROR_NOT_SUPPORTED, INVALID_HANDLE_VALUE,
         };
-        if ok != 0 {
-            return Ok(());
+        use windows_sys::Win32::Storage::FileSystem::{
+            FindClose, FindFirstStreamW, FindNextStreamW, FindStreamInfoStandard,
+            WIN32_FIND_STREAM_DATA,
+        };
+        let mut found = Vec::new();
+        let mut data: WIN32_FIND_STREAM_DATA = unsafe { std::mem::zeroed() };
+        let to = (&raw mut data).cast();
+        let find = unsafe { FindFirstStreamW(wide(path).as_ptr(), FindStreamInfoStandard, to, 0) };
+        if find == INVALID_HANDLE_VALUE {
+            let e = io::Error::last_os_error();
+            return match e.raw_os_error().unwrap_or(0) as u32 {
+                // a file system without streams has none to keep
+                ERROR_HANDLE_EOF
+                | ERROR_INVALID_PARAMETER
+                | ERROR_INVALID_FUNCTION
+                | ERROR_NOT_SUPPORTED
+                | ERROR_CALL_NOT_IMPLEMENTED => Ok(found),
+                _ => Err(e),
+            };
         }
-        let error = io::Error::last_os_error();
-        // ERROR_UNABLE_TO_MOVE_REPLACEMENT_2: the old file is gone and the
-        // new one still has its own name
-        if !path.exists() && temp.exists() {
-            return std::fs::rename(temp, path);
+        let result = loop {
+            let name = unsafe { (*to.cast::<WIN32_FIND_STREAM_DATA>()).cStreamName };
+            let len = name.iter().position(|c| *c == 0).unwrap_or(name.len());
+            let name = OsString::from_wide(&name[..len]);
+            // the content itself has no name
+            if name != "::$DATA" {
+                found.push(name);
+            }
+            if unsafe { FindNextStreamW(find, to) } == 0 {
+                let e = io::Error::last_os_error();
+                break match e.raw_os_error() {
+                    Some(n) if n as u32 == ERROR_HANDLE_EOF => Ok(found),
+                    _ => Err(e),
+                };
+            }
+        };
+        unsafe { FindClose(find) };
+        result
+    }
+
+    /// Who may do what with a file: a security descriptor with that part
+    /// alone, in words so that it is aligned.
+    #[cfg(windows)]
+    fn access_list(path: &Path) -> io::Result<Vec<u64>> {
+        use windows_sys::Win32::Security::{GetFileSecurityW, DACL_SECURITY_INFORMATION};
+        let path = wide(path);
+        let mut buffer: Vec<u64> = Vec::new();
+        let mut needed = 0;
+        for _ in 0..3 {
+            let ok = unsafe {
+                GetFileSecurityW(
+                    path.as_ptr(),
+                    DACL_SECURITY_INFORMATION,
+                    buffer.as_mut_ptr().cast(),
+                    (buffer.len() * 8) as u32,
+                    &mut needed,
+                )
+            };
+            if ok != 0 {
+                return Ok(buffer);
+            }
+            let e = io::Error::last_os_error();
+            if needed as usize <= buffer.len() * 8 {
+                return Err(e);
+            }
+            buffer = vec![0; (needed as usize).div_ceil(8)];
         }
-        Err(error)
+        Err(io::Error::other("the permissions keep changing"))
+    }
+
+    #[cfg(windows)]
+    fn set_access_list(path: &Path, mut list: Vec<u64>) -> io::Result<()> {
+        use windows_sys::Win32::Security::{
+            GetSecurityDescriptorControl, SetFileSecurityW, SetSecurityDescriptorControl,
+            DACL_SECURITY_INFORMATION, SE_DACL_AUTO_INHERITED, SE_DACL_AUTO_INHERIT_REQ,
+        };
+        let list = list.as_mut_ptr().cast();
+        let (mut control, mut revision) = (0, 0);
+        unsafe {
+            succeeded(GetSecurityDescriptorControl(
+                list,
+                &mut control,
+                &mut revision,
+            ))?;
+            // what comes from the folder goes on following the folder
+            if control & SE_DACL_AUTO_INHERITED != 0 {
+                let ask = SE_DACL_AUTO_INHERIT_REQ;
+                succeeded(SetSecurityDescriptorControl(list, ask, ask))?;
+            }
+            succeeded(SetFileSecurityW(
+                wide(path).as_ptr(),
+                DACL_SECURITY_INFORMATION,
+                list,
+            ))
+        }
+    }
+
+    /// One step of the file system: there is a file `path` at every moment.
+    fn swap(temp: &Path, path: &Path) -> io::Result<()> {
+        // on Windows a virus scanner or an indexer may be at one of the two
+        // for a moment
+        #[cfg(windows)]
+        for wait in [5, 20, 50] {
+            match std::fs::rename(temp, path) {
+                // ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION
+                Err(e) if matches!(e.raw_os_error(), Some(5 | 32)) => {
+                    std::thread::sleep(Duration::from_millis(wait));
+                }
+                done => return done,
+            }
+        }
+        std::fs::rename(temp, path)
     }
 
     /// The new name of a file is on the disk once its folder is.
@@ -527,6 +673,38 @@ mod imp {
             }
             assert_eq!(std::fs::metadata(&f).unwrap().nlink(), 2);
             assert!(names(&dir.join("safe")).is_empty());
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn keeps_streams_attributes_and_creation_time() {
+            use std::os::windows::fs::{FileTimesExt, MetadataExt};
+            use windows_sys::Win32::Storage::FileSystem::{
+                SetFileAttributesW, FILE_ATTRIBUTE_HIDDEN,
+            };
+            let dir = folder("kept");
+            let f = dir.join("a.txt");
+            let stream = with_stream(&f, ":note:$DATA".as_ref());
+            std::fs::write(&f, "old").unwrap();
+            std::fs::write(&stream, "a note").unwrap();
+            let created = std::time::SystemTime::now() - Duration::from_secs(1_000_000);
+            let h = File::options().write(true).open(&f).unwrap();
+            h.set_times(std::fs::FileTimes::new().set_created(created))
+                .unwrap();
+            drop(h);
+            succeeded(unsafe { SetFileAttributesW(wide(&f).as_ptr(), FILE_ATTRIBUTE_HIDDEN) })
+                .unwrap();
+            let old = std::fs::metadata(&f).unwrap();
+            let access = access_list(&f).unwrap();
+            replace(&f, b"new", Some(&old), true).unwrap();
+            let new = std::fs::metadata(&f).unwrap();
+            assert_eq!(std::fs::read(&f).unwrap(), b"new");
+            assert_eq!(std::fs::read(&stream).unwrap(), b"a note");
+            assert_eq!(new.creation_time(), old.creation_time());
+            assert_ne!(new.file_attributes() & FILE_ATTRIBUTE_HIDDEN, 0);
+            assert!(access_list(&f).unwrap() == access);
+            assert_eq!(names(&dir), ["a.txt"]);
             let _ = std::fs::remove_dir_all(&dir);
         }
 

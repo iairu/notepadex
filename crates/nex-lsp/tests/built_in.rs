@@ -30,6 +30,9 @@ fn a_batch_file_and_an_autoit_script() {
     let dir = std::env::temp_dir().join(format!("nex-built-in-lsp-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let dir = dir.canonicalize().unwrap();
+    // on Windows without the `\\?\`, as paths come back
+    let dir = dir.to_str().unwrap().trim_start_matches(r"\\?\");
+    let dir = Path::new(dir);
     let path = dir.join("a.bat");
     open(&m, 1, &path, "goto nope\n:here\necho %USERN\n");
     let e = next(&m, |e| {
@@ -138,7 +141,7 @@ fn a_batch_file_and_an_autoit_script() {
     m.send(Command::Close { doc: 1 });
     m.send(Command::Close { doc: 2 });
     drop(m);
-    std::fs::remove_dir_all(&dir).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

@@ -407,7 +407,14 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compare::doc_of;
+
+    /// With the line endings of the texts here, on Windows too, where a
+    /// document without any gets others.
+    fn doc_of(text: &str) -> Document {
+        let mut d = crate::compare::doc_of(text);
+        d.eol = nex_core::Eol::Unix;
+        d
+    }
 
     fn model(o: &str, b: &str, t: &str) -> Model {
         Model::new(
