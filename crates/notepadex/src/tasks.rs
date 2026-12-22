@@ -1721,6 +1721,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             view.runnables = marks;
         }
         if let Some(line) = view.runnable_clicked.take() {
+            if crate::test_explorer::margin_clicked(app, ctx, index, line) {
+                continue;
+            }
             run_runnable_at(app, ctx, index, line);
         }
     }

@@ -33,6 +33,8 @@ pub enum Panel {
     Tags,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: Run > Tests > Test Explorer.
+    Tests,
 }
 
 impl Panel {
@@ -53,6 +55,7 @@ impl Panel {
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::Tests => crate::test_explorer::TITLE,
         }
     }
 
@@ -71,6 +74,7 @@ impl Panel {
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
         }
     }
 
@@ -91,6 +95,7 @@ impl Panel {
             Panel::Graph,
             Panel::Tags,
             Panel::TableView,
+            Panel::Tests,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -101,7 +106,11 @@ impl Panel {
     pub fn default_place(self) -> Place {
         if matches!(
             self,
-            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
+            Panel::FolderAsWorkspace
+                | Panel::DocumentList
+                | Panel::Project(_)
+                | Panel::Git
+                | Panel::Tests
         ) {
             Place::Left
         } else if self == Panel::TableView {
@@ -480,6 +489,7 @@ impl App {
                 (_, Panel::Characters) => 300.0,
                 (_, Panel::MarkdownPreview) => 420.0,
                 (_, Panel::Git) => 260.0,
+                (_, Panel::Tests) => 320.0,
                 (_, Panel::FolderAsWorkspace) => 250.0,
                 _ => 220.0,
             };
@@ -612,6 +622,7 @@ impl App {
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                Panel::Tests => crate::test_explorer::panel_ui(self, ui),
             }
         });
         if place == Place::Float {

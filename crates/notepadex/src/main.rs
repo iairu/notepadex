@@ -131,6 +131,7 @@ mod syntax;
 mod tables;
 mod tasks;
 mod terminal;
+mod test_explorer;
 mod textops;
 mod theme;
 mod tool_panels;
