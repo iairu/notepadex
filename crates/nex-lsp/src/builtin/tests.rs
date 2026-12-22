@@ -19,7 +19,8 @@ impl Doc {
         let n = N.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("nex-built-in-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let dir = dir.canonicalize().unwrap();
+        // spelled as in the messages: on Windows without the `\\?\`
+        let dir = path_from_uri(&path_to_uri(&dir.canonicalize().unwrap())).unwrap();
         let mut engine = Engine::new(Box::new(|_| ()), None);
         engine.project.root = dir.clone();
         let mut at = (0, 0);
