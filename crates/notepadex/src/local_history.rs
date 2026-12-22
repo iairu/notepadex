@@ -228,6 +228,14 @@ pub fn saved(app: &mut App, index: usize) {
     }
 }
 
+/// Keeps a file about to be replaced by something other than a save, as it
+/// is on disk.
+pub fn keep(path: &Path, source: &str) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), source);
+    }
+}
+
 /// Another part of the program is about to change `path`, a file that is
 /// not open: keeps what is in it.
 #[cfg(not(target_arch = "wasm32"))]

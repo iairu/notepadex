@@ -235,6 +235,15 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        // View > Database; in a SQL document, Run Cell runs the statement
+        if crate::database::handles(id) {
+            crate::database::run(self, ctx, id);
+            return;
+        }
+        if let Some(db) = crate::database::translate(self, id) {
+            crate::database::run(self, ctx, db);
+            return;
+        }
         if crate::test_explorer::handles(id) {
             crate::test_explorer::run(self, ctx, id);
             return;
@@ -344,6 +353,14 @@ impl App {
             crate::ocr::run(self, ctx, id);
             return;
         }
+        if crate::merge::handles(id) {
+            crate::merge::run(self, ctx, id);
+            return;
+        }
+        if id == crate::folder_compare::CMD_COMPARE_FOLDERS {
+            crate::folder_compare::run(self, ctx);
+            return;
+        }
         if crate::compare::handles(id) {
             crate::compare::run(self, ctx, id);
             return;
@@ -368,6 +385,10 @@ impl App {
             crate::wiki::run(self, ctx, id);
             return;
         }
+        if crate::note_props::handles(id) {
+            crate::note_props::run(self, ctx, id);
+            return;
+        }
         if crate::live_markdown::handles(id) {
             crate::live_markdown::run(self);
             return;
@@ -378,6 +399,10 @@ impl App {
         }
         if crate::csv_view::handles(id) {
             self.panels.toggle(crate::panels::Panel::TableView);
+            return;
+        }
+        if crate::data_view::handles(id) {
+            crate::data_view::run(self, ctx, id);
             return;
         }
         if crate::md_table::handles(id) {

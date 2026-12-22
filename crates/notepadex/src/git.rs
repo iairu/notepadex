@@ -11,6 +11,11 @@ pub mod blame;
 pub mod branches;
 pub mod conflicts;
 pub mod dialogs;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod github;
+#[cfg(target_arch = "wasm32")]
+#[path = "git/github_web.rs"]
+pub mod github;
 pub mod graph;
 pub mod hunks;
 pub mod ops;
@@ -62,6 +67,10 @@ pub const CMD_GIT_NEW_WORKTREE: i32 = 900_346;
 pub const CMD_GIT_FORCE_PUSH: i32 = 900_347;
 pub const CMD_GIT_FIRST: i32 = CMD_GIT_PANEL;
 pub const CMD_GIT_LAST: i32 = CMD_GIT_FORCE_PUSH;
+/// The GitHub panel (crate::git::github).
+pub const CMD_GITHUB_PANEL: i32 = 917_500;
+pub const CMD_GITHUB_NEW_PULL: i32 = 917_501;
+pub const CMD_GITHUB_OF_BRANCH: i32 = 917_502;
 
 /// View > Git: its entries (a separator is "-").
 pub const MENU: &[(&str, i32)] = &[
@@ -71,6 +80,9 @@ pub const MENU: &[(&str, i32)] = &[
     ("Tags", CMD_GIT_TAGS),
     ("Worktrees", CMD_GIT_WORKTREES),
     ("Switch Branch...", CMD_GIT_SWITCH_BRANCH),
+    ("GitHub Pull Requests and Issues", CMD_GITHUB_PANEL),
+    ("Pull Request of This Branch", CMD_GITHUB_OF_BRANCH),
+    ("New Pull Request...", CMD_GITHUB_NEW_PULL),
     ("Inline Blame", CMD_GIT_INLINE_BLAME),
     ("-", 0),
     ("Next Change", CMD_GIT_NEXT_CHANGE),
@@ -89,7 +101,12 @@ pub const MENU: &[(&str, i32)] = &[
     ("Accept Current Change", CMD_GIT_ACCEPT_CURRENT),
     ("Accept Incoming Change", CMD_GIT_ACCEPT_INCOMING),
     ("Accept Both Changes", CMD_GIT_ACCEPT_BOTH),
+    ("Open in Merge Editor", crate::merge::CMD_MERGE_EDITOR),
     ("Mark File as Resolved", CMD_GIT_MARK_RESOLVED),
+    (
+        "Use NotepadEX as Git's Merge Tool...",
+        crate::merge::CMD_MERGE_SETUP,
+    ),
     ("-", 0),
     ("Stage Current File", CMD_GIT_STAGE_FILE),
     ("Unstage Current File", CMD_GIT_UNSTAGE_FILE),
@@ -110,6 +127,7 @@ pub const MENU: &[(&str, i32)] = &[
 
 pub fn handles(id: i32) -> bool {
     (CMD_GIT_FIRST..=CMD_GIT_LAST).contains(&id)
+        || (CMD_GITHUB_PANEL..=CMD_GITHUB_OF_BRANCH).contains(&id)
 }
 
 /// The palette's "Git: ..." entries.
@@ -449,6 +467,8 @@ pub struct Git {
     pub message: String,
     /// The last command's output, shown in the Git Panel.
     pub output: Option<(String, bool)>,
+    /// The GitHub panel.
+    pub github: github::GitHub,
     /// View > Git > Inline Blame unticked.
     pub blame_off: bool,
     /// The blame of each tab: the revision it is of, and the blame.
@@ -549,6 +569,15 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 /// Runs `git args` in `dir`, with `input` on its standard input.
 #[cfg(not(target_arch = "wasm32"))]
 fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, String> {
+    git_bytes(dir, args, input).map(|out| match String::from_utf8(out) {
+        Ok(text) => text,
+        Err(e) => String::from_utf8_lossy(e.as_bytes()).into_owned(),
+    })
+}
+
+/// The same, with the output as git wrote it.
+#[cfg(not(target_arch = "wasm32"))]
+fn git_bytes(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     // A remote folder: the server's git, over ssh (crate::remote).
     if let Some((server, remote)) = nex_core::ssh::locate(dir) {
         let mut line =
@@ -558,7 +587,7 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
             line.push(' ');
             line.push_str(&nex_core::ssh::quote(a));
         }
-        return nex_core::ssh::run_input(&server, &line, input);
+        return nex_core::ssh::run_input(&server, &line, input).map(String::into_bytes);
     }
     // A folder inside WSL: the distro's git, which sees Linux paths, file
     // modes and line endings, and owns the files (Git for Windows calls a
@@ -616,7 +645,7 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
     }
     let out = child.wait_with_output().map_err(|e| format!("git: {e}"))?;
     if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+        Ok(out.stdout)
     } else {
         let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
         let err = if err.is_empty() {
@@ -626,6 +655,63 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
         };
         Err(err)
     }
+}
+
+/// The three versions of a file git could not merge: ours, the base and
+/// theirs. The base is empty for a file both sides added. An error when it
+/// has no conflict, or when one side deleted it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn conflict_versions(root: &Path, rel: &str) -> Result<[Vec<u8>; 3], String> {
+    let list = git(root, &["ls-files", "-u", "-z", "--", rel])?;
+    // "<mode> <object> <stage>\t<path>"
+    let object = |stage: &str| {
+        list.split('\0').find_map(|e| {
+            let (head, path) = e.split_once('\t')?;
+            let mut f = head.split(' ').skip(1);
+            let object = f.next()?;
+            (path == rel && f.next()? == stage).then(|| object.to_string())
+        })
+    };
+    let read = |o: String| git_bytes(root, &["cat-file", "blob", &o], None);
+    match (object("2"), object("3")) {
+        (Some(ours), Some(theirs)) => Ok([
+            read(ours)?,
+            object("1").map(read).transpose()?.unwrap_or_default(),
+            read(theirs)?,
+        ]),
+        (None, None) => Err("git has no merge conflict in this file".into()),
+        _ => Err(
+            "One side deleted this file and the other changed it: keep it as it is now, or delete it, and mark it as resolved"
+                .into(),
+        ),
+    }
+}
+
+/// Stages a file whose merge is complete.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code, unused_variables))]
+pub fn mark_resolved(app: &mut App, ctx: &egui::Context, root: &Path, rel: &str) {
+    #[cfg(not(target_arch = "wasm32"))]
+    app.git.command(
+        ctx,
+        root,
+        "Mark as resolved",
+        vec!["add".into(), "--".into(), rel.into()],
+        Show::Notify,
+    );
+}
+
+/// A file's path in its repository, as git writes it.
+pub fn relative(root: &Path, path: &Path) -> Option<String> {
+    let rel = path.strip_prefix(root).ok()?;
+    Some(rel.to_string_lossy().replace('\\', "/"))
+}
+
+/// `git config --global`: reads (one argument) or sets (two).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn global_config(args: &[&str]) -> Result<String, String> {
+    let mut all = vec!["config", "--global"];
+    all.extend(args);
+    git(&std::env::temp_dir(), &all)
 }
 
 /// The arguments of `git diff` for one file's unstaged or staged changes,
@@ -1108,6 +1194,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         for reply in replies {
             take_reply(app, ctx, reply);
         }
+        github::frame(app, ctx);
         // the folders of the open documents and of Folder as Workspace
         let mut dirs: Vec<PathBuf> = app
             .tabs
@@ -1125,7 +1212,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         // the active repository's status every few seconds
         if let Some(root) = current_root(app) {
             let last = app.git.polled.get(&root).copied().unwrap_or(f64::MIN);
-            let every = if app.panels.is_open(crate::panels::Panel::Git) {
+            let every = if app.panels.is_open(crate::panels::Panel::Git)
+                || app.panels.is_open(crate::panels::Panel::GitHub)
+            {
                 3.0
             } else {
                 10.0
@@ -1542,10 +1631,27 @@ fn open_text(app: &mut App, name: &str, text: &str, lang: Option<&str>) {
     }
 }
 
+/// Opens file `path` with the caret on line `line` (from 0).
+fn open_at(app: &mut App, path: &Path, line: Option<usize>) {
+    app.open_path(path);
+    let Some(line) = line else {
+        return;
+    };
+    if app.tab().doc.path.as_deref() == Some(path) {
+        let tab = app.tab();
+        let l = line.min(tab.doc.len_lines().saturating_sub(1));
+        let pos = tab.doc.line_start(l);
+        tab.doc.set_caret(pos, false);
+        tab.view.reveal_caret = true;
+        tab.view.focus = true;
+    }
+}
+
 /// Runs a command of [`MENU`].
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_GIT_PANEL => app.panels.toggle(crate::panels::Panel::Git),
+        CMD_GITHUB_PANEL | CMD_GITHUB_NEW_PULL | CMD_GITHUB_OF_BRANCH => github::run(app, ctx, id),
         CMD_GIT_HISTORY | CMD_GIT_STASHES | CMD_GIT_TAGS | CMD_GIT_WORKTREES => {
             if !app.panels.is_open(crate::panels::Panel::Git) {
                 app.panels.toggle(crate::panels::Panel::Git);
@@ -2192,6 +2298,13 @@ fn changes_ui(
                                     vec!["add".into(), "--".into(), f.path.clone()],
                                 ));
                             }
+                            if ui
+                                .small_button("Merge")
+                                .on_hover_text("Open in the three-way merge editor")
+                                .clicked()
+                            {
+                                act.merge = Some(root.join(&f.path));
+                            }
                         });
                     });
                 }
@@ -2229,17 +2342,10 @@ fn panel_acts(
         app.git.dialog_new = true;
     }
     if let Some((p, line)) = act.open {
-        app.open_path(&p);
-        if let Some(line) = line {
-            if app.tab().doc.path.as_deref() == Some(p.as_path()) {
-                let tab = app.tab();
-                let l = line.min(tab.doc.len_lines().saturating_sub(1));
-                let pos = tab.doc.line_start(l);
-                tab.doc.set_caret(pos, false);
-                tab.view.reveal_caret = true;
-                tab.view.focus = true;
-            }
-        }
+        open_at(app, &p, line);
+    }
+    if let Some(p) = act.merge {
+        crate::merge::open_conflict(app, &ctx, &root, &p);
     }
     if let Some(key) = act.toggle {
         if !app.git.expanded.remove(&key) {
@@ -2726,6 +2832,8 @@ struct PanelActs {
     run: Option<(&'static str, Vec<String>)>,
     /// A file to open, at a line.
     open: Option<(PathBuf, Option<usize>)>,
+    /// A file with conflicts for the merge editor.
+    merge: Option<PathBuf>,
     /// The diff of a file in a tab.
     diff: Option<String>,
     /// A hunk to stage (false) or unstage (true): its patch.

@@ -143,6 +143,13 @@ pub struct Launch {
     /// `--diff <old> <new>` (as Zed's) or `-compare <old> <new>`: opens
     /// `new` compared with `old` (View > Compare).
     pub diff: Option<(PathBuf, PathBuf)>,
+    /// `--merge <ours> <theirs> <base> <result>`: the three-way merge
+    /// editor (crate::merge).
+    pub merge: Option<crate::merge::Files>,
+    /// `--wait`: a window of its own that another program waits for (git's
+    /// merge tool, diff tool or editor). Nothing is handed over and there
+    /// is no session.
+    pub wait: bool,
     /// The other Notepad++ switches (crate::cmdline).
     pub cmdline: crate::cmdline::Options,
 }
@@ -166,6 +173,9 @@ impl Launch {
                 args.push(f.into());
             }
         }
+        let abs = |a: std::ffi::OsString| {
+            nex_core::wsl::normalize(&nex_session::instance::absolute(std::path::Path::new(&a)))
+        };
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
             match arg.to_str() {
@@ -178,12 +188,32 @@ impl Launch {
                     crate::npp::DISABLED.store(true, std::sync::atomic::Ordering::Relaxed)
                 }
                 Some("--new-window") => launch.new_window = true,
-                Some("--diff" | "-compare") => {
-                    let abs = |a: std::ffi::OsString| {
-                        nex_core::wsl::normalize(&nex_session::instance::absolute(
-                            std::path::Path::new(&a),
-                        ))
+                Some("--wait") => {
+                    launch.wait = true;
+                    launch.multi_inst = true;
+                    launch.no_session = true;
+                }
+                Some("--merge") => {
+                    let mut next = || {
+                        args.next().map(|a| {
+                            // an empty path is none, not this folder
+                            if a.is_empty() {
+                                PathBuf::new()
+                            } else {
+                                abs(a)
+                            }
+                        })
                     };
+                    if let (Some(ours), Some(theirs)) = (next(), next()) {
+                        launch.merge = Some(crate::merge::Files {
+                            ours,
+                            theirs,
+                            base: next().unwrap_or_default(),
+                            result: next().unwrap_or_default(),
+                        });
+                    }
+                }
+                Some("--diff" | "-compare") => {
                     if let (Some(old), Some(new)) = (args.next(), args.next()) {
                         launch.diff = Some((abs(old), abs(new)));
                     }
@@ -237,7 +267,12 @@ impl Launch {
     /// Hands the files to the running NotepadEX. True when it took them:
     /// then this process has nothing more to do.
     pub fn hand_over(&self) -> bool {
-        if self.multi_inst || self.new_window || self.session.is_some() || self.diff.is_some() {
+        if self.multi_inst
+            || self.new_window
+            || self.session.is_some()
+            || self.diff.is_some()
+            || self.merge.is_some()
+        {
             return false;
         }
         let Some(dir) = nex_session::store::config_dir() else {
@@ -1081,5 +1116,18 @@ mod tests {
         assert!(!l.hand_over());
         let l = Launch::parse(["-compare", "a", "b"].map(std::ffi::OsString::from));
         assert!(l.diff.is_some() && l.files.is_empty());
+    }
+
+    #[test]
+    fn merge_takes_four_files() {
+        let args = ["--wait", "--merge", "o", "t", "", "r", "x"].map(std::ffi::OsString::from);
+        let l = Launch::parse(args);
+        let m = l.merge.clone().unwrap();
+        assert!(m.ours.ends_with("o") && m.theirs.ends_with("t") && m.result.ends_with("r"));
+        assert!(m.ours.is_absolute() && m.base.as_os_str().is_empty());
+        assert!(l.wait && l.no_session && !l.hand_over());
+        assert_eq!(l.files.len(), 1);
+        let l = Launch::parse(["--merge", "o", "t"].map(std::ffi::OsString::from));
+        assert!(l.merge.is_some_and(|m| m.result.as_os_str().is_empty()));
     }
 }

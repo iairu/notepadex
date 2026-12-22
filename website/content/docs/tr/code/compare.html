@@ -31,5 +31,22 @@ description: NotepadEX'te bir belgeyi kayıtlı dosyasıyla, başka bir belgeyle
 <li>Orada düzenlemeye dönmek için belgenizin bir satırına çift tıklayın ya da <kbd>Esc</kbd> tuşuna basın; <b>Close Compare</b> karşılaştırmayı sonlandırır.</li>
 </ul>
 
+<h2>Klasörleri karşılaştırma</h2>
+<p><b>Görünüm &gt; Compare &gt; Compare Folders…</b>, iki klasörü tek bir ağaç olarak yan yana gösterir (masaüstü). Farklı dosyalar mavi, yalnızca solda olanlar kırmızı, yalnızca sağda olanlar yeşildir; aynı olan dosyalar başlangıçta gizlidir.</p>
+<ul>
+<li>İki sürümünü karşılaştırmak için bir dosyaya çift tıklayın.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) ve <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>), onayınızdan sonra seçili dosya ve klasörleri kopyalar; değiştirilen dosyalar <a href="/docs/files/local-history/">yerel geçmişte</a> saklanır.</li>
+</ul>
+
+<h2>Üç yönlü birleştirme</h2>
+<p>Birleştirme düzenleyicisi geçerli sürümü, ortak tabanı ve gelen sürümü yan yana, sonucu ise altta normal düzenleyicide gösterir. <b>Görünüm &gt; Compare &gt; Three-Way Merge…</b> ile veya <a href="/docs/code/git/">Git panelindeki</a> <b>Merge</b> ile açın.</p>
+<ul>
+<li>Yalnızca bir tarafın yaptığı değişiklikler zaten sonuçtadır. Çakışmada <b>Current</b>, <b>Incoming</b> veya <b>Base</b> kutusunu işaretleyin; iki tarafı da işaretlerseniz ikisi de korunur.</li>
+<li>Sonuca doğrudan da yazabilirsiniz. <b>Complete Merge</b>, çakışma kalmadığında sonucu kaydeder ve git dosyasını çözüldü olarak işaretler.</li>
+</ul>
+
+<h2>Git içinden kullanma</h2>
+<p><b>Görünüm &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b>, <code>git mergetool</code> birleştirme düzenleyicisini açacak ve <code>git difftool</code> dosya ve klasörleri karşılaştıracak şekilde git'i ayarlar.</p>
+
 <h2>Eski bir sürümle karşılaştırma</h2>
 <p><a href="/docs/files/local-history/">Yerel geçmiş</a>, her dosyanın önceki kayıtlarını saklar. <b>Dosya &gt; Local History &gt; Compare with Previous Version</b>, belgeyi sondan bir önceki kayıtla karşılaştırır.</p>

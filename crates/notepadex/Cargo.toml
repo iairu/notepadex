@@ -7,6 +7,8 @@ license.workspace = true
 
 [dependencies]
 nex-core = { path = "../nex-core" }
+# View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
+nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
 # Language servers: programs on the desktop, web workers in the web app.
 nex-lsp = { path = "../nex-lsp" }
@@ -75,6 +77,8 @@ unicode-bidi = "0.3"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# View > Database: SQLite, PostgreSQL and MySQL connections.
+nex-db = { path = "../nex-db" }
 # File > Collaborate: several people edit a document at once.
 nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
