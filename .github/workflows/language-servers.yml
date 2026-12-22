@@ -107,7 +107,7 @@ jobs:
         if: matrix.kind == 'toolchain'
         with:
           ruby-version: '3.4'
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
         if: matrix.kind == 'toolchain' && matrix.system != 'windows'
         continue-on-error: true
       - name: Check the servers
