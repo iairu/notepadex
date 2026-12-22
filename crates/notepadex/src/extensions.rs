@@ -93,19 +93,48 @@ pub struct Extensions {
     kept: nex_ext::State,
 }
 
-/// Where the web app keeps the chosen themes, in the browser's storage.
-#[cfg(target_arch = "wasm32")]
-const WEB_STATE: &str = "extensions.json";
-
 /// The built-in extensions, with the choices of the last visit in the web app.
 fn stored_choices() -> Store {
     #[cfg(target_arch = "wasm32")]
-    if let Some(state) =
-        crate::app::read_config(WEB_STATE).and_then(|t| serde_json::from_str(&t).ok())
     {
-        return Store::builtin_with(state);
+        Store::builtin_with(crate::profiles::extension_choices(
+            &crate::profiles::active(),
+        ))
     }
+    #[cfg(not(target_arch = "wasm32"))]
     Store::builtin_only()
+}
+
+/// The installed extensions, with the choices of the profile in use.
+#[cfg(not(target_arch = "wasm32"))]
+fn open_store(root: std::path::PathBuf) -> Store {
+    let mut store = Store {
+        root,
+        profile: crate::profiles::store_choices(),
+        ..Store::default()
+    };
+    store.reload();
+    store
+}
+
+#[cfg(target_arch = "wasm32")]
+fn open_store(root: std::path::PathBuf) -> Store {
+    Store::open(root)
+}
+
+/// Another settings profile: its switched off extensions and themes.
+pub fn reload_choices(app: &mut App, ctx: &egui::Context) {
+    crate::file_icons::clear(ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        app.extensions.store.profile = crate::profiles::store_choices();
+        app.extensions.store.reload();
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        app.extensions.store = stored_choices();
+        app.extensions.kept = app.extensions.store.state.clone();
+    }
 }
 
 impl Extensions {
@@ -115,7 +144,7 @@ impl Extensions {
         } else {
             Store::default_root()
         };
-        let store = root.clone().map(Store::open).unwrap_or_else(stored_choices);
+        let store = root.clone().map(open_store).unwrap_or_else(stored_choices);
         Extensions {
             available: root.is_some(),
             #[cfg(target_arch = "wasm32")]
@@ -153,9 +182,7 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
     #[cfg(target_arch = "wasm32")]
     if app.extensions.kept != app.extensions.store.state {
         app.extensions.kept = app.extensions.store.state.clone();
-        if let Ok(text) = serde_json::to_string(&app.extensions.kept) {
-            let _ = crate::app::write_config(WEB_STATE, &text);
-        }
+        crate::profiles::store_extension_choices(&app.extensions.kept);
     }
     let def = app.extensions.store.theme();
     let wanted = (def.map(|d| d.name.clone()), mode);
@@ -487,6 +514,43 @@ fn install(ext: &mut Extensions, ctx: &egui::Context, id: String, name: String) 
     });
 }
 
+/// Installs the extensions an imported profile was used with.
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, String)>) {
+    let ext = &mut app.extensions;
+    if wanted.is_empty() || !ext.available || ext.job.is_some() {
+        return;
+    }
+    let root = ext.store.root.clone();
+    let names: Vec<String> = wanted.iter().map(|(_, name)| name.clone()).collect();
+    let names = names.join(", ");
+    ext.window_open = true;
+    start(ext, ctx, format!("Installing {names}..."), move || {
+        let mut store = Store::open(root);
+        let failed: Vec<String> = wanted
+            .iter()
+            .filter_map(|(id, name)| {
+                let e = nex_ext::registry::install(&mut store, id).err()?;
+                Some(format!("{name}: {e}"))
+            })
+            .collect();
+        let result = if failed.is_empty() {
+            Ok(String::new())
+        } else {
+            Err(failed.join("; "))
+        };
+        Done::Install(names, result)
+    });
+}
+
+#[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+pub fn install_all(_app: &mut App, _ctx: &egui::Context, _wanted: Vec<(String, String)>) {}
+
+/// Extensions can be downloaded here.
+pub fn can_install() -> bool {
+    cfg!(all(not(target_arch = "wasm32"), feature = "registry"))
+}
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
 fn poll(ext: &mut Extensions) {
     let Some(rx) = &ext.job else { return };
@@ -501,6 +565,7 @@ fn poll(ext: &mut Extensions) {
             ext.set_message(format!("Installed {name}."), false);
         }
         Done::Install(name, Err(e)) => {
+            ext.store.reload();
             ext.set_message(format!("{name} was not installed: {e}"), true)
         }
     }

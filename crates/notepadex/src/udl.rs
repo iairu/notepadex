@@ -328,7 +328,7 @@ pub fn write(langs: &[UserLang]) -> String {
     s
 }
 
-fn file_name(name: &str) -> String {
+pub fn file_name(name: &str) -> String {
     if name == DEFAULT_NAME {
         DEFAULT_FILE.to_string()
     } else {

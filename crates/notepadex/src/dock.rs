@@ -125,6 +125,16 @@ impl Docking {
         self.places.get(key).copied().unwrap_or(default)
     }
 
+    /// Every pane back where it starts, before [`Docking::restore`].
+    pub fn reset(&mut self) {
+        self.places.clear();
+        self.floats.clear();
+        self.second.clear();
+        self.ratios = [0.0; 4];
+        self.docked = None;
+        self.drag = None;
+    }
+
     pub fn set_place(&mut self, key: &str, place: Place) {
         self.set_half(key, place, false);
     }

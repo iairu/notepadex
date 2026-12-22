@@ -834,6 +834,14 @@ fn restore_panels(app: &mut App) {
     }
 }
 
+/// Another profile was picked: its panels take the place of the open ones.
+pub fn replace_panels(app: &mut App) {
+    for p in app.panels.open.clone() {
+        app.panels.close(p);
+    }
+    restore_panels(app);
+}
+
 /// "Reverse default date time order (short & long formats)".
 pub fn reverse_date_order(app: &App) -> bool {
     app.dialogs

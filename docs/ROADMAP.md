@@ -205,7 +205,7 @@ debugger, NotepadEX's own WebAssembly plugins with a plugin SDK, git with gutter
 interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
-history, WSL support, an MCP server (Preferences > MCP Server), the Integrations page, the
+history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
 Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions.
 
 ## Next

@@ -8,6 +8,10 @@
 //! once. The engine decides who wins (see `nex_sync`'s Settings Sync): the
 //! first time, the copy that is already in the cloud.
 //!
+//! Profiles are synced whole, each with its own files (`profiles/<id>/`); the
+//! other kinds are the files of the Default profile. Which profile a device
+//! uses, and the folders tied to one, stay on the device.
+//!
 //! The settings folder of Preferences > Cloud & Link belongs to each device
 //! and is not synced.
 
@@ -30,14 +34,16 @@ pub enum Kind {
     Shortcuts,
     Themes,
     Languages,
+    Profiles,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 4] = [
+    pub const ALL: [Kind; 5] = [
         Kind::Preferences,
         Kind::Shortcuts,
         Kind::Themes,
         Kind::Languages,
+        Kind::Profiles,
     ];
 
     pub fn label(self) -> &'static str {
@@ -46,6 +52,7 @@ impl Kind {
             Kind::Shortcuts => "Keyboard shortcuts, macros and Run commands",
             Kind::Themes => "Themes and Style Configurator changes",
             Kind::Languages => "User-defined languages",
+            Kind::Profiles => "Profiles",
         }
     }
 
@@ -57,6 +64,7 @@ impl Kind {
             Kind::Shortcuts => &["shortcuts.xml"],
             Kind::Themes => &["stylers.xml", "themes/"],
             Kind::Languages => &["userDefineLang.xml", "userDefineLangs/"],
+            Kind::Profiles => &["profiles/"],
         }
     }
 
@@ -66,6 +74,10 @@ impl Kind {
             Kind::Shortcuts => "shortcuts.xml",
             Kind::Themes => "stylers.xml and the themes folder",
             Kind::Languages => "userDefineLang.xml and the userDefineLangs folder",
+            Kind::Profiles => {
+                "The profiles you made, with their own settings. Default is what the boxes \
+                 above are about. Folders tied to a profile stay on this device."
+            }
         }
     }
 
@@ -85,6 +97,7 @@ impl Kind {
             "stylers.xml" => Some(Kind::Themes),
             n if is_theme_file(n) => Some(Kind::Themes),
             n if crate::udl::is_file(n) => Some(Kind::Languages),
+            n if crate::profiles::is_synced_name(n) => Some(Kind::Profiles),
             _ => None,
         }
     }
@@ -103,6 +116,7 @@ pub struct Choices {
     pub shortcuts: bool,
     pub themes: bool,
     pub languages: bool,
+    pub profiles: bool,
     /// The open documents and sessions.
     pub documents: bool,
 }
@@ -114,6 +128,7 @@ impl Default for Choices {
             shortcuts: false,
             themes: false,
             languages: false,
+            profiles: false,
             documents: true,
         }
     }
@@ -143,6 +158,7 @@ impl Choices {
                 "shortcuts" => c.shortcuts = on,
                 "themes" => c.themes = on,
                 "languages" => c.languages = on,
+                "profiles" => c.profiles = on,
                 "documents" => c.documents = on,
                 _ => {}
             }
@@ -153,11 +169,12 @@ impl Choices {
     fn to_text(self) -> String {
         let v = |b: bool| if b { "on" } else { "off" };
         format!(
-            "preferences={}\nshortcuts={}\nthemes={}\nlanguages={}\ndocuments={}\n",
+            "preferences={}\nshortcuts={}\nthemes={}\nlanguages={}\nprofiles={}\ndocuments={}\n",
             v(self.preferences),
             v(self.shortcuts),
             v(self.themes),
             v(self.languages),
+            v(self.profiles),
             v(self.documents)
         )
     }
@@ -168,6 +185,7 @@ impl Choices {
             Kind::Shortcuts => self.shortcuts,
             Kind::Themes => self.themes,
             Kind::Languages => self.languages,
+            Kind::Profiles => self.profiles,
         }
     }
 
@@ -177,6 +195,7 @@ impl Choices {
             Kind::Shortcuts => &mut self.shortcuts,
             Kind::Themes => &mut self.themes,
             Kind::Languages => &mut self.languages,
+            Kind::Profiles => &mut self.profiles,
         }
     }
 }
@@ -226,6 +245,7 @@ fn names(kind: Kind) -> Vec<String> {
                 .collect()
         }
         Kind::Languages => crate::udl::files(),
+        Kind::Profiles => crate::profiles::synced_names(),
     }
 }
 
@@ -235,7 +255,7 @@ fn synced_text(name: &str) -> Option<String> {
     let text = if name == crate::config::FILE {
         crate::config::synced_text()
     } else {
-        crate::app::read_config(name)
+        crate::app::read_raw(name)
     }?;
     (!text.trim().is_empty()).then_some(text)
 }
@@ -332,15 +352,17 @@ pub(super) fn arrived(
     };
     let written = match kind {
         Kind::Preferences => crate::config::Config::take_synced(app, &text),
-        _ => crate::app::write_config(name, &text),
+        Kind::Profiles => crate::profiles::take_synced(app, ctx, name, &text),
+        // Default's, whatever the profile in use
+        _ => crate::app::write_raw(name, &text),
     };
     if let Err(e) = written {
         app.notify(ctx, format!("Settings Sync: {name}: {e}"));
         return;
     }
     match kind {
-        Kind::Preferences => {}
-        Kind::Shortcuts => crate::shortcuts::load(app),
+        Kind::Preferences | Kind::Profiles => {}
+        Kind::Shortcuts => crate::shortcuts::reload(app),
         Kind::Themes => app.syntax.reload(),
         Kind::Languages => {
             #[cfg(target_arch = "wasm32")]
@@ -367,6 +389,7 @@ pub(super) fn notify(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context) {
             Kind::Shortcuts => "shortcuts",
             Kind::Themes => "themes",
             Kind::Languages => "user-defined languages",
+            Kind::Profiles => "profiles",
         })
         .collect();
     app.notify(
@@ -425,6 +448,15 @@ mod tests {
             Kind::of("userDefineLangs/Markdown.xml"),
             Some(Kind::Languages)
         );
+        for file in [
+            "profile.json",
+            "config.xml",
+            "shortcuts.xml",
+            "extensions.json",
+        ] {
+            let name = format!("profiles/0123456789abcdef/{file}");
+            assert_eq!(Kind::of(&name), Some(Kind::Profiles), "{name}");
+        }
         // Nothing else is written, wherever a device says it goes.
         for name in [
             "themes/../config.xml",
@@ -436,6 +468,11 @@ mod tests {
             "session.xml",
             "sync.json",
             "userDefineLangs/index",
+            "profiles.json",
+            "profiles/index",
+            "profiles/x/config.xml",
+            "profiles/0123456789abcdef/session.xml",
+            "profiles/0123456789abcdef/themes/x.xml",
         ] {
             assert_eq!(Kind::of(name), None, "{name}");
         }

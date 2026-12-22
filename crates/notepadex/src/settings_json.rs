@@ -486,7 +486,12 @@ pub fn files_for(root: Option<&Path>) -> Vec<PathBuf> {
 }
 
 pub fn global_file() -> PathBuf {
-    crate::app::config_dir().join("settings.json")
+    crate::app::config_dir().join(crate::profiles::resolve("settings.json"))
+}
+
+/// Reads the files again at the next look: another profile was picked.
+pub fn forget() {
+    CACHE.with(|c| *c.borrow_mut() = Cache::default());
 }
 
 /// The names a `"languages"` block can give `language`: Zed's, the
