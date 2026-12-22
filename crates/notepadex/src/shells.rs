@@ -58,7 +58,7 @@ impl Shell {
 }
 
 /// `C:\Program Files\PowerShell\7\pwsh.exe` -> `pwsh`.
-fn program_key(p: &str) -> String {
+pub fn program_key(p: &str) -> String {
     let base = p.rsplit(['\\', '/']).next().unwrap_or(p).to_lowercase();
     base.strip_suffix(".exe").unwrap_or(&base).to_string()
 }
