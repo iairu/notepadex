@@ -38,6 +38,8 @@ pub enum Install {
     GitHub(&'static Download),
     /// A download from a fixed address (Eclipse JDT LS).
     Url(&'static Download),
+    /// Part of NotepadEX ([`crate::builtin`]).
+    BuiltIn,
     /// Installed by hand (a toolchain component or a download); `hint`
     /// says how.
     Manual,
@@ -446,6 +448,14 @@ pub static SERVERS: &[ServerSpec] = &[
         Manual, "Run `raco pkg install racket-langserver`."),
     server!("cobol-lsp", "cobol-language-support", [], ["cobol"], GIT,
         Manual, "Install the Eclipse Che4z COBOL language server and set its start command in lsp.json."),
+    // ---- languages without a server anywhere: NotepadEX's own engine --
+    server!("built-in", "", [],
+        ["actionscript", "asn1", "autoit", "avs", "baanc", "batch", "blitzbasic", "csound", "diff",
+         "errorlist", "escript", "escseq", "fcST", "freebasic", "gui4cli", "hollywood", "ihex", "ini",
+         "inno", "kix", "nncrontab", "nsis", "oscript", "postscript", "props", "purebasic", "rc",
+         "rebol", "registry", "sas", "smalltalk", "spice", "srec", "tcl", "tehex", "txt2tags", "vb",
+         "visualprolog"],
+        GIT, BuiltIn, "It is part of NotepadEX."),
     // ---- add-ons: run beside the main server, as zedex runs them ------
     ServerSpec {
         addon: true,
@@ -568,11 +578,49 @@ pub static SERVERS: &[ServerSpec] = &[
         "Install ElixirLS (https://github.com/elixir-lsp/elixir-ls)."),
 ];
 
+/// The servers that the web app runs, and the script of each: a web worker,
+/// `lsp/<script>.js` beside the app, built from `web/src/<script>.mjs`.
+pub static WEB_WORKERS: &[(&str, &str)] = &[
+    ("vscode-json-language-server", "json"),
+    ("vscode-css-language-server", "css"),
+    ("vscode-html-language-server", "html"),
+    ("nex-toml", "toml"),
+    ("yaml-language-server", "yaml"),
+];
+
+/// The script of server `id` in the web app, if it runs there.
+pub fn web_worker(id: &str) -> Option<&'static str> {
+    WEB_WORKERS.iter().find(|w| w.0 == id).map(|w| w.1)
+}
+
+const TOML_SETTINGS: &str = r#"{"toml": {"schemas": [
+  {"fileMatch": ["Cargo.toml"], "url": "https://www.schemastore.org/cargo.json"},
+  {"fileMatch": ["pyproject.toml"], "url": "https://www.schemastore.org/pyproject.json"},
+  {"fileMatch": ["rustfmt.toml", ".rustfmt.toml"], "url": "https://www.schemastore.org/rustfmt.json"},
+  {"fileMatch": ["ruff.toml", ".ruff.toml"], "url": "https://www.schemastore.org/ruff.json"},
+  {"fileMatch": ["netlify.toml"], "url": "https://www.schemastore.org/netlify.json"}
+]}}"#;
+
+/// Servers that only the web app has: NotepadEX's own for TOML, as Taplo
+/// is too large to download into a page.
+#[rustfmt::skip]
+static WEB_ONLY: &[ServerSpec] = &[
+    server!("nex-toml", "", [], ["toml"], GIT, Manual, "Part of the web app.",
+        { settings: Some(TOML_SETTINGS) }),
+];
+
+fn known() -> impl Iterator<Item = &'static ServerSpec> {
+    let web: &[ServerSpec] = if cfg!(target_arch = "wasm32") {
+        WEB_ONLY
+    } else {
+        &[]
+    };
+    SERVERS.iter().chain(web)
+}
+
 /// The servers `language` (a `nex_core::lang` name) can use, best first.
 pub fn for_language(language: &str) -> impl Iterator<Item = &'static ServerSpec> + '_ {
-    SERVERS
-        .iter()
-        .filter(move |s| s.languages.contains(&language))
+    known().filter(move |s| s.languages.contains(&language))
 }
 
 /// The language whose servers a file uses: Notepad++ opens Vue components
@@ -594,7 +642,7 @@ pub fn current_id(id: &str) -> &str {
 
 pub fn by_id(id: &str) -> Option<&'static ServerSpec> {
     let id = current_id(id);
-    SERVERS.iter().find(|s| s.id == id)
+    known().find(|s| s.id == id)
 }
 
 /// The `languageId` of a document: the language's own, refined by the
@@ -640,6 +688,17 @@ mod tests {
     use nex_core::lang::LANGUAGES;
 
     #[test]
+    fn web_workers_are_known_servers() {
+        for (id, script) in WEB_WORKERS {
+            assert!(SERVERS.iter().chain(WEB_ONLY).any(|s| s.id == *id), "{id}");
+            let source = format!("{}/web/src/{script}.mjs", env!("CARGO_MANIFEST_DIR"));
+            assert!(std::path::Path::new(&source).is_file(), "{source}");
+        }
+        let settings: serde_json::Value = serde_json::from_str(TOML_SETTINGS).unwrap();
+        assert!(settings["toml"]["schemas"].is_array());
+    }
+
+    #[test]
     fn every_server_names_real_languages() {
         let mut ids = std::collections::HashSet::new();
         for s in SERVERS {
@@ -681,55 +740,21 @@ mod tests {
 
     #[test]
     fn programming_languages_have_servers() {
-        // Notepad++ languages that are data or markup without any language
-        // server anywhere.
-        const NONE: &[&str] = &[
-            "normal",
-            "nfo",
-            "diff",
-            "ini",
-            "props",
-            "registry",
-            "errorlist",
-            "escseq",
-            "searchResult",
-            "ihex",
-            "srec",
-            "tehex",
-            "txt2tags",
-            "nncrontab",
-            "rc",
-            "actionscript",
-            "asn1",
-            "avs",
-            "baanc",
-            "blitzbasic",
-            "csound",
-            "escript",
-            "freebasic",
-            "gui4cli",
-            "hollywood",
-            "inno",
-            "kix",
-            "oscript",
-            "purebasic",
-            "rebol",
-            "smalltalk",
-            "spice",
-            "visualprolog",
-            "fcST",
-            "tcl",
-            "vb",
-            "batch",
-            "autoit",
-            "postscript",
-            "sas",
-            "nsis",
-            "http",
-        ];
+        // Plain text has nothing to say, and requests (.http) have their
+        // own client.
+        const NONE: &[&str] = &["normal", "nfo", "searchResult", "http"];
         for l in LANGUAGES {
             let has = for_language(l.name).next().is_some();
             assert_eq!(has, !NONE.contains(&l.name), "{}", l.name);
         }
+    }
+
+    #[test]
+    fn the_built_in_engine_reads_what_it_is_listed_for() {
+        let mut listed = by_id(crate::builtin::ID).unwrap().languages.to_vec();
+        let mut read: Vec<_> = crate::builtin::languages().collect();
+        listed.sort();
+        read.sort();
+        assert_eq!(listed, read);
     }
 }

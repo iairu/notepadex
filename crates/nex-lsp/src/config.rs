@@ -46,6 +46,16 @@ impl std::fmt::Debug for Launcher {
     }
 }
 
+/// The [`crate::builtin::Keywords`] of a [`Config`].
+#[derive(Clone)]
+pub struct KeywordSource(pub crate::builtin::Keywords);
+
+impl std::fmt::Debug for KeywordSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("KeywordSource")
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ServerConfig {
     pub enabled: Option<bool>,
@@ -82,6 +92,8 @@ pub struct Config {
     pub options: HashMap<String, bool>,
     /// Starts the servers of zedex extensions.
     pub launcher: Option<Launcher>,
+    /// Notepad++'s keywords, for the built-in engine.
+    pub keywords: Option<KeywordSource>,
     /// The Python environment chosen for each project folder: Python
     /// servers started there get it (see [`crate::python::apply`]).
     pub python: Vec<(PathBuf, crate::python::PythonEnv)>,
@@ -119,6 +131,10 @@ pub enum Launch {
     Extension {
         language: String,
     },
+    /// NotepadEX's own engine ([`crate::builtin`]).
+    BuiltIn,
+    /// A web worker of the web app: its script ([`servers::WEB_WORKERS`]).
+    Worker(&'static str),
 }
 
 fn strings(v: &Value) -> Option<Vec<String>> {
@@ -211,6 +227,10 @@ impl Config {
             }
         }
         ids.retain(|id| self.servers.get(id).and_then(|s| s.enabled) != Some(false));
+        // a browser starts no programs
+        if cfg!(target_arch = "wasm32") {
+            ids.retain(|id| id == crate::builtin::ID || servers::web_worker(id).is_some());
+        }
         ids
     }
 
@@ -315,7 +335,7 @@ impl Config {
             let name = Path::new(cmd).file_stem()?.to_string_lossy().into_owned();
             nex_core::ssh::which(server, &name).map(PathBuf::from)
         };
-        let process = |r: &Resolved| matches!(r.launch, Launch::Process { .. });
+        let process = |r: &Resolved| matches!(r.launch, Launch::Process { .. } | Launch::BuiltIn);
         let ids = self.candidates(language);
         let main = ids
             .iter()
@@ -351,6 +371,8 @@ impl Config {
         let mut found = None;
         let mut env = user.map(|u| u.env.clone()).unwrap_or_default();
         let launch = match (spec, user.and_then(|u| u.command.clone())) {
+            _ if cfg!(target_arch = "wasm32") && id == crate::builtin::ID => Launch::BuiltIn,
+            _ if cfg!(target_arch = "wasm32") => Launch::Worker(servers::web_worker(id)?),
             _ if from_extension => Launch::Extension {
                 language: user
                     .and_then(|u| u.languages.first().cloned())
@@ -370,6 +392,13 @@ impl Config {
                 }),
                 None,
             ) => Launch::Tcp(*port),
+            (
+                Some(ServerSpec {
+                    install: servers::Install::BuiltIn,
+                    ..
+                }),
+                None,
+            ) => Launch::BuiltIn,
             (Some(spec), None) => {
                 let program = which(spec.command)?;
                 let mut args: Vec<String> = user
@@ -598,9 +627,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(c.candidates("python"), ["basedpyright", "pylsp", "ruff"]);
-        assert_eq!(c.candidates("tcl"), ["my-tcl"]);
+        assert_eq!(c.candidates("tcl"), ["my-tcl", "built-in"]);
         assert_eq!(c.candidates("go"), ["sqls", "gopls"]);
-        assert!(c.candidates("diff").is_empty());
+        assert_eq!(c.candidates("diff"), ["built-in"]);
+        assert!(c.candidates("nfo").is_empty());
         assert!(Config::parse("{").is_err());
         // the name csharp-ls had before
         let c = Config::parse(r#"{"servers": {"omnisharp": {"enabled": false}}}"#).unwrap();

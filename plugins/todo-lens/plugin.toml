@@ -1,0 +1,49 @@
+id = "todo-lens"
+name = "TODO Lens"
+version = "1.0.0"
+api = 1
+description = "Highlights TODO, FIXME and other words in your documents and lists them in a panel. The sample plugin of the NotepadEX plugin SDK."
+authors = ["NotepadEX"]
+homepage = "https://github.com/iairu/notepadex"
+
+permissions = ["documents:read", "documents:write"]
+events = [
+    "document-activated",
+    "document-changed",
+]
+
+[[commands]]
+id = "next"
+title = "Next TODO"
+menu = "Search"
+
+[[commands]]
+id = "add"
+title = "Add TODO Here"
+context_menu = true
+
+[[commands]]
+id = "highlight"
+title = "Highlight TODOs"
+
+[[panels]]
+id = "todos"
+title = "TODOs"
+place = "right"
+
+[[settings]]
+key = "words"
+title = "Words"
+description = "Found where they stand alone, in capitals. Separate them with spaces."
+default = "TODO FIXME HACK XXX"
+
+[[settings]]
+key = "style"
+title = "Highlight style"
+default = "fill"
+choices = ["fill", "box", "underline", "squiggle"]
+
+[[settings]]
+key = "highlight"
+title = "Highlight the words in the text"
+default = true

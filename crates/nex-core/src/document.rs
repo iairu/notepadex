@@ -151,6 +151,8 @@ pub struct Document {
     /// Find dialog, 1 to 5 the token styles of the Search menu. Anchored,
     /// so they follow the text.
     marks: Vec<(u8, Anchor, Anchor)>,
+    /// Sets of ranges by number: see [`Document::set_ranges`].
+    ranges: HashMap<u64, Vec<(Anchor, Anchor)>>,
     /// Change History: text changed since the document was opened, and
     /// whether it has been saved since.
     changes: Vec<(Anchor, Anchor, bool)>,
@@ -160,6 +162,8 @@ pub struct Document {
     hidden: Vec<(Anchor, Anchor)>,
     /// Counts the changes of `folds` and `hidden`.
     fold_revision: u64,
+    /// See [`Document::outside`].
+    outside: Option<u64>,
     /// See [`Document::lineage`].
     lineage: u64,
 }
@@ -181,6 +185,7 @@ impl Clone for Document {
         doc.sel = self.sel;
         doc.revision = self.revision;
         doc.encryption = self.encryption.clone();
+        doc.outside = self.outside;
         if self.is_dirty() {
             doc.saved_top = None;
         }
@@ -265,12 +270,37 @@ impl Document {
             format: None,
             bookmarks: Vec::new(),
             marks: Vec::new(),
+            ranges: HashMap::new(),
             changes: Vec::new(),
             folds: Vec::new(),
             hidden: Vec::new(),
             fold_revision: 0,
+            outside: None,
             lineage: next_lineage(),
         }
+    }
+
+    /// The stand-in of a file that is too large to load and stays on the
+    /// disk (a [`crate::huge::HugeDoc`] shows it): its path, encoding and
+    /// whether it is modified, without its text. It cannot be edited or
+    /// written to a file, so that nothing takes it for an empty document
+    /// and saves that over the file.
+    pub fn outside(path: &Path) -> Self {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let mut doc = Document::new();
+        doc.path = Some(path.to_path_buf());
+        doc.outside = Some(NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        doc
+    }
+
+    /// Set for a [`Document::outside`]: a number of its own, new each time
+    /// the file is opened or reloaded.
+    pub fn outside_id(&self) -> Option<u64> {
+        self.outside
+    }
+
+    pub fn is_outside(&self) -> bool {
+        self.outside.is_some()
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Self {
@@ -347,6 +377,12 @@ impl Document {
     /// What goes into the document's file: [`Document::to_bytes`], or for a
     /// password-protected document those bytes encrypted as an age file.
     pub fn file_bytes(&self) -> io::Result<Vec<u8>> {
+        if self.is_outside() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "the text of this huge file is not in memory",
+            ));
+        }
         let plain = match &self.format {
             Some(f) => f.to_file(self)?,
             None => self.to_bytes(),
@@ -1215,6 +1251,7 @@ impl Document {
     /// Search > Change History > Clear Change History: forgets the
     /// changes, and the undo history with them, as Notepad++ does.
     pub fn clear_change_history(&mut self) {
+        self.close_undo_groups();
         self.changes.clear();
         let clean = !self.is_dirty();
         while let Some(top) = self.undo_top() {
@@ -1297,6 +1334,44 @@ impl Document {
 
     pub fn has_marks(&self) -> bool {
         !self.marks.is_empty()
+    }
+
+    // ----- ranges that follow the text ----------------------------------
+
+    /// Keeps `ranges` (chars) as set `set`, in place of the ones it had:
+    /// they move with the text around them (the decorations of NotepadEX
+    /// plugins). A document read anew has none.
+    pub fn set_ranges(&mut self, set: u64, ranges: &[(usize, usize)]) {
+        if ranges.is_empty() {
+            self.ranges.remove(&set);
+            return;
+        }
+        let len = self.len_chars();
+        let anchors = ranges
+            .iter()
+            .map(|&(a, b)| {
+                let (a, b) = (a.min(len), b.min(len));
+                let (a, b) = (self.char_to_offset(a), self.char_to_offset(b.max(a)));
+                (self.buffer.anchor_after(a), self.buffer.anchor_before(b))
+            })
+            .collect();
+        self.ranges.insert(set, anchors);
+    }
+
+    /// Where the ranges of set `set` are now, in the order they were
+    /// given; one whose text was deleted is empty.
+    pub fn ranges(&self, set: u64) -> Vec<(usize, usize)> {
+        let snapshot = self.buffer.snapshot();
+        self.ranges
+            .get(&set)
+            .into_iter()
+            .flatten()
+            .map(|(a, b)| {
+                let a = self.offset_to_char(a.summary::<usize>(snapshot));
+                let b = self.offset_to_char(b.summary::<usize>(snapshot));
+                (a, b.max(a))
+            })
+            .collect()
     }
 
     // ----- bookmarks ----------------------------------------------------
@@ -1567,6 +1642,19 @@ impl Document {
         }
     }
 
+    /// Whether a compound action is open.
+    pub fn in_undo_group(&self) -> bool {
+        self.open_groups > 0
+    }
+
+    /// Ends every open compound action: undoing and redoing need the
+    /// history closed, also when a script holds one open between frames.
+    fn close_undo_groups(&mut self) {
+        while self.open_groups > 0 {
+            self.end_undo_group();
+        }
+    }
+
     /// Replaces the char range `start..end` with `text`, placing the caret
     /// after the inserted text.
     pub fn replace_range(&mut self, start: usize, end: usize, text: &str) {
@@ -1577,7 +1665,7 @@ impl Document {
         let len = self.len_chars();
         let (start, end) = (start.min(len), end.min(len));
         let (start, end) = (start.min(end), start.max(end));
-        if start == end && text.is_empty() {
+        if (start == end && text.is_empty()) || self.is_outside() {
             return;
         }
         let text = self.to_internal(text);
@@ -1703,6 +1791,7 @@ impl Document {
     }
 
     pub fn undo(&mut self) -> bool {
+        self.close_undo_groups();
         let version = self.buffer.version();
         let Some((id, _)) = self.buffer.undo() else {
             return false;
@@ -1724,6 +1813,7 @@ impl Document {
     }
 
     pub fn redo(&mut self) -> bool {
+        self.close_undo_groups();
         let version = self.buffer.version();
         let Some((id, _)) = self.buffer.redo() else {
             return false;
@@ -1854,6 +1944,38 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ranges_follow_the_text() {
+        let mut d = Document::new();
+        d.insert("één two three");
+        d.set_ranges(7, &[(4, 7), (8, 13), (4, 4)]);
+        d.replace_range(0, 0, "ab\n");
+        assert_eq!(d.ranges(7), [(7, 10), (11, 16), (7, 7)]);
+        // typed beside a range, the text is not in it
+        d.replace_range(10, 10, "x");
+        assert_eq!(d.ranges(7)[0], (7, 10));
+        d.replace_range(6, 11, "");
+        let (a, b) = d.ranges(7)[0];
+        assert_eq!(a, b);
+        assert!(d.ranges(8).is_empty());
+        d.set_ranges(7, &[]);
+        assert!(d.ranges(7).is_empty());
+    }
+
+    #[test]
+    fn a_stand_in_is_never_written() {
+        let path = std::env::temp_dir().join(format!("nex_outside_{}", std::process::id()));
+        std::fs::write(&path, "the file").unwrap();
+        let mut doc = Document::outside(&path);
+        doc.insert("text");
+        doc.set_text("text");
+        assert_eq!((doc.text().as_str(), doc.is_dirty()), ("", false));
+        doc.mark_dirty();
+        assert!(doc.is_dirty() && doc.save().is_err() && doc.clone().save().is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "the file");
+        let _ = std::fs::remove_file(&path);
+    }
 
     #[test]
     fn remote_edits_keep_the_caret_and_the_undo_history() {

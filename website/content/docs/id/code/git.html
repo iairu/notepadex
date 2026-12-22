@@ -31,6 +31,14 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <h2>Cabang</h2>
 <p>Klik nama cabang di bagian atas panel Git, atau gunakan <b>Tampilan &gt; Git &gt; Switch Branch…</b>, untuk membuka pemilih cabang. Daftarnya berisi cabang lokal, yang paling baru diubah lebih dulu, lalu cabang remote. Ketik untuk menyaring daftar, lalu klik cabang (atau tekan Enter) untuk pindah ke sana; cabang remote dibuat sebagai cabang lokal yang melacaknya. Untuk membuat cabang, ketik namanya dan klik <b>Create branch</b>: cabang dimulai dari commit saat ini dan langsung aktif. Jika perpindahan akan menimpa perubahan Anda, git menolak dan panel menunjukkan alasannya.</p>
 
+<h2>Menulis ulang riwayat</h2>
+<p>Klik kanan sebuah commit di <b>History</b> dan pilih <b>Interactive Rebase from Here…</b>. Seret commit untuk mengubah urutannya, atau pindahkan dengan <b>Alt+Up</b>/<b>Alt+Down</b>, lalu pilih <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b> untuk masing-masing: pertahankan, ubah pesannya, berhenti di sana, gabungkan dengan yang sebelumnya (dengan atau tanpa pesannya), atau buang.</p>
+<p><b>Reset … to Here…</b> memindahkan branch ke sebuah commit: <b>Soft</b> membiarkan perubahan tetap di-stage, <b>Mixed</b> membiarkannya di dalam file, dan <b>Hard</b> membuangnya. Jendelanya memberi tahu dulu apa yang akan hilang.</p>
+<p><b>Undo…</b> di panel Git membatalkan tindakan terakhir yang dilakukan di NotepadEX, misalnya commit, rebase, atau reset. Perubahan yang belum di-commit tetap ada. <b>Force Push…</b> mengganti branch di remote setelah riwayat ditulis ulang.</p>
+
+<h2>Tag dan worktree</h2>
+<p><b>Tags</b> menampilkan tag, yang dapat Anda buat, push, atau hapus. <b>Worktrees</b> menampilkan folder tempat repositori di-checkout. <b>New Worktree…</b> membuka branch di foldernya sendiri, dan <b>Remove…</b> menghapus folder itu tetapi menyimpan branch-nya.</p>
+
 <h2>Konflik merge</h2>
 <p>Saat merge, rebase, cherry-pick, atau revert berhenti karena konflik, panel Git memberitahukannya, mendaftar file di bawah <b>Merge Conflicts</b>, dan menawarkan <b>Continue</b> serta <b>Abort</b>. Buka file untuk menyelesaikannya:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <p>Aplikasi web tidak punya git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull dan push memakai kredensial git sendiri, sama seperti di baris perintah. Untuk memulai merge atau rebase, gunakan <a href="/docs/code/terminal/">terminal</a>; NotepadEX membantu Anda menyelesaikannya.</p>
+<p>Pull dan push memakai kredensial git sendiri, sama seperti di baris perintah. Untuk memulai merge, gunakan <a href="/docs/code/terminal/">terminal</a>; NotepadEX membantu Anda menyelesaikannya.</p>

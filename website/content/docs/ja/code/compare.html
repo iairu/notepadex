@@ -31,5 +31,22 @@ description: NotepadEX では、文書を保存済みのファイル、別の文
 <li>自分の文書の行をダブルクリックするか <kbd>Esc</kbd> を押すと、その位置で編集に戻ります。<b>Close Compare</b> で比較を終了します。</li>
 </ul>
 
+<h2>フォルダーを比較する</h2>
+<p><b>表示 &gt; Compare &gt; Compare Folders…</b> は、2 つのフォルダーを 1 つのツリーとして左右に並べて表示します (デスクトップ版)。内容が異なるファイルは青、左だけにあるファイルは赤、右だけにあるファイルは緑で、同一のファイルは最初は非表示です。</p>
+<ul>
+<li>ファイルをダブルクリックすると、2 つのバージョンを比較できます。</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) と <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) は、確認のあとで選択したファイルとフォルダーをコピーします。置き換えられたファイルは<a href="/docs/files/local-history/">ローカル履歴</a>に残ります。</li>
+</ul>
+
+<h2>3 方向マージ</h2>
+<p>マージエディターは、現在のバージョン、共通のベース、取り込むバージョンを並べて表示し、その下の通常のエディターに結果を表示します。<b>表示 &gt; Compare &gt; Three-Way Merge…</b> か、<a href="/docs/code/git/">Git パネル</a>の <b>Merge</b> で開きます。</p>
+<ul>
+<li>片方だけの変更はすでに結果に入っています。競合では <b>Current</b>, <b>Incoming</b>、<b>Base</b> のいずれかにチェックを入れます。両側にチェックを入れると両方が残ります。</li>
+<li>結果に直接入力することもできます。競合がなくなると <b>Complete Merge</b> で保存でき、git のファイルは解決済みになります。</li>
+</ul>
+
+<h2>git から使う</h2>
+<p><b>表示 &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> は、<code>git mergetool</code> でマージエディターが開き、<code>git difftool</code> でファイルやフォルダーを比較できるように git を設定します。</p>
+
 <h2>以前のバージョンと比較する</h2>
 <p><a href="/docs/files/local-history/">ローカル履歴</a>には、各ファイルの以前の保存内容が残っています。<b>ファイル &gt; Local History &gt; Compare with Previous Version</b> で、文書を最後の保存の 1 つ前の保存と比較します。</p>

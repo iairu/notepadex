@@ -2,6 +2,7 @@
 
 use crate::config::{Config, Launch, Resolved};
 use crate::features::{self, Answer, Legend, Query, Triggers, WorkspaceEdit};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::process::Tree;
 use crate::rpc::{Connection, Inbound};
 use crate::servers::{self, Install};
@@ -10,21 +11,33 @@ use nex_core::Language;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
 use std::process::{Command as Process, Stdio};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::mpsc::RecvTimeoutError;
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 /// How long a server may take to answer `initialize`. Eclipse JDT LS and
 /// the servers that load a project first take tens of seconds.
 const START_TIMEOUT: Duration = Duration::from_secs(180);
 /// How long it may take to answer `shutdown`, and then to exit.
+#[cfg(not(target_arch = "wasm32"))]
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
+#[cfg(not(target_arch = "wasm32"))]
 const EXIT_TIMEOUT: Duration = Duration::from_secs(10);
 /// ... and for a server that did not answer `shutdown` either.
+#[cfg(not(target_arch = "wasm32"))]
 const DEAF_EXIT_TIMEOUT: Duration = Duration::from_secs(2);
 /// The same for all servers together when NotepadEX closes.
+#[cfg(not(target_arch = "wasm32"))]
 const QUIT_TIMEOUT: Duration = Duration::from_millis(2500);
 /// A server that crashes this often within [`CRASH_WINDOW`] stays down.
 const MAX_CRASHES: usize = 4;
@@ -304,6 +317,8 @@ pub enum Command {
     Shutdown(Sender<()>),
 }
 
+// the web app installs nothing and its servers end at once
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 enum Msg {
     Cmd(Command),
     In(Inbound),
@@ -327,7 +342,12 @@ enum Msg {
 
 /// The editor's handle on the language servers.
 pub struct LspManager {
+    #[cfg(not(target_arch = "wasm32"))]
     tx: Sender<Msg>,
+    /// The web app has no thread for the worker: it works when it is spoken
+    /// to, on what is in its queue.
+    #[cfg(target_arch = "wasm32")]
+    worker: std::cell::RefCell<(Worker, Receiver<Msg>)>,
     events: Receiver<Event>,
     next_request: u64,
 }
@@ -335,44 +355,52 @@ pub struct LspManager {
 impl LspManager {
     /// `wake` is called from the worker when events are waiting (to
     /// repaint the window).
-    pub fn new(config: Config, wake: impl Fn() + Send + 'static) -> LspManager {
+    pub fn new(config: Config, wake: impl Fn() + Send + Sync + 'static) -> LspManager {
         let (tx, rx) = channel();
         let (etx, events) = channel();
-        let inbound_tx = tx.clone();
+        let worker = Worker {
+            config,
+            tx: tx.clone(),
+            events: etx,
+            wake: Arc::new(wake),
+            servers: HashMap::new(),
+            docs: HashMap::new(),
+            next_conn: 1,
+            groups: HashMap::new(),
+            questions: HashMap::new(),
+            next_question: 1,
+            installs: Default::default(),
+            installing: Default::default(),
+            launches: Default::default(),
+            stopping: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            quit: Default::default(),
+            crashes: Default::default(),
+            errors: Default::default(),
+        };
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
             .name("lsp-worker".into())
-            .spawn(move || {
-                Worker {
-                    config,
-                    tx: inbound_tx,
-                    events: etx,
-                    wake: Box::new(wake),
-                    servers: HashMap::new(),
-                    docs: HashMap::new(),
-                    next_conn: 1,
-                    groups: HashMap::new(),
-                    questions: HashMap::new(),
-                    next_question: 1,
-                    installs: Default::default(),
-                    installing: Default::default(),
-                    launches: Default::default(),
-                    stopping: Default::default(),
-                    quit: Default::default(),
-                    crashes: Default::default(),
-                    errors: Default::default(),
-                }
-                .run(rx)
-            })
+            .spawn(move || worker.run(rx))
             .expect("spawn lsp worker");
         LspManager {
+            #[cfg(not(target_arch = "wasm32"))]
             tx,
+            #[cfg(target_arch = "wasm32")]
+            worker: std::cell::RefCell::new((worker, rx)),
             events,
             next_request: 1,
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn send(&self, cmd: Command) {
         let _ = self.tx.send(Msg::Cmd(cmd));
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn send(&self, cmd: Command) {
+        self.worker.borrow_mut().0.batch(vec![Msg::Cmd(cmd)]);
     }
 
     /// A fresh id for a completion, hover or definition request.
@@ -383,6 +411,15 @@ impl LspManager {
 
     /// Events that arrived since the last call.
     pub fn poll(&self) -> Vec<Event> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let (worker, queue) = &mut *self.worker.borrow_mut();
+            let waiting: Vec<Msg> = queue.try_iter().collect();
+            if !waiting.is_empty() {
+                worker.batch(waiting);
+            }
+            worker.check_starting();
+        }
         self.events.try_iter().collect()
     }
 
@@ -392,6 +429,7 @@ impl LspManager {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Drop for LspManager {
     fn drop(&mut self) {
         let (tx, rx) = channel();
@@ -460,6 +498,7 @@ struct Server {
     id: String,
     root: PathBuf,
     conn: Connection,
+    #[cfg(not(target_arch = "wasm32"))]
     child: Option<Tree>,
     phase: Phase,
     started: Instant,
@@ -530,7 +569,7 @@ struct Worker {
     config: Config,
     tx: Sender<Msg>,
     events: Sender<Event>,
-    wake: Box<dyn Fn() + Send>,
+    wake: Arc<dyn Fn() + Send + Sync>,
     servers: HashMap<u64, Server>,
     docs: HashMap<DocId, Doc>,
     next_conn: u64,
@@ -549,6 +588,7 @@ struct Worker {
     launches: HashMap<(String, PathBuf), Option<Result<crate::config::ExtensionLaunch, String>>>,
     stopping: HashMap<u64, Stopping>,
     /// Set when NotepadEX closes and the time for a clean stop is over.
+    #[cfg(not(target_arch = "wasm32"))]
     quit: Arc<AtomicBool>,
     /// When a server crashed lately, by server and root.
     crashes: HashMap<(String, PathBuf), Vec<Instant>>,
@@ -1030,6 +1070,7 @@ impl Worker {
         });
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn run(mut self, rx: Receiver<Msg>) {
         loop {
             // while a server starts, look now and then if it still does
@@ -1049,66 +1090,73 @@ impl Worker {
                     Err(_) => break,
                 }
             };
-            // Typing sends a change per key: of a burst only the last text
-            // of each document matters.
             let mut batch = vec![first];
             batch.extend(rx.try_iter());
-            let mut last_change: HashMap<DocId, usize> = HashMap::new();
-            for (i, m) in batch.iter().enumerate() {
-                if let Msg::Cmd(Command::Change { doc, .. }) = m {
-                    last_change.insert(*doc, i);
-                }
-            }
-            for (i, m) in batch.into_iter().enumerate() {
-                if let Msg::Cmd(Command::Change { doc, .. }) = &m {
-                    if last_change.get(doc) != Some(&i) {
-                        continue;
-                    }
-                }
-                match m {
-                    Msg::Cmd(Command::Shutdown(done)) => {
-                        self.shutdown(&rx);
-                        let _ = done.send(());
-                        return;
-                    }
-                    Msg::Cmd(c) => self.command(c),
-                    Msg::In(i) => self.inbound(i),
-                    Msg::Stopped { conn, server, exit } => {
-                        self.stopping.remove(&conn);
-                        self.emit(Event::Stopped { server, exit });
-                    }
-                    Msg::Launched {
-                        server,
-                        root,
-                        result,
-                    } => {
-                        let ok = result.is_ok();
-                        if let Err(error) = &result {
-                            self.emit(Event::Installed {
-                                server: server.clone(),
-                                result: Err(error.clone()),
-                            });
-                        }
-                        self.launches.insert((server, root), Some(result));
-                        let waiting: Vec<DocId> = self
-                            .docs
-                            .iter()
-                            .filter(|(_, d)| d.servers.is_empty())
-                            .map(|(id, _)| *id)
-                            .collect();
-                        for doc in waiting {
-                            if ok || self.docs[&doc].failure.is_none() {
-                                self.attach(doc);
-                            }
-                        }
-                    }
-                    Msg::Installed { server, result } => {
-                        self.installed(server, result);
-                    }
-                }
+            if let Some(done) = self.batch(batch) {
+                self.shutdown(&rx);
+                let _ = done.send(());
+                return;
             }
         }
         self.shutdown(&rx);
+    }
+
+    /// Handles messages in their order, up to a [`Command::Shutdown`], whose
+    /// sender it returns.
+    fn batch(&mut self, batch: Vec<Msg>) -> Option<Sender<()>> {
+        // Typing sends a change per key: of a burst only the last text
+        // of each document matters.
+        let mut last_change: HashMap<DocId, usize> = HashMap::new();
+        for (i, m) in batch.iter().enumerate() {
+            if let Msg::Cmd(Command::Change { doc, .. }) = m {
+                last_change.insert(*doc, i);
+            }
+        }
+        for (i, m) in batch.into_iter().enumerate() {
+            if let Msg::Cmd(Command::Change { doc, .. }) = &m {
+                if last_change.get(doc) != Some(&i) {
+                    continue;
+                }
+            }
+            match m {
+                Msg::Cmd(Command::Shutdown(done)) => return Some(done),
+                Msg::Cmd(c) => self.command(c),
+                Msg::In(i) => self.inbound(i),
+                Msg::Stopped { conn, server, exit } => {
+                    self.stopping.remove(&conn);
+                    self.emit(Event::Stopped { server, exit });
+                }
+                Msg::Launched {
+                    server,
+                    root,
+                    result,
+                } => {
+                    let ok = result.is_ok();
+                    if let Err(error) = &result {
+                        self.emit(Event::Installed {
+                            server: server.clone(),
+                            result: Err(error.clone()),
+                        });
+                    }
+                    self.launches.insert((server, root), Some(result));
+                    let waiting: Vec<DocId> = self
+                        .docs
+                        .iter()
+                        .filter(|(_, d)| d.servers.is_empty())
+                        .map(|(id, _)| *id)
+                        .collect();
+                    for doc in waiting {
+                        if ok || self.docs[&doc].failure.is_none() {
+                            self.attach(doc);
+                        }
+                    }
+                }
+                Msg::Installed { server, result } => {
+                    self.installed(server, result);
+                }
+            }
+        }
+        None
     }
 
     /// An installer finished: the documents that wanted the server get it.
@@ -1164,7 +1212,10 @@ impl Worker {
                 self.docs.insert(
                     doc,
                     Doc {
+                        #[cfg(not(target_arch = "wasm32"))]
                         uri: path_to_uri(&path),
+                        #[cfg(target_arch = "wasm32")]
+                        uri: crate::web::uri_for(doc, &path),
                         path,
                         language,
                         text,
@@ -1782,7 +1833,7 @@ impl Worker {
         let installable: Vec<_> = ids
             .iter()
             .filter_map(|id| servers::by_id(id))
-            .filter(|s| s.install != Install::Manual)
+            .filter(|s| !matches!(s.install, Install::Manual | Install::BuiltIn))
             .collect();
         let spec = installable
             .iter()
@@ -1794,7 +1845,7 @@ impl Worker {
             Some(s) => ServerState::Missing {
                 server: s.id.to_string(),
                 hint: s.hint.to_string(),
-                installable: s.install != Install::Manual,
+                installable: !matches!(s.install, Install::Manual | Install::BuiltIn),
             },
             None => ServerState::Missing {
                 server: first.to_string(),
@@ -1864,9 +1915,15 @@ impl Worker {
             if let Some((host, _)) = &ssh {
                 let state = match self.missing_state(language) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
-                        hint: format!(
+                        hint: if host.is_container() {
+                            format!(
+                                "The file is in a dev container: install {server} there, in its image or with a feature or postCreateCommand of devcontainer.json. {hint}"
+                            )
+                        } else {
+                            format!(
                             "The file is on {host}: install {server} there, on the PATH of your login shell. {hint}"
-                        ),
+                        )
+                        },
                         server,
                         installable: false,
                     },
@@ -1926,7 +1983,11 @@ impl Worker {
         let mut failure = None;
         for (i, r) in resolved.iter().enumerate() {
             let root = match &ssh {
+                // no round trip to the server for what runs here
+                Some(_) if r.launch == Launch::BuiltIn => path.parent().map(Path::to_path_buf),
                 Some((server, remote)) => remote_root(server, &path, remote, r),
+                // the web app's documents are in no folder
+                None if cfg!(target_arch = "wasm32") => Some(PathBuf::from("/")),
                 None => find_root_strict(&path, &r.root_markers, r.requires_marker),
             };
             let Some(root) = root else {
@@ -2132,22 +2193,45 @@ impl Worker {
         }
     }
 
-    /// Starts server `r` for folder `root`; inside `wsl`'s distro when the
-    /// folder is there.
-    fn start(
-        &mut self,
+    /// Starts the web worker of server `r`, or the built-in engine, as
+    /// connection `id`.
+    #[cfg(target_arch = "wasm32")]
+    fn connect(&self, id: u64, r: &Resolved) -> Result<Connection, String> {
+        let (tx, wake) = (self.tx.clone(), self.wake.clone());
+        let inbound = move |m| {
+            let _ = tx.send(Msg::In(m));
+            wake();
+        };
+        match &r.launch {
+            Launch::Worker(script) => crate::web::start(script, id, inbound)?,
+            Launch::BuiltIn => {
+                let keywords = self.config.keywords.as_ref().map(|k| k.0.clone());
+                crate::web::start_built_in(id, keywords, inbound);
+            }
+            _ => return Err(format!("{} does not run in the web app", r.id)),
+        }
+        Ok(Connection::to_worker(id))
+    }
+
+    /// Runs server `r` (or reaches it over TCP) as connection `id`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn connect(
+        &self,
+        id: u64,
         r: &Resolved,
         root: &Path,
+        vars: &crate::config::Vars,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
-    ) -> Result<u64, String> {
+    ) -> Result<(Connection, Option<Tree>), String> {
+        // the built-in engine runs here and names files as NotepadEX does
+        let here = r.launch == Launch::BuiltIn;
         let map = match (wsl, ssh) {
+            _ if here => None,
             (Some(d), _) => Some(crate::uri::PathMap::Wsl(crate::uri::WslMap::new(d.clone()))),
             (None, Some(s)) => Some(crate::uri::PathMap::Ssh(crate::uri::SshMap::new(s.clone()))),
             (None, None) => None,
         };
-        let id = self.next_conn;
-        self.next_conn += 1;
         let inbound = {
             let tx = self.tx.clone();
             let (itx, irx) = channel::<Inbound>();
@@ -2170,10 +2254,7 @@ impl Worker {
             });
             itx
         };
-        let root_uri = path_to_uri(root);
-        let vars =
-            crate::config::Vars::new(self.config.install_dir.as_deref(), &r.id, &root_uri, root);
-        let (conn, child) = match &r.launch {
+        Ok(match &r.launch {
             Launch::Process { program, args } => {
                 let options = r.initialization_options.as_ref().map(Value::to_string);
                 if args
@@ -2208,7 +2289,7 @@ impl Worker {
                             line.push_str(&nex_core::ssh::quote(a));
                         }
                         let script = nex_core::ssh::in_dir(&remote_root, &line);
-                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(&script))
+                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(server, &script))
                     }
                     // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
                     Some(d) => {
@@ -2283,13 +2364,48 @@ impl Worker {
                     None,
                 )
             }
+            Launch::BuiltIn => {
+                let keywords = self.config.keywords.as_ref().map(|k| k.0.clone());
+                let (read, write) = crate::builtin::start(keywords).map_err(|e| e.to_string())?;
+                (Connection::new(id, read, write, inbound, None), None)
+            }
             Launch::Extension { .. } => {
                 return Err(format!("{} has not been asked how to start", r.id));
             }
+            Launch::Worker(_) => return Err(format!("{} runs in the web app only", r.id)),
+        })
+    }
+
+    /// Starts server `r` for folder `root`; inside `wsl`'s distro when the
+    /// folder is there.
+    fn start(
+        &mut self,
+        r: &Resolved,
+        root: &Path,
+        wsl: Option<&nex_core::wsl::Distro>,
+        ssh: Option<&nex_core::ssh::Server>,
+    ) -> Result<u64, String> {
+        let id = self.next_conn;
+        self.next_conn += 1;
+        let root_uri = path_to_uri(root);
+        let vars =
+            crate::config::Vars::new(self.config.install_dir.as_deref(), &r.id, &root_uri, root);
+        #[cfg(not(target_arch = "wasm32"))]
+        let (conn, child) = self.connect(id, r, root, &vars, wsl, ssh)?;
+        #[cfg(target_arch = "wasm32")]
+        let conn = {
+            let _ = (wsl, ssh);
+            self.connect(id, r)?
         };
         let name = vars.fill_str("${rootName}");
         let params = json!({
-            "processId": std::process::id(),
+            // a browser has no processes, and a server elsewhere would
+            // look for this process there, not find it and stop
+            "processId": if cfg!(target_arch = "wasm32") || ssh.is_some() || wsl.is_some() {
+                Value::Null
+            } else {
+                json!(std::process::id())
+            },
             "clientInfo": {"name": "NotepadEX", "version": env!("CARGO_PKG_VERSION")},
             "rootUri": root_uri,
             "rootPath": root,
@@ -2309,6 +2425,7 @@ impl Worker {
                 id: r.id.clone(),
                 root: root.to_path_buf(),
                 conn,
+                #[cfg(not(target_arch = "wasm32"))]
                 child,
                 phase: Phase::Starting,
                 started: Instant::now(),
@@ -2330,6 +2447,8 @@ impl Worker {
         let Some(d) = self.docs.remove(&doc) else {
             return;
         };
+        #[cfg(target_arch = "wasm32")]
+        crate::web::forget(&d.uri);
         self.groups.retain(|(g, _), _| *g != doc);
         for conn in d.servers {
             let Some(s) = self.servers.get_mut(&conn) else {
@@ -2350,7 +2469,7 @@ impl Worker {
     }
 
     fn stop_server(&mut self, conn: u64) {
-        let Some(mut s) = self.servers.remove(&conn) else {
+        let Some(s) = self.servers.remove(&conn) else {
             return;
         };
         for doc in &s.docs {
@@ -2360,6 +2479,21 @@ impl Worker {
                 d.raw_diagnostics.retain(|(c, _), _| *c != conn);
             }
         }
+        self.end(conn, s);
+    }
+
+    /// The servers of the web app have nothing to save: they just end.
+    #[cfg(target_arch = "wasm32")]
+    fn end(&mut self, conn: u64, s: Server) {
+        crate::web::stop(conn);
+        self.emit(Event::Stopped {
+            server: s.id,
+            exit: Exit::Clean(None),
+        });
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn end(&mut self, conn: u64, mut s: Server) {
         // The protocol wants an answer to `shutdown` before `exit`: servers
         // save their caches in between. One that is still starting, or that
         // already closed its output, has nothing to save.
@@ -2431,6 +2565,7 @@ impl Worker {
     }
 
     /// Stops every server and waits for them, for a limited time.
+    #[cfg(not(target_arch = "wasm32"))]
     fn shutdown(&mut self, rx: &Receiver<Msg>) {
         let conns: Vec<u64> = self.servers.keys().copied().collect();
         for conn in conns {
@@ -2495,6 +2630,7 @@ impl Worker {
                 let tx = self.tx.clone();
                 let (server, language, root) =
                     (r.id.clone(), language.to_string(), root.to_path_buf());
+                // (the web app has no launcher)
                 std::thread::spawn(move || {
                     let result = launcher.0.launch(&server, &language, &root);
                     let _ = tx.send(Msg::Launched {
@@ -2548,11 +2684,17 @@ impl Worker {
         if let Some(own) = self.config.own_dir(spec.id) {
             self.config.broken.retain(|p| !p.starts_with(&own));
         }
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let result = crate::install::install(spec, &dir);
-            let _ = tx.send(Msg::Installed { server, result });
-        });
+        // (the web app has no folder to install to)
+        #[cfg(target_arch = "wasm32")]
+        let _ = dir;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let tx = self.tx.clone();
+            std::thread::spawn(move || {
+                let result = crate::install::install(spec, &dir);
+                let _ = tx.send(Msg::Installed { server, result });
+            });
+        }
     }
 
     fn inbound(&mut self, m: Inbound) {
@@ -2618,6 +2760,8 @@ impl Worker {
         let Some(s) = self.servers.remove(&conn) else {
             return;
         };
+        #[cfg(target_arch = "wasm32")]
+        crate::web::stop(conn);
         let now = Instant::now();
         let crashes = self
             .crashes
@@ -3015,15 +3159,14 @@ impl Worker {
                 let uri = params["uri"].as_str().unwrap_or_default();
                 let path = path_from_uri(uri);
                 let items = parse_diagnostics(&params["diagnostics"]);
-                let doc = self
-                    .docs
-                    .iter()
-                    .find(|(_, d)| {
-                        d.servers.contains(&conn)
-                            && (d.uri == uri
-                                || path.as_deref().is_some_and(|p| same_file(p, &d.path)))
-                    })
-                    .map(|(id, _)| *id);
+                let find = |is: &dyn Fn(&Doc) -> bool| {
+                    self.docs
+                        .iter()
+                        .find(|(_, d)| d.servers.contains(&conn) && is(d))
+                        .map(|(id, _)| *id)
+                };
+                let doc = find(&|d| d.uri == uri)
+                    .or_else(|| find(&|d| path.as_deref().is_some_and(|p| same_file(p, &d.path))));
                 if let Some(doc) = doc {
                     let d = self.docs.get_mut(&doc).expect("doc");
                     d.diagnostics.insert((conn, false), items.clone());
@@ -3072,8 +3215,10 @@ impl Worker {
 
 /// The writing half of a connection over TCP: dropping it hangs up, which
 /// the other clone of the stream alone would not do.
+#[cfg(not(target_arch = "wasm32"))]
 struct Socket(std::net::TcpStream);
 
+#[cfg(not(target_arch = "wasm32"))]
 impl std::io::Write for Socket {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         self.0.write(buf)
@@ -3083,6 +3228,7 @@ impl std::io::Write for Socket {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Drop for Socket {
     fn drop(&mut self) {
         let _ = self.0.shutdown(std::net::Shutdown::Both);

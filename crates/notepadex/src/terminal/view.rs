@@ -517,10 +517,7 @@ impl Pane {
     /// a file that is there.
     fn find_link(&self, pos: Pos, folders: &[PathBuf]) -> Option<(Vec<(Pos, u16)>, Act)> {
         // the files of a server are not here
-        let remote = self
-            .shell
-            .as_ref()
-            .is_some_and(|s| s.name.starts_with("SSH: "));
+        let remote = self.shell.as_ref().is_some_and(super::desktop::is_remote);
         let home =
             std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
         let mut bases: Vec<PathBuf> = self.session.cwd().into_iter().collect();

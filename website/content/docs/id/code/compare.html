@@ -31,5 +31,22 @@ description: Bandingkan dokumen dengan berkas tersimpannya, dokumen lain, papan 
 <li>Klik ganda sebuah baris dokumen Anda, atau tekan <kbd>Esc</kbd>, untuk kembali menyunting di sana; <b>Close Compare</b> mengakhiri perbandingan.</li>
 </ul>
 
+<h2>Membandingkan folder</h2>
+<p><b>Tampilan &gt; Compare &gt; Compare Folders…</b> menampilkan dua folder berdampingan sebagai satu pohon (desktop). Berkas yang berbeda berwarna biru, yang hanya ada di kiri merah, dan yang hanya ada di kanan hijau; berkas yang sama awalnya disembunyikan.</p>
+<ul>
+<li>Klik ganda sebuah berkas untuk membandingkan kedua versinya.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) dan <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) menyalin berkas dan folder yang dipilih setelah konfirmasi; berkas yang diganti disimpan di <a href="/docs/files/local-history/">riwayat lokal</a>.</li>
+</ul>
+
+<h2>Penggabungan tiga arah</h2>
+<p>Editor penggabungan menampilkan versi saat ini, basis bersama, dan versi masuk secara berdampingan, dengan hasilnya di bawah dalam editor biasa. Buka dengan <b>Tampilan &gt; Compare &gt; Three-Way Merge…</b> atau dengan <b>Merge</b> di <a href="/docs/code/git/">panel Git</a>.</p>
+<ul>
+<li>Perubahan yang hanya dibuat satu sisi sudah ada di hasil. Pada konflik, centang <b>Current</b>, <b>Incoming</b>, atau <b>Base</b>; mencentang kedua sisi mempertahankan keduanya.</li>
+<li>Anda juga bisa mengetik di hasil. <b>Complete Merge</b> menyimpannya setelah tidak ada konflik tersisa dan menandai berkas git sebagai terselesaikan.</li>
+</ul>
+
+<h2>Menggunakannya dari git</h2>
+<p><b>Tampilan &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> mengatur git agar <code>git mergetool</code> membuka editor penggabungan dan <code>git difftool</code> membandingkan berkas dan folder.</p>
+
 <h2>Membandingkan dengan versi lama</h2>
 <p><a href="/docs/files/local-history/">Riwayat lokal</a> menyimpan simpanan sebelumnya dari setiap berkas. <b>Berkas &gt; Local History &gt; Compare with Previous Version</b> membandingkan dokumen dengan simpanan sebelum yang terakhir.</p>

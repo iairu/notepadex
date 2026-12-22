@@ -1,8 +1,8 @@
 <!--
-title: Compare files
+title: Compare files and folders
 nav: Compare
-seo: Compare two files side by side in NotepadEX
-description: Compare a document with its saved file, another document, the clipboard, any file or its last git commit in NotepadEX, side by side with word-level changes.
+seo: Compare files and folders, merge three ways
+description: Compare files and whole folders side by side in NotepadEX, copy changes either way, and merge three versions with base, both sides and result.
 -->
 <p><b>View &gt; Compare</b> shows a document beside another text, with the lines aligned and the differences coloured, as Zed's and VS Code's diff views do. No plugin is needed.</p>
 <figure><img src="/docs-img/compare.webp" alt="Two Rust files side by side: removed lines in red on the left, added lines in green on the right, changed words picked out, and a ruler of changes at the right edge"><figcaption>A side-by-side comparison with word-level changes.</figcaption></figure>
@@ -19,17 +19,41 @@ description: Compare a document with its saved file, another document, the clipb
 <tr><td>Compare with Last Commit</td><td>The file as git last committed it (desktop)</td></tr>
 </tbody>
 </table>
-<p>From a terminal, <code>notepadex --diff old.txt new.txt</code> opens a comparison at once, which also lets you use NotepadEX as git's diff tool.</p>
+<p>From a terminal, <code>notepadex --diff old.txt new.txt</code> opens a comparison at once; two folders are compared as folders.</p>
 
 <h2>Reading and using the comparison</h2>
 <ul>
 <li>The other text is on the left and your document on the right; <b>Swap Sides</b> turns them round.</li>
 <li>Removed lines are red, added lines green, changed lines are on both sides with the changed words picked out, and hatched gaps stand where one side has no line.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) and <b>Previous Change</b> (<kbd>Alt+Up</kbd>) step through the changes; the ruler on the right shows them all.</li>
-<li>Click the arrow between the columns to copy a change from the other side into your document.</li>
+<li>Click an arrow between the columns to copy a change to the side it points at. When the other side is a file, it opens in a tab with the change, to save or undo.</li>
 <li><b>Ignore Whitespace</b> and <b>Ignore Case</b> change what counts as a change.</li>
 <li>Double-click a line of your document, or press <kbd>Esc</kbd>, to go back to editing it there; <b>Close Compare</b> ends the comparison.</li>
 </ul>
+
+<h2>Compare folders</h2>
+<p><b>View &gt; Compare &gt; Compare Folders…</b> shows two folders as one tree, side by side (desktop). In the Explorer, right-click a folder or file and choose <b>Select for Compare</b>, then right-click another and choose <b>Compare with Selected</b>.</p>
+<ul>
+<li>Files that differ are blue, files only on the left red, and files only on the right green. The buttons at the top show or hide each kind; identical files are hidden at first.</li>
+<li>Double-click a file (or press <kbd>Enter</kbd>) to compare its two versions, and copy single changes either way there.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) and <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copy the selected files and folders. You are asked first, and the files replaced are kept in the <a href="/docs/files/local-history/">local history</a>. Files that are only on the other side stay.</li>
+<li>Right-click for <b>Delete Left</b> and <b>Delete Right</b>, which move files to the Recycle Bin or trash.</li>
+<li><b>Leave out</b> names files and folders to skip, with <code>*</code> and <code>?</code>, separated by <code>;</code>. <b>Ignore Line Endings</b> treats texts that differ only in Windows and Unix line endings as identical.</li>
+</ul>
+
+<h2>Merge three ways</h2>
+<p>The merge editor shows the current version, the common base and the incoming version side by side, and the result below in the normal editor. Open it with <b>View &gt; Compare &gt; Three-Way Merge…</b>, or for a file with git conflicts with <b>Merge</b> in the <a href="/docs/code/git/">Git panel</a>.</p>
+<ul>
+<li>Changes that only one side made are already in the result; untick one to leave it out.</li>
+<li>At a conflict, tick <b>Current</b>, <b>Incoming</b> or <b>Base</b>. Ticking both sides keeps both, in the order you ticked them. <b>Combine</b> appears when the two sides changed different words of the same lines.</li>
+<li>You can also type in the result, and Undo works for everything.</li>
+<li><kbd>Alt+Down</kbd> and <kbd>Alt+Up</kbd> go to the next and previous conflict. <b>More</b> takes one side for all open conflicts, hides the base or starts over.</li>
+<li><b>Complete Merge</b> saves the result once no conflict is left, and marks a git file as resolved.</li>
+</ul>
+<p>From a terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. The base and the result can be left out.</p>
+
+<h2>Use it from git</h2>
+<p><b>View &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> shows the settings it adds to your global git configuration and sets them. Then <code>git mergetool</code> opens each file with conflicts in the merge editor, <code>git difftool</code> compares files, and <code>git difftool --dir-diff</code> compares folders. Each opens in a window of its own; closing it without completing the merge tells git the file is not resolved.</p>
 
 <h2>Compare with an older version</h2>
 <p>The <a href="/docs/files/local-history/">local history</a> keeps earlier saves of each file. <b>File &gt; Local History &gt; Compare with Previous Version</b> compares the document with the save before the last one.</p>

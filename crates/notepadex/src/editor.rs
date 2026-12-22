@@ -103,6 +103,12 @@ pub struct ViewState {
     /// The lines with something to run (a test, `main`): a ▶ in the
     /// margin (crate::tasks, from the syntax tree's runnables).
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
+    /// The tests of the document and what is known of them: a mark in
+    /// place of the ▶ (crate::test_explorer).
+    pub tests: Option<std::sync::Arc<crate::test_explorer::TestMarks>>,
+    /// The lines the tests ran, after a run with coverage
+    /// (crate::test_explorer).
+    pub coverage: Option<std::sync::Arc<crate::test_explorer::CoverageMarks>>,
     /// The ▶ of this line was clicked (crate::tasks runs it).
     pub runnable_clicked: Option<usize>,
     /// A click in the bookmark margin sets a breakpoint rather than a
@@ -250,6 +256,9 @@ pub struct PluginDecor {
     pub annotations: std::collections::BTreeMap<usize, AnnotationLook>,
     /// Annotations after the end of lines (`SCI_EOLANNOTATIONSETTEXT`).
     pub eol_annotations: std::collections::BTreeMap<usize, AnnotationLook>,
+    /// The decorated ranges of NotepadEX plugins (crate::nexplugins), by
+    /// where they start.
+    pub ranges: Vec<RangeLook>,
 }
 
 impl PluginDecor {
@@ -258,6 +267,7 @@ impl PluginDecor {
             && self.lines.is_empty()
             && self.annotations.is_empty()
             && self.eol_annotations.is_empty()
+            && self.ranges.is_empty()
     }
 
     /// The rows each annotated line has under it.
@@ -267,6 +277,17 @@ impl PluginDecor {
             .map(|(&l, a)| (l, a.rows.len()))
             .collect()
     }
+}
+
+/// A range of text a NotepadEX plugin decorated.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RangeLook {
+    /// In chars.
+    pub start: usize,
+    pub end: usize,
+    pub look: IndicatorLook,
+    /// Shown while the pointer is on it.
+    pub hover: Option<std::sync::Arc<str>>,
 }
 
 /// A piece of an annotation in one style.
@@ -1761,8 +1782,17 @@ fn show_editor(
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
     let run_marks = view.runnables.clone();
-    let run_w = if run_marks.is_some() { 14.0 } else { 0.0 };
-    let run_left = number_w + mark_w + history_w + git_w;
+    let test_marks = view.tests.clone();
+    let run_w = if run_marks.is_some() || test_marks.is_some() {
+        14.0
+    } else {
+        0.0
+    };
+    // Test Explorer: which lines the tests ran
+    let coverage = view.coverage.clone();
+    let cover_w = if coverage.is_some() { 6.0 } else { 0.0 };
+    let cover_left = number_w + mark_w + history_w + git_w;
+    let run_left = cover_left + cover_w;
     let fold_left = run_left + run_w;
     let gutter_w = fold_left + fold_w;
 
@@ -2217,6 +2247,17 @@ fn show_editor(
         };
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
         let hover = resp.hover_pos().map(flip);
+        // what the colour beside the line says (Test Explorer)
+        let covered = hover
+            .filter(|p| {
+                let x = p.x - clip.left();
+                x >= cover_left && x < cover_left + cover_w
+            })
+            .map(|p| lay.line_of_row(row_at(p).min(rows - 1)).0)
+            .and_then(|l| coverage.as_ref()?.get(&l).copied());
+        if let Some(c) = covered {
+            resp.clone().on_hover_text_at_pointer(c.describe());
+        }
         if hover.is_some_and(|p| !in_margin(p)) {
             let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
             let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
@@ -2249,9 +2290,9 @@ fn show_editor(
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
                 }
-                crate::live_markdown::Click::Task(pos, ticked) => {
+                crate::live_markdown::Click::Task(pos) => {
                     if !view.read_only {
-                        crate::live_markdown::toggle_task(doc, pos, ticked);
+                        crate::todo::tick_in(doc, pos);
                     }
                 }
             }
@@ -2271,7 +2312,8 @@ fn show_editor(
             } else if resp.clicked()
                 && run_w > 0.0
                 && p.x >= clip.left() + run_left
-                && run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                && (run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                    || test_marks.as_ref().is_some_and(|m| m.contains_key(&line)))
             {
                 // the ▶ of a test or main function runs it
                 view.runnable_clicked = Some(line);
@@ -2543,6 +2585,16 @@ fn show_editor(
             view.extra_marks.clone()
         };
         let plugin = view.plugin.clone();
+        // the visible ranges NotepadEX plugins decorated
+        let decorated: Vec<&RangeLook> = {
+            let lo = doc.line_start(lay.line_of_row(first).0);
+            let hi = doc.line_full_end(lay.line_of_row(last.saturating_sub(1).max(first)).0);
+            let all = plugin.iter().flat_map(|p| &p.ranges);
+            all.filter(|d| d.end > lo && d.start < hi).collect()
+        };
+        // the tip of the one under the pointer
+        let pointer_on_text = resp.hover_pos().filter(|p| clip.contains(*p));
+        let mut decor_tip: Option<std::sync::Arc<str>> = None;
         let plugin_line = |line: usize| plugin.as_ref().and_then(|p| p.lines.get(&line).copied());
         let mut guides = egui::Mesh::default();
         let ws = Stroke::new(1.0, k.whitespace);
@@ -2785,6 +2837,18 @@ fn show_editor(
                             paint_indicator(&painter, r, look);
                         } else {
                             painter.rect_filled(r, 2.0, mark_colour(style));
+                        }
+                    }
+                }
+                let in_row = |d: &&&RangeLook| d.end > start + s0 && d.start < start + s1;
+                for d in decorated.iter().filter(in_row) {
+                    let a = d.start.saturating_sub(start).clamp(s0, s1);
+                    let b = (d.end - start).clamp(s0, s1);
+                    for (x0, x1) in spans(a, b).into_iter().filter(|(x0, x1)| x1 > x0) {
+                        let r = Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h));
+                        paint_indicator(&painter, r, d.look);
+                        if d.hover.is_some() && pointer_on_text.is_some_and(|p| r.contains(p)) {
+                            decor_tip = d.hover.clone();
                         }
                     }
                 }
@@ -3398,8 +3462,13 @@ fn show_editor(
                     origin.y + row as f32 * row_h,
                 )
             };
+            // (a conflict's first line has its actions there)
+            let on_conflict = |l: usize| {
+                let list = view.conflicts.as_ref();
+                list.is_some_and(|c| c.iter().any(|c| c.start == l))
+            };
             if let Some((line, text, tip)) = view.git_blame.clone() {
-                if line < doc.len_lines() {
+                if line < doc.len_lines() && !on_conflict(line) {
                     let (row, mut x, y) = end_of(line);
                     // after an inlay hint or code lens of the line
                     if let Some((_, t)) = view.lsp.virtual_text.iter().find(|(l, _)| *l == line) {
@@ -3483,6 +3552,12 @@ fn show_editor(
                     .request_repaint_after(std::time::Duration::from_millis(550));
             }
             None => view.lsp.hover_sent = None,
+        }
+        if let Some(tip) = &decor_tip {
+            resp.clone().on_hover_ui_at_pointer(|ui| {
+                ui.set_max_width(480.0);
+                ui.label(tip.as_ref());
+            });
         }
 
         // ---- matching braces ------------------------------------------------
@@ -3984,7 +4059,29 @@ fn show_editor(
                     }
                 }
             }
-            if run_marks.as_ref().is_some_and(|m| m.contains(&line)) {
+            // Coverage: green ran, red did not, yellow in part
+            if let Some(c) = coverage.as_ref().and_then(|m| m.get(&line)) {
+                painter.rect_filled(
+                    Rect::from_min_size(pos2(gx + cover_left, y), vec2(cover_w - 1.0, row_h)),
+                    0.0,
+                    c.colour(),
+                );
+            }
+            let test = test_marks
+                .as_ref()
+                .and_then(|m| m.get(&line).copied())
+                .unwrap_or_default();
+            if test != crate::test_explorer::Status::None {
+                crate::test_explorer::paint_status(
+                    &painter,
+                    pos2(gx + run_left + 7.0, y + row_h / 2.0),
+                    (row_h / 2.0 - 2.0).clamp(3.0, 6.0),
+                    test,
+                    k.margin_fg,
+                );
+            } else if run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                || test_marks.as_ref().is_some_and(|m| m.contains_key(&line))
+            {
                 let x = gx + run_left + 3.0;
                 let mid = y + row_h / 2.0;
                 let h = (row_h / 2.0 - 2.0).clamp(3.0, 5.0);

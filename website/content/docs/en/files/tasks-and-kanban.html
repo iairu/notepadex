@@ -1,0 +1,49 @@
+<!--
+title: Tasks and Kanban boards
+seo: To-do list and Kanban boards in Markdown
+description: Keep tasks as plain Markdown in NotepadEX: Kanban boards you drag cards on, and a To-Do panel with due dates, priorities, repeats and a calendar.
+-->
+<p>Tasks in NotepadEX are lines of plain Markdown. A <b>Kanban board</b> shows a Markdown file as columns of cards, and the <b>To-Do</b> panel collects the tasks of all your notes and the <code>TODO</code> comments of your project in one list or calendar. The files stay readable in any other editor, and use the same marks as the Kanban and Tasks plugins of Obsidian.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="A Kanban board in NotepadEX with the columns Backlog, In progress, Review and Done"><figcaption>A Markdown file shown as a Kanban board.</figcaption></figure>
+
+<h2 id="kanban">Make a Kanban board</h2>
+<ol class="steps" data-howto="Make a Kanban board in NotepadEX">
+<li>Choose <b>File &gt; New Kanban Board</b>.</li>
+<li>Click <b>Add a card</b> under a column and type. <kbd>Enter</kbd> adds the card and starts the next one.</li>
+<li>Drag cards between columns, and drag a column by its title to move it.</li>
+<li>Save the board as a <code>.md</code> file. It opens as a board from then on.</li>
+</ol>
+<p>The <b>⋮</b> menu of a column renames it, sets a card limit, sorts its cards, and marks the column as done, so that a card dropped there is ticked. Right-click a card to change its priority, due date or status, or to archive it. <b>Archive Done</b> moves all finished cards to the archive at the end of the file.</p>
+<p>Every change is an edit of the document, so you can undo it. <b>Open as Text</b> shows the Markdown behind the board: each column is a <code>##</code> heading, and each card a <code>- [ ]</code> line.</p>
+
+<h2 id="to-do">See all your tasks</h2>
+<p><b>View &gt; To-Do</b> opens a panel with the tasks of your notes folder, of the open workspace and of the open files. It also finds comments such as <code>TODO</code> and <code>FIXME</code> in source code. Tick a task in the panel and its file is changed, open or not. Click a task to go to its line.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="The To-Do panel of NotepadEX showing tasks on a month calendar"><figcaption>The calendar of the To-Do panel.</figcaption></figure>
+<p><b>Calendar</b> shows the tasks by their due date. Drag a task onto a day to move it there. Open circles are the coming dates of tasks that repeat.</p>
+<p>Type in the box at the top to add a task. NotepadEX reads the date, the priority and the repeat out of the words: <code>Send invoices friday !high every month #money</code>. New tasks go to <code>Documents/NotepadEX/Tasks.md</code>, unless you choose another file in the settings of the panel (the <b>☰</b> menu).</p>
+
+<h2 id="marks">Dates, priorities and repeats</h2>
+<p>Right-click a task, or put the caret on it and run <b>Edit Task at Caret</b> from the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, to set these in a window. <kbd>Ctrl+Alt+X</kbd> ticks the task at the caret, or makes a task of the line.</p>
+<table>
+<thead><tr><th>Mark</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Due date. <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> and <code>@{2026-12-24}</code> are read too.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Scheduled date and start date.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Priority, from highest to lowest.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Repeat. Ticking the task adds the next one with its new date.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>The day it was done, added when you tick it.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Filter the list</h2>
+<p>The filter takes words and these terms. Put <code>-</code> before a term to leave out what it finds, and <code>OR</code> between terms to find either.</p>
+<table>
+<thead><tr><th>Term</th><th>Finds</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Tasks with the tag, or one nested in it.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Tasks by due date.</td></tr>
+<tr><td><code>p:high</code></td><td>Tasks of a priority.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Tasks or comments of a kind.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Tasks in a file, or under a heading.</td></tr>
+</tbody>
+</table>

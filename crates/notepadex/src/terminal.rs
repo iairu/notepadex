@@ -36,8 +36,11 @@ mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{
-    on_exit, open_in, poll_tasks, run, running_tasks, spawn_task, stop_task, ui, Terminal,
+    container_starting, on_exit, open_in, poll_tasks, remote_argv, run, running_tasks, spawn_task,
+    stop_task, ui, Terminal, CONTAINER_STARTING,
 };
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub use session::Session;
 #[cfg(target_arch = "wasm32")]
 pub use web::{open_in, run, ui, Terminal};
 

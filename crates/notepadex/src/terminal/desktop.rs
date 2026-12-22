@@ -58,6 +58,13 @@ struct Picker {
     dir: Option<PathBuf>,
 }
 
+impl Picker {
+    /// It only says that a dev container is starting.
+    fn waits(&self) -> bool {
+        matches!(&self.shells[..], [s] if s.kind == Kind::Program(Vec::new()))
+    }
+}
+
 /// A task running, or run, in a terminal of its own.
 struct TaskTerminal {
     label: String,
@@ -434,18 +441,55 @@ fn start_dir(app: &App) -> Option<PathBuf> {
 /// password in the terminal itself when it needs one.
 fn remote_shell(dir: &std::path::Path) -> Option<Shell> {
     let (server, path) = nex_core::ssh::locate(dir)?;
+    let container = server.is_container();
     let script = format!(
-        "cd {} 2>/dev/null; exec \"${{SHELL:-/bin/sh}}\" -l",
-        nex_core::ssh::quote(&path)
+        "cd {} 2>/dev/null; exec \"${{SHELL:-/bin/sh}}\"{}",
+        nex_core::ssh::quote(&path),
+        // a container's commands have the login shell's environment
+        if container { "" } else { " -l" }
     );
-    let mut argv = vec![nex_core::ssh::ssh_program().to_string_lossy().into_owned()];
-    argv.extend(nex_core::ssh::args(&server, &script, true));
     Some(Shell {
-        name: format!("SSH: {server}"),
-        kind: Kind::Program(argv),
+        name: if container {
+            format!("{CONTAINER}{}", server.host)
+        } else {
+            format!("{SSH}{server}")
+        },
+        kind: Kind::Program(remote_argv(&server, &script)),
         default: false,
     })
 }
+
+/// What the names of the shells of servers and of dev containers start
+/// with.
+const SSH: &str = "SSH: ";
+const CONTAINER: &str = "Dev Container: ";
+
+/// Whether `shell` runs on a server or in a dev container.
+pub(super) fn is_remote(shell: &Shell) -> bool {
+    shell.name.starts_with(SSH) || in_container(shell)
+}
+
+pub(super) fn in_container(shell: &Shell) -> bool {
+    shell.name.starts_with(CONTAINER)
+}
+
+/// The program that runs `script` on `server` in a terminal.
+pub fn remote_argv(server: &nex_core::ssh::Server, script: &str) -> Vec<String> {
+    let mut argv = vec![nex_core::ssh::program(server)
+        .to_string_lossy()
+        .into_owned()];
+    argv.extend(nex_core::ssh::args(server, script, true));
+    argv
+}
+
+/// Whether `dir` is in a dev container that is not up yet: a shell there
+/// would hold the window until it is.
+pub fn container_starting(dir: Option<&std::path::Path>) -> bool {
+    dir.and_then(nex_core::ssh::locate)
+        .is_some_and(|(s, _)| s.is_container() && nex_core::container::cached(&s).is_none())
+}
+
+pub const CONTAINER_STARTING: &str = "Waiting for the dev container to start...";
 
 /// Shows the list of shells; the one picked starts in `dir` (else
 /// [`start_dir`]). The distro of a folder inside WSL comes first, then
@@ -456,6 +500,19 @@ fn open_picker(app: &mut App, dir: Option<PathBuf>) {
     app.terminal.showing = None;
     app.terminal.open = true;
     app.terminal.focus = true;
+    if container_starting(dir.as_deref()) {
+        // a line that says so, in the list's place until it is up
+        app.terminal.picker = Some(Picker {
+            shells: vec![Shell {
+                name: CONTAINER_STARTING.into(),
+                kind: Kind::Program(Vec::new()),
+                default: false,
+            }],
+            sel: 0,
+            dir,
+        });
+        return;
+    }
     // a folder on a server: its shell there comes first
     if let Some(remote) = dir.as_deref().and_then(remote_shell) {
         shells.insert(0, remote);
@@ -491,6 +548,10 @@ fn open_picker(app: &mut App, dir: Option<PathBuf>) {
 /// folder inside WSL, else the one picked last, else the default one.
 fn start(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>, place: Place) {
     let dir = dir.or_else(|| start_dir(app));
+    if container_starting(dir.as_deref()) {
+        app.notify(ctx, CONTAINER_STARTING);
+        return;
+    }
     if let Some(remote) = dir.as_deref().and_then(remote_shell) {
         launch(app, ctx, None, &remote, place, None);
         return;
@@ -523,6 +584,11 @@ fn launch(
     place: Place,
     before: Option<&str>,
 ) {
+    if shell.kind == Kind::Program(Vec::new()) {
+        // the dev container is starting: the list stays
+        open_picker(app, dir);
+        return;
+    }
     if let Kind::External(argv) = &shell.kind {
         let Some((exe, args)) = argv.split_first() else {
             return;
@@ -540,7 +606,7 @@ fn launch(
         Ok(pane) => {
             app.terminal.add(pane, place);
             // a server's shell is offered by its folder, not remembered
-            if !shell.name.starts_with("SSH: ") {
+            if !is_remote(shell) {
                 app.terminal.last = Some(shell.clone());
             }
         }
@@ -823,6 +889,13 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         && app.terminal.picker.is_none()
     {
         open_picker(app, None);
+    }
+    if let Some(p) = &app.terminal.picker {
+        // the dev container came up: its shell
+        if p.waits() && !container_starting(p.dir.as_deref()) {
+            let dir = p.dir.clone();
+            open_picker(app, dir);
+        }
     }
     let mut hide = false;
     let mut command = None;
