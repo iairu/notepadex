@@ -398,6 +398,10 @@ fn the_examples_run() {
 
 #[test]
 fn a_macro_becomes_a_script_that_runs() {
+    let mut search = crate::find_macro::FindStep::new(crate::find_macro::Button::ReplaceAll);
+    search.find = "a\"b".into();
+    search.replace = "c".into();
+    search.set_option("case", true);
     let steps = [
         Step::Text("say \"hi\"\u{1}2".into()),
         Step::Key(Key::ArrowRight, Modifiers::CTRL | Modifiers::SHIFT),
@@ -408,6 +412,7 @@ fn a_macro_becomes_a_script_that_runs() {
         Step::Command(crate::resources::cmd::IDM_EDIT_PASTE),
         Step::Command(42016),
         Step::Cut,
+        Step::Find(search),
     ];
     let text = convert::script("My macro", &steps, &|id| {
         (format!("IDM_{id}"), "Edit > Case".into())
@@ -421,6 +426,7 @@ fn a_macro_becomes_a_script_that_runs() {
         "  editor:insert(npp.clipboard())",
         r#"  npp.command("IDM_42016") -- Edit > Case"#,
         "  editor:cut()",
+        r#"  npp.search("replace_all", { find = "a\"b", replace = "c", case = true })"#,
     ] {
         assert!(text.contains(line), "{line}\nis not in\n{text}");
     }
@@ -429,11 +435,15 @@ fn a_macro_becomes_a_script_that_runs() {
     h.run(
         &text
             .replace("npp.command", "npp.status")
+            .replace("npp.search", "npp.status")
             .replace("npp.clipboard()", "''"),
     );
     assert_eq!(h.errors, Vec::<String>::new());
     let ops: Vec<&str> = h.calls.iter().map(|c| c.0.as_str()).collect();
-    assert_eq!(ops, ["type", "key", "key", "key", "key", "status", "cut"]);
+    assert_eq!(
+        ops,
+        ["type", "key", "key", "key", "key", "status", "cut", "status"]
+    );
 }
 
 /// The examples of the website's page.

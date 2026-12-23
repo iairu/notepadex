@@ -821,7 +821,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     app.dialogs.find_tab = new_tab;
     if events.submitted.as_deref() == Some("IDFINDWHAT") {
         // Enter in "Find what" is the default button: Find Next
-        find_next(app, ctx, false);
+        crate::find_ops::dialog_button(app, ctx, "IDOK");
         app.dialogs.find.focus = Some("IDFINDWHAT".to_string());
     }
     if events.escape {

@@ -5,6 +5,7 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::dialog_ops::{ID_USER_CMD, ID_USER_CMD_LIMIT};
+use crate::find_macro;
 use crate::macros::{Step, ID_MACRO, ID_MACRO_LIMIT};
 use crate::resources::{self, cmd};
 use egui::{Key, KeyboardShortcut, Modifiers};
@@ -485,6 +486,10 @@ fn escape(s: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+        // a plain one would be read as a space
+        .replace('\t', "&#x09;")
+        .replace('\n', "&#x0A;")
+        .replace('\r', "&#x0D;")
 }
 
 /// The Scintilla messages that stand for keys in a recorded macro.
@@ -528,9 +533,15 @@ const MACRO_KEYS: &[(u32, Key, bool, bool)] = &[
 ];
 
 /// A macro step as Notepad++ writes it: type, message, wParam, lParam,
-/// sParam.
-fn step_action(step: &Step) -> (u8, u32, i64, i64, String) {
-    match step {
+/// sParam. A search is several of them.
+fn step_actions(step: &Step) -> Vec<(u8, u32, i64, i64, String)> {
+    vec![match step {
+        Step::Find(f) => {
+            return find_macro::actions(f)
+                .into_iter()
+                .map(|(m, l, s)| (find_macro::ACTION_TYPE, m, 0, l, s.to_string()))
+                .collect()
+        }
         Step::Command(id) => (2, 0, *id as i64, 0, String::new()),
         Step::Text(t) | Step::Paste(t) => (1, 2170, 0, 0, t.clone()),
         Step::Cut => (0, 2177, 0, 0, String::new()),
@@ -549,7 +560,7 @@ fn step_action(step: &Step) -> (u8, u32, i64, i64, String) {
                 }
             }
         }
-    }
+    }]
 }
 
 fn action_step(kind: u8, message: u32, w: i64, l: i64, s: &str) -> Option<Step> {
@@ -588,18 +599,20 @@ pub fn parse(xml: &str) -> Result<Parsed, String> {
                 }
                 ("Macros", "Macro") => {
                     let name = node.attribute("name").unwrap_or_default().to_string();
+                    let mut search = find_macro::Reader::default();
                     let steps = node
                         .children()
                         .filter(|a| a.has_tag_name("Action"))
                         .filter_map(|a| {
                             let n = |k: &str| a.attribute(k).and_then(|v| v.parse().ok());
-                            action_step(
-                                n("type").unwrap_or(0) as u8,
-                                n("message").unwrap_or(0) as u32,
-                                n("wParam").unwrap_or(0),
-                                n("lParam").unwrap_or(0),
-                                a.attribute("sParam").unwrap_or_default(),
-                            )
+                            let kind = n("type").unwrap_or(0) as u8;
+                            let message = n("message").unwrap_or(0) as u32;
+                            let (w, l) = (n("wParam").unwrap_or(0), n("lParam").unwrap_or(0));
+                            let s = a.attribute("sParam").unwrap_or_default();
+                            if kind == find_macro::ACTION_TYPE {
+                                return search.read(message, l, s).map(Step::Find);
+                            }
+                            action_step(kind, message, w, l, s)
                         })
                         .collect();
                     out.macros.push((name, key_attrs(node), steps));
@@ -652,11 +665,12 @@ pub fn write(p: &Parsed) -> String {
             attrs_of(key.as_ref())
         );
         for step in steps {
-            let (t, m, w, l, sp) = step_action(step);
-            s += &format!(
-                "            <Action type=\"{t}\" message=\"{m}\" wParam=\"{w}\" lParam=\"{l}\" sParam=\"{}\" />\n",
-                escape(&sp)
-            );
+            for (t, m, w, l, sp) in step_actions(step) {
+                s += &format!(
+                    "            <Action type=\"{t}\" message=\"{m}\" wParam=\"{w}\" lParam=\"{l}\" sParam=\"{}\" />\n",
+                    escape(&sp)
+                );
+            }
         }
         s += "        </Macro>\n";
     }
@@ -1882,5 +1896,46 @@ mod tests {
             )),
             "Ctrl+Shift+Up"
         );
+    }
+
+    /// A macro as Notepad++ 8 saves it.
+    #[test]
+    fn searches_of_notepad_plus_plus_macros() {
+        let xml = r#"<NotepadPlus><Macros><Macro name="Tidy" Ctrl="no" Alt="no" Shift="no" Key="0">
+<Action type="3" message="1700" wParam="0" lParam="0" sParam="" />
+<Action type="3" message="1601" wParam="0" lParam="0" sParam="a&#x09;b" />
+<Action type="3" message="1625" wParam="0" lParam="2" sParam="" />
+<Action type="3" message="1602" wParam="0" lParam="0" sParam="" />
+<Action type="3" message="1702" wParam="0" lParam="770" sParam="" />
+<Action type="3" message="1701" wParam="0" lParam="1609" sParam="" />
+<Action type="0" message="2300" wParam="0" lParam="0" sParam="" />
+</Macro></Macros></NotepadPlus>"#;
+        let p = parse(xml).unwrap();
+        let steps = &p.macros[0].2;
+        assert_eq!(steps.len(), 2);
+        let Step::Find(f) = &steps[0] else {
+            panic!("{steps:?}")
+        };
+        assert_eq!(f.button, find_macro::Button::ReplaceAll);
+        assert_eq!(f.find, "a\tb");
+        assert_eq!(f.mode, crate::find::Mode::Regex);
+        assert_eq!(f.options(), ["case", "wrap"]);
+        // and written as it was
+        let line = |x: &str| -> Vec<String> {
+            x.lines()
+                .filter(|l| l.contains("<Action"))
+                .map(|l| l.trim().to_string())
+                .collect()
+        };
+        assert_eq!(line(&write(&p)), line(xml));
+    }
+
+    #[test]
+    fn pasted_lines_stay_lines() {
+        let p = Parsed {
+            macros: vec![("m".into(), None, vec![Step::Text("a\r\n\tb".into())])],
+            ..Default::default()
+        };
+        assert_eq!(parse(&write(&p)).unwrap(), p);
     }
 }

@@ -61,6 +61,7 @@ end)</code></pre>
 <thead><tr><th>Function</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td><code>npp.command(name)</code></td><td>Runs a menu command, by its path (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), its Notepad++ name (<code>"IDM_EDIT_UPPERCASE"</code>) or number. <code>false</code> when it is greyed out</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Presses a button of the Find dialog, such as <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, and leaves the dialog as it is. <code>false</code> when <code>find</code> or <code>replace</code> finds nothing</td></tr>
 <tr><td><code>npp.commands(filter)</code></td><td>The paths of the commands that contain a text</td></tr>
 <tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>The active document; a list of all of them</td></tr>
 <tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Opens a file or a new document, and returns it</td></tr>
@@ -116,6 +117,7 @@ end)</code></pre>
 <tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Brings the tab to the front, saves it, closes it. <code>close()</code> asks about unsaved changes, <code>close(true)</code> drops them</td></tr>
 </tbody>
 </table>
+<p>The buttons of <code>npp.search</code> are <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code> and <code>clear_marks</code>. Its options are the texts <code>find</code>, <code>replace</code>, <code>folder</code> and <code>filters</code>, and, set to <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code> and <code>project1</code> to <code>project3</code>, for the buttons that have them. Replacing in files and in open documents asks first, as the dialog does.</p>
 <p>The options of <code>find</code>, <code>matches</code> and <code>replace</code> are a table: <code>regex</code>, <code>case</code> (match case), <code>word</code> (whole words), <code>dotall</code> (<code>.</code> matches line breaks), and <code>from</code> and <code>to</code>, the positions to search between.</p>
 <pre><code>-- prices with a tenth more
 editor:replace([[\$(\d+)]], function(all, price)

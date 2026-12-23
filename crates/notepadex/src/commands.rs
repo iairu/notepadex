@@ -440,7 +440,7 @@ impl App {
             return;
         }
         if crate::md_table::handles(id) {
-            self.macros.record_command(id);
+            self.macros.record_command(id, &self.dialogs.find);
             crate::md_table::run(self, ctx, id);
             return;
         }
@@ -465,7 +465,7 @@ impl App {
             self.activate((id - CMD_ACTIVATE_TAB) as usize);
             return;
         }
-        self.macros.record_command(id);
+        self.macros.record_command(id, &self.dialogs.find);
         if let Some((_, command)) = crate::dialog_ops::user_command(self, id) {
             crate::dialog_ops::launch(self, ctx, &command);
             return;

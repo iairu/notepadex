@@ -6,6 +6,8 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::find::{find_chars, replace_in, replacement_at, Query};
+use crate::find_macro::{Button, FindStep};
+use crate::macros::{Step, Times};
 use crate::multibuffer::Multibuffer;
 use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
@@ -356,9 +358,9 @@ pub struct Results {
     web_search: std::rc::Rc<std::cell::Cell<u64>>,
     /// Find in Files at work in the background.
     #[cfg(not(target_arch = "wasm32"))]
-    running: Option<std::sync::mpsc::Receiver<Search>>,
-    /// Replace in Files waits for "Are you sure?".
-    confirm: Option<Confirm>,
+    running: Vec<std::sync::mpsc::Receiver<Search>>,
+    /// What waits for "Are you sure?", the first one asked.
+    confirm: std::collections::VecDeque<Confirm>,
     /// Search > Incremental Search.
     pub incremental: Option<Incremental>,
     /// Find in search results: the options of its last search, and the
@@ -388,8 +390,10 @@ impl Results {
 
 #[derive(Debug, Clone)]
 enum Confirm {
-    ReplaceInFiles(Vec<PathBuf>),
-    ReplaceInOpened,
+    ReplaceInFiles(FindStep, Vec<PathBuf>),
+    ReplaceInOpened(FindStep),
+    /// A macro that replaces in other files: the question about it.
+    Macro(Vec<Step>, Times, String),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -550,7 +554,7 @@ fn matches(
 pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
     let needle = app.dialogs.find.text("IDFINDWHAT").to_string();
     let backward = app.dialogs.find.checked("IDC_BACKWARDDIRECTION") != reverse;
-    let wrap = app.dialogs.find.checked("IDWRAP");
+    let wrap = app.dialogs.find.checked("IDWRAP") && !app.macros.to_end;
     let len = app.doc().len_chars();
     let Some(all) = matches(app, ctx, 0, len) else {
         return false;
@@ -588,6 +592,10 @@ pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
             }
             true
         }
+        None if app.macros.to_end => {
+            app.macros.ended = true;
+            false
+        }
         None => {
             app.notify(ctx, format!("Find: Can't find the text \"{needle}\""));
             crate::prefs::beep(app);
@@ -611,10 +619,18 @@ pub fn count(app: &mut App, ctx: &egui::Context) {
     app.notify(ctx, text);
 }
 
-pub fn replace_current(app: &mut App, ctx: &egui::Context) {
+/// Replaces the selected match and finds the next one; whether there is one.
+pub fn replace_current(app: &mut App, ctx: &egui::Context) -> bool {
     let q = query(app);
     if q.text.is_empty() {
-        return;
+        return false;
+    }
+    if app.tab().view.read_only {
+        app.notify(
+            ctx,
+            "Replace: Cannot replace text. The current document is read only.",
+        );
+        return false;
     }
     let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
     let stop = app.dialogs.find.checked("IDC_REPLACEANDSTOP");
@@ -627,10 +643,10 @@ pub fn replace_current(app: &mut App, ctx: &egui::Context) {
         doc.select(end, end);
         if stop {
             doc.select(a, end);
-            return;
+            return true;
         }
     }
-    find_next(app, ctx, false);
+    find_next(app, ctx, false)
 }
 
 /// Replaces every match in the range of tab `index`; the count.
@@ -989,13 +1005,16 @@ fn with_folder(app: &mut App, then: impl FnOnce(&mut App) + 'static) -> bool {
     if !nex_core::fs::is_dir(&dir) {
         return false;
     }
+    let find = find.clone();
     crate::platform::web_fs::when_listed(&dir.clone(), move |app| {
-        let _ = target_files(app, false);
-        if nex_core::fs::scanning() {
-            with_folder(app, then);
-        } else {
-            then(app);
-        }
+        with_dialog(app, find, |app| {
+            let _ = target_files(app, false);
+            if nex_core::fs::scanning() {
+                with_folder(app, then);
+            } else {
+                then(app);
+            }
+        });
     });
     true
 }
@@ -1139,7 +1158,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
             });
             ctx2.request_repaint();
         });
-        app.find_results.running = Some(rx);
+        app.find_results.running.push(rx);
         app.notify(ctx, "Find in Files: searching...");
     }
     #[cfg(target_arch = "wasm32")]
@@ -1214,8 +1233,9 @@ fn search_in_browser(app: &mut App, ctx: &egui::Context, q: Query, files: Vec<Pa
 /// Replace in Files, with the files at hand (the web app reads them first).
 fn replace_in_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
     let (files, ctx) = (files.to_vec(), ctx.clone());
+    let find = app.dialogs.find.clone();
     crate::platform::with_files(app, files.clone(), move |app| {
-        replace_in_these(app, &ctx, &files)
+        with_dialog(app, find, |app| replace_in_these(app, &ctx, &files))
     });
 }
 
@@ -1264,8 +1284,157 @@ fn replace_in_these(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
     );
 }
 
+/// Does `f` with other values in the Find dialog, then puts back what the
+/// user has there.
+fn with_dialog<R>(app: &mut App, find: DialogState, f: impl FnOnce(&mut App) -> R) -> R {
+    let mine = std::mem::replace(&mut app.dialogs.find, find);
+    let r = f(app);
+    app.dialogs.find = mine;
+    r
+}
+
+fn with_step<R>(app: &mut App, step: &FindStep, f: impl FnOnce(&mut App) -> R) -> R {
+    let mut find = app.dialogs.find.clone();
+    step.apply(&mut find);
+    with_dialog(app, find, f)
+}
+
+/// Whether Replace All in All Opened Documents asks first.
+pub fn asks_for_open_documents(app: &App) -> bool {
+    !app.dialogs.find.checked("IDC_CONFIRMREPLACEOPENDOCS")
+}
+
+/// Plays a search of a macro. What it asks was asked before the macro ran.
+/// False when Find Next or Replace finds nothing.
+pub fn play(app: &mut App, ctx: &egui::Context, step: &FindStep) -> bool {
+    match step.button {
+        Button::FindNext => with_step(app, step, |app| find_next(app, ctx, false)),
+        Button::Replace => with_step(app, step, |app| replace_current(app, ctx)),
+        _ => {
+            with_step(app, step, |app| play_all(app, ctx, step));
+            true
+        }
+    }
+}
+
+fn play_all(app: &mut App, ctx: &egui::Context, step: &FindStep) {
+    match step.button {
+        Button::FindNext | Button::Replace => {}
+        Button::Count => count(app, ctx),
+        Button::FindAllCurrent => find_all(app, ctx, false),
+        Button::FindAllOpened => find_all(app, ctx, true),
+        Button::ReplaceAll => replace_all(app, ctx),
+        Button::ReplaceAllOpened => replace_in_opened(app, ctx),
+        Button::FindInFiles => find_in_files(app, ctx, false),
+        Button::FindInProjects => find_in_files(app, ctx, true),
+        Button::ReplaceInFiles | Button::ReplaceInProjects => {
+            if step.find.is_empty() || refuse_remote(app, ctx, step.button) {
+                return;
+            }
+            let projects = step.button == Button::ReplaceInProjects;
+            #[cfg(target_arch = "wasm32")]
+            if !projects {
+                let ctx = ctx.clone();
+                if with_folder(app, move |app| {
+                    let files = target_files(app, false);
+                    replace_in_files(app, &ctx, &files);
+                }) {
+                    return;
+                }
+            }
+            let files = target_files(app, projects);
+            replace_in_files(app, ctx, &files);
+        }
+        Button::MarkAll => mark_all(app, ctx),
+        Button::ClearMarks => clear_marks(app),
+    }
+}
+
+/// A script's `npp.search`: as [`play`], but it asks like the dialog does.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn search(app: &mut App, ctx: &egui::Context, step: &FindStep) -> bool {
+    if !step.asks(app) {
+        return play(app, ctx, step);
+    }
+    if step.button == Button::ReplaceAllOpened {
+        let ask = Confirm::ReplaceInOpened(step.clone());
+        app.find_results.confirm.push_back(ask);
+    } else {
+        let projects = step.button == Button::ReplaceInProjects;
+        with_step(app, step, |app| {
+            if !refuse_remote(app, ctx, step.button) {
+                let files = target_files(app, projects);
+                let ask = Confirm::ReplaceInFiles(step.clone(), files);
+                app.find_results.confirm.push_back(ask);
+            }
+        });
+    }
+    true
+}
+
+/// Asks before a macro that replaces in other files runs.
+pub fn confirm_macro(app: &mut App, steps: Vec<Step>, times: Times, replaces: &[String]) {
+    let text = format!(
+        "This macro replaces all occurrences of\n\n{}\n\nAre you sure you want to run it?",
+        replaces.join("\n")
+    );
+    app.find_results
+        .confirm
+        .push_back(Confirm::Macro(steps, times, text));
+}
+
+/// Replace in Files does not work in the folders of a server.
+fn refuse_remote(app: &mut App, ctx: &egui::Context, button: Button) -> bool {
+    let dir = app.dialogs.find.text("IDD_FINDINFILES_DIR_COMBO");
+    let remote =
+        button == Button::ReplaceInFiles && nex_core::ssh::locate(Path::new(dir)).is_some();
+    if remote {
+        app.notify(
+            ctx,
+            "Replace in Files is not available in remote folders yet: Find in Files lists the matches, and a file opened from them is saved to the server.",
+        );
+    }
+    remote
+}
+
+fn clear_marks(app: &mut App) {
+    let bookmarks = app.dialogs.find.checked("IDC_MARKLINE_CHECK");
+    let doc = app.doc();
+    doc.clear_marks(Some(FIND_MARK_STYLE));
+    if bookmarks {
+        doc.clear_bookmarks();
+    }
+}
+
+/// Records the button in the macro being recorded. Those that ask first
+/// are recorded once the answer is yes.
+fn record(app: &mut App, id: &str) {
+    let button = match id {
+        "IDOK" | "IDC_FINDNEXT" | "IDC_FINDPREV" => {
+            let step = FindStep::next(&app.dialogs.find, id == "IDC_FINDPREV");
+            app.macros.record_find(step);
+            return;
+        }
+        "IDCCOUNTALL" => Button::Count,
+        "IDC_FINDALL_CURRENTFILE" => Button::FindAllCurrent,
+        "IDC_FINDALL_OPENEDFILES" => Button::FindAllOpened,
+        "IDREPLACE" => Button::Replace,
+        "IDREPLACEALL" => Button::ReplaceAll,
+        "IDD_FINDINFILES_FIND_BUTTON" if app.dialogs.find_tab == 3 => Button::FindInProjects,
+        "IDD_FINDINFILES_FIND_BUTTON" => Button::FindInFiles,
+        "IDCMARKALL" => Button::MarkAll,
+        "IDC_CLEAR_ALL" => Button::ClearMarks,
+        _ => return,
+    };
+    let step = FindStep::from_dialog(&app.dialogs.find, button);
+    app.macros.record_find(step);
+}
+
 /// A button of the Find dialog. False when it is not one this module does.
 pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
+    if app.macros.recording {
+        record(app, id);
+    }
     match id {
         "IDOK" | "IDC_FINDNEXT" => {
             find_next(app, ctx, false);
@@ -1274,15 +1443,20 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
             find_next(app, ctx, true);
         }
         "IDCCOUNTALL" => count(app, ctx),
-        "IDREPLACE" => replace_current(app, ctx),
+        "IDREPLACE" => {
+            replace_current(app, ctx);
+        }
         "IDREPLACEALL" => replace_all(app, ctx),
         "IDC_FINDALL_CURRENTFILE" => find_all(app, ctx, false),
         "IDC_FINDALL_OPENEDFILES" => find_all(app, ctx, true),
         "IDC_REPLACE_OPENEDFILES" => {
-            if app.dialogs.find.checked("IDC_CONFIRMREPLACEOPENDOCS") {
-                replace_in_opened(app, ctx);
+            let step = FindStep::from_dialog(&app.dialogs.find, Button::ReplaceAllOpened);
+            if asks_for_open_documents(app) {
+                let ask = Confirm::ReplaceInOpened(step);
+                app.find_results.confirm.push_back(ask);
             } else {
-                app.find_results.confirm = Some(Confirm::ReplaceInOpened);
+                app.macros.record_find(step);
+                replace_in_opened(app, ctx);
             }
         }
         "IDD_FINDREPLACE_SWAP_BUTTON" => {
@@ -1308,42 +1482,34 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
             let projects = app.dialogs.find_tab == 3;
             find_in_files(app, ctx, projects);
         }
-        "IDD_FINDINFILES_REPLACEINFILES"
-            if nex_core::ssh::locate(std::path::Path::new(
-                app.dialogs.find.text("IDD_FINDINFILES_DIR_COMBO"),
-            ))
-            .is_some() =>
-        {
-            app.notify(
-                ctx,
-                "Replace in Files is not available in remote folders yet: Find in Files lists the matches, and a file opened from them is saved to the server.",
-            );
-        }
         "IDD_FINDINFILES_REPLACEINFILES" | "IDD_FINDINFILES_REPLACEINPROJECTS" => {
-            if query(app).text.is_empty() {
+            let projects = id == "IDD_FINDINFILES_REPLACEINPROJECTS";
+            let button = if projects {
+                Button::ReplaceInProjects
+            } else {
+                Button::ReplaceInFiles
+            };
+            if refuse_remote(app, ctx, button) || query(app).text.is_empty() {
                 return true;
             }
-            let projects = id == "IDD_FINDINFILES_REPLACEINPROJECTS";
             #[cfg(target_arch = "wasm32")]
             if !projects
-                && with_folder(app, |app| {
+                && with_folder(app, move |app| {
                     let files = target_files(app, false);
-                    app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
+                    let step = FindStep::from_dialog(&app.dialogs.find, button);
+                    let ask = Confirm::ReplaceInFiles(step, files);
+                    app.find_results.confirm.push_back(ask);
                 })
             {
                 return true;
             }
             let files = target_files(app, projects);
-            app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
+            let step = FindStep::from_dialog(&app.dialogs.find, button);
+            let ask = Confirm::ReplaceInFiles(step, files);
+            app.find_results.confirm.push_back(ask);
         }
         "IDCMARKALL" => mark_all(app, ctx),
-        "IDC_CLEAR_ALL" => {
-            let doc = app.doc();
-            doc.clear_marks(Some(FIND_MARK_STYLE));
-            if app.dialogs.find.checked("IDC_MARKLINE_CHECK") {
-                app.doc().clear_bookmarks();
-            }
-        }
+        "IDC_CLEAR_ALL" => clear_marks(app),
         "IDC_COPY_MARKED_TEXT" => copy_marked(app, ctx),
         "IDD_RESIZE_TOGGLE_BUTTON" => {
             let small = app.dialogs.find.checked("#compact");
@@ -2175,25 +2341,29 @@ fn find_in_finder(
 /// Replace in Files.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(rx) = &app.find_results.running {
-        if let Ok(search) = rx.try_recv() {
-            app.find_results.running = None;
+    {
+        let mut done = Vec::new();
+        app.find_results
+            .running
+            .retain(|rx| rx.try_recv().map(|s| done.push(s)).is_err());
+        for search in done {
             let header = search.header();
             add_search(app, search);
             app.notify(ctx, header);
         }
     }
-    if let Some(confirm) = app.find_results.confirm.clone() {
+    if let Some(confirm) = app.find_results.confirm.front().cloned() {
         let mut answer = None;
         egui::Modal::new(egui::Id::unique("replace_confirm")).show(ctx, |ui| {
             ui.set_max_width(360.0);
             let text = match &confirm {
-                Confirm::ReplaceInFiles(files) => format!(
+                Confirm::ReplaceInFiles(_, files) => format!(
                     "Are you sure you want to replace all occurrences in :\n{} file{}?",
                     files.len(),
                     if files.len() == 1 { "" } else { "s" }
                 ),
-                Confirm::ReplaceInOpened => {
+                Confirm::Macro(_, _, text) => text.clone(),
+                Confirm::ReplaceInOpened(_) => {
                     "Are you sure you want to replace all occurrences in all open documents?"
                         .to_string()
                 }
@@ -2210,11 +2380,18 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             });
         });
         if let Some(yes) = answer {
-            app.find_results.confirm = None;
+            app.find_results.confirm.pop_front();
             if yes {
                 match confirm {
-                    Confirm::ReplaceInFiles(files) => replace_in_files(app, ctx, &files),
-                    Confirm::ReplaceInOpened => replace_in_opened(app, ctx),
+                    Confirm::ReplaceInFiles(step, files) => {
+                        app.macros.record_find(step.clone());
+                        with_step(app, &step, |app| replace_in_files(app, ctx, &files));
+                    }
+                    Confirm::ReplaceInOpened(step) => {
+                        app.macros.record_find(step.clone());
+                        with_step(app, &step, |app| replace_in_opened(app, ctx));
+                    }
+                    Confirm::Macro(steps, times, _) => app.run_steps(ctx, &steps, times),
                 }
             }
         }

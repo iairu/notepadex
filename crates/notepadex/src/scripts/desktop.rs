@@ -270,7 +270,7 @@ fn open_script(app: &mut App, path: &Path, text: &str) {
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     if is_script(id) {
-        app.macros.record_command(id);
+        app.macros.record_command(id, &app.dialogs.find);
         start_script(app, ctx, id);
         return;
     }

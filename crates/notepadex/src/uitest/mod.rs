@@ -11,6 +11,7 @@
 //! - `clones` shows a document in two views.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `macros` records searches in the Find dialog and plays them.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `update` downloads a new version in the updater's window.
 //!
@@ -27,6 +28,7 @@ mod cases;
 mod clones;
 mod dialogs;
 mod driver;
+mod macros;
 mod menus;
 mod raster;
 mod tabs;

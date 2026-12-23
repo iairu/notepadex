@@ -4,6 +4,8 @@
 use super::docops::{self, Args};
 use super::engine::Val;
 use crate::app::App;
+use crate::find::Mode;
+use crate::find_macro::{Button, FindStep};
 use crate::shortcuts;
 use egui::{Key, Modifiers};
 use nex_core::Encoding;
@@ -230,6 +232,37 @@ pub fn call(app: &mut App, ctx: &egui::Context, op: &str, args: &[Val], nested: 
     }
 }
 
+/// `npp.search(button, options)`: a button of the Find dialog.
+fn search_step(a: &Args) -> Result<FindStep, String> {
+    let name = a.str(0, "the button")?;
+    let button = Button::by_name(&name).ok_or_else(|| {
+        let all: Vec<&str> = Button::names().collect();
+        format!("there is no search \"{name}\": they are {}", all.join(", "))
+    })?;
+    let mut step = FindStep::new(button);
+    let options = match a.get(1) {
+        Val::Map(options) => options.as_slice(),
+        Val::Nil => &[],
+        _ => return Err("the options must be a table, such as { find = \"a\" }".into()),
+    };
+    for (key, v) in options {
+        let on = !matches!(v, Val::Nil | Val::Bool(false));
+        let text = || Args(std::slice::from_ref(v)).str(0, key);
+        match key.as_str() {
+            "find" => step.find = text()?,
+            "replace" => step.replace = text()?,
+            "folder" => step.folder = text()?,
+            "filters" => step.filters = text()?,
+            "regex" if on => step.mode = Mode::Regex,
+            "extended" if on => step.mode = Mode::Extended,
+            "regex" | "extended" => {}
+            _ if step.set_option(key, on) => {}
+            _ => return Err(format!("\"{name}\" has no option \"{key}\"")),
+        }
+    }
+    Ok(step)
+}
+
 fn now(app: &mut App, ctx: &egui::Context, op: &str, args: &[Val]) -> Result<Val, String> {
     let a = Args(args);
     Ok(match op {
@@ -258,6 +291,10 @@ fn now(app: &mut App, ctx: &egui::Context, op: &str, args: &[Val]) -> Result<Val
             app.run_command(ctx, id);
             app.macros.recording = recording;
             Val::Bool(true)
+        }
+        "search" => {
+            let step = search_step(&a)?;
+            crate::find_ops::search(app, ctx, &step).into()
         }
         "commands" => {
             let filter = a.str(0, "").map(|f| plain(&f)).unwrap_or_default();
