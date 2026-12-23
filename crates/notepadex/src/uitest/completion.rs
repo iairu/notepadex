@@ -134,3 +134,49 @@ fn functions_beside_the_built_in_engine() {
         assert_eq!(hint(&mut ui).unwrap().1, "$vValue");
     });
 }
+
+/// The words of a long document are found in the background: the list
+/// follows, and serves the rest of the word.
+#[test]
+fn words_of_a_long_document() {
+    isolated("completion::words_of_a_long_document", || {
+        let text = format!(
+            "walnut walrus wand {}\n",
+            "some more text\n".repeat(100_000)
+        );
+        let mut ui = open("text.txt", &text);
+        let until = |ui: &mut Ui, words: &[&str]| {
+            for _ in 0..500 {
+                if listed(ui) == words {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                ui.settle();
+            }
+            panic!("{:?} is not {words:?}", listed(ui));
+        };
+        ui.type_text("w");
+        until(&mut ui, &["walnut", "walrus", "wand"]);
+        // no search from here on: the list is right at once
+        ui.type_text("a");
+        assert_eq!(listed(&mut ui), ["walnut", "walrus", "wand"]);
+        ui.type_text("l");
+        assert_eq!(listed(&mut ui), ["walnut", "walrus"]);
+        ui.key(Modifiers::NONE, Key::Backspace);
+        assert_eq!(listed(&mut ui), ["walnut", "walrus", "wand"]);
+        ui.type_text("lr");
+        ui.key(Modifiers::NONE, Key::Enter);
+        // the next word is searched anew: the one typed is there too
+        ui.type_text(" walrusses w");
+        until(&mut ui, &["walnut", "walrus", "walrusses", "wand"]);
+        // words that come too late, after the caret moved, open nothing
+        ui.type_text(" m");
+        ui.key(Modifiers::NONE, Key::ArrowLeft);
+        for _ in 0..20 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            ui.settle();
+        }
+        assert!(listed(&mut ui).is_empty());
+        assert!(ui.text().ends_with("\nwalrus walrusses w m"));
+    });
+}
