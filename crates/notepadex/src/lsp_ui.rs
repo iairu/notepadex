@@ -293,7 +293,8 @@ pub fn paint_squiggles(
         .filter(|s| !(s.severity == 4 && (s.unnecessary || s.deprecated)))
         .collect();
     order.sort_by_key(|s| std::cmp::Reverse(s.severity));
-    for s in order {
+    let seen = on_rows(doc, lay, &rows);
+    for s in order.into_iter().filter(|s| seen((s.start, s.end))) {
         wave_range(
             painter,
             doc,
@@ -322,7 +323,8 @@ pub fn paint_waves(
     x_at: impl Fn(usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
 ) {
-    for range in ranges {
+    let seen = on_rows(doc, lay, &rows);
+    for range in ranges.filter(|r| seen(*r)) {
         wave_range(
             painter,
             doc,
@@ -351,7 +353,8 @@ pub fn paint_marks(
     row_top: impl Fn(usize) -> f32,
     (bg, fg): (Color32, Color32),
 ) {
-    for s in &view.squiggles {
+    let seen = on_rows(doc, lay, &rows);
+    for s in view.squiggles.iter().filter(|s| seen((s.start, s.end))) {
         if !(s.unnecessary || s.deprecated) {
             continue;
         }
@@ -367,7 +370,7 @@ pub fn paint_marks(
             }
         }
     }
-    for c in &view.colors {
+    for c in view.colors.iter().filter(|c| seen((c.start, c.end))) {
         for (row, from, to) in row_spans(doc, lay, (c.start, c.end), tab, rows.clone()) {
             let bottom = row_top(row + 1);
             let r = egui::Rect::from_min_max(
@@ -384,6 +387,19 @@ pub fn paint_marks(
             );
         }
     }
+}
+
+/// Whether a char range is on one of the lines of `rows`. There may be
+/// thousands in the document, and finding the row of each takes long.
+fn on_rows(
+    doc: &Document,
+    lay: &Layout,
+    rows: &std::ops::Range<usize>,
+) -> impl Fn((usize, usize)) -> bool {
+    let last = rows.end.saturating_sub(1).max(rows.start);
+    let from = doc.line_start(lay.line_of_row(rows.start).0);
+    let to = doc.line_full_end(lay.line_of_row(last).0);
+    move |(start, end)| start <= to && end.max(start) >= from
 }
 
 /// The parts of a char range on the rows shown: row, first and end column.
