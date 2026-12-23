@@ -110,6 +110,8 @@ struct Registry {
     /// that was not open opens centred over the main window.
     shown: Vec<ViewportId>,
     shown_now: Vec<ViewportId>,
+    /// The dialogs whose window is still hidden, and for how many frames.
+    hidden: HashMap<ViewportId, u32>,
     #[cfg(windows)]
     win: win::State,
 }
@@ -120,6 +122,18 @@ thread_local! {
 
 fn with<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
     REGISTRY.with(|r| f(&mut r.borrow_mut()))
+}
+
+/// The frames a dialog's window may stay hidden for as it opens: a window
+/// manager may never give it the size asked for.
+const MAX_HIDDEN_FRAMES: u32 = 5;
+
+/// Whether the window of a dialog that opens can be shown: it is painted at
+/// the size it keeps. `settled` is false while the height of the contents
+/// is not known yet.
+fn ready(frames: u32, settled: bool, want: Vec2, got: Vec2) -> bool {
+    let off = (want - got).abs();
+    frames >= MAX_HIDDEN_FRAMES || (settled && off.x < 1.5 && off.y < 1.5)
 }
 
 /// The id of a dialog's window.
@@ -275,7 +289,7 @@ pub fn show<R>(
         }
     }
     let size = (size + margin).round();
-    let (placed, pos, blocked_by) = with(|r| {
+    let (placed, pos, blocked_by, hidden) = with(|r| {
         r.shown_now.push(id);
         if spec.modal {
             r.modal_now = Some(id);
@@ -294,8 +308,13 @@ pub fn show<R>(
                 Some(pos) => r.opened_at.insert(id, pos),
                 None => r.opened_at.remove(&id),
             };
+            r.hidden.insert(id, 0);
         }
-        (placed, r.opened_at.get(&id).copied(), blocked)
+        let hidden = r.hidden.get_mut(&id).map(|frames| {
+            *frames += 1;
+            *frames
+        });
+        (placed, r.opened_at.get(&id).copied(), blocked, hidden)
     });
     let mut builder = ViewportBuilder::default()
         .with_title(spec.title.clone())
@@ -305,6 +324,10 @@ pub fn show<R>(
         .with_minimize_button(false)
         .with_maximize_button(false)
         .with_taskbar(false)
+        // Hidden until it is painted at its size: Windows makes a window
+        // with a size of its own choice, larger than most dialogs, and
+        // winit resizes it only after it is on the screen.
+        .with_visible(hidden.is_none())
         .with_window_type(egui::X11WindowType::Dialog);
     if let Some(pos) = pos {
         builder = builder.with_position(pos);
@@ -339,7 +362,7 @@ pub fn show<R>(
                 i.viewport().outer_rect,
             )
         });
-        if let Some(outer) = outer {
+        if let Some(outer) = outer.filter(|_| hidden.is_none()) {
             with(|r| r.places.insert(id, outer.min));
         }
         #[cfg(windows)]
@@ -351,6 +374,7 @@ pub fn show<R>(
             ctx.input_mut(swallow_keys);
         }
         let auto_height = spec.auto_height;
+        let mut settled = true;
         let inner = egui::CentralPanel::default()
             .frame(frame)
             .show(ui, |ui| {
@@ -361,6 +385,7 @@ pub fn show<R>(
                     let old = with(|r| r.heights.insert(id, h));
                     if old != Some(h) {
                         // the window takes the new height next frame
+                        settled = false;
                         ui.ctx().request_repaint();
                     }
                 }
@@ -378,6 +403,14 @@ pub fn show<R>(
         crate::a11y::live_region(&ctx);
         if !placed && ctx.memory(|m| m.focused().is_none()) {
             ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+        }
+        if let Some(frames) = hidden {
+            if ready(frames, settled, size, ctx.content_rect().size()) {
+                with(|r| r.hidden.remove(&id));
+                // done after this frame is painted
+                ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+            }
+            ctx.request_repaint();
         }
         let shown = Shown {
             escape: escape && blocked_by.is_none(),
@@ -465,6 +498,24 @@ fn embedded<R>(
             focused: hovered,
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dialog_is_shown_at_its_final_size_only() {
+        let want = egui::vec2(400.0, 200.0);
+        assert!(ready(1, true, want, want));
+        // rounded to pixels
+        assert!(ready(1, true, want, egui::vec2(400.67, 199.33)));
+        // the size Windows chose, or the contents not measured yet
+        assert!(!ready(1, true, want, egui::vec2(1440.0, 760.0)));
+        assert!(!ready(1, false, want, want));
+        // never hidden for good
+        assert!(ready(MAX_HIDDEN_FRAMES, false, want, Vec2::ZERO));
+    }
 }
 
 #[cfg(windows)]
