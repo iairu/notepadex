@@ -677,6 +677,26 @@ impl Logs {
     pub fn own_read_only(&self, id: u64) -> Option<bool> {
         self.views.get(&id).map(|v| v.was_read_only)
     }
+
+    /// Whether the document of tab `id`, shown as a log, is read-only and
+    /// monitored by itself, not only for the view. None: it is no log.
+    pub fn own_state(&self, id: u64) -> Option<(bool, bool)> {
+        self.views.get(&id).map(|v| {
+            let monitoring = v.follow && !v.auto_monitor;
+            (v.was_read_only || monitoring, monitoring)
+        })
+    }
+
+    /// The document comes back to tab `id` from its clone, with what was
+    /// set there: it has that when the log is closed. False: it is no log.
+    pub fn set_own_state(&mut self, id: u64, read_only: bool, monitoring: bool) -> bool {
+        let Some(v) = self.views.get_mut(&id) else {
+            return false;
+        };
+        v.was_read_only = read_only && !monitoring;
+        v.auto_monitor = v.follow && !monitoring;
+        true
+    }
 }
 
 fn load_settings(app: &mut App) {

@@ -591,6 +591,8 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
         let clone = app.tabs[r].split.twin;
         if let Some(clone) = clone.filter(|c| app.tabs.iter().any(|t| t.id == *c)) {
             ids.push((k, clone));
+            // it stays in its view
+            reused.push((k, clone));
             continue;
         }
         let t = &session.tabs[k];
