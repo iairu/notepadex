@@ -296,6 +296,7 @@ pub struct App {
     /// Files too large to load, shown from the disk (crate::huge_view).
     pub huge: crate::huge_view::Huge,
     /// Files being saved.
+    #[cfg(not(target_arch = "wasm32"))]
     pub saves: crate::saving::Saves,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
@@ -1307,6 +1308,7 @@ impl App {
             ocr: Default::default(),
             hex: Default::default(),
             huge: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
             saves: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),

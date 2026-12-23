@@ -30,9 +30,6 @@ pub use desktop::*;
 mod web {
     use crate::app::App;
 
-    #[derive(Default)]
-    pub struct Saves;
-
     pub fn of_tab(_: &App, _: usize) -> bool {
         false
     }
