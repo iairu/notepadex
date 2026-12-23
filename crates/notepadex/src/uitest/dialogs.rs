@@ -375,3 +375,39 @@ fn preferences_light() {
 fn preferences_dark() {
     isolated("dialogs::preferences_dark", || preferences(true));
 }
+
+/// Ctrl+F in Preferences goes to its search field, not to the Find dialog.
+#[test]
+fn preferences_find_key() {
+    isolated("dialogs::preferences_find_key", || {
+        let mut ui = Ui::sized(false, &[], egui::vec2(1100.0, 800.0));
+        // as Windows and Linux send it
+        let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+        let command = |ui: &mut Ui, id: i32| {
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, id);
+            ui.settle();
+        };
+        let search = |ui: &Ui| {
+            let mut seen = ui.seen().into_iter();
+            seen.find(|s| s.role == Role::TextInput && s.label == "Search settings")
+                .map(|s| s.value)
+        };
+        command(&mut ui, crate::resources::cmd::IDM_SETTING_PREFERENCE);
+        ui.key(ctrl, Key::F);
+        ui.type_text("caret");
+        assert_eq!(search(&ui).as_deref(), Some("caret"));
+        assert!(!ui.app().dialogs.find_open);
+        ui.shot("preferences-find-key");
+        // again: what is there is selected, so typing replaces it
+        ui.key(ctrl, Key::F);
+        ui.shot("preferences-find-key-again");
+        ui.type_text("tab");
+        assert_eq!(search(&ui).as_deref(), Some("tab"));
+        // Find has its key back once Preferences is closed
+        ui.app().dialogs.preferences_open = false;
+        ui.settle();
+        ui.key(ctrl, Key::F);
+        assert!(ui.app().dialogs.find_open);
+    });
+}

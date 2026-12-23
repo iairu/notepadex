@@ -424,16 +424,26 @@ pub fn show<R>(
     (inner, shown)
 }
 
+/// The id of a dialog drawn inside the main window.
+pub fn embedded_id(key: &str) -> Id {
+    Id::unique(("dialog", key))
+}
+
+/// Whether no message box and no other window is in front of the window
+/// `id` (an [`egui::Window`]).
+pub fn in_front(ctx: &egui::Context, id: Id) -> bool {
+    let layer = egui::LayerId::new(egui::Order::Middle, id);
+    ctx.memory(|m| {
+        m.top_modal_layer().is_none() && m.areas().top_layer_id(egui::Order::Middle) == Some(layer)
+    })
+}
+
 /// Whether Escape was pressed for the window `id` (an [`egui::Window`]):
 /// not for a list that hangs open over it, a message box or another window
 /// in front of it.
 pub fn escaped(ctx: &egui::Context, id: Id) -> bool {
-    let layer = egui::LayerId::new(egui::Order::Middle, id);
     !egui::Popup::is_any_open(ctx)
-        && ctx.memory(|m| {
-            m.top_modal_layer().is_none()
-                && m.areas().top_layer_id(egui::Order::Middle) == Some(layer)
-        })
+        && in_front(ctx, id)
         && ctx.input(|i| i.key_pressed(egui::Key::Escape))
 }
 
@@ -447,7 +457,7 @@ fn embedded<R>(
 ) -> (Option<R>, Shown) {
     let screen = ctx.content_rect();
     let title = spec.title.clone();
-    let id = Id::unique(("dialog", spec.key));
+    let id = embedded_id(spec.key);
     let mut window = egui::Window::new(spec.title)
         .id(id)
         .open(open)

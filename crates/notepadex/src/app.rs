@@ -4190,6 +4190,10 @@ impl App {
         {
             crate::file_finder::go_to_file(self);
         }
+        // Preferences' own Ctrl+F, while it is drawn in this window
+        if !modal_open && !self.palette.open {
+            crate::prefs_window::take_keys(self, &ctx);
+        }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
         // the Explorer's tree's own keys, while it has the keyboard
