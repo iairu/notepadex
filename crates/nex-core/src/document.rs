@@ -36,7 +36,7 @@ impl FrozenText {
 }
 
 /// `text` with the CRs of a [classic Mac](Eol::Mac) file back in place.
-fn external(text: String, cr_breaks: bool) -> String {
+pub(crate) fn external(text: String, cr_breaks: bool) -> String {
     if cr_breaks {
         text.replace('\n', "\r")
     } else {
@@ -224,6 +224,8 @@ impl Change {
     }
 }
 
+type FoundRanges = std::sync::Arc<[(Anchor, Anchor)]>;
+
 pub struct Document {
     buffer: Buffer,
     /// Set for a password-protected document: see [`Encryption`].
@@ -263,6 +265,12 @@ pub struct Document {
     /// Find dialog, 1 to 5 the token styles of the Search menu. Anchored,
     /// so they follow the text.
     marks: Vec<(u8, Anchor, Anchor)>,
+    /// More of them, by the search that found them: each list is in the
+    /// order of the text and without overlaps, so that the marks of a few
+    /// lines are found without looking at the others.
+    found_marks: Vec<(u8, FoundRanges)>,
+    /// Counts the changes of the marks.
+    marks_revision: u64,
     /// Sets of ranges by number: see [`Document::set_ranges`].
     ranges: HashMap<u64, Vec<(Anchor, Anchor)>>,
     /// Change History: text changed since the document was opened, and
@@ -383,6 +391,8 @@ impl Document {
             format: None,
             bookmarks: Vec::new(),
             marks: Vec::new(),
+            found_marks: Vec::new(),
+            marks_revision: 0,
             ranges: HashMap::new(),
             changes: Vec::new(),
             folds: Vec::new(),
@@ -1521,23 +1531,75 @@ impl Document {
         let (a, b) = (self.char_to_offset(a), self.char_to_offset(b));
         let (a, b) = (self.buffer.anchor_after(a), self.buffer.anchor_before(b));
         self.marks.push((style, a, b));
+        self.marks_revision += 1;
+    }
+
+    /// Styles what a search of this document's text found, and bookmarks
+    /// its lines if the search asked for them. The text may have changed
+    /// since. False when the marks are of another document, or this one was
+    /// loaded again.
+    pub fn put_marks(&mut self, style: u8, found: crate::FoundMarks) -> bool {
+        if found.lineage != self.lineage {
+            return false;
+        }
+        // the same search again adds nothing
+        let known = |m: &(u8, FoundRanges)| m.0 == style && m.1 == found.ranges;
+        if !found.ranges.is_empty() && !self.found_marks.iter().any(known) {
+            self.found_marks.push((style, found.ranges));
+            self.marks_revision += 1;
+        }
+        if !found.lines.is_empty() {
+            let marked = self.bookmark_lines();
+            let snapshot = self.buffer.snapshot();
+            self.bookmarks.extend(
+                found
+                    .lines
+                    .into_iter()
+                    .filter(|a| !marked.contains(&(a.summary::<Point>(snapshot).row as usize))),
+            );
+        }
+        true
     }
 
     /// Removes `style` everywhere (`None`: every style).
     pub fn clear_marks(&mut self, style: Option<u8>) {
+        self.marks_revision += 1;
         match style {
-            Some(s) => self.marks.retain(|m| m.0 != s),
-            None => self.marks.clear(),
+            Some(s) => {
+                self.marks.retain(|m| m.0 != s);
+                self.found_marks.retain(|m| m.0 != s);
+            }
+            None => {
+                self.marks.clear();
+                self.found_marks.clear();
+            }
         }
     }
 
     /// Removes `style` from `start..end`, cutting the ranges that reach
     /// into it.
     pub fn clear_marks_in(&mut self, style: Option<u8>, start: usize, end: usize) {
-        let all = self.all_marks();
+        let other = |s: u8| style.is_some_and(|x| x != s);
+        // those of the searches that touch the range join the loose ones
+        for (s, all) in std::mem::take(&mut self.found_marks) {
+            let near = self.found_near(&all, start, end);
+            if other(s) || near.is_empty() {
+                self.found_marks.push((s, all));
+                continue;
+            }
+            self.marks
+                .extend(all[near.clone()].iter().map(|m| (s, m.0, m.1)));
+            for rest in [&all[..near.start], &all[near.end..]] {
+                if !rest.is_empty() {
+                    self.found_marks.push((s, rest.into()));
+                }
+            }
+        }
+        let all: Vec<(u8, usize, usize)> = self.loose_marks().collect();
         self.marks.clear();
+        self.marks_revision += 1;
         for (s, a, b) in all {
-            if style.is_some_and(|x| x != s) || b <= start || a >= end {
+            if other(s) || b <= start || a >= end {
                 self.add_mark(s, a, b);
                 continue;
             }
@@ -1550,20 +1612,81 @@ impl Document {
         }
     }
 
-    /// Every styled range as (style, start, end) in chars, in text order.
-    pub fn all_marks(&self) -> Vec<(u8, usize, usize)> {
+    /// Where a mark is now, in chars.
+    fn mark_place(&self, (a, b): (&Anchor, &Anchor)) -> (usize, usize) {
         let snapshot = self.buffer.snapshot();
-        let mut out: Vec<(u8, usize, usize)> = self
-            .marks
+        (
+            self.offset_to_char(a.summary::<usize>(snapshot)),
+            self.offset_to_char(b.summary::<usize>(snapshot)),
+        )
+    }
+
+    fn loose_marks(&self) -> impl Iterator<Item = (u8, usize, usize)> + '_ {
+        self.marks
             .iter()
             .map(|(s, a, b)| {
-                let a = self.offset_to_char(a.summary::<usize>(snapshot));
-                let b = self.offset_to_char(b.summary::<usize>(snapshot));
+                let (a, b) = self.mark_place((a, b));
                 (*s, a, b)
             })
             .filter(|(_, a, b)| a < b)
+    }
+
+    /// Which of the marks of a search touch `start..end` (chars).
+    fn found_near(
+        &self,
+        all: &[(Anchor, Anchor)],
+        start: usize,
+        end: usize,
+    ) -> std::ops::Range<usize> {
+        let first = all.partition_point(|m| self.mark_place((&m.0, &m.1)).1 <= start);
+        let count = all[first..].partition_point(|m| self.mark_place((&m.0, &m.1)).0 < end);
+        first..first + count
+    }
+
+    /// Every styled range as (style, start, end) in chars, in text order.
+    pub fn all_marks(&self) -> Vec<(u8, usize, usize)> {
+        self.marks_in(0, usize::MAX)
+    }
+
+    /// The styled ranges with a part in `start..end` (chars), as
+    /// [`Document::all_marks`] gives them.
+    pub fn marks_in(&self, start: usize, end: usize) -> Vec<(u8, usize, usize)> {
+        let mut out: Vec<(u8, usize, usize)> = self
+            .loose_marks()
+            .filter(|(_, a, b)| *b > start && *a < end)
             .collect();
+        for (s, all) in &self.found_marks {
+            let near = &all[self.found_near(all, start, end)];
+            out.extend(near.iter().filter_map(|m| {
+                let (a, b) = self.mark_place((&m.0, &m.1));
+                (a < b).then_some((*s, a, b))
+            }));
+        }
         out.sort_by_key(|(s, a, b)| (*a, *b, *s));
+        out.dedup();
+        out
+    }
+
+    /// The lines on which a styled range begins, with its style: in order,
+    /// each once.
+    pub fn marked_lines(&self) -> Vec<(usize, u8)> {
+        let snapshot = self.buffer.snapshot();
+        let mut out: Vec<(usize, u8)> = self
+            .loose_marks()
+            .map(|(s, a, _)| (self.line_of(a), s))
+            .collect();
+        for (s, all) in &self.found_marks {
+            let ends = all.iter().flat_map(|m| [m.0, m.1]);
+            let mut ends = snapshot.summaries_for_anchors::<Point, _>(ends);
+            let mut last = None;
+            while let (Some(a), Some(b)) = (ends.next(), ends.next()) {
+                if a < b && last != Some(a.row) {
+                    last = Some(a.row);
+                    out.push((a.row as usize, *s));
+                }
+            }
+        }
+        out.sort_unstable();
         out.dedup();
         out
     }
@@ -1578,7 +1701,12 @@ impl Document {
     }
 
     pub fn has_marks(&self) -> bool {
-        !self.marks.is_empty()
+        !self.marks.is_empty() || !self.found_marks.is_empty()
+    }
+
+    /// Counts the changes of the marks, but not their moves with the text.
+    pub fn marks_revision(&self) -> u64 {
+        self.marks_revision
     }
 
     // ----- ranges that follow the text ----------------------------------
@@ -1621,7 +1749,8 @@ impl Document {
 
     // ----- bookmarks ----------------------------------------------------
 
-    fn bookmark_lines(&self) -> BTreeSet<usize> {
+    /// The bookmarked lines: for looking up many of them.
+    pub fn bookmark_lines(&self) -> BTreeSet<usize> {
         let snapshot = self.buffer.snapshot();
         self.bookmarks
             .iter()
@@ -2704,6 +2833,47 @@ mod tests {
         d.end_undo_group();
         d.undo();
         assert_eq!(d.text(), "\tfoo\n\t");
+    }
+
+    #[test]
+    fn found_marks_are_marks() {
+        let text = "ab ab\nab\n\nab ab";
+        let places = [(0, 2), (3, 5), (6, 8), (10, 12), (13, 15)];
+        let (mut found, mut loose) = (Document::from_bytes(text.as_bytes()), {
+            let mut d = Document::from_bytes(text.as_bytes());
+            for (a, b) in places {
+                d.add_mark(1, a, b);
+            }
+            d
+        });
+        let marks = crate::SearchText::new(&found).marks(&places, true);
+        // edits made before they arrive
+        for d in [&mut found, &mut loose] {
+            d.replace_range(0, 0, "é\n");
+            d.replace_range(5, 7, "");
+        }
+        assert!(found.put_marks(1, marks));
+        assert_eq!(found.bookmarks().collect::<Vec<_>>(), [1, 2, 4]);
+        let again = crate::SearchText::new(&loose).marks(&places, true);
+        assert!(!found.put_marks(1, again), "of another document");
+        let same = |found: &Document, loose: &Document| {
+            assert_eq!(found.all_marks(), loose.all_marks());
+            assert_eq!(found.marked_lines(), loose.marked_lines());
+            for a in 0..found.len_chars() {
+                for b in a..found.len_chars() {
+                    assert_eq!(found.marks_in(a, b), loose.marks_in(a, b), "{a}..{b}");
+                }
+            }
+        };
+        same(&found, &loose);
+        for d in [&mut found, &mut loose] {
+            d.clear_marks_in(Some(2), 0, 9);
+            d.clear_marks_in(Some(1), 3, 7);
+        }
+        same(&found, &loose);
+        assert_eq!(found.all_marks().len(), 4);
+        found.clear_marks(Some(1));
+        assert!(!found.has_marks());
     }
 
     #[test]

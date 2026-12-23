@@ -32,7 +32,7 @@ fn matches_at(rope: &Rope, at: usize, needle: &[char], opts: &SearchOptions) -> 
         let same = if opts.match_case {
             c == n
         } else {
-            c == n || c.to_lowercase().eq(n.to_lowercase())
+            c == n || lower_eq(c, n)
         };
         if !same {
             return false;
@@ -64,29 +64,44 @@ pub fn find(
     if needle.is_empty() || needle.len() > len {
         return None;
     }
-    let last = len - needle.len();
-    let hit = |at: usize| matches_at(rope, at, &needle, opts).then_some((at, at + needle.len()));
+    // where a match may start: `first..end`, looked at in one go through
+    // the text, and only compared in full where a char of it fits
+    let same = |c: char, n: char| {
+        c == n
+            || !opts.match_case
+                && if c.is_ascii() && n.is_ascii() {
+                    c.eq_ignore_ascii_case(&n)
+                } else {
+                    lower_eq(c, n)
+                }
+    };
+    let found = |at: usize| (at, at + needle.len());
+    let forward = |first: usize, end: usize| {
+        rope.chars_at(rope.char_to_offset(first.min(len)))
+            .zip(first..end)
+            .find(|&(c, at)| same(c, needle[0]) && matches_at(rope, at, &needle, opts))
+            .map(|(_, at)| found(at))
+    };
+    let backward = |first: usize, end: usize| {
+        let last = needle.len() - 1;
+        rope.reversed_chars_at(rope.char_to_offset((end + last).min(len)))
+            .zip((first..end).rev())
+            .find(|&(c, at)| same(c, needle[last]) && matches_at(rope, at, &needle, opts))
+            .map(|(_, at)| found(at))
+    };
+    let end = len - needle.len() + 1;
+    let from = from.min(len);
     if opts.backward {
-        let start = from.min(len).checked_sub(needle.len());
-        if let Some(start) = start {
-            if let Some(m) = (0..=start.min(last)).rev().find_map(hit) {
-                return Some(m);
-            }
-        }
-        if opts.wrap_around {
-            let lo = start.map(|s| s + 1).unwrap_or(0);
-            return (lo..=last).rev().find_map(hit);
-        }
-        None
+        // a match ends at or before `from`
+        let before = (from + 1).saturating_sub(needle.len()).min(end);
+        backward(0, before).or_else(|| opts.wrap_around.then(|| backward(before, end))?)
     } else {
-        if let Some(m) = (from.min(len)..=last).find_map(hit) {
-            return Some(m);
-        }
-        if opts.wrap_around {
-            return (0..from.min(last + 1)).find_map(hit);
-        }
-        None
+        forward(from, end).or_else(|| opts.wrap_around.then(|| forward(0, from.min(end)))?)
     }
+}
+
+fn lower_eq(a: char, b: char) -> bool {
+    a.to_lowercase().eq(b.to_lowercase())
 }
 
 #[cfg(test)]
@@ -129,5 +144,46 @@ mod tests {
         };
         assert_eq!(find(&r, "foo", 2, &back_wrap), Some((15, 18)));
         assert_eq!(find(&r, "", 0, &o), None);
+    }
+
+    /// As looking at every place one by one, on texts of all kinds.
+    #[test]
+    fn as_place_by_place() {
+        let texts = ["aAaaBab aab", "", "a", "éÉ ß\u{212A}k K\n", "ab ab\r\nab"];
+        let needles = ["a", "aa", "ab", "É", "k", "b a", "\r\n", "aab"];
+        for text in texts {
+            let r = Rope::from(text);
+            let len = text.chars().count();
+            for needle in needles {
+                let n: Vec<char> = needle.chars().collect();
+                for bits in 0..16 {
+                    let o = SearchOptions {
+                        match_case: bits & 1 != 0,
+                        whole_word: bits & 2 != 0,
+                        wrap_around: bits & 4 != 0,
+                        backward: bits & 8 != 0,
+                    };
+                    let all: Vec<usize> =
+                        (0..len).filter(|&at| matches_at(&r, at, &n, &o)).collect();
+                    for from in 0..=len + 1 {
+                        let want = if o.backward {
+                            all.iter()
+                                .rfind(|&&a| a + n.len() <= from)
+                                .or_else(|| all.last().filter(|_| o.wrap_around))
+                        } else {
+                            all.iter()
+                                .find(|&&a| a >= from)
+                                .or_else(|| all.first().filter(|_| o.wrap_around))
+                        };
+                        let want = want.map(|&a| (a, a + n.len()));
+                        assert_eq!(
+                            find(&r, needle, from, &o),
+                            want,
+                            "{text:?} {needle:?} {from} {o:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

@@ -110,3 +110,57 @@ fn on_the_disk() {
         assert!(super::take_outside().is_empty());
     });
 }
+
+/// The buttons of the Find dialog in a document too large to search at once:
+/// what they found comes when it is there.
+#[test]
+fn find() {
+    super::isolated("large::find", || {
+        let mut text = "the quick brown fox\n".repeat((8 << 20) / 20);
+        text.push_str("only Here\n");
+        let lines = text.lines().count();
+        let mut ui = open("find.txt", &text);
+        let end = text.len();
+        let press = |ui: &mut Ui, needle: &str, id: &str| {
+            let find = &mut ui.app().dialogs.find;
+            find.set_text("IDFINDWHAT", needle);
+            let ctx = ui.h.ctx.clone();
+            assert!(crate::find_ops::dialog_button(ui.app(), &ctx, id));
+        };
+        let sel = |ui: &mut Ui| {
+            let sel = ui.app().tabs[0].doc.sel;
+            (sel.start(), sel.end())
+        };
+        let status = |ui: &mut Ui| ui.app().status_message.clone().unwrap_or_default().0;
+        ui.app().dialogs.find.set_checked("IDWRAP", true);
+
+        press(&mut ui, "here", "IDC_FINDNEXT");
+        until(&mut ui, "next", |ui| sel(ui) == (end - 5, end - 1));
+        press(&mut ui, "QUICK", "IDC_FINDNEXT");
+        until(&mut ui, "around the end", |ui| sel(ui) == (4, 9));
+        assert!(status(&mut ui).contains("from the top"));
+        press(&mut ui, "fox", "IDC_FINDPREV");
+        until(&mut ui, "around the start", |ui| {
+            sel(ui) == (end - 14, end - 11)
+        });
+
+        press(&mut ui, "quick", "IDCCOUNTALL");
+        let want = format!("Count: {} matches in entire file", lines - 1);
+        until(&mut ui, "count", |ui| status(ui) == want);
+
+        // marks follow an edit made while they are looked for
+        ui.app()
+            .dialogs
+            .find
+            .set_checked("IDC_MARKLINE_CHECK", true);
+        press(&mut ui, "quick", "IDCMARKALL");
+        ui.app().tabs[0].doc.replace_range(0, 0, "new line\n");
+        let want = format!("Mark: {} matches", lines - 1);
+        until(&mut ui, "marks", |ui| status(ui) == want);
+        let doc = &mut ui.app().tabs[0].doc;
+        assert_eq!(doc.marks_in(0, 40), [(0, 13, 18), (0, 33, 38)]);
+        assert_eq!(doc.bookmarks().next(), Some(1));
+        assert_eq!(doc.bookmarks().count(), lines - 1);
+        assert!(super::take_outside().is_empty());
+    });
+}

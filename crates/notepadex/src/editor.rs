@@ -3083,12 +3083,13 @@ fn show_editor(
         let rect = view.rect.map(|r| (r.lines(), r.cols()));
 
         // ---- text, row by row --------------------------------------------
+        let bookmarks = doc.bookmark_lines();
         let marks: Vec<(u8, usize, usize)> = if doc.has_marks() {
             let (lo, hi) = (
                 doc.line_start(lay.line_of_row(first).0),
                 doc.line_full_end(lay.line_of_row(last.saturating_sub(1).max(first)).0),
             );
-            doc.all_marks()
+            doc.marks_in(lo, hi + 1)
                 .into_iter()
                 .chain(view.extra_marks.iter().copied())
                 .filter(|m| m.2 > lo && m.1 <= hi)
@@ -4947,7 +4948,7 @@ fn show_editor(
                     _ => {}
                 }
             }
-            if mark_w > 0.0 && doc.has_bookmark(line) {
+            if mark_w > 0.0 && bookmarks.contains(&line) {
                 let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);
                 let r = (row_h / 2.0 - 2.0).min(6.0);
                 painter.circle_filled(c, r, BOOKMARK);
