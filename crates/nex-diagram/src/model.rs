@@ -172,6 +172,8 @@ pub trait Model: Send {
     }
 
     fn translate(&mut self, ids: &[Id], by: P);
+    /// After shapes were dragged: they belong to what they lie in now.
+    fn dropped(&mut self, _ids: &[Id]) {}
     /// `scale`: by a corner, which also scales the text of a text shape.
     fn set_rect(&mut self, id: &str, to: R, scale: bool);
     fn set_angle(&mut self, id: &str, angle: f64);

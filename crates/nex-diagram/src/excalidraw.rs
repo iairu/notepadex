@@ -1786,6 +1786,24 @@ impl Model for Scene {
         self.follow(&all, &set);
     }
 
+    fn dropped(&mut self, ids: &[Id]) {
+        for i in self.at_ids(ids) {
+            if self.els[i].is_frame() {
+                continue;
+            }
+            let frame = self.frame_at(self.els[i].rect());
+            // a frame that moves along keeps what it holds
+            if frame.as_deref() == self.els[i].j.str("frameId") {
+                continue;
+            }
+            for k in [Some(i), self.label_of(i)].into_iter().flatten() {
+                let v = frame.as_ref().map_or(J::Null, |f| f.to_string().into());
+                self.els[k].j.set("frameId", v);
+                self.redraw(k);
+            }
+        }
+    }
+
     fn set_rect(&mut self, id: &str, to: R, scale: bool) {
         let Some(i) = self.index(id) else { return };
         let from = self.els[i].rect();

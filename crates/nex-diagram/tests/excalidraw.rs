@@ -230,3 +230,17 @@ fn damaged_files_only_fail() {
     }
     read(&s.write(1.0));
 }
+
+#[test]
+fn dropped_into_a_frame() {
+    let mut s = Scene::parse(nex_diagram::excalidraw::EMPTY, Arc::new(nex_diagram::text::Rough)).unwrap();
+    let frame = s.add(New::Shape("frame".into(), r(0.0, 0.0, 300.0, 300.0))).unwrap();
+    let a = s.add(New::Shape("rectangle".into(), r(500.0, 0.0, 50.0, 50.0))).unwrap();
+    s.translate(std::slice::from_ref(&a), p(-400.0, 50.0));
+    s.dropped(std::slice::from_ref(&a));
+    s.translate(&[frame], p(10.0, 0.0));
+    assert_eq!(s.shape(&a).unwrap().rect.x, 110.0);
+    s.translate(std::slice::from_ref(&a), p(400.0, 0.0));
+    s.dropped(std::slice::from_ref(&a));
+    assert!(s.shape(&a).unwrap().clip.is_none());
+}
