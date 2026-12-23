@@ -23,11 +23,16 @@
 //! file, the clipboard, a commit) can be selected and copied. Undo, Save
 //! and the rest of the Edit menu go to the side with the keyboard
 //! ([`run_beside`]).
+//!
+//! Two long texts are compared on another thread ([`Job`]). Until it is
+//! done the last comparison is shown, brought to the lines the texts have
+//! by then ([`Diff::follow`]), so typing never waits and the sides stay
+//! lined up.
 
 use crate::app::App;
 use crate::editor::ViewState;
 use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui, Vec2};
-use nex_core::Document;
+use nex_core::{Change, Document, FrozenText, TextState};
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::path::PathBuf;
@@ -166,6 +171,109 @@ impl Diff {
 
     fn hunk_at(&self, row: usize) -> Option<usize> {
         self.hunks.iter().position(|h| h.rows.contains(&row))
+    }
+
+    /// The hunks and the counts of `rows`.
+    fn of(rows: Vec<Row>) -> Diff {
+        let mut d = Diff::default();
+        let mut open: Option<Hunk> = None;
+        // the lines the next row can have
+        let (mut left, mut right) = (0, 0);
+        for (i, r) in rows.iter().enumerate() {
+            let before = (left, right);
+            left = r.left.map_or(left, |l| l + 1);
+            right = r.right.map_or(right, |l| l + 1);
+            if r.kind == Kind::Same {
+                d.hunks.extend(open.take());
+                continue;
+            }
+            let one = usize::from(r.moved.is_none());
+            if r.left.is_some() {
+                d.removed += one;
+                d.moved += 1 - one;
+            }
+            if r.right.is_some() {
+                d.added += one;
+            }
+            let h = open.get_or_insert(Hunk {
+                rows: i..i,
+                left: before.0..before.0,
+                right: before.1..before.1,
+            });
+            h.rows.end = i + 1;
+            h.left.end = left;
+            h.right.end = right;
+        }
+        d.hunks.extend(open);
+        d.rows = rows;
+        d
+    }
+
+    /// The diff for the time until the texts are compared again, after
+    /// `change` of the right side (true) or the left: every line keeps its
+    /// place beside the other side's, a new one has none there. None when
+    /// no line came or went.
+    fn follow(&self, right: bool, change: &Change) -> Option<Diff> {
+        let (start, old, new) = (
+            change.start_point,
+            change.old_end_point,
+            change.new_end_point,
+        );
+        // whole lines, or the end of a line and what follows it
+        let whole = start.1 == 0 && old.1 == 0 && new.1 == 0;
+        let from = start.0 + usize::from(!whole);
+        let old_end = old.0 + usize::from(!whole);
+        let new_end = new.0 + usize::from(!whole);
+        if old_end == new_end {
+            return None;
+        }
+        let kept = old_end.min(new_end);
+        let now = |line: usize| {
+            if line < kept {
+                Some(line)
+            } else if line < old_end {
+                None
+            } else {
+                Some(line - old_end + new_end)
+            }
+        };
+        let kind = if right { Kind::Added } else { Kind::Removed };
+        let mut fresh = (from.max(kept)..new_end).map(|line| Row {
+            left: (!right).then_some(line),
+            right: right.then_some(line),
+            kind,
+            left_marks: Vec::new(),
+            right_marks: Vec::new(),
+            moved: None,
+        });
+        let mut rows = Vec::with_capacity(self.rows.len() + fresh.len());
+        for row in &self.rows {
+            let line = if right { row.right } else { row.left };
+            if line.is_some_and(|l| l >= old_end) {
+                rows.extend(&mut fresh);
+            }
+            let mut row = row.clone();
+            if line.is_none() {
+                // it may have moved to one of these lines
+                row.moved = row.moved.and_then(now);
+            } else {
+                let line = line.and_then(now);
+                if right {
+                    row.right = line;
+                } else {
+                    row.left = line;
+                }
+                if line.is_none() {
+                    if row.left.is_none() && row.right.is_none() {
+                        continue;
+                    }
+                    row.kind = if right { Kind::Removed } else { Kind::Added };
+                }
+            }
+            rows.push(row);
+        }
+        rows.extend(fresh);
+        Some(Diff::of(rows))
     }
 }
 
@@ -315,13 +423,12 @@ pub fn diff(left: &str, right: &str, o: Options) -> Diff {
         }
     }
     let [ia, ib] = &ids;
-    // it is made again with every key typed: two long texts with little in
-    // common are not worth waiting for the shortest answer
+    // it is made again while typing: two long texts with little in common
+    // are not worth waiting for the shortest answer
     let deadline = similar::Instant::now().checked_add(DEADLINE);
     let ops = similar::capture_diff_slices_deadline(similar::Algorithm::Myers, ia, ib, deadline);
     let (moved_to, moved_from) = moves(&ops, &na, ia, ib);
-    let mut d = Diff::default();
-    let mut open: Option<Hunk> = None;
+    let mut rows = Vec::with_capacity(a.len().max(b.len()));
     let row = |left, right, kind| Row {
         left,
         right,
@@ -333,15 +440,11 @@ pub fn diff(left: &str, right: &str, o: Options) -> Diff {
     for op in ops {
         let (tag, ar, br) = op.as_tag_tuple();
         if tag == similar::DiffTag::Equal {
-            if let Some(h) = open.take() {
-                d.hunks.push(h);
-            }
             for (i, j) in ar.zip(br) {
-                d.rows.push(row(Some(i), Some(j), Kind::Same));
+                rows.push(row(Some(i), Some(j), Kind::Same));
             }
             continue;
         }
-        let first = d.rows.len();
         // lines side by side as far as both have some; the moved ones stand
         // by themselves
         let (mut i, mut j) = (ar.start, br.start);
@@ -359,37 +462,12 @@ pub fn diff(left: &str, right: &str, o: Options) -> Diff {
             if r.kind == Kind::Changed {
                 (r.left_marks, r.right_marks) = inline(a[i], b[j], o);
             }
-            let one = usize::from(r.moved.is_none());
-            if r.left.is_some() {
-                d.removed += one;
-                d.moved += 1 - one;
-                i += 1;
-            }
-            if r.right.is_some() {
-                d.added += one;
-                j += 1;
-            }
-            d.rows.push(r);
-        }
-        match &mut open {
-            Some(h) => {
-                h.rows.end = d.rows.len();
-                h.left.end = ar.end;
-                h.right.end = br.end;
-            }
-            None => {
-                open = Some(Hunk {
-                    rows: first..d.rows.len(),
-                    left: ar.clone(),
-                    right: br.clone(),
-                })
-            }
+            i += usize::from(r.left.is_some());
+            j += usize::from(r.right.is_some());
+            rows.push(r);
         }
     }
-    if let Some(h) = open.take() {
-        d.hunks.push(h);
-    }
-    d
+    Diff::of(rows)
 }
 
 /// The changed words of two versions of a line (chars of each).
@@ -561,6 +639,56 @@ impl Pane {
     }
 }
 
+/// Texts up to this size together (bytes) are compared at once: that takes
+/// less than a frame.
+const AT_ONCE: usize = 48 << 10;
+
+/// What a diff is of: the states of the other text and of the right side.
+#[derive(Debug, Clone)]
+struct Of {
+    texts: [TextState; 2],
+    options: Options,
+}
+
+/// The diff shown.
+#[derive(Clone)]
+struct Shown {
+    of: Of,
+    diff: Arc<Diff>,
+    /// It is what comparing the texts gives, not the last one brought to
+    /// the lines they have now.
+    exact: bool,
+}
+
+/// Two texts being compared on another thread.
+struct Job {
+    of: Of,
+    done: std::sync::mpsc::Receiver<Decorated>,
+}
+
+impl Job {
+    fn start(of: Of, docs: [&Document; 2], dark: bool, wake: egui::Context) -> Job {
+        let (send, done) = std::sync::mpsc::channel();
+        let texts = docs.map(Document::frozen_text);
+        let lens = docs.map(Document::len_lines);
+        let options = of.options;
+        // without a thread `done` says that nobody will send
+        let _ = std::thread::Builder::new()
+            .name("compare".into())
+            .spawn(move || {
+                let d = diff_of(texts, options);
+                let _ = send.send(decorated(d, lens, dark));
+                wake.request_repaint();
+            });
+        Job { of, done }
+    }
+}
+
+fn diff_of(texts: [FrozenText; 2], o: Options) -> Arc<Diff> {
+    let [left, right] = texts.map(FrozenText::into_text);
+    Arc::new(diff(&left, &right, o))
+}
+
 /// The diff a side's decoration was made of, the lines of both texts, dark
 /// or light, and the decoration of the left and the right side.
 type Decorated = (Arc<Diff>, [usize; 2], bool, [Arc<Decor>; 2]);
@@ -568,7 +696,8 @@ type Decorated = (Arc<Diff>, [usize; 2], bool, [Arc<Decor>; 2]);
 /// A comparison shown in place of a tab's editor.
 pub struct Compare {
     pub source: Source,
-    /// The other text and its title.
+    /// The other text and its title. Another open document has its text
+    /// itself, and this may be an old one.
     pub other: String,
     pub other_title: String,
     /// `Some`: the right side is this frozen text (Compare Selection with
@@ -588,16 +717,19 @@ pub struct Compare {
     pub options: Options,
     /// The document on the left, the other text on the right.
     pub swapped: bool,
-    /// The diff, and what it was made of (document revision, the other
-    /// text's count of changes, options).
-    diff: Option<(u64, u64, Options, Arc<Diff>)>,
+    shown: Option<Shown>,
+    job: Option<Job>,
+    /// The first comparison is not there yet: go to its first change.
+    first: bool,
+    /// A change to copy into the document (false) or the other text (true)
+    /// when the comparison is up to date: its lines on both sides.
+    copy: Option<(bool, Range<usize>, Range<usize>)>,
     pub current: Option<usize>,
     /// Row to scroll to on the next frame.
     scroll_to: Option<usize>,
-    /// Goes up when `other` changes.
-    other_count: u64,
-    /// The other document's revision last copied (Source::Document).
-    other_revision: Option<u64>,
+    /// The other document's last text (Source::Document), for when it
+    /// closes.
+    last: Option<FrozenText>,
     /// The other text is a file of the user's: changes can go into it.
     writable: bool,
 }
@@ -619,13 +751,26 @@ impl Compare {
             decor: None,
             options: Options::default(),
             swapped: false,
-            diff: None,
+            shown: None,
+            job: None,
+            first: true,
+            copy: None,
             current: None,
             scroll_to: None,
-            other_count: 0,
-            other_revision: None,
+            last: None,
             writable: false,
         }
+    }
+
+    /// Whether the texts are being compared on another thread.
+    #[cfg(test)]
+    pub fn is_busy(&self) -> bool {
+        self.job.is_some()
+    }
+
+    /// Whether the diff shown is that of the texts as they are.
+    fn is_exact(&self) -> bool {
+        self.shown.as_ref().is_some_and(|s| s.exact)
     }
 
     /// Whether changes can be copied from the document to the other text.
@@ -645,7 +790,6 @@ impl Compare {
     fn set_other(&mut self, text: String) {
         if text != self.other {
             self.other = text;
-            self.other_count += 1;
             if !matches!(self.source, Source::Document(_)) {
                 self.own_text();
             }
@@ -676,40 +820,101 @@ pub fn of(app: &App, index: usize) -> Option<&Compare> {
     app.compares.get(&app.tabs.get(index)?.id)
 }
 
-/// The diff of tab `index`'s comparison, made again when either text or
-/// the options changed.
-fn current_diff(app: &mut App, index: usize) -> Option<Arc<Diff>> {
+/// The diff of tab `index`'s comparison. When a text or the options changed
+/// it is made again: at once for short texts, on another thread for long
+/// ones. That one starts with `wake`, to draw the window again after it;
+/// meanwhile this is the last one, for the lines there are now.
+fn current_diff(app: &mut App, index: usize, wake: Option<&egui::Context>) -> Option<Arc<Diff>> {
     let tab_id = app.tabs[index].id;
-    let di = crate::views::document_index(app, index);
-    // follow another open document
-    if let Some(Source::Document(other)) = app.compares.get(&tab_id).map(|c| c.source.clone()) {
-        // (a clone's text is in the tab that has the document)
-        let at = app.tabs.iter().position(|t| t.id == other);
-        if let Some(i) = at.map(|i| crate::views::document_index(app, i)) {
-            let t = &app.tabs[i];
-            let rev = t.doc.revision();
-            let c = app.compares.get_mut(&tab_id)?;
-            if c.other_revision != Some(rev) {
-                c.other_revision = Some(rev);
-                c.set_other(t.doc.text());
+    let c = app.compares.get_mut(&tab_id)?;
+    let (options, right) = (c.options, c.right());
+    let mut shown = c.shown.take();
+    let mut job = c.job.take();
+    let mut decor = None;
+    if let Some(j) = &job {
+        use std::sync::mpsc::TryRecvError;
+        match j.done.try_recv() {
+            Ok(made) => {
+                if j.of.options == options {
+                    shown = Some(Shown {
+                        of: j.of.clone(),
+                        diff: made.0.clone(),
+                        exact: true,
+                    });
+                    decor = Some(made);
+                }
+                job = None;
+            }
+            // it failed: not again before the next change
+            Err(TryRecvError::Disconnected) => {
+                let last = shown.take().map(|s| s.diff);
+                shown = Some(Shown {
+                    of: j.of.clone(),
+                    diff: last.unwrap_or_default(),
+                    exact: true,
+                });
+                job = None;
+            }
+            Err(TryRecvError::Empty) => {}
+        }
+    }
+
+    let sides = [Side::Other, right].map(|s| side_of(app, index, s).map(|(doc, _)| doc));
+    let mut last = None;
+    if let [Some(left), Some(right)] = sides {
+        let docs = [left, right];
+        last = Some(left.frozen_text());
+        if let Some(s) = &mut shown {
+            for (i, doc) in docs.into_iter().enumerate() {
+                let then = &mut s.of.texts[i];
+                if doc.is_state(then) {
+                    continue;
+                }
+                let change = doc.change_since(then);
+                if let Some(d) = change.and_then(|c| s.diff.follow(i == 1, &c)) {
+                    s.diff = Arc::new(d);
+                }
+                *then = doc.text_state();
+                s.exact = false;
+            }
+            s.exact &= s.of.options == options;
+        }
+        if !shown.as_ref().is_some_and(|s| s.exact) {
+            let of = Of {
+                texts: docs.map(Document::text_state),
+                options,
+            };
+            let size: usize = docs.iter().map(|d| d.len_bytes()).sum();
+            if size <= AT_ONCE || cfg!(target_arch = "wasm32") {
+                shown = Some(Shown {
+                    of,
+                    diff: diff_of(docs.map(Document::frozen_text), options),
+                    exact: true,
+                });
+                job = None;
+            } else if let (None, Some(ctx)) = (&job, wake) {
+                job = Some(Job::start(of, docs, app.theme.is_dark(), ctx.clone()));
             }
         }
     }
-    let rev = app.tabs[di].doc.revision();
-    let c = app.compares.get(&tab_id)?;
-    let key_other = c.other_count;
-    if let Some((r, h, o, d)) = &c.diff {
-        if *r == rev && *h == key_other && *o == c.options {
-            return Some(d.clone());
-        }
-    }
-    let right = match &c.frozen_right {
-        Some((_, t)) => t.clone(),
-        None => app.tabs[di].doc.text(),
-    };
-    let d = Arc::new(diff(&c.other, &right, c.options));
+
     let c = app.compares.get_mut(&tab_id)?;
-    c.diff = Some((rev, key_other, c.options, d.clone()));
+    if matches!(c.source, Source::Document(_)) && last.is_some() {
+        c.last = last;
+    }
+    if decor.is_some() {
+        c.decor = decor;
+    }
+    c.shown = shown;
+    c.job = job;
+    let Some(s) = &c.shown else {
+        return Some(Arc::default());
+    };
+    let d = s.diff.clone();
+    if s.exact && std::mem::take(&mut c.first) && !d.hunks.is_empty() {
+        c.current = Some(0);
+        c.scroll_to = Some(d.hunks[0].rows.start);
+    }
     if c.current.is_some_and(|i| i >= d.hunks.len()) {
         c.current = None;
     }
@@ -728,14 +933,7 @@ fn start(app: &mut App, index: usize, source: Source, title: String, other: Stri
     app.compares.insert(id, c);
     app.syntax.forget(left_syntax_id(id));
     app.tabs[index].view.focus = true;
-    if let Some(d) = current_diff(app, index) {
-        if let Some(c) = app.compares.get_mut(&id) {
-            if !d.hunks.is_empty() {
-                c.current = Some(0);
-                c.scroll_to = Some(d.hunks[0].rows.start);
-            }
-        }
-    }
+    current_diff(app, index, None);
 }
 
 /// Starts comparing the active tab with the text of a file.
@@ -832,9 +1030,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 c.frozen = Some(Pane::of(&selection));
                 c.frozen_right = Some((format!("{name} (selection)"), selection));
                 c.side = Side::Frozen;
-                c.diff = None;
+                c.shown = None;
+                c.first = true;
             }
-            current_diff(app, index);
+            current_diff(app, index, Some(ctx));
         }
         CMD_COMPARE_FILE => {
             #[cfg(not(target_arch = "wasm32"))]
@@ -861,7 +1060,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         CMD_COMPARE_NEXT | CMD_COMPARE_PREV => {
-            let Some(d) = current_diff(app, index) else {
+            let Some(d) = current_diff(app, index, Some(ctx)) else {
                 return;
             };
             let Some(c) = app.compares.get_mut(&tab_id) else {
@@ -916,11 +1115,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             if other >= app.tabs.len() || other == index {
                 return;
             }
-            let (oid, title, text) = {
-                let t = &app.tabs[other];
-                (t.id, t.name(), t.doc.text())
-            };
-            start(app, index, Source::Document(oid), title, text);
+            let (oid, title) = (app.tabs[other].id, app.tabs[other].name());
+            start(app, index, Source::Document(oid), title, String::new());
         }
         _ => {}
     }
@@ -1115,6 +1311,9 @@ pub fn frame(app: &mut App) {
             if !ids.contains(&o) {
                 // the other document closed: keep its last text
                 c.source = Source::Clipboard;
+                if let Some(text) = c.last.take() {
+                    c.other = text.into_text();
+                }
                 c.own_text();
                 c.other_title = format!("{} (closed)", c.other_title);
             }
@@ -1347,6 +1546,22 @@ fn editor_id(tab_id: u64, side: Side) -> egui::Id {
     }
 }
 
+/// The gaps and the colours of both sides, whose texts have `lens` lines.
+fn decorated(d: Arc<Diff>, lens: [usize; 2], dark: bool) -> Decorated {
+    let shown = |right: bool| {
+        d.rows
+            .iter()
+            .rev()
+            .find_map(|r| if right { r.right } else { r.left })
+            .map_or(0, |l| l + 1)
+    };
+    let extra = |n: usize, right: bool| n.saturating_sub(shown(right));
+    let total = d.rows.len() + extra(lens[0], false).max(extra(lens[1], true));
+    let of = |right: bool| Arc::new(Decor::new(&d, right, lens[right as usize], total, dark));
+    let both = [of(false), of(true)];
+    (d, lens, dark, both)
+}
+
 /// Gives each side its gaps and colours, and where to scroll to.
 fn decorate(app: &mut App, index: usize, d: &Arc<Diff>, right: Side, jump: Option<f32>) {
     let dark = app.theme.is_dark();
@@ -1361,17 +1576,7 @@ fn decorate(app: &mut App, index: usize, d: &Arc<Diff>, right: Side, jump: Optio
         .as_ref()
         .is_some_and(|(of, l, k, _)| Arc::ptr_eq(of, d) && *l == lens && *k == dark);
     if !fresh {
-        let shown = |right: bool| {
-            d.rows
-                .iter()
-                .rev()
-                .find_map(|r| if right { r.right } else { r.left })
-                .map_or(0, |l| l + 1)
-        };
-        let extra = |n: usize, right: bool| n.saturating_sub(shown(right));
-        let total = d.rows.len() + extra(lens[0], false).max(extra(lens[1], true));
-        let of = |right: bool| Arc::new(Decor::new(d, right, lens[right as usize], total, dark));
-        c.decor = Some((d.clone(), lens, dark, [of(false), of(true)]));
+        c.decor = Some(decorated(d.clone(), lens, dark));
     }
     let Some((_, _, _, [left_decor, right_decor])) = c.decor.clone() else {
         return;
@@ -1572,7 +1777,7 @@ fn open_edited(app: &mut App, ctx: &egui::Context, tab_id: u64) {
 
 /// Draws tab `index`'s comparison in place of its editor.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
-    let Some(d) = current_diff(app, index) else {
+    let Some(d) = current_diff(app, index, Some(ui.ctx())) else {
         return;
     };
     let tab_id = app.tabs[index].id;
@@ -1582,6 +1787,18 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
     let font = app.settings.font_style.font(app.settings.font_size, false);
 
     let mut ask: Option<Ask> = None;
+    let c = app.compares.get_mut(&tab_id);
+    if let Some(c) = c.filter(|c| c.is_exact()) {
+        // the change whose arrow was clicked, if it is still one
+        if let Some((push, left, right)) = c.copy.take() {
+            let same = |h: &Hunk| h.left == left && h.right == right;
+            ask =
+                d.hunks
+                    .iter()
+                    .position(same)
+                    .map(|i| if push { Ask::Push(i) } else { Ask::Revert(i) });
+        }
+    }
     let full = ui.available_rect_before_wrap();
     ui.allocate_rect(full, Sense::hover());
     let painter = ui.painter_at(full);
@@ -1625,7 +1842,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
             ui.weak("↔");
             ui.label(egui::RichText::new(&right_title).strong());
             ui.add_space(12.0);
-            ui.weak(summary(&d, current, options));
+            if app.compares[&tab_id].shown.is_none() {
+                ui.weak("Comparing…");
+            } else {
+                ui.weak(summary(&d, current, options));
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .button("✕")
@@ -1890,7 +2111,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
     painter.rect_filled(ruler, 0.0, colors.margin_bg);
     let n = d.rows.len().max(1) as f32;
     let ry = |row: usize| ruler.top() + ruler.height() * row as f32 / n;
+    let mut painted = f32::MIN;
     for h in &d.hunks {
+        // thousands of changes are not thousands of marks
+        let a = ry(h.rows.start);
+        let b = ry(h.rows.end).max(a + 2.0);
+        if b < painted + 0.5 {
+            continue;
+        }
+        painted = b;
         let rows = &d.rows[h.rows.clone()];
         let moved = rows.iter().filter(|r| r.moved.is_some()).count();
         let colour = if moved * 2 > rows.len() {
@@ -1902,8 +2131,6 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         } else {
             Color32::from_rgb(0x3B, 0x82, 0xD6)
         };
-        let a = ry(h.rows.start);
-        let b = ry(h.rows.end).max(a + 2.0);
         painter.rect_filled(
             Rect::from_min_max(pos2(ruler.left() + 2.0, a), pos2(ruler.right() - 2.0, b)),
             0.0,
@@ -1941,6 +2168,16 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         painter.vline(x, body.y_range(), Stroke::new(1.0, t.line));
     }
 
+    // lines are only copied by a diff of the texts as they are
+    let exact = app.compares.get(&tab_id).is_some_and(Compare::is_exact);
+    if let (false, Some(Ask::Revert(hi) | Ask::Push(hi))) = (exact, &ask) {
+        let h = &d.hunks[*hi];
+        let push = matches!(ask, Some(Ask::Push(_)));
+        if let Some(c) = app.compares.get_mut(&tab_id) {
+            c.copy = Some((push, h.left.clone(), h.right.clone()));
+        }
+        ask = None;
+    }
     match ask {
         Some(Ask::Command(id)) => {
             if index != app.active {
@@ -2014,12 +2251,11 @@ fn revert(app: &mut App, index: usize, d: &Diff, hi: usize) {
     let Some(h) = d.hunks.get(hi) else {
         return;
     };
-    let tab_id = app.tabs[index].id;
     let di = crate::views::document_index(app, index);
-    let Some(c) = app.compares.get(&tab_id) else {
+    let Some((other, _)) = side_of(app, index, Side::Other) else {
         return;
     };
-    let other = c.other.clone();
+    let other = other.text();
     let doc = &mut app.tabs[di].doc;
     let right = doc.text();
     let Some((start, end, text)) = revert_edit(&other, &right, h, doc.eol.as_str()) else {
@@ -2396,6 +2632,67 @@ mod tests {
             for r in &d.rows {
                 if let (Some(a), Some(b)) = (r.left, r.right) {
                     assert_eq!(tops[0][a], tops[1][b], "{left:?} {right:?}");
+                }
+            }
+        }
+    }
+
+    /// Until the texts are compared again, every line has one row, in
+    /// order, and lines away from the edit stay beside the same ones.
+    #[test]
+    fn the_last_diff_follows_edits() {
+        let left = "one\ntwo\nthree\nfour\nfive\nsix\n";
+        let right = "zero\none\nTWO\nthree\nfive\nsix\nseven\n";
+        let was = diff(left, right, Options::default());
+        let len = right.len();
+        // chars replaced, and by what
+        for (start, end, text) in [
+            (0, 0, "new\n"),
+            (4, 4, "\n"),
+            (7, 7, "\n"),
+            (7, 7, "\nmore\nlines"),
+            (len, len, "end\n"),
+            (len, len, "\n"),
+            (4, 8, ""),
+            (7, 8, ""),
+            (2, 14, "x"),
+            (6, 20, "a\nb\nc\nd\ne"),
+            (0, len, ""),
+            (0, len, "all\nnew\n"),
+            (5, 6, "same line"),
+        ] {
+            for is_right in [true, false] {
+                let was = match is_right {
+                    true => was.clone(),
+                    false => diff(right, left, Options::default()),
+                };
+                let mut doc = Document::from_bytes(right.as_bytes());
+                let then = doc.text_state();
+                doc.replace_range(start, end, text);
+                let change = doc.change_since(&then).unwrap();
+                let case = format!("{start}..{end} {text:?} {is_right}");
+                let before = lines(right).len() as isize;
+                let Some(d) = was.follow(is_right, &change) else {
+                    assert_eq!(lines(&doc.text()).len() as isize, before, "{case}");
+                    continue;
+                };
+                let of = |r: &Row, right: bool| if right { r.right } else { r.left };
+                let edited: Vec<_> = d.rows.iter().filter_map(|r| of(r, is_right)).collect();
+                let grown = doc.len_lines() as isize - 8;
+                let all: Vec<_> = (0..(before + grown) as usize).collect();
+                assert_eq!(edited, all, "{case}");
+                let still: Vec<_> = d.rows.iter().filter_map(|r| of(r, !is_right)).collect();
+                assert_eq!(still, (0..6).collect::<Vec<_>>(), "{case}");
+                for r in &was.rows {
+                    let Some(now) = of(r, is_right).and_then(|l| change.line_now(l)) else {
+                        continue;
+                    };
+                    let there = d.rows.iter().find(|r| of(r, is_right) == Some(now));
+                    assert_eq!(
+                        there.and_then(|x| of(x, !is_right)),
+                        of(r, !is_right),
+                        "{case}"
+                    );
                 }
             }
         }
