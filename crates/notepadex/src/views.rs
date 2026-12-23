@@ -564,8 +564,18 @@ fn take_document(app: &mut App, i: usize, j: usize) {
     std::mem::swap(&mut a.view.folds, &mut b.view.folds);
     std::mem::swap(&mut a.view.folds_at, &mut b.view.folds_at);
     // these belong to the document; only the tab that has it follows the file
-    a.view.read_only = b.view.read_only;
-    a.view.monitoring = std::mem::take(&mut b.view.monitoring);
+    a.view.watching = std::mem::take(&mut b.view.watching);
+    // (a tab that shows it as a log goes on doing that, and follows the file)
+    let (read_only, monitoring) = match app.logs.own_state(b.id) {
+        Some(own) => own,
+        None => (b.view.read_only, std::mem::take(&mut b.view.monitoring)),
+    };
+    if app.logs.set_own_state(a.id, read_only, monitoring) {
+        a.view.monitoring |= monitoring;
+    } else {
+        a.view.read_only = read_only;
+        a.view.monitoring = monitoring;
+    }
     a.view.monitor_stamp = b.view.monitor_stamp;
     app.watch.moved(b.id, a.id);
     a.split.shadow = false;

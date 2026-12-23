@@ -55,9 +55,16 @@ fn a_session_loaded_over_a_clone() {
         let ctx = ui.h.ctx.clone();
         let first = ui.app().tab().id;
         ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+        let views = |ui: &mut Ui| {
+            let tabs = &ui.app().tabs;
+            tabs.iter().map(|t| t.split.view).collect::<Vec<_>>()
+        };
+        let before = views(&mut ui);
+        assert_ne!(before[0], before[1]);
         let xml = crate::session::to_npp_xml(ui.app());
         crate::session::load_npp_xml(ui.app(), &xml).unwrap();
         ui.settle();
+        assert_eq!(views(&mut ui), before);
         let i = ui.app().tabs.iter().position(|t| t.id == first).unwrap();
         ui.app().activate(i);
         ui.settle();
@@ -146,5 +153,38 @@ fn a_clone_in_the_session_and_the_watch() {
         assert_eq!(read_only(&mut ui), 0);
         ui.app().run_command(&ctx, IDM_EDIT_TOGGLEREADONLY);
         assert_eq!(read_only(&mut ui), 2, "set in the clone");
+    });
+}
+
+/// A log goes on following its file while its document is used in the other
+/// view, and leaves nothing behind when it is closed.
+#[test]
+fn a_clone_of_a_log() {
+    isolated("clones::a_clone_of_a_log", || {
+        let path = work_dir().join("text.txt");
+        std::fs::write(&path, "apple\n").unwrap();
+        let mut ui = Ui::sized(false, &[path], egui::vec2(1400.0, 900.0));
+        let ctx = ui.h.ctx.clone();
+        let log = ui.app().tab().id;
+        let state = |ui: &mut Ui, id: u64| {
+            let tab = ui.app().tabs.iter().find(|t| t.id == id).unwrap();
+            (tab.view.read_only, tab.view.monitoring)
+        };
+        ui.app()
+            .run_command(&ctx, crate::log_viewer::CMD_LOG_VIEWER);
+        ui.settle();
+        assert_eq!(state(&mut ui, log), (true, true), "a log");
+        ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+        ui.settle();
+        let clone = ui.app().tab().id;
+        assert_eq!(state(&mut ui, log), (true, true), "the log follows");
+        assert_eq!(state(&mut ui, clone), (false, false), "the text beside it");
+        ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+        ui.settle();
+        assert_eq!(state(&mut ui, log), (true, true), "back in the log");
+        ui.app()
+            .run_command(&ctx, crate::log_viewer::CMD_LOG_VIEWER);
+        ui.settle();
+        assert_eq!(state(&mut ui, log), (false, false), "no log any more");
     });
 }
