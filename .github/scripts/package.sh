@@ -3,7 +3,8 @@
 #
 #   .github/scripts/package.sh <target triple> <version>
 #
-# Takes every .exe cargo built for the target, adds LICENSE and README.md,
+# Takes notepadex.exe (cargo also builds the fake servers of the tests, which
+# do not belong in the package), adds LICENSE and README.md,
 # and writes dist/NotepadEX-<version>-<arch>.zip with a .sha256 beside it.
 set -euo pipefail
 
@@ -24,13 +25,11 @@ stage="dist/$name"
 rm -rf "$stage" "dist/$name.zip" "dist/$name.zip.sha256"
 mkdir -p "$stage"
 
-shopt -s nullglob
-programs=("$release"/*.exe)
-if [ ${#programs[@]} -eq 0 ]; then
-  echo "error: no .exe in $release (does the workspace have a binary crate?)" >&2
+if [ ! -f "$release/notepadex.exe" ]; then
+  echo "error: no notepadex.exe in $release" >&2
   exit 1
 fi
-cp "${programs[@]}" "$stage/"
+cp "$release/notepadex.exe" "$stage/"
 # `notepadex` for cmd, PowerShell and WSL shells (bin/ on PATH)
 mkdir -p "$stage/bin"
 cp installer/bin/notepadex installer/bin/notepadex.cmd "$stage/bin/"
