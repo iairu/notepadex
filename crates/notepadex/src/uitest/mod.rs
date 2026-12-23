@@ -29,6 +29,7 @@
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
+//! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
 //! - `update` downloads a new version in the updater's window.
 //!
 //! The tests that go through a whole menu take minutes and are ignored by
@@ -66,6 +67,7 @@ mod replace_files;
 mod session;
 mod syntax_errors;
 mod tabs;
+mod umlet;
 mod update;
 
 use std::cell::RefCell;

@@ -1,0 +1,9 @@
+[package]
+name = "nex-umlet"
+description = "NotepadEX's UMLet diagrams: reads, draws, writes and exports .uxf files, in Rust of its own"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+roxmltree = "0.20"

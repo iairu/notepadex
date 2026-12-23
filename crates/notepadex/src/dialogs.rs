@@ -427,8 +427,8 @@ pub struct Dialogs {
     pub goto_open: bool,
     goto: DialogState,
     /// The About boxes that are open: NotepadEX, Notepad++ and Zed.
-    pub about_open: [bool; 3],
-    about: [Dialog; 3],
+    pub about_open: [bool; 4],
+    about: [Dialog; 4],
     /// Other dialogs that are open: template name and control values.
     generic: Vec<(String, DialogState)>,
     message: Option<(String, String)>,
@@ -458,7 +458,7 @@ impl Dialogs {
             "Confirm \"Replace All in All Opened Documents\" action",
         );
 
-        let about = [About::NotepadEx, About::NotepadPlusPlus, About::Zed].map(about_dialog);
+        let about = About::ALL.map(about_dialog);
 
         Dialogs {
             preferences_open: false,
@@ -499,7 +499,7 @@ impl Dialogs {
                 s.set_items("IDC_COL_HEXUC_COMBO", &["a-f", "A-F"]);
                 s
             },
-            about_open: [false; 3],
+            about_open: [false; 4],
             about,
             generic: Vec::new(),
             message: None,
@@ -1268,17 +1268,28 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
 
 // ----- About boxes ------------------------------------------------------------
 
-/// The About boxes of the ? menu: NotepadEX itself, and the two projects
-/// it derives from.
+/// The About boxes of the ? menu: NotepadEX itself, the two projects it
+/// derives from, and UMLet, which its diagrams follow.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum About {
     NotepadEx = 0,
     NotepadPlusPlus = 1,
     Zed = 2,
+    Umlet = 3,
+}
+
+impl About {
+    const ALL: [About; 4] = [
+        About::NotepadEx,
+        About::NotepadPlusPlus,
+        About::Zed,
+        About::Umlet,
+    ];
 }
 
 pub const NOTEPAD_PLUS_PLUS_HOME: &str = "https://notepad-plus-plus.org/";
 pub const ZED_HOME: &str = "https://zed.dev/";
+pub const UMLET_HOME: &str = "https://www.umlet.com/";
 
 pub struct AboutPage {
     pub title: &'static str,
@@ -1301,7 +1312,8 @@ pub fn about_page(which: About) -> AboutPage {
             licence: format!(
                 "{app} is a derivative work of Notepad++ (by Don HO and \
                  contributors) and of Zed (by Zed Industries), recreated in Rust. \
-                 See ? > About Notepad++ and ? > About Zed.\r\n\r\n\
+                 See ? > About Notepad++ and ? > About Zed. Its diagrams are \
+                 inspired by UMLet: see ? > About UMLet.\r\n\r\n\
                  This program is free software; you can redistribute it and/or \
                  modify it under the terms of the GNU General Public License as \
                  published by the Free Software Foundation; either version 3 of \
@@ -1361,6 +1373,27 @@ pub fn about_page(which: About) -> AboutPage {
                  https://github.com/iairu/zedex"
             ),
         },
+        About::Umlet => AboutPage {
+            title: "About UMLet",
+            name: "UMLet".into(),
+            home: UMLET_HOME,
+            licence_title: "GNU General Public Licence",
+            licence: format!(
+                "UMLet is the inspiration for {app}'s diagrams: the palettes of \
+                 elements, describing an element in plain text, and the .uxf \
+                 files, which both programs open. The code that reads, draws and \
+                 edits them in {app} is its own; none of UMLet's is in it.\r\n\r\n\
+                 UMLet, 2001+, GNU GPL 3.0.\r\n\
+                 Developed by M. Auer and A. Fuernweger. Former developers: \
+                 T. Bretterbauer, J. Th\u{f6}ndel, E. Bl\u{fc}melhuber, J. Poelz, \
+                 L. Meyer and T. Tschurtschenthaler.\r\n\r\n\
+                 UMLet is free software under the GNU General Public License, \
+                 version 3. It is distributed WITHOUT ANY WARRANTY; without even \
+                 the implied warranty of MERCHANTABILITY or FITNESS FOR A \
+                 PARTICULAR PURPOSE.\r\n\r\n\
+                 Source code: https://github.com/umlet/umlet"
+            ),
+        },
     }
 }
 
@@ -1388,7 +1421,7 @@ fn about_dialog(which: About) -> Dialog {
 }
 
 fn show_about(app: &mut App, ctx: &egui::Context) {
-    for which in [About::NotepadEx, About::NotepadPlusPlus, About::Zed] {
+    for which in About::ALL {
         let i = which as usize;
         if !app.dialogs.about_open[i] {
             continue;
