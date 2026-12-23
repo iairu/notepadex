@@ -27,6 +27,7 @@
 mod agent;
 mod cases;
 mod clones;
+mod completion;
 mod debugger;
 mod dialogs;
 mod driver;
