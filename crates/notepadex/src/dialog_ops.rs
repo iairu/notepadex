@@ -922,7 +922,7 @@ notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] 
 -qSpeed : Ghost typing speed. Value from 1 to 3 for slow, fast and fastest\n\
 -quickPrint : Print the file given as argument then quit NotepadEX\n\
 -settingsDir=\"d:\\your settings dir\\\" : Override the default settings dir\n\
--openFoldersAsWorkspace : open filePath of folder(s) as workspace\n\
+-openFoldersAsWorkspace : add filePath of folder(s) to the workspace\n\
 -titleAdd=\"string\" : Add string to NotepadEX title bar\n\
 -pluginMessage=\"string\" : pass string to plugins\n\
 -z : Ignore the next argument (when NotepadEX replaces Notepad)\n\
@@ -934,7 +934,8 @@ notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] 
 --session id : Show the stored session with this id (NotepadEX)\n\
 --new-window : Open an empty window with a session of its own (NotepadEX)\n\
 -profile=\"name\" : Open a window with this settings profile (NotepadEX)\n\
-filePath : file or folder name to open (absolute or relative path name)\n";
+filePath : file or folder name to open (absolute or relative path name)\n\
+    a folder opens as the project, in Folder as Workspace (NotepadEX)\n";
 
 pub fn open_command_line_help(app: &mut App) {
     let s = app.dialogs.open_generic(CMDLINE);

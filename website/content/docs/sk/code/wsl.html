@@ -8,7 +8,7 @@ description: Používajte NotepadEX na Windowse so súbormi vo WSL: otvárajte i
 
 <h2>Otváranie súborov</h2>
 <ul>
-<li><b>Zo shellu WSL:</b> napíšte <code>notepadex file.txt</code>, alebo <code>notepadex .</code> pre súbory priečinka. Inštalátor pridá priečinok <code>bin</code> NotepadEX do <code>PATH</code> Windowsu, ktorú WSL pridá do <code>PATH</code> každej distribúcie; skript <code>notepadex</code> v ňom prevedie cesty Linuxu na cesty Windowsu a spustí NotepadEX bez blokovania shellu. Pri prenosnom .zip pridajte jeho priečinok <code>bin</code> do <code>PATH</code> sami.</li>
+<li><b>Zo shellu WSL:</b> napíšte <code>notepadex file.txt</code>, alebo <code>nex .</code> na otvorenie aktuálneho priečinka ako projektu (<code>nex</code> je skratka pre <code>notepadex</code>). Inštalátor pridá priečinok <code>bin</code> NotepadEX do <code>PATH</code> Windowsu, ktorú WSL pridá do <code>PATH</code> každej distribúcie; skript <code>notepadex</code> v ňom prevedie cesty Linuxu na cesty Windowsu a spustí NotepadEX bez blokovania shellu. Pri prenosnom .zip pridajte jeho priečinok <code>bin</code> do <code>PATH</code> sami.</li>
 <li><b>Z Windowsu:</b> Súbor &gt; Otvoriť, Priečinok ako pracovný priestor aj príkazový riadok prijímajú cesty <code>\\wsl.localhost\&lt;distro&gt;\…</code> a <code>\\wsl$\&lt;distro&gt;\…</code>. Sú vo vašom počítači, preto sa pre ne nezobrazuje Upozornenie na sieťovú cestu.</li>
 </ul>
 <p>Uloženie zapíše súbor na mieste, takže jeho vlastník a oprávnenia, napríklad príznak spustiteľnosti skriptu, zostanú také, aké boli, a rovnako aj jeho konce riadkov.</p>

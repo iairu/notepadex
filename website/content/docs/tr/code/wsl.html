@@ -8,7 +8,7 @@ description: NotepadEX'i Windows'ta WSL içindeki dosyalarla kullanın: onları 
 
 <h2>Dosya açma</h2>
 <ul>
-<li><b>Bir WSL kabuğundan:</b> <code>notepadex file.txt</code> ya da bir klasörün dosyaları için <code>notepadex .</code> yazın. Kurulum programı NotepadEX'in <code>bin</code> klasörünü Windows <code>PATH</code> değişkenine ekler; WSL de bunu her dağıtımın <code>PATH</code> değişkenine ekler. Oradaki <code>notepadex</code> betiği Linux yollarını Windows yollarına çevirir ve kabuğu bekletmeden NotepadEX'i başlatır. Taşınabilir .zip ile <code>bin</code> klasörünü <code>PATH</code> değişkenine kendiniz ekleyin.</li>
+<li><b>Bir WSL kabuğundan:</b> <code>notepadex file.txt</code> ya da geçerli klasörü proje olarak açmak için <code>nex .</code> yazın (<code>nex</code>, <code>notepadex</code> komutunun kısasıdır). Kurulum programı NotepadEX'in <code>bin</code> klasörünü Windows <code>PATH</code> değişkenine ekler; WSL de bunu her dağıtımın <code>PATH</code> değişkenine ekler. Oradaki <code>notepadex</code> betiği Linux yollarını Windows yollarına çevirir ve kabuğu bekletmeden NotepadEX'i başlatır. Taşınabilir .zip ile <code>bin</code> klasörünü <code>PATH</code> değişkenine kendiniz ekleyin.</li>
 <li><b>Windows'tan:</b> Dosya &gt; Aç, Çalışma Alanı Olarak Klasör ve komut satırı <code>\\wsl.localhost\&lt;distro&gt;\…</code> ve <code>\\wsl$\&lt;distro&gt;\…</code> yollarını kabul eder. Bunlar bilgisayarınızdadır; bu yüzden onlar için Ağ Yolu Uyarısı gösterilmez.</li>
 </ul>
 <p>Kaydetme dosyayı yerinde yazar; böylece sahibi ve izinleri (bir betiğin çalıştırılabilir biti gibi) ve satır sonları olduğu gibi kalır.</p>

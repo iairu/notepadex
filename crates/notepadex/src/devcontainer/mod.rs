@@ -25,6 +25,9 @@ mod tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod up;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use config::plain_path;
+
 use crate::app::App;
 
 pub const CMD_OPEN: i32 = 915_160;

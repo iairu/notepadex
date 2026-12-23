@@ -1,8 +1,10 @@
 #!/usr/bin/env sh
-# `notepadex` in a WSL shell: opens files of the distro in NotepadEX on
-# Windows, as `code` does for VS Code.
+# `notepadex`, and `nex` for short (the same file, installed as nex), in a
+# WSL shell: opens files and folders of the distro in NotepadEX on Windows,
+# as `code` does for VS Code.
 #
-#   notepadex [options] [files...]
+#   nex .                          this folder, as the project
+#   nex [options] [files...]
 #
 # The installer puts this script and notepadex.cmd in <install folder>\bin
 # and adds that folder to the Windows PATH, which WSL appends to the PATH of
@@ -40,8 +42,10 @@ for arg do
     value=no
   else
     case $arg in
-      --pos) value=yes ;;
-      -*) ;;
+      # options whose value is not a path
+      --pos | --pos-px | --session | -z) value=yes ;;
+      # options, no path, and addresses such as sftp://host/file
+      -* | '' | *://*) ;;
       *) arg=$(to_windows "$arg") ;;
     esac
   fi

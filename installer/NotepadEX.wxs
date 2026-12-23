@@ -79,9 +79,10 @@
       </Component>
     </ComponentGroup>
 
-    <!-- `notepadex` on the command line, as `code` for VS Code: bin\notepadex.cmd
-         for cmd and PowerShell, bin\notepadex (a shell script) for WSL, whose
-         distros append the Windows PATH to their own. The folder is added to
+    <!-- `notepadex`, and `nex` for short, on the command line, as `code` for VS
+         Code: the .cmd files for cmd and PowerShell, the shell scripts for WSL,
+         whose distros append the Windows PATH to their own. `nex` is the same
+         file under another name. The folder is added to
          the system PATH and taken off it again on removal. -->
     <ComponentGroup Id="CommandLine" Directory="BINFOLDER">
       <Component Id="CommandLineCmd">
@@ -90,6 +91,12 @@
       </Component>
       <Component Id="CommandLineWsl">
         <File Id="NotepadExSh" Name="notepadex" Source="installer\bin\notepadex" KeyPath="yes" />
+      </Component>
+      <Component Id="CommandLineNexCmd">
+        <File Id="NexCmd" Name="nex.cmd" Source="installer\bin\notepadex.cmd" KeyPath="yes" />
+      </Component>
+      <Component Id="CommandLineNexWsl">
+        <File Id="NexSh" Name="nex" Source="installer\bin\notepadex" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
