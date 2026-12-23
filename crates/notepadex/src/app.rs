@@ -4834,6 +4834,8 @@ impl App {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
+            // Preferences > Highlighting > Incorrect Syntax
+            crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
         }
         // a clone shown in the unfocused view draws its twin's document
         let doc_index = crate::views::document_index(self, index);

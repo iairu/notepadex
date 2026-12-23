@@ -74,10 +74,14 @@ Principles:
   flashes it; the page shown marks every matching setting.
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
   signs of waiting and, on Windows, the system's window effects.
+- Preferences > Highlighting > Underline incorrect syntax while typing: what the
+  tree-sitter grammar cannot make sense of, in most highlighted languages and those of
+  extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
+  waits for it, and a language server's own error on the same line is shown instead.
 - `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
   `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
-  `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`
-  and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
+  `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`,
+  `syntax_errors` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
 - Search by Meaning (Search > Search by Meaning): questions in plain language over the

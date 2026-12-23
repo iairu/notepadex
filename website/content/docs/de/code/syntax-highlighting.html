@@ -31,5 +31,9 @@ description: Wie NotepadEX Code mit tree-sitter für jede Notepad++-Sprache und 
 <h2>Ihre eigene Sprache</h2>
 <p>Für eine Sprache, die keine Grammatik abdeckt, etwa ein eigenes Konfigurationsformat, definieren Sie eine <a href="/docs/code/user-defined-languages/">benutzerdefinierte Sprache</a> mit ihren Schlüsselwörtern, Kommentaren und Operatoren.</p>
 
+<h2>Fehlerhafte Syntax</h2>
+<p>NotepadEX unterstreicht fehlerhafte Syntax beim Tippen mit einer roten Wellenlinie, zum Beispiel eine nie geschlossene Klammer, und markiert sie rot auf der Bildlaufleiste. Was falsch ist, steht im Tooltip, wenn die Maus darauf ruht. Das geht in den meisten Sprachen ohne Sprachserver, darunter JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML und YAML. In C, C++, SQL, Pascal, PowerShell und den Sprachen aus Extensions werden nur Klammern und Anführungszeichen ohne Gegenstück markiert, in C und C++ auch manche fehlenden Semikolons.</p>
+<p>Zum Ausschalten entfernen Sie den Haken bei <b>Optionen &gt; Highlighting &gt; Underline incorrect syntax while typing</b> oder setzen <code>"syntax_errors": false</code> für eine Sprache in der <a href="/docs/customize/settings-json/">settings.json</a>. Dateien über 16 MB werden nicht geprüft.</p>
+
 <h2>Ausschalten</h2>
 <p><b>Ansicht &gt; Syntax Highlighting</b> schaltet die Hervorhebung für alle Dokumente aus und wieder ein. Auch große Dateien werden hervorgehoben: Über 16 MB wird nur der Teil um die sichtbaren Zeilen gelesen, damit sie schnell bleiben.</p>
