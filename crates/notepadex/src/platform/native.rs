@@ -31,6 +31,37 @@ pub fn pick_folder() -> Option<PathBuf> {
         .pick_folder()
 }
 
+/// Asks for a folder and hands it to `then` (in the web app the answer
+/// comes later).
+pub fn pick_folder_then(
+    app: &mut App,
+    ctx: &egui::Context,
+    then: impl FnOnce(&mut App, &egui::Context, PathBuf) + 'static,
+) {
+    if let Some(dir) = pick_folder() {
+        then(app, ctx, dir);
+    }
+}
+
+/// Runs `then` with the files at `paths` at hand (the web app reads them
+/// first).
+pub fn with_files(app: &mut App, _paths: Vec<PathBuf>, then: impl FnOnce(&mut App) + 'static) {
+    then(app);
+}
+
+/// Folders can be opened. The web app asks its browser.
+pub fn has_folders() -> bool {
+    true
+}
+
+/// Closing tab `id` waits for its file to be saved: only in the web app.
+pub fn close_once_saved(_id: u64) {}
+
+/// Whether `path` is being read to be opened: only in the web app.
+pub fn is_waiting(_path: &std::path::Path) -> bool {
+    false
+}
+
 /// Opens the files that were dropped onto the window.
 pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
     let paths = files.iter().map(|f| f.path().to_path_buf()).collect();
@@ -143,6 +174,13 @@ pub struct Launch {
     /// `--diff <old> <new>` (as Zed's) or `-compare <old> <new>`: opens
     /// `new` compared with `old` (View > Compare).
     pub diff: Option<(PathBuf, PathBuf)>,
+    /// `--merge <ours> <theirs> <base> <result>`: the three-way merge
+    /// editor (crate::merge).
+    pub merge: Option<crate::merge::Files>,
+    /// `--wait`: a window of its own that another program waits for (git's
+    /// merge tool, diff tool or editor). Nothing is handed over and there
+    /// is no session.
+    pub wait: bool,
     /// The other Notepad++ switches (crate::cmdline).
     pub cmdline: crate::cmdline::Options,
 }
@@ -166,6 +204,9 @@ impl Launch {
                 args.push(f.into());
             }
         }
+        let abs = |a: std::ffi::OsString| {
+            nex_core::wsl::normalize(&nex_session::instance::absolute(std::path::Path::new(&a)))
+        };
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
             match arg.to_str() {
@@ -178,12 +219,32 @@ impl Launch {
                     crate::npp::DISABLED.store(true, std::sync::atomic::Ordering::Relaxed)
                 }
                 Some("--new-window") => launch.new_window = true,
-                Some("--diff" | "-compare") => {
-                    let abs = |a: std::ffi::OsString| {
-                        nex_core::wsl::normalize(&nex_session::instance::absolute(
-                            std::path::Path::new(&a),
-                        ))
+                Some("--wait") => {
+                    launch.wait = true;
+                    launch.multi_inst = true;
+                    launch.no_session = true;
+                }
+                Some("--merge") => {
+                    let mut next = || {
+                        args.next().map(|a| {
+                            // an empty path is none, not this folder
+                            if a.is_empty() {
+                                PathBuf::new()
+                            } else {
+                                abs(a)
+                            }
+                        })
                     };
+                    if let (Some(ours), Some(theirs)) = (next(), next()) {
+                        launch.merge = Some(crate::merge::Files {
+                            ours,
+                            theirs,
+                            base: next().unwrap_or_default(),
+                            result: next().unwrap_or_default(),
+                        });
+                    }
+                }
+                Some("--diff" | "-compare") => {
                     if let (Some(old), Some(new)) = (args.next(), args.next()) {
                         launch.diff = Some((abs(old), abs(new)));
                     }
@@ -195,7 +256,7 @@ impl Launch {
                     launch.localization = Some(a[2..].to_string())
                 }
                 // options of other features that take a value
-                Some("--tab-file" | "--pos") => {
+                Some("--tab-file" | "--pos" | "--pos-px") => {
                     args.next();
                 }
                 Some(a) if a.starts_with('-') && a.len() > 1 => {
@@ -237,7 +298,14 @@ impl Launch {
     /// Hands the files to the running NotepadEX. True when it took them:
     /// then this process has nothing more to do.
     pub fn hand_over(&self) -> bool {
-        if self.multi_inst || self.new_window || self.session.is_some() || self.diff.is_some() {
+        if self.multi_inst
+            || self.new_window
+            || self.session.is_some()
+            || self.diff.is_some()
+            || self.merge.is_some()
+            // a profile belongs to a window: the running one keeps its own
+            || self.cmdline.profile.is_some()
+        {
             return false;
         }
         let Some(dir) = nex_session::store::config_dir() else {
@@ -261,6 +329,12 @@ pub struct SessionHost {
 }
 
 impl SessionHost {
+    /// Lets go of the session, for the window that takes its place.
+    pub fn release(&mut self) {
+        self.claim = None;
+        self.listener = None;
+    }
+
     pub fn save(&self, session: &nex_session::Session) -> bool {
         match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == session.id => store.save(session).is_ok(),
@@ -295,9 +369,29 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
         };
         match wanted.and_then(|s| store.claim(&s.id).map(|c| (s, c))) {
             Some((session, claim)) => {
-                crate::session::apply(app, &session);
-                app.session.id = session.id.clone();
-                app.session.desktop.claim = Some(claim);
+                let restored = crate::crash::part("restoring the session", || {
+                    crate::session::apply(app, &session);
+                });
+                if restored.is_some() {
+                    app.session.id = session.id.clone();
+                    app.session.desktop.claim = Some(claim);
+                } else {
+                    // what came back goes on as another session: the stored
+                    // one keeps the text of the rest
+                    let id = crate::session::new_id();
+                    app.session.desktop.claim = store.claim(&id);
+                    app.session.id = id;
+                    let file = store.dir().join(format!("{}.json", session.id));
+                    let kept = file.with_extension("json.damaged");
+                    let _ = std::fs::rename(&file, &kept);
+                    app.dialogs.message(
+                        "Session",
+                        format!(
+                            "The last session could not be opened completely. It was kept as \"{}\".",
+                            kept.display()
+                        ),
+                    );
+                }
             }
             None => {
                 let id = crate::session::new_id();
@@ -319,7 +413,10 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
 
 /// Opens a stored session in a window of its own.
 pub fn reopen(id: &str) {
-    if let Ok(exe) = std::env::current_exe() {
+    if crate::outside::kept_in("new window", id) {
+        return;
+    }
+    if let Ok(exe) = crate::appimage::program() {
         let _ = std::process::Command::new(exe)
             .arg("--session")
             .arg(id)
@@ -385,11 +482,12 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // asked about
         let stored = crate::session::write(app, true);
         // the session never keeps the text of a password-protected
-        // document, so its unsaved changes are asked about
+        // document or of a huge file, so their unsaved changes are asked
+        // about
         let protected = app
             .tabs
             .iter()
-            .any(|t| t.doc.is_encrypted() && t.doc.is_dirty());
+            .any(|t| (t.doc.is_encrypted() || t.doc.is_outside()) && t.doc.is_dirty());
         return stored && crate::file_prefs::snapshot_mode(app) && !protected;
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
@@ -411,6 +509,9 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
 /// Opens a file, folder or URL with the program the system picks for it
 /// (Open in Default Viewer, Search on Internet, the help links).
 pub fn open_with_system(target: &str) -> std::io::Result<()> {
+    if crate::outside::kept_in("open", target) {
+        return Ok(());
+    }
     if is_web_address(target) {
         // The default browser, through the system's own call for it
         // (ShellExecute on Windows). Not through cmd, where `&` ends the
@@ -443,6 +544,9 @@ pub fn open_with_system(target: &str) -> std::io::Result<()> {
 /// sound on Windows, the alert sound on macOS, the desktop's bell on Linux
 /// (through libcanberra, when it is installed).
 pub fn beep() {
+    if crate::outside::kept_in("beep", "") {
+        return;
+    }
     #[cfg(windows)]
     {
         // MB_OK: the "Default Beep" of the sound scheme
@@ -486,6 +590,9 @@ pub fn open_url(_ctx: &egui::Context, url: &str) -> std::io::Result<()> {
 /// File > Open Containing Folder > Explorer: the system's file manager,
 /// with the file selected where it can do that.
 pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
+    if crate::outside::kept_in("reveal", &path.display().to_string()) {
+        return Ok(());
+    }
     if cfg!(target_os = "windows") {
         std::process::Command::new("explorer")
             .arg(format!("/select,{}", path.display()))
@@ -511,6 +618,9 @@ pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
 /// Other systems open their own terminal there.
 pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result<()> {
     use std::process::Command;
+    if crate::outside::kept_in("terminal", &dir.display().to_string()) {
+        return Ok(());
+    }
     if cfg!(target_os = "windows") {
         let program = if powershell { "powershell" } else { "cmd" };
         let mut c = Command::new("cmd");
@@ -551,6 +661,9 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
 /// Moves a file to the system's recycle bin / trash.
 pub fn move_to_trash(path: &std::path::Path) -> std::io::Result<()> {
     use std::process::Command;
+    if crate::outside::kept_in("trash", &path.display().to_string()) {
+        return std::fs::remove_file(path);
+    }
     let status = if cfg!(target_os = "windows") {
         let script = format!(
             "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{}','OnlyErrorDialogs','SendToRecycleBin')",
@@ -655,6 +768,10 @@ thread_local! {
 /// Edit > Paste Special > Paste HTML / RTF Content: reads that flavour of
 /// the clipboard; [`take_special_paste`] hands it over.
 pub fn request_special_paste(_ctx: &egui::Context, html: bool) {
+    if crate::outside::kept_in("read clipboard", if html { "html" } else { "rtf" }) {
+        SPECIAL_PASTE.with(|p| *p.borrow_mut() = Some(None));
+        return;
+    }
     let content = arboard::Clipboard::new().ok().and_then(|mut c| {
         if html {
             c.get().html().ok()
@@ -716,7 +833,7 @@ fn rtf_from_clipboard(_c: &mut arboard::Clipboard) -> Option<String> {
 /// NppExport's Copy RTF / HTML / all formats to clipboard do, so a word
 /// processor or a mail pastes the colours.
 pub fn copy_formats(ctx: &egui::Context, text: &str, rtf: Option<&str>, html: Option<&str>) {
-    if !copy_formats_native(text, rtf, html) {
+    if crate::outside::kept_in("copy formats", text) || !copy_formats_native(text, rtf, html) {
         ctx.copy_text(text.to_string());
     }
 }
@@ -885,6 +1002,9 @@ mod win_clipboard {
 
 /// The clipboard's text (View > Compare with Clipboard).
 pub fn clipboard_text() -> Option<String> {
+    if crate::outside::kept_in("read clipboard", "text") {
+        return None;
+    }
     arboard::Clipboard::new()
         .ok()?
         .get_text()
@@ -899,6 +1019,9 @@ pub fn take_special_paste() -> Option<Option<String>> {
 /// Preferences > File Association: makes NotepadEX open files of `ext`
 /// (".txt") for this user, or gives them back.
 pub fn associate(ext: &str, register: bool) -> Result<(), String> {
+    if crate::outside::kept_in("associate", ext) {
+        return Ok(());
+    }
     #[cfg(windows)]
     {
         windows_associate(ext, register)
@@ -1080,5 +1203,18 @@ mod tests {
         assert!(!l.hand_over());
         let l = Launch::parse(["-compare", "a", "b"].map(std::ffi::OsString::from));
         assert!(l.diff.is_some() && l.files.is_empty());
+    }
+
+    #[test]
+    fn merge_takes_four_files() {
+        let args = ["--wait", "--merge", "o", "t", "", "r", "x"].map(std::ffi::OsString::from);
+        let l = Launch::parse(args);
+        let m = l.merge.clone().unwrap();
+        assert!(m.ours.ends_with("o") && m.theirs.ends_with("t") && m.result.ends_with("r"));
+        assert!(m.ours.is_absolute() && m.base.as_os_str().is_empty());
+        assert!(l.wait && l.no_session && !l.hand_over());
+        assert_eq!(l.files.len(), 1);
+        let l = Launch::parse(["--merge", "o", "t"].map(std::ffi::OsString::from));
+        assert!(l.merge.is_some_and(|m| m.result.as_os_str().is_empty()));
     }
 }

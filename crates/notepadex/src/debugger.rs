@@ -1,5 +1,5 @@
 //! The debugger: debug adapters of extensions (Debug Adapter Protocol),
-//! as zedex runs them. Extensions > Debug: breakpoints on lines (a click
+//! as zedex runs them. Zed Extensions > Debug: breakpoints on lines (a click
 //! in the margin while the Debugger is open, Alt+click any time), with
 //! conditions, hit counts and log messages (logpoints); a Debugger window
 //! to start sessions, from the project's `debug.json` scenarios or a
@@ -93,7 +93,7 @@ pub const CMD_EDIT_SCENARIOS: i32 = 910_034;
 /// The last debug command id (they run from CMD_DEBUGGER to this one).
 pub const CMD_LAST: i32 = CMD_EDIT_SCENARIOS;
 
-/// The commands for the Extensions > Debug menu and the command palette.
+/// The commands for the Zed Extensions > Debug menu and the command palette.
 pub const COMMANDS: &[(i32, &str)] = &[
     (CMD_DEBUGGER, "Debugger..."),
     (CMD_WATCH, "Watch"),
@@ -382,7 +382,7 @@ fn save(app: &App) {
         let _ = std::fs::create_dir_all(d);
     }
     if let Ok(text) = serde_json::to_string_pretty(&to_json(&app.debugger)) {
-        let _ = std::fs::write(file, text);
+        let _ = nex_core::safe_write::write(file, text);
     }
 }
 
@@ -531,7 +531,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::panel_ui;
+pub use desktop::{panel_ui, start_session};
 
 #[cfg(target_arch = "wasm32")]
 pub fn panel_ui(_app: &mut App, _ui: &mut egui::Ui) {}

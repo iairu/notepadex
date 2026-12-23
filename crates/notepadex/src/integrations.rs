@@ -272,7 +272,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
         Some(CLIENT_COPY) => {
             let i = crate::prefs::choice(app.dialogs.preference_page(PAGE), CLIENT);
             let mcp = crate::mcp::settings(app.dialogs.preference_page(crate::mcp::PAGE));
-            let program = std::env::current_exe()
+            let program = crate::appimage::program()
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|_| "notepadex".to_string());
             let (text, _) = client_setup(i, mcp.port, &program);

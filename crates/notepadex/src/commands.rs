@@ -185,11 +185,35 @@ pub fn date_time(long: bool) -> String {
 }
 
 impl App {
-    /// Runs a command. A read-only document stays as it was: a command that
-    /// would change it is undone and reported.
+    /// Runs a command. One that panics is cut short, and the program goes
+    /// on ([`crate::crash`]).
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        crate::crash::command(id);
+        crate::crash::part("command", || self.run_command_unguarded(ctx, id));
+    }
+
+    /// A read-only document stays as it was: a command that would change it
+    /// is undone and reported.
+    fn run_command_unguarded(&mut self, ctx: &egui::Context, id: i32) {
+        #[cfg(test)]
+        crate::uitest::ran(id);
+        if id == crate::crash::CMD_REPORTS {
+            crate::crash::open_window(self);
+            return;
+        }
+        // Find, Go To, Undo... in a file too large to load, and the
+        // commands that need its whole text
+        let id = crate::huge_view::translate(self, id).unwrap_or(id);
         if crate::extensions::handles(id) {
             crate::extensions::run(self, ctx, id);
+            return;
+        }
+        if crate::profiles::handles(id) {
+            crate::profiles::run(self, ctx, id);
+            return;
+        }
+        if crate::nexplugins::handles(id) {
+            crate::nexplugins::run(self, ctx, id);
             return;
         }
         if crate::npp::handles(id) {
@@ -208,6 +232,11 @@ impl App {
             crate::ai_complete::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::dictation::handles(id) {
+            crate::dictation::run(self, ctx, id);
+            return;
+        }
         if crate::agent::handles(id) {
             crate::agent::run(self, ctx, id);
             return;
@@ -220,6 +249,14 @@ impl App {
             crate::local_history::run(self, ctx, id);
             return;
         }
+        if crate::structural::handles(id) {
+            crate::structural::run(self);
+            return;
+        }
+        if crate::semantic::handles(id) {
+            crate::semantic::run(self);
+            return;
+        }
         if crate::formatters::handles(id) {
             crate::formatters::run(self, ctx, id);
             return;
@@ -228,8 +265,29 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        // View > Database; in a SQL document, Run Cell runs the statement
+        if crate::database::handles(id) {
+            crate::database::run(self, ctx, id);
+            return;
+        }
+        if let Some(db) = crate::database::translate(self, id) {
+            crate::database::run(self, ctx, db);
+            return;
+        }
+        if crate::test_explorer::handles(id) {
+            crate::test_explorer::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
+            return;
+        }
+        if crate::scripts::handles(id) {
+            crate::scripts::run(self, ctx, id);
+            return;
+        }
+        if crate::http_client::handles(id) {
+            crate::http_client::run(self, ctx, id);
             return;
         }
         if crate::notes::handles(id) {
@@ -244,6 +302,18 @@ impl App {
             crate::print_ui::export_pdf(self, ctx);
             return;
         }
+        if crate::convert_ui::handles(id) {
+            crate::convert_ui::run(self, ctx, id);
+            return;
+        }
+        if crate::devcontainer::handles(id) {
+            crate::devcontainer::run(self, ctx, id);
+            return;
+        }
+        if crate::collab::handles(id) {
+            crate::collab::run(self, ctx, id);
+            return;
+        }
         if crate::sftp::handles(id) {
             crate::sftp::run(self, ctx, id);
             return;
@@ -252,7 +322,15 @@ impl App {
             crate::file_finder::run(self, ctx, id);
             return;
         }
-        // Plugins > HEX-Editor, and the editing commands in a hex view
+        // a file too large to load: what its view does, and what it cannot
+        if crate::huge_view::handles(id) {
+            crate::huge_view::run(self, ctx, id);
+            return;
+        }
+        if crate::huge_view::encode(self, ctx, id) {
+            return;
+        }
+        // NPP Plug-Ins > HEX-Editor, and the editing commands in a hex view
         if crate::hex_view::handles(id) {
             crate::hex_view::run(self, ctx, id);
             return;
@@ -265,9 +343,31 @@ impl App {
             crate::pdf_view::run(self, ctx, id);
             return;
         }
+        // View > Log Viewer, and Find, Copy, Select All and Go To in it
+        if crate::log_viewer::handles(id) {
+            crate::log_viewer::run(self, ctx, id);
+            return;
+        }
+        if let Some(l) = crate::log_viewer::translate(self, id) {
+            crate::log_viewer::run(self, ctx, l);
+            return;
+        }
         // Find, Copy, Select All, Go To and Zoom in a PDF file
         if let Some(pdf) = crate::pdf_view::translate(self, id) {
             crate::pdf_view::run(self, ctx, pdf);
+            return;
+        }
+        if crate::todo::handles(id) {
+            crate::todo::run(self, ctx, id);
+            return;
+        }
+        if crate::kanban::handles(id) {
+            crate::kanban::run(self, ctx, id);
+            return;
+        }
+        // Copy, Cut, Paste, Delete and the line commands on a board
+        if let Some(k) = crate::kanban::translate(self, id) {
+            crate::kanban::run(self, ctx, k);
             return;
         }
         if crate::canvas::handles(id) {
@@ -287,6 +387,14 @@ impl App {
             crate::ocr::run(self, ctx, id);
             return;
         }
+        if crate::merge::handles(id) {
+            crate::merge::run(self, ctx, id);
+            return;
+        }
+        if id == crate::folder_compare::CMD_COMPARE_FOLDERS {
+            crate::folder_compare::run(self, ctx);
+            return;
+        }
         if crate::compare::handles(id) {
             crate::compare::run(self, ctx, id);
             return;
@@ -303,8 +411,16 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::minimap::handles(id) {
+            crate::minimap::run(self, id);
+            return;
+        }
         if crate::wiki::handles(id) {
             crate::wiki::run(self, ctx, id);
+            return;
+        }
+        if crate::note_props::handles(id) {
+            crate::note_props::run(self, ctx, id);
             return;
         }
         if crate::live_markdown::handles(id) {
@@ -317,6 +433,10 @@ impl App {
         }
         if crate::csv_view::handles(id) {
             self.panels.toggle(crate::panels::Panel::TableView);
+            return;
+        }
+        if crate::data_view::handles(id) {
+            crate::data_view::run(self, ctx, id);
             return;
         }
         if crate::md_table::handles(id) {
@@ -364,6 +484,12 @@ impl App {
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
             IDM_FILE_RELOAD => {
                 if let Some(path) = self.tab().doc.path.clone() {
+                    #[cfg(target_arch = "wasm32")]
+                    if crate::platform::web_fs::wait_for(&path, move |app| {
+                        app.pending_commands.push(IDM_FILE_RELOAD)
+                    }) {
+                        return;
+                    }
                     match crate::editorconfig::load(self, &path) {
                         Ok(doc) => {
                             let tab = self.tab();
@@ -386,6 +512,9 @@ impl App {
             }
             IDM_FILE_SAVEAS => {
                 self.save_tab(active, true);
+            }
+            IDM_FILE_SAVECOPYAS if crate::huge_view::active(self) => {
+                crate::huge_view::save_copy(self)
             }
             IDM_FILE_SAVECOPYAS => crate::platform::save_copy(self),
             IDM_FILE_SAVEALL => crate::prefs::save_all_confirm(self),
@@ -774,7 +903,7 @@ impl App {
             }
             IDM_EDIT_TOGGLEREADONLY => {
                 let view = &mut self.tab().view;
-                view.read_only = !view.read_only;
+                view.read_only = !view.read_only || view.monitoring;
                 edited = false;
             }
             IDM_EDIT_SETREADONLYFORALLDOCS | IDM_EDIT_CLEARREADONLYFORALLDOCS => {
@@ -837,9 +966,9 @@ impl App {
                 edited = false;
             }
             IDM_FILE_OPENFOLDERASWORKSPACE => {
-                if let Some(dir) = crate::platform::pick_folder() {
-                    crate::file_finder::add_folder(self, dir);
-                }
+                crate::platform::pick_folder_then(self, ctx, |app, _, dir| {
+                    crate::file_finder::add_folder(app, dir);
+                });
                 edited = false;
             }
             IDM_FILE_CONTAININGFOLDERASWORKSPACE => {
@@ -850,7 +979,10 @@ impl App {
                     .as_ref()
                     .and_then(|p| p.parent())
                     .map(|p| p.to_path_buf());
-                if let Some(dir) = dir {
+                // the web app knows the folder only of files in an open one
+                if crate::platform::IS_WEB && !dir.as_deref().is_some_and(nex_core::fs::is_dir) {
+                    self.pending_commands.push(IDM_FILE_OPENFOLDERASWORKSPACE);
+                } else if let Some(dir) = dir {
                     crate::file_finder::add_folder(self, dir);
                 }
                 edited = false;

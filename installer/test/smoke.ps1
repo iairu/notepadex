@@ -92,7 +92,39 @@ if ($win11) {
 
 Write-Host '== upgrade to this version =='
 Clear-MenuStatus
-Invoke-Msi @('/i', "`"$Msi`"") 'install.log'
+# As the auto-updater does it (crates/notepadex/src/update/desktop.rs): the
+# downloaded package is in its folder, and a copy of the installed program is
+# started to install it.
+$env:NOTEPADEX_CONFIG_DIR = Join-Path $logs 'config'
+$updates = Join-Path $env:NOTEPADEX_CONFIG_DIR 'updates'
+New-Item -ItemType Directory -Force $updates | Out-Null
+# It keeps the name it has on the releases page: Windows Installer remembers
+# it, and repairs only from a package of that name.
+$package = Join-Path $updates (Split-Path $Msi -Leaf)
+Copy-Item $Msi $package
+Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
+$ready = @{ ready = @{
+    version = '99.0.0'; kind = 'Msi'; file = $package; exe = "$dir\notepadex.exe"; automatic = $true
+    sha256 = (Get-FileHash $Msi -Algorithm SHA256).Hash.ToLower()
+} }
+[IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
+# Its standard input ends when the NotepadEX that started it has ended.
+$nothing = "$updates\nothing"
+New-Item -ItemType File $nothing | Out-Null
+# NotepadEX that is in use is not updated: somebody holds the lock.
+$lock = [IO.File]::Open("$updates\lock", 'Create', 'ReadWrite', 'ReadWrite')
+$lock.Lock(0, 1)
+$p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStandardInput $nothing -ArgumentList '--finish-update', "`"$dir\notepadex.exe`""
+Assert ($p.ExitCode -eq 1 -and (Get-Installed)[0].DisplayVersion -eq $olderVersion) 'no update while NotepadEX is in use'
+$lock.Dispose()
+$p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStandardInput $nothing -ArgumentList '--finish-update', "`"$dir\notepadex.exe`""
+$state = Get-Content -Raw "$updates\state.json"
+Write-Host "the updater: exit code $($p.ExitCode), $state"
+Copy-Item "$updates\install.log" "$logs\install.log"
+Assert ($p.ExitCode -eq 0) 'the updater installed the new version'
+Assert ($null -eq ($state | ConvertFrom-Json).ready) 'the updater is done with the package'
+Remove-Item Env:NOTEPADEX_CONFIG_DIR
+Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
 Assert (Select-String -Path "$logs\install.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the older version'
 Assert ((Get-Installed)[0].DisplayVersion -ne $olderVersion) "the installed version changed from $olderVersion to $((Get-Installed)[0].DisplayVersion)"
 Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is installed'
@@ -190,7 +222,9 @@ foreach ($ext in '.md', '.txt') {
 
 Write-Host '== repair =='
 Clear-MenuStatus
-Invoke-Msi @('/fa', "`"$Msi`"") 'repair.log'
+# v: from this package. Otherwise Windows Installer looks for the one that was
+# installed, which the updater had downloaded and which is gone by now.
+Invoke-Msi @('/fav', "`"$Msi`"") 'repair.log'
 Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is still installed'
 Assert ((Get-Installed).Count -eq 1) 'still one entry in Installed apps'
 Write-Host "context menu after the repair: $(Wait-MenuStatus)"

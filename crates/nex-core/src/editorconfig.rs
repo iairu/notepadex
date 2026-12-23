@@ -43,7 +43,7 @@ pub struct EditorConfig {
 impl EditorConfig {
     /// Settings for `path`, read from the `.editorconfig` files on disk.
     pub fn for_path(path: &Path) -> EditorConfig {
-        resolve(path, |p| std::fs::read_to_string(p).ok())
+        resolve(path, |p| crate::fs::read_to_string(p).ok())
     }
 
     /// No property is set.

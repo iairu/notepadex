@@ -1,35 +1,43 @@
 # Language servers
 
-NotepadEX starts a language server for the file in the active tab and shows what it reports: wavy underlines for errors and warnings, a tooltip when the mouse rests on code (the diagnostic and the server's hover text), a completion list while typing or on Ctrl+Space, and Ctrl+click to jump to a definition.
+NotepadEX starts a language server for the file in the active tab and shows what it reports: wavy underlines for errors and warnings, a tooltip when the mouse rests on code (the diagnostic and the server's hover text), a completion list while typing (also after the characters the server names, such as `<` or `@`) or on Ctrl+Space, and Ctrl+click to jump to a definition.
 
-Everything else the server offers is under **Plugins > Language Server**, where Notepad++ puts what plugins add, and in the command palette as "Language Server: ...":
+The completion list shows the documentation of the selected entry beside it, and an entry from another file or module brings its import along, in the same undo step. Unused code is faded and deprecated names are struck out; the tooltip of a problem also names its rule and the other places it is about.
+
+Everything else the server offers is under **NPP Plug-Ins > Language Server**, where Notepad++ puts what plugins add, and in the command palette as "Language Server: ...":
 
 | Command | What it does |
 |---|---|
 | Go to Definition, Declaration, Type Definition, Implementation | Jumps there; several places are listed in the Search results panel |
 | Find All References | Lists every use in the Search results panel, grouped by file |
 | Go to Symbol in Document / in Project | The palette with `@` (the document's outline) or `#` (project symbols) |
-| Show Calls To / From, Show Supertypes / Subtypes | Call and type hierarchy, in the Search results panel |
+| Show Calls To / From, Show Supertypes / Subtypes | Call and type hierarchy, as a tree in the Hierarchy panel (see below) |
+| Hierarchy Panel | Shows or hides that panel |
 | Rename Symbol... | Renames across the project; files that are not open are opened, unsaved, so the change can be reviewed and undone |
 | Code Actions... | Quick fixes, refactors and the line's code lenses |
 | Organize Imports, Format Document, Format Selection | Applied as one undo step |
 | Show Parameter Info | Signature help with the current parameter in bold blue; it also opens on `(` and `,` (Edit > Auto-Completion > Function Parameters Hint shows the same tip) |
 | Expand Selection, Shrink Selection | Grows the selection by syntax node |
 | Open Link at Caret | The server's document links |
+| Edit Color at Caret... | A color picker, and the ways the server knows to write the color |
 | Show Problems | Every error and warning the servers report for the project, in the Search results panel; the status bar counts them |
-| Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save | Switches (hints and lenses are drawn after the end of their line) |
+| Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save, Linked Editing, Document Colors | Switches (hints and lenses are drawn after the end of their line) |
 
-Without any command: the Function List panel shows the server's outline, folding follows the server's folding ranges, the other occurrences of the symbol under the caret are marked in the Smart Highlighting style, and formatting on type runs where the server asks for it.
+Without any command: the Function List panel shows the server's outline, folding follows the server's folding ranges, the other occurrences of the symbol under the caret are marked in the Smart Highlighting style, and formatting on type runs where the server asks for it, also after Enter (not in C, C++ and Verilog, as in zedex). With linked editing the two names of an HTML or JSX element change together. Colors in the text are underlined with themselves. When a file or folder is renamed or moved in the Explorer or with File > Rename, the server updates the imports of it: the files it changes are opened, unsaved, like those of Rename Symbol.
+
+The Hierarchy panel starts at the function or type at the caret. Each branch asks the server when it is opened, so a chain of callers can be followed as far as it goes; a function that calls itself is marked "(recursive)" and not opened again. Two buttons switch between callers and callees, or supertypes and subtypes. A double click or Enter goes to the call (for callers) or to the definition, the arrow keys walk the tree, and the context menu lists every call and starts a new tree at an entry. Not every server knows type hierarchies.
 
 The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project root, and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or how to install one.
 
 When a file needs a server that is not installed, NotepadEX installs it the way zedex does, once per session, and starts it when it is ready:
 
-- "downloaded": the latest release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS, from eclipse.org) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed.
-- "npm": `npm install` into `lsp-servers/<server>`. Without Node.js on the machine, NotepadEX first downloads its own copy of the current Node.js LTS from nodejs.org to `lsp-servers/node`, and starts npm servers with it.
-- "go", "cargo", "dotnet", "pip", "gem": that toolchain installs the server, when it is on the machine.
+- "downloaded": the latest release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS and terraform-ls, from their own sites) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed. Eclipse JDT LS and the Kotlin server run on Java: when the machine has none that is recent enough, NotepadEX downloads one (Eclipse Temurin) to `lsp-servers/java`.
+- "npm": `npm install` into `lsp-servers/<server>`. Without Node.js 22.22 or newer on the machine, NotepadEX first downloads its own copy of the current Node.js LTS from nodejs.org to `lsp-servers/node`, and starts npm servers with it.
+- "go", "cargo", "dotnet", "pip", "gem": that toolchain installs the server, when it is on the machine. These go to `lsp-servers/<server>` too (pip into a Python environment of the server's own), so your own packages stay as they are.
 
-`"auto_install": false` in `lsp.json` turns this off; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` always wins over a downloaded one.
+`"auto_install": false` in `lsp.json` turns this off; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` wins over a downloaded one, unless it does not start: then the next one found is used, and a downloaded one if there is none (rustup, for example, puts a `rust-analyzer` on `PATH` that only prints an error until the component is installed). Linters that run beside the main server are fetched as well, ESLint, Tailwind CSS and Biome only in projects that have their configuration file.
+
+A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. If it does not exit, it is ended together with everything it started.
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
 
@@ -41,6 +49,9 @@ Language servers that enabled zedex extensions declare are started too, by runni
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
   "auto_install": true,
   "servers": {
     "pyright": { "enabled": false },
@@ -54,51 +65,51 @@ Language servers that enabled zedex extensions declare are started too, by runni
 | Language | Servers, best first | Installed by NotepadEX |
 |---|---|---|
 | Normal text | none known (add one in `lsp.json`) | |
-| ActionScript | none known (add one in `lsp.json`) | |
-| Ada | `ada_language_server` | no: Install the Ada Language Server (https://github.com/AdaCore/ada_language_server). |
+| ActionScript | `built-in` | part of NotepadEX |
+| Ada | `ada_language_server` | downloaded |
 | Assembly | `asm-lsp` | cargo |
-| ASN.1 | none known (add one in `lsp.json`) | |
+| ASN.1 | `built-in` | part of NotepadEX |
 | ASP | `vscode-html-language-server` | npm |
-| AutoIt | none known (add one in `lsp.json`) | |
-| AviSynth | none known (add one in `lsp.json`) | |
-| BaanC | none known (add one in `lsp.json`) | |
+| AutoIt | `built-in` | part of NotepadEX |
+| AviSynth | `built-in` | part of NotepadEX |
+| BaanC | `built-in` | part of NotepadEX |
 | Shell | `bash-language-server` | npm |
-| Batch | none known (add one in `lsp.json`) | |
-| BlitzBasic | none known (add one in `lsp.json`) | |
+| Batch | `built-in` | part of NotepadEX |
+| BlitzBasic | `built-in` | part of NotepadEX |
 | C | `clangd` | downloaded |
 | CAML | `ocamllsp` | no: Run `opam install ocaml-lsp-server`. |
-| CMake | `cmake-language-server` | pip |
+| CMake | `neocmakelsp`, `cmake-language-server` | downloaded |
 | COBOL | `cobol-lsp` | no: Install the Eclipse Che4z COBOL language server and set its start command in lsp.json. |
-| Csound | none known (add one in `lsp.json`) | |
+| Csound | `built-in` | part of NotepadEX |
 | CoffeeScript | `coffeesense` | npm |
 | C++ | `clangd` | downloaded |
-| C# | `omnisharp` | dotnet |
+| C# | `csharp-ls` | dotnet |
 | CSS | `vscode-css-language-server`, `tailwindcss-language-server` (beside), `biome` (beside) | npm |
 | D | `serve-d` | downloaded |
-| Diff | none known (add one in `lsp.json`) | |
-| Erlang | `elp`, `erlang_ls` | no: Install the Erlang Language Platform (https://whatsapp.github.io/erlang-language-platform/). |
-| ErrorList | none known (add one in `lsp.json`) | |
-| EscapeSequence (ANSI) | none known (add one in `lsp.json`) | |
-| ESCRIPT | none known (add one in `lsp.json`) | |
+| Diff | `built-in` | part of NotepadEX |
+| Erlang | `elp`, `erlang_ls` | downloaded |
+| ErrorList | `built-in` | part of NotepadEX |
+| EscapeSequence (ANSI) | `built-in` | part of NotepadEX |
+| ESCRIPT | `built-in` | part of NotepadEX |
 | Forth | `forth-lsp` | cargo |
 | Fortran free form | `fortls` | pip |
 | Fortran fixed form | `fortls` | pip |
-| FreeBasic | none known (add one in `lsp.json`) | |
+| FreeBasic | `built-in` | part of NotepadEX |
 | Go | `gopls` | go |
-| Gui4Cli | none known (add one in `lsp.json`) | |
+| Gui4Cli | `built-in` | part of NotepadEX |
 | Haskell | `haskell-language-server` | no: Install HLS with ghcup: `ghcup install hls`. |
-| Hollywood | none known (add one in `lsp.json`) | |
+| Hollywood | `built-in` | part of NotepadEX |
 | HTML | `vscode-html-language-server`, `tailwindcss-language-server` (beside) | npm |
-| ini | none known (add one in `lsp.json`) | |
-| Inno Setup | none known (add one in `lsp.json`) | |
-| Intel HEX | none known (add one in `lsp.json`) | |
+| ini | `built-in` | part of NotepadEX |
+| Inno Setup | `built-in` | part of NotepadEX |
+| Intel HEX | `built-in` | part of NotepadEX |
 | Java | `jdtls` | downloaded |
 | Embedded JS | `vtsls`, `typescript-language-server`, `eslint` (beside), `tailwindcss-language-server` (beside), `biome` (beside) | npm |
 | JavaScript | `vtsls`, `typescript-language-server`, `eslint` (beside), `tailwindcss-language-server` (beside), `biome` (beside) | npm |
 | json | `vscode-json-language-server`, `biome` (beside) | npm |
 | json5 | `vscode-json-language-server` | npm |
 | JSP | `vscode-html-language-server` | npm |
-| KiXtart | none known (add one in `lsp.json`) | |
+| KiXtart | `built-in` | part of NotepadEX |
 | Lisp | `racket-langserver` | no: Run `raco pkg install racket-langserver`. |
 | LaTeX | `texlab` | downloaded |
 | Lua | `lua-language-server` | downloaded |
@@ -106,68 +117,87 @@ Language servers that enabled zedex extensions declare are started too, by runni
 | MATLAB | `matlab-language-server` | no: Install the MATLAB language server (https://github.com/mathworks/MATLAB-language-server). |
 | mssql | `sqls` | go |
 | MMIXAL | `asm-lsp` | cargo |
-| Nim | `nimlangserver` | no: Run `nimble install nimlangserver`. |
-| Nncrontab | none known (add one in `lsp.json`) | |
+| Nim | `nimlangserver` | downloaded |
+| Nncrontab | `built-in` | part of NotepadEX |
 | NFO | none known (add one in `lsp.json`) | |
-| NSIS | none known (add one in `lsp.json`) | |
-| OScript | none known (add one in `lsp.json`) | |
+| NSIS | `built-in` | part of NotepadEX |
+| OScript | `built-in` | part of NotepadEX |
 | Objective-C | `clangd` | downloaded |
-| Pascal | `pasls` | no: Install pascal-language-server (https://github.com/genericptr/pascal-language-server). |
+| Pascal | `pasls` | no: Install pascal-language-server (https://github.com/genericptr/pascal-language-server) and set FPCDIR to the Free Pascal sources. |
 | Perl | `perlnavigator` | npm |
 | PHP | `phpactor`, `intelephense`, `tailwindcss-language-server` (beside) | npm |
-| PostScript | none known (add one in `lsp.json`) | |
-| PowerShell | `powershell-editor-services` | no: Install PowerShell Editor Services (https://github.com/PowerShell/PowerShellEditorServices) and set its start command in lsp.json. |
-| Properties file | none known (add one in `lsp.json`) | |
-| PureBasic | none known (add one in `lsp.json`) | |
+| PostScript | `built-in` | part of NotepadEX |
+| PowerShell | `powershell-editor-services` | downloaded |
+| Properties file | `built-in` | part of NotepadEX |
+| PureBasic | `built-in` | part of NotepadEX |
 | Python | `basedpyright`, `pyright`, `pylsp`, `ruff` (beside) | npm |
 | GDScript | `godot` | no: Open the project in the Godot editor: it serves GDScript on port 6005. |
 | R | `r-languageserver` | no: In R run `install.packages("languageserver")`. |
 | Raku | `raku-navigator` | no: Install RakuNavigator (https://github.com/bscan/RakuNavigator). |
-| REBOL | none known (add one in `lsp.json`) | |
-| registry | none known (add one in `lsp.json`) | |
-| RC | none known (add one in `lsp.json`) | |
+| REBOL | `built-in` | part of NotepadEX |
+| registry | `built-in` | part of NotepadEX |
+| RC | `built-in` | part of NotepadEX |
 | Ruby | `ruby-lsp`, `solargraph` | gem |
 | Rust | `rust-analyzer` | downloaded |
-| SAS | none known (add one in `lsp.json`) | |
+| SAS | `built-in` | part of NotepadEX |
 | Scheme | `racket-langserver` | no: Run `raco pkg install racket-langserver`. |
-| Smalltalk | none known (add one in `lsp.json`) | |
-| Structured Text | none known (add one in `lsp.json`) | |
-| Spice | none known (add one in `lsp.json`) | |
+| Smalltalk | `built-in` | part of NotepadEX |
+| Structured Text | `built-in` | part of NotepadEX |
+| Spice | `built-in` | part of NotepadEX |
 | SQL | `sqls` | go |
-| S-Record | none known (add one in `lsp.json`) | |
+| S-Record | `built-in` | part of NotepadEX |
 | Swift | `sourcekit-lsp` | no: sourcekit-lsp ships with the Swift toolchain (https://www.swift.org/install/). |
-| TCL | none known (add one in `lsp.json`) | |
-| Tektronix extended HEX | none known (add one in `lsp.json`) | |
+| TCL | `built-in` | part of NotepadEX |
+| Tektronix extended HEX | `built-in` | part of NotepadEX |
 | TeX | `texlab` | downloaded |
 | TOML | `taplo`, `tombi` | downloaded |
-| Visual Basic | none known (add one in `lsp.json`) | |
-| txt2tags | none known (add one in `lsp.json`) | |
+| Visual Basic | `built-in` | part of NotepadEX |
+| txt2tags | `built-in` | part of NotepadEX |
 | TypeScript | `vtsls`, `typescript-language-server`, `eslint` (beside), `tailwindcss-language-server` (beside), `biome` (beside) | npm |
 | Verilog | `verible` | downloaded |
 | VHDL | `vhdl_ls` | downloaded |
-| Visual Prolog | none known (add one in `lsp.json`) | |
+| Visual Prolog | `built-in` | part of NotepadEX |
 | XML | `lemminx` | downloaded |
 | YAML | `yaml-language-server` | npm |
+| HTTP | none known (add one in `lsp.json`) | |
 
-Languages that zedex extensions add (enabled under Settings > Extensions):
+Languages that zedex extensions add (enabled in Zed Extensions > Zed Extensions Manager):
 
 | Language | Servers, best first | Installed by NotepadEX |
 |---|---|---|
 | Clojure | `clojure-lsp` | downloaded |
 | Dart | `dart` | no: The Dart language server comes with the Dart SDK (https://dart.dev/get-dart). |
 | Dockerfile | `dockerfile-language-server` | npm |
-| Elixir | `elixir-ls` | no: Install ElixirLS (https://github.com/elixir-lsp/elixir-ls). |
+| Elixir | `elixir-ls` | downloaded |
 | Elm | `elm-language-server` | npm |
 | Gleam | `gleam` | downloaded |
 | Graphql | `graphql` | npm |
 | Kotlin | `kotlin-language-server` | downloaded |
 | Markdown | `marksman` | downloaded |
-| Nix | `nil` | downloaded |
+| Nix | `nil` | nix |
 | Prisma | `prisma-language-server` | npm |
 | Svelte | `svelte-language-server` | npm |
-| Terraform | `terraform-ls` | no: Install terraform-ls (https://github.com/hashicorp/terraform-ls). |
+| Terraform | `terraform-ls` | downloaded |
 | Typst | `tinymist` | downloaded |
 | Vue.js | `vue-language-server` | npm |
 | Zig | `zls` | downloaded |
 
-70 servers; 71 languages have one, 53 of them installed by NotepadEX.
+72 servers; 109 languages have one, 97 of them installed by NotepadEX.
+
+On Windows, `elp` (Erlang) loads a project only when `rebar3` is on `PATH`.
+
+## The built-in engine
+
+38 languages have no language server anywhere, or none that can be installed: Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, Structured Text, SAS, PostScript, FreeBASIC, INI and registry files, patches, Intel HEX and more. `built-in` serves them. It is part of NotepadEX and works offline, on a thread of its own (in the web app, which has no threads and no folders, within the app and for the open files). It speaks the protocol of the other servers, so the same commands apply: completion, hover, parameter hints, go to definition, references, rename, the outline, project symbols and quick fixes.
+
+It reads the text, not the meaning: tables say how a language writes comments, strings, definitions and blocks, and lists hold its built-in names with a line of documentation. What that can tell:
+
+- Definitions in the file, in the files it includes and in other files of the project. Local variables stay in their function.
+- Blocks and brackets without an end, open strings, names defined twice, and `goto` or a call to something that is not there. When an included file cannot be found, unknown functions are not reported.
+- In data files: checksums of Intel HEX, S-Record and Tektronix HEX (a quick fix corrects them), line counts of a patch, values of a `.reg` file, times of a cron table, and the keys and values of `.editorconfig` and git's own files. In compiler output, Go to Definition opens the file and line of an error.
+
+It does not know types and does not check expressions. A server for one of these languages, from an extension or `lsp.json`, takes its place; `"built-in": { "enabled": false }` under `servers` turns it off. The code is in `crates/nex-lsp/src/builtin`, the names in its `data` folder.
+
+## Checking the servers
+
+`cargo run -p nex-lsp --example check` installs every server NotepadEX can install on the machine, starts each in a small project, asks for the outline, hover text, definitions, completions, problems and formatting it offers, edits the file, and shuts it down. Name servers to check only those; the options are described at the top of `crates/nex-lsp/examples/check/main.rs`. The **Language servers** workflow (Actions, started by hand) does the same on Windows, Linux and macOS, and also for most of the servers that are installed by hand.

@@ -159,8 +159,8 @@ pub static LANGUAGES: &[Language] = &[
     Language { name: "d", short_name: "D", long_name: "D programming language", lang_type: LangType::D, menu_id: Some("IDM_LANG_D"), extensions: &["d"], lsp_id: "d" },
     Language { name: "diff", short_name: "Diff", long_name: "Diff file", lang_type: LangType::DIFF, menu_id: Some("IDM_LANG_DIFF"), extensions: &["diff", "patch"], lsp_id: "diff" },
     Language { name: "erlang", short_name: "Erlang", long_name: "Erlang file", lang_type: LangType::ERLANG, menu_id: Some("IDM_LANG_ERLANG"), extensions: &["erl", "hrl"], lsp_id: "erlang" },
-    Language { name: "errorlist", short_name: "ErrorList", long_name: "ErrorList file", lang_type: LangType::ERRORLIST, menu_id: Some("IDM_LANG_ERRORLIST"), extensions: &["err"], lsp_id: "plaintext" },
-    Language { name: "escseq", short_name: "EscapeSequence (ANSI)", long_name: "Escape Sequence (ANSI) file", lang_type: LangType::ESCSEQ, menu_id: Some("IDM_LANG_ESCSEQ"), extensions: &["ans"], lsp_id: "plaintext" },
+    Language { name: "errorlist", short_name: "ErrorList", long_name: "ErrorList file", lang_type: LangType::ERRORLIST, menu_id: Some("IDM_LANG_ERRORLIST"), extensions: &["err"], lsp_id: "errorlist" },
+    Language { name: "escseq", short_name: "EscapeSequence (ANSI)", long_name: "Escape Sequence (ANSI) file", lang_type: LangType::ESCSEQ, menu_id: Some("IDM_LANG_ESCSEQ"), extensions: &["ans"], lsp_id: "ansi" },
     Language { name: "escript", short_name: "ESCRIPT", long_name: "ESCRIPT file", lang_type: LangType::ESCRIPT, menu_id: Some("IDM_LANG_ESCRIPT"), extensions: &["src", "em"], lsp_id: "escript" },
     Language { name: "forth", short_name: "Forth", long_name: "Forth file", lang_type: LangType::FORTH, menu_id: Some("IDM_LANG_FORTH"), extensions: &["forth"], lsp_id: "forth" },
     Language { name: "fortran", short_name: "Fortran free form", long_name: "Fortran free form source file", lang_type: LangType::FORTRAN, menu_id: Some("IDM_LANG_FORTRAN"), extensions: &["f", "for", "f90", "f95", "f2k", "f23"], lsp_id: "fortran" },
@@ -230,6 +230,8 @@ pub static LANGUAGES: &[Language] = &[
     Language { name: "visualprolog", short_name: "Visual Prolog", long_name: "Visual Prolog file", lang_type: LangType::VISUALPROLOG, menu_id: Some("IDM_LANG_VISUALPROLOG"), extensions: &["pro", "cl", "i", "pack", "ph"], lsp_id: "prolog" },
     Language { name: "xml", short_name: "XML", long_name: "eXtensible Markup Language file", lang_type: LangType::XML, menu_id: Some("IDM_LANG_XML"), extensions: &["xml", "xaml", "xsl", "xslt", "xsd", "xul", "kml", "svg", "mxml", "xsml", "wsdl", "xlf", "xliff", "xbl", "sxbl", "sitemap", "gml", "gpx", "plist", "slnx", "targets", "vcproj", "vcxproj", "csproj", "csxproj", "vbproj", "dbproj", "dproj", "wxs", "wixproj", "ilproj"], lsp_id: "xml" },
     Language { name: "yaml", short_name: "YAML", long_name: "YAML Ain't Markup Language", lang_type: LangType::YAML, menu_id: Some("IDM_LANG_YAML"), extensions: &["yml", "yaml"], lsp_id: "yaml" },
+    // beyond Notepad++: the requests of the HTTP client (crate nex-http)
+    Language { name: "http", short_name: "HTTP", long_name: "HTTP requests file", lang_type: LangType::EXTERNAL, menu_id: None, extensions: &["http", "rest"], lsp_id: "http" },
     Language { name: "searchResult", short_name: "Internal Search", long_name: "Internal Search", lang_type: LangType::SEARCHRESULT, menu_id: None, extensions: &[], lsp_id: "plaintext" },
 ];
 

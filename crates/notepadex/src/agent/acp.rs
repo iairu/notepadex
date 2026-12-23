@@ -741,7 +741,8 @@ fn write_file(app: &mut App, p: &Path, content: &str) -> Result<(), String> {
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("Cannot make {}: {e}", dir.display()))?;
     }
-    std::fs::write(p, content).map_err(|e| format!("Cannot write {}: {e}", p.display()))?;
+    nex_core::safe_write::write(p, content)
+        .map_err(|e| format!("Cannot write {}: {e}", p.display()))?;
     match super::tools::tab_of(app, p) {
         Some(i) => {
             app.tabs[i].doc.set_text(content);

@@ -16,6 +16,7 @@
 mod basic;
 mod cfamily;
 mod hex;
+mod http;
 mod markup;
 mod perl;
 mod raku;
@@ -74,6 +75,7 @@ pub static LEXERS: &[Lexer] = &[
     lexer!("freebasic", ["fb", "bas"], basic::freebasic, 0),
     lexer!("gui4cli", ["gui"], scripts::gui4cli, 0),
     lexer!("hollywood", ["hws"], basic::hollywood, 0),
+    lexer!("http", ["rest"], http::http, 11),
     lexer!("inno", ["innosetup", "iss"], scripts::inno, 0),
     lexer!("ihex", ["intel hex", "hex"], hex::ihex, 0),
     lexer!("kix", ["kixtart"], scripts::kix, 0),
@@ -263,6 +265,8 @@ pub fn style_names(lexer: &str) -> &'static HashMap<u8, String> {
         }
         all
     });
+    // .http files are drawn in the styles of C++
+    let lexer = if lexer == "http" { "cpp" } else { lexer };
     all.get(&lexer.to_ascii_lowercase())
         .unwrap_or_else(|| EMPTY.get_or_init(HashMap::new))
 }
@@ -880,6 +884,18 @@ impl LexDoc {
             .count();
         self.text = text;
         self.rewind(common);
+    }
+
+    /// Makes one edit of the text: `inserted` takes the place of `range`
+    /// (bytes). False when the range does not fit the text.
+    pub fn edit(&mut self, range: std::ops::Range<usize>, inserted: &str) -> bool {
+        if self.text.get(range.clone()).is_none() {
+            return false;
+        }
+        let from = range.start;
+        self.text.replace_range(range, inserted);
+        self.rewind(from);
+        true
     }
 
     /// Forgets what was lexed from `pos` on: back to the last checkpoint

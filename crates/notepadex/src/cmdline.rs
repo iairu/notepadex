@@ -55,6 +55,8 @@ pub struct Options {
     /// `-qSpeed1` (slow) to `-qSpeed3` (fastest); 2 by default.
     pub ghost_speed: u8,
     pub settings_dir: Option<PathBuf>,
+    /// `-profile="name"`: the settings profile of the window (NotepadEX).
+    pub profile: Option<String>,
     pub title_add: Option<String>,
     pub plugin_message: Option<String>,
 }
@@ -94,6 +96,10 @@ impl Options {
                     self.title_add = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-settingsDir") {
                     self.settings_dir = Some(PathBuf::from(v));
+                } else if let Some(v) = value(arg.strip_prefix('-').unwrap_or(arg), "-profile")
+                    .or_else(|| value(arg, "-profile"))
+                {
+                    self.profile = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-pluginMessage") {
                     self.plugin_message = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-qn") {
@@ -300,6 +306,12 @@ pub fn startup(
     files: &[PathBuf],
     folders_as_workspace: bool,
 ) {
+    // the profile itself was picked before the window was built
+    if let Some(name) = &o.profile {
+        if crate::profiles::by_name(name).is_none() {
+            app.notify(ctx, format!("There is no profile named {name}"));
+        }
+    }
     app.cmdline.no_tabbar = o.no_tabbar;
     app.cmdline.title_add = o.title_add.clone();
     app.cmdline.full_read_only = o.full_read_only;
@@ -436,6 +448,21 @@ fn apply_to_tab(app: &mut App, o: &Options, i: usize) {
             tab.view.read_only = true;
             tab.view.monitor_stamp = crate::app::file_stamp(&path);
         }
+    }
+    if tab.doc.is_outside() {
+        use crate::huge_view::Place;
+        let place = if let Some(p) = o.position {
+            Place::Select(p as u64, p as u64)
+        } else if o.line.is_some() || o.column.is_some() {
+            let line = o.line.unwrap_or(1).max(1) - 1;
+            Place::Line(line as u64, o.column.unwrap_or(1).max(1) - 1)
+        } else if o.monitor {
+            Place::End
+        } else {
+            return;
+        };
+        crate::huge_view::place(app, i, place);
+        return;
     }
     let doc = &mut tab.doc;
     let target = if let Some(p) = o.position {

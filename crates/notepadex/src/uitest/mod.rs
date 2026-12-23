@@ -1,0 +1,193 @@
+//! Automated tests of the whole interface.
+//!
+//! The program itself runs here, [`crate::app::App`] as `main` makes it,
+//! frame after frame, without a window: egui_kittest gives it a pointer and
+//! a keyboard, and its accessibility tree (what a screen reader reads) says
+//! what is on the screen and where. The tests open the menus, press the
+//! buttons and read what happened; nothing calls the commands directly.
+//!
+//! - `menus` clicks every entry of every menu, and compares what the editing
+//!   commands did with `cases`.
+//! - `clones` shows a document in two views.
+//! - `dialogs` opens every dialog and every page of Preferences, in light
+//!   and in dark: names, places, legible text, check boxes, closing.
+//! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `update` downloads a new version in the updater's window.
+//!
+//! The tests that go through a whole menu take minutes and are ignored by
+//! `cargo test` and CI. By hand, here or as the workflow Interface tests:
+//! `cargo test -p notepadex uitest:: -- --include-ignored`.
+//!
+//! Each test runs in a process of its own, with an empty home folder
+//! ([`isolated`]): the settings of one test, or of whoever runs them, never
+//! reach another. Programs, the browser, the clipboard and the system's
+//! file boxes are kept in ([`outside`], crate `nex-dialogs`).
+
+mod cases;
+mod clones;
+mod dialogs;
+mod driver;
+mod menus;
+mod raster;
+mod tabs;
+mod update;
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+thread_local! {
+    static RAN: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
+}
+
+/// What was kept in, from any thread: "open https://...".
+static OUTSIDE: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// Called by `App::run_command` for every command that runs.
+pub fn ran(id: i32) {
+    RAN.with(|r| r.borrow_mut().push(id));
+}
+
+/// Whether this process runs an interface test.
+pub fn running() -> bool {
+    std::env::var_os(CHILD).is_some()
+}
+
+/// Called by [`crate::outside::kept_in`]. Only the interface tests keep
+/// things in; the other tests run as before.
+pub fn outside(what: &str, detail: &str) -> bool {
+    if !running() {
+        return false;
+    }
+    OUTSIDE
+        .lock()
+        .unwrap()
+        .push(format!("{what} {detail}").trim().to_string());
+    true
+}
+
+/// The commands that ran since the last call.
+pub fn take_ran() -> Vec<i32> {
+    RAN.with(|r| std::mem::take(&mut *r.borrow_mut()))
+}
+
+/// What was asked of the system since the last call, file boxes included.
+pub fn take_outside() -> Vec<String> {
+    let mut out = std::mem::take(&mut *OUTSIDE.lock().unwrap());
+    out.extend(rfd::script::take_asked());
+    out
+}
+
+/// Set, to the test's name, in the process a test runs in.
+const CHILD: &str = "NOTEPADEX_UITEST";
+
+/// Runs `body` in a process of its own: this test program again, with only
+/// the test `name` ("menus::file"), an empty home folder and a time limit.
+pub fn isolated(name: &str, body: impl FnOnce()) {
+    if std::env::var(CHILD).is_ok_and(|n| n == name) {
+        body();
+        return;
+    }
+    let home = std::env::temp_dir().join(format!(
+        "nex-ui-{}-{}",
+        name.replace("::", "-"),
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(&home).unwrap();
+    let log = home.join("output.txt");
+    let out = std::fs::File::create(&log).unwrap();
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            &format!("uitest::{name}"),
+            "--exact",
+            "--nocapture",
+            "--include-ignored",
+        ])
+        .arg("--test-threads=1")
+        .env(CHILD, name)
+        .env("HOME", &home)
+        .env("USERPROFILE", &home)
+        .env("APPDATA", home.join("AppData"))
+        .env("LOCALAPPDATA", home.join("LocalAppData"))
+        .env("XDG_CONFIG_HOME", home.join("config"))
+        .env("XDG_DATA_HOME", home.join("data"))
+        .env("XDG_CACHE_HOME", home.join("cache"))
+        .env("XDG_RUNTIME_DIR", &home)
+        .env("NOTEPADEX_CONFIG_DIR", home.join("notepadex"))
+        .env("NOTEPADEX_NO_PLUGINS", "1")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        // the network is away: what comes from it differs from run to run
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("HTTP_PROXY", "http://127.0.0.1:9")
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .env("https_proxy", "http://127.0.0.1:9")
+        .env("http_proxy", "http://127.0.0.1:9")
+        .env("all_proxy", "http://127.0.0.1:9")
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
+        .current_dir(&home)
+        .stdin(std::process::Stdio::null())
+        .stdout(out.try_clone().unwrap())
+        .stderr(out)
+        .spawn()
+        .unwrap();
+    let started = Instant::now();
+    let limit = Duration::from_secs(600);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break Some(status);
+        }
+        if started.elapsed() > limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            break None;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let text = String::from_utf8_lossy(&std::fs::read(&log).unwrap_or_default()).into_owned();
+    // a program the test started may still hold its folder on Windows
+    let _ = std::fs::remove_dir_all(&home);
+    println!("{text}");
+    match status {
+        Some(s) if s.success() => {
+            assert!(text.contains("1 passed"), "no test uitest::{name} ran");
+        }
+        Some(s) => panic!("{name}: {s}, see its output above"),
+        None => panic!("{name} did not end within {} s", limit.as_secs()),
+    }
+}
+
+/// A folder for the files of a test, in its own home.
+pub fn work_dir() -> PathBuf {
+    let dir = std::env::current_dir().unwrap().join("work");
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// Collects what is wrong, so that one run shows all of it.
+#[derive(Default)]
+pub struct Problems(Vec<String>);
+
+impl Problems {
+    pub fn add(&mut self, what: impl Into<String>) {
+        let what = what.into();
+        println!("PROBLEM {what}");
+        self.0.push(what);
+    }
+
+    pub fn check(&mut self, ok: bool, what: impl FnOnce() -> String) {
+        if !ok {
+            self.add(what());
+        }
+    }
+
+    pub fn finish(self) {
+        assert!(
+            self.0.is_empty(),
+            "{} problems:\n{}",
+            self.0.len(),
+            self.0.join("\n")
+        );
+    }
+}

@@ -146,7 +146,7 @@ pub fn page_events(
             app.notify(ctx, "Claude Code command copied");
         }
         Some(COPY_DESKTOP) => {
-            let program = std::env::current_exe()
+            let program = crate::appimage::program()
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|_| "notepadex".to_string());
             ctx.copy_text(claude_desktop_config(&program));

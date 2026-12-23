@@ -7,8 +7,16 @@
 //! window's place on the screen and when it was last focused.
 //!
 //! A tab dragged out of its window and dropped:
-//! - on another NotepadEX window moves there, unsaved changes included;
-//! - anywhere else opens in a new window at the drop point.
+//! - on another NotepadEX window moves there, unsaved changes included: to
+//!   its place in the tab bar, into a view, or into a new view at an edge
+//!   ([`Arrival`]). While the tab is over that window, the window shows
+//!   where it would go. A window whose last tab leaves closes, so this also
+//!   joins windows;
+//! - anywhere else, or in the middle of its own view, opens in a new window
+//!   at the drop point.
+//!
+//! Windows tell each other places on the screen in pixels: on screens of
+//! different scales their points differ.
 //!
 //! The tab itself travels as JSON ([`TabPayload`]): over a localhost socket
 //! to a running window, or in a file handed to a new process with
@@ -145,6 +153,9 @@ pub struct Launch {
     pub tab_file: Option<PathBuf>,
     /// `--pos <x>,<y>`: where the window's top left corner goes, in points.
     pub pos: Option<[f32; 2]>,
+    /// `--pos-px <x>,<y>`: the same place in pixels, which the window takes
+    /// once it knows the scale of its screen.
+    pub pos_px: Option<[f32; 2]>,
 }
 
 impl Launch {
@@ -154,17 +165,17 @@ impl Launch {
         let mut out = Launch::default();
         let mut rest = Vec::new();
         let mut it = std::mem::take(args).into_iter();
+        let point = |v: Option<std::ffi::OsString>| {
+            let v = v?.to_str()?.to_string();
+            let (x, y) = v.split_once(',')?;
+            Some([x.trim().parse().ok()?, y.trim().parse().ok()?])
+        };
         while let Some(a) = it.next() {
             match a.to_str() {
                 Some("--new-window") => out.new_window = true,
                 Some("--tab-file") => out.tab_file = it.next().map(PathBuf::from),
-                Some("--pos") => {
-                    out.pos = it.next().and_then(|v| {
-                        let v = v.to_str()?.to_string();
-                        let (x, y) = v.split_once(',')?;
-                        Some([x.trim().parse().ok()?, y.trim().parse().ok()?])
-                    })
-                }
+                Some("--pos") => out.pos = point(it.next()),
+                Some("--pos-px") => out.pos_px = point(it.next()),
                 _ => rest.push(a),
             }
         }
@@ -180,10 +191,41 @@ pub fn read_tab_file(path: &std::path::Path) -> Option<TabPayload> {
     TabPayload::from_json(&serde_json::from_str(&text).ok()?)
 }
 
+/// The window has nothing but an untouched "new 1", which makes room for the
+/// next document.
+pub fn is_untouched(app: &App) -> bool {
+    app.tabs.len() == 1
+        && app.tabs[0].doc.path.is_none()
+        && !app.tabs[0].doc.is_dirty()
+        && app.tabs[0].doc.len_chars() == 0
+}
+
+/// Where in a window a tab of another one is dropped.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Arrival {
+    /// At this place in the tab bar.
+    Tab(usize),
+    /// Into a view, or into a new one.
+    View(crate::views::Drop),
+}
+
+/// Where a tab pulled out of the tab bar was dropped.
+#[derive(Debug, Clone, Copy)]
+pub struct Dropped {
+    /// The pointer on the screen, in pixels.
+    pub screen: egui::Pos2,
+    /// Where it held the tab, from the window's top left corner, in pixels.
+    pub grab: egui::Vec2,
+    /// Out of the tab's own window.
+    pub outside_window: bool,
+    /// It opens a new window there, unless another NotepadEX window takes it.
+    pub new_window: bool,
+}
+
 /// Adds a tab that came from another window. An untouched "new 1" makes
-/// room for it, as for an opened file. `index` is where it goes in the tab
-/// bar; None puts it at the end.
-pub fn receive_tab(app: &mut App, payload: TabPayload, index: Option<usize>) {
+/// room for it, as for an opened file. `at` is where it goes; None puts it at
+/// the end of the tab bar.
+pub fn receive_tab(app: &mut App, payload: TabPayload, at: Option<Arrival>) {
     // The same file already open here: show it rather than open it twice.
     if let Some(path) = &payload.path {
         if let Some(i) = app
@@ -201,11 +243,7 @@ pub fn receive_tab(app: &mut App, payload: TabPayload, index: Option<usize>) {
         }
     }
     let (doc, mut untitled) = payload.into_document();
-    if app.tabs.len() == 1
-        && app.tabs[0].doc.path.is_none()
-        && !app.tabs[0].doc.is_dirty()
-        && app.tabs[0].doc.len_chars() == 0
-    {
+    if is_untouched(app) {
         app.tabs.clear();
     }
     // An untitled "new 1" keeps its name unless one is taken here already.
@@ -224,21 +262,55 @@ pub fn receive_tab(app: &mut App, payload: TabPayload, index: Option<usize>) {
         }
     }
     app.push_tab(doc, untitled);
-    if let Some(index) = index {
-        let index = index.min(app.tabs.len() - 1);
-        let tab = app.tabs.pop().expect("just pushed");
-        app.tabs.insert(index, tab);
-        app.activate(index);
+    match at {
+        Some(Arrival::Tab(index)) => {
+            let index = index.min(app.tabs.len() - 1);
+            let tab = app.tabs.pop().expect("just pushed");
+            app.tabs.insert(index, tab);
+            app.active = app.active.min(index);
+            app.activate(index);
+            // vertical tabs with split views: the bar is the main view's
+            if crate::views::is_split(app) {
+                let id = app.tabs[index].id;
+                crate::views::normalize(app);
+                crate::views::drop_tab(app, id, crate::views::Drop::Into(crate::views::MAIN));
+            }
+        }
+        Some(Arrival::View(drop)) => {
+            let id = app.tabs[app.active].id;
+            // it is in the focused view first, as every new tab
+            crate::views::normalize(app);
+            crate::views::drop_tab(app, id, drop);
+        }
+        None => {}
     }
 }
 
-/// Where a tab dropped at `x` (in the tab bar's coordinates) goes, given the
-/// rectangles of the tabs from left to right.
-pub fn insert_index(tab_rects: &[egui::Rect], x: f32) -> usize {
-    tab_rects
+/// Where a tab at `p` goes in the tab bar `bar`, given the rectangles of its
+/// tabs in order; `skip` is the tab itself when it is one of them.
+pub fn insert_index(
+    tb: &crate::window_prefs::TabBar,
+    bar: egui::Rect,
+    rects: &[egui::Rect],
+    skip: Option<usize>,
+    p: egui::Pos2,
+) -> usize {
+    rects
         .iter()
-        .position(|r| x < r.center().x)
-        .unwrap_or(tab_rects.len())
+        .enumerate()
+        .filter(|(i, r)| {
+            Some(*i) != skip
+                && if tb.vertical {
+                    r.center().y < p.y
+                } else if tb.multi_line {
+                    // rows above the pointer's, then along its row
+                    let y = p.y.clamp(bar.top(), bar.bottom() - 1.0);
+                    r.bottom() <= y || (r.top() <= y && r.center().x < p.x)
+                } else {
+                    r.center().x < p.x
+                }
+        })
+        .count()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -265,30 +337,37 @@ mod web {
 
     pub fn poll(_app: &mut App, _ctx: &egui::Context) {}
 
-    pub fn drop_outside(
+    pub fn over_another(
         _app: &mut App,
         _ctx: &egui::Context,
-        _id: u64,
         _screen: egui::Pos2,
-        _grab: egui::Vec2,
         _outside_window: bool,
-    ) {
+        _tell: bool,
+    ) -> bool {
+        false
     }
+
+    pub fn drop_outside(_app: &mut App, _ctx: &egui::Context, _id: u64, _place: super::Dropped) {}
 
     pub fn to_new_window(_app: &mut App, _ctx: &egui::Context, _index: usize, _keep: bool) {}
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
-    use super::{receive_tab, TabPayload};
+    use super::{receive_tab, Dropped, TabPayload};
     use crate::app::App;
-    use egui::{pos2, vec2, Pos2, Rect, Vec2, ViewportCommand};
+    use egui::{pos2, vec2, Pos2, Rect, ViewportCommand};
     use serde_json::{json, Value};
     use std::io::{BufRead, BufReader, Write};
     use std::net::{TcpListener, TcpStream};
     use std::path::{Path, PathBuf};
     use std::sync::mpsc::{channel, Receiver};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
+
+    /// How often a window hears that a tab is over it, and how long it shows
+    /// where the tab would go after it last heard.
+    const HOVER_EVERY: Duration = Duration::from_millis(60);
+    const HOVER_LASTS: Duration = Duration::from_millis(400);
 
     /// The desktop program can have several windows.
     pub const MULTI_WINDOW: bool = true;
@@ -316,9 +395,11 @@ mod native {
         pub pid: u32,
         pub port: u16,
         pub token: String,
-        /// The window on the screen, in points; None where the system does
+        /// The window on the screen, in pixels; None where the system does
         /// not say (Wayland).
         pub rect: Option<Rect>,
+        /// View > Always on Top.
+        pub on_top: bool,
         /// Milliseconds since 1970 at which the window was last focused.
         pub focused_at: u64,
     }
@@ -330,14 +411,14 @@ mod native {
                 None => "-".into(),
             };
             format!(
-                "notepadex-window 1\n{}\n{}\n{}\n{}\n",
-                self.port, self.token, rect, self.focused_at
+                "notepadex-window 2\n{}\n{}\n{}\n{}\n{}\n",
+                self.port, self.token, rect, self.focused_at, self.on_top
             )
         }
 
         fn parse(pid: u32, text: &str) -> Option<Entry> {
             let mut lines = text.lines();
-            if lines.next()? != "notepadex-window 1" {
+            if lines.next()? != "notepadex-window 2" {
                 return None;
             }
             let port = lines.next()?.trim().parse().ok()?;
@@ -350,11 +431,13 @@ mod native {
             let rect =
                 (n.len() == 4).then(|| Rect::from_min_max(pos2(n[0], n[1]), pos2(n[2], n[3])));
             let focused_at = lines.next()?.trim().parse().ok()?;
+            let on_top = lines.next()?.trim() == "true";
             Some(Entry {
                 pid,
                 port,
                 token,
                 rect,
+                on_top,
                 focused_at,
             })
         }
@@ -427,8 +510,79 @@ mod native {
             .max_by_key(|e| e.focused_at)
     }
 
+    /// The process whose window shows at a point of the screen. None where
+    /// the system does not say.
+    #[cfg(windows)]
+    fn process_at(screen: Pos2) -> Option<u32> {
+        use windows_sys::Win32::Foundation::POINT;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GetWindowThreadProcessId, WindowFromPoint,
+        };
+        let point = POINT {
+            x: screen.x.round() as i32,
+            y: screen.y.round() as i32,
+        };
+        let mut pid = 0;
+        // SAFETY: both calls only read; `pid` outlives the second.
+        unsafe {
+            let window = WindowFromPoint(point);
+            if !window.is_null() {
+                GetWindowThreadProcessId(window, &mut pid);
+            }
+        }
+        Some(pid)
+    }
+
+    #[cfg(not(windows))]
+    fn process_at(_screen: Pos2) -> Option<u32> {
+        None
+    }
+
+    /// The other NotepadEX window that shows at a point of the screen. Over
+    /// the tab's own window, which was just clicked and is in front, that is
+    /// only one that is always on top.
+    fn target_at(app: &App, screen: Pos2, outside_window: bool) -> Option<Entry> {
+        let mut entries = others(&app.windows.dir);
+        if let Some(pid) = process_at(screen) {
+            return entries.into_iter().find(|e| e.pid == pid);
+        }
+        entries.retain(|e| outside_window || (e.on_top && !app.modes.always_on_top));
+        window_at(&entries, screen).cloned()
+    }
+
+    /// Whether a dragged tab is over another NotepadEX window; with `tell`,
+    /// that window shows where the tab would go.
+    pub fn over_another(
+        app: &mut App,
+        _ctx: &egui::Context,
+        screen: Pos2,
+        outside_window: bool,
+        tell: bool,
+    ) -> bool {
+        let Some(target) = target_at(app, screen, outside_window) else {
+            return false;
+        };
+        let due = app
+            .windows
+            .told
+            .is_none_or(|(pid, at)| pid != target.pid || at.elapsed() >= HOVER_EVERY);
+        if tell && due {
+            app.windows.told = Some((target.pid, Instant::now()));
+            // a window that is busy must not hold up the drag
+            std::thread::spawn(move || {
+                send(
+                    &target,
+                    json!({"kind": "hover", "screen": [screen.x, screen.y]}),
+                )
+            });
+        }
+        true
+    }
+
     /// Something another window sent.
     enum Incoming {
+        /// A tab is dragged over this window, at this point of the screen.
+        Hover(Pos2),
         Tab {
             payload: TabPayload,
             /// Where on the screen it was dropped.
@@ -446,6 +600,12 @@ mod native {
         /// New windows opened so far, to place each a little further.
         spawned: u32,
         focused_before: bool,
+        /// Where this window goes once it is open (`--pos-px`).
+        pub place: Option<[f32; 2]>,
+        /// The window last told of a tab over it, and when.
+        told: Option<(u32, Instant)>,
+        /// The tab of another window that is over this one.
+        hover: Option<(Pos2, Instant)>,
     }
 
     impl Windows {
@@ -459,6 +619,9 @@ mod native {
                 written: false,
                 spawned: 0,
                 focused_before: false,
+                place: None,
+                told: None,
+                hover: None,
             };
             if std::env::var_os("NOTEPADEX_SCREENSHOT").is_some() {
                 return w; // development screenshots stay out of the registry
@@ -494,6 +657,7 @@ mod native {
                 port,
                 token,
                 rect: None,
+                on_top: false,
                 focused_at: now_ms(),
             });
             w.incoming = Some(rx);
@@ -517,14 +681,19 @@ mod native {
 
         /// Keeps the registry file up to date with the window's place and
         /// focus.
-        fn track(&mut self, ctx: &egui::Context) {
+        fn track(&mut self, ctx: &egui::Context, on_top: bool) {
             let Some(entry) = &mut self.entry else { return };
             let (rect, focused) = ctx.input(|i| {
                 let v = i.viewport();
                 (v.outer_rect.or(v.inner_rect), v.focused.unwrap_or(false))
             });
             let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
-            let rect = if minimized { None } else { rect };
+            let ppp = ctx.pixels_per_point();
+            let rect = rect.filter(|_| !minimized).map(|r| r * ppp);
+            if on_top != entry.on_top {
+                entry.on_top = on_top;
+                self.written = false;
+            }
             if rect != entry.rect {
                 entry.rect = rect;
                 self.written = false;
@@ -558,16 +727,18 @@ mod native {
         if v.get("token").and_then(Value::as_str) != Some(token) {
             return None;
         }
+        let screen = v.get("screen").and_then(Value::as_array).and_then(|a| {
+            Some(pos2(
+                a.first()?.as_f64()? as f32,
+                a.get(1)?.as_f64()? as f32,
+            ))
+        });
         let msg = match v.get("kind").and_then(Value::as_str)? {
             "tab" => Incoming::Tab {
                 payload: TabPayload::from_json(v.get("tab")?)?,
-                screen: v.get("screen").and_then(Value::as_array).and_then(|a| {
-                    Some(pos2(
-                        a.first()?.as_f64()? as f32,
-                        a.get(1)?.as_f64()? as f32,
-                    ))
-                }),
+                screen,
             },
+            "hover" => Incoming::Hover(screen?),
             _ => return None,
         };
         // the sender lets go of the tab only once it is here
@@ -598,28 +769,63 @@ mod native {
     /// Called once per frame: takes in tabs sent by other windows and keeps
     /// the registry up to date.
     pub fn poll(app: &mut App, ctx: &egui::Context) {
-        app.windows.track(ctx);
+        app.windows.track(ctx, app.modes.always_on_top);
+        if let Some([x, y]) = app.windows.place.take() {
+            let pos = pos2(x, y) / ctx.pixels_per_point();
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(pos));
+        }
         let Some(rx) = &app.windows.incoming else {
             return;
         };
         let msgs: Vec<Incoming> = rx.try_iter().collect();
         for msg in msgs {
             match msg {
+                Incoming::Hover(screen) => app.windows.hover = Some((screen, Instant::now())),
                 Incoming::Tab { payload, screen } => {
-                    let index = screen.and_then(|s| app.tab_drop_index(ctx, s));
+                    app.windows.hover = None;
+                    let at = screen
+                        .and_then(|s| app.arrival(in_window(ctx, s)?))
+                        .map(|(at, _)| at);
                     let name = payload
                         .path
                         .as_ref()
                         .and_then(|p| p.file_name())
                         .map(|n| n.to_string_lossy().into_owned())
                         .unwrap_or_else(|| payload.untitled.clone());
-                    receive_tab(app, payload, index);
+                    receive_tab(app, payload, at);
                     ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
                     ctx.send_viewport_cmd(ViewportCommand::Focus);
                     app.notify(ctx, format!("Moved \"{name}\" here from another window"));
                 }
             }
         }
+        show_hover(app, ctx);
+    }
+
+    /// A point of the screen, in pixels, in this window's coordinates.
+    fn in_window(ctx: &egui::Context, screen: Pos2) -> Option<Pos2> {
+        let origin = ctx.input(|i| {
+            let v = i.viewport();
+            v.inner_rect.or(v.outer_rect)
+        })?;
+        Some((screen / ctx.pixels_per_point() - origin.min).to_pos2())
+    }
+
+    /// Shows where the tab of another window goes if it is dropped now.
+    fn show_hover(app: &mut App, ctx: &egui::Context) {
+        let Some((screen, at)) = app.windows.hover else {
+            return;
+        };
+        let Some(left) = HOVER_LASTS.checked_sub(at.elapsed()) else {
+            app.windows.hover = None;
+            return;
+        };
+        // anywhere else in the window it goes to the end of the tab bar
+        let rect = in_window(ctx, screen)
+            .and_then(|p| app.arrival(p))
+            .map_or(app.views.area, |(_, rect)| rect);
+        app.paint_drop(ctx, rect);
+        ctx.request_repaint_after(left);
     }
 
     /// Removes a tab that now lives in another window. The last tab takes
@@ -633,18 +839,18 @@ mod native {
         }
     }
 
-    /// A tab was pulled out of the tab bar and dropped at `screen` (in
-    /// points). `grab` is where the pointer held it, from the window's top
-    /// left corner. Dropped inside its own window, it moves only to another
-    /// window that overlaps this one there.
-    pub fn drop_outside(
-        app: &mut App,
-        ctx: &egui::Context,
-        id: u64,
-        screen: Pos2,
-        grab: Vec2,
-        outside_window: bool,
-    ) {
+    /// A tab was pulled out of the tab bar and dropped at `place`.
+    pub fn drop_outside(app: &mut App, ctx: &egui::Context, id: u64, place: Dropped) {
+        let Dropped {
+            screen,
+            grab,
+            outside_window,
+            new_window,
+        } = place;
+        let target = target_at(app, screen, outside_window);
+        if target.is_none() && !new_window {
+            return;
+        }
         let Some(index) = app.tabs.iter().position(|t| t.id == id) else {
             return;
         };
@@ -653,8 +859,7 @@ mod native {
         }
         let payload = TabPayload::from_tab(&app.tabs[index]);
         // onto another NotepadEX window?
-        let others = others(&app.windows.dir);
-        if let Some(target) = window_at(&others, screen) {
+        if let Some(target) = &target {
             let msg = json!({
                 "kind": "tab",
                 "tab": payload.to_json(),
@@ -667,16 +872,16 @@ mod native {
             // that window is gone; its file is stale
             let _ = std::fs::remove_file(app.windows.dir.join(format!("{}.window", target.pid)));
         }
-        if !outside_window {
+        if !new_window {
             return;
         }
-        let pos = screen - grab;
+        let pos = (screen - grab) / ctx.pixels_per_point();
         // a window's only tab: the window itself moves there
         if app.tabs.len() == 1 {
             ctx.send_viewport_cmd(ViewportCommand::OuterPosition(pos));
             return;
         }
-        if spawn(app, &payload, Some(pos)) {
+        if spawn(app, &payload, Some(pos), ctx.pixels_per_point()) {
             let_go(app, ctx, id);
         }
     }
@@ -685,6 +890,10 @@ mod native {
     /// travel to the other one as plain text (crate::encryption).
     fn stays(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
         let d = crate::views::document_index(app, index);
+        if app.tabs[d].doc.is_outside() {
+            app.notify(ctx, "A huge file cannot move to another window");
+            return true;
+        }
         if !app.tabs[d].doc.is_encrypted() {
             return false;
         }
@@ -721,13 +930,13 @@ mod native {
         let pos = ctx
             .input(|i| i.viewport().outer_rect)
             .map(|r| r.min + vec2(step, step));
-        if spawn(app, &payload, pos) && !keep {
+        if spawn(app, &payload, pos, ctx.pixels_per_point()) && !keep {
             let_go(app, ctx, id);
         }
     }
 
-    /// Starts a new window with one tab.
-    fn spawn(app: &mut App, payload: &TabPayload, pos: Option<Pos2>) -> bool {
+    /// Starts a new window with one tab, at `pos` (in points of `ppp` pixels).
+    fn spawn(app: &mut App, payload: &TabPayload, pos: Option<Pos2>, ppp: f32) -> bool {
         let dir = &app.windows.dir;
         let _ = std::fs::create_dir_all(dir);
         let file = dir.join(format!(
@@ -736,15 +945,21 @@ mod native {
             random_token()
         ));
         let result = std::fs::write(&file, payload.to_json().to_string())
-            .and_then(|_| std::env::current_exe())
+            .and_then(|_| crate::appimage::program())
             .and_then(|exe| {
+                if crate::outside::kept_in("new window", &file.display().to_string()) {
+                    return Ok(());
+                }
                 let mut cmd = std::process::Command::new(exe);
                 cmd.arg("--new-window").arg("--tab-file").arg(&file);
                 if let Some(p) = pos {
                     cmd.arg("--pos")
                         .arg(format!("{},{}", p.x.round(), p.y.round()));
+                    let px = p * ppp;
+                    cmd.arg("--pos-px")
+                        .arg(format!("{},{}", px.x.round(), px.y.round()));
                 }
-                cmd.spawn()
+                cmd.spawn().map(|_| ())
             });
         match result {
             Ok(_) => true,
@@ -770,6 +985,7 @@ mod native {
                 port: 51234,
                 token: "abc".into(),
                 rect: Some(Rect::from_min_max(pos2(10.0, 20.0), pos2(810.0, 620.0))),
+                on_top: true,
                 focused_at: 99,
             };
             assert_eq!(Entry::parse(42, &e.to_text()), Some(e.clone()));
@@ -785,6 +1001,7 @@ mod native {
                 port: 1,
                 token: String::new(),
                 rect: Some(Rect::from_min_size(pos2(x, 0.0), vec2(500.0, 500.0))),
+                on_top: false,
                 focused_at,
             };
             let list = vec![at(0.0, 5), at(100.0, 9), at(1000.0, 20)];
@@ -818,6 +1035,7 @@ mod native {
                 port,
                 token: token.into(),
                 rect: None,
+                on_top: false,
                 focused_at: 0,
             };
             let msg = json!({"kind": "tab", "tab": payload.to_json()});
@@ -861,6 +1079,8 @@ mod tests {
             "--new-window",
             "--pos",
             "10,-20",
+            "--pos-px",
+            "15,-30",
             "--tab-file",
             "t.json",
             "b.txt",
@@ -871,6 +1091,7 @@ mod tests {
         let l = Launch::take_from(&mut args);
         assert!(l.new_window);
         assert_eq!(l.pos, Some([10.0, -20.0]));
+        assert_eq!(l.pos_px, Some([15.0, -30.0]));
         assert_eq!(l.tab_file, Some(PathBuf::from("t.json")));
         assert_eq!(
             args,
@@ -882,8 +1103,13 @@ mod tests {
     fn drop_index() {
         let r = |x: f32| egui::Rect::from_min_size(egui::pos2(x, 0.0), egui::vec2(100.0, 20.0));
         let rects = [r(0.0), r(100.0), r(200.0)];
-        assert_eq!(insert_index(&rects, 10.0), 0);
-        assert_eq!(insert_index(&rects, 60.0), 1);
-        assert_eq!(insert_index(&rects, 260.0), 3);
+        let bar = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(500.0, 20.0));
+        let tb = crate::window_prefs::TabBar::default();
+        let at = |skip, x| insert_index(&tb, bar, &rects, skip, egui::pos2(x, 10.0));
+        assert_eq!(at(None, 10.0), 0);
+        assert_eq!(at(None, 60.0), 1);
+        assert_eq!(at(None, 260.0), 3);
+        // the last of them, itself: it stays the last
+        assert_eq!(at(Some(2), 260.0), 2);
     }
 }

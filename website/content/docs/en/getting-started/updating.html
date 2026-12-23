@@ -6,11 +6,18 @@ description: How NotepadEX tells you about a new version and how to update it on
 -->
 <p>A new NotepadEX release is published whenever enough work has gathered, often several times a week. Each one has its notes on the <a href="/downloads/">download page</a>, in the <a href="/news/">news</a> and on <a href="{{repo}}/releases">GitHub releases</a>.</p>
 
-<h2>How you find out</h2>
-<p>When NotepadEX starts, it asks GitHub for the newest release. If it is newer than yours, the status bar says <b>A new version of NotepadEX is available</b>. <b>? &gt; Update NotepadEX</b> checks at any time and offers the download.</p>
-<p>The check at startup is set in <b>Preferences &gt; MISC. &gt; Auto-updater</b>. Behind a proxy, enter it in <b>? &gt; Set Updater Proxy</b>.</p>
+<h2>Updates install themselves</h2>
+<p>When NotepadEX starts, it asks GitHub for the newest release. If it is newer than yours, it is downloaded in the background while you work. The status bar shows how far the download is; click there to cancel it or to read what is new.</p>
+<p>The update is installed after you quit NotepadEX, however long that takes. An AppImage is replaced in place and keeps its file name. It never closes NotepadEX, and it waits for the last window. To have it at once, click <b>Update ready</b> in the status bar and choose <b>Restart Now</b>: your session comes back. With the Windows installer and the .deb package, the system asks for permission before it installs anything. If you decline, that version is not tried again until you ask for it.</p>
+<p><b>Preferences &gt; MISC. &gt; Auto-updater</b> has three choices:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> works as described above.</li>
+<li><b>Enable on NotepadEX exit</b> looks for an update, downloads and installs it only after you quit.</li>
+<li><b>Disable</b> leaves it to you: <b>? &gt; Update NotepadEX</b> checks at any time.</li>
+</ul>
+<p>Behind a proxy, enter it in <b>? &gt; Set Updater Proxy</b>. A copy that came from another package manager, or in a folder you cannot write to, does not update itself; the status bar then only tells you about the new version.</p>
 
-<h2>Install the update</h2>
+<h2>Install an update by hand</h2>
 <div class="os">
 <div data-os="windows">
 <p>Download the new <b>.msi</b> and run it. It replaces the installed version in one step and keeps your settings and session. For the portable build, unzip the new version over the old folder.</p>
@@ -19,7 +26,7 @@ description: How NotepadEX tells you about a new version and how to update it on
 <p>Download the new <b>.dmg</b>, drag NotepadEX to Applications and choose <b>Replace</b>. Quit NotepadEX first.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>For the .deb, download the new package and run <code>sudo apt install ./notepadex_*_amd64.deb</code> again. For the .tar.gz, unpack the new version over the old folder.</p>
+<p>For the .deb, download the new package and run <code>sudo apt install ./notepadex_*_amd64.deb</code> again. For the .tar.gz, unpack the new version over the old folder. For the AppImage, replace the file with the new one.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>The web app updates itself: reload the page, or close and reopen the installed app. The open documents stay.</p>

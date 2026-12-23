@@ -1,0 +1,43 @@
+name: Interface tests
+
+# Optional: runs only when someone starts it (Actions > Interface tests > Run
+# workflow). No push, pull request or release starts it or waits for it,
+# because it takes many Actions minutes.
+#
+# It clicks every menu entry, the dialogs they open and every Preferences
+# page of the real program (crates/notepadex/src/uitest). The same on your
+# own computer: cargo test -p notepadex uitest:: -- --include-ignored
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: interface-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+
+jobs:
+  interface:
+    name: Interface tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Interface tests
+        run: |
+          cargo test -p notepadex --locked uitest:: -- --include-ignored

@@ -5,11 +5,13 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 fn keep(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'/' | b':')
+    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'/')
 }
 
 /// `/home/me/a b.rs` -> `file:///home/me/a%20b.rs`;
-/// `C:\src\x.c` -> `file:///C:/src/x.c`.
+/// `C:\src\x.c` -> `file:///c%3A/src/x.c`, the way Visual Studio Code
+/// writes it: some servers (Elm's, Prisma's) turn what they get into this
+/// form and then do not find the document under the name it was sent with.
 pub fn path_to_uri(path: &Path) -> String {
     let s = path.to_string_lossy().replace('\\', "/");
     // a UNC path (\\server\share, \\wsl.localhost\Ubuntu): the server is
@@ -27,8 +29,11 @@ pub fn path_to_uri(path: &Path) -> String {
         None if s.starts_with('/') => (String::from("file://"), s),
         None => (String::from("file:///"), s),
     };
-    for b in s.bytes() {
-        if keep(b) {
+    let drive = s.as_bytes().get(1) == Some(&b':');
+    for (i, b) in s.bytes().enumerate() {
+        if i == 0 && drive {
+            out.push(b.to_ascii_lowercase() as char);
+        } else if keep(b) {
             out.push(b as char);
         } else {
             out.push_str(&format!("%{b:02X}"));
@@ -39,6 +44,16 @@ pub fn path_to_uri(path: &Path) -> String {
 
 /// The reverse of [`path_to_uri`]; `None` for anything but a `file:` URI.
 pub fn path_from_uri(uri: &str) -> Option<PathBuf> {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(path) = crate::web::path_of(uri) {
+        return Some(path);
+    }
+    path_in_uri(uri)
+}
+
+/// The path that `uri` spells out. In the web app that is not the name of
+/// the document, but different for every one.
+pub fn path_in_uri(uri: &str) -> Option<PathBuf> {
     let rest = uri.strip_prefix("file://")?;
     // an optional authority ("localhost") before the path; any other is
     // the server of a UNC path
@@ -51,7 +66,8 @@ pub fn path_from_uri(uri: &str) -> Option<PathBuf> {
     // "/C:/x" is a Windows drive path
     let b = s.as_bytes();
     if b.len() >= 3 && b[0] == b'/' && b[1].is_ascii_alphabetic() && b[2] == b':' {
-        return Some(PathBuf::from(s[1..].replace('/', "\\")));
+        let drive = s[1..2].to_ascii_uppercase();
+        return Some(PathBuf::from(drive + &s[2..].replace('/', "\\")));
     }
     Some(PathBuf::from(s))
 }
@@ -302,14 +318,17 @@ mod tests {
         let u = path_to_uri(p);
         assert_eq!(u, "file:///home/me/a%20b/%C3%BC.rs");
         assert_eq!(path_from_uri(&u).unwrap(), p);
-        assert_eq!(path_to_uri(Path::new(r"C:\src\x.c")), "file:///C:/src/x.c");
+        assert_eq!(
+            path_to_uri(Path::new(r"C:\src\x.c")),
+            "file:///c%3A/src/x.c"
+        );
         assert_eq!(
             path_from_uri("file:///C:/src/x.c").unwrap(),
             PathBuf::from(r"C:\src\x.c")
         );
         assert_eq!(
             path_from_uri("file:///c%3A/src/x.c").unwrap(),
-            PathBuf::from(r"c:\src\x.c")
+            PathBuf::from(r"C:\src\x.c")
         );
         assert!(path_from_uri("untitled:1").is_none());
         // UNC paths (a WSL distro's files)
@@ -319,7 +338,7 @@ mod tests {
             path_to_uri(Path::new(r"\\?\UNC\wsl.localhost\Ubuntu\x")),
             "file://wsl.localhost/Ubuntu/x"
         );
-        assert_eq!(path_to_uri(Path::new(r"\\?\C:\x")), "file:///C:/x");
+        assert_eq!(path_to_uri(Path::new(r"\\?\C:\x")), "file:///c%3A/x");
         assert_eq!(
             path_from_uri("file://wsl.localhost/Ubuntu/home/me/a.rs").unwrap(),
             wsl

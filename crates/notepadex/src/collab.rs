@@ -1,0 +1,1092 @@
+//! File > Collaborate: several people edit the same documents at once
+//! (crate nex_collab), with no server to run.
+//!
+//! * Share This Document… starts a session: this NotepadEX listens, and
+//!   the invitation (one line of text to send by chat or mail) tells the
+//!   others where. More documents can be added to the session.
+//! * Join Session… takes an invitation; the shared documents open in tabs.
+//! * Everybody's caret and selections show in the editor in their colour,
+//!   with their name; the Collaborate window lists who is where, goes to
+//!   them or follows them.
+//!
+//! The shared text goes into and out of the ordinary document between two
+//! frames ([`frame`]), so every editing command works on it, and undo
+//! takes back one's own changes only. When the session ends, the others
+//! keep the text as an unsaved document of their own.
+
+use crate::app::App;
+use crate::editor::Peer;
+use egui::{Color32, RichText};
+use nex_collab::wire::{DocId, DocInfo, PersonId};
+use nex_collab::{Event, Internet, Invite, Options, Session, State as Link};
+use nex_core::{Document, Eol};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+pub const CMD_SHARE: i32 = 913_700;
+pub const CMD_JOIN: i32 = 913_701;
+pub const CMD_WINDOW: i32 = 913_702;
+pub const CMD_COPY_INVITE: i32 = 913_703;
+pub const CMD_STOP_SHARING: i32 = 913_704;
+pub const CMD_LEAVE: i32 = 913_705;
+
+pub const MENU_TITLE: &str = "Collaborate";
+/// What the chosen name and options are kept in.
+const CONFIG: &str = "collaboration.json";
+/// How long a name stands at a caret after it moved, in seconds.
+const NAME_SHOWN: f64 = 2.5;
+
+pub fn handles(id: i32) -> bool {
+    (CMD_SHARE..=CMD_LEAVE).contains(&id)
+}
+
+/// The menu's items: title and command (0: a separator).
+pub const MENU: [(&str, i32); 8] = [
+    ("Share This Document…", CMD_SHARE),
+    ("Stop Sharing This Document", CMD_STOP_SHARING),
+    ("Copy Invitation", CMD_COPY_INVITE),
+    ("", 0),
+    ("Join Session…", CMD_JOIN),
+    ("People and Documents…", CMD_WINDOW),
+    ("", 0),
+    ("Leave or End Session", CMD_LEAVE),
+];
+
+pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
+    MENU.into_iter()
+        .filter(|(_, id)| *id != 0)
+        .map(|(t, id)| (format!("{MENU_TITLE}: {t}"), id))
+}
+
+pub fn enabled(app: &App, id: i32) -> bool {
+    let live = app.collab.session.as_ref();
+    let host = live.is_some_and(|s| s.is_host());
+    match id {
+        CMD_SHARE => live.is_none() || (host && shared_id(app, app.active).is_none()),
+        CMD_JOIN => live.is_none(),
+        CMD_COPY_INVITE => host,
+        CMD_STOP_SHARING => host && shared_id(app, app.active).is_some(),
+        CMD_LEAVE => live.is_some(),
+        _ => true,
+    }
+}
+
+/// A shared document in a tab here.
+struct Open {
+    tab: u64,
+    /// The tab's clone in another view, which has the document when the
+    /// tab is closed.
+    twin: Option<u64>,
+}
+
+#[derive(Default, Clone, Copy, PartialEq)]
+enum Page {
+    #[default]
+    Share,
+    Join,
+}
+
+#[derive(Default)]
+pub struct Collab {
+    session: Option<Session>,
+    open: BTreeMap<DocId, Open>,
+    /// Goes along with this person: their document and their caret.
+    follow: Option<PersonId>,
+    /// What each person's caret was last, and when it moved.
+    moved: BTreeMap<PersonId, (Vec<(usize, usize)>, f64)>,
+    window: bool,
+    page: Page,
+    /// The fields of the window.
+    name: String,
+    can_edit: bool,
+    internet: bool,
+    invitation: String,
+    /// What went wrong last, shown in the window.
+    problem: String,
+    /// When "Copied" stops showing beside the invitation's button.
+    copied: f64,
+    loaded: bool,
+}
+
+impl Collab {
+    /// The name and options used last time.
+    fn load(&mut self) {
+        if std::mem::replace(&mut self.loaded, true) {
+            return;
+        }
+        let stored = crate::app::read_config(CONFIG)
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .unwrap_or_default();
+        self.name = stored["name"].as_str().map_or_else(
+            || {
+                ["USER", "USERNAME"]
+                    .iter()
+                    .find_map(|v| std::env::var(v).ok())
+                    .unwrap_or_default()
+            },
+            str::to_string,
+        );
+        self.can_edit = stored["others_can_edit"].as_bool().unwrap_or(true);
+        self.internet = stored["internet"].as_bool().unwrap_or(false);
+    }
+
+    fn store(&self) {
+        let v = serde_json::json!({
+            "name": self.name,
+            "others_can_edit": self.can_edit,
+            "internet": self.internet,
+        });
+        let _ = crate::app::write_config(
+            CONFIG,
+            &serde_json::to_string_pretty(&v).unwrap_or_default(),
+        );
+    }
+}
+
+/// The colour of a person, on a light or a dark page (the accents of
+/// Catppuccin Latte and Mocha).
+fn colour(id: PersonId, dark: bool) -> Color32 {
+    const LIGHT: [u32; 8] = [
+        0x1e66f5, 0xd20f39, 0x40a02b, 0x8839ef, 0xfe640b, 0x179299, 0xea76cb, 0xdf8e1d,
+    ];
+    const DARK: [u32; 8] = [
+        0x89b4fa, 0xf38ba8, 0xa6e3a1, 0xcba6f7, 0xfab387, 0x94e2d5, 0xf5c2e7, 0xf9e2af,
+    ];
+    let c = if dark { DARK } else { LIGHT }[id as usize % 8];
+    Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)
+}
+
+/// The shared document that tab `index` shows.
+fn shared_id(app: &App, index: usize) -> Option<DocId> {
+    let tab = app.tabs.get(index)?;
+    let ids = [Some(tab.id), tab.split.twin];
+    app.collab
+        .open
+        .iter()
+        .find(|(_, o)| ids.contains(&Some(o.tab)))
+        .map(|(id, _)| *id)
+}
+
+/// Whether closing tab `index` loses nothing, although it is not saved:
+/// the document is somebody else's, and still in the session.
+pub fn kept_elsewhere(app: &App, index: usize) -> bool {
+    app.tabs[index].doc.path.is_none()
+        && shared_id(app, index).is_some()
+        && app
+            .collab
+            .session
+            .as_ref()
+            .is_some_and(|s| !s.is_host() && s.state == Link::Live)
+}
+
+fn wake(ctx: &egui::Context) -> nex_collab::Wake {
+    let ctx = ctx.clone();
+    Arc::new(move || ctx.request_repaint())
+}
+
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    if !enabled(app, id) {
+        let why = match id {
+            CMD_COPY_INVITE | CMD_STOP_SHARING => "Nothing is shared from here",
+            CMD_LEAVE => "There is no session",
+            _ => "You are in a session already",
+        };
+        return app.notify(ctx, why);
+    }
+    app.collab.load();
+    app.collab.problem.clear();
+    match id {
+        // one more document for the session that is there
+        CMD_SHARE if app.collab.session.is_some() => share_tab(app, ctx, app.active),
+        CMD_SHARE => {
+            app.collab.page = Page::Share;
+            app.collab.window = true;
+        }
+        CMD_JOIN => {
+            app.collab.page = Page::Join;
+            app.collab.window = true;
+        }
+        CMD_WINDOW => app.collab.window = true,
+        CMD_COPY_INVITE => copy_invitation(app, ctx),
+        CMD_STOP_SHARING => {
+            if let Some(id) = shared_id(app, app.active) {
+                stop_sharing(app, id);
+                app.notify(ctx, "This document is no longer shared");
+            }
+        }
+        CMD_LEAVE => leave(app, ctx),
+        _ => {}
+    }
+}
+
+fn copy_invitation(app: &mut App, ctx: &egui::Context) {
+    let Some(i) = app.collab.session.as_ref().and_then(|s| s.invite()) else {
+        return;
+    };
+    ctx.copy_text(i.to_string());
+    app.collab.copied = ctx.input(|i| i.time) + 3.0;
+    app.notify(
+        ctx,
+        "Invitation copied: send it to the people you want to work with",
+    );
+}
+
+fn eol_name(e: Eol) -> &'static str {
+    match e {
+        Eol::Windows => "crlf",
+        Eol::Unix => "lf",
+        Eol::Mac => "cr",
+    }
+}
+
+/// Starts a session with the current document.
+fn start(app: &mut App, ctx: &egui::Context) {
+    let c = &mut app.collab;
+    c.store();
+    let options = Options {
+        name: c.name.clone(),
+        can_edit: c.can_edit,
+        internet: c.internet,
+    };
+    match Session::host(&options, wake(ctx)) {
+        Ok(s) => {
+            c.session = Some(s);
+            c.problem.clear();
+            share_tab(app, ctx, app.active);
+            if app.collab.open.is_empty() {
+                app.collab.session = None;
+            }
+        }
+        Err(e) => c.problem = format!("Sharing could not start: {e}"),
+    }
+}
+
+/// Adds tab `index` to the session.
+fn share_tab(app: &mut App, ctx: &egui::Context, index: usize) {
+    let index = crate::views::document_index(app, index.min(app.tabs.len() - 1));
+    let tab = &app.tabs[index];
+    let special = crate::image_view::shows(app, index)
+        || crate::pdf_view::shows(app, index)
+        || crate::hex_view::shows(app, index);
+    let why = if tab.doc.is_encrypted() {
+        "A password-protected document is not shared: the others would get its plain text."
+    } else if special {
+        "Only text can be shared."
+    } else if tab.doc.is_outside() || tab.doc.len_bytes() > nex_collab::MAX_TEXT {
+        "This document is too large to share (more than 32 MB)."
+    } else {
+        ""
+    };
+    if !why.is_empty() {
+        app.collab.problem = why.into();
+        app.collab.window = true;
+        return app.notify(ctx, why);
+    }
+    let info = DocInfo {
+        name: tab.name(),
+        eol: eol_name(tab.doc.eol).into(),
+        language: app.lsp.chosen.get(&tab.id).map(|l| l.name.to_string()),
+    };
+    let (id, name) = (tab.id, info.name.clone());
+    let Some(session) = &mut app.collab.session else {
+        return;
+    };
+    if let Some(doc) = session.share(info, &tab.doc) {
+        let twin = app.tabs[index].split.twin;
+        app.collab.open.insert(doc, Open { tab: id, twin });
+        app.notify(ctx, format!("\"{name}\" is shared"));
+    }
+}
+
+fn stop_sharing(app: &mut App, id: DocId) {
+    if let Some(s) = &mut app.collab.session {
+        s.unshare(id);
+    }
+    close_doc(app, id);
+}
+
+fn join(app: &mut App, ctx: &egui::Context) {
+    let c = &mut app.collab;
+    match Invite::parse(&c.invitation) {
+        Some(i) => {
+            c.store();
+            c.problem.clear();
+            c.invitation.clear();
+            c.session = Some(Session::join(i, &c.name, wake(ctx)));
+        }
+        None => {
+            c.problem = "This is not a whole invitation: it is one long line that starts with \
+                         notepadex-share:"
+                .into();
+        }
+    }
+}
+
+fn leave(app: &mut App, ctx: &egui::Context) {
+    let host = app.collab.session.as_ref().is_some_and(|s| s.is_host());
+    // the last words typed go out first
+    sync(app, ctx);
+    if let Some(s) = &mut app.collab.session {
+        s.leave();
+    }
+    over(app);
+    app.notify(
+        ctx,
+        if host {
+            "The session is over"
+        } else {
+            "You left the session; its documents stay here as your copies"
+        },
+    );
+}
+
+/// NotepadEX closes: says goodbye, so that the others know at once.
+pub fn exit(app: &mut App) {
+    if let Some(mut s) = app.collab.session.take() {
+        s.leave();
+        // the goodbye is sent by threads of their own
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    }
+}
+
+/// The session is over: the tabs are ordinary documents again.
+fn over(app: &mut App) {
+    app.collab.session = None;
+    app.collab.follow = None;
+    app.collab.moved.clear();
+    let ids: Vec<DocId> = app.collab.open.keys().copied().collect();
+    for id in ids {
+        close_doc(app, id);
+    }
+}
+
+/// Document `id` is no longer shared: its tab goes on without the others.
+fn close_doc(app: &mut App, id: DocId) {
+    let Some(open) = app.collab.open.remove(&id) else {
+        return;
+    };
+    for t in &mut app.tabs {
+        if t.id == open.tab || Some(t.id) == open.twin {
+            t.view.peers.clear();
+            if std::mem::take(&mut t.view.watching) {
+                t.view.read_only = false;
+            }
+        }
+    }
+}
+
+/// Opens a document of somebody else's session in a tab.
+fn open_doc(app: &mut App, id: DocId) {
+    let Some(session) = &mut app.collab.session else {
+        return;
+    };
+    let watching = !session.can_edit;
+    let Some(shared) = session.docs.get_mut(&id) else {
+        return;
+    };
+    let text = shared.text();
+    let mut doc = if shared.info.eol == "cr" {
+        // held with LFs, as in the document it comes from
+        Document::from_bytes(text.replace('\n', "\r").as_bytes())
+    } else {
+        Document::from_bytes(text.as_bytes())
+    };
+    doc.encoding = nex_core::Encoding::Utf8;
+    doc.eol = match shared.info.eol.as_str() {
+        "crlf" => Eol::Windows,
+        "cr" => Eol::Mac,
+        _ => Eol::Unix,
+    };
+    let info = shared.info.clone();
+    // it is in no file here
+    doc.mark_dirty();
+    app.push_opened(doc);
+    let index = app.active;
+    let tab = &mut app.tabs[index];
+    tab.untitled = info.name.clone();
+    tab.view.read_only = watching;
+    tab.view.watching = watching;
+    let tab_id = tab.id;
+    let language = info
+        .language
+        .as_deref()
+        .and_then(nex_core::lang::by_name)
+        .unwrap_or_else(|| nex_core::lang::detect(std::path::Path::new(&info.name)));
+    app.lsp.chosen.insert(tab_id, language);
+    let open = Open {
+        tab: tab_id,
+        twin: None,
+    };
+    app.collab.open.insert(id, open);
+}
+
+/// Once a frame, after the commands ran: what was typed here goes out,
+/// what others typed comes in.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    if app.collab.session.is_some() {
+        poll(app, ctx);
+    }
+    if app.collab.session.is_some() {
+        sync(app, ctx);
+    }
+    if app.collab.session.is_some() {
+        cursors(app, ctx);
+    }
+    show(app, ctx);
+}
+
+fn poll(app: &mut App, ctx: &egui::Context) {
+    let Some(session) = &mut app.collab.session else {
+        return;
+    };
+    for e in session.poll() {
+        match e {
+            Event::Opened(id) => open_doc(app, id),
+            Event::Closed(id) => {
+                let name = app
+                    .collab
+                    .open
+                    .get(&id)
+                    .and_then(|o| app.tabs.iter().find(|t| t.id == o.tab))
+                    .map(|t| t.name());
+                close_doc(app, id);
+                if let Some(name) = name {
+                    app.notify(
+                        ctx,
+                        format!("\"{name}\" is no longer shared; it stays here as your copy"),
+                    );
+                }
+            }
+            Event::Joined(name) => app.notify(ctx, format!("{name} joined")),
+            Event::Left(name) => app.notify(ctx, format!("{name} left")),
+            Event::Connected => app.notify(ctx, "Connected to the session"),
+            Event::Lost => app.notify(
+                ctx,
+                "Connection lost: go on editing, the changes are exchanged when it is back",
+            ),
+            Event::Ended(why) => {
+                over(app);
+                app.notify(ctx, why.clone());
+                app.collab.problem = why;
+                return;
+            }
+        }
+        ctx.request_repaint();
+    }
+}
+
+/// Brings the tabs and the shared documents together.
+fn sync(app: &mut App, ctx: &egui::Context) {
+    let ids: Vec<DocId> = app.collab.open.keys().copied().collect();
+    for id in ids {
+        let Some(o) = app.collab.open.get_mut(&id) else {
+            continue;
+        };
+        let mut at = app.tabs.iter().position(|t| t.id == o.tab);
+        if at.is_none() {
+            // closed: its clone has the document now
+            at = app.tabs.iter().position(|t| Some(t.id) == o.twin);
+            if let Some(i) = at {
+                o.tab = app.tabs[i].id;
+            }
+        }
+        let Some(tab) = at else {
+            app.collab.open.remove(&id);
+            // the tab was closed: the one who shares stops sharing it,
+            // the others can open it again from the window
+            if let Some(s) = app.collab.session.as_mut().filter(|s| s.is_host()) {
+                s.unshare(id);
+            }
+            continue;
+        };
+        o.twin = app.tabs[tab].split.twin;
+        let twin = o.twin;
+        let index = crate::views::document_index(app, tab);
+        // a document that got a password in the meantime is not for others
+        if app.tabs[index].doc.is_encrypted()
+            && app.collab.session.as_ref().is_some_and(|s| s.is_host())
+        {
+            stop_sharing(app, id);
+            app.notify(
+                ctx,
+                "The document has a password now, so it is no longer shared",
+            );
+            continue;
+        }
+        // what stays in its place when others write above it
+        let views: Vec<usize> = std::iter::once(tab)
+            .chain(app.tabs.iter().position(|t| Some(t.id) == twin))
+            .collect();
+        let tops: Vec<_> = views
+            .iter()
+            .map(|&v| {
+                let line = app.tabs[v].view.visible_lines.0;
+                let doc = &app.tabs[index].doc;
+                let begin = app.tabs[v].view.begin_select.map(|(pos, column)| {
+                    let at = doc.char_to_offset(pos.min(doc.len_chars()));
+                    (doc.buffer().anchor_before(at), column)
+                });
+                (line, doc.line_mark(line.min(doc.len_lines() - 1)), begin)
+            })
+            .collect();
+        let Some(session) = &mut app.collab.session else {
+            return;
+        };
+        match session.sync(id, &mut app.tabs[index].doc) {
+            Ok(false) => {}
+            Ok(true) => {
+                for (&v, (line, mark, begin)) in views.iter().zip(&tops) {
+                    let doc = &app.tabs[index].doc;
+                    let now = doc.line_of_mark(mark);
+                    let begin = begin.map(|(a, column)| {
+                        let at = doc.buffer().offset_for_anchor(&a);
+                        (doc.offset_to_char(at), column)
+                    });
+                    let view = &mut app.tabs[v].view;
+                    view.begin_select = begin;
+                    // the block of a column selection may have come apart;
+                    // its selections stay
+                    view.rect = None;
+                    view.virtual_space = None;
+                    if *line > 0 && now != *line {
+                        view.shift_lines += now as isize - *line as isize;
+                    }
+                }
+                ctx.request_repaint();
+            }
+            Err(_) => {
+                let mut events = Vec::new();
+                session.damaged(&mut events);
+                over(app);
+                let why = "The session ended because of an edit that did not fit the document";
+                app.collab.problem = why.into();
+                app.notify(ctx, why);
+                return;
+            }
+        }
+    }
+    // the documents that are not open here
+    if let Some(s) = &mut app.collab.session {
+        let open = &app.collab.open;
+        for (_, d) in s.docs.iter_mut().filter(|(id, _)| !open.contains_key(id)) {
+            // what does not fit shows when the document is opened
+            let _ = d.sync_closed();
+        }
+    }
+}
+
+/// Tells the others where the caret is, and shows theirs.
+fn cursors(app: &mut App, ctx: &egui::Context) {
+    let now = ctx.input(|i| i.time);
+    let dark = app.settings.colors.bg.intensity() < 0.5;
+    let active = app.active.min(app.tabs.len() - 1);
+    let mine = shared_id(app, active).map(|id| {
+        let doc = &app.tabs[crate::views::document_index(app, active)].doc;
+        let at = |p| doc.char_to_offset(p);
+        let mut sels: Vec<_> = doc
+            .selections()
+            .iter()
+            .take(256)
+            .map(|s| (at(s.anchor), at(s.caret)))
+            .collect();
+        // the main one is the last added
+        sels.rotate_right(1);
+        (id, sels)
+    });
+    // where each shared document is open: its tab, and the one that holds it
+    let places: BTreeMap<DocId, (usize, usize)> = app
+        .collab
+        .open
+        .iter()
+        .filter_map(|(id, o)| {
+            let tab = app.tabs.iter().position(|t| t.id == o.tab)?;
+            Some((*id, (tab, crate::views::document_index(app, tab))))
+        })
+        .collect();
+    let c = &mut app.collab;
+    let Some(session) = &mut c.session else {
+        return;
+    };
+    if session.set_cursor(mine) {
+        // moving the caret oneself ends following
+        c.follow = None;
+    }
+
+    let mut follow = None;
+    let mut shown: BTreeMap<DocId, Vec<Peer>> = BTreeMap::new();
+    for (id, p) in &session.people {
+        let Some(doc) = p.doc else {
+            continue;
+        };
+        let Some(&(tab, holder)) = places.get(&doc) else {
+            continue;
+        };
+        let text = &app.tabs[holder].doc;
+        let sels: Vec<(usize, usize)> = session
+            .selections(p, doc)
+            .into_iter()
+            .map(|(a, b)| (text.offset_to_char(a), text.offset_to_char(b)))
+            .collect();
+        let moved = c.moved.entry(*id).or_default();
+        if moved.0 != sels {
+            *moved = (sels.clone(), now);
+        }
+        let left = moved.1 + NAME_SHOWN - now;
+        if left > 0.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.02));
+        }
+        if c.follow == Some(*id) {
+            follow = sels.first().map(|s| (tab, text.line_of(s.1)));
+        }
+        shown.entry(doc).or_default().push(Peer {
+            name: p.info.name.clone(),
+            colour: colour(*id, dark),
+            sels,
+            named: left > 0.0,
+        });
+    }
+    c.moved.retain(|id, _| session.people.contains_key(id));
+    if c.follow.is_some_and(|id| !session.people.contains_key(&id)) {
+        c.follow = None;
+    }
+    for (id, open) in &c.open {
+        let peers = shown.remove(id).unwrap_or_default();
+        for t in &mut app.tabs {
+            if (t.id == open.tab || Some(t.id) == open.twin) && t.view.peers != peers {
+                t.view.peers = peers.clone();
+                ctx.request_repaint();
+            }
+        }
+    }
+    if let Some((tab, line)) = follow {
+        show_line(app, tab, line);
+    }
+}
+
+/// Brings `line` of tab `index` on screen, without moving the caret.
+fn show_line(app: &mut App, index: usize, line: usize) {
+    if app.active != index {
+        let id = app.tabs[index].id;
+        app.activate(index);
+        // the caret did not move: where it is in this document is no
+        // reason to stop following
+        let c = &mut app.collab;
+        let follow = c.follow;
+        if let Some(i) = app.tabs.iter().position(|t| t.id == id) {
+            app.tabs[i].view.reveal_caret = false;
+            let at = shared_id(app, i).map(|doc| {
+                let d = &app.tabs[crate::views::document_index(app, i)].doc;
+                let mut sels: Vec<_> = d
+                    .selections()
+                    .iter()
+                    .take(256)
+                    .map(|s| (d.char_to_offset(s.anchor), d.char_to_offset(s.caret)))
+                    .collect();
+                sels.rotate_right(1);
+                (doc, sels)
+            });
+            if let Some(s) = &mut app.collab.session {
+                s.set_cursor(at);
+            }
+        }
+        app.collab.follow = follow;
+    }
+    let Some(tab) = app.tabs.get_mut(index) else {
+        return;
+    };
+    let (first, last) = tab.view.visible_lines;
+    // the last line may show only in part
+    if line < first || line + 1 >= last.max(first + 2) {
+        let height = last.saturating_sub(first).max(2);
+        tab.view.scroll_to_line = Some(line.saturating_sub(height / 2));
+    }
+}
+
+/// Goes to where a person is.
+fn go_to(app: &mut App, id: PersonId) {
+    let Some(session) = &app.collab.session else {
+        return;
+    };
+    let Some(p) = session.people.get(&id) else {
+        return;
+    };
+    let Some(doc) = p.doc else {
+        return;
+    };
+    if !app.collab.open.contains_key(&doc) {
+        open_doc(app, doc);
+    }
+    let Some(tab) = app
+        .collab
+        .open
+        .get(&doc)
+        .and_then(|o| app.tabs.iter().position(|t| t.id == o.tab))
+    else {
+        return;
+    };
+    let session = app.collab.session.as_ref().expect("checked above");
+    let Some(&(_, caret)) = session
+        .people
+        .get(&id)
+        .and_then(|p| session.selections(p, doc).first().copied())
+        .as_ref()
+    else {
+        return;
+    };
+    let d = &app.tabs[crate::views::document_index(app, tab)].doc;
+    let line = d.line_of(d.offset_to_char(caret));
+    show_line(app, tab, line);
+}
+
+/// The people in the session, for the status bar, and the same for a
+/// narrow window; None without a session.
+pub fn status_text(app: &App) -> Option<(String, String)> {
+    let s = app.collab.session.as_ref()?;
+    let short = format!("+{}", s.people.len());
+    let text = match &s.state {
+        Link::Connecting => "Joining…".into(),
+        Link::Reconnecting => "Reconnecting…".into(),
+        _ => match s.people.len() {
+            0 => "Sharing: nobody else yet".into(),
+            1..=3 => {
+                let names: Vec<&str> = s.people.values().map(|p| p.info.name.as_str()).collect();
+                format!("With {}", names.join(", "))
+            }
+            n => format!("With {n} people"),
+        },
+    };
+    Some((text, short))
+}
+
+// ----- the window ----------------------------------------------------------
+
+enum Action {
+    Start,
+    Join,
+    Cancel,
+    Copy,
+    Leave,
+    Share,
+    Stop(DocId),
+    Open(DocId),
+    GoTo(PersonId),
+    Follow(Option<PersonId>),
+    Remove(PersonId),
+}
+
+fn show(app: &mut App, ctx: &egui::Context) {
+    if !app.collab.window {
+        return;
+    }
+    app.collab.load();
+    let mut open = true;
+    let mut action = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("nex_collaborate")) {
+        open = false;
+    }
+    egui::Window::new(MENU_TITLE)
+        .id(egui::Id::unique("nex_collaborate"))
+        .open(&mut open)
+        .collapsible(false)
+        .resizable(false)
+        .default_width(460.0)
+        .default_pos(ctx.content_rect().center() - egui::vec2(230.0, 200.0))
+        .show(ctx, |ui| {
+            ui.set_width(460.0);
+            match app.collab.session.as_ref().map(|s| s.state.clone()) {
+                None => outside(app, ui, &mut action),
+                Some(Link::Connecting) => {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label("Joining the session…");
+                    });
+                    ui.add_space(8.0);
+                    if ui.button("Cancel").clicked() {
+                        action = Some(Action::Cancel);
+                    }
+                }
+                Some(_) => inside(app, ui, &mut action),
+            }
+            if !app.collab.problem.is_empty() {
+                ui.add_space(6.0);
+                ui.colored_label(ui.visuals().error_fg_color, &app.collab.problem);
+            }
+        });
+    app.collab.window = open;
+    match action {
+        Some(Action::Start) => start(app, ctx),
+        Some(Action::Join) => join(app, ctx),
+        Some(Action::Cancel) => over(app),
+        Some(Action::Copy) => copy_invitation(app, ctx),
+        Some(Action::Leave) => leave(app, ctx),
+        Some(Action::Share) => {
+            app.collab.problem.clear();
+            share_tab(app, ctx, app.active);
+        }
+        Some(Action::Stop(id)) => stop_sharing(app, id),
+        Some(Action::Open(id)) => {
+            let tab = app.collab.open.get(&id).map(|o| o.tab);
+            match app.tabs.iter().position(|t| Some(t.id) == tab) {
+                Some(i) => app.activate(i),
+                None => open_doc(app, id),
+            }
+        }
+        Some(Action::GoTo(id)) => go_to(app, id),
+        Some(Action::Follow(id)) => {
+            app.collab.follow = id;
+            if let Some(id) = id {
+                go_to(app, id);
+            }
+        }
+        Some(Action::Remove(id)) => {
+            if let Some(s) = &mut app.collab.session {
+                s.remove(id);
+            }
+        }
+        None => return,
+    }
+    ctx.request_repaint();
+}
+
+/// The window without a session: share, or join.
+fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
+    let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
+    let c = &mut app.collab;
+    ui.horizontal(|ui| {
+        ui.selectable_value(&mut c.page, Page::Share, "Share");
+        ui.selectable_value(&mut c.page, Page::Join, "Join");
+    });
+    ui.separator();
+    ui.horizontal(|ui| {
+        let l = ui.label("Your name:");
+        ui.add(
+            egui::TextEdit::singleline(&mut c.name)
+                .hint_text("as the others see it")
+                .char_limit(40)
+                .desired_width(220.0),
+        )
+        .labelled_by(l.id);
+    });
+    ui.add_space(6.0);
+    match c.page {
+        Page::Share => {
+            ui.checkbox(&mut c.can_edit, "The others can edit, not only watch");
+            ui.checkbox(
+                &mut c.internet,
+                "Let people on the internet join (asks your router to open a port)",
+            );
+            ui.add_space(6.0);
+            ui.weak(
+                "You get an invitation to send to the others. Whoever has it can join, \
+                 until you end the session. The connection is encrypted and goes straight \
+                 to this computer; there is no server in between.",
+            );
+            ui.add_space(8.0);
+            if ui.button(format!("Share \"{doc}\"")).clicked() {
+                *action = Some(Action::Start);
+            }
+        }
+        Page::Join => {
+            let l = ui.label("Paste the invitation you got:");
+            let r = ui
+                .add(
+                    egui::TextEdit::multiline(&mut c.invitation)
+                        .hint_text("notepadex-share:…")
+                        .desired_rows(3)
+                        .desired_width(f32::INFINITY),
+                )
+                .labelled_by(l.id);
+            if r.changed() {
+                c.problem.clear();
+            }
+            ui.add_space(8.0);
+            let ready = !c.invitation.trim().is_empty();
+            if ui.add_enabled(ready, egui::Button::new("Join")).clicked() {
+                *action = Some(Action::Join);
+            }
+        }
+    }
+}
+
+/// The window in a session: the invitation, the people, the documents.
+fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
+    let c = &app.collab;
+    let Some(s) = &c.session else {
+        return;
+    };
+    let dark = app.settings.colors.bg.intensity() < 0.5;
+    if s.is_host() {
+        ui.horizontal(|ui| {
+            if ui.button("Copy Invitation").clicked() {
+                *action = Some(Action::Copy);
+            }
+            if c.copied > ui.input(|i| i.time) {
+                ui.label("✔ Copied");
+            } else {
+                ui.weak("Send it to the people you want to work with.");
+            }
+        });
+        ui.add_space(4.0);
+        ui.weak(match s.internet() {
+            Internet::Off => {
+                "People on your network or VPN can join. For the internet, end the session \
+                 and share again with that option."
+                    .to_string()
+            }
+            Internet::Asking => "Asking your router to let people on the internet in…".into(),
+            Internet::Open(a) => {
+                format!("People on the internet can join too, through {a}.")
+            }
+            Internet::Closed(why) => format!(
+                "Only people on your network or VPN can join: {why}. A VPN such as \
+                 Tailscale reaches people elsewhere."
+            ),
+        });
+        ui.separator();
+    } else if s.state == Link::Reconnecting {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            ui.label("Connection lost, trying again. You can go on editing.");
+        });
+        ui.separator();
+    } else if !s.can_edit {
+        ui.weak("You are watching: only the person who shares can edit.");
+        ui.separator();
+    }
+
+    let name_of = |id: DocId| {
+        let open = c
+            .open
+            .get(&id)
+            .and_then(|o| app.tabs.iter().find(|t| t.id == o.tab));
+        match (open, s.docs.get(&id)) {
+            (Some(t), _) => t.name(),
+            (None, Some(d)) => d.info.name.clone(),
+            _ => String::new(),
+        }
+    };
+    ui.label(RichText::new("People").strong());
+    let dot = |ui: &mut egui::Ui, id: PersonId| {
+        let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 16.0), egui::Sense::hover());
+        ui.painter()
+            .circle_filled(r.center(), 5.0, colour(id, dark));
+    };
+    ui.horizontal(|ui| {
+        dot(ui, s.me);
+        ui.label(format!("{} (you)", s.name));
+    });
+    for (id, p) in &s.people {
+        ui.push_id(id, |ui| {
+            ui.horizontal(|ui| {
+                dot(ui, *id);
+                ui.label(&p.info.name);
+                ui.weak(match p.doc {
+                    _ if p.info.away => "connection lost".to_string(),
+                    Some(d) => format!("in {}", name_of(d)),
+                    None => "elsewhere".into(),
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if s.is_host() && ui.button("Remove").clicked() {
+                        *action = Some(Action::Remove(*id));
+                    }
+                    let mut follows = c.follow == Some(*id);
+                    ui.add_enabled_ui(p.doc.is_some(), |ui| {
+                        if ui.toggle_value(&mut follows, "Follow").clicked() {
+                            *action = Some(Action::Follow(follows.then_some(*id)));
+                        }
+                        if ui.button("Go To").clicked() {
+                            *action = Some(Action::GoTo(*id));
+                        }
+                    });
+                });
+            });
+        });
+    }
+    if s.people.is_empty() {
+        ui.weak("Nobody else is here yet.");
+    }
+    ui.separator();
+    ui.label(RichText::new("Shared documents").strong());
+    for id in s.docs.keys() {
+        ui.push_id(("doc", id), |ui| {
+            ui.horizontal(|ui| {
+                if ui.link(name_of(*id)).clicked() {
+                    *action = Some(Action::Open(*id));
+                }
+                if !c.open.contains_key(id) {
+                    ui.weak("closed here");
+                }
+                if s.is_host() {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button("Stop Sharing").clicked() {
+                            *action = Some(Action::Stop(*id));
+                        }
+                    });
+                }
+            });
+        });
+    }
+    if s.docs.is_empty() {
+        ui.weak("None.");
+    }
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        if s.is_host() && shared_id(app, app.active).is_none() {
+            let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
+            if ui.button(format!("Share \"{doc}\" Too")).clicked() {
+                *action = Some(Action::Share);
+            }
+        }
+        let end = if s.is_host() {
+            "End Session"
+        } else {
+            "Leave Session"
+        };
+        if ui.button(end).clicked() {
+            *action = Some(Action::Leave);
+        }
+    });
+}
+
+/// Development hooks: NOTEPADEX_COLLAB_SHARE=file shares the current
+/// document at once and writes the invitation there;
+/// NOTEPADEX_COLLAB_JOIN=file joins with it. NOTEPADEX_COLLAB_WINDOW
+/// opens the window.
+pub fn dev_start(app: &mut App, ctx: &egui::Context) {
+    if std::env::var_os("NOTEPADEX_COLLAB_WINDOW").is_some() {
+        app.collab.window = true;
+    }
+    if let Ok(path) = std::env::var("NOTEPADEX_COLLAB_SHARE") {
+        app.collab.load();
+        start(app, ctx);
+        if let Some(i) = app.collab.session.as_ref().and_then(|s| s.invite()) {
+            let _ = std::fs::write(path, i.to_string());
+        }
+    } else if let Ok(path) = std::env::var("NOTEPADEX_COLLAB_JOIN") {
+        app.collab.load();
+        app.collab.invitation = std::fs::read_to_string(path).unwrap_or_default();
+        join(app, ctx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn commands_are_in_the_menu_and_the_palette() {
+        for id in CMD_SHARE..=CMD_LEAVE {
+            assert!(handles(id) && MENU.iter().any(|m| m.1 == id));
+            assert!(palette_entries().any(|e| e.1 == id));
+        }
+    }
+
+    #[test]
+    fn neighbours_have_different_colours() {
+        for dark in [false, true] {
+            for id in 8..15 {
+                assert_ne!(colour(id, dark), colour(id + 1, dark));
+            }
+        }
+    }
+}

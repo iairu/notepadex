@@ -1,8 +1,11 @@
 //! The manager against a real process: `nex-fake-lsp`, configured in
-//! `lsp.json` style for Tcl (a language without a built-in server).
+//! `lsp.json` style for Tcl, whose built-in engine it takes the place of.
 
 use nex_lsp::features::{FileChange, FormatOptions};
-use nex_lsp::{Answer, Command, Config, Event, LspManager, Position, Query, ServerState, Severity};
+use nex_lsp::{
+    Answer, Command, Config, Event, Exit, LspManager, Position, Query, Range, ServerState,
+    Severity, Way,
+};
 use std::time::Duration;
 
 fn manager() -> LspManager {
@@ -115,6 +118,7 @@ fn diagnostics_completion_hover_definition() {
             line: 0,
             character: 3,
         },
+        trigger: None,
     });
     let Event::Completion {
         items, request: r, ..
@@ -193,7 +197,7 @@ fn missing_servers_say_how_to_install() {
     assert!(installable);
     assert!(hint.contains("npm"));
 
-    let path = std::env::temp_dir().join("x.diff");
+    let path = std::env::temp_dir().join("x.nfo");
     m.send(Command::Open {
         doc: 2,
         path: path.clone(),
@@ -347,17 +351,40 @@ fn references_rename_actions_formatting_symbols() {
     assert_eq!(symbols.len(), 2);
     assert_eq!(symbols[1].depth, 1);
 
-    let Answer::Calls(calls) = ask(
-        &mut m,
-        3,
-        Query::CallHierarchy {
-            pos,
-            outgoing: false,
-        },
-    ) else {
+    // the callers of a callee, and theirs
+    let types = false;
+    let Answer::Hierarchy(roots) = ask(&mut m, 3, Query::PrepareHierarchy { pos, types }) else {
         panic!()
     };
-    assert_eq!(calls[0].symbol.name, "caller");
+    assert_eq!(roots[0].symbol.name, "callee");
+    let mut item = roots[0].clone();
+    for callers in [1, 1, 0] {
+        let query = Query::Hierarchy {
+            item: Box::new(item.clone()),
+            way: Way::Callers,
+        };
+        let Answer::Hierarchy(found) = ask(&mut m, 3, query) else {
+            panic!()
+        };
+        assert_eq!(found.len(), callers);
+        if let Some(c) = found.into_iter().next() {
+            assert_eq!(c.symbol.name, "caller");
+            assert_eq!(c.from_ranges.len(), 1);
+            item = c;
+        }
+    }
+    let types = true;
+    let Answer::Hierarchy(roots) = ask(&mut m, 3, Query::PrepareHierarchy { pos, types }) else {
+        panic!()
+    };
+    let query = Query::Hierarchy {
+        item: Box::new(roots[0].clone()),
+        way: Way::Subtypes,
+    };
+    let Answer::Hierarchy(found) = ask(&mut m, 3, query) else {
+        panic!()
+    };
+    assert_eq!(found[0].symbol.name, "Circle");
 
     let Answer::SemanticTokens(tokens) = ask(&mut m, 3, Query::SemanticTokens) else {
         panic!()
@@ -370,6 +397,159 @@ fn references_rename_actions_formatting_symbols() {
     );
 
     m.send(Command::Close { doc: 3 });
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn linked_ranges_colors_lenses_resolve_and_renames() {
+    let mut m = manager();
+    let dir = std::env::temp_dir().join(format!("nex-lsp-more-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("c.tcl");
+    m.send(Command::Open {
+        doc: 5,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\nERR\n".into(),
+    });
+    next(&m, |e| matches!(e, Event::Diagnostics { .. }));
+    let pos = Position::default();
+
+    let Answer::LinkedRanges(ranges) = ask(&mut m, 5, Query::LinkedEditing(pos)) else {
+        panic!()
+    };
+    assert_eq!(ranges.len(), 2);
+
+    let Answer::Colors(colors) = ask(&mut m, 5, Query::DocumentColors) else {
+        panic!()
+    };
+    assert_eq!(colors[0].color, [1.0, 0.5, 0.0, 1.0]);
+    let query = Query::ColorPresentations {
+        range: colors[0].range,
+        color: [0.5, 0.0, 0.0, 1.0],
+        server: colors[0].server,
+    };
+    let Answer::ColorPresentations(ways) = ask(&mut m, 5, query) else {
+        panic!()
+    };
+    assert_eq!(ways[0].edits[0].new_text, "red 0.5");
+
+    // the first lens has no title until it is resolved
+    let Answer::CodeLenses(lenses) = ask(&mut m, 5, Query::CodeLenses) else {
+        panic!()
+    };
+    let titles: Vec<_> = lenses
+        .iter()
+        .map(|l| l.command.as_ref().unwrap().title.as_str())
+        .collect();
+    assert_eq!(titles, ["lens 5", "ready"]);
+
+    // a completion with an import that only resolving tells
+    let request = m.request_id();
+    m.send(Command::Completion {
+        doc: 5,
+        request,
+        pos,
+        trigger: Some('.'),
+    });
+    let Event::Completion { items, .. } = next(&m, |e| matches!(e, Event::Completion { .. }))
+    else {
+        unreachable!()
+    };
+    assert!(items[0].resolvable && items[0].additional_edits.is_empty());
+    let query = Query::ResolveCompletion(Box::new(items[0].clone()));
+    let Answer::Completion(item) = ask(&mut m, 5, query) else {
+        panic!()
+    };
+    assert_eq!(item.documentation.as_deref(), Some("Says hello."));
+    assert_eq!(item.additional_edits.len(), 1);
+    // a character that is no trigger asks no one
+    let request = m.request_id();
+    m.send(Command::Completion {
+        doc: 5,
+        request,
+        pos,
+        trigger: Some('%'),
+    });
+    let Event::Completion { items, .. } = next(&m, |e| matches!(e, Event::Completion { .. }))
+    else {
+        unreachable!()
+    };
+    assert!(items.is_empty());
+
+    // code actions are asked with the diagnostics they are about
+    for (line, known) in [(0, 0), (1, 1)] {
+        let at = Position { line, character: 1 };
+        let query = Query::CodeActions {
+            range: Range { start: at, end: at },
+            only: vec!["diagnostics".into()],
+        };
+        let Answer::CodeActions(actions) = ask(&mut m, 5, query) else {
+            panic!()
+        };
+        assert_eq!(actions.len(), known, "line {line}");
+    }
+
+    // renaming a file
+    let mut rename = |to: &str, from: &std::path::Path| {
+        let request = m.request_id();
+        m.send(Command::WillRename {
+            request,
+            from: from.to_path_buf(),
+            to: dir.join(to),
+            folder: false,
+        });
+        match next(
+            &m,
+            |e| matches!(e, Event::Answer { request: r, .. } if *r == request),
+        ) {
+            Event::Answer { answer, .. } => answer,
+            _ => unreachable!(),
+        }
+    };
+    let Answer::Edit(edit) = rename("d.tcl", &path) else {
+        panic!()
+    };
+    let edit = edit.renamed(&path, &dir.join("d.tcl"));
+    let FileChange::Edit { path: p, edits } = &edit.changes[0] else {
+        panic!()
+    };
+    assert_eq!((p, &*edits[0].new_text), (&dir.join("d.tcl"), "d.tcl"));
+    assert_eq!(rename("x.txt", &dir.join("y.txt")), Answer::Unsupported);
+
+    // a question of the server's
+    let query = Query::ExecuteCommand {
+        server: colors[0].server,
+        command: nex_lsp::features::LspCommand {
+            title: String::new(),
+            command: "fake.edit".into(),
+            arguments: serde_json::json!([nex_lsp::path_to_uri(&path)]),
+        },
+    };
+    let request = m.request_id();
+    m.send(Command::Query {
+        doc: 5,
+        request,
+        query,
+    });
+    let Event::Question {
+        question, choices, ..
+    } = next(&m, |e| matches!(e, Event::Question { .. }))
+    else {
+        unreachable!()
+    };
+    assert_eq!(choices, ["Yes", "No"]);
+    m.send(Command::Reply {
+        question,
+        choice: Some(1),
+    });
+    next(
+        &m,
+        |e| matches!(e, Event::Message { text, .. } if text == "chose \"No\""),
+    );
+
+    m.send(Command::Close { doc: 5 });
     drop(m);
     remove_dir(&dir);
 }
@@ -502,5 +682,173 @@ fn remote_folder_runs_on_the_server() {
     m.send(Command::Close { doc: 9 });
     drop(m);
     let _ = std::fs::remove_dir_all(&cache);
+    remove_dir(&dir);
+}
+
+/// A manager whose Tcl server is the fake one started with `mode`, with a
+/// document open in it.
+fn misbehaving(name: &str, mode: &str) -> (LspManager, std::path::PathBuf) {
+    let exe = env!("CARGO_BIN_EXE_nex-fake-lsp").replace('\\', "\\\\");
+    let config = Config::parse(&format!(
+        r#"{{"servers": {{"fake": {{"command": "{exe}", "args": ["{mode}"], "languages": ["tcl"]}}}}}}"#
+    ))
+    .unwrap();
+    let m = LspManager::new(config, || {});
+    let dir = std::env::temp_dir().join(format!("nex-lsp-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("a.tcl");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    (m, dir)
+}
+
+fn running(m: &LspManager) {
+    next(m, |e| {
+        matches!(
+            e,
+            Event::Status {
+                state: ServerState::Running { .. },
+                ..
+            }
+        )
+    });
+}
+
+fn stopped(m: &LspManager) -> Exit {
+    match next(m, |e| matches!(e, Event::Stopped { .. })) {
+        Event::Stopped { exit, .. } => exit,
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn shutdown_is_answered_before_exit() {
+    let (m, dir) = misbehaving("strict", "--strict");
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    assert_eq!(stopped(&m), Exit::Clean(Some(0)));
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn a_deaf_server_is_killed() {
+    let (m, dir) = misbehaving("deaf", "--deaf");
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    assert_eq!(stopped(&m), Exit::Killed);
+    // and closing NotepadEX does not wait for one for long
+    let path = dir.join("a.tcl");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    running(&m);
+    let begun = std::time::Instant::now();
+    drop(m);
+    assert!(begun.elapsed() < Duration::from_secs(5));
+    remove_dir(&dir);
+}
+
+#[test]
+fn a_crashed_server_starts_again_but_not_for_ever() {
+    let (mut m, dir) = misbehaving("crash", "--crash");
+    for crash in 1..=4 {
+        running(&m);
+        let request = m.request_id();
+        m.send(Command::Hover {
+            doc: 1,
+            request,
+            pos: Position::default(),
+        });
+        // the request gets an answer all the same
+        let e = next(&m, |e| matches!(e, Event::Hover { .. }));
+        assert!(
+            matches!(e, Event::Hover { request: r, text: None, .. } if r == request),
+            "crash {crash}: {e:?}"
+        );
+    }
+    let e = next(&m, |e| matches!(e, Event::Status { .. }));
+    assert!(
+        matches!(
+            &e,
+            Event::Status {
+                state: ServerState::Failed { .. },
+                ..
+            }
+        ),
+        "{e:?}"
+    );
+    // restarting by hand gives it another chance
+    m.send(Command::Restart { doc: 1 });
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn a_server_that_does_not_start_says_why() {
+    let (m, dir) = misbehaving("broken", "--broken");
+    let e = next(&m, |e| {
+        matches!(
+            e,
+            Event::Status {
+                state: ServerState::Failed { .. },
+                ..
+            }
+        )
+    });
+    let Event::Status {
+        state: ServerState::Failed { error, .. },
+        ..
+    } = e
+    else {
+        unreachable!()
+    };
+    assert!(error.contains("no such toolchain"), "{error}");
+    drop(m);
+    remove_dir(&dir);
+}
+
+/// rustup's `rust-analyzer` without the component: the program found first
+/// only prints an error. The next one found is used.
+#[cfg(unix)]
+#[test]
+fn the_next_program_is_used_when_one_does_not_start() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("nex-lsp-next-{}", std::process::id()));
+    let own = dir.join("lsp").join("tombi");
+    let script = |folder: &str, mode: &str| {
+        let bin = own.join(folder);
+        std::fs::create_dir_all(&bin).unwrap();
+        let file = bin.join("tombi");
+        let exe = env!("CARGO_BIN_EXE_nex-fake-lsp");
+        std::fs::write(&file, format!("#!/bin/sh\nexec '{exe}' {mode}\n")).unwrap();
+        std::fs::set_permissions(&file, PermissionsExt::from_mode(0o755)).unwrap();
+    };
+    // the npm folder is looked at before `bin`
+    script("node_modules/.bin", "--broken");
+    script("bin", "");
+    let mut config =
+        Config::parse(r#"{"languages": {"toml": ["tombi"]}, "auto_install": false}"#).unwrap();
+    config.install_dir = Some(dir.join("lsp"));
+    let m = LspManager::new(config, || {});
+    let path = dir.join("a.toml");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    drop(m);
     remove_dir(&dir);
 }

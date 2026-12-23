@@ -128,6 +128,7 @@ fn rename(app: &mut App, ctx: &egui::Context) {
                     });
                     match moved {
                         Ok(()) => {
+                            crate::lsp_features::file_renamed(app, &old, &new);
                             let tab = app.tab();
                             tab.doc.path = Some(new);
                             app.syntax.forget(id);
@@ -200,7 +201,7 @@ fn save_session(app: &mut App, ctx: &egui::Context) {
             .add_filter("All types", &["*"])
             .save_file()
         {
-            if let Err(e) = std::fs::write(&path, xml) {
+            if let Err(e) = nex_core::safe_write::write(&path, xml) {
                 app.dialogs.message("Save Session", e.to_string());
             }
         }

@@ -39,3 +39,18 @@ description: Öppna ett skal under redigeraren i NotepadEX: PowerShell, bash, zs
 <li>Panelen kan dockas vid valfri sida eller flyta fritt, som andra paneler: dra i dess rubrik, eller använd dess ▾-meny.</li>
 <li><a href="/docs/code/tasks/">Uppgifter</a> körs i egna terminaler, bredvid dina skal.</li>
 </ul>
+
+<h2>Tangenter i terminalen</h2>
+<p><kbd>Ctrl+Shift+D</kbd> och <kbd>Ctrl+Shift+E</kbd> delar terminalen åt höger och nedåt, <kbd>Alt+Arrow</kbd> går till den bredvid och <kbd>Ctrl+Shift+W</kbd> stänger den. <kbd>Ctrl+Shift+F</kbd> söker, <kbd>Ctrl+Shift+Up</kbd> och <kbd>Ctrl+Shift+Down</kbd> går till föregående och nästa kommando, <kbd>Shift+Page Up</kbd> och <kbd>Shift+Page Down</kbd> rullar.</p>
+
+<h2>Kommandon och deras resultat</h2>
+<p>Varje kommando får ett märke bredvid prompten: en grön prick om det lyckades, ett rött kryss om det misslyckades. Peka på märket för att se slutkod, tid och mapp, eller klicka för att kopiera kommandot eller dess utdata. Det fungerar i bash, zsh, fish och PowerShell; i Kommandotolken är märkena grå. Stäng av det med <code>"terminal": { "shell_integration": false }</code> i <code>settings.json</code>.</p>
+
+<h2>Öppna filer och länkar</h2>
+<p>Håll ned <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> på macOS) och klicka på en webbadress eller ett filnamn i utdata. En plats som <code>src/main.rs:10:5</code> öppnas på den raden och kolumnen.</p>
+
+<h2>Bilder</h2>
+<p>Program kan visa bilder med protokollen från iTerm2 och kitty eller med Sixel, till exempel <code>chafa picture.png</code>. På Windows utelämnar vissa versioner av ConPTY bilder.</p>
+
+<h2>Efter en omstart</h2>
+<p>Terminalerna kommer tillbaka med sessionen: flikar och delningar, var och en med sitt skal, sin mapp och sina senaste 500 rader. Program som kördes startas inte igen. Texten sparas bara på den här datorn. Stäng av det med <code>"terminal": { "restore": false }</code>.</p>

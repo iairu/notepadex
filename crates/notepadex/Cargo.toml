@@ -7,12 +7,27 @@ license.workspace = true
 
 [dependencies]
 nex-core = { path = "../nex-core" }
+# View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
+nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
+# File > Export Markdown and Import as Markdown: Word, EPUB and HTML.
+nex-convert = { path = "../nex-convert" }
+# Language servers: programs on the desktop, web workers in the web app.
+nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
+# Plugins > NotepadEX Plugins: what plugins and NotepadEX say to each other.
+nex-plugin-api = { path = "../nex-plugin-api", features = ["manifest"] }
+serde = { version = "1", features = ["derive"] }
+# Where the requests of the HTTP client and of plugins lead.
+url = "2"
 # Run > Run Cell or Selection: the REPL, Jupyter kernels and notebooks.
 nex-kernel = { path = "../nex-kernel" }
+# View > Log Viewer: levels, filters, merged logs and rotated files.
+nex-log = { path = "../nex-log" }
+# Run > HTTP Client: .http and .rest files, cURL commands.
+nex-http = { path = "../nex-http" }
 # Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
 nex-spell = { path = "../nex-spell" }
 # Syntax highlighting. The web app has the smaller set of grammars.
@@ -60,22 +75,31 @@ krilla = { version = "0.8", default-features = false, features = ["simple-text"]
 # metrics; the same version krilla shapes text with.
 rustybuzz = "0.20"
 # Git gutter: the lines changed since the last commit.
-similar = { version = "2", default-features = false, features = ["text"] }
+similar = { version = "3", default-features = false, features = ["text"] }
 # Display width of characters: East Asian wide text takes two columns.
 unicode-width = "0.2"
 # Edit > Text Direction and mixed Arabic, Hebrew and Latin lines: the
 # Unicode Bidirectional Algorithm (UAX #9) orders each row for display.
 unicode-bidi = "0.3"
+# Auto-completion: finds the words of a long document.
+memchr = "2"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-nex-lsp = { path = "../nex-lsp" }
+# View > Database: SQLite, PostgreSQL and MySQL connections.
+nex-db = { path = "../nex-db" }
+# Search > Search by Meaning: a folder's files without those that
+# .gitignore names.
+ignore = "0.4"
+# File > Collaborate: several people edit a document at once.
+nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
-rfd = "0.18"
+# The crate rfd (native file dialogs), which the interface tests answer.
+rfd = { path = "../nex-dialogs", package = "nex-dialogs" }
 # "image-data": Edit > Paste Special > Paste Text from Picture (OCR).
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 # Copy Text from Picture (OCR) in the image viewer and of pasted
@@ -83,8 +107,12 @@ arboard = { version = "3", default-features = false, features = ["image-data"] }
 # downloaded on first use).
 ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
 rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
+# Edit > Dictation: speech to text with a Whisper model on this computer
+# (pure Rust, on rten; the models are downloaded when they are chosen).
+nex-speech = { path = "../nex-speech" }
 getrandom = "0.3"
-ureq = { version = "2.12", features = ["native-certs"] }
+# "cookies": the HTTP client keeps the cookies servers set.
+ureq = { version = "2.12", features = ["native-certs", "cookies"] }
 # The Agent Panel's Claude models: the official Anthropic SDK.
 anthropic = { version = "0.3", default-features = false, features = ["rustls"] }
 tokio = { version = "1", features = ["rt"] }
@@ -96,6 +124,11 @@ tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"
+# Dev containers: features that are gzipped archives.
+flate2 = "1"
+# Plugins > Lua Scripts: Lua 5.4, built from its C source with the app
+# (nothing to install). Not in the web app: it needs a C library.
+mlua = { version = "0.12", features = ["lua54", "vendored"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.
@@ -127,6 +160,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
     "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_System_Time",
@@ -151,6 +185,11 @@ default = ["registry"]
 # Extensions Manager > Browse: search and download from the extension
 # registry (desktop only).
 registry = ["nex-ext/net"]
+
+# The interface tests (src/uitest): the program itself, run without a window.
+[dev-dependencies]
+egui_kittest = { version = "0.38", default-features = false, features = ["eframe"] }
+rfd = { path = "../nex-dialogs", package = "nex-dialogs", features = ["script"] }
 
 [build-dependencies]
 nex-rc = { path = "../nex-rc" }

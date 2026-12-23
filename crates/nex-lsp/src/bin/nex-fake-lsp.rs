@@ -3,6 +3,11 @@
 //! definitions that point at the first line, and a canned answer for each
 //! of the other features. It keeps documents with incremental sync, so the
 //! diagnostics show whether the client's changes applied right.
+//!
+//! Arguments make it misbehave: `--broken` exits at once, `--crash` exits
+//! when asked to hover, `--deaf` ignores `shutdown`, `exit` and the end of
+//! its input, `--strict` exits with 3 when `exit` comes before the answer
+//! to `shutdown` was sent.
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -83,6 +88,12 @@ fn range(l0: u32, c0: u32, l1: u32, c1: u32) -> Value {
 fn main() {
     let mut docs: std::collections::HashMap<String, String> = Default::default();
     let mut r = BufReader::new(std::io::stdin());
+    let mode = std::env::args().nth(1).unwrap_or_default();
+    if mode == "--broken" {
+        eprintln!("no such toolchain");
+        std::process::exit(1);
+    }
+    let mut asked_to_stop = false;
     eprintln!("fake server up");
     while let Some(msg) = read(&mut r) {
         let id = msg.get("id").cloned();
@@ -96,7 +107,7 @@ fn main() {
         match method.as_str() {
             "initialize" => reply(json!({"capabilities": {
                 "textDocumentSync": 2,
-                "completionProvider": {"triggerCharacters": ["."]},
+                "completionProvider": {"triggerCharacters": ["."], "resolveProvider": true},
                 "hoverProvider": true,
                 "definitionProvider": true,
                 "referencesProvider": true,
@@ -107,6 +118,12 @@ fn main() {
                 "signatureHelpProvider": {"triggerCharacters": ["("]},
                 "documentSymbolProvider": true,
                 "callHierarchyProvider": true,
+                "typeHierarchyProvider": true,
+                "linkedEditingRangeProvider": true,
+                "colorProvider": true,
+                "codeLensProvider": {"resolveProvider": true},
+                "workspace": {"fileOperations": {"willRename": {"filters": [
+                    {"scheme": "file", "pattern": {"glob": "**/*.tcl", "matches": "file"}}]}}},
                 "semanticTokensProvider": {"legend": {"tokenTypes": ["function"],
                     "tokenModifiers": []}, "full": true},
             }})),
@@ -155,6 +172,12 @@ fn main() {
                 );
                 reply(json!({"changes": changes}))
             }
+            "textDocument/codeAction" if p["context"]["only"][0] == "diagnostics" => {
+                // what the client said there is to fix
+                let known = p["context"]["diagnostics"].as_array().unwrap().iter();
+                let titles = known.map(|d| json!({"title": d["message"], "kind": "quickfix"}));
+                reply(Value::Array(titles.collect()))
+            }
             "textDocument/codeAction" => reply(json!([
                 {"title": "Remove ERR", "kind": "quickfix", "data": {"uri": p["textDocument"]["uri"]}},
                 {"title": "Run fake.edit", "command": "fake.edit", "arguments": [p["textDocument"]["uri"]]},
@@ -181,6 +204,11 @@ fn main() {
                     json!({"jsonrpc": "2.0", "id": "edit", "method": "workspace/applyEdit",
                             "params": {"label": "fake", "edit": {"changes": changes}}}),
                 );
+                send(
+                    json!({"jsonrpc": "2.0", "id": "ask", "method": "window/showMessageRequest",
+                            "params": {"type": 3, "message": "Reload?",
+                                       "actions": [{"title": "Yes"}, {"title": "No"}]}}),
+                );
                 reply(Value::Null)
             }
             "textDocument/formatting" => reply(json!([
@@ -198,18 +226,66 @@ fn main() {
             ])),
             "textDocument/prepareCallHierarchy" => reply(json!([
                 {"name": "callee", "kind": 12, "uri": p["textDocument"]["uri"],
-                 "range": range(0, 0, 0, 2), "selectionRange": range(0, 0, 0, 2)},
+                 "range": range(0, 0, 0, 2), "selectionRange": range(0, 0, 0, 2), "data": 1},
             ])),
+            // every caller is called by one more, up to the third
+            "callHierarchy/incomingCalls" if p["item"]["data"] == 3 => reply(json!([])),
             "callHierarchy/incomingCalls" => reply(json!([
                 {"from": {"name": "caller", "kind": 12, "uri": p["item"]["uri"],
-                          "range": range(1, 0, 1, 2), "selectionRange": range(1, 0, 1, 2)},
+                          "range": range(1, 0, 1, 2), "selectionRange": range(1, 0, 1, 2),
+                          "data": p["item"]["data"].as_u64().unwrap() + 1},
                  "fromRanges": [range(1, 0, 1, 1)]},
             ])),
+            "textDocument/prepareTypeHierarchy" => reply(json!([
+                {"name": "Shape", "kind": 5, "uri": p["textDocument"]["uri"],
+                 "range": range(0, 0, 0, 2), "selectionRange": range(0, 0, 0, 2)},
+            ])),
+            "typeHierarchy/subtypes" => reply(json!([
+                {"name": "Circle", "kind": 5, "uri": p["item"]["uri"],
+                 "range": range(1, 0, 1, 2), "selectionRange": range(1, 0, 1, 2)},
+            ])),
+            "textDocument/linkedEditingRange" => {
+                reply(json!({"ranges": [range(0, 0, 0, 2), range(1, 0, 1, 2)]}))
+            }
+            "textDocument/documentColor" => reply(json!([
+                {"range": range(0, 0, 0, 2),
+                 "color": {"red": 1.0, "green": 0.5, "blue": 0, "alpha": 1}},
+            ])),
+            "textDocument/colorPresentation" => {
+                reply(json!([{"label": format!("red {}", p["color"]["red"])}]))
+            }
+            "textDocument/codeLens" => reply(json!([
+                {"range": range(0, 0, 0, 2), "data": 5},
+                {"range": range(1, 0, 1, 2), "command": {"title": "ready", "command": "x"}},
+            ])),
+            "codeLens/resolve" => {
+                let mut l = p.clone();
+                l["command"] = json!({"title": format!("lens {}", p["data"]), "command": "x"});
+                reply(l)
+            }
+            "completionItem/resolve" => {
+                let mut i = p.clone();
+                i["documentation"] = json!("Says hello.");
+                i["additionalTextEdits"] =
+                    json!([{"range": range(0, 0, 0, 0), "newText": "package require hello\n"}]);
+                reply(i)
+            }
+            "workspace/willRenameFiles" => {
+                let to = p["files"][0]["newUri"].as_str().unwrap();
+                let name = to.rsplit('/').next().unwrap();
+                let mut changes = serde_json::Map::new();
+                changes.insert(
+                    p["files"][0]["oldUri"].as_str().unwrap().to_string(),
+                    json!([{"range": range(0, 0, 0, 2), "newText": name}]),
+                );
+                reply(json!({"changes": changes}))
+            }
             "textDocument/semanticTokens/full" => reply(json!({"data": [0, 0, 2, 0, 0]})),
             "textDocument/completion" => reply(json!({"isIncomplete": false, "items": [
                 {"label": "hello", "kind": 3, "detail": "fn hello(x)",
                  "insertTextFormat": 2, "insertText": "hello(${1:x})"},
             ]})),
+            "textDocument/hover" if mode == "--crash" => std::process::exit(101),
             "textDocument/hover" => {
                 let pos = &p["position"];
                 reply(json!({"contents": {"kind": "markdown",
@@ -219,7 +295,15 @@ fn main() {
                 "uri": p["textDocument"]["uri"],
                 "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 1}},
             }])),
-            "shutdown" => reply(Value::Null),
+            "shutdown" | "exit" if mode == "--deaf" => {}
+            "shutdown" => {
+                // saving what it knows takes a moment
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                // JSON-RPC has no `null` parameters
+                asked_to_stop = msg.get("params").is_none();
+                reply(Value::Null);
+            }
+            "exit" if mode == "--strict" && !asked_to_stop => std::process::exit(3),
             "exit" => return,
             _ => {
                 // a response to our configuration request: echo it as a
@@ -227,10 +311,16 @@ fn main() {
                 if msg.get("result").is_some() && msg["id"] == "cfg" {
                     send(json!({"jsonrpc": "2.0", "method": "window/showMessage",
                                 "params": {"type": 1, "message": format!("config {}", msg["result"])}}));
+                } else if msg["id"] == "ask" {
+                    send(json!({"jsonrpc": "2.0", "method": "window/showMessage",
+                                "params": {"type": 1, "message": format!("chose {}", msg["result"]["title"])}}));
                 } else if id.is_some() && msg.get("method").is_some() {
                     reply(Value::Null);
                 }
             }
         }
+    }
+    if mode == "--deaf" {
+        std::thread::sleep(std::time::Duration::from_secs(120));
     }
 }

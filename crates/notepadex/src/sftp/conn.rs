@@ -272,14 +272,69 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
 // ----- the connection's thread -------------------------------------------------
 
 pub(crate) struct Session {
-    pub(crate) child: Child,
-    pub(crate) client: Client<ChildStdout, ChildStdin>,
+    /// The `ssh` of an SFTP connection; a container needs none.
+    child: Option<Child>,
+    pub(crate) client: Files,
+}
+
+impl Session {
+    /// Whether its `ssh` has ended.
+    fn ended(&mut self) -> bool {
+        self.child
+            .as_mut()
+            .is_some_and(|c| !matches!(c.try_wait(), Ok(None)))
+    }
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        if let Some(child) = &mut self.child {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// The files of a server: over SFTP, or those of a container.
+pub(crate) enum Files {
+    Sftp(Client<ChildStdout, ChildStdin>),
+    Container(super::exec::Files),
+}
+
+impl Files {
+    pub(crate) fn realpath(&mut self, path: &str) -> std::io::Result<String> {
+        match self {
+            Files::Sftp(c) => c.realpath(path),
+            Files::Container(c) => c.realpath(path),
+        }
+    }
+
+    pub(crate) fn stat(&mut self, path: &str) -> std::io::Result<proto::Attrs> {
+        match self {
+            Files::Sftp(c) => c.stat(path),
+            Files::Container(c) => c.stat(path),
+        }
+    }
+
+    pub(crate) fn read_dir(&mut self, path: &str) -> std::io::Result<Vec<proto::Entry>> {
+        match self {
+            Files::Sftp(c) => c.read_dir(path),
+            Files::Container(c) => c.read_dir(path),
+        }
+    }
+
+    pub(crate) fn read_file(&mut self, path: &str, limit: u64) -> std::io::Result<Vec<u8>> {
+        match self {
+            Files::Sftp(c) => c.read_file(path, limit),
+            Files::Container(c) => c.read_file(path, limit),
+        }
+    }
+
+    pub(crate) fn write_file(&mut self, path: &str, data: &[u8]) -> std::io::Result<()> {
+        match self {
+            Files::Sftp(c) => c.write_file(path, data),
+            Files::Container(c) => c.write_file(path, data),
+        }
     }
 }
 
@@ -294,6 +349,14 @@ pub fn ssh_args(server: &Server, password: bool) -> Vec<String> {
 }
 
 pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session, (String, bool)> {
+    if server.is_container() {
+        return super::exec::Files::new(server)
+            .map(|files| Session {
+                child: None,
+                client: Files::Container(files),
+            })
+            .map_err(|e| (e, false));
+    }
     let mut cmd = Command::new(nex_core::ssh::ssh_program());
     cmd.args(ssh_args(server, password.is_some()))
         .stdin(Stdio::piped())
@@ -347,7 +410,10 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
     let stdout = child.stdout.take().unwrap();
     let stdin = child.stdin.take().unwrap();
     match Client::new(stdout, stdin) {
-        Ok(client) => Ok(Session { child, client }),
+        Ok(client) => Ok(Session {
+            child: Some(child),
+            client: Files::Sftp(client),
+        }),
         Err(e) => {
             // give ssh a moment to finish saying why
             let until = Instant::now() + Duration::from_secs(2);
@@ -393,7 +459,7 @@ pub fn explain(stderr: &str, e: &std::io::Error) -> (String, bool) {
     (text, auth)
 }
 
-fn stamp(client: &mut Client<ChildStdout, ChildStdin>, path: &str) -> Option<Stamp> {
+fn stamp(client: &mut Files, path: &str) -> Option<Stamp> {
     client.stat(path).ok().as_ref().and_then(Stamp::of)
 }
 
@@ -418,7 +484,7 @@ fn do_job(s: &mut Session, job: &Job) -> std::io::Result<Done> {
             if let Some(dir) = local.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            std::fs::write(local, &data)?;
+            nex_core::safe_write::write(local, &data)?;
             Done::Downloaded {
                 remote: remote.clone(),
                 local: local.clone(),
@@ -499,9 +565,7 @@ fn worker(
                         std::io::ErrorKind::BrokenPipe
                             | std::io::ErrorKind::UnexpectedEof
                             | std::io::ErrorKind::ConnectionReset
-                    ) && session
-                        .as_mut()
-                        .is_some_and(|s| !matches!(s.child.try_wait(), Ok(None)));
+                    ) && session.as_mut().is_some_and(Session::ended);
                     if dead && attempt == 0 {
                         session = None;
                         continue;

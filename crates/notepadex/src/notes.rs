@@ -71,7 +71,10 @@ pub fn palette_entries() -> Vec<(String, i32)> {
         ("File: Tomorrow's Daily Note", CMD_DAILY_TOMORROW),
         ("File: Daily Notes Settings", CMD_DAILY_SETTINGS),
         ("File: Scratchpad", CMD_SCRATCHPAD),
-        ("File: New from Template", CMD_NEW_FROM_TEMPLATE),
+        (
+            "File: New from Template: Manage Templates",
+            CMD_NEW_FROM_TEMPLATE,
+        ),
         ("File: Save as Template", CMD_SAVE_AS_TEMPLATE),
     ];
     if !crate::platform::IS_WEB {
@@ -165,10 +168,14 @@ impl Settings {
 
     /// The daily notes folder in use.
     pub fn daily_dir(&self) -> PathBuf {
-        if self.folder.trim().is_empty() || crate::platform::IS_WEB {
+        let folder = Path::new(self.folder.trim());
+        // the web app: a folder opened in it
+        if folder.as_os_str().is_empty()
+            || (crate::platform::IS_WEB && !nex_core::fs::covers(folder))
+        {
             default_daily_dir()
         } else {
-            PathBuf::from(self.folder.trim())
+            folder.to_path_buf()
         }
     }
 
@@ -276,6 +283,24 @@ pub fn store_text(path: &Path, text: &str) -> std::io::Result<()> {
     store::write(path, text)
 }
 
+/// Opens a file that may be missing, made with `text` then (web: in the
+/// browser's storage).
+pub fn open_or_make(app: &mut App, path: &Path, text: &str) {
+    if !store::exists(path) {
+        let _ = store::write(path, text);
+    }
+    open_note(app, path);
+}
+
+/// A note's text; none when there is no such note.
+pub fn read_text(path: &Path) -> Option<String> {
+    store::read(path)
+}
+
+pub fn exists(path: &Path) -> bool {
+    store::exists(path)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 mod store {
     use std::path::{Path, PathBuf};
@@ -333,15 +358,27 @@ mod store {
             .collect()
     }
 
+    // the notes in a folder the user opened are its files
+
     pub fn read(path: &Path) -> Option<String> {
+        if nex_core::fs::covers(path) {
+            let bytes = nex_core::fs::read(path).ok()?;
+            return Some(String::from_utf8_lossy(&bytes).into_owned());
+        }
         crate::app::read_config(&key(path))
     }
 
     pub fn exists(path: &Path) -> bool {
-        read(path).is_some()
+        nex_core::fs::exists(path) || read(path).is_some()
     }
 
     pub fn write(path: &Path, text: &str) -> std::io::Result<()> {
+        if nex_core::fs::covers(path) {
+            if let Some(dir) = path.parent() {
+                nex_core::fs::create_dir_all(dir)?;
+            }
+            return nex_core::fs::write(path, text.as_bytes());
+        }
         crate::app::write_config(&key(path), text)?;
         let mut all = index();
         if !all.iter().any(|p| p == path) {
@@ -382,7 +419,7 @@ pub fn templates() -> Vec<PathBuf> {
         .collect()
 }
 
-fn template_label(path: &Path) -> String {
+pub fn template_label(path: &Path) -> String {
     path.file_stem()
         .or_else(|| path.file_name())
         .map(|n| n.to_string_lossy().into_owned())
@@ -538,7 +575,7 @@ fn show_folder(app: &mut App, ctx: &egui::Context, dir: &Path) {
 
 /// Opens a note, from disk or (web) from the browser's storage. Returns
 /// false when it can't be read.
-fn open_note(app: &mut App, path: &Path) -> bool {
+pub(crate) fn open_note(app: &mut App, path: &Path) -> bool {
     if let Some(i) = app
         .tabs
         .iter()
@@ -547,7 +584,7 @@ fn open_note(app: &mut App, path: &Path) -> bool {
         app.activate(i);
         return true;
     }
-    if crate::platform::IS_WEB {
+    if crate::platform::IS_WEB && !nex_core::fs::covers(path) {
         let Some(text) = store::read(path) else {
             return false;
         };
@@ -558,6 +595,7 @@ fn open_note(app: &mut App, path: &Path) -> bool {
         app.tabs
             .get(app.active)
             .is_some_and(|t| t.doc.path.as_deref().is_some_and(|p| same_file(p, path)))
+            || crate::platform::is_waiting(path)
     }
 }
 
@@ -589,6 +627,18 @@ pub fn open_daily(app: &mut App, ctx: &egui::Context, days: i64) {
     let settings = Settings::load();
     let secs = crate::platform::clock_secs() + days * 86_400;
     let path = settings.daily_path(secs);
+    // the web app: the folder may have to be allowed and listed first
+    #[cfg(target_arch = "wasm32")]
+    {
+        let dir = settings.daily_dir();
+        if crate::platform::web_fs::locked(&dir)
+            || (nex_core::fs::covers(&dir) && nex_core::fs::scanning())
+        {
+            let ctx = ctx.clone();
+            crate::platform::web_fs::when_listed(&dir, move |app| open_daily(app, &ctx, days));
+            return;
+        }
+    }
     let mut cursor = None;
     if !store::exists(&path) {
         let template = if settings.template.trim().is_empty() {
@@ -794,12 +844,16 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
     };
     let mut open = true;
     let mut done = false;
+    let mut browse = false;
     let names: Vec<String> = templates()
         .iter()
         .filter_map(|p| p.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .collect();
     let secs = crate::platform::clock_secs();
+    if crate::os_window::escaped(ctx, egui::Id::unique("notes_daily_settings")) {
+        open = false;
+    }
     egui::Window::new("Daily Notes Settings")
         .id(egui::Id::unique("notes_daily_settings"))
         .open(&mut open)
@@ -812,21 +866,24 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                 .spacing([8.0, 6.0])
                 .show(ui, |ui| {
                     ui.label("Folder:");
-                    if crate::platform::IS_WEB {
-                        ui.label("Kept in this browser");
-                    } else {
+                    if crate::platform::has_folders() {
                         ui.horizontal(|ui| {
+                            let hint = if crate::platform::IS_WEB {
+                                "Kept in this browser".to_string()
+                            } else {
+                                default_daily_dir().display().to_string()
+                            };
                             ui.add(
                                 egui::TextEdit::singleline(&mut s.folder)
-                                    .hint_text(default_daily_dir().display().to_string())
+                                    .hint_text(hint)
                                     .desired_width(300.0),
                             );
                             if ui.button("...").on_hover_text("Browse").clicked() {
-                                if let Some(dir) = crate::platform::pick_folder() {
-                                    s.folder = dir.display().to_string();
-                                }
+                                browse = true;
                             }
                         });
+                    } else {
+                        ui.label("Kept in this browser");
                     }
                     ui.end_row();
                     ui.label("File name:");
@@ -880,6 +937,13 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
         });
     if open && !done {
         app.notes.settings = Some(s);
+        if browse {
+            crate::platform::pick_folder_then(app, ctx, |app, _, dir| {
+                if let Some(s) = &mut app.notes.settings {
+                    s.folder = dir.display().to_string();
+                }
+            });
+        }
     } else {
         app.notes.error = None;
     }
@@ -895,6 +959,9 @@ fn templates_window(app: &mut App, ctx: &egui::Context) {
     let mut action: Option<(bool, PathBuf)> = None; // (edit, template)
     let mut folder = false;
     let list = templates();
+    if crate::os_window::escaped(ctx, egui::Id::unique("notes_templates")) {
+        open = false;
+    }
     egui::Window::new("New from Template")
         .id(egui::Id::unique("notes_templates"))
         .open(&mut open)
@@ -963,6 +1030,9 @@ fn save_as_window(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut done = false;
     let mut save = false;
+    if crate::os_window::escaped(ctx, egui::Id::unique("notes_save_template")) {
+        open = false;
+    }
     egui::Window::new("Save as Template")
         .id(egui::Id::unique("notes_save_template"))
         .open(&mut open)

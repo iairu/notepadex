@@ -83,13 +83,21 @@ NotepadEX has 62.5 of the 72 features, up from 53 (74%) on 17 December, before v
 
 NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 
-- **Everywhere:** a web app, WSL support, and opening and saving files over SFTP/SSH.
-- **Code tools:** a command palette, language servers, a terminal, git with inline blame, a branch picker, hunk staging and a merge-conflict resolver, a compare view, breadcrumbs, a debugger, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`), Prettier and formatter commands, and a local history of every save.
+- **Everywhere:** a web app that opens and saves your folders in place, WSL support, and opening and saving files over SFTP/SSH.
+- **Code tools:** a command palette, language servers, a terminal with split panes, search, clickable paths, pictures and command results, git with inline blame, a branch picker, hunk staging, interactive rebase, worktrees, undo of the last git action and a merge-conflict resolver, a compare view for files and folders, a three-way merge editor that git can use as its merge tool, breadcrumbs, sticky scroll, a minimap with search, git and diagnostic marks, a debugger, a database panel for SQLite, PostgreSQL and MySQL, a [test explorer](docs/TESTS.md) for `cargo test`, pytest, Jest, Vitest and `go test` with coverage in the margin, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`), Prettier and formatter commands, and a local history of every save.
+- **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](docs/PROFILES.md).
+- **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out. See [docs/HTTP_CLIENT.md](docs/HTTP_CLIENT.md).
+- **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.
+- **GitHub:** the repository's pull requests and issues in a panel: comments on lines, reviews, checks, checking out and creating.
+- **Huge files:** logs of many gigabytes open at once, read from the disk as you go, with go to line, search, replace, editing and saving.
 - **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, rainbow brackets, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
-- **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, daily notes and templates, a CSV table view and Markdown table tools.
-- **Files:** a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, an image viewer and a PDF viewer.
-- **Extending:** Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
+- **Dictation:** speech to text at the caret and transcripts of audio files, by a Whisper model that runs on your computer.
+- **Search by meaning:** a question in plain language finds the code or the notes that answer it, with an embedding model of your own Ollama and an index that stays on your computer. The agent can use it too.
+- **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, a CSV table view and Markdown table tools.
+- **Together:** several people edit a document at once and see each other's carets, connected directly and encrypted, with no server or account. See [docs/COLLABORATION.md](docs/COLLABORATION.md).
+- **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, Markdown exported to and imported from Word, EPUB and HTML without Pandoc, an image viewer and a PDF viewer.
+- **Extending:** NotepadEX's own sandboxed WebAssembly plugins on every platform and in the web app ([docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md)), Lua scripts with a console, events and shortcuts, Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
 
 ## Goals
 
@@ -114,6 +122,7 @@ Every push to `main` that passes CI is published as a new release, and the links
 | macOS (Apple silicon and Intel) | [Disk image (`.dmg`)](https://www.notepadex.com/downloads/latest/macos-dmg/) or [app (`.zip`)](https://www.notepadex.com/downloads/latest/macos-zip/) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
 | Linux (Debian, Ubuntu) | [Package (`.deb`)](https://www.notepadex.com/downloads/latest/linux-deb/) | `sudo apt install ./notepadex_*_amd64.deb` |
 | Linux, portable | [Portable (`.tar.gz`)](https://www.notepadex.com/downloads/latest/linux-tar/) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Linux, any distribution | [AppImage](https://www.notepadex.com/downloads/latest/linux-appimage/) | One file: `chmod +x NotepadEX-*.AppImage`, then run it. Needs FUSE, which most desktops have. |
 | Web | [Web app (`.zip`)](https://www.notepadex.com/downloads/latest/web-zip/) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
 
 On Windows, `notepadex` also works from WSL shells, and files inside WSL distros get the distro's git, language servers and shell: see [docs/WSL.md](docs/WSL.md).
@@ -167,7 +176,7 @@ CI does not run on every commit or feature pull request. It runs on pull request
 
 ### Releasing
 
-Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
+Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
 
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
@@ -206,3 +215,5 @@ It derives from, and uses code from, two projects, and [LICENSE](LICENSE) carrie
 - **Zed**, through the [zedex](https://github.com/iairu/zedex) fork, Copyright Zed Industries, Inc., under GPL-3.0-or-later, with some library crates (such as `sum_tree`, `collections` and `gpui`) under the Apache License 2.0.
 
 The Apache License 2.0 is compatible with GPL version 3, so NotepadEX as a whole is distributed under the GPL; the Apache-licensed parts keep their own notices, and the full text of both licenses is in [LICENSE](LICENSE).
+
+The plugin SDK, `crates/nex-plugin` and `crates/nex-plugin-api`, is under the [MIT license](crates/nex-plugin/LICENSE), so plugins can have any license.

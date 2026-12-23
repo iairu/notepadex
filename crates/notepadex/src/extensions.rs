@@ -1,42 +1,43 @@
 //! Extensions: the zedex (Zed) extensions installed into NotepadEX, with
-//! the Extensions menu and the Extensions Manager.
+//! the Zed Extensions menu and the Zed Extensions Manager.
 //!
 //! Extensions have their own menu, window and folder (see the `nex-ext`
 //! crate). Plugins Admin manages the same extensions in Notepad++'s dialog
-//! (crate::plugins_admin); the Plugins menu also holds the plugins
+//! (crate::plugins_admin); the NPP Plug-Ins menu also holds the plugins
 //! Notepad++ ships with (crate::bundled_plugins).
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use crate::theme::{Mode, Theme};
-use egui::{Color32, RichText, Ui};
+use egui::{RichText, Ui};
 use nex_ext::{Provides, Store};
 
-/// Pseudo commands of the Extensions menu.
+/// Pseudo commands of the Zed Extensions menu.
 pub const CMD_EXT_MANAGER: i32 = 910_000;
 pub const CMD_EXT_INSTALL_DEV: i32 = 910_001;
 pub const CMD_EXT_OPEN_FOLDER: i32 = 910_002;
 pub const CMD_EXT_RELOAD: i32 = 910_003;
-/// Extensions > Extension Settings: what extension code reads
+/// Zed Extensions > Extension Settings: what extension code reads
 /// (`extension-settings.json`).
 pub const CMD_EXT_SETTINGS: i32 = 910_004;
-/// Extensions > Slash Commands...: the palette in `/` mode.
+/// Zed Extensions > Slash Commands...: the palette in `/` mode.
 pub const CMD_EXT_SLASH: i32 = 910_005;
-/// Extensions > Context Servers...
+/// Zed Extensions > Context Servers...
 pub const CMD_EXT_CONTEXT_SERVERS: i32 = 910_006;
-/// Extensions > Theme > NotepadEX (Preferences > Dark Mode).
+/// Zed Extensions > Theme > NotepadEX (Preferences > Dark Mode).
 pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
-/// Extensions > Theme > Default (Catppuccin Latte / Frappé).
+/// Zed Extensions > Theme > Default (Catppuccin Latte / Frappé).
 pub const CMD_EXT_THEME_DEFAULT: i32 = 910_012;
-/// Extensions > Theme > the n-th extension theme.
+/// Zed Extensions > Theme > the n-th extension theme.
 pub const CMD_EXT_THEME_FIRST: i32 = 911_000;
-/// Extensions > Icon Theme > None.
+/// Zed Extensions > Icon Theme > None.
 pub const CMD_EXT_ICON_THEME_NONE: i32 = 910_011;
-/// Extensions > Icon Theme > the n-th extension icon theme.
+/// Zed Extensions > Icon Theme > the n-th extension icon theme.
 pub const CMD_EXT_ICON_THEME_FIRST: i32 = 911_500;
 const CMD_EXT_LAST: i32 = 911_999;
 
-pub const MANAGER_TITLE: &str = "Extensions Manager...";
+pub const MENU_TITLE: &str = "Zed Extensions";
+pub const MANAGER_TITLE: &str = "Zed Extensions Manager...";
 
 pub fn handles(id: i32) -> bool {
     (CMD_EXT_MANAGER..=CMD_EXT_LAST).contains(&id)
@@ -93,19 +94,48 @@ pub struct Extensions {
     kept: nex_ext::State,
 }
 
-/// Where the web app keeps the chosen themes, in the browser's storage.
-#[cfg(target_arch = "wasm32")]
-const WEB_STATE: &str = "extensions.json";
-
 /// The built-in extensions, with the choices of the last visit in the web app.
 fn stored_choices() -> Store {
     #[cfg(target_arch = "wasm32")]
-    if let Some(state) =
-        crate::app::read_config(WEB_STATE).and_then(|t| serde_json::from_str(&t).ok())
     {
-        return Store::builtin_with(state);
+        Store::builtin_with(crate::profiles::extension_choices(
+            &crate::profiles::active(),
+        ))
     }
+    #[cfg(not(target_arch = "wasm32"))]
     Store::builtin_only()
+}
+
+/// The installed extensions, with the choices of the profile in use.
+#[cfg(not(target_arch = "wasm32"))]
+fn open_store(root: std::path::PathBuf) -> Store {
+    let mut store = Store {
+        root,
+        profile: crate::profiles::store_choices(),
+        ..Store::default()
+    };
+    store.reload();
+    store
+}
+
+#[cfg(target_arch = "wasm32")]
+fn open_store(root: std::path::PathBuf) -> Store {
+    Store::open(root)
+}
+
+/// Another settings profile: its switched off extensions and themes.
+pub fn reload_choices(app: &mut App, ctx: &egui::Context) {
+    crate::file_icons::clear(ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        app.extensions.store.profile = crate::profiles::store_choices();
+        app.extensions.store.reload();
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        app.extensions.store = stored_choices();
+        app.extensions.kept = app.extensions.store.state.clone();
+    }
 }
 
 impl Extensions {
@@ -115,7 +145,7 @@ impl Extensions {
         } else {
             Store::default_root()
         };
-        let store = root.clone().map(Store::open).unwrap_or_else(stored_choices);
+        let store = root.clone().map(open_store).unwrap_or_else(stored_choices);
         Extensions {
             available: root.is_some(),
             #[cfg(target_arch = "wasm32")]
@@ -153,9 +183,7 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
     #[cfg(target_arch = "wasm32")]
     if app.extensions.kept != app.extensions.store.state {
         app.extensions.kept = app.extensions.store.state.clone();
-        if let Ok(text) = serde_json::to_string(&app.extensions.kept) {
-            let _ = crate::app::write_config(WEB_STATE, &text);
-        }
+        crate::profiles::store_extension_choices(&app.extensions.kept);
     }
     let def = app.extensions.store.theme();
     let wanted = (def.map(|d| d.name.clone()), mode);
@@ -176,9 +204,39 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
     }
 }
 
-/// The Extensions menu, after Plugins in the menu bar.
+/// The Zed Extensions menu, after Plugins in the menu bar.
+/// The menus Theme and Icon Theme, for the command palette.
+pub fn palette_themes(app: &App) -> Vec<(String, i32)> {
+    let store = &app.extensions.store;
+    let mut out = vec![
+        (
+            format!(
+                "{MENU_TITLE}: Theme: Default ({} / {})",
+                nex_ext::DEFAULT_LIGHT_THEME,
+                nex_ext::DEFAULT_DARK_THEME
+            ),
+            CMD_EXT_THEME_DEFAULT,
+        ),
+        (
+            format!("{MENU_TITLE}: Theme: NotepadEX (Preferences > Dark Mode)"),
+            CMD_EXT_THEME_BUILT_IN,
+        ),
+        (
+            format!("{MENU_TITLE}: Icon Theme: None (document state icons)"),
+            CMD_EXT_ICON_THEME_NONE,
+        ),
+    ];
+    for (id, (_, _, t)) in (CMD_EXT_THEME_FIRST..CMD_EXT_ICON_THEME_FIRST).zip(store.themes()) {
+        out.push((format!("{MENU_TITLE}: Theme: {}", t.name), id));
+    }
+    for (id, (_, t)) in (CMD_EXT_ICON_THEME_FIRST..=CMD_EXT_LAST).zip(store.icon_themes()) {
+        out.push((format!("{MENU_TITLE}: Icon Theme: {}", t.name), id));
+    }
+    out
+}
+
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.scroll_menu_button(crate::native_lang::ui("Extensions").as_ref(), |ui| {
+    ui.scroll_menu_button(crate::native_lang::ui(MENU_TITLE).as_ref(), |ui| {
         let ext = &app.extensions;
         let mut item = |ui: &mut Ui, id: i32, text: &str, enabled: bool| {
             let label = crate::native_lang::ui(text);
@@ -189,7 +247,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
                 *clicked = Some(id);
             }
         };
-        item(ui, CMD_EXT_MANAGER, "Extensions Manager...", true);
+        item(ui, CMD_EXT_MANAGER, MANAGER_TITLE, true);
         ui.separator();
         let desktop = ext.available && !crate::platform::IS_WEB;
         item(ui, CMD_EXT_INSTALL_DEV, "Install Dev Extension...", desktop);
@@ -307,7 +365,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
     });
 }
 
-/// Runs an Extensions menu command.
+/// Runs a Zed Extensions menu command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_EXT_MANAGER => app.extensions.window_open = true,
@@ -316,7 +374,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_EXT_RELOAD => {
             app.extensions.store.reload();
             let n = app.extensions.store.extensions.len();
-            app.notify(ctx, format!("{n} extension(s) loaded"));
+            app.notify(ctx, format!("{n} Zed extension(s) loaded"));
         }
         CMD_EXT_SETTINGS => open_settings(app),
         CMD_EXT_SLASH => app.palette.show("/"),
@@ -359,7 +417,7 @@ fn set_icon_theme(app: &mut App, ctx: &egui::Context, name: Option<&str>) {
     crate::file_icons::clear(ctx);
     if let Err(e) = app.extensions.store.set_icon_theme(name) {
         app.dialogs
-            .message("Extensions", format!("The icon theme was not saved: {e}"));
+            .message(MENU_TITLE, format!("The icon theme was not saved: {e}"));
     }
 }
 
@@ -368,7 +426,7 @@ fn set_icon_theme(app: &mut App, ctx: &egui::Context, name: Option<&str>) {
 fn use_default_theme(app: &mut App) {
     if let Err(e) = app.extensions.store.use_default_theme() {
         app.dialogs
-            .message("Extensions", format!("The theme was not saved: {e}"));
+            .message(MENU_TITLE, format!("The theme was not saved: {e}"));
     }
     if app.syntax.npp_theme.take().is_some() {
         crate::syntax::save_choice(None);
@@ -379,7 +437,7 @@ fn use_default_theme(app: &mut App) {
 fn set_theme(app: &mut App, name: Option<&str>) {
     if let Err(e) = app.extensions.store.set_theme(name) {
         app.dialogs
-            .message("Extensions", format!("The theme was not saved: {e}"));
+            .message(MENU_TITLE, format!("The theme was not saved: {e}"));
     }
 }
 
@@ -429,7 +487,7 @@ pub(crate) fn open_settings(_app: &mut App) {}
 fn open_folder(app: &mut App) {
     let dir = app.extensions.store.installed_dir();
     if let Err(e) = std::fs::create_dir_all(&dir) {
-        app.dialogs.message("Extensions", e.to_string());
+        app.dialogs.message(MENU_TITLE, e.to_string());
         return;
     }
     let opener = if cfg!(windows) {
@@ -441,7 +499,7 @@ fn open_folder(app: &mut App) {
     };
     if let Err(e) = std::process::Command::new(opener).arg(&dir).spawn() {
         app.dialogs
-            .message("Extensions", format!("{}\n{e}", dir.display()));
+            .message(MENU_TITLE, format!("{}\n{e}", dir.display()));
     }
 }
 
@@ -487,6 +545,43 @@ fn install(ext: &mut Extensions, ctx: &egui::Context, id: String, name: String) 
     });
 }
 
+/// Installs the extensions an imported profile was used with.
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, String)>) {
+    let ext = &mut app.extensions;
+    if wanted.is_empty() || !ext.available || ext.job.is_some() {
+        return;
+    }
+    let root = ext.store.root.clone();
+    let names: Vec<String> = wanted.iter().map(|(_, name)| name.clone()).collect();
+    let names = names.join(", ");
+    ext.window_open = true;
+    start(ext, ctx, format!("Installing {names}..."), move || {
+        let mut store = Store::open(root);
+        let failed: Vec<String> = wanted
+            .iter()
+            .filter_map(|(id, name)| {
+                let e = nex_ext::registry::install(&mut store, id).err()?;
+                Some(format!("{name}: {e}"))
+            })
+            .collect();
+        let result = if failed.is_empty() {
+            Ok(String::new())
+        } else {
+            Err(failed.join("; "))
+        };
+        Done::Install(names, result)
+    });
+}
+
+#[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+pub fn install_all(_app: &mut App, _ctx: &egui::Context, _wanted: Vec<(String, String)>) {}
+
+/// Extensions can be downloaded here.
+pub fn can_install() -> bool {
+    cfg!(all(not(target_arch = "wasm32"), feature = "registry"))
+}
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
 fn poll(ext: &mut Extensions) {
     let Some(rx) = &ext.job else { return };
@@ -501,12 +596,13 @@ fn poll(ext: &mut Extensions) {
             ext.set_message(format!("Installed {name}."), false);
         }
         Done::Install(name, Err(e)) => {
+            ext.store.reload();
             ext.set_message(format!("{name} was not installed: {e}"), true)
         }
     }
 }
 
-// ----- the Extensions Manager window -------------------------------------
+// ----- the Zed Extensions Manager window -------------------------------------
 
 fn chips(ui: &mut Ui, provides: &[Provides]) {
     ui.horizontal_wrapped(|ui| {
@@ -537,7 +633,7 @@ fn chips(ui: &mut Ui, provides: &[Provides]) {
 fn installed_page(app: &mut App, ui: &mut Ui) {
     let ext = &mut app.extensions;
     if !ext.available {
-        ui.label("Extensions are available in the desktop app.");
+        ui.label("Zed extensions are available in the desktop app.");
         return;
     }
     let needle = ext.search.to_lowercase();
@@ -564,7 +660,7 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
         })
         .collect();
     if ext.store.extensions.is_empty() {
-        ui.label("No extensions are installed. Find some under Browse, or install one from a folder with Install Dev Extension.");
+        ui.label("No Zed extensions are installed. Find some under Browse, or install one from a folder with Install Dev Extension.");
     } else if shown.is_empty() {
         ui.label("No installed extension matches.");
     }
@@ -773,10 +869,10 @@ fn browse_page(app: &mut App, ui: &mut Ui, ctx: &egui::Context) {
 
 #[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
 fn browse_page(_app: &mut App, ui: &mut Ui, _ctx: &egui::Context) {
-    ui.label("Browsing the extension registry is available in the desktop app.");
+    ui.label("Browsing the Zed extension registry is available in the desktop app.");
 }
 
-/// The Extensions Manager window.
+/// The Zed Extensions Manager window.
 pub fn show(app: &mut App, ctx: &egui::Context) {
     #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
     poll(&mut app.extensions);
@@ -788,7 +884,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     crate::os_window::simple(
         ctx,
         "extensions-manager",
-        "Extensions Manager",
+        "Zed Extensions Manager",
         560.0,
         &mut open,
         |ui| {
@@ -801,7 +897,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 ui.separator();
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut ext.search)
-                        .hint_text("Search extensions")
+                        .hint_text("Search Zed extensions")
                         .desired_width(200.0),
                 );
                 let old_filter = ext.filter;
@@ -872,11 +968,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             });
             ui.label(
                 RichText::new(
-                    "Extensions use the zedex format (extension.toml) and registry. \
-                     Plugins are separate: Plugins > Plugins Admin.",
+                    "Zed extensions have an extension.toml and come from Zed's registry. \
+                     Notepad++ plugins are separate: NPP Plug-Ins > Plugins Admin.",
                 )
                 .small()
-                .color(Color32::GRAY),
+                .weak(),
             );
         },
     );

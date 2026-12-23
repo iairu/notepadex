@@ -1,10 +1,10 @@
-//! Plugins > DSpellCheck: the spell checker Notepad++ ships with, built
+//! NPP Plug-Ins > DSpellCheck: the spell checker Notepad++ ships with, built
 //! in. Misspelt words get a red wavy underline, a right click on one
 //! offers its corrections, and the dictionaries are Hunspell's, one or
 //! several languages at once (crate `nex-spell`).
 //!
 //! English (United States) comes with the program. Other languages are
-//! downloaded from Plugins > DSpellCheck > Manage Dictionaries; the desktop
+//! downloaded from NPP Plug-Ins > DSpellCheck > Manage Dictionaries; the desktop
 //! program keeps them in the settings folder (`dictionaries/`) and also
 //! finds the Hunspell dictionaries already on the computer (Notepad++'s,
 //! LibreOffice's or the system's). The web app downloads them again on
@@ -835,7 +835,7 @@ fn ensure_ready(app: &mut App) -> bool {
     app.dialogs.message(
         "DSpellCheck",
         if app.spell.languages.is_empty() {
-            "No language is chosen. Choose one in Plugins > DSpellCheck > Change Current Language."
+            "No language is chosen. Choose one in NPP Plug-Ins > DSpellCheck > Change Current Language."
         } else {
             "The dictionaries are still loading. Try again in a moment."
         },
@@ -843,7 +843,7 @@ fn ensure_ready(app: &mut App) -> bool {
     false
 }
 
-/// The commands of Plugins > DSpellCheck. False for any other command.
+/// The commands of NPP Plug-Ins > DSpellCheck. False for any other command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     match id {
         ID_AUTO => {
@@ -916,7 +916,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         }
         ID_MANAGE => app.spell.window = Some(Page::Dictionaries),
         ID_SETTINGS => app.spell.window = Some(Page::Options),
-        ID_RELOAD => app.spell.reload(),
+        ID_RELOAD => {
+            app.spell.reload();
+            app.notify(ctx, "The dictionaries were read again");
+        }
         ID_ABOUT => app.dialogs.message(
             "DSpellCheck",
             "DSpellCheck for NotepadEX\n\nSpell checking with Hunspell dictionaries, as the \
@@ -955,7 +958,21 @@ fn check(on: bool, title: &str) -> String {
     }
 }
 
-/// Plugins > DSpellCheck.
+/// Languages in the menu, and in the command palette.
+const MENU_LANGUAGES: usize = (ID_LANG_LAST - ID_LANG_FIRST + 1) as usize;
+
+/// Change Current Language, for the command palette.
+pub fn palette_languages(state: &State) -> impl Iterator<Item = (String, i32)> + '_ {
+    let path = "NPP Plug-Ins: DSpellCheck: Change Current Language";
+    (ID_LANG_FIRST..=ID_LANG_LAST)
+        .zip(&state.installed)
+        .map(move |(id, inst)| {
+            let name = nex_spell::display_name(&inst.code);
+            (format!("{path}: {name}"), id)
+        })
+}
+
+/// NPP Plug-Ins > DSpellCheck.
 pub fn menu(
     state: &State,
     ui: &mut egui::Ui,
@@ -979,7 +996,7 @@ pub fn menu(
                         *clicked = Some(ID_AUTO);
                     }
                     ui.separator();
-                    for (i, inst) in state.installed.iter().enumerate().take(40) {
+                    for (i, inst) in state.installed.iter().enumerate().take(MENU_LANGUAGES) {
                         let id = ID_LANG_FIRST + i as i32;
                         let name = nex_spell::display_name(&inst.code);
                         if ui.button(check(checked(state, id), &name)).clicked() {

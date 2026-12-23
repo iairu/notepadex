@@ -520,6 +520,51 @@ pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
     }
 }
 
+/// What runs on `server` for a task of a remote folder: its command line in
+/// folder `dir` there, with `env`. The paths filled in from the document
+/// are stand-ins here ([`nex_core::ssh`]), and the server's own there.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn remote_script(
+    server: &nex_core::ssh::Server,
+    dir: &str,
+    r: &Resolved,
+    env: &[(String, String)],
+) -> String {
+    use nex_core::ssh::{in_dir, local_of, locate, login_shell, quote};
+    let root = local_of(server, "/").to_string_lossy().into_owned();
+    // whole arguments that are paths are decoded name by name; inside a
+    // longer text the folder in front goes
+    let there = |s: &str| match locate(Path::new(s)) {
+        Some((of, path)) if of == *server => path,
+        _ => {
+            let s = s.replace(&root, "");
+            if cfg!(windows) && s.starts_with('\\') {
+                s.replace('\\', "/")
+            } else {
+                s
+            }
+        }
+    };
+    let task = Resolved {
+        command: there(&r.command),
+        args: r.args.iter().map(|a| there(a)).collect(),
+        ..r.clone()
+    };
+    let mut line = String::new();
+    for (k, v) in env {
+        line.push_str(&format!("export {k}={}; ", quote(&there(v))));
+    }
+    match &task.shell {
+        // a shell the task names
+        Some(_) => {
+            let argv: Vec<String> = argv(&task, false).iter().map(|a| quote(a)).collect();
+            line.push_str(&argv.join(" "));
+        }
+        None => line.push_str(&command_line(&task, false)),
+    }
+    login_shell(server, &in_dir(dir, &format!("{{ {line}\n}}")))
+}
+
 // ---- what the active document offers ----------------------------------------
 
 /// The folder a document's project starts at: the Folder as Workspace
@@ -1015,11 +1060,22 @@ pub fn task_files(app: &App, root: Option<&Path>) -> Vec<(PathBuf, bool)> {
         }
     }
     for r in roots {
+        let r = files_root(r);
         out.push((r.join(".zed").join("tasks.json"), false));
         out.push((r.join(".vscode").join("tasks.json"), true));
     }
     out.push((global_tasks_file(), false));
     out
+}
+
+/// Where the files of project `root` are read: a dev container's are on
+/// this computer.
+fn files_root(root: PathBuf) -> PathBuf {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(here) = nex_core::container::mounted_from(&root) {
+        return here;
+    }
+    root
 }
 
 pub fn global_tasks_file() -> PathBuf {
@@ -1339,16 +1395,20 @@ pub struct Tasks {
     /// The palette's `!` list, and what each row runs.
     pub offered: Vec<Resolved>,
     offered_for: Option<(u64, u64, usize)>,
-    /// Each tab's runnables: revision, and line to what runs there.
-    runnables: std::collections::HashMap<u64, (u64, Vec<(usize, nex_syntax::Runnable)>)>,
+    /// Each tab's runnables: revision and whether it was being typed in, and line to what runs there.
+    runnables: std::collections::HashMap<u64, ((u64, bool), Runnables)>,
 }
 
+/// The runnables of a document by line.
+type Runnables = std::sync::Arc<Vec<(usize, nex_syntax::Runnable)>>;
+
 /// The runnables of tab `index` by line, kept for its revision.
-pub fn runnables_of(app: &mut App, index: usize) -> Vec<(usize, nex_syntax::Runnable)> {
+fn runnables_of(app: &mut App, index: usize) -> Runnables {
     let di = crate::views::document_index(app, index);
     let (id, rev) = (app.tabs[di].id, app.tabs[di].doc.revision());
+    let busy = app.pace.busy(id, &app.tabs[di].doc);
     if let Some((r, list)) = app.tasks.runnables.get(&id) {
-        if *r == rev {
+        if *r == (rev, busy) {
             return list.clone();
         }
     }
@@ -1356,7 +1416,7 @@ pub fn runnables_of(app: &mut App, index: usize) -> Vec<(usize, nex_syntax::Runn
     let tab = &app.tabs[di];
     let list: Vec<(usize, nex_syntax::Runnable)> = app
         .syntax
-        .runnables(tab.id, lang, &tab.doc)
+        .runnables(tab.id, lang, &tab.doc, busy)
         .map(|items| {
             items
                 .iter()
@@ -1367,7 +1427,8 @@ pub fn runnables_of(app: &mut App, index: usize) -> Vec<(usize, nex_syntax::Runn
                 .collect()
         })
         .unwrap_or_default();
-    app.tasks.runnables.insert(id, (rev, list.clone()));
+    let list = std::sync::Arc::new(list);
+    app.tasks.runnables.insert(id, ((rev, busy), list.clone()));
     list
 }
 
@@ -1431,11 +1492,8 @@ pub fn offered(app: &mut App, index: usize) -> (Vec<Resolved>, usize, Vec<String
         let d = &app.tabs[di].doc;
         d.line_of(d.sel.caret)
     };
-    if let Some((_, r)) = runnables_of(app, index)
-        .into_iter()
-        .rfind(|(l, _)| *l <= line)
-    {
-        for t in tasks_for_runnable(app, index, &r) {
+    if let Some((_, r)) = runnables_of(app, index).iter().rfind(|(l, _)| *l <= line) {
+        for t in tasks_for_runnable(app, index, r) {
             list.insert(0, t);
         }
     }
@@ -1485,13 +1543,25 @@ pub fn run_task_with(app: &mut App, ctx: &egui::Context, task: Resolved, history
                 }
             }
         }
+        // a task of a remote folder runs on its server
+        let mut program = argv(&task, windows);
+        let mut cwd = task.cwd.clone();
+        if let Some((server, dir)) = cwd.as_deref().and_then(nex_core::ssh::locate) {
+            if crate::terminal::container_starting(cwd.as_deref()) {
+                app.notify(ctx, crate::terminal::CONTAINER_STARTING);
+                return;
+            }
+            let script = remote_script(&server, &dir, &task, &env);
+            program = crate::terminal::remote_argv(&server, &script);
+            (cwd, env) = (None, Vec::new());
+        }
         let result = crate::terminal::spawn_task(
             app,
             ctx,
             &task.label,
             &line,
-            argv(&task, windows),
-            task.cwd.clone(),
+            program,
+            cwd,
             env,
             task.reveal,
             task.hide,
@@ -1573,13 +1643,8 @@ pub fn enabled(app: &App, id: i32) -> bool {
 /// Runs the task of the runnable on `line` of tab `index` (the first
 /// that fits, as Zed's run button does).
 pub fn run_runnable_at(app: &mut App, ctx: &egui::Context, index: usize, line: usize) {
-    let found = runnables_of(app, index)
-        .into_iter()
-        .filter(|(l, _)| *l == line)
-        .map(|(_, r)| r)
-        .collect::<Vec<_>>();
-    for r in found {
-        if let Some(t) = tasks_for_runnable(app, index, &r).into_iter().next() {
+    for (_, r) in runnables_of(app, index).iter().filter(|(l, _)| *l == line) {
+        if let Some(t) = tasks_for_runnable(app, index, r).into_iter().next() {
             run_task(app, ctx, t);
             return;
         }
@@ -1628,9 +1693,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let di = crate::views::document_index(app, index);
             let line = app.tabs[di].doc.line_of(app.tabs[di].doc.sel.caret);
             let at = runnables_of(app, index)
-                .into_iter()
+                .iter()
                 .filter(|(l, _)| *l <= line)
-                .map(|(l, _)| l)
+                .map(|(l, _)| *l)
                 .next_back();
             match at {
                 Some(l) => run_runnable_at(app, ctx, index, l),
@@ -1663,7 +1728,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let root = project_root(app, app.tabs[di].doc.path.as_deref())
                 .or_else(|| app.panels.folders.first().cloned());
             match root {
-                Some(r) => edit(app, ctx, r.join(".zed").join("tasks.json")),
+                Some(r) => edit(app, ctx, files_root(r).join(".zed").join("tasks.json")),
                 None => app.notify(
                     ctx,
                     "Save the document, or open a folder as workspace, to have project tasks",
@@ -1707,13 +1772,15 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let Some(index) = crate::views::shown_in(app, v) else {
             continue;
         };
-        let lines: std::collections::BTreeSet<usize> = if crate::platform::IS_WEB {
+        // the requests of a .http file (in the web app too)
+        let requests = crate::http_client::request_lines(app, index);
+        let is_http = requests.is_some();
+        let lines: std::collections::BTreeSet<usize> = if let Some(lines) = requests {
+            lines
+        } else if crate::platform::IS_WEB {
             Default::default()
         } else {
-            runnables_of(app, index)
-                .into_iter()
-                .map(|(l, _)| l)
-                .collect()
+            runnables_of(app, index).iter().map(|(l, _)| *l).collect()
         };
         let view = &mut app.tabs[index].view;
         let marks = (!lines.is_empty()).then(|| std::sync::Arc::new(lines));
@@ -1721,6 +1788,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             view.runnables = marks;
         }
         if let Some(line) = view.runnable_clicked.take() {
+            if is_http {
+                crate::http_client::send_at(app, ctx, index, line);
+                continue;
+            }
+            if crate::test_explorer::margin_clicked(app, ctx, index, line) {
+                continue;
+            }
             run_runnable_at(app, ctx, index, line);
         }
     }

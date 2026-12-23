@@ -56,6 +56,12 @@ pub struct ViewState {
     pub layout: Option<(LayoutKey, std::sync::Arc<Layout>)>,
     /// The fold levels of the document: its revision, language and levels.
     pub folds: Option<(u64, &'static str, std::sync::Arc<crate::fold::Levels>)>,
+    /// The text `folds` fit, and the one `layout` is of.
+    pub folds_at: Option<nex_core::TextState>,
+    pub layout_at: Option<nex_core::TextState>,
+    /// The document is long and being typed in: what comes from all of it
+    /// moves along with the text until it rests (crate::pace).
+    pub busy: bool,
     /// Language server diagnostics, hover and completion (crate::lsp).
     pub lsp: crate::lsp_ui::LspView,
     /// The column (rectangular) selection, while there is one. The
@@ -81,7 +87,7 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
-    /// Plugins > DSpellCheck: the misspelt words on screen (set before
+    /// NPP Plug-Ins > DSpellCheck: the misspelt words on screen (set before
     /// each frame by crate::spell) and the one right-clicked.
     pub spell: crate::spell::SpellView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
@@ -103,6 +109,12 @@ pub struct ViewState {
     /// The lines with something to run (a test, `main`): a ▶ in the
     /// margin (crate::tasks, from the syntax tree's runnables).
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
+    /// The tests of the document and what is known of them: a mark in
+    /// place of the ▶ (crate::test_explorer).
+    pub tests: Option<std::sync::Arc<crate::test_explorer::TestMarks>>,
+    /// The lines the tests ran, after a run with coverage
+    /// (crate::test_explorer).
+    pub coverage: Option<std::sync::Arc<crate::test_explorer::CoverageMarks>>,
     /// The ▶ of this line was clicked (crate::tasks runs it).
     pub runnable_clicked: Option<usize>,
     /// A click in the bookmark margin sets a breakpoint rather than a
@@ -139,6 +151,30 @@ pub struct ViewState {
     /// Vim mode's Normal and Visual modes: a block caret on the
     /// character (crate::vim, set every frame).
     pub vim_block: bool,
+    /// Where the others are in a shared document (crate::collab).
+    pub peers: Vec<Peer>,
+    /// A shared document this participant may only watch.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub watching: bool,
+    /// Lines others put in (or took out) above the first one shown: the
+    /// next frame scrolls by them, so that the text stays in its place.
+    pub shift_lines: isize,
+    /// How far the text was scrolled in the last frame, in points.
+    pub scroll_top: f32,
+    /// The minimap and the marks along the scroll bar (crate::minimap).
+    pub map: crate::minimap::MapState,
+}
+
+/// Somebody else in a shared document (crate::collab).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Peer {
+    pub name: String,
+    pub colour: Color32,
+    /// Their selections in characters, anchor and caret, the main one
+    /// first.
+    pub sels: Vec<(usize, usize)>,
+    /// The caret moved a moment ago: the name stands at it.
+    pub named: bool,
 }
 
 /// Text offered at the caret, not yet in the document.
@@ -226,6 +262,9 @@ pub struct PluginDecor {
     pub annotations: std::collections::BTreeMap<usize, AnnotationLook>,
     /// Annotations after the end of lines (`SCI_EOLANNOTATIONSETTEXT`).
     pub eol_annotations: std::collections::BTreeMap<usize, AnnotationLook>,
+    /// The decorated ranges of NotepadEX plugins (crate::nexplugins), by
+    /// where they start.
+    pub ranges: Vec<RangeLook>,
 }
 
 impl PluginDecor {
@@ -234,6 +273,7 @@ impl PluginDecor {
             && self.lines.is_empty()
             && self.annotations.is_empty()
             && self.eol_annotations.is_empty()
+            && self.ranges.is_empty()
     }
 
     /// The rows each annotated line has under it.
@@ -243,6 +283,17 @@ impl PluginDecor {
             .map(|(&l, a)| (l, a.rows.len()))
             .collect()
     }
+}
+
+/// A range of text a NotepadEX plugin decorated.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RangeLook {
+    /// In chars.
+    pub start: usize,
+    pub end: usize,
+    pub look: IndicatorLook,
+    /// Shown while the pointer is on it.
+    pub hover: Option<std::sync::Arc<str>>,
 }
 
 /// A piece of an annotation in one style.
@@ -419,9 +470,18 @@ impl ViewState {
         );
         match &self.layout {
             Some((k, lay)) if *k == key && lay.rows() >= doc.len_lines().min(1) => lay.clone(),
-            _ => {
+            old => {
+                // the text alone changed: the other lines wrap as before
+                let same = |k: &LayoutKey| (k.3, k.4, k.5, k.6) == (key.3, key.4, key.5, key.6);
+                let change = self
+                    .layout_at
+                    .as_ref()
+                    .filter(|_| old.as_ref().is_some_and(|(k, _)| same(k)))
+                    .and_then(|at| doc.change_since(at));
+                let old = self.layout.take().map(|(_, lay)| lay).zip(change);
                 let hidden = self.hidden_lines(doc);
-                let lay = std::sync::Arc::new(Layout::with_notes(
+                let lay = std::sync::Arc::new(Layout::updated(
+                    old,
                     doc,
                     self.wrap_cols,
                     tab,
@@ -429,6 +489,7 @@ impl ViewState {
                     self.wrap_indent,
                     &notes,
                 ));
+                self.layout_at = Some(doc.text_state());
                 self.layout = Some((key, lay.clone()));
                 lay
             }
@@ -482,6 +543,9 @@ impl ViewState {
         language: &'static nex_core::Language,
         udl: Option<&crate::udl::UserLang>,
     ) -> std::sync::Arc<crate::fold::Levels> {
+        if self.busy && self.move_folds(doc) {
+            return self.folds.as_ref().map(|f| f.2.clone()).unwrap_or_default();
+        }
         // a language server's folding ranges, while they are current
         let server = self
             .lsp
@@ -503,9 +567,33 @@ impl ViewState {
                     None => crate::fold::levels(doc, language, udl),
                 });
                 self.folds = Some((doc.revision(), key, levels.clone()));
+                self.folds_at = Some(doc.text_state());
                 levels
             }
         }
+    }
+
+    /// Moves the fold levels along with the text. False when they are of
+    /// another document.
+    fn move_folds(&mut self, doc: &Document) -> bool {
+        let (Some((_, _, levels)), Some(at)) = (&mut self.folds, &mut self.folds_at) else {
+            return false;
+        };
+        if doc.is_state(at) {
+            return true;
+        }
+        let Some(change) = doc.change_since(at) else {
+            return false;
+        };
+        *at = doc.text_state();
+        if change.old_end_point.0 != change.start_point.0
+            || change.new_end_point.0 != change.start_point.0
+        {
+            let levels = std::sync::Arc::make_mut(levels);
+            change.move_lines(&mut levels.level, |l| *l);
+            change.move_lines(&mut levels.header, |_| false);
+        }
+        true
     }
 }
 
@@ -559,6 +647,11 @@ pub struct EditorSettings {
     /// A Markdown document: Tab and Shift+Tab move between the cells of
     /// its tables (crate::md_table).
     pub markdown_tables: bool,
+    /// View > Sticky Scroll (crate::sticky).
+    pub sticky_scroll: bool,
+    /// View > Minimap and Scroll Bar Marks (crate::minimap).
+    pub minimap: bool,
+    pub scroll_marks: bool,
 }
 
 /// Columns from the caret to the input method's caret in the text it is
@@ -697,12 +790,56 @@ pub fn char_cols(c: char) -> usize {
     }
 }
 
-/// Column after `c` when it starts at column `col`.
-pub(crate) fn next_col(c: char, col: usize, tab: usize) -> usize {
-    if c == '\t' {
-        (col / tab + 1) * tab
-    } else {
-        col + char_cols(c)
+/// The characters of a text with the columns they take: see [`columns`].
+pub struct Columns<I: Iterator<Item = char>> {
+    chars: std::iter::Peekable<I>,
+    col: usize,
+    tab: usize,
+    clusters: nex_core::emoji::Clusters,
+}
+
+/// The characters of `text`, the first at column `col`, each with its
+/// first column and the one after it: tabs go to the next tab stop, and
+/// the characters of an emoji made of several (a skin tone, a flag, a
+/// joined family) share the two columns of the first.
+pub fn columns<I>(text: I, col: usize, tab: usize) -> Columns<I::IntoIter>
+where
+    I: IntoIterator<Item = char>,
+{
+    Columns {
+        chars: text.into_iter().peekable(),
+        col,
+        tab: tab.max(1),
+        clusters: Default::default(),
+    }
+}
+
+impl<I: Iterator<Item = char>> Iterator for Columns<I> {
+    type Item = (char, usize, usize);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let c = self.chars.next()?;
+        let col = self.col;
+        let joins = self.clusters.joins(c);
+        let next = if c == '\t' {
+            (col / self.tab + 1) * self.tab
+        } else if !c.is_ascii() && Representations::current().box_cols(c).is_some() {
+            // shown in a box of its own: the emoji falls apart
+            self.clusters.reset();
+            col + char_cols(c)
+        } else if joins {
+            col
+        } else {
+            let n = char_cols(c);
+            let wide = n == 1
+                && self
+                    .chars
+                    .peek()
+                    .is_some_and(|&next| !next.is_ascii() && self.clusters.widened_by(next));
+            col + n + usize::from(wide)
+        };
+        self.col = next;
+        Some((c, col, next))
     }
 }
 
@@ -719,27 +856,23 @@ fn ghost_cols(doc: &Document, caret: usize, text: &str, tab: usize) -> usize {
 
 /// `text` as it shows after `before` on a line: its tabs as spaces.
 fn expand_tabs(before: &str, text: &str, tab: usize) -> String {
-    let mut col = col_of(before, before.chars().count(), tab);
+    let col = col_of(before, before.chars().count(), tab);
     let mut out = String::new();
-    for c in text.chars() {
+    for (c, col, next) in columns(text.chars(), col, tab) {
         if c == '\t' {
-            let n = tab.max(1) - col % tab.max(1);
-            out.extend(std::iter::repeat_n(' ', n));
-            col += n;
+            out.extend(std::iter::repeat_n(' ', next - col));
         } else {
             out.push(c);
-            col += char_cols(c);
         }
     }
     out
 }
 
 pub fn col_of(line: &str, offset: usize, tab: usize) -> usize {
-    let mut col = 0;
-    for c in line.chars().take(offset) {
-        col = next_col(c, col, tab);
-    }
-    col
+    columns(line.chars(), 0, tab)
+        .take(offset)
+        .last()
+        .map_or(0, |(_, _, next)| next)
 }
 
 /// [`Layout::locate`] as drawn: the row of `pos` and the column the caret
@@ -811,17 +944,17 @@ pub fn char_col_of(line: &str, offset: usize, tab: usize) -> usize {
 
 /// Char offset in `line` nearest to visual column `col`.
 pub fn offset_at_col(line: &str, col: usize, tab: usize) -> usize {
-    let mut cur = 0;
-    for (i, c) in line.chars().enumerate() {
-        let next = next_col(c, cur, tab);
+    let mut cells = columns(line.chars(), 0, tab).enumerate();
+    while let Some((i, (_, cur, next))) = cells.next() {
         if col < next {
             return if col - cur > (next - cur) / 2 {
-                i + 1
+                // after it, and after the marks and the rest of the emoji
+                // that go with it
+                i + 1 + cells.take_while(|(_, (_, a, b))| a == b).count()
             } else {
                 i
             };
         }
-        cur = next;
     }
     line.chars().count()
 }
@@ -1686,7 +1819,12 @@ fn show_editor(
     let pf = s.prefs;
     let k = s.colors;
     let font = s.font_style.font(s.font_size, false);
-    let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
+    let (advance, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
+    let char_w = s.font_style.column(ui, &font, advance);
+    let grid = Grid {
+        col: char_w,
+        advance,
+    };
     let row_h = row_h.ceil();
     let tab = s.tab_width.max(1);
     // the boxes of the control and non-printing characters take columns
@@ -1732,8 +1870,17 @@ fn show_editor(
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
     let run_marks = view.runnables.clone();
-    let run_w = if run_marks.is_some() { 14.0 } else { 0.0 };
-    let run_left = number_w + mark_w + history_w + git_w;
+    let test_marks = view.tests.clone();
+    let run_w = if run_marks.is_some() || test_marks.is_some() {
+        14.0
+    } else {
+        0.0
+    };
+    // Test Explorer: which lines the tests ran
+    let coverage = view.coverage.clone();
+    let cover_w = if coverage.is_some() { 6.0 } else { 0.0 };
+    let cover_left = number_w + mark_w + history_w + git_w;
+    let run_left = cover_left + cover_w;
     let fold_left = run_left + run_w;
     let gutter_w = fold_left + fold_w;
 
@@ -1749,9 +1896,26 @@ fn show_editor(
     let pad_right = pf.padding_right as f32 + free;
     ui.painter().rect_filled(outer, 0.0, k.bg);
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
+    // Right of the text: the minimap, and the marks under the scroll bar
+    let map_w = if s.minimap {
+        crate::minimap::width(outer.width())
+    } else {
+        0.0
+    };
+    let strip_w = if s.scroll_marks {
+        crate::minimap::STRIP
+    } else {
+        0.0
+    };
+    let side_w = map_w + strip_w;
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
-    let room = outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
+    let room = outer.width()
+        - text_left
+        - pad_right
+        - side_w
+        - ui.spacing().scroll.allocated_width()
+        - 4.0;
     view.text_cols = ((room / char_w).floor() as usize).max(8);
     // View > Word Wrap Column: at a set column, bounded by the window
     view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
@@ -1765,11 +1929,15 @@ fn show_editor(
 
     // ---- keyboard --------------------------------------------------------
     let had_focus = ui.memory(|m| m.has_focus(id));
+    // Edit > Paste clicked in the menu or the toolbar: the click took the
+    // keyboard from the editor, and the clipboard comes with the frame that
+    // gives it back
+    let pasted = view.focus && !had_focus;
     if view.focus {
         ui.memory_mut(|m| m.request_focus(id));
         view.focus = false;
     }
-    if had_focus {
+    if had_focus || pasted {
         ui.memory_mut(|m| {
             m.set_focus_lock_filter(
                 id,
@@ -1789,7 +1957,10 @@ fn show_editor(
                 },
             );
         });
-        let events = ui.input(|i| i.events.clone());
+        let mut events = ui.input(|i| i.events.clone());
+        if pasted {
+            events.retain(|e| matches!(e, Event::Paste(_) | Event::PasteImage(_)));
+        }
         let before = (
             doc.sel,
             doc.extra.len(),
@@ -1827,8 +1998,10 @@ fn show_editor(
                     };
                     if (!(m.ctrl || m.command) || m.alt) && !t.is_empty() {
                         fill_virtual(doc, view);
+                        let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         after_typing(doc, view, &t, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
                     }
                 }
@@ -1846,9 +2019,11 @@ fn show_editor(
                     view.preedit_range = None;
                     if !t.is_empty() {
                         fill_virtual(doc, view);
+                        let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         // as typed characters are (SCN_CHARADDED)
                         after_typing(doc, view, &t, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
                     }
                 }
@@ -1939,7 +2114,17 @@ fn show_editor(
                         && !(pf.virtual_space
                             && virtual_key(doc, view, key, modifiers, page_rows, s))
                     {
+                        let deletes = matches!(key, Key::Backspace | Key::Delete);
+                        let linked = (deletes && modifiers.is_none())
+                            .then(|| crate::lsp_ui::linked_begin(doc, &view.lsp))
+                            .flatten();
+                        let revision = doc.revision();
                         handle_key_multi(doc, view, key, modifiers, page_rows, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
+                        // servers may format the line that ended
+                        if key == Key::Enter && plain && doc.revision() != revision {
+                            view.lsp.typed = Some('\n');
+                        }
                     }
                 }
                 _ => {}
@@ -1968,7 +2153,7 @@ fn show_editor(
     let content_w = if lay.is_wrapped() {
         0.0 // fits the window: no horizontal scrolling
     } else {
-        text_left + (view.max_cols + 8) as f32 * char_w
+        text_left + (view.max_cols + 8) as f32 * char_w + side_w
     };
     // Enable scrolling beyond last line: the last line can go up to the
     // top of the window
@@ -1992,21 +2177,47 @@ fn show_editor(
     };
     view.reveal_caret = false;
     let scroll_to = view.scroll_to_line.take().map(|l| lay.row_of_line(l));
+    // Sticky scroll: the caret is not brought under the lines that will be
+    // pinned over it
+    let sticky_levels = view
+        .folds
+        .as_ref()
+        .map(|f| f.2.clone())
+        .filter(|_| s.sticky_scroll);
+    let sticky_max = crate::sticky::limit((outer.height() / row_h) as usize);
+    let sticky_h = match (&sticky_levels, reveal) {
+        (Some(levels), Some(_)) => {
+            let line = doc.line_of(doc.sel.caret);
+            let around = crate::sticky::blocks_around(doc, levels, line, &s.lang_pairs, tab);
+            let above = around.iter().filter(|b| b.line < line).count();
+            above.min(sticky_max) as f32 * row_h
+        }
+        _ => 0.0,
+    };
 
     let area = if lay.is_wrapped() {
         ScrollArea::vertical()
     } else {
         ScrollArea::both()
     };
-    let area = area.id_salt(id).auto_shrink([false, false]);
+    let mut area = area.id_salt(id).auto_shrink([false, false]);
+    // others changed lines above the first one shown (crate::collab): the
+    // text on screen stays where it is
+    let shift = std::mem::take(&mut view.shift_lines);
+    if let Some(row) = view.map.scroll_to.take() {
+        area = area.vertical_scroll_offset(row * row_h);
+    } else if shift != 0 && scroll_to.is_none() {
+        area = area.vertical_scroll_offset((view.scroll_top + shift as f32 * row_h).max(0.0));
+    }
     area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
             content_w.max(viewport.width()),
             content_h.max(viewport.height()),
         ));
         let origin = ui.min_rect().min;
-        let clip = ui.clip_rect();
-        let painter = ui.painter().clone();
+        let mut clip = ui.clip_rect();
+        clip.max.x = clip.max.x.min(outer.right() - side_w);
+        let painter = ui.painter().with_clip_rect(clip);
         // Edit > Text Direction RTL: everything drawn is mirrored at the end,
         // and the pointer is mirrored back here
         let rtl = view.rtl;
@@ -2025,8 +2236,8 @@ fn show_editor(
                 x - 4.0 * char_w
             };
             let target = Rect::from_min_max(
-                pos2(left.max(origin.x), y),
-                pos2(x + 4.0 * char_w, y + row_h),
+                pos2(left.max(origin.x), (y - sticky_h).max(origin.y)),
+                pos2(x + 4.0 * char_w + side_w, y + row_h),
             );
             ui.scroll_to_rect(target, None);
         }
@@ -2040,6 +2251,7 @@ fn show_editor(
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
 
+        view.scroll_top = viewport.top();
         let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
         let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
         view.visible_lines = (
@@ -2049,6 +2261,31 @@ fn show_editor(
         // syntax highlighting of the lines on screen
         let mut colored = highlight(doc, view.visible_lines.0, view.visible_lines.1);
         let first_line = view.visible_lines.0;
+        view.map.pos = crate::minimap::ScrollPos {
+            row: viewport.top().max(0.0) / row_h,
+            page: outer.height() / row_h,
+            max: ((content_h - outer.height()) / row_h).max(0.0),
+        };
+        // the miniature here and the one in the Document Map panel
+        let map_rect = Rect::from_min_max(
+            pos2(outer.right() - side_w, outer.top()),
+            pos2(outer.right() - strip_w, outer.bottom()),
+        );
+        let ppp = ui.ctx().pixels_per_point();
+        let panel_h = view.map.panel_height.take();
+        for area in [
+            (map_w > 0.0).then_some(map_rect),
+            panel_h.map(|h| Rect::from_min_size(pos2(0.0, 0.0), vec2(1.0, h))),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let map = &mut view.map;
+            map.cache.busy = view.busy;
+            map.cache.refresh(doc, tab, view.visible_lines, &colored);
+            let geo = crate::minimap::Geometry::new(area, map.pos, ppp);
+            map.cache.fill(doc, tab, &lay, geo.rows(&lay), highlight);
+        }
         // rainbow brackets: each bracket in the colour of its depth
         if s.rainbow && doc.len_chars() <= crate::brackets::MAX_CHARS {
             let (a, b) = view.visible_lines;
@@ -2099,6 +2336,17 @@ fn show_editor(
         };
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
         let hover = resp.hover_pos().map(flip);
+        // what the colour beside the line says (Test Explorer)
+        let covered = hover
+            .filter(|p| {
+                let x = p.x - clip.left();
+                x >= cover_left && x < cover_left + cover_w
+            })
+            .map(|p| lay.line_of_row(row_at(p).min(rows - 1)).0)
+            .and_then(|l| coverage.as_ref()?.get(&l).copied());
+        if let Some(c) = covered {
+            resp.clone().on_hover_text_at_pointer(c.describe());
+        }
         if hover.is_some_and(|p| !in_margin(p)) {
             let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
             let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
@@ -2131,9 +2379,9 @@ fn show_editor(
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
                 }
-                crate::live_markdown::Click::Task(pos, ticked) => {
+                crate::live_markdown::Click::Task(pos) => {
                     if !view.read_only {
-                        crate::live_markdown::toggle_task(doc, pos, ticked);
+                        crate::todo::tick_in(doc, pos);
                     }
                 }
             }
@@ -2153,7 +2401,8 @@ fn show_editor(
             } else if resp.clicked()
                 && run_w > 0.0
                 && p.x >= clip.left() + run_left
-                && run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                && (run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                    || test_marks.as_ref().is_some_and(|m| m.contains_key(&line)))
             {
                 // the ▶ of a test or main function runs it
                 view.runnable_clicked = Some(line);
@@ -2425,6 +2674,16 @@ fn show_editor(
             view.extra_marks.clone()
         };
         let plugin = view.plugin.clone();
+        // the visible ranges NotepadEX plugins decorated
+        let decorated: Vec<&RangeLook> = {
+            let lo = doc.line_start(lay.line_of_row(first).0);
+            let hi = doc.line_full_end(lay.line_of_row(last.saturating_sub(1).max(first)).0);
+            let all = plugin.iter().flat_map(|p| &p.ranges);
+            all.filter(|d| d.end > lo && d.start < hi).collect()
+        };
+        // the tip of the one under the pointer
+        let pointer_on_text = resp.hover_pos().filter(|p| clip.contains(*p));
+        let mut decor_tip: Option<std::sync::Arc<str>> = None;
         let plugin_line = |line: usize| plugin.as_ref().and_then(|p| p.lines.get(&line).copied());
         let mut guides = egui::Mesh::default();
         let ws = Stroke::new(1.0, k.whitespace);
@@ -2670,6 +2929,18 @@ fn show_editor(
                         }
                     }
                 }
+                let in_row = |d: &&&RangeLook| d.end > start + s0 && d.start < start + s1;
+                for d in decorated.iter().filter(in_row) {
+                    let a = d.start.saturating_sub(start).clamp(s0, s1);
+                    let b = (d.end - start).clamp(s0, s1);
+                    for (x0, x1) in spans(a, b).into_iter().filter(|(x0, x1)| x1 > x0) {
+                        let r = Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h));
+                        paint_indicator(&painter, r, d.look);
+                        if d.hover.is_some() && pointer_on_text.is_some_and(|p| r.contains(p)) {
+                            decor_tip = d.hover.clone();
+                        }
+                    }
+                }
                 if last_seg {
                     if let Some(c) = plugin_line(line).and_then(|l| l.underline) {
                         painter.hline(
@@ -2677,6 +2948,29 @@ fn show_editor(
                             y + row_h - 1.0,
                             Stroke::new(1.0, c),
                         );
+                    }
+                }
+                // what the others in a shared document have selected
+                for peer in &view.peers {
+                    for &(from, to) in &peer.sels {
+                        let (p_a, p_b) = (from.min(to), from.max(to));
+                        if p_a == p_b || p_b < start + s0 || p_a > start + s1 {
+                            continue;
+                        }
+                        let a = p_a.saturating_sub(start).clamp(s0, s1);
+                        let b = (p_b - start).clamp(s0, s1);
+                        let mut pieces = spans(a, b);
+                        if last_seg && p_b > start + len {
+                            let x = x_of(c1);
+                            pieces.push((x, x + char_w));
+                        }
+                        for (x0, x1) in pieces {
+                            painter.rect_filled(
+                                Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h)),
+                                0.0,
+                                peer.colour.gamma_multiply(0.3),
+                            );
+                        }
                     }
                 }
                 match &rect {
@@ -2744,6 +3038,14 @@ fn show_editor(
                         k.fg,
                         &s.font_style,
                     );
+                    if s.font_style.split_at_caret && focused {
+                        for sel in doc.selections() {
+                            let at = sel.caret;
+                            if (start + s0..=start + s1).contains(&at) {
+                                split_ligature(&mut cells, at - start);
+                            }
+                        }
+                    }
                     if let Some(m) = &order {
                         // in the order they are read; a bracket of
                         // right-to-left text drawn mirrored
@@ -2779,7 +3081,7 @@ fn show_editor(
                         &cells,
                         (c0, c1),
                         rtl,
-                        char_w,
+                        grid,
                         &mut width,
                         &mut shape,
                         &font,
@@ -2802,7 +3104,7 @@ fn show_editor(
                             &cells,
                             (c0, c1),
                             rtl,
-                            char_w,
+                            grid,
                             &mut width,
                             &mut shape,
                             &font,
@@ -2898,8 +3200,8 @@ fn show_editor(
 
                 // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
-                    let mut col = c0;
-                    for (i, &c) in chars[s0..s1].iter().enumerate() {
+                    let cells = columns(chars[s0..s1].iter().copied(), c0, tab);
+                    for (i, (c, col, next)) in cells.enumerate() {
                         let vc = vcol(s0 + i, col);
                         let x = x_of(vc);
                         if c == ' ' {
@@ -2908,28 +3210,22 @@ fn show_editor(
                                 1.1,
                                 k.whitespace,
                             );
-                            col += 1;
                         } else if c == '\t' {
-                            let next = (col / tab + 1) * tab;
                             let x1 = x_of(vc + next - col) - 2.0;
                             let m = y + row_h / 2.0;
                             painter.line_segment([pos2(x + 2.0, m), pos2(x1, m)], ws);
                             painter.line_segment([pos2(x1 - 3.0, m - 3.0), pos2(x1, m)], ws);
                             painter.line_segment([pos2(x1 - 3.0, m + 3.0), pos2(x1, m)], ws);
-                            col = next;
-                        } else {
-                            col = next_col(c, col, tab);
                         }
                     }
                 }
                 // the abbreviations of invisible characters, in boxes
                 if s.show_npc || s.show_cc {
-                    let mut col = c0;
-                    for (i, &c) in chars[s0..s1].iter().enumerate() {
+                    let cells = columns(chars[s0..s1].iter().copied(), c0, tab);
+                    for (i, (c, col, next)) in cells.enumerate() {
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
                         // control characters follow them only when asked
-                        let next = next_col(c, col, tab);
                         if let Some((name, styled)) = repr.label(c) {
                             let colour = if styled && pf.npc_custom_color {
                                 k.npc_custom
@@ -2970,7 +3266,6 @@ fn show_editor(
                                 k.bg,
                             );
                         }
-                        col = next;
                     }
                 }
                 if s.show_eol && last_seg {
@@ -3193,6 +3488,19 @@ fn show_editor(
         }
 
         // ---- language server: diagnostics and hover ----------------------
+        if !(view.lsp.squiggles.is_empty() && view.lsp.colors.is_empty()) {
+            crate::lsp_ui::paint_marks(
+                &painter,
+                doc,
+                &lay,
+                &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + row as f32 * row_h,
+                (k.bg, k.fg),
+            );
+        }
         if !view.lsp.squiggles.is_empty() {
             crate::lsp_ui::paint_squiggles(
                 &painter,
@@ -3244,8 +3552,13 @@ fn show_editor(
                     origin.y + row as f32 * row_h,
                 )
             };
+            // (a conflict's first line has its actions there)
+            let on_conflict = |l: usize| {
+                let list = view.conflicts.as_ref();
+                list.is_some_and(|c| c.iter().any(|c| c.start == l))
+            };
             if let Some((line, text, tip)) = view.git_blame.clone() {
-                if line < doc.len_lines() {
+                if line < doc.len_lines() && !on_conflict(line) {
                     let (row, mut x, y) = end_of(line);
                     // after an inlay hint or code lens of the line
                     if let Some((_, t)) = view.lsp.virtual_text.iter().find(|(l, _)| *l == line) {
@@ -3329,6 +3642,12 @@ fn show_editor(
                     .request_repaint_after(std::time::Duration::from_millis(550));
             }
             None => view.lsp.hover_sent = None,
+        }
+        if let Some(tip) = &decor_tip {
+            resp.clone().on_hover_ui_at_pointer(|ui| {
+                ui.set_max_width(480.0);
+                ui.label(tip.as_ref());
+            });
         }
 
         // ---- matching braces ------------------------------------------------
@@ -3440,8 +3759,11 @@ fn show_editor(
             let half = pf.blink_ms as u64;
             let on = half == 0 || (t * 1000.0) as u64 % (2 * half) < half;
             if half > 0 {
+                // drawn again when it turns on or off, not in between: an
+                // idle window should cost nothing
+                let left = half - (t * 1000.0) as u64 % half;
                 ui.ctx()
-                    .request_repaint_after(std::time::Duration::from_millis(half.min(100)));
+                    .request_repaint_after(std::time::Duration::from_millis(left + 1));
             }
             for (row, col, under) in carets {
                 if !on || !(first..last).contains(&row) {
@@ -3452,10 +3774,11 @@ fn show_editor(
                 // the character the caret is on, and the columns it takes
                 let ch = under
                     .filter(|p| *p < doc.line_end(doc.line_of(*p)))
-                    .and_then(|p| doc.slice(p, p + 1).chars().next());
-                let cell_w = ch.map_or(1, |c| if c == '\t' { 1 } else { char_cols(c).max(1) })
-                    as f32
-                    * char_w;
+                    .map(|p| doc.slice(p, doc.next_pos(p)));
+                let cell_w = match ch.as_deref() {
+                    None | Some("\t") => char_w,
+                    Some(c) => col_of(c, usize::MAX, tab).max(1) as f32 * char_w,
+                };
                 if view.overtype {
                     // overtype shows a bar under the character
                     painter.line_segment(
@@ -3469,12 +3792,14 @@ fn show_editor(
                         0.0,
                         k.caret,
                     );
-                    if let Some(ch) = ch.filter(|c| *c != '\t') {
+                    if let Some(ch) = ch.filter(|c| c != "\t") {
                         painter.text(
                             pos2(x + cell_w / 2.0, y),
                             Align2::CENTER_TOP,
-                            ch,
-                            font.clone(),
+                            &ch,
+                            crate::editor_font::emoji_of(&font)
+                                .filter(|_| egui::epaint::text::has_emoji_presentation(&ch))
+                                .unwrap_or_else(|| font.clone()),
                             k.bg,
                         );
                     }
@@ -3499,6 +3824,50 @@ fn show_editor(
             }
         }
 
+        // ---- the others in a shared document ------------------------------
+        let pointer = ui.input(|i| i.pointer.hover_pos()).map(flip);
+        for peer in &view.peers {
+            for (i, &(_, at)) in peer.sels.iter().enumerate() {
+                let at = at.min(doc.len_chars());
+                let (row, col) = screen_locate(&lay, doc, at, tab, rtl, false);
+                if !(first..last).contains(&row) {
+                    continue;
+                }
+                let x = (origin.x + text_left + col as f32 * char_w).round();
+                let y = origin.y + row as f32 * row_h;
+                if x < clip.left() + gutter_w {
+                    continue;
+                }
+                let bar = Rect::from_min_size(pos2(x - 1.0, y), vec2(2.0, row_h));
+                painter.rect_filled(bar, 0.0, peer.colour);
+                // the name, for a moment after they moved and under the
+                // mouse; else a small flag
+                let near = pointer.is_some_and(|p| bar.expand(6.0).contains(p));
+                if i > 0 || !(peer.named || near) {
+                    let flag = Rect::from_min_size(pos2(x - 2.0, y), vec2(4.0, 4.0));
+                    painter.rect_filled(flag, 1.0, peer.colour);
+                    continue;
+                }
+                let ink = if peer.colour.intensity() > 0.55 {
+                    Color32::BLACK
+                } else {
+                    Color32::WHITE
+                };
+                let name =
+                    painter.layout_no_wrap(peer.name.clone(), FontId::proportional(11.0), ink);
+                let size = name.size() + vec2(8.0, 2.0);
+                // above the caret; under it on the first row
+                let top = if y - size.y >= clip.top() {
+                    y - size.y
+                } else {
+                    y + row_h
+                };
+                let tag = Rect::from_min_size(pos2(x - 1.0, top), size);
+                painter.rect_filled(tag, 2.0, peer.colour);
+                painter.galley(tag.min + vec2(4.0, 1.0), name, ink);
+            }
+        }
+
         // ---- input method composition -----------------------------------
         // What is being composed, in the room made for it at the caret:
         // underlined, the clause being converted with a thick line, and the
@@ -3507,13 +3876,7 @@ fn show_editor(
             let chars: Vec<char> = view.preedit.chars().collect();
             let cols = col_of(&view.preedit, chars.len(), tab);
             let cells = row_cells(&chars, &[], tab, 0, cols, k.fg, &s.font_style);
-            let mut width = |c: char| {
-                if c.is_ascii() {
-                    char_w
-                } else {
-                    ui.fonts_mut(|f| f.glyph_width(&font, c))
-                }
-            };
+            let mut width = |c: char| ui.fonts_mut(|f| f.glyph_width(&font, c));
             let mut shape = |s: &str, f: &FontId| {
                 ui.fonts_mut(|x| x.layout_no_wrap(s.to_string(), f.clone(), k.fg))
                     .size()
@@ -3523,7 +3886,7 @@ fn show_editor(
                 &cells,
                 (0, cols),
                 false,
-                char_w,
+                grid,
                 &mut width,
                 &mut shape,
                 &font,
@@ -3786,7 +4149,29 @@ fn show_editor(
                     }
                 }
             }
-            if run_marks.as_ref().is_some_and(|m| m.contains(&line)) {
+            // Coverage: green ran, red did not, yellow in part
+            if let Some(c) = coverage.as_ref().and_then(|m| m.get(&line)) {
+                painter.rect_filled(
+                    Rect::from_min_size(pos2(gx + cover_left, y), vec2(cover_w - 1.0, row_h)),
+                    0.0,
+                    c.colour(),
+                );
+            }
+            let test = test_marks
+                .as_ref()
+                .and_then(|m| m.get(&line).copied())
+                .unwrap_or_default();
+            if test != crate::test_explorer::Status::None {
+                crate::test_explorer::paint_status(
+                    &painter,
+                    pos2(gx + run_left + 7.0, y + row_h / 2.0),
+                    (row_h / 2.0 - 2.0).clamp(3.0, 6.0),
+                    test,
+                    k.margin_fg,
+                );
+            } else if run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                || test_marks.as_ref().is_some_and(|m| m.contains_key(&line))
+            {
                 let x = gx + run_left + 3.0;
                 let mid = y + row_h / 2.0;
                 let h = (row_h / 2.0 - 2.0).clamp(3.0, 5.0);
@@ -3829,6 +4214,118 @@ fn show_editor(
                 painter.circle_stroke(c, r, Stroke::new(1.0, Color32::from_rgb(0x20, 0x30, 0x90)));
             }
         }
+        // ---- sticky scroll: the headers of the blocks around the top -----
+        if let Some(levels) = &sticky_levels {
+            let pins = crate::sticky::pins(
+                doc,
+                levels,
+                &lay,
+                viewport.top(),
+                row_h,
+                sticky_max,
+                &s.lang_pairs,
+                tab,
+            );
+            let width = clip.width();
+            // the innermost first: the end of its block pushes it under
+            // the others
+            for (n, pin) in pins.iter().enumerate().rev() {
+                let r = Rect::from_min_size(
+                    pos2(clip.left(), origin.y + viewport.top() + pin.y),
+                    vec2(width, row_h),
+                );
+                let resp = ui
+                    .interact(r.intersect(clip), id.with(("sticky", n)), Sense::click())
+                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                let text = doc.line_text(pin.line);
+                crate::a11y::button(&resp, text.trim());
+                let bg = if resp.hovered() { k.current_line } else { k.bg };
+                painter.rect_filled(r, 0.0, bg);
+                let chars: Vec<char> = text.chars().collect();
+                let (s0, s1) = lay.segment(pin.line, 0, chars.len());
+                let (c0, c1) = (col_of(&text, s0, tab), col_of(&text, s1, tab));
+                let runs = highlight(doc, pin.line, pin.line + 1);
+                let mut cells = row_cells(
+                    &chars,
+                    runs.first().map_or(&[][..], |r| &r[..]),
+                    tab,
+                    c0,
+                    c1,
+                    k.fg,
+                    &s.font_style,
+                );
+                if let Some(m) = crate::bidi::RowMap::new(&chars, s0, s1, tab, rtl) {
+                    for cell in &mut cells {
+                        if let Some(p) = m.place(cell.at) {
+                            cell.col = p.vcol + cell.col - p.lcol;
+                            cell.rtl = p.rtl;
+                            if p.rtl {
+                                cell.c = crate::bidi::mirrored(cell.c);
+                            }
+                        }
+                    }
+                    cells.sort_by_key(|c| c.col);
+                }
+                let mut glyph = |c: char| ui.fonts_mut(|f| f.glyph_width(&font, c));
+                let mut shape = |t: &str, f: &FontId| {
+                    ui.fonts_mut(|x| x.layout_no_wrap(t.to_string(), f.clone(), k.fg))
+                        .size()
+                        .x
+                };
+                let job = grid_job(
+                    &cells,
+                    (c0, c1),
+                    rtl,
+                    grid,
+                    &mut glyph,
+                    &mut shape,
+                    &font,
+                    None,
+                );
+                let galley = painter.layout_job(job);
+                let mut x = origin.x + text_left;
+                if rtl {
+                    x += (c1 - c0) as f32 * char_w - galley.size().x;
+                }
+                painter.galley(pos2(x, r.top()), galley, k.fg);
+                // its line number, over the margins
+                let margin = Rect::from_min_size(r.min, vec2(fold_left, row_h));
+                painter.rect_filled(margin, 0.0, k.margin_bg);
+                let fold = Rect::from_min_size(margin.right_top(), vec2(fold_w, row_h));
+                painter.rect_filled(fold, 0.0, k.fold_margin);
+                if number_w > 0.0 {
+                    painter.text(
+                        pos2(gx + number_w - 4.0, r.top()),
+                        Align2::RIGHT_TOP,
+                        (pin.line + 1).to_string(),
+                        font.clone(),
+                        k.margin_fg,
+                    );
+                }
+                if resp.clicked() {
+                    let lead = chars.iter().take_while(|c| c.is_whitespace()).count();
+                    view.rect = None;
+                    view.virtual_space = None;
+                    view.desired_col = None;
+                    doc.set_caret(doc.line_start(pin.line) + lead, false);
+                    view.reveal_caret = true;
+                    view.focus = true;
+                    ui.ctx().request_repaint();
+                }
+            }
+            if let Some(pin) = pins.last() {
+                // a line under them, fading out over the text
+                let y = (origin.y + viewport.top() + pin.y + row_h)
+                    .max(origin.y + viewport.top() + (pins.len() - 1) as f32 * row_h);
+                for (i, a) in [0.28, 0.12, 0.05].into_iter().enumerate() {
+                    painter.rect_filled(
+                        Rect::from_min_size(pos2(clip.left(), y + i as f32), vec2(width, 1.0)),
+                        0.0,
+                        k.fg.gamma_multiply(a),
+                    );
+                }
+            }
+        }
         if rtl {
             let layer = painter.layer_id();
             ui.ctx().graphics_mut(|g| {
@@ -3838,6 +4335,50 @@ fn show_editor(
                     list.mutate_shape(egui::layers::ShapeIdx(i), |c| mirror(&mut c.shape, axis));
                 }
             });
+        }
+
+        // ---- the minimap and the marks along the scroll bar --------------
+        if side_w > 0.0 {
+            let marks = crate::minimap::marks(doc, view);
+            let map = &mut view.map;
+            if map_w > 0.0 {
+                let geo = crate::minimap::Geometry::new(map_rect, map.pos, ppp);
+                let resp = ui.interact(map_rect, id.with("minimap"), Sense::click_and_drag());
+                crate::a11y::button(&resp, crate::minimap::TITLE);
+                crate::minimap::paint(
+                    ui.painter(),
+                    &geo,
+                    doc,
+                    &lay,
+                    &map.cache,
+                    &marks,
+                    &k,
+                    tab,
+                    resp.hovered() || map.drag.is_some(),
+                );
+                if resp.hovered() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::Default);
+                }
+                if let Some(row) = geo.interact(&resp, map.pos, &mut map.drag) {
+                    map.scroll_to = Some(row);
+                    ui.ctx().request_repaint();
+                }
+                let on = [s.sticky_scroll, s.minimap, s.scroll_marks];
+                resp.scroll_context_menu(|ui| {
+                    if let Some(id) = crate::minimap::context_menu(ui, on) {
+                        map.command = Some(id);
+                        ui.close();
+                    }
+                });
+            }
+            if strip_w > 0.0 {
+                let strip = Rect::from_min_max(
+                    pos2(outer.right() - strip_w, outer.top()),
+                    outer.right_bottom(),
+                );
+                let total = content_h.max(outer.height()) / row_h;
+                crate::minimap::paint_strip(ui.painter(), strip, &marks, &lay, total, map.pos, &k);
+            }
         }
     });
 }
@@ -3953,6 +4494,55 @@ struct Cell {
     /// drawn right to left (Arabic, Hebrew): a word of it is shaped as
     /// one, the font placing its glyphs from the right
     rtl: bool,
+    /// drawn as a character of its own, not in a ligature (the caret is
+    /// on it: [`split_ligature`])
+    alone: bool,
+}
+
+/// The widths of the grid the text is drawn on.
+#[derive(Clone, Copy, Debug)]
+struct Grid {
+    /// A column.
+    col: f32,
+    /// A character of the font, which the column may round to whole
+    /// pixels ([`crate::editor_font::Style::column`]).
+    advance: f32,
+}
+
+impl From<f32> for Grid {
+    /// Columns just as wide as the font's characters.
+    fn from(w: f32) -> Grid {
+        Grid { col: w, advance: w }
+    }
+}
+
+/// Takes apart the ligature at char offset `caret` of the line: the signs
+/// around the caret (`!==`), or the two letters it stands between, are
+/// drawn one by one while it is there.
+fn split_ligature(cells: &mut [Cell], caret: usize) {
+    let Some(i) = cells.iter().position(|c| c.at >= caret) else {
+        // at the end of the row
+        if let Some(last) = cells.last().map(|c| c.at) {
+            if last + 1 == caret {
+                let from = cells.iter().rposition(|c| !c.c.is_ascii_punctuation());
+                let from = from.map_or(0, |i| i + 1);
+                cells[from..].iter_mut().for_each(|c| c.alone = true);
+            }
+        }
+        return;
+    };
+    let sign = |c: &Cell| c.c.is_ascii_punctuation();
+    let mut from = i.saturating_sub(1);
+    let mut to = (i + 1).min(cells.len());
+    if cells[from..to].iter().any(sign) {
+        while from > 0 && sign(&cells[from - 1]) {
+            from -= 1;
+        }
+        while to < cells.len() && sign(&cells[to]) {
+            to += 1;
+        }
+    }
+    cells[from..to].iter_mut().for_each(|c| c.alone = true);
 }
 
 /// The cells of columns `c0..c1` of a line (`chars`), in the colours of
@@ -3970,9 +4560,7 @@ fn row_cells(
     let plain = font.plain(fg);
     let mut out = Vec::new();
     let mut ri = 0;
-    let mut col = 0;
-    for (i, &c) in chars.iter().enumerate() {
-        let next = next_col(c, col, tab);
+    for (i, (c, col, next)) in columns(chars.iter().copied(), 0, tab).enumerate() {
         // a combining mark at the end of the row still goes with its letter
         if col > c1 || (col == c1 && next > col) {
             break;
@@ -3994,6 +4582,7 @@ fn row_cells(
                         paint,
                         at: i,
                         rtl: false,
+                        alone: false,
                     });
                 }
             } else if control_name(c).is_some() || Representations::current().label(c).is_some() {
@@ -4006,6 +4595,7 @@ fn row_cells(
                         paint,
                         at: i,
                         rtl: false,
+                        alone: false,
                     });
                 }
             } else {
@@ -4016,10 +4606,10 @@ fn row_cells(
                     paint,
                     at: i,
                     rtl: false,
+                    alone: false,
                 });
             }
         }
-        col = next;
     }
     out
 }
@@ -4037,21 +4627,30 @@ fn grid_job(
     cells: &[Cell],
     (c0, c1): (usize, usize),
     rtl: bool,
-    char_w: f32,
+    grid: impl Into<Grid>,
     mut width: impl FnMut(char) -> f32,
     mut shape: impl FnMut(&str, &FontId) -> f32,
     font: &FontId,
     colour: Option<Color32>,
 ) -> egui::text::LayoutJob {
-    use egui::text::{LayoutJob, TextFormat};
+    use egui::text::{LayoutJob, LayoutSection, TextFormat};
     // a run of text: its paint, the space before it, and the scale of its
     // font (below 1 for a glyph wider than its columns)
     type Run = (crate::syntax::Paint, f32, f32);
+    let Grid {
+        col: char_w,
+        advance,
+    } = grid.into();
+    // what the columns add to the font's characters (or take from them)
+    let spacing = char_w - advance;
     let mut job = LayoutJob::default();
     let mut text = String::new();
     let mut current: Option<Run> = None;
     let bold = crate::editor_font::bold_of(font);
-    let flush = |job: &mut LayoutJob, text: &mut String, cur: Option<Run>| {
+    let emoji = crate::editor_font::emoji_of(font);
+    // characters of the font are spaced out to the columns; a word or an
+    // emoji is as wide as the font makes it
+    let flush = |job: &mut LayoutJob, text: &mut String, cur: Option<Run>, kind: Kind| {
         let Some((p, leading, scale)) = cur else {
             return;
         };
@@ -4059,14 +4658,28 @@ fn grid_job(
             return;
         }
         let colour = colour.unwrap_or(p.color);
-        let mut font = if p.bold { bold.clone() } else { font.clone() };
+        let mut font = match (&emoji, kind) {
+            (Some(e), Kind::Emoji) => e.clone(),
+            _ if p.bold => bold.clone(),
+            _ => font.clone(),
+        };
         font.size *= scale;
         let mut format = TextFormat::simple(font, colour);
-        format.italics = p.italic;
+        format.italics = p.italic && kind != Kind::Emoji;
+        if kind == Kind::Grid {
+            format.extra_letter_spacing = spacing;
+        }
         if p.underline {
             format.underline = Stroke::new(1.0, colour);
         }
-        job.append(text, leading, format);
+        // a section of its own each time, never joined to the one before:
+        // the font makes ligatures within a section only
+        let from = job.text.len();
+        job.text.push_str(text);
+        job.sections.push(LayoutSection {
+            leading_space: leading,
+            ..LayoutSection::new(from.into()..job.text.len().into(), format)
+        });
         text.clear();
     };
     // where the next glyph lands when nothing moves it
@@ -4077,7 +4690,38 @@ fn grid_job(
         cells.iter().collect()
     };
     let mut k = 0;
+    let mut split = false;
     while k < order.len() {
+        // An emoji (of one character or several): drawn in colour, as
+        // large as its columns let it be
+        if let Some((n, base, s)) = emoji_cluster(&order[k..]) {
+            let first = if rtl {
+                c1.saturating_sub(base.col + base.cols)
+            } else {
+                base.col.saturating_sub(c0)
+            };
+            let room = base.cols as f32 * char_w;
+            let natural = shape(&s, emoji.as_ref().unwrap_or(font));
+            let scale = if natural > room + 0.01 {
+                room / natural
+            } else {
+                1.0
+            };
+            let glyph = natural * scale;
+            let gap = first as f32 * char_w + (room - glyph) / 2.0 - x;
+            flush(&mut job, &mut text, current, Kind::Grid);
+            text.push_str(&s);
+            flush(
+                &mut job,
+                &mut text,
+                Some((base.paint, gap, scale)),
+                Kind::Emoji,
+            );
+            current = None;
+            x += gap + glyph;
+            k += n;
+            continue;
+        }
         // A word of Arabic, Hebrew or an Indic script: shaped by the font
         // as one, in the order of the text, and fitted to its columns
         if let Some(word) = shaped_word(&order[k..]) {
@@ -4108,10 +4752,10 @@ fn grid_job(
             };
             let glyphs = natural * scale;
             let want = first as f32 * char_w + (room - glyphs) / 2.0;
-            let gap = (want - x).max(0.0);
-            flush(&mut job, &mut text, current);
+            let gap = want - x;
+            flush(&mut job, &mut text, current, Kind::Grid);
             text.push_str(&s);
-            flush(&mut job, &mut text, Some((paint, gap, scale)));
+            flush(&mut job, &mut text, Some((paint, gap, scale)), Kind::Word);
             current = None;
             x += gap + glyphs;
             k += n;
@@ -4124,33 +4768,93 @@ fn grid_job(
         } else {
             cell.col.saturating_sub(c0)
         };
+        if cell.cols == 0 && !text.is_empty() {
+            // a mark on the letter before it takes no room
+            text.push(cell.c);
+            continue;
+        }
         let room = cell.cols as f32 * char_w;
         let natural = if cell.c.is_ascii() {
-            char_w
+            advance
         } else {
             width(cell.c)
         };
         // A glyph wider than its columns (a fallback font's symbol, an
         // ambiguous-width character drawn wide) is drawn smaller to fit
         // them, else it pushes every character after it off the grid.
-        let scale = if cell.cols > 0 && natural > room + 0.5 {
+        let scale = if cell.cols > 0 && natural > room.max(advance) + 0.5 {
             room / natural
         } else {
             1.0
         };
         let glyph = natural * scale;
-        let want = first as f32 * char_w + (room - glyph) / 2.0;
-        let gap = (want - x).max(0.0);
+        // the font's own characters start where their column does, on a
+        // whole pixel; others are centred in their columns
+        let own = cell.cols == 1 && (natural - advance).abs() < 0.01;
+        let within = if own { 0.0 } else { (room - glyph) / 2.0 };
+        // egui puts the spacing before every character but the first
+        let lands = if job.text.is_empty() && text.is_empty() {
+            x
+        } else {
+            x + spacing
+        };
+        let want = first as f32 * char_w + within;
+        let gap = if cell.cols == 0 { 0.0 } else { want - lands };
         let same = matches!(current, Some((p, _, sc)) if p == cell.paint && sc == scale);
-        if !same || gap > 0.01 || scale < 1.0 {
-            flush(&mut job, &mut text, current);
+        if !same || gap.abs() > 0.01 || scale < 1.0 || cell.alone || split {
+            flush(&mut job, &mut text, current, Kind::Grid);
+            // no more than rounding: nothing to move
+            let gap = if gap.abs() > 0.001 { gap } else { 0.0 };
             current = Some((cell.paint, gap, scale));
         }
+        split = cell.alone;
         text.push(cell.c);
-        x += gap + glyph;
+        if cell.cols > 0 {
+            x = want + glyph;
+        }
     }
-    flush(&mut job, &mut text, current);
+    flush(&mut job, &mut text, current, Kind::Grid);
     job
+}
+
+/// How a run of [`grid_job`] is laid out.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    /// Characters of the font, a column (or two) each.
+    Grid,
+    /// A word shaped as one ([`shaped_word`]).
+    Word,
+    /// One emoji ([`emoji_cluster`]).
+    Emoji,
+}
+
+/// The emoji at the start of `cells` (in the order they are drawn): how
+/// many cells it has, its first character's cell (which has its columns)
+/// and its text. `None` when there is none, or it is to be drawn as text
+/// (☎, or ☎ with a text variation selector).
+fn emoji_cluster<'a>(cells: &[&'a Cell]) -> Option<(usize, &'a Cell, String)> {
+    let first = cells.first()?;
+    // right to left the parts come before the character they go with
+    let lead = cells.iter().take_while(|c| c.cols == 0).count();
+    let base = *cells.get(lead)?;
+    if (base.c.is_ascii() && cells.len() == 1) || (lead > 0 && first.at < base.at) {
+        return None;
+    }
+    let mut parts: Vec<&Cell> = if lead > 0 {
+        cells[..=lead].to_vec()
+    } else {
+        let marks = cells[1..].iter().take_while(|c| c.cols == 0).count();
+        cells[..=marks].to_vec()
+    };
+    parts.sort_by_key(|c| c.at);
+    // all of it must be the one emoji
+    let mut w = nex_core::emoji::Clusters::default();
+    w.joins(base.c);
+    if !parts[1..].iter().all(|c| w.joins(c.c)) {
+        return None;
+    }
+    let s: String = parts.iter().map(|c| c.c).collect();
+    egui::epaint::text::has_emoji_presentation(&s).then_some((parts.len(), base, s))
 }
 
 /// The cells at the start of `cells` (in the order they are drawn) that
@@ -4412,6 +5116,9 @@ mod tests {
             colors: crate::theme::Theme::new(crate::theme::Mode::Light).editor,
             font_style: Default::default(),
             markdown_tables: false,
+            sticky_scroll: false,
+            minimap: false,
+            scroll_marks: false,
         }
     }
 
@@ -4940,6 +5647,148 @@ mod tests {
     }
 
     #[test]
+    fn an_emoji_of_several_characters_takes_two_columns() {
+        for e in [
+            "😀",
+            "👩\u{200D}💻",
+            "👍🏽",
+            "🇸🇰",
+            "❤\u{FE0F}",
+            "1\u{FE0F}\u{20E3}",
+        ] {
+            let n = e.chars().count();
+            let line = format!("a{e}b");
+            let col = |off| col_of(&line, off, 4);
+            assert_eq!((col(1), col(1 + n), col(2 + n)), (1, 3, 4), "{e}");
+            // a click lands before or after it, never inside
+            for (c, off) in [(1, 1), (2, 1), (3, 1 + n), (4, 2 + n)] {
+                assert_eq!(offset_at_col(&line, c, 4), off, "{e} at {c}");
+            }
+            let chars: Vec<char> = line.chars().collect();
+            let cells = row_cells(&chars, &[], 4, 0, 4, Color32::WHITE, &Default::default());
+            let job = grid_job(
+                &cells,
+                (0, 4),
+                false,
+                6.0,
+                |_| 6.0,
+                |s: &str, _: &FontId| {
+                    assert_eq!(s, e);
+                    16.0
+                },
+                &FontId::monospace(10.0),
+                None,
+            );
+            // drawn as one, made to fit
+            let parts = job_parts(&job);
+            assert_eq!(parts.len(), 3, "{e}");
+            assert_eq!(parts[1].0, e);
+            let size = job.sections[1].format.font_id.size;
+            assert!((size - 7.5).abs() < 1e-3);
+            assert!(parts.iter().all(|p| p.1.abs() < 1e-3), "{e}: {parts:?}");
+        }
+        // symbols of the text stay text
+        assert_eq!(col_of("❤b", 1, 4), 1);
+    }
+
+    /// Where each character of `line` is drawn, on columns `col` wide.
+    fn drawn_at(line: &str, col: f32, scale: f32) -> Vec<(char, f32)> {
+        let ctx = egui::Context::default();
+        let mut out = Vec::new();
+        let input = egui::RawInput {
+            viewports: std::iter::once((
+                egui::ViewportId::ROOT,
+                egui::ViewportInfo {
+                    native_pixels_per_point: Some(scale),
+                    ..Default::default()
+                },
+            ))
+            .collect(),
+            ..Default::default()
+        };
+        let mut o = ctx.run_ui(input, |ui| {
+            let font = FontId::monospace(13.0);
+            let advance = ui.fonts_mut(|f| f.glyph_width(&font, 'm'));
+            let chars: Vec<char> = line.chars().collect();
+            let n = col_of(line, chars.len(), 4);
+            let cells = row_cells(&chars, &[], 4, 0, n, Color32::WHITE, &Default::default());
+            let job = grid_job(
+                &cells,
+                (0, n),
+                false,
+                Grid { col, advance },
+                |c| ui.fonts_mut(|f| f.glyph_width(&font, c)),
+                |s: &str, f: &FontId| {
+                    let g = ui
+                        .fonts_mut(|x| x.layout_no_wrap(s.to_string(), f.clone(), Color32::WHITE));
+                    g.size().x
+                },
+                &font,
+                None,
+            );
+            let galley = ui.painter().layout_job(job);
+            out = galley.rows[0]
+                .glyphs
+                .iter()
+                .map(|g| (g.chr, g.pos.x))
+                .collect();
+        });
+        o.textures_delta.clear();
+        out
+    }
+
+    #[test]
+    fn characters_stand_on_their_columns_at_every_scale() {
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            // wider and narrower than the font's own 7.8 points
+            for px in [7.0f32, 8.0, 9.0, 12.0, 16.0] {
+                let col = px / scale;
+                if (col - 7.8).abs() * scale > 1.0 {
+                    continue;
+                }
+                let line = "let x = é != ж;\t// a =>= b 1234567890 (end) of a longer line";
+                for (i, (c, x)) in drawn_at(line, col, scale).into_iter().enumerate() {
+                    // the tab after 15 characters is one space
+                    let want = i as f32 * col;
+                    assert!((x - want).abs() < 0.02, "{c:?} {i} at {x}, not {want}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_ligature_comes_apart_at_the_caret() {
+        let chars: Vec<char> = "a !== b".chars().collect();
+        let split = |caret: usize| -> Vec<String> {
+            let mut cells = row_cells(&chars, &[], 4, 0, 7, Color32::WHITE, &Default::default());
+            split_ligature(&mut cells, caret);
+            let job = grid_job(
+                &cells,
+                (0, 7),
+                false,
+                6.0,
+                |_| 6.0,
+                |_: &str, _: &FontId| 0.0,
+                &FontId::monospace(10.0),
+                None,
+            );
+            job_parts(&job).into_iter().map(|p| p.0).collect()
+        };
+        for caret in 2..=5 {
+            let parts = split(caret);
+            for sign in ["!", "="] {
+                assert!(parts.iter().any(|p| p == sign), "{caret}: {parts:?}");
+            }
+            assert!(
+                !parts.iter().any(|p| p.contains("==")),
+                "{caret}: {parts:?}"
+            );
+        }
+        assert!(split(0).iter().any(|p| p.contains("!==")));
+        assert!(split(7).iter().any(|p| p.contains("!==")));
+    }
+
+    #[test]
     fn wrapped_wide_text_breaks_by_columns() {
         // ten wide characters in rows of 8 columns: four a row
         let text = "あいうえおかきくけこ";
@@ -5008,11 +5857,13 @@ mod tests {
                     detail: None,
                     kind: None,
                     styled: None,
+                    deprecated: false,
                 })
                 .collect(),
             selected: 0,
             word_start: 11,
             local: true,
+            doc: None,
         };
         frame(&mut doc, &mut view, false);
         frame(&mut doc, &mut view, false);
@@ -5032,5 +5883,127 @@ mod tests {
         assert!(view.lsp.calltip.is_none());
         assert_eq!(doc.text(), "hello help he");
         assert!(ctx.memory(|m| m.has_focus(id)));
+    }
+
+    /// Draws `doc` in a window of 800 by 400 points.
+    fn draw(
+        ctx: &egui::Context,
+        doc: &mut Document,
+        view: &mut ViewState,
+        s: &EditorSettings,
+        time: f64,
+        events: Vec<Event>,
+    ) {
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 400.0))),
+            time: Some(time),
+            events,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
+            let id = egui::Id::unique("sticky test");
+            show(ui, doc, view, s, id, &mut highlight, |_, _| {});
+        });
+        out.textures_delta.clear();
+    }
+
+    /// A function of 200 lines in an impl block.
+    fn nested() -> (Document, ViewState) {
+        let body = "        call();\n".repeat(200);
+        let text = format!("impl A {{\n    fn f() {{\n{body}    }}\n}}\n");
+        let mut doc = Document::new();
+        doc.insert(&text);
+        let levels = crate::fold::levels_of(nex_core::LangType::RUST, &text);
+        let view = ViewState {
+            folds: Some((doc.revision(), "Rust", std::sync::Arc::new(levels))),
+            ..Default::default()
+        };
+        (doc, view)
+    }
+
+    #[test]
+    fn the_caret_stays_below_pinned_lines() {
+        let mut s = settings();
+        s.sticky_scroll = true;
+        s.prefs.plain_scrolling = true;
+        let (mut doc, mut view) = nested();
+        let ctx = egui::Context::default();
+        let mut time = 0.0;
+        for line in [150, 100, 60] {
+            // up to a line above the screen
+            doc.set_caret(doc.line_start(line), false);
+            view.reveal_caret = true;
+            for _ in 0..4 {
+                time += 0.5;
+                draw(&ctx, &mut doc, &mut view, &s, time, Vec::new());
+            }
+            let caret = view.caret_rect.expect("on screen");
+            let top = view.text_rect.unwrap().top();
+            let row_h = caret.height();
+            // `impl A` and `fn f` are pinned over the text
+            assert!(
+                caret.top() >= top + 2.0 * row_h - 0.5,
+                "line {line}: {caret:?}"
+            );
+        }
+        // a click on the second pinned line goes to it
+        let row_h = view.caret_rect.unwrap().height();
+        let top = view.text_rect.unwrap().top();
+        let at = pos2(200.0, top + 1.5 * row_h);
+        let button = |pressed| Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        for e in [Event::PointerMoved(at), button(true), button(false)] {
+            time += 0.05;
+            draw(&ctx, &mut doc, &mut view, &s, time, vec![e]);
+        }
+        assert_eq!(doc.sel.caret, doc.line_start(1) + 4);
+        assert!(doc.sel.is_empty());
+    }
+
+    #[test]
+    fn a_click_in_the_minimap_scrolls_and_leaves_the_caret() {
+        let mut s = settings();
+        s.minimap = true;
+        s.scroll_marks = true;
+        let (mut doc, mut view) = nested();
+        doc.set_caret(0, false);
+        let ctx = egui::Context::default();
+        draw(&ctx, &mut doc, &mut view, &s, 0.0, Vec::new());
+        // the text ends where the minimap begins
+        let side = crate::minimap::width(800.0) + crate::minimap::STRIP;
+        assert!(view.text_rect.unwrap().right() <= 800.0 - side);
+        let at = pos2(800.0 - side + 20.0, 300.0);
+        let press = Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: Modifiers::NONE,
+        };
+        draw(
+            &ctx,
+            &mut doc,
+            &mut view,
+            &s,
+            0.1,
+            vec![Event::PointerMoved(at)],
+        );
+        draw(&ctx, &mut doc, &mut view, &s, 0.2, vec![press]);
+        for i in 0..3 {
+            draw(
+                &ctx,
+                &mut doc,
+                &mut view,
+                &s,
+                0.3 + i as f64 * 0.1,
+                Vec::new(),
+            );
+        }
+        assert!(view.visible_lines.0 > 50, "{:?}", view.visible_lines);
+        assert_eq!(doc.sel.caret, 0);
     }
 }

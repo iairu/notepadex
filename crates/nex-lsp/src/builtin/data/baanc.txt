@@ -1,0 +1,37 @@
+[directive]
+declaration: | The section for tables, variables and the form of the script.
+functions: | The section for functions.
+before.program: | Runs before the program starts.
+after.program: | Runs when the program ends.
+[keyword]
+table t | Declares a table: table ttccom001
+extern domain name variable | A variable the form or report can use.
+domain name variable | A variable of a domain.
+function | Defines a function: function void name() { ... }
+if condition then | Runs code when a condition is true, up to endif.
+else | The other branch of if.
+endif | Ends if.
+for i = 1 to 10 | Repeats up to endfor.
+endfor | Ends for.
+while condition | Repeats up to endwhile.
+endwhile | Ends while.
+repeat | Repeats up to until.
+until condition | Ends repeat.
+on case value | Compares a value with several cases, up to endcase.
+case value: | A branch of on case.
+default | The branch of on case for everything else.
+endcase | Ends on case.
+break | Leaves the loop or case.
+continue | Goes on with the next round of the loop.
+return | Leaves the function: return(value)
+select | Reads from tables: select ... from ... where ... selectdo ... endselect
+selectdo | Runs for each row that was found.
+selectempty | Runs when nothing was found.
+selecteos | Runs after the last row.
+endselect | Ends select.
+[function]
+commit.transaction() | Keeps the changes of the tables.
+abort.transaction() | Takes the changes of the tables back.
+message(string) | Shows a message.
+trim$(string) | Without spaces at the end.
+len(string) | The number of characters.

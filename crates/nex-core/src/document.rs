@@ -19,7 +19,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use text::{
-    Anchor, Buffer, BufferId, LineEnding, Point, PointUtf16, ReplicaId, Rope, TransactionId,
+    Anchor, Bias, Buffer, BufferId, LineEnding, Point, PointUtf16, ReplicaId, Rope, TransactionId,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -112,6 +112,73 @@ impl std::fmt::Debug for Encryption {
 #[derive(Clone, Debug)]
 pub struct LineMark(Anchor);
 
+/// A state of a document's text, for [`Document::change_since`].
+#[derive(Clone, Debug)]
+pub struct TextState {
+    lineage: u64,
+    revision: u64,
+    version: clock::Global,
+}
+
+impl TextState {
+    /// The [`Document::revision`] it is of.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+}
+
+/// What changed between two states of a text, as one stretch: the text
+/// before `start` and that after the ends is the same in both. Offsets are
+/// bytes of [`Document::rope`], and columns are bytes too.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Change {
+    pub start: usize,
+    pub old_end: usize,
+    pub new_end: usize,
+    /// Line and column of `start`, `old_end` and `new_end`.
+    pub start_point: (usize, usize),
+    pub old_end_point: (usize, usize),
+    pub new_end_point: (usize, usize),
+}
+
+impl Change {
+    /// Where line `line` of the old text is now; `None` when it is one of
+    /// those that changed.
+    pub fn line_now(&self, line: usize) -> Option<usize> {
+        if line < self.start_point.0 {
+            Some(line)
+        } else if line > self.old_end_point.0 {
+            Some(line - self.old_end_point.0 + self.new_end_point.0)
+        } else {
+            None
+        }
+    }
+
+    /// Where byte `offset` of the old text is now: one inside what was
+    /// replaced goes to its end.
+    pub fn offset_now(&self, offset: usize) -> usize {
+        if offset <= self.start {
+            offset
+        } else {
+            offset.max(self.old_end) - self.old_end + self.new_end
+        }
+    }
+
+    /// Brings a list with an item for each line of the old text to the
+    /// lines of the new one: a line that changed gets what the first of
+    /// them had, and a new one gets `new` of that.
+    pub fn move_lines<T: Clone>(&self, list: &mut Vec<T>, new: impl Fn(&T) -> T) {
+        let (a, b) = (self.start_point.0, self.old_end_point.0 + 1);
+        let added = self.new_end_point.0 - a;
+        let Some(first) = list.get(a).cloned() else {
+            return;
+        };
+        let more = std::iter::repeat_n(new(&first), added);
+        let b = b.min(list.len());
+        list.splice(a..b, std::iter::once(first).chain(more));
+    }
+}
+
 pub struct Document {
     buffer: Buffer,
     /// Set for a password-protected document: see [`Encryption`].
@@ -151,6 +218,8 @@ pub struct Document {
     /// Find dialog, 1 to 5 the token styles of the Search menu. Anchored,
     /// so they follow the text.
     marks: Vec<(u8, Anchor, Anchor)>,
+    /// Sets of ranges by number: see [`Document::set_ranges`].
+    ranges: HashMap<u64, Vec<(Anchor, Anchor)>>,
     /// Change History: text changed since the document was opened, and
     /// whether it has been saved since.
     changes: Vec<(Anchor, Anchor, bool)>,
@@ -160,6 +229,16 @@ pub struct Document {
     hidden: Vec<(Anchor, Anchor)>,
     /// Counts the changes of `folds` and `hidden`.
     fold_revision: u64,
+    /// See [`Document::outside`].
+    outside: Option<u64>,
+    /// See [`Document::lineage`].
+    lineage: u64,
+}
+
+/// A new [`Document::lineage`].
+fn next_lineage() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
 impl Clone for Document {
@@ -173,6 +252,7 @@ impl Clone for Document {
         doc.sel = self.sel;
         doc.revision = self.revision;
         doc.encryption = self.encryption.clone();
+        doc.outside = self.outside;
         if self.is_dirty() {
             doc.saved_top = None;
         }
@@ -257,11 +337,37 @@ impl Document {
             format: None,
             bookmarks: Vec::new(),
             marks: Vec::new(),
+            ranges: HashMap::new(),
             changes: Vec::new(),
             folds: Vec::new(),
             hidden: Vec::new(),
             fold_revision: 0,
+            outside: None,
+            lineage: next_lineage(),
         }
+    }
+
+    /// The stand-in of a file that is too large to load and stays on the
+    /// disk (a [`crate::huge::HugeDoc`] shows it): its path, encoding and
+    /// whether it is modified, without its text. It cannot be edited or
+    /// written to a file, so that nothing takes it for an empty document
+    /// and saves that over the file.
+    pub fn outside(path: &Path) -> Self {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let mut doc = Document::new();
+        doc.path = Some(path.to_path_buf());
+        doc.outside = Some(NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        doc
+    }
+
+    /// Set for a [`Document::outside`]: a number of its own, new each time
+    /// the file is opened or reloaded.
+    pub fn outside_id(&self) -> Option<u64> {
+        self.outside
+    }
+
+    pub fn is_outside(&self) -> bool {
+        self.outside.is_some()
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Self {
@@ -293,7 +399,7 @@ impl Document {
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
-        let bytes = std::fs::read(path)?;
+        let bytes = crate::fs::read(path)?;
         if crate::age::is_encrypted(&bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -324,8 +430,9 @@ impl Document {
     }
 
     /// Writes a copy without changing the document's path or dirty state.
+    /// The file is never half written ([`crate::safe_write`]).
     pub fn write_to(&self, path: &Path) -> io::Result<()> {
-        std::fs::write(path, self.file_bytes()?)
+        crate::safe_write::write(path, self.file_bytes()?)
     }
 
     /// The text as bytes in the document's encoding, never encrypted: for
@@ -338,6 +445,12 @@ impl Document {
     /// What goes into the document's file: [`Document::to_bytes`], or for a
     /// password-protected document those bytes encrypted as an age file.
     pub fn file_bytes(&self) -> io::Result<Vec<u8>> {
+        if self.is_outside() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "the text of this huge file is not in memory",
+            ));
+        }
         let plain = match &self.format {
             Some(f) => f.to_file(self)?,
             None => self.to_bytes(),
@@ -473,6 +586,142 @@ impl Document {
     /// subscription then sees nothing more.
     pub fn subscribe(&mut self) -> text::Subscription<usize> {
         self.buffer.subscribe()
+    }
+
+    /// Tells this document's buffer from every other one: a document
+    /// loaded again or cloned has another number, and versions of the
+    /// [`Document::buffer`] compare only while it stays the same.
+    pub fn lineage(&self) -> u64 {
+        self.lineage
+    }
+
+    /// The text as it is now, to ask later what changed since.
+    pub fn text_state(&self) -> TextState {
+        TextState {
+            lineage: self.lineage,
+            revision: self.revision,
+            version: self.buffer.version(),
+        }
+    }
+
+    /// What changed since `then`, undo and redo included. `None` when
+    /// nothing did, or when `then` is of another document (this one was
+    /// loaded again): see [`Document::is_state`] to tell the two apart.
+    pub fn change_since(&self, then: &TextState) -> Option<Change> {
+        if then.lineage != self.lineage {
+            return None;
+        }
+        let mut change: Option<Change> = None;
+        let at = |p: Point| (p.row as usize, p.column as usize);
+        for e in self
+            .buffer
+            .edits_since::<sum_tree::Dimensions<usize, Point>>(&then.version)
+        {
+            let c = change.get_or_insert(Change {
+                start: e.new.start.0,
+                old_end: 0,
+                new_end: 0,
+                start_point: at(e.new.start.1),
+                old_end_point: (0, 0),
+                new_end_point: (0, 0),
+            });
+            (c.old_end, c.old_end_point) = (e.old.end.0, at(e.old.end.1));
+            (c.new_end, c.new_end_point) = (e.new.end.0, at(e.new.end.1));
+        }
+        change
+    }
+
+    /// Whether the text is still the one of `then`.
+    pub fn is_state(&self, then: &TextState) -> bool {
+        then.lineage == self.lineage && then.revision == self.revision
+    }
+
+    /// Changes made by somebody else (real-time collaboration): byte
+    /// ranges of the current [`Document::rope`], in order and apart, and
+    /// the text that takes their place, as it stands in the rope.
+    ///
+    /// They are no steps of the undo history: Undo and Redo go on taking
+    /// back and repeating what was done here. The caret and the
+    /// selections stay on the text they were on, and the document counts
+    /// as modified.
+    pub fn apply_remote_edits(&mut self, edits: &[(std::ops::Range<usize>, String)]) {
+        if edits.is_empty() {
+            return;
+        }
+        let mut places: Vec<(Anchor, Anchor)> = Vec::new();
+        for s in std::iter::once(&self.sel).chain(&self.extra) {
+            // text put in at the caret goes after it; text put in at the
+            // edge of a selection stays out of it
+            let (a, c) = (self.char_to_offset(s.anchor), self.char_to_offset(s.caret));
+            let (a_bias, c_bias) = match s.anchor.cmp(&s.caret) {
+                std::cmp::Ordering::Less => (Bias::Right, Bias::Left),
+                std::cmp::Ordering::Greater => (Bias::Left, Bias::Right),
+                std::cmp::Ordering::Equal => (Bias::Left, Bias::Left),
+            };
+            places.push((
+                self.buffer.anchor_at(a, a_bias),
+                self.buffer.anchor_at(c, c_bias),
+            ));
+        }
+        let merge_at = self
+            .mergeable
+            .map(|(id, at)| (id, self.buffer.anchor_before(self.char_to_offset(at))));
+
+        // The edit is made on a branch and comes back as the operation of
+        // another replica, which leaves the undo history alone. Its
+        // timestamp is newer than everything in the buffer.
+        let version = self.buffer.version();
+        let newest = version.most_recent().map_or(0, |t| t.value);
+        let mut branch = self.buffer.branch();
+        let op = branch.edit(edits.iter().map(|(r, t)| (r.clone(), t.as_str())));
+        let text::Operation::Edit(mut op) = op else {
+            return;
+        };
+        op.timestamp = clock::Lamport {
+            value: newest + 1,
+            replica_id: ReplicaId::LOCAL_BRANCH,
+        };
+        op.version = version;
+        self.buffer.apply_ops([text::Operation::Edit(op)]);
+
+        self.revision += 1;
+        // the selections of the undo steps are of a text that is gone
+        self.steps.clear();
+        self.saved_top = None;
+        self.mergeable = merge_at.map(|(id, a)| (id, self.anchor_pos(&a)));
+        let mut sels = places.iter().map(|(a, c)| Selection {
+            anchor: self.anchor_pos(a),
+            caret: self.anchor_pos(c),
+        });
+        let main = sels.next().unwrap_or_default();
+        let extra: Vec<Selection> = sels.collect();
+        (self.sel, self.extra) = (main, extra);
+        // Change History shows them too
+        let mut shift = 0isize;
+        for (r, t) in edits {
+            let a = (r.start as isize + shift) as usize;
+            let b = a + t.len();
+            shift += t.len() as isize - r.len() as isize;
+            self.changes.push((
+                self.buffer.anchor_before(a),
+                self.buffer.anchor_after(b),
+                false,
+            ));
+        }
+        if self.changes.len() > 4096 {
+            self.compact_changes();
+        }
+    }
+
+    fn anchor_pos(&self, anchor: &Anchor) -> usize {
+        self.offset_to_char(self.buffer.offset_for_anchor(anchor))
+    }
+
+    /// The end of the last change since `version`: where the caret goes
+    /// after an undo or redo whose selection is not known.
+    fn changed_end(&self, version: &clock::Global) -> Option<usize> {
+        let edit = self.buffer.edits_since::<usize>(version).last()?;
+        Some(self.offset_to_char(edit.new.end))
     }
 
     /// The rope holding the text (with LFs for the CRs of a
@@ -955,7 +1204,8 @@ impl Document {
 
     // ----- navigation helpers -------------------------------------------
 
-    /// Position one step left; a CR LF pair counts as one step.
+    /// Position one step left; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn prev_pos(&self, pos: usize) -> usize {
         if pos == 0 {
             return 0;
@@ -963,11 +1213,17 @@ impl Document {
         if pos >= 2 && self.char_at(pos - 1) == '\n' && self.char_at(pos - 2) == '\r' {
             pos - 2
         } else {
-            pos - 1
+            crate::emoji::prev(pos, |i| self.char_before(i, pos))
         }
     }
 
-    /// Position one step right; a CR LF pair counts as one step.
+    /// The character at `pos` when it is before `end`.
+    fn char_before(&self, pos: usize, end: usize) -> Option<char> {
+        (pos < end).then(|| self.char_at(pos))
+    }
+
+    /// Position one step right; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn next_pos(&self, pos: usize) -> usize {
         let len = self.len_chars();
         if pos >= len {
@@ -976,7 +1232,7 @@ impl Document {
         if self.char_at(pos) == '\r' && pos + 1 < len && self.char_at(pos + 1) == '\n' {
             pos + 2
         } else {
-            pos + 1
+            crate::emoji::next(pos, |i| self.char_before(i, len))
         }
     }
 
@@ -1111,6 +1367,7 @@ impl Document {
     /// Search > Change History > Clear Change History: forgets the
     /// changes, and the undo history with them, as Notepad++ does.
     pub fn clear_change_history(&mut self) {
+        self.close_undo_groups();
         self.changes.clear();
         let clean = !self.is_dirty();
         while let Some(top) = self.undo_top() {
@@ -1193,6 +1450,44 @@ impl Document {
 
     pub fn has_marks(&self) -> bool {
         !self.marks.is_empty()
+    }
+
+    // ----- ranges that follow the text ----------------------------------
+
+    /// Keeps `ranges` (chars) as set `set`, in place of the ones it had:
+    /// they move with the text around them (the decorations of NotepadEX
+    /// plugins). A document read anew has none.
+    pub fn set_ranges(&mut self, set: u64, ranges: &[(usize, usize)]) {
+        if ranges.is_empty() {
+            self.ranges.remove(&set);
+            return;
+        }
+        let len = self.len_chars();
+        let anchors = ranges
+            .iter()
+            .map(|&(a, b)| {
+                let (a, b) = (a.min(len), b.min(len));
+                let (a, b) = (self.char_to_offset(a), self.char_to_offset(b.max(a)));
+                (self.buffer.anchor_after(a), self.buffer.anchor_before(b))
+            })
+            .collect();
+        self.ranges.insert(set, anchors);
+    }
+
+    /// Where the ranges of set `set` are now, in the order they were
+    /// given; one whose text was deleted is empty.
+    pub fn ranges(&self, set: u64) -> Vec<(usize, usize)> {
+        let snapshot = self.buffer.snapshot();
+        self.ranges
+            .get(&set)
+            .into_iter()
+            .flatten()
+            .map(|(a, b)| {
+                let a = self.offset_to_char(a.summary::<usize>(snapshot));
+                let b = self.offset_to_char(b.summary::<usize>(snapshot));
+                (a, b.max(a))
+            })
+            .collect()
     }
 
     // ----- bookmarks ----------------------------------------------------
@@ -1442,9 +1737,14 @@ impl Document {
             return;
         }
         self.open_groups -= 1;
-        self.buffer.end_transaction();
+        let changed = self.buffer.end_transaction().is_some();
         if self.open_groups == 0 {
-            if let Some((id, before, before_extra)) = self.group.take() {
+            let group = self.group.take();
+            if !changed {
+                // nothing happened: typing goes on in its undo step
+                return;
+            }
+            if let Some((id, before, before_extra)) = group {
                 self.steps.insert(
                     id,
                     StepSel {
@@ -1458,6 +1758,30 @@ impl Document {
         }
     }
 
+    /// Whether a compound action is open.
+    pub fn in_undo_group(&self) -> bool {
+        self.open_groups > 0
+    }
+
+    /// Ends every open compound action: undoing and redoing need the
+    /// history closed, also when a script holds one open between frames.
+    /// After an edit that was cut short by a panic: ends its undo step and
+    /// puts the carets where the text is.
+    pub fn recover(&mut self) {
+        self.close_undo_groups();
+        let len = self.len_chars();
+        for s in std::iter::once(&mut self.sel).chain(&mut self.extra) {
+            s.anchor = s.anchor.min(len);
+            s.caret = s.caret.min(len);
+        }
+    }
+
+    fn close_undo_groups(&mut self) {
+        while self.open_groups > 0 {
+            self.end_undo_group();
+        }
+    }
+
     /// Replaces the char range `start..end` with `text`, placing the caret
     /// after the inserted text.
     pub fn replace_range(&mut self, start: usize, end: usize, text: &str) {
@@ -1468,7 +1792,7 @@ impl Document {
         let len = self.len_chars();
         let (start, end) = (start.min(len), end.min(len));
         let (start, end) = (start.min(end), start.max(end));
-        if start == end && text.is_empty() {
+        if (start == end && text.is_empty()) || self.is_outside() {
             return;
         }
         let text = self.to_internal(text);
@@ -1594,6 +1918,8 @@ impl Document {
     }
 
     pub fn undo(&mut self) -> bool {
+        self.close_undo_groups();
+        let version = self.buffer.version();
         let Some((id, _)) = self.buffer.undo() else {
             return false;
         };
@@ -1601,6 +1927,11 @@ impl Document {
         if let Some(step) = self.steps.get(&id) {
             self.sel = step.before;
             self.extra = step.before_extra.clone();
+        } else if let Some(end) = self.changed_end(&version) {
+            self.sel = Selection {
+                anchor: end,
+                caret: end,
+            };
         }
         self.clamp_sel();
         self.mergeable = None;
@@ -1609,6 +1940,8 @@ impl Document {
     }
 
     pub fn redo(&mut self) -> bool {
+        self.close_undo_groups();
+        let version = self.buffer.version();
         let Some((id, _)) = self.buffer.redo() else {
             return false;
         };
@@ -1617,6 +1950,11 @@ impl Document {
             self.sel = Selection {
                 anchor: step.after.caret,
                 caret: step.after.caret,
+            };
+        } else if let Some(end) = self.changed_end(&version) {
+            self.sel = Selection {
+                anchor: end,
+                caret: end,
             };
         }
         self.clamp_sel();
@@ -1733,6 +2071,99 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ranges_follow_the_text() {
+        let mut d = Document::new();
+        d.insert("één two three");
+        d.set_ranges(7, &[(4, 7), (8, 13), (4, 4)]);
+        d.replace_range(0, 0, "ab\n");
+        assert_eq!(d.ranges(7), [(7, 10), (11, 16), (7, 7)]);
+        // typed beside a range, the text is not in it
+        d.replace_range(10, 10, "x");
+        assert_eq!(d.ranges(7)[0], (7, 10));
+        d.replace_range(6, 11, "");
+        let (a, b) = d.ranges(7)[0];
+        assert_eq!(a, b);
+        assert!(d.ranges(8).is_empty());
+        d.set_ranges(7, &[]);
+        assert!(d.ranges(7).is_empty());
+    }
+
+    #[test]
+    fn a_stand_in_is_never_written() {
+        let path = std::env::temp_dir().join(format!("nex_outside_{}", std::process::id()));
+        std::fs::write(&path, "the file").unwrap();
+        let mut doc = Document::outside(&path);
+        doc.insert("text");
+        doc.set_text("text");
+        assert_eq!((doc.text().as_str(), doc.is_dirty()), ("", false));
+        doc.mark_dirty();
+        assert!(doc.is_dirty() && doc.save().is_err() && doc.clone().save().is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "the file");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn remote_edits_keep_the_caret_and_the_undo_history() {
+        let mut d = Document::from_bytes("hello world\n".as_bytes());
+        d.set_caret(5, false);
+        d.type_text("!");
+        d.type_text("?");
+        assert_eq!(d.text(), "hello!? world\n");
+        // somebody writes before the caret, at it, and removes text after it
+        d.apply_remote_edits(&[
+            (0..0, "ž> ".into()),
+            (7..7, "[x]".into()),
+            (8..13, "earth".into()),
+        ]);
+        assert_eq!(d.text(), "ž> hello!?[x] earth\n");
+        assert_eq!(d.sel.caret, 10);
+        assert!(d.is_dirty());
+        // typing goes on in the same undo step
+        d.type_text(".");
+        assert_eq!(d.text(), "ž> hello!?.[x] earth\n");
+        assert!(d.undo());
+        assert_eq!(d.text(), "ž> hello[x] earth\n");
+        assert_eq!(d.sel.caret, 8);
+        assert!(!d.undo(), "remote edits are no undo steps");
+        // and redo survives a remote edit
+        d.apply_remote_edits(&[(0..4, String::new())]);
+        assert_eq!(d.text(), "hello[x] earth\n");
+        assert!(d.redo());
+        assert_eq!(d.text(), "hello!?.[x] earth\n");
+    }
+
+    #[test]
+    fn an_empty_undo_group_does_not_break_up_typing() {
+        let mut d = Document::new();
+        for c in ["a", "b", "c"] {
+            d.type_text(c);
+            d.begin_undo_group();
+            d.end_undo_group();
+        }
+        assert!(d.undo());
+        assert_eq!(d.text(), "");
+    }
+
+    #[test]
+    fn remote_edits_keep_selections_and_open_undo_groups() {
+        let mut d = Document::from_bytes("one two three".as_bytes());
+        d.select(7, 4);
+        d.apply_remote_edits(&[(4..4, "<".into()), (7..7, ">".into())]);
+        assert_eq!(d.text(), "one <two> three");
+        assert_eq!(d.selected_text(), "two");
+        assert_eq!((d.sel.anchor, d.sel.caret), (8, 5));
+        d.begin_undo_group();
+        d.replace_range(0, 3, "1");
+        d.apply_remote_edits(&[(0..0, "0 ".into())]);
+        let end = d.len_chars();
+        d.replace_range(end - 5, end, "3");
+        d.end_undo_group();
+        assert_eq!(d.text(), "0 1 <two> 3");
+        assert!(d.undo());
+        assert_eq!(d.text(), "0 one <two> three");
+    }
 
     #[test]
     fn password_protected_files_are_never_plain_on_disk() {
@@ -2127,5 +2558,35 @@ mod tests {
         let mut d = Document::from_bytes(b"x\ry ");
         assert!(d.tidy_for_save(false, true));
         assert_eq!(d.text(), "x\ry \r");
+    }
+
+    #[test]
+    fn a_change_since_an_earlier_state() {
+        let mut d = Document::from_bytes(b"one\ntwo\nthree\nfour\n");
+        let then = d.text_state();
+        assert!(d.is_state(&then));
+        assert_eq!(d.change_since(&then), None);
+        d.replace_range(5, 6, "x\ny");
+        d.replace_range(12, 12, "!");
+        let c = d.change_since(&then).unwrap();
+        assert_eq!((c.start, c.old_end, c.new_end), (5, 10, 13));
+        assert_eq!(c.start_point, (1, 1));
+        assert_eq!((c.old_end_point, c.new_end_point), ((2, 2), (3, 3)));
+        assert_eq!(c.line_now(0), Some(0));
+        assert_eq!(c.line_now(1), None);
+        assert_eq!(c.line_now(3), Some(4));
+        assert_eq!(
+            (c.offset_now(3), c.offset_now(7), c.offset_now(14)),
+            (3, 13, 17)
+        );
+        let mut lines = vec![0, 1, 2, 3, 4];
+        c.move_lines(&mut lines, |_| 9);
+        assert_eq!(lines, [0, 1, 9, 9, 3, 4]);
+        assert_eq!(lines.len(), d.len_lines());
+        // undone, and in another document
+        let now = d.text_state();
+        d.undo();
+        assert!(d.change_since(&now).is_some());
+        assert_eq!(d.clone().change_since(&now), None);
     }
 }

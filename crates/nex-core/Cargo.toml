@@ -15,6 +15,9 @@ chardetng = "0.1"
 # The zedex editing core (iairu/zedex, the Zed fork): the SumTree rope and the
 # CRDT text buffer with anchors, transactions and undo history.
 text = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
+# The version vectors of that buffer (real-time collaboration, nex-collab).
+sum_tree = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
+clock = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
 
 # Password-protected files: the age format (age-encryption.org/v1) with a
 # passphrase (scrypt), written in nex-core so that the web app gets it too
@@ -25,10 +28,25 @@ hkdf = "0.13"
 hmac = "0.13"
 sha2 = "0.11"
 base64 = "0.22"
+# Dev containers (nex_core::container): what `docker inspect` answers.
+serde_json = "1"
 getrandom = "0.3"
+
+# Files too large to load (nex_core::huge): their edits in a tree of
+# pieces, line breaks counted and text found in their bytes.
+memchr = "2"
+regex = "1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.3", features = ["wasm_js"] }
+
+# Saving a file (nex_core::safe_write): the new file keeps the attributes of
+# the one it replaces.
+[target.'cfg(unix)'.dependencies]
+xattr = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 # Checks that files written here open in age / rage and the other way round.

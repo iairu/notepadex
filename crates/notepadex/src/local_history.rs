@@ -109,7 +109,7 @@ fn write_entries(root: &Path, path: &Path, list: &[Entry]) -> std::io::Result<()
             "id": e.id, "timestamp": e.timestamp, "source": e.source,
         })).collect::<Vec<_>>(),
     });
-    std::fs::write(
+    nex_core::safe_write::write_quick(
         dir.join("entries.json"),
         serde_json::to_string_pretty(&v).unwrap_or_default(),
     )
@@ -156,7 +156,7 @@ pub fn record(
         id = format!("{now}-{n}{ext}");
         n += 1;
     }
-    std::fs::write(dir.join(&id), bytes)?;
+    nex_core::safe_write::write_quick(dir.join(&id), bytes)?;
     list.push(Entry {
         id,
         timestamp: now,
@@ -219,12 +219,40 @@ pub fn saved(app: &mut App, index: usize) {
         return;
     };
     // password-protected files have no readable versions to keep
-    if app.tabs[index].doc.is_encrypted() {
+    if app.tabs[index].doc.is_encrypted() || app.tabs[index].doc.is_outside() {
         return;
     }
     // what is on disk, in its encoding
     if let Ok(bytes) = std::fs::read(&path) {
         let _ = record(&root(), &path, &bytes, now_ms(), "save");
+    }
+}
+
+/// Keeps a file about to be replaced by something other than a save, as it
+/// is on disk.
+pub fn keep(path: &Path, source: &str) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), source);
+    }
+}
+
+/// Another part of the program is about to change `path`, a file that is
+/// not open: keeps what is in it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn before_change(app: &App, path: &Path) {
+    if app.local_history.disabled {
+        return;
+    }
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), "task");
+    }
+}
+
+/// A file that is not open is about to be changed on disk: keep what it
+/// is now.
+pub fn keep_before_change(path: &Path) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), "restore");
     }
 }
 
@@ -327,6 +355,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
+    if crate::os_window::escaped(ctx, egui::Id::unique("local_history")) {
+        open = false;
+    }
     egui::Window::new(format!("Local History: {name}"))
         .id(egui::Id::unique("local_history"))
         .open(&mut open)

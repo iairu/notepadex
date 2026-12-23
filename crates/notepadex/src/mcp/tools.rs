@@ -822,7 +822,8 @@ fn write_new_file(
         std::fs::create_dir_all(dir)
             .map_err(|e| format!("Cannot make the folder {}: {e}", dir.display()))?;
     }
-    std::fs::write(path, text).map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    nex_core::safe_write::write(path, text)
+        .map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
     Ok(existed)
 }
 

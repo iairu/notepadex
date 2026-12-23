@@ -11,7 +11,7 @@
 
 use crate::theme::{EditorColors, Theme};
 use egui::Color32;
-use nex_core::{Document, Language};
+use nex_core::{Change, Document, Language, TextState};
 use nex_syntax::lexers::{self, LexDoc, Lexer};
 use nex_syntax::{
     grammars, DocSyntax, HighlightConfig, Loading, OutlineItem, Registry, Style, StyleSheet,
@@ -50,11 +50,35 @@ pub type Highlighter<'a> = dyn FnMut(&Document, usize, usize) -> Vec<Vec<Run>> +
 
 struct Tab {
     parser: Parser,
-    revision: Option<u64>,
+    /// The text the parser has.
+    at: Option<TextState>,
     /// The outline, and the revision it is of.
     outline: Option<(u64, Arc<Vec<OutlineItem>>)>,
     /// The runnables, and the revision they are of.
     runnables: Option<(u64, Arc<Vec<nex_syntax::Runnable>>)>,
+}
+
+impl Tab {
+    /// Moves the outline and the runnables along with the text. They keep
+    /// their revision, so they are made again when that is asked for.
+    fn move_items(&mut self, c: &Change) {
+        let moved = |r: &mut std::ops::Range<usize>| {
+            *r = c.offset_now(r.start)..c.offset_now(r.end);
+        };
+        if let Some((_, items)) = &mut self.outline {
+            for i in Arc::make_mut(items) {
+                moved(&mut i.range);
+                moved(&mut i.name_range);
+                i.body.iter_mut().for_each(moved);
+                i.annotation.iter_mut().for_each(moved);
+            }
+        }
+        if let Some((_, items)) = &mut self.runnables {
+            for r in Arc::make_mut(items) {
+                moved(&mut r.run);
+            }
+        }
+    }
 }
 
 /// What a tab's document is highlighted with.
@@ -74,6 +98,25 @@ impl Parser {
         match self {
             Parser::Tree { doc, .. } => doc.set_text(text),
             Parser::Lexer(doc) => doc.set_text(text),
+        }
+    }
+
+    /// Makes one edit of the text. False when it could not.
+    fn edit(&mut self, c: &Change, new: &str) -> bool {
+        match self {
+            Parser::Tree { doc, .. } => {
+                let point = |(row, column)| nex_syntax::Point { row, column };
+                let edit = nex_syntax::InputEdit {
+                    start_byte: c.start,
+                    old_end_byte: c.old_end,
+                    new_end_byte: c.new_end,
+                    start_position: point(c.start_point),
+                    old_end_position: point(c.old_end_point),
+                    new_end_position: point(c.new_end_point),
+                };
+                doc.edit(&edit, new)
+            }
+            Parser::Lexer(doc) => doc.edit(c.start..c.old_end, new),
         }
     }
 
@@ -381,9 +424,15 @@ impl Syntax {
         if self.sql_backslash != on {
             self.sql_backslash = on;
             for t in self.tabs.values_mut() {
-                t.revision = None;
+                t.at = None;
             }
         }
+    }
+
+    /// A parser for the grammar called `name` (see
+    /// [`Registry::parser_of`]).
+    pub fn parser_of(&mut self, name: &str) -> Option<(String, nex_syntax::structural::Parser)> {
+        self.registry.parser_of(name)
     }
 
     pub fn forget(&mut self, tab_id: u64) {
@@ -630,7 +679,7 @@ impl Syntax {
                     tab_id,
                     Tab {
                         parser: Parser::Lexer(LexDoc::new(lexer)),
-                        revision: None,
+                        at: None,
                         outline: None,
                         runnables: None,
                     },
@@ -721,7 +770,7 @@ impl Syntax {
                 tab_id,
                 Tab {
                     parser: Parser::Tree { config, doc },
-                    revision: None,
+                    at: None,
                     outline: None,
                     runnables: None,
                 },
@@ -736,24 +785,39 @@ impl Syntax {
         let Some(tab) = self.tabs.get_mut(&tab_id) else {
             return;
         };
-        if tab.revision != Some(doc.revision()) {
+        if tab.at.as_ref().is_some_and(|at| doc.is_state(at)) {
+            return;
+        }
+        // an edit of the text the parser has, when it is one
+        let change = tab.at.as_ref().and_then(|at| doc.change_since(at));
+        let edited = change.filter(|_| !sql).is_some_and(|c| {
+            let new: String = doc.buffer().text_for_range(c.start..c.new_end).collect();
+            tab.parser.edit(&c, &new)
+        });
+        if !edited {
             let text = doc.buffer().text();
             // the escapes keep every byte where it is
             let text = if sql { sql_escapes(text) } else { text };
             tab.parser.set_text(text);
-            tab.revision = Some(doc.revision());
         }
+        match change {
+            Some(c) => tab.move_items(&c),
+            None => (tab.outline, tab.runnables) = (None, None),
+        }
+        tab.at = Some(doc.text_state());
     }
 
     /// The outline of a tab's document from its syntax tree (zedex's
     /// `outline.scm` queries): `None` when its language has no grammar
     /// with an outline query, or the grammar is still loading. Ranges are
-    /// bytes of the document's text.
+    /// bytes of the document's text. `busy`: the document is being typed in
+    /// (crate::pace), and the items there are will do.
     pub fn outline(
         &mut self,
         tab_id: u64,
         lang: &Language,
         doc: &Document,
+        busy: bool,
     ) -> Option<Arc<Vec<OutlineItem>>> {
         if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
             return None;
@@ -767,7 +831,7 @@ impl Syntax {
         let tab = self.tabs.get_mut(&tab_id)?;
         let revision = doc.revision();
         if let Some((r, items)) = &tab.outline {
-            if *r == revision {
+            if *r == revision || busy {
                 return Some(items.clone());
             }
         }
@@ -780,12 +844,14 @@ impl Syntax {
     }
 
     /// The runnables of a tab's document from its syntax tree (zedex's
-    /// `runnables.scm` queries): tests, `main` functions, scripts.
+    /// `runnables.scm` queries): tests, `main` functions, scripts. `busy` as
+    /// for [`Syntax::outline`].
     pub fn runnables(
         &mut self,
         tab_id: u64,
         lang: &Language,
         doc: &Document,
+        busy: bool,
     ) -> Option<Arc<Vec<nex_syntax::Runnable>>> {
         if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
             return None;
@@ -799,7 +865,7 @@ impl Syntax {
         let tab = self.tabs.get_mut(&tab_id)?;
         let revision = doc.revision();
         if let Some((r, items)) = &tab.runnables {
-            if *r == revision {
+            if *r == revision || busy {
                 return Some(items.clone());
             }
         }
@@ -838,27 +904,41 @@ fn char_index(text: &str, byte: usize) -> usize {
 }
 
 /// The Notepad++ theme picked earlier.
-fn load_choice() -> Option<String> {
+pub fn load_choice() -> Option<String> {
+    stored_choice(&crate::profiles::active())
+}
+
+/// The file of the picked Notepad++ theme.
+pub const CHOICE_FILE: &str = "stylerTheme.txt";
+
+/// The Notepad++ theme picked in a profile.
+pub fn stored_choice(profile: &crate::profiles::Profile) -> Option<String> {
+    let file = profile.resolve(CHOICE_FILE);
+    // the default profile's stays on this device, wherever the settings are
     #[cfg(not(target_arch = "wasm32"))]
-    {
-        let dir = crate::lsp::config_dir()?;
-        let name = std::fs::read_to_string(dir.join("stylerTheme.txt")).ok()?;
-        let name = name.trim();
-        (!name.is_empty()).then(|| name.to_string())
-    }
+    let name = if file == CHOICE_FILE {
+        std::fs::read_to_string(crate::lsp::config_dir()?.join(CHOICE_FILE)).ok()?
+    } else {
+        crate::app::read_raw(&file)?
+    };
     #[cfg(target_arch = "wasm32")]
-    crate::app::read_config("stylerTheme.txt").filter(|name| !name.is_empty())
+    let name = crate::app::read_raw(&file)?;
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 /// Remembers the Notepad++ theme picked.
 pub fn save_choice(name: Option<&str>) {
+    let file = crate::profiles::resolve(CHOICE_FILE);
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(dir) = crate::lsp::config_dir() {
-        let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(dir.join("stylerTheme.txt"), name.unwrap_or(""));
+    if file == CHOICE_FILE {
+        if let Some(dir) = crate::lsp::config_dir() {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = nex_core::safe_write::write(dir.join(CHOICE_FILE), name.unwrap_or(""));
+        }
+        return;
     }
-    #[cfg(target_arch = "wasm32")]
-    let _ = crate::app::write_config("stylerTheme.txt", name.unwrap_or(""));
+    let _ = crate::app::write_raw(&file, name.unwrap_or(""));
 }
 
 /// Command palette entries: turning highlighting off and on, and the

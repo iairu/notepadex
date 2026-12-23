@@ -32,5 +32,6 @@ description: How NotepadEX notices files changed by other programs, reloads them
 <li>The document becomes read-only and reloads by itself whenever the file grows, staying at the last line.</li>
 <li>Choose the command again to stop.</li>
 </ol>
+<p>To see its levels in colour, filter its lines or merge it with other logs, use the <a href="/docs/files/log-viewer/">log viewer</a>.</p>
 <p>Monitoring needs a document saved in a file. To start with a file followed already, run <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>The web app sees only the copy of a file you opened, not the file on disk, so it neither notices changes nor monitors files.</p></div>
+<div class="callout"><p>In Chrome, Edge and other Chromium browsers, the web app notices within a few seconds when a file you opened changes on disk. In other browsers it has only the copy you opened.</p></div>

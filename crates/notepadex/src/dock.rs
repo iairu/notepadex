@@ -125,6 +125,16 @@ impl Docking {
         self.places.get(key).copied().unwrap_or(default)
     }
 
+    /// Every pane back where it starts, before [`Docking::restore`].
+    pub fn reset(&mut self) {
+        self.places.clear();
+        self.floats.clear();
+        self.second.clear();
+        self.ratios = [0.0; 4];
+        self.docked = None;
+        self.drag = None;
+    }
+
     pub fn set_place(&mut self, key: &str, place: Place) {
         self.set_half(key, place, false);
     }
@@ -397,11 +407,13 @@ impl Docking {
         } else {
             Rect::NOTHING
         };
-        let (out, rect) = container(ui, key, place, size, fill, float, |ui| body(ui, self));
+        let (out, rect) = container(ui, key, place, size, fill, float, |ui| {
+            crate::crash::area(ui, key, |ui| body(ui, self))
+        });
         if let Some(r) = rect {
             self.set_float(key, r);
         }
-        out
+        out.flatten()
     }
 
     /// After the panes are drawn: moves the pane being dragged and docks
@@ -514,7 +526,12 @@ pub fn container<R>(
         return (Some(out), None);
     }
     let ctx = ui.ctx().clone();
-    let Some(out) = egui::Window::new(key)
+    // its name for a screen reader: "debugger" is the pane's key
+    let mut name = key.to_string();
+    if let Some(first) = name.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    let Some(out) = egui::Window::new(name)
         .id(egui::Id::unique(("dock_float", key)))
         .title_bar(false)
         .resizable(true)

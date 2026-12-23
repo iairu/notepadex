@@ -56,6 +56,11 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
                 CMD_EDIT_GLOBAL_SETTINGS,
             ),
         ])
+        // the web app formats with its language servers only
+        .filter(|(_, id)| {
+            !crate::platform::IS_WEB
+                || !matches!(*id, CMD_EDIT_PROJECT_SETTINGS | CMD_EDIT_GLOBAL_SETTINGS)
+        })
 }
 
 /// Seconds a save waits for its formatting (Prettier's first start is
@@ -238,7 +243,7 @@ fn settings_files(root: Option<&Path>) -> Vec<PathBuf> {
 }
 
 pub fn global_settings_file() -> PathBuf {
-    crate::app::config_dir().join("settings.json")
+    crate::settings_json::global_file()
 }
 
 fn read_settings(root: Option<&Path>) -> (Vec<Settings>, Vec<String>) {
@@ -752,18 +757,14 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
         let utf16 = |c: usize| -> usize { text.chars().take(c).map(char::len_utf16).sum() };
         (utf16(d.sel.start()), utf16(d.sel.end()))
     });
-    let prettier_ok = e.prettier_allowed.unwrap_or(true) && prettier_formats(&file);
+    // Prettier needs Node.js, which a browser does not have
+    let prettier_ok =
+        !crate::platform::IS_WEB && e.prettier_allowed.unwrap_or(true) && prettier_formats(&file);
     let prettier = |sel| StepKind::Prettier {
         args: prettier_args(&file, &e.prettier, indent, sel),
         root: cwd.clone().unwrap_or_else(|| PathBuf::from(".")),
     };
-    #[cfg(not(target_arch = "wasm32"))]
     let server = crate::lsp_features::can_format(app, ctx, index);
-    #[cfg(target_arch = "wasm32")]
-    let server = {
-        let _ = ctx;
-        false
-    };
     let mut p = Plan::default();
     for f in &e.formatter {
         match f {
@@ -824,13 +825,7 @@ fn format_on_save(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
     let npp_name = crate::lsp::language_of(app, index).name.to_string();
     let (files, _) = read_settings(root.as_deref());
     let e = effective(&files, &[zed_language(g), npp_name.as_str()]);
-    #[cfg(not(target_arch = "wasm32"))]
     let server = crate::lsp_features::server_format_on_save(app, ctx);
-    #[cfg(target_arch = "wasm32")]
-    let server = {
-        let _ = ctx;
-        false
-    };
     e.format_on_save.unwrap_or(app.formatters.on_save || server)
 }
 
@@ -846,7 +841,6 @@ fn start(
     let p = plan(app, ctx, index, range)?;
     if p.steps.is_empty() {
         if p.then_server {
-            #[cfg(not(target_arch = "wasm32"))]
             if range {
                 let saved = app.active;
                 app.active = index;
@@ -884,7 +878,7 @@ fn start(
 /// File > Save: formats first when format on save is on. True when the
 /// save waits for the formatting.
 pub fn format_before_save(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
-    if crate::platform::IS_WEB || !format_on_save(app, ctx, index) {
+    if !format_on_save(app, ctx, index) {
         return false;
     }
     match start(app, ctx, index, true, false) {
@@ -937,11 +931,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             Some(Err(e)) => app.notify(ctx, format!("Not formatted: {e}")),
             None => app.notify(ctx, "Saved without formatting: the formatter took too long"),
         }
-        #[cfg(not(target_arch = "wasm32"))]
         if then_server && crate::lsp_features::format_with_server(app, ctx, i, then_save) {
             continue;
         }
-        let _ = then_server;
         if then_save {
             app.save_tab(i, false);
         }
@@ -969,8 +961,9 @@ pub fn checked(app: &App, id: i32) -> bool {
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
-    if crate::platform::IS_WEB {
-        app.notify(ctx, "Formatters do not run in the web app");
+    if crate::platform::IS_WEB && matches!(id, CMD_EDIT_PROJECT_SETTINGS | CMD_EDIT_GLOBAL_SETTINGS)
+    {
+        app.notify(ctx, "Formatter programs do not run in the web app");
         return;
     }
     if app.tabs.is_empty() {
@@ -989,6 +982,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 Ok(false) => {
                     let g = grammar(app, index).unwrap_or("");
                     let hint = match fallback_formatters(g).first() {
+                        // the web app cannot have more formatters
+                        _ if crate::platform::IS_WEB => String::new(),
                         Some((program, _)) => {
                             format!(" (install {program}, or set one in settings.json)")
                         }

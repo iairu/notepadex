@@ -8,6 +8,8 @@
 //!   text changed, and the highlights of the part on screen, injected
 //!   languages included (the JavaScript of an HTML page, the code blocks of
 //!   Markdown);
+//! * [`structural`]: code found and replaced by its syntax, with patterns
+//!   as ast-grep's;
 //! * [`StyleSheet`]: the colours of the Notepad++ Style Configurator
 //!   (`stylers.xml` and its themes), for when no extension theme is chosen.
 //!
@@ -24,13 +26,16 @@ pub mod ondemand;
 pub mod outline;
 pub mod registry;
 pub mod runnables;
+pub mod structural;
 pub mod syntax;
+pub mod testcases;
 
 pub use npp_style::{Style, StyleSheet};
 pub use outline::{symbols_containing, OutlineConfig, OutlineItem};
 pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};
 pub use runnables::{Runnable, RunnablesConfig};
 pub use syntax::{DocSyntax, Span};
+pub use tree_sitter::{InputEdit, Point};
 
 #[cfg(test)]
 mod tests;

@@ -1,8 +1,8 @@
 name: Release
 
 # Publishes NotepadEX on the releases page, with the Windows .zip and .msi,
-# the macOS universal .dmg and .zip, the Linux .tar.gz and .deb, the web app
-# .zip, a .sha256 for each and notes generated from the merged pull requests.
+# the macOS universal .dmg and .zip, the Linux .tar.gz, .AppImage and .deb, the
+# web app .zip, a .sha256 for each and notes generated from the merged pull requests.
 # The macOS packages are optional: without a macOS runner the release goes
 # out without them.
 #
@@ -144,7 +144,7 @@ jobs:
     name: Package (${{ matrix.name }})
     needs: plan
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -207,7 +207,7 @@ jobs:
     name: Package (Linux x64)
     needs: plan
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -221,10 +221,10 @@ jobs:
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
         run: .github/scripts/stamp-version.sh "${{ needs.plan.outputs.version }}"
-      - name: Install the GTK and X11/Wayland headers
+      - name: Install the GTK and X11/Wayland headers and mksquashfs
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev squashfs-tools
       - name: Build
         run: cargo build --release --locked -p notepadex
       - name: Name the packages
@@ -238,6 +238,7 @@ jobs:
           if-no-files-found: error
           path: |
             dist/*.tar.gz
+            dist/*.AppImage
             dist/*.deb
             dist/*.sha256
 
@@ -247,7 +248,7 @@ jobs:
     name: Package (macOS universal)
     needs: plan
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7

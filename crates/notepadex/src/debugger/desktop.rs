@@ -553,7 +553,7 @@ fn choose_scenario(app: &mut App, index: Option<usize>) {
             String::new()
         } else {
             format!(
-                "No installed extension has the {} debug adapter.",
+                "No installed Zed extension has the {} debug adapter.",
                 s.adapter
             )
         };
@@ -653,8 +653,8 @@ fn start(app: &mut App, ctx: &egui::Context) {
         let state = &mut app.debugger.state;
         state.window_open = true;
         state.status = match &state.adapter {
-            Some(a) => format!("No installed extension has the {a} debug adapter."),
-            None => "No debug adapter: install an extension that provides one.".into(),
+            Some(a) => format!("No installed Zed extension has the {a} debug adapter."),
+            None => "No debug adapter: install a Zed extension that provides one.".into(),
         };
         return;
     };
@@ -821,6 +821,26 @@ fn start(app: &mut App, ctx: &egui::Context) {
         let _ = tx.send(Job::Started(name, result));
         ctx.request_repaint();
     });
+}
+
+/// Starts a session that is worked out already (the Test Explorer's), with
+/// the breakpoints and watches there are, and shows the Debugger.
+pub fn start_session(app: &mut App, ctx: &egui::Context, name: String, mut start: SessionStart) {
+    start.breakpoints = app
+        .debugger
+        .breakpoints
+        .iter()
+        .map(|(p, ls)| (p.clone(), dap_breakpoints(ls)))
+        .filter(|(_, ls)| !ls.is_empty())
+        .collect();
+    start.watches = app.debugger.watches.clone();
+    let wake = ctx.clone();
+    let session = Session::start(start, move || wake.request_repaint());
+    let state = &mut app.debugger.state;
+    state.runs.retain(|r| !r.ended);
+    state.runs.push(Run::new(name, session));
+    state.active = state.runs.len() - 1;
+    state.window_open = true;
 }
 
 /// What to launch once build task `task` ran, as a debug locator finds
@@ -1442,7 +1462,7 @@ fn debugger_ui(
             .show(ui, |ui| {
                 if breakpoints.is_empty() {
                     ui.weak(
-                        "None: click in the margin, or Extensions > Debug > Toggle Breakpoint.",
+                        "None: click in the margin, or Zed Extensions > Debug > Toggle Breakpoint.",
                     );
                 }
                 for (p, lines) in breakpoints {
@@ -1545,7 +1565,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
         .max_height(ui.available_height() - 30.0)
         .show(ui, |ui| {
             if watches.is_empty() {
-                ui.weak("Add an expression below, or select text and use Extensions > Debug > Add Selection to Watch.");
+                ui.weak("Add an expression below, or select text and use Zed Extensions > Debug > Add Selection to Watch.");
             }
             for (i, w) in watches.iter().enumerate() {
                 let value = run.and_then(|r| r.watches.iter().find(|x| x.expression == *w));

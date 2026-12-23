@@ -283,7 +283,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 std::fs::set_permissions(&path, p).map(|_| ro)
             });
             match result {
-                Ok(ro) => app.tab().view.read_only = ro,
+                Ok(ro) => {
+                    let view = &mut app.tab().view;
+                    view.read_only = ro || view.monitoring;
+                }
                 Err(e) => app
                     .dialogs
                     .message("Changing file read-only attribute failed", e.to_string()),
@@ -428,7 +431,7 @@ fn custom_date_format(app: &App) -> String {
 }
 
 /// Days since 1970-01-01 to (year, month, day).
-fn civil_from_days(z: i64) -> (i64, u32, u32) {
+pub(crate) fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let z = z + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);

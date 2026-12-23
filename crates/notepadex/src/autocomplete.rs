@@ -49,30 +49,38 @@ fn keywords(app: &App) -> Vec<String> {
 /// The words of `doc` that start with `prefix` (and are longer).
 pub fn words(doc: &Document, prefix: &str, ignore_numbers: bool) -> Vec<String> {
     let text = doc.text();
-    let mut out: Vec<String> = Vec::new();
-    let mut word = String::new();
-    let mut push = |w: &mut String| {
-        if w.len() > prefix.len()
-            && w.starts_with(prefix)
-            && !(ignore_numbers && w.chars().all(|c| c.is_ascii_digit()))
-        {
-            out.push(std::mem::take(w));
-        } else {
-            w.clear();
-        }
+    let mut found: std::collections::HashSet<&str> = Default::default();
+    let wanted = |word: &str| {
+        word.len() > prefix.len() && !(ignore_numbers && word.chars().all(|c| c.is_ascii_digit()))
     };
-    for c in text.chars() {
-        if is_word_char(c) {
-            word.push(c);
-        } else if !word.is_empty() {
-            push(&mut word);
+    let end_of = |from: usize| {
+        let rest = text[from..].char_indices();
+        rest.skip_while(|(_, c)| is_word_char(*c))
+            .map(|(i, _)| from + i)
+            .next()
+            .unwrap_or(text.len())
+    };
+    // where the prefix is, most of a long text is passed over at once
+    let mut from = 0;
+    while let Some(i) = memchr::memmem::find(&text.as_bytes()[from..], prefix.as_bytes()) {
+        let at = from + i;
+        let end = end_of(at + prefix.len());
+        let starts = text[..at]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !is_word_char(c));
+        if starts && wanted(&text[at..end]) {
+            found.insert(&text[at..end]);
+        }
+        // (the rest of the word starts no other one)
+        let step = text[at..].chars().next().map_or(1, char::len_utf8);
+        from = end.max(at + step);
+        if from >= text.len() {
+            break;
         }
     }
-    if !word.is_empty() {
-        push(&mut word);
-    }
+    let mut out: Vec<String> = found.into_iter().map(String::from).collect();
     out.sort();
-    out.dedup();
     out.truncate(MAX_ENTRIES);
     out
 }
@@ -179,11 +187,13 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
                 detail: None,
                 kind: None,
                 styled: None,
+                deprecated: false,
             })
             .collect(),
         selected: 0,
         word_start: start,
         local: true,
+        doc: None,
     });
     tab.view.focus = true;
     true

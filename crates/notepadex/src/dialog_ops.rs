@@ -476,6 +476,9 @@ pub fn launch(app: &mut App, ctx: &egui::Context, command: &str) {
             .path
             .as_ref()
             .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+        if crate::outside::kept_in("run", &line) {
+            return;
+        }
         let mut c = std::process::Command::new(program);
         c.args(&parts[1..]);
         if let Some(dir) = dir.filter(|d| d.is_dir()) {
@@ -813,7 +816,7 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
     );
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let exe = std::env::current_exe().unwrap_or_default();
+        let exe = crate::appimage::program().unwrap_or_default();
         s += &format!("Path: {}\n", exe.display());
         let args: Vec<String> = std::env::args().skip(1).collect();
         s += &format!("Command Line: {}\n", args.join(" "));
@@ -888,7 +891,7 @@ pub fn open_debug_info(app: &mut App, ctx: &egui::Context) {
 /// NotepadEX adds.
 pub const COMMAND_LINE_HELP: &str = "Usage :\n\
 \n\
-notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] [-LlangCode] [-nLineNumber] [-cColumnNumber] [-pPosition] [-xLeftPos] [-yTopPos] [-monitor] [-nosession] [-notabbar] [-ro] [-fullReadOnly] [-fullReadOnlySavingForbidden] [-systemtray] [-loadingTime] [-alwaysOnTop] [-openSession] [-r] [-qn=\"Easter egg name\" | -qt=\"a text to display.\" | -qf=\"D:\\my quote.txt\"] [-qSpeed1|2|3] [-quickPrint] [-settingsDir=\"d:\\your settings dir\\\"] [-openFoldersAsWorkspace] [-titleAdd=\"additional title bar text\"] [-pluginMessage=\"ArgsToPlugin\"] [-z] [-notepadStyleCmdline] [--session id] [--diff old new] [--new-window] [filePath]\n\
+notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] [-LlangCode] [-nLineNumber] [-cColumnNumber] [-pPosition] [-xLeftPos] [-yTopPos] [-monitor] [-nosession] [-notabbar] [-ro] [-fullReadOnly] [-fullReadOnlySavingForbidden] [-systemtray] [-loadingTime] [-alwaysOnTop] [-openSession] [-r] [-qn=\"Easter egg name\" | -qt=\"a text to display.\" | -qf=\"D:\\my quote.txt\"] [-qSpeed1|2|3] [-quickPrint] [-settingsDir=\"d:\\your settings dir\\\"] [-openFoldersAsWorkspace] [-titleAdd=\"additional title bar text\"] [-pluginMessage=\"ArgsToPlugin\"] [-z] [-notepadStyleCmdline] [--session id] [--diff old new] [--merge current incoming base result] [--wait] [--new-window] [-profile=\"name\"] [filePath]\n\
 \n\
 --help : This help message\n\
 -multiInst : Launch another NotepadEX instance\n\
@@ -925,8 +928,12 @@ notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] 
 -z : Ignore the next argument (when NotepadEX replaces Notepad)\n\
 -notepadStyleCmdline : Read the rest of the command line as one file name, as Notepad does\n\
 --diff old new : Compare new with old side by side (NotepadEX, also -compare)\n\
+    two folders are compared file by file\n\
+--merge current incoming base result : Merge three files; base and result may be left out (NotepadEX)\n\
+--wait : Run in a window of its own, for programs that wait for it, such as git (NotepadEX)\n\
 --session id : Show the stored session with this id (NotepadEX)\n\
 --new-window : Open an empty window with a session of its own (NotepadEX)\n\
+-profile=\"name\" : Open a window with this settings profile (NotepadEX)\n\
 filePath : file or folder name to open (absolute or relative path name)\n";
 
 pub fn open_command_line_help(app: &mut App) {

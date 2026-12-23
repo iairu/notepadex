@@ -140,6 +140,9 @@ pub struct Palette {
     /// Give the input the keyboard focus (and move its cursor to the end).
     pub focus: bool,
     pub entries: Vec<Entry>,
+    /// The commands that depend on what is installed, saved and open, given
+    /// by `crate::palette_live` when the palette opens.
+    pub live: Vec<Entry>,
     /// Most recently used commands first.
     pub recent: Vec<String>,
     /// Scroll the selected row into view.
@@ -179,7 +182,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     (":", "Go to Line", "Ctrl+G"),
     ("@", "Go to Symbol in Document", "outline"),
     ("#", "Go to Symbol in Project", "language server"),
-    ("/", "Run Slash Command", "extensions"),
+    ("/", "Run Slash Command", "Zed extensions"),
     ("!", "Run Task", "tasks.json"),
     ("~", "Open Recent Folder", "workspace folders"),
     ("?", "Help", ""),
@@ -198,7 +201,7 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
                 {
                     continue;
                 }
-                let title = strip_mnemonic(text);
+                let title = strip_mnemonic(crate::native_lang::english_name(text));
                 let label = if path.is_empty() {
                     title
                 } else {
@@ -210,7 +213,7 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
                 });
             }
             MenuItem::Popup { text, items } => {
-                let title = strip_mnemonic(text);
+                let title = strip_mnemonic(crate::native_lang::english_name(text));
                 let title = if title == "?" {
                     "Help".to_string()
                 } else {
@@ -335,6 +338,11 @@ impl Palette {
         }
     }
 
+    /// Every command there is now.
+    pub fn commands(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.iter().chain(&self.live)
+    }
+
     pub fn used(&mut self, label: &str) {
         self.recent.retain(|r| r != label);
         self.recent.insert(0, label.to_string());
@@ -360,7 +368,7 @@ impl Palette {
             Mode::Commands => {
                 let q = self.query[1..].trim();
                 let mut rows: Vec<(i32, usize, Row)> = Vec::new();
-                for (order, e) in self.entries.iter().enumerate() {
+                for (order, e) in self.commands().enumerate() {
                     if let Some((score, matched)) = fuzzy(q, &e.label) {
                         let recent = self.recent.iter().position(|r| *r == e.label);
                         // recently used first (in order of use), then by score
@@ -389,8 +397,7 @@ impl Palette {
                 let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
                 if q.is_empty() && !self.recent.is_empty() {
                     let n = self
-                        .entries
-                        .iter()
+                        .commands()
                         .filter(|e| self.recent.contains(&e.label))
                         .count();
                     if let Some(first) = rows.first_mut() {
@@ -651,7 +658,7 @@ impl Palette {
         };
         if self.slash.is_empty() {
             return vec![plain(
-                "No installed extension has slash commands".into(),
+                "No installed Zed extension has slash commands".into(),
                 String::new(),
                 None,
             )];

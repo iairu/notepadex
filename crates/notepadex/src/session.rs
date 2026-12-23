@@ -22,6 +22,17 @@ pub const KEY: &str = "notepadex.session.v1";
 /// Seconds without a change before the session is written.
 const QUIET: f64 = 0.5;
 
+/// Seconds after the last key before unsaved text is stored, sooner than
+/// Preferences > Backup asks for...
+const PAUSE: f64 = 1.0;
+
+/// ...as long as storing the session takes no longer than this, in seconds.
+const QUICK: f64 = 0.05;
+
+/// Seconds before the session is written again after that failed: a full
+/// disk may have room again.
+const RETRY: f64 = 5.0;
+
 /// What tells a tab's stored state from its current one.
 #[derive(Clone, Debug, PartialEq)]
 struct Print {
@@ -60,8 +71,18 @@ pub struct Local {
     stored: Option<(Vec<Print>, usize)>,
     /// Time of the last change that is not stored yet.
     changed_at: Option<f64>,
+    /// Documents of the last session that wait for the user's answer to
+    /// the Network Path Warning: they stay in the session until then.
+    waiting: Vec<TabState>,
     /// The last write failed.
     failed: bool,
+    /// When it is tried again.
+    retry_at: f64,
+    /// The text of the documents as last seen (tab and revision), and since
+    /// when it has been so.
+    text: (Vec<(u64, u64)>, f64),
+    /// How long the last write took, in seconds.
+    cost: f64,
     #[cfg(not(target_arch = "wasm32"))]
     pub desktop: crate::platform::SessionHost,
 }
@@ -73,7 +94,11 @@ impl Local {
             persist: true,
             stored: None,
             changed_at: None,
+            waiting: Vec::new(),
             failed: false,
+            retry_at: 0.0,
+            text: Default::default(),
+            cost: 0.0,
             #[cfg(not(target_arch = "wasm32"))]
             desktop: Default::default(),
         }
@@ -125,7 +150,7 @@ fn eol_from(name: &str) -> Option<Eol> {
 fn lang_key(l: &Language) -> String {
     match l.lang_type {
         LangType::USER => format!("udl:{}", l.short_name),
-        LangType::EXTERNAL => format!("ext:{}", l.short_name),
+        LangType::EXTERNAL if l.name.starts_with("ext:") => format!("ext:{}", l.short_name),
         _ => l.name.to_owned(),
     }
 }
@@ -175,6 +200,8 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
     };
     let kept: Vec<usize> = (0..app.tabs.len())
         .filter(|&i| snapshot || app.tabs[i].doc.path.is_some())
+        // two folders compared are no document
+        .filter(|&i| !crate::folder_compare::is_view(app, app.tabs[i].id))
         .filter(|&i| !(protected(i) && (crate::platform::IS_WEB || app.tabs[i].doc.path.is_none())))
         .collect();
     let index_of = |i: usize| kept.iter().position(|&k| k == i);
@@ -186,15 +213,22 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
             let d = crate::views::document_index(app, i);
             let clone_of = (d != i).then(|| index_of(d)).flatten();
             let doc = &app.tabs[d].doc;
-            let sel = if d != i {
+            // a huge file is kept as its path only
+            let outside = doc.is_outside();
+            let sel = if outside {
+                let (anchor, caret) = crate::huge_view::selection(app, d);
+                nex_core::Selection { anchor, caret }
+            } else if d != i {
                 t.split.saved_sel.unwrap_or(t.doc.sel)
             } else {
                 doc.sel
             };
-            let dirty = doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted();
+            let dirty =
+                doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted() && !outside;
             // In the browser there is no file to read back.
             let keep_text = clone_of.is_none()
                 && !doc.is_encrypted()
+                && !outside
                 && (crate::platform::IS_WEB || dirty || doc.path.is_none());
             let state = TabState {
                 name: t.doc.path.as_ref().map(|p| p.display().to_string()),
@@ -213,10 +247,14 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
                 view: crate::views::view_of(app, i),
                 shown: crate::views::is_shown(app, i),
                 clone_of,
-                read_only: t.view.read_only && !t.view.monitoring,
+                read_only: app
+                    .logs
+                    .own_read_only(app.tabs[d].id)
+                    .unwrap_or(app.tabs[d].view.read_only && !app.tabs[d].view.monitoring),
                 pinned: t.pinned,
                 colour: t.colour,
                 rtl: t.view.rtl,
+                disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
                 backup: None,
             };
             (i, state)
@@ -253,8 +291,10 @@ pub fn to_npp_xml(app: &App) -> String {
             session.active = session.tabs.len();
         }
         let doc = &app.tabs[crate::views::document_index(app, i)].doc;
-        t.caret = doc.char_to_offset(t.caret.min(doc.len_chars()));
-        t.anchor = t.anchor.map(|a| doc.char_to_offset(a.min(doc.len_chars())));
+        if !doc.is_outside() {
+            t.caret = doc.char_to_offset(t.caret.min(doc.len_chars()));
+            t.anchor = t.anchor.map(|a| doc.char_to_offset(a.min(doc.len_chars())));
+        }
         t.lang = Some(crate::lsp::language_of(app, i).short_name.to_owned());
         t.clone_of = None;
         session.tabs.push(t);
@@ -296,7 +336,8 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
             }
             doc
         }
-        (None, Some(name)) => match crate::repl::load_notebook(std::path::Path::new(name))
+        (None, Some(name)) => match crate::huge_view::open(app, std::path::Path::new(name))
+            .or_else(|| crate::repl::load_notebook(std::path::Path::new(name)))
             .unwrap_or_else(|| Document::load(std::path::Path::new(name)))
         {
             Ok(doc) => doc,
@@ -344,7 +385,10 @@ fn position(app: &App, i: usize, pos: usize, bytes: bool) -> usize {
 /// shown, language, bookmarks, folds, read-only, pin, colour and RTL.
 fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
     let shadow = app.tabs[i].split.shadow;
-    if !shadow {
+    if app.tabs[i].doc.is_outside() {
+        let (caret, anchor) = (t.caret as u64, t.anchor.unwrap_or(t.caret) as u64);
+        crate::huge_view::place(app, i, crate::huge_view::Place::Select(anchor, caret));
+    } else if !shadow {
         let caret = position(app, i, t.caret, bytes);
         let anchor = t.anchor.map_or(caret, |a| position(app, i, a, bytes));
         let doc = &mut app.tabs[i].doc;
@@ -384,6 +428,25 @@ fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
         tab.colour = t.colour;
     }
     tab.pinned |= t.pinned;
+    if let (true, Some(_), Some(disk), Some(path)) =
+        (t.dirty, &t.text, t.disk, tab.doc.path.clone())
+    {
+        let id = tab.id;
+        app.watch.restored(id, path, disk);
+    }
+}
+
+/// Unsaved text of a file that is not to be opened (Network Path Warning):
+/// a document of its own, or it would be lost.
+fn without_file(t: &TabState) -> Option<TabState> {
+    let name = t.name.as_deref()?;
+    (t.dirty && t.text.is_some()).then(|| TabState {
+        name: None,
+        untitled: name.rsplit(['/', '\\']).next().unwrap_or(name).to_owned(),
+        sync: None,
+        disk: None,
+        ..t.clone()
+    })
 }
 
 /// Replaces the open documents with those of `session`. A file that can no
@@ -432,14 +495,28 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
         if let Some(name) = &t.name {
             match crate::netpath::verdict(name, false) {
                 crate::netpath::Verdict::Load => {}
-                crate::netpath::Verdict::Skip => continue,
+                crate::netpath::Verdict::Skip => {
+                    if let Some(doc) = without_file(t).and_then(|t| doc_of(app, &t)) {
+                        docs.push((k, doc));
+                    }
+                    continue;
+                }
                 crate::netpath::Verdict::Ask => {
                     let t = t.clone();
+                    app.session.waiting.push(t.clone());
                     crate::netpath::ask(
                         name,
                         crate::netpath::Origin::Session,
                         move |app, _, load| {
-                            if let Some(doc) = doc_of(app, &t).filter(|_| load) {
+                            app.session.waiting.retain(|w| *w != t);
+                            let t = match load {
+                                true => t.clone(),
+                                false => match without_file(&t) {
+                                    Some(t) => t,
+                                    None => return,
+                                },
+                            };
+                            if let Some(doc) = doc_of(app, &t) {
                                 push(app, doc, t.untitled.clone(), t.sync.clone());
                                 let i = app.tabs.len() - 1;
                                 apply_state(app, i, &t, bytes);
@@ -494,7 +571,11 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
     let mut ids: Vec<(usize, u64)> = reused.clone();
     for (k, doc) in docs {
         let t = &session.tabs[k];
-        push(app, doc, t.untitled.clone(), t.sync.clone());
+        let untitled = match without_file(t).filter(|_| doc.path.is_none()) {
+            Some(own) => own.untitled,
+            None => t.untitled.clone(),
+        };
+        push(app, doc, untitled, t.sync.clone());
         let id = app.tabs[app.tabs.len() - 1].id;
         ids.push((k, id));
     }
@@ -505,6 +586,15 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
         let Some(r) = app.tabs.iter().position(|t| t.id == twin) else {
             continue;
         };
+        // an open document that has a clone keeps it: with another one, the
+        // first would be left with an empty stand-in
+        let clone = app.tabs[r].split.twin;
+        if let Some(clone) = clone.filter(|c| app.tabs.iter().any(|t| t.id == *c)) {
+            ids.push((k, clone));
+            // it stays in its view
+            reused.push((k, clone));
+            continue;
+        }
         let t = &session.tabs[k];
         let mut stand_in = Document::new();
         stand_in.path = app.tabs[r].doc.path.clone();
@@ -600,9 +690,18 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     let print = print(app);
     let now = ctx.input(|i| i.time);
     let state = &mut app.session;
+    let text = print.iter().map(|p| (p.id, p.revision));
+    if !text.clone().eq(state.text.0.iter().copied()) {
+        state.text = (text.clone().collect(), now);
+    }
     if state.stored.as_ref() == Some(&(print.clone(), app.active)) {
         state.changed_at = None;
-        return !state.failed;
+        if !state.failed || now < state.retry_at {
+            if state.failed {
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(RETRY));
+            }
+            return !state.failed;
+        }
     }
     // Preferences > Backup: unsaved text is stored every N seconds; a tab
     // opened, closed or saved is stored right away
@@ -621,13 +720,29 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     };
     let state = &mut app.session;
     let since = *state.changed_at.get_or_insert(now);
-    if state.stored.is_some() && now - since < wait {
-        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait - (now - since)));
+    // unsaved text waits for a pause in the typing only
+    let new_text = state
+        .stored
+        .as_ref()
+        .is_some_and(|(old, _)| !text.eq(old.iter().map(|p| (p.id, p.revision))));
+    let mut left = wait - (now - since);
+    if new_text && state.cost < QUICK {
+        left = left.min(PAUSE - (now - state.text.1));
+    }
+    if state.failed {
+        left = state.retry_at - now;
+    }
+    if state.stored.is_some() && left > 0.0 {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
         return false;
     }
+    let begun = crate::startup::uptime();
     let ok = write(app, true);
     let state = &mut app.session;
+    state.cost = (crate::startup::uptime() - begun).as_secs_f64();
+    state.retry_at = now + RETRY;
     let first_failure = !ok && !state.failed;
+    let stored_again = ok && state.failed;
     state.stored = Some((print, app.active));
     state.changed_at = None;
     state.failed = !ok;
@@ -635,9 +750,11 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
         let text = if crate::platform::IS_WEB {
             "The open documents are too large for this browser's storage: save them before you leave"
         } else {
-            "The session could not be stored: unsaved documents will not come back after a restart"
+            "The session could not be stored (is the disk full?): save your documents, or they will not come back after a restart"
         };
         app.notify(ctx, text);
+    } else if stored_again && !crate::platform::IS_WEB {
+        app.notify(ctx, "The session is stored again");
     }
     ok
 }
@@ -650,6 +767,7 @@ pub fn write(app: &App, open: bool) -> bool {
     }
     let mut session = snapshot(app);
     session.open = open;
+    session.tabs.extend(app.session.waiting.iter().cloned());
     store(app, &session)
 }
 

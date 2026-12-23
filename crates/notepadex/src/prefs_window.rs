@@ -349,7 +349,7 @@ pub fn show(
         }
     });
     // Escape closes it, as Cancel does in Notepad++
-    if shown.escape && shown.native {
+    if shown.escape {
         out.close = true;
     }
     out

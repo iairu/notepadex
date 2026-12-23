@@ -42,7 +42,8 @@ fn check(lang: &str, text: &str, want: &[(&str, &str)]) {
 #[test]
 fn every_lexer_has_its_notepad_plus_plus_language() {
     let model = roxmltree::Document::parse(LANGS_MODEL).unwrap();
-    for l in LEXERS {
+    // .http files are NotepadEX's own
+    for l in LEXERS.iter().filter(|l| l.name != "http") {
         assert!(
             model
                 .descendants()
@@ -52,7 +53,7 @@ fn every_lexer_has_its_notepad_plus_plus_language() {
         );
         assert!(!style_names(l.name).is_empty(), "{} has no styles", l.name);
     }
-    assert_eq!(LEXERS.len(), 41);
+    assert_eq!(LEXERS.len(), 42);
 }
 
 #[test]
@@ -112,7 +113,16 @@ fn lexing_again_after_an_edit_gives_the_same_styles() {
                 let incremental = doc.styles();
                 let mut fresh = LexDoc::new(l);
                 fresh.set_text(edited);
-                if incremental != fresh.styles() && !failed.contains(&l.name) {
+                let fresh = fresh.styles();
+                // the same, told where the edit is, and taken back again
+                let mut told = LexDoc::new(l);
+                told.set_text(base.clone());
+                let before = told.styles();
+                assert!(told.edit(i..i, insert));
+                let same = told.styles() == fresh;
+                assert!(told.edit(i..i + insert.len(), ""));
+                let same = same && told.styles() == before;
+                if (incremental != fresh || !same) && !failed.contains(&l.name) {
                     failed.push(l.name);
                 }
             }
@@ -486,4 +496,31 @@ fn the_other_lexers() {
     for (lang, text, want) in cases {
         check(lang, text, want);
     }
+}
+
+#[test]
+fn http_requests() {
+    check(
+        "http",
+        "@host = https://a.test\n### Log in\n# @name login\nPOST {{host}}/x?a=1 HTTP/1.1\n  &b=2\nX-Id: {{$uuid}} z\n\n{\"k\": \"v {{t}}\", \"n\": [-1.5, true, {{raw}}]}\n###\nGET http://b/\n\nplain \"text\" 12\n> {%\n \"x\"\n%}\n",
+        &[
+            ("@host", "TYPE WORD"),
+            ("https://a.test", "STRING"),
+            ("### Log in", "COMMENT LINE"),
+            ("# @name login", "COMMENT LINE"),
+            ("POST", "INSTRUCTION WORD"),
+            ("{{host}}", "PREPROCESSOR"),
+            ("/x?a=1", "STRING"),
+            ("&b=2", "STRING"),
+            ("X-Id", "TYPE WORD"),
+            ("{{$uuid}}", "PREPROCESSOR"),
+            ("\"k\"", "TYPE WORD"),
+            ("-1.5", "NUMBER"),
+            ("true", "INSTRUCTION WORD"),
+            ("{{raw}}", "PREPROCESSOR"),
+            ("GET", "INSTRUCTION WORD"),
+        ],
+    );
+    let got = lex("http", "GET http://b/\n\nplain \"text\" 12\n");
+    assert!(!got.iter().any(|(t, _)| t.contains("text") || t == "12"));
 }

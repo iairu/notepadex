@@ -23,6 +23,8 @@ pub enum Panel {
     ClipboardHistory,
     /// Beyond Notepad++: View > Git > Git Panel.
     Git,
+    /// Beyond Notepad++: View > Git > GitHub Pull Requests and Issues.
+    GitHub,
     /// Beyond Notepad++: View > Markdown Preview.
     MarkdownPreview,
     /// Beyond Notepad++: View > Backlinks (crate::wiki).
@@ -31,8 +33,31 @@ pub enum Panel {
     Graph,
     /// Beyond Notepad++: View > Tags (crate::notes_graph).
     Tags,
+    /// Beyond Notepad++: View > Properties (crate::note_props).
+    Properties,
+    /// Beyond Notepad++: View > To-Do (crate::todo).
+    Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: View > Data Tree (crate::data_view).
+    DataTree,
+    /// Beyond Notepad++: View > Database (crate::database).
+    Database,
+    /// Beyond Notepad++: Search > Search by Meaning (crate::semantic).
+    Semantic,
+    /// Beyond Notepad++: Run > Tests > Test Explorer.
+    Tests,
+    /// Beyond Notepad++: NPP Plug-Ins > Lua Scripts > Show Script Console.
+    ScriptConsole,
+    /// Beyond Notepad++: the calls or types around a symbol
+    /// (crate::hierarchy).
+    Hierarchy,
+    /// Beyond Notepad++: Run > HTTP Client > HTTP Response
+    /// (crate::http_panel).
+    Http,
+    /// Beyond Notepad++: a panel of a NotepadEX plugin, by number
+    /// (crate::nexplugins).
+    Plugin(u16),
 }
 
 impl Panel {
@@ -48,11 +73,22 @@ impl Panel {
             Panel::Characters => "ASCII Codes Insertion Panel",
             Panel::ClipboardHistory => "Clipboard History",
             Panel::Git => "Git",
+            Panel::GitHub => "GitHub",
             Panel::MarkdownPreview => crate::markdown::TITLE,
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
+            Panel::Properties => crate::note_props::TITLE,
+            Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::DataTree => crate::data_view::TITLE,
+            Panel::Database => crate::database::TITLE,
+            Panel::Semantic => crate::semantic::TITLE,
+            Panel::Tests => crate::test_explorer::TITLE,
+            Panel::ScriptConsole => crate::scripts::TITLE,
+            Panel::Hierarchy => "Hierarchy",
+            Panel::Http => crate::http_client::PANEL_TITLE,
+            Panel::Plugin(n) => crate::nexplugins::panel_def(n).map_or("Plugin", |d| &d.title),
         }
     }
 
@@ -66,11 +102,22 @@ impl Panel {
             Panel::Characters => cmd::IDM_EDIT_CHAR_PANEL,
             Panel::ClipboardHistory => cmd::IDM_EDIT_CLIPBOARDHISTORY_PANEL,
             Panel::Git => crate::git::CMD_GIT_PANEL,
+            Panel::GitHub => crate::git::CMD_GITHUB_PANEL,
             Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
+            Panel::Properties => crate::note_props::CMD_PROPERTIES,
+            Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::DataTree => crate::data_view::CMD_DATA_TREE,
+            Panel::Database => crate::database::CMD_DATABASE,
+            Panel::Semantic => crate::semantic::CMD_SEMANTIC,
+            Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
+            Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
+            Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
+            Panel::Http => crate::http_client::CMD_PANEL,
+            Panel::Plugin(n) => crate::nexplugins::panel_command(n),
         }
     }
 
@@ -86,25 +133,51 @@ impl Panel {
             Panel::Characters,
             Panel::ClipboardHistory,
             Panel::Git,
+            Panel::GitHub,
             Panel::MarkdownPreview,
             Panel::Backlinks,
             Panel::Graph,
             Panel::Tags,
+            Panel::Properties,
+            Panel::Todo,
             Panel::TableView,
+            Panel::DataTree,
+            Panel::Database,
+            Panel::Semantic,
+            Panel::Tests,
+            Panel::ScriptConsole,
+            Panel::Hierarchy,
+            Panel::Http,
         ]
         .into_iter()
         .find(|p| p.command() == id)
+        .or_else(|| crate::nexplugins::panel_of_command(id))
     }
 
     /// Where the panel docks until it is moved: Notepad++'s left and
     /// right docks.
     pub fn default_place(self) -> Place {
+        use nex_plugin_api::manifest::Place as Asked;
+        if let Panel::Plugin(n) = self {
+            return match crate::nexplugins::panel_def(n).map(|d| d.place) {
+                Some(Asked::Left) => Place::Left,
+                Some(Asked::Bottom) => Place::Bottom,
+                Some(Asked::Right) | None => Place::Right,
+            };
+        }
         if matches!(
             self,
-            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
+            Panel::FolderAsWorkspace
+                | Panel::DocumentList
+                | Panel::Project(_)
+                | Panel::Git
+                | Panel::Tests
         ) {
             Place::Left
-        } else if self == Panel::TableView {
+        } else if matches!(
+            self,
+            Panel::TableView | Panel::Database | Panel::ScriptConsole
+        ) {
             // wide rather than tall
             Place::Bottom
         } else {
@@ -116,6 +189,9 @@ impl Panel {
     pub fn key(self) -> String {
         match self {
             Panel::Project(n) => format!("project{}", n + 1),
+            Panel::Plugin(n) => {
+                crate::nexplugins::panel_def(n).map_or_else(String::new, |d| d.key.clone())
+            }
             p => format!("{p:?}").to_ascii_lowercase(),
         }
     }
@@ -158,7 +234,7 @@ impl Panels {
 
     /// Whether the panel can be seen: open, and the one shown in its dock
     /// (floating panels always are).
-    fn visible(&self, p: Panel) -> bool {
+    pub(crate) fn visible(&self, p: Panel) -> bool {
         let place = self.place(p);
         self.is_open(p)
             && (place == Place::Float || self.shown_on(place, self.second(p)) == Some(p))
@@ -181,6 +257,13 @@ impl Panels {
             if place != Place::Float {
                 self.shown[place.index()][self.second(p) as usize] = Some(p);
             }
+        }
+    }
+
+    /// Shows a panel, whether or not it is open.
+    pub fn show(&mut self, p: Panel) {
+        if !self.visible(p) {
+            self.toggle(p);
         }
     }
 
@@ -473,13 +556,18 @@ impl App {
                 self.panels.docked_in(side, true),
             ];
             let size = match (side, shown) {
-                (Place::Top | Place::Bottom, Panel::TableView) => 280.0,
+                (Place::Top | Place::Bottom, Panel::TableView | Panel::Http) => 280.0,
                 (_, Panel::TableView) => 420.0,
+                (Place::Top | Place::Bottom, Panel::Database) => 320.0,
+                (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
-                (_, Panel::Characters) => 300.0,
-                (_, Panel::MarkdownPreview) => 420.0,
+                (_, Panel::Characters | Panel::Semantic) => 300.0,
+                (_, Panel::Properties) => 320.0,
+                (_, Panel::MarkdownPreview | Panel::Http) => 420.0,
                 (_, Panel::Git) => 260.0,
+                (_, Panel::GitHub) => 460.0,
+                (_, Panel::Tests) => 320.0,
                 (_, Panel::FolderAsWorkspace) => 250.0,
                 _ => 220.0,
             };
@@ -594,7 +682,7 @@ impl App {
         );
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
             ui.set_clip_rect(body.intersect(ui.clip_rect()));
-            match shown {
+            crate::crash::area(ui, shown.title(), |ui| match shown {
                 Panel::DocumentList => self.document_list_ui(ui),
                 Panel::FolderAsWorkspace => self.explorer_ui(ui),
                 Panel::DocumentMap => self.document_map_ui(ui),
@@ -607,12 +695,27 @@ impl App {
                         .inner_margin(egui::Margin::symmetric(6, 0))
                         .show(ui, |ui| crate::git::panel_ui(self, ui));
                 }
+                Panel::GitHub => {
+                    egui::Frame::new()
+                        .inner_margin(egui::Margin::symmetric(6, 0))
+                        .show(ui, |ui| crate::git::github::panel_ui(self, ui));
+                }
                 Panel::MarkdownPreview => crate::markdown::panel_ui(self, ui),
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
+                Panel::Properties => crate::note_props::panel_ui(self, ui),
+                Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
-            }
+                Panel::DataTree => crate::data_view::panel_ui(self, ui),
+                Panel::Database => crate::database::panel_ui(self, ui),
+                Panel::Semantic => crate::semantic::panel_ui(self, ui),
+                Panel::Tests => crate::test_explorer::panel_ui(self, ui),
+                Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
+                Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
+                Panel::Http => crate::http_panel::panel_ui(self, ui),
+                Panel::Plugin(_) => crate::nexplugins::panel_ui(self, ui, shown),
+            });
         });
         if place == Place::Float {
             // a window takes the room its panel asks for
@@ -746,93 +849,69 @@ impl App {
         }
     }
 
+    /// View > Document Map: the miniature the editor's minimap shows, as
+    /// wide as the panel (crate::minimap).
     fn document_map_ui(&mut self, ui: &mut Ui) {
-        let t = self.theme;
+        use crate::minimap::{marks, paint, Geometry};
         let area = ui.available_rect_before_wrap();
         let resp = ui.allocate_rect(area, Sense::click_and_drag());
-        let painter = ui.painter_at(area);
-        painter.rect_filled(area, 0.0, self.settings.colors.bg);
         // MISC. > "Peek on document map": the document of the tab under
         // the pointer
         let peeked = self
             .switcher
             .peek_map
             .and_then(|id| self.tabs.iter().position(|t| t.id == id));
-        let tab = &self.tabs[peeked.unwrap_or(self.active.min(self.tabs.len() - 1))];
-        let doc = &tab.doc;
-        let lines = doc.len_lines();
-        let (vis_a, vis_b) = tab.view.visible_lines;
-        // two pixels per line; a long document scrolls with the view
-        let line_h = 2.0;
-        let fits = (area.height() / line_h) as usize;
-        let top = if lines <= fits {
-            0
-        } else {
-            let mid = (vis_a + vis_b) / 2;
-            mid.saturating_sub(fits / 2).min(lines - fits)
-        };
-        let ink = self.settings.colors.fg.gamma_multiply(0.55);
-        let cell = 1.2;
-        let mut mesh = egui::Mesh::default();
-        for line in top..(top + fits).min(lines) {
-            let y = area.top() + (line - top) as f32 * line_h;
-            let text = doc.line_text(line);
-            let mut col = 0usize;
-            let mut run: Option<usize> = None;
-            for c in text.chars().chain(std::iter::once(' ')) {
-                let w = if c == '\t' {
-                    self.settings.tab_width - col % self.settings.tab_width.max(1)
-                } else {
-                    1
-                };
-                if c.is_whitespace() {
-                    if let Some(s) = run.take() {
-                        let r = Rect::from_min_max(
-                            pos2(area.left() + 2.0 + s as f32 * cell, y),
-                            pos2(area.left() + 2.0 + col as f32 * cell, y + line_h - 0.6),
-                        );
-                        if r.left() < area.right() {
-                            mesh.add_colored_rect(r.intersect(area), ink);
-                        }
-                    }
-                } else if run.is_none() {
-                    run = Some(col);
-                }
-                col += w;
+        let index = peeked.unwrap_or(self.active.min(self.tabs.len() - 1));
+        // a clone shows its twin's document
+        let doc_index = crate::views::document_index(self, index);
+        let mut view = std::mem::take(&mut self.tabs[index].view);
+        let doc = &self.tabs[doc_index].doc;
+        let doc_tab = view
+            .map
+            .tab_width()
+            .unwrap_or(self.settings.tab_width.max(1));
+        // the rows of the editor's last frame, unless the document has
+        // changed since then
+        let lay = view
+            .layout
+            .as_ref()
+            .filter(|(key, _)| key.0 == doc.revision())
+            .map(|(_, lay)| lay.clone())
+            .unwrap_or_else(|| {
+                let notes = Default::default();
+                let wrap = Default::default();
+                std::sync::Arc::new(crate::wrap::Layout::with_notes(
+                    doc,
+                    None,
+                    doc_tab,
+                    &[],
+                    wrap,
+                    &notes,
+                ))
+            });
+        let geo = Geometry::new(area, view.map.pos, ui.ctx().pixels_per_point());
+        let marks = marks(doc, &mut view);
+        paint(
+            ui.painter(),
+            &geo,
+            doc,
+            &lay,
+            &view.map.cache,
+            &marks,
+            &self.settings.colors,
+            doc_tab,
+            resp.hovered() || view.map.panel_drag.is_some(),
+        );
+        view.map.cache.drawn = false;
+        view.map.panel_height = Some(area.height());
+        if peeked.is_none() {
+            let pos = view.map.pos;
+            if let Some(row) = geo.interact(&resp, pos, &mut view.map.panel_drag) {
+                view.map.scroll_to = Some(row);
+                ui.ctx().request_repaint();
             }
         }
-        painter.add(mesh);
-        // the part shown in the editor
-        let zone = Rect::from_min_max(
-            pos2(
-                area.left(),
-                area.top() + vis_a.saturating_sub(top) as f32 * line_h,
-            ),
-            pos2(
-                area.right(),
-                area.top() + (vis_b.saturating_sub(top)) as f32 * line_h,
-            ),
-        );
-        painter.rect_filled(zone, 0.0, t.accent.gamma_multiply(0.18));
-        painter.rect_stroke(
-            zone,
-            0.0,
-            Stroke::new(1.0, t.accent.gamma_multiply(0.6)),
-            egui::StrokeKind::Inside,
-        );
-        if peeked.is_some() {
-            return;
-        }
-        if let Some(p) = resp
-            .interact_pointer_pos()
-            .filter(|_| resp.clicked() || resp.dragged())
-        {
-            let line = top + ((p.y - area.top()) / line_h).max(0.0) as usize;
-            let half = (vis_b - vis_a) / 2;
-            let index = self.active.min(self.tabs.len() - 1);
-            let view = &mut self.tabs[index].view;
-            view.scroll_to_line = Some(line.saturating_sub(half).min(lines.saturating_sub(1)));
-        }
+        self.tabs[index].view = view;
     }
 
     /// The Function List of a language Notepad++ has no parser for:

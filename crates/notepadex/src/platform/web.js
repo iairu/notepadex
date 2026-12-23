@@ -212,7 +212,7 @@ export function fetchFont(url, deliver) {
 }
 
 // Downloads two files; `deliver(first, second)` gets their bytes, or two
-// nulls when either failed (Plugins > DSpellCheck: a dictionary).
+// nulls when either failed (NPP Plug-Ins > DSpellCheck: a dictionary).
 export function fetchPair(first, second, deliver) {
   const get = (url) =>
     fetch(url).then((r) => {
@@ -225,6 +225,44 @@ export function fetchPair(first, second, deliver) {
       console.error("NotepadEX: download failed", err);
       deliver(null, null);
     });
+}
+
+// The HTTP client (crate::http_net): sends a request with fetch.
+// `deliver(status, reason, headers, url, bytes)` gets the response, or
+// status 0 and the error in place of the reason. The page sees only what
+// the server allows it to (CORS).
+export function httpSend(method, url, headers, body, follow, timeoutMs, deliver) {
+  const call = new AbortController();
+  const timer = setTimeout(() => call.abort("timeout"), timeoutMs);
+  const fail = (err) => {
+    const why = call.signal.aborted ? "timeout" : String((err && err.message) || err);
+    deliver(0, why, "[]", url, null);
+  };
+  try {
+    fetch(url, {
+      method,
+      headers: JSON.parse(headers),
+      body: body && body.length ? body : undefined,
+      redirect: follow ? "follow" : "manual",
+      cache: "no-store",
+      signal: call.signal,
+    })
+      .then(async (r) => {
+        if (r.type === "opaqueredirect") throw new Error("redirect");
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        deliver(r.status, r.statusText, JSON.stringify([...r.headers]), r.url, bytes);
+      })
+      .catch(fail)
+      .finally(() => clearTimeout(timer));
+  } catch (err) {
+    clearTimeout(timer);
+    fail(err);
+  }
+  return call;
+}
+
+export function httpCancel(call) {
+  call.abort("cancelled");
 }
 
 // Tasks (crate::tasks): JavaScript run in a worker of its own, so that a
@@ -304,4 +342,78 @@ export function beep() {
   } catch (_) {
     // no sound in this browser
   }
+}
+
+// ----- NotepadEX plugins (crate::nexplugins) ---------------------------------
+//
+// A plugin is a WebAssembly module of its own, with its own memory. Its one
+// import is nex.call: it cannot reach the page, the network or the storage
+// except by asking NotepadEX. The interface is that of the nex-plugin-api
+// crate.
+
+const PLUGIN_MEMORY = 256 * 1024 * 1024;
+
+// Compiles and starts a plugin: `done(instance)`, or `done(null, error)`.
+// `call` takes the bytes of a call and returns those of the answer.
+export function pluginStart(wasm, call, done) {
+  const start = async () => {
+    const module = await WebAssembly.compile(wasm);
+    for (const i of WebAssembly.Module.imports(module)) {
+      if (i.module !== "nex" || i.name !== "call") {
+        throw new Error(
+          `It imports ${i.module}.${i.name}, which plugins do not have. Build it for wasm32-unknown-unknown, without WASI or wasm-bindgen.`,
+        );
+      }
+    }
+    let exports = null;
+    const instance = await WebAssembly.instantiate(module, {
+      nex: {
+        call(ptr, len) {
+          if (!exports) throw new Error("It called NotepadEX before it was started.");
+          const asked = new Uint8Array(exports.memory.buffer, ptr >>> 0, len >>> 0).slice();
+          const reply = call(asked);
+          const at = exports.nex_alloc(reply.length) >>> 0;
+          new Uint8Array(exports.memory.buffer).set(reply, at);
+          return BigInt.asIntN(64, (BigInt(at) << 32n) | BigInt(reply.length));
+        },
+      },
+    });
+    for (const name of ["memory", "nex_alloc", "nex_event"]) {
+      if (!instance.exports[name]) {
+        throw new Error(`It does not export ${name}: it is not built with a plugin SDK for API 1.`);
+      }
+    }
+    exports = instance.exports;
+    return instance;
+  };
+  start().then(
+    (instance) => done(instance, undefined),
+    (err) => done(null, String((err && err.message) || err)),
+  );
+}
+
+// Hands a plugin an event; returns what went wrong, if anything.
+export function pluginEvent(instance, json) {
+  try {
+    const { memory, nex_alloc, nex_event } = instance.exports;
+    const at = nex_alloc(json.length) >>> 0;
+    new Uint8Array(memory.buffer).set(json, at);
+    nex_event(at, json.length);
+    if (memory.buffer.byteLength > PLUGIN_MEMORY) return "It used more than 256 MB of memory.";
+    return undefined;
+  } catch (err) {
+    return `It crashed: ${(err && err.message) || err}`;
+  }
+}
+
+// Asks for one .wasm file: `deliver(name, bytes)`.
+export function pickPlugin(deliver) {
+  const field = document.createElement("input");
+  field.type = "file";
+  field.accept = ".wasm,application/wasm";
+  field.onchange = async () => {
+    const file = (field.files || [])[0];
+    if (file) deliver(file.name, new Uint8Array(await file.arrayBuffer()));
+  };
+  field.click();
 }

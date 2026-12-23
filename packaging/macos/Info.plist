@@ -24,6 +24,8 @@
   <string>11.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>NotepadEX writes down what you say when you turn on dictation. The sound stays on this Mac.</string>
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>

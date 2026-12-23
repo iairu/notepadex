@@ -1,15 +1,22 @@
 //! The web side: the browser's file picker, downloads and local storage.
 //!
-//! A browser has no file system to save into. Opening reads the chosen files
-//! into memory, saving hands the file back as a download (or through the
-//! share sheet in an app on an iPhone home screen), and the open documents
-//! are kept in the browser's storage between visits (see `session.rs`).
+//! Chromium browsers open folders and files in place (see `web_fs.rs`).
+//! In the others there is no file system to save into: opening reads the
+//! chosen files into memory and saving hands the file back as a download
+//! (or through the share sheet in an app on an iPhone home screen). The
+//! open documents are kept in the browser's storage between visits (see
+//! `session.rs`).
 
 use crate::app::App;
 use crate::session;
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use wasm_bindgen::prelude::*;
+
+use super::web_fs;
+pub use super::web_fs::{
+    close_once_saved, has_folders, is_waiting, pick_folder as pick_folder_then, with_files,
+};
 
 /// True in the web app.
 pub const IS_WEB: bool = true;
@@ -50,6 +57,18 @@ extern "C" {
     fn fetch_font(url: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = fetchPair)]
     fn fetch_pair_js(first: &str, second: &str, deliver: &JsValue);
+    #[wasm_bindgen(js_name = httpSend)]
+    fn http_send_js(
+        method: &str,
+        url: &str,
+        headers: &str,
+        body: Option<Vec<u8>>,
+        follow: bool,
+        timeout_ms: f64,
+        deliver: &JsValue,
+    ) -> JsValue;
+    #[wasm_bindgen(js_name = httpCancel)]
+    fn http_cancel_js(call: &JsValue);
     #[wasm_bindgen(js_name = beep)]
     fn beep_js();
     #[wasm_bindgen(js_name = runScript)]
@@ -64,6 +83,38 @@ extern "C" {
 /// console shows it. Returns the worker, for [`stop_script`].
 pub fn run_script(code: &str, name: &str, echo: bool, deliver: &JsValue) -> JsValue {
     run_script_js(code, name, echo, deliver)
+}
+
+/// Sends an HTTP request with `fetch` (crate::http_net); `headers` are a
+/// JSON list of pairs. `done` gets the status, the reason, the response's
+/// headers as such a list, the address that answered and the body; or
+/// status 0 and what went wrong in place of the reason. Returns the call,
+/// for [`http_cancel`].
+#[allow(clippy::too_many_arguments)]
+pub fn http_send(
+    method: &str,
+    url: &str,
+    headers: &str,
+    body: Option<Vec<u8>>,
+    follow: bool,
+    timeout_ms: f64,
+    done: impl FnOnce(u16, String, String, String, Vec<u8>) + 'static,
+) -> JsValue {
+    let deliver = Closure::once_into_js(
+        move |status: u16, reason: String, headers: String, url: String, body: JsValue| {
+            let bytes = body
+                .dyn_into::<js_sys::Uint8Array>()
+                .map(|a| a.to_vec())
+                .unwrap_or_default();
+            done(status, reason, headers, url, bytes);
+        },
+    );
+    http_send_js(method, url, headers, body, follow, timeout_ms, &deliver)
+}
+
+/// Gives up a request of [`http_send`].
+pub fn http_cancel(call: &JsValue) {
+    http_cancel_js(call);
 }
 
 /// Ends a worker of [`run_script`].
@@ -82,7 +133,7 @@ thread_local! {
     /// have arrived, waiting to be added on the next frame.
     static FONTS_ASKED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
     static FONTS_READY: RefCell<Vec<(&'static str, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
-    static REPAINT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
+    pub(super) static REPAINT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
 }
 
 /// Fetches the font of the script of `c` the first time a character of it
@@ -133,13 +184,17 @@ pub fn download(name: &str, bytes: &[u8]) {
     save_file(name, bytes);
 }
 
-/// The browser offers no folders to browse.
+/// The browser answers later only: see [`pick_folder_then`].
 pub fn pick_folder() -> Option<std::path::PathBuf> {
     None
 }
 
 pub fn open_dialog(app: &mut App) {
     let _ = app;
+    if web_fs::in_place() {
+        web_fs::pick_files();
+        return;
+    }
     CALLBACKS.with(|c| {
         let c = c.borrow();
         if let [deliver, done, ..] = c.as_slice() {
@@ -148,9 +203,24 @@ pub fn open_dialog(app: &mut App) {
     });
 }
 
+/// Asks for files and hands over the name and content of each.
+pub fn pick_files_for(deliver: impl Fn(String, Vec<u8>) + 'static) {
+    let deliver = Closure::<dyn FnMut(String, Vec<u8>)>::new(deliver);
+    let done = Closure::<dyn FnMut()>::new(|| {});
+    pick_files(deliver.as_ref(), done.as_ref());
+    CALLBACKS.with(|c| {
+        c.borrow_mut()
+            .extend([deliver.into_js_value(), done.into_js_value()])
+    });
+}
+
 /// Opens the files that were dropped onto the page. A browser hands over
 /// their content, not a path, and reading it takes a moment.
 pub fn open_dropped(_app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
+    // folders, and files that can be saved in place
+    if web_fs::take_drop() {
+        return;
+    }
     for file in files {
         let ctx = ctx.clone();
         wasm_bindgen_futures::spawn_local(async move {
@@ -198,6 +268,11 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
             Err(_) => false,
         };
     }
+    if let Some(saved) = web_fs::save_tab(app, index, ask) {
+        return saved;
+    }
+    let tab = &mut app.tabs[index];
+    let own = tab.doc.path.clone();
     let name = if tab.doc.path.is_none() || ask {
         let suggestion = if tab.doc.path.is_none() {
             format!("{}.txt", tab.name())
@@ -220,13 +295,24 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
             return false;
         }
     }
-    app.tabs[index].doc.mark_saved_as(&PathBuf::from(name));
+    // a file of a folder that can only be read stays that file
+    let path = match own {
+        Some(p) if !ask => p,
+        _ => PathBuf::from(name),
+    };
+    app.tabs[index].doc.mark_saved_as(&path);
     true
 }
 
 /// File > Save a Copy As.
 pub fn save_copy(app: &mut App) {
     let tab = app.tab();
+    if web_fs::in_place() {
+        if let Ok(bytes) = tab.doc.file_bytes() {
+            web_fs::save_copy(&tab.name(), bytes);
+        }
+        return;
+    }
     if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &tab.name()) {
         let name = clean_name(&name);
         if !name.is_empty() {
@@ -287,6 +373,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, _launch: &Launch) {
         },
     ));
     session::restore(app);
+    web_fs::start(ctx);
 }
 
 /// Called once per frame: opens the files the picker has read and stores the
@@ -298,15 +385,19 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     }
     let opened = OPENED.with(|o| std::mem::take(&mut *o.borrow_mut()));
     for (name, bytes) in opened {
+        if crate::profiles::import::take_opened(app, &name, &bytes) {
+            continue;
+        }
         app.open_bytes(&name, &bytes);
     }
+    web_fs::poll(app, ctx);
     let stored = session::autosave(app, ctx);
     // the session never keeps the text of a password-protected document
     let at_risk = app
         .tabs
         .iter()
         .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
-    AT_RISK.with(|r| r.set(at_risk));
+    AT_RISK.with(|r| r.set(at_risk || web_fs::writing()));
 }
 
 /// The alert sound: a short tone through Web Audio.
@@ -399,4 +490,14 @@ pub fn fetch_pair(
         done(bytes(a).zip(bytes(b)));
     });
     fetch_pair_js(first, second, &deliver);
+}
+
+/// NPP Plug-Ins > NotepadEX Plugins > Install Plugin...: asks for a .wasm file.
+pub fn pick_plugin(done: impl FnOnce(String, Vec<u8>) + 'static) {
+    #[wasm_bindgen(module = "/src/platform/web.js")]
+    extern "C" {
+        #[wasm_bindgen(js_name = pickPlugin)]
+        fn pick_plugin_js(deliver: &JsValue);
+    }
+    pick_plugin_js(&Closure::once_into_js(done));
 }

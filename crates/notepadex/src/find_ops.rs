@@ -11,7 +11,6 @@ use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
 use egui::{Color32, FontId, Sense, Stroke, Ui};
-#[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -352,6 +351,9 @@ pub struct Results {
     pub others: Vec<Finder>,
     /// The window in front: 0 the main one, then the others.
     pub shown: usize,
+    /// Counts the searches of the web app: the latest one is shown.
+    #[cfg(target_arch = "wasm32")]
+    web_search: std::rc::Rc<std::cell::Cell<u64>>,
     /// Find in Files at work in the background.
     #[cfg(not(target_arch = "wasm32"))]
     running: Option<std::sync::mpsc::Receiver<Search>>,
@@ -421,7 +423,6 @@ fn hits_of(doc: &nex_core::Document, ranges: &[(usize, usize)]) -> Vec<Hit> {
 }
 
 /// Hits of `q` in a text read from a file.
-#[cfg(not(target_arch = "wasm32"))]
 fn hits_in_text(q: &Query, text: &str) -> Vec<Hit> {
     let Ok(found) = find_chars(q, text, 0, text.chars().count()) else {
         return Vec::new();
@@ -461,7 +462,6 @@ pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
 /// of its files, Zed's multibuffer: it is listed in the Search results
 /// panel and shown there for editing. False when results being edited,
 /// with edits not saved, stay in front: the list is then only listed.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn show_results_editable(app: &mut App, title: String, files: Vec<FileHits>) -> bool {
     show_results(app, title, files);
     if app
@@ -805,7 +805,6 @@ fn copy_marked(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 /// The Filters of Find in Files: names searched (`*.rs`), names left
 /// out (`!*.min.js`) and folders left out (`!\\target`, `!+\\target`).
 pub struct Filters {
@@ -814,7 +813,6 @@ pub struct Filters {
     exclude_dirs: Vec<String>,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl Filters {
     pub fn parse(filters: &str) -> Filters {
         let mut include = Vec::new();
@@ -860,21 +858,18 @@ impl Filters {
 }
 
 /// The files Find in Files searches: under `dir`, matching `filters`.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn files_in(dir: &Path, filters: &str, recursive: bool, hidden: bool) -> Vec<PathBuf> {
     let filters = Filters::parse(filters);
     let mut out = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&d) else {
+        let Ok(mut entries) = nex_core::fs::list(&d) else {
             continue;
         };
-        let mut entries: Vec<_> = entries.flatten().collect();
-        entries.sort_by_key(|e| e.file_name());
+        entries.sort_by(|a, b| a.name.cmp(&b.name));
         for e in entries {
-            let path = e.path();
-            let name = e.file_name().to_string_lossy().into_owned();
-            if path.is_dir() {
+            let (path, name) = (e.path, e.name);
+            if e.dir {
                 if recursive && filters.folder(&name, hidden) {
                     stack.push(path);
                 }
@@ -961,37 +956,56 @@ fn target_files(app: &App, projects: bool) -> Vec<PathBuf> {
     if projects {
         return filtered(app, project_files(app));
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let dir = app
-            .dialogs
-            .find
-            .text("IDD_FINDINFILES_DIR_COMBO")
-            .to_string();
-        if dir.is_empty() {
-            return Vec::new();
-        }
-        files_in(
-            Path::new(&dir),
-            app.dialogs.find.text("IDD_FINDINFILES_FILTERS_COMBO"),
-            app.dialogs.find.checked("IDD_FINDINFILES_RECURSIVE_CHECK"),
-            app.dialogs
-                .find
-                .checked("IDD_FINDINFILES_INHIDDENDIR_CHECK"),
-        )
+    let dir = app
+        .dialogs
+        .find
+        .text("IDD_FINDINFILES_DIR_COMBO")
+        .to_string();
+    if dir.is_empty() {
+        return Vec::new();
     }
-    #[cfg(target_arch = "wasm32")]
-    Vec::new()
+    files_in(
+        Path::new(&dir),
+        app.dialogs.find.text("IDD_FINDINFILES_FILTERS_COMBO"),
+        app.dialogs.find.checked("IDD_FINDINFILES_RECURSIVE_CHECK"),
+        app.dialogs
+            .find
+            .checked("IDD_FINDINFILES_INHIDDENDIR_CHECK"),
+    )
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+/// The web app: does `then` once the folder of Find in Files is listed to
+/// the bottom (dependencies are listed only now). An empty Directory is
+/// the open folder. False without a folder to search.
+#[cfg(target_arch = "wasm32")]
+fn with_folder(app: &mut App, then: impl FnOnce(&mut App) + 'static) -> bool {
+    let find = &mut app.dialogs.find;
+    if find.text("IDD_FINDINFILES_DIR_COMBO").trim().is_empty() {
+        if let Some(root) = app.panels.folders.first() {
+            find.set_text("IDD_FINDINFILES_DIR_COMBO", root.display().to_string());
+        }
+    }
+    let dir = PathBuf::from(find.text("IDD_FINDINFILES_DIR_COMBO"));
+    if !nex_core::fs::is_dir(&dir) {
+        return false;
+    }
+    crate::platform::web_fs::when_listed(&dir.clone(), move |app| {
+        let _ = target_files(app, false);
+        if nex_core::fs::scanning() {
+            with_folder(app, then);
+        } else {
+            then(app);
+        }
+    });
+    true
+}
+
 fn read_text(path: &Path) -> Option<String> {
-    text_of(&std::fs::read(path).ok()?)
+    text_of(&nex_core::fs::read(path).ok()?)
 }
 
 /// The text Find in Files searches in a file's bytes: none for a binary
 /// or password-protected file.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn text_of(bytes: &[u8]) -> Option<String> {
     // binary files are left out, as Notepad++ does
     if bytes.len() > 100 * 1024 * 1024 || bytes.iter().take(8000).any(|b| *b == 0) {
@@ -1014,6 +1028,18 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
     if q.regex().is_err() {
         app.notify(ctx, "Find: Invalid Regular Expression");
         return;
+    }
+    #[cfg(target_arch = "wasm32")]
+    if !projects {
+        let ctx2 = ctx.clone();
+        let q2 = q.clone();
+        if with_folder(app, move |app| {
+            let files = target_files(app, false);
+            search_in_browser(app, &ctx2, q2, files);
+        }) {
+            app.notify(ctx, "Find in Files: searching...");
+            return;
+        }
     }
     // a folder of a server: listed and read there (crate::remote)
     #[cfg(not(target_arch = "wasm32"))]
@@ -1118,13 +1144,82 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        // no folders on the web: the open documents are what there is
+        // without a folder the open documents are what there is
         let _ = (files, open);
         find_all(app, ctx, true);
     }
 }
 
+/// Find in Files in a folder of the web app: the files are read and
+/// searched a few at a time.
+#[cfg(target_arch = "wasm32")]
+fn search_in_browser(app: &mut App, ctx: &egui::Context, q: Query, files: Vec<PathBuf>) {
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+    let on_disk = crate::prefs::searching(app).prefer_disk;
+    let number = app.find_results.web_search.get() + 1;
+    app.find_results.web_search = Rc::new(Cell::new(number));
+    // a later search takes the place of this one
+    let current = move |app: &App| app.find_results.web_search.get() == number;
+    let found: Rc<RefCell<Vec<FileHits>>> = Rc::default();
+    let searched = files.len();
+    let needle = q.text.clone();
+    let (into, ctx) = (found.clone(), ctx.clone());
+    crate::platform::web_fs::for_each_file(
+        files,
+        move |app, path, bytes| {
+            if !current(app) {
+                return;
+            }
+            let tab = app
+                .tabs
+                .iter()
+                .find(|t| !t.split.shadow && t.doc.path.as_deref() == Some(path));
+            let text = match tab {
+                Some(t) if !on_disk => Some(t.doc.text()),
+                _ => bytes.ok().and_then(|b| text_of(&b)),
+            };
+            let hits = text.map(|t| hits_in_text(&q, &t)).unwrap_or_default();
+            if !hits.is_empty() {
+                into.borrow_mut().push(FileHits {
+                    name: path.display().to_string(),
+                    path: Some(path.to_path_buf()),
+                    tab: tab.map(|t| t.id),
+                    hits,
+                    collapsed: false,
+                    notes: Vec::new(),
+                });
+            }
+        },
+        move |app| {
+            if !current(app) {
+                return;
+            }
+            let mut files = found.take();
+            files.sort_by(|a, b| a.path.cmp(&b.path));
+            let search = Search {
+                title: None,
+                needle,
+                files,
+                searched,
+                collapsed: false,
+            };
+            let header = search.header();
+            add_search(app, search);
+            app.notify(&ctx, header);
+        },
+    );
+}
+
+/// Replace in Files, with the files at hand (the web app reads them first).
 fn replace_in_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
+    let (files, ctx) = (files.to_vec(), ctx.clone());
+    crate::platform::with_files(app, files.clone(), move |app| {
+        replace_in_these(app, &ctx, &files)
+    });
+}
+
+fn replace_in_these(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
     let q = query(app);
     let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
     let mut total = 0;
@@ -1142,21 +1237,20 @@ fn replace_in_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
             changed += usize::from(n > 0);
             continue;
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let Ok(bytes) = std::fs::read(path) else {
-                continue;
-            };
-            if bytes.iter().take(8000).any(|b| *b == 0) || nex_core::age::is_encrypted(&bytes) {
-                continue;
-            }
-            let (text, encoding) = nex_core::decode(&bytes);
-            let len = text.chars().count();
-            if let Ok((new, n)) = replace_in(&q, &with, &text, 0, len) {
-                if n > 0 && std::fs::write(path, nex_core::encode(&new, encoding)).is_ok() {
-                    total += n;
-                    changed += 1;
-                }
+        let Ok(bytes) = nex_core::fs::read(path) else {
+            continue;
+        };
+        if bytes.iter().take(8000).any(|b| *b == 0) || nex_core::age::is_encrypted(&bytes) {
+            continue;
+        }
+        let (text, encoding) = nex_core::decode(&bytes);
+        let len = text.chars().count();
+        if let Ok((new, n)) = replace_in(&q, &with, &text, 0, len) {
+            if n > 0
+                && nex_core::safe_write::write_quick(path, nex_core::encode(&new, encoding)).is_ok()
+            {
+                total += n;
+                changed += 1;
             }
         }
     }
@@ -1198,11 +1292,11 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
             app.dialogs.find.set_text("IDREPLACEWITH", f);
         }
         "IDD_FINDINFILES_BROWSE_BUTTON" => {
-            if let Some(dir) = crate::platform::pick_folder() {
+            crate::platform::pick_folder_then(app, ctx, |app, _, dir| {
                 app.dialogs
                     .find
                     .set_text("IDD_FINDINFILES_DIR_COMBO", dir.display().to_string());
-            }
+            });
         }
         "IDD_FINDINFILES_SETDIRFROMDOC_BUTTON" => {
             if let Some(dir) = app.tab().doc.path.as_ref().and_then(|p| p.parent()) {
@@ -1226,10 +1320,21 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
             );
         }
         "IDD_FINDINFILES_REPLACEINFILES" | "IDD_FINDINFILES_REPLACEINPROJECTS" => {
-            let files = target_files(app, id == "IDD_FINDINFILES_REPLACEINPROJECTS");
-            if !query(app).text.is_empty() {
-                app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
+            if query(app).text.is_empty() {
+                return true;
             }
+            let projects = id == "IDD_FINDINFILES_REPLACEINPROJECTS";
+            #[cfg(target_arch = "wasm32")]
+            if !projects
+                && with_folder(app, |app| {
+                    let files = target_files(app, false);
+                    app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
+                })
+            {
+                return true;
+            }
+            let files = target_files(app, projects);
+            app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
         }
         "IDCMARKALL" => mark_all(app, ctx),
         "IDC_CLEAR_ALL" => {
@@ -1265,15 +1370,15 @@ fn go_to(app: &mut App, k: usize, s: usize, f: usize, h: usize) {
     let Some(hit) = file.hits.get(h).cloned() else {
         return;
     };
-    let index = file
-        .tab
-        .and_then(|id| app.tabs.iter().position(|t| t.id == id))
-        .or_else(|| {
-            let p = file.path.as_ref()?;
-            app.open_path(p);
-            app.tabs.iter().position(|t| t.doc.path.as_ref() == Some(p))
-        });
-    let Some(i) = index else {
+    let Some(i) = tab_of(&app.tabs, file.tab, file.path.as_ref()) else {
+        // opened first (the web app takes a moment)
+        if let Some(p) = file.path.clone() {
+            app.open_path_then(&p.clone(), move |app| {
+                if tab_of(&app.tabs, None, Some(&p)).is_some() {
+                    go_to(app, k, s, f, h);
+                }
+            });
+        }
         return;
     };
     app.activate(i);
@@ -1520,19 +1625,25 @@ fn open_multibuffer(app: &mut App, k: usize) {
     let Some(search) = f.searches.get(s).cloned() else {
         return;
     };
+    let paths = unopened(app, search.files.iter());
+    crate::platform::with_files(app, paths, move |app| build_multibuffer(app, k, search));
+}
+
+/// The files of results that no tab holds.
+fn unopened<'a>(app: &App, files: impl Iterator<Item = &'a FileHits>) -> Vec<PathBuf> {
+    files
+        .filter(|f| tab_of(&app.tabs, f.tab, f.path.as_ref()).is_none())
+        .filter_map(|f| f.path.clone())
+        .collect()
+}
+
+fn build_multibuffer(app: &mut App, k: usize, search: Search) {
     let tabs = &app.tabs;
     let mb = Multibuffer::build(&search, |file| {
         if let Some(i) = tab_of(tabs, file.tab, file.path.as_ref()) {
             return Some(tabs[i].doc.text());
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            file.path.as_deref().and_then(read_text)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            None
-        }
+        file.path.as_deref().and_then(read_text)
     });
     if let Some(f) = app.find_results.finder_mut(k) {
         f.multibuffer = Some(mb);
@@ -1554,6 +1665,25 @@ fn tab_of(tabs: &[crate::app::Tab], id: Option<u64>, path: Option<&PathBuf>) -> 
 /// on disk. A file whose excerpts are no longer in it keeps its edits
 /// here, unsaved.
 fn save_multibuffer(app: &mut App, ctx: &egui::Context, k: usize) {
+    let Some(mb) = app
+        .find_results
+        .finder(k)
+        .and_then(|f| f.multibuffer.as_ref())
+    else {
+        return;
+    };
+    let paths: Vec<PathBuf> = mb
+        .edited_files()
+        .into_iter()
+        .map(|i| &mb.files[i])
+        .filter(|f| tab_of(&app.tabs, f.tab, f.path.as_ref()).is_none())
+        .filter_map(|f| f.path.clone())
+        .collect();
+    let ctx = ctx.clone();
+    crate::platform::with_files(app, paths, move |app| save_edited(app, &ctx, k));
+}
+
+fn save_edited(app: &mut App, ctx: &egui::Context, k: usize) {
     let Some(mut mb) = app
         .find_results
         .finder_mut(k)
@@ -1572,7 +1702,6 @@ fn save_multibuffer(app: &mut App, ctx: &egui::Context, k: usize) {
                 Ok(()) => failed.push(info.name),
                 Err(_) => failed.push(info.name),
             },
-            #[cfg(not(target_arch = "wasm32"))]
             None => {
                 let ok = info.path.as_deref().is_some_and(|p| {
                     nex_core::Document::load(p).is_ok_and(|mut doc| {
@@ -1591,8 +1720,6 @@ fn save_multibuffer(app: &mut App, ctx: &egui::Context, k: usize) {
                     failed.push(info.name);
                 }
             }
-            #[cfg(target_arch = "wasm32")]
-            None => failed.push(info.name),
         }
     }
     let plural = |n: usize| if n == 1 { "" } else { "s" };
@@ -1852,12 +1979,14 @@ fn open_mb_file(app: &mut App, k: usize, file: usize, line: usize) {
     else {
         return;
     };
-    let index = tab_of(&app.tabs, info.tab, info.path.as_ref()).or_else(|| {
-        let p = info.path.as_ref()?;
-        app.open_path(p);
-        tab_of(&app.tabs, None, Some(p))
-    });
-    let Some(i) = index else {
+    let Some(i) = tab_of(&app.tabs, info.tab, info.path.as_ref()) else {
+        if let Some(p) = info.path.clone() {
+            app.open_path_then(&p.clone(), move |app| {
+                if tab_of(&app.tabs, None, Some(&p)).is_some() {
+                    open_mb_file(app, k, file, line);
+                }
+            });
+        }
         return;
     };
     app.activate(i);
@@ -1885,7 +2014,7 @@ fn open_result_file(app: &mut App, name: &str) {
         return;
     }
     let path = std::path::Path::new(name);
-    if path.is_absolute() {
+    if nex_core::fs::is_absolute(path) {
         app.open_path(path);
     }
 }
@@ -1994,16 +2123,7 @@ fn find_in_finder(
         });
         let text = match tab {
             Some(t) if !ignore_unsaved || t.doc.path.is_none() => Some(t.doc.text()),
-            _ => {
-                #[cfg(not(target_arch = "wasm32"))]
-                {
-                    file.path.as_deref().and_then(read_text)
-                }
-                #[cfg(target_arch = "wasm32")]
-                {
-                    None
-                }
-            }
+            _ => file.path.as_deref().and_then(read_text),
         };
         let Some(text) = text else { continue };
         let Ok(found) = find_chars(q, &text, 0, text.chars().count()) else {

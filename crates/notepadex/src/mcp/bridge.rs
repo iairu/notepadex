@@ -69,7 +69,7 @@ pub fn run() -> i32 {
 
 /// Starts NotepadEX, without the bridge's standard input and output.
 fn launch() -> bool {
-    let Ok(exe) = std::env::current_exe() else {
+    let Ok(exe) = crate::appimage::program() else {
         return false;
     };
     std::process::Command::new(exe)

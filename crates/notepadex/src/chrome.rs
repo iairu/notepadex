@@ -254,6 +254,10 @@ impl App {
         crate::ext_tools::palette_frame(self, ctx);
         // opened by this very click (pressed and released in one frame)
         let opening = self.palette.focus;
+        if opening {
+            crate::profiles::update_palette(self);
+            crate::palette_live::update(self);
+        }
         let documents: Vec<(String, String)> = self
             .tabs
             .iter()

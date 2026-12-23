@@ -31,5 +31,22 @@ description: Compara en NotepadEX un documento con su archivo guardado, otro doc
 <li>Haz doble clic en una línea de tu documento, o pulsa <kbd>Esc</kbd>, para volver a editarlo en ese punto; <b>Close Compare</b> termina la comparación.</li>
 </ul>
 
+<h2>Comparar carpetas</h2>
+<p><b>Vista &gt; Compare &gt; Compare Folders…</b> muestra dos carpetas en paralelo como un solo árbol (escritorio). Los archivos distintos aparecen en azul, los que solo están a la izquierda en rojo y los que solo están a la derecha en verde; los idénticos están ocultos al principio.</p>
+<ul>
+<li>Haz doble clic en un archivo para comparar sus dos versiones.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) y <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copian los archivos y carpetas seleccionados tras pedir confirmación; los archivos reemplazados se conservan en el <a href="/docs/files/local-history/">historial local</a>.</li>
+</ul>
+
+<h2>Fusión a tres bandas</h2>
+<p>El editor de fusión muestra en paralelo la versión actual, la base común y la versión entrante, y debajo el resultado en el editor normal. Ábrelo con <b>Vista &gt; Compare &gt; Three-Way Merge…</b> o con <b>Merge</b> en el <a href="/docs/code/git/">panel de Git</a>.</p>
+<ul>
+<li>Los cambios hechos en un solo lado ya están en el resultado. En un conflicto, marca <b>Current</b>, <b>Incoming</b> o <b>Base</b>; si marcas ambos lados, se conservan los dos.</li>
+<li>También puedes escribir en el resultado. <b>Complete Merge</b> lo guarda cuando no queda ningún conflicto y marca el archivo de git como resuelto.</li>
+</ul>
+
+<h2>Usarlo desde git</h2>
+<p><b>Vista &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configura git para que <code>git mergetool</code> abra el editor de fusión y <code>git difftool</code> compare archivos y carpetas.</p>
+
 <h2>Comparar con una versión anterior</h2>
 <p>El <a href="/docs/files/local-history/">historial local</a> conserva los guardados anteriores de cada archivo. <b>Archivo &gt; Local History &gt; Compare with Previous Version</b> compara el documento con el guardado anterior al último.</p>

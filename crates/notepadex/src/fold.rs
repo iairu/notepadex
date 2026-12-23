@@ -547,6 +547,8 @@ pub fn current_levels(app: &mut App) -> std::sync::Arc<Levels> {
         .strip_prefix("udl:")
         .and_then(|n| app.udl.get(n).cloned());
     let tab = &mut app.tabs[index];
+    // a command needs those of the text as it is
+    tab.view.busy = false;
     tab.view.fold_levels(&tab.doc, language, udl.as_ref())
 }
 

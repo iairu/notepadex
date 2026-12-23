@@ -1,0 +1,30 @@
+[keyword]
+@DISPLAY | Settings of the window: @DISPLAY {Title = "...", Width = 640, Height = 480}
+@BRUSH | Loads a picture before the script starts: @BRUSH 1, "file.png"
+@BGPIC | Loads a background picture before the script starts.
+@INCLUDE | Includes a script.
+@VERSION | The version of Hollywood the script needs.
+@REQUIRE | A plugin the script needs.
+Function name(parameters) | Defines a function, up to EndFunction.
+EndFunction | Ends a function.
+Local name | Declares a variable of the function or block.
+Global name | Declares a variable of the whole script.
+Const #NAME = value | A value that cannot change.
+If condition | Runs code when a condition is true, up to EndIf.
+ElseIf condition | Another condition of If.
+Else | The other branch of If.
+EndIf | Ends If.
+For Local i = 1 To 10 | Repeats up to Next.
+Next | Ends For.
+While condition | Repeats up to Wend.
+Wend | Ends While.
+Repeat | Repeats up to Until or Forever.
+Until condition | Ends Repeat.
+Forever | Ends Repeat: the loop never ends by itself.
+Switch value | Compares a value with several cases, up to EndSwitch.
+Case value: | A branch of Switch.
+Default | The branch of Switch for everything else.
+EndSwitch | Ends Switch.
+Break | Leaves the loop.
+Continue | Goes on with the next round of the loop.
+Return(value) | Leaves the function, with a value.

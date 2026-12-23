@@ -50,6 +50,8 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     (crate::integrations::PAGE, "IDD_PREFERENCE_SUB_INTEGRATIONS"),
     // NotepadEX's own page (not in Notepad++): see keymap.rs
     (crate::keymap::PAGE, "IDD_PREFERENCE_SUB_KEYMAP"),
+    // NotepadEX's own page (not in Notepad++): see font_prefs.rs
+    (crate::font_prefs::PAGE, "IDD_PREFERENCE_SUB_FONTS"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 
@@ -1222,7 +1224,7 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
         let mut events =
             dialog::show_window(ctx, dlg, &title, &mut open, &mut state, &visible, |_, _| {});
         // Escape in the dialog's own window is Cancel, as in Notepad++
-        if events.escape && events.clicked.is_none() && crate::os_window::native(ctx) {
+        if events.escape && events.clicked.is_none() {
             events.clicked = Some("IDCANCEL".to_string());
         }
         let handled = crate::dialog_ops::handle(app, ctx, &name, &mut state, &events);
@@ -1409,7 +1411,7 @@ fn show_about(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Some(_) => open = false,
-            None => {}
+            None => open &= !events.escape,
         }
         app.dialogs.about_open[i] = open;
     }
@@ -1465,6 +1467,7 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
         close |= !open || shown.escape;
     } else {
         egui::Modal::new(egui::Id::unique("message_box")).show(ctx, |ui| body(ui, &mut close));
+        close |= ctx.input(|i| i.key_pressed(egui::Key::Escape));
     }
     if close {
         app.dialogs.message = None;

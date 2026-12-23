@@ -1,12 +1,15 @@
 //! JSON-RPC 2.0 with `Content-Length` framing, over a child process's
-//! stdio or a TCP socket.
+//! stdio or a TCP socket. (In the web app the messages go to a web worker
+//! as they are, see `web.rs`.)
 
 use crate::uri::PathMap;
 use serde_json::{json, Value};
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io;
+#[cfg(not(target_arch = "wasm32"))]
+use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::{mpsc::Sender, Mutex};
 
 /// What a connection's reader thread hands to the worker.
 #[derive(Debug)]
@@ -38,12 +41,17 @@ pub enum Inbound {
 }
 
 pub struct Connection {
-    writer: Arc<Mutex<Box<dyn Write + Send>>>,
+    #[cfg(target_arch = "wasm32")]
+    worker: u64,
+    /// `None` once closed.
+    #[cfg(not(target_arch = "wasm32"))]
+    writer: Mutex<Option<Box<dyn Write + Send>>>,
     next_id: AtomicI64,
     /// A server inside a WSL distro: its names of files.
     map: Option<PathMap>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Reads one framed message; `Ok(None)` at end of stream.
 pub fn read_message(r: &mut impl BufRead) -> io::Result<Option<Value>> {
     let mut len = None;
@@ -73,6 +81,7 @@ pub fn read_message(r: &mut impl BufRead) -> io::Result<Option<Value>> {
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn write_message(w: &mut dyn Write, v: &Value) -> io::Result<()> {
     let body = serde_json::to_vec(v)?;
     write!(w, "Content-Length: {}\r\n\r\n", body.len())?;
@@ -81,8 +90,20 @@ pub fn write_message(w: &mut dyn Write, v: &Value) -> io::Result<()> {
 }
 
 impl Connection {
+    /// The connection to web worker `worker` (see `web.rs`, which also
+    /// hands on what is received).
+    #[cfg(target_arch = "wasm32")]
+    pub fn to_worker(worker: u64) -> Connection {
+        Connection {
+            worker,
+            next_id: AtomicI64::new(1),
+            map: None,
+        }
+    }
+
     /// Starts the reader thread on `read`; everything received goes to
     /// `inbound` tagged with `id`.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new(
         id: u64,
         read: Box<dyn Read + Send>,
@@ -110,33 +131,49 @@ impl Connection {
             })
             .expect("spawn reader thread");
         Connection {
-            writer: Arc::new(Mutex::new(write)),
+            writer: Mutex::new(Some(write)),
             next_id: AtomicI64::new(1),
             map,
         }
     }
 
     fn send(&self, v: &Value) -> io::Result<()> {
-        if let Some(m) = &self.map {
+        let mapped = self.map.as_ref().map(|m| {
             let mut v = v.clone();
             m.to_server(&mut v);
-            let mut w = self.writer.lock().unwrap_or_else(|e| e.into_inner());
-            return write_message(&mut **w, &v);
+            v
+        });
+        let v = mapped.as_ref().unwrap_or(v);
+        #[cfg(target_arch = "wasm32")]
+        {
+            crate::web::post(self.worker, v)
         }
-        let mut w = self.writer.lock().unwrap_or_else(|e| e.into_inner());
-        write_message(&mut **w, v)
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let mut w = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+            match &mut *w {
+                Some(w) => write_message(&mut **w, v),
+                None => Err(io::ErrorKind::BrokenPipe.into()),
+            }
+        }
+    }
+
+    /// Closes the server's input: many servers also take that as the end.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn close(&self) {
+        *self.writer.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
     /// Sends a request and returns its id; the answer arrives as
     /// [`Inbound::Response`].
     pub fn request(&self, method: &str, params: Value) -> io::Result<i64> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))?;
+        self.send(&message(Some(id), method, params))?;
         Ok(id)
     }
 
     pub fn notify(&self, method: &str, params: Value) -> io::Result<()> {
-        self.send(&json!({"jsonrpc": "2.0", "method": method, "params": params}))
+        self.send(&message(None, method, params))
     }
 
     pub fn respond(&self, id: Value, result: Value) -> io::Result<()> {
@@ -149,7 +186,22 @@ impl Connection {
     }
 }
 
-fn classify(conn: u64, mut msg: Value) -> Option<Inbound> {
+/// A request or notification. One without parameters (`shutdown`, `exit`)
+/// has no `params` at all: JSON-RPC does not allow `null` there, and some
+/// servers refuse it.
+fn message(id: Option<i64>, method: &str, params: Value) -> Value {
+    let mut v = json!({"jsonrpc": "2.0", "method": method});
+    if let Some(id) = id {
+        v["id"] = json!(id);
+    }
+    if !params.is_null() {
+        v["params"] = params;
+    }
+    v
+}
+
+/// A received message, as the worker handles it.
+pub fn classify(conn: u64, mut msg: Value) -> Option<Inbound> {
     let method = msg.get("method").and_then(Value::as_str).map(str::to_owned);
     let id = msg.get_mut("id").map(Value::take);
     let params = msg

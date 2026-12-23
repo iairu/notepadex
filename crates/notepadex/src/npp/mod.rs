@@ -302,6 +302,17 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     let _ = (app, ui, clicked);
 }
 
+/// The commands of the plugins' DLLs, for the command palette.
+pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
+    #[cfg(windows)]
+    return win::palette_entries(app);
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Vec::new()
+    }
+}
+
 /// Before document `index` is saved, and after (`saved`): NPPN_FILEBEFORESAVE
 /// and NPPN_FILESAVED.
 pub fn saving(app: &mut App, index: usize, saved: Option<bool>) {
@@ -665,6 +676,9 @@ pub fn decorate(app: &mut App) {
         let mut decor = decor_of(extra, data);
         crate::debugger::decorate(app, i, &mut decor);
         crate::repl::decorate(app, i, &mut decor);
+        crate::test_explorer::decorate(app, i, &mut decor);
+        crate::http_client::decorate(app, i, &mut decor);
+        crate::nexplugins::decorate(app, i, &mut decor);
         let view = &mut app.tabs[i].view;
         let empty = decor.is_empty();
         let same = match &view.plugin {

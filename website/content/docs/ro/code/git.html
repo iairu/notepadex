@@ -31,6 +31,14 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <h2>Ramuri</h2>
 <p>Faceți clic pe numele ramurii din partea de sus a panoului Git sau folosiți <b>Afișare &gt; Git &gt; Switch Branch…</b> pentru a deschide selectorul de ramuri. Listează ramurile locale, cele schimbate recent primele, apoi pe cele de la distanță. Tastați pentru a filtra și faceți clic pe o ramură (sau apăsați Enter) pentru a trece pe ea; o ramură de la distanță devine o ramură locală care o urmărește. Pentru o ramură nouă, tastați numele și faceți clic pe <b>Create branch</b>: pornește de la commitul curent și devine activă. Dacă schimbarea v-ar suprascrie modificările, git refuză și panoul arată motivul.</p>
 
+<h2>Rescrierea istoricului</h2>
+<p>Faceți clic dreapta pe un commit în <b>History</b> și alegeți <b>Interactive Rebase from Here…</b>. Trageți commiturile pentru a le reordona sau mutați-le cu <b>Alt+Up</b>/<b>Alt+Down</b>, și alegeți pentru fiecare <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: păstrare, schimbarea mesajului, oprire la el, unire cu cel dinainte (cu sau fără mesaj) ori eliminare.</p>
+<p><b>Reset … to Here…</b> mută ramura la un commit: <b>Soft</b> lasă modificările pregătite, <b>Mixed</b> le lasă în fișiere, iar <b>Hard</b> le aruncă. Fereastra spune mai întâi ce se va pierde.</p>
+<p><b>Undo…</b> din panoul Git anulează ultima acțiune făcută în NotepadEX, de exemplu un commit, un rebase sau un reset. Modificările necomise se păstrează. <b>Force Push…</b> înlocuiește ramura de pe serverul la distanță după rescriere.</p>
+
+<h2>Etichete și worktree-uri</h2>
+<p><b>Tags</b> afișează etichetele, pe care le puteți crea, trimite sau șterge. <b>Worktrees</b> afișează folderele în care este extras depozitul. <b>New Worktree…</b> deschide o ramură în propriul folder, iar <b>Remove…</b> șterge folderul și păstrează ramura.</p>
+
 <h2>Conflicte de îmbinare</h2>
 <p>Când un merge, rebase, cherry-pick sau revert se oprește din cauza conflictelor, panoul Git o spune, listează fișierele sub <b>Merge Conflicts</b> și oferă <b>Continue</b> și <b>Abort</b>. Deschideți un fișier pentru a-l rezolva:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <p>Aplicația web nu are git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull și push folosesc datele de autentificare ale git-ului însuși, ca în linia de comandă. Pentru a începe un merge sau un rebase folosiți <a href="/docs/code/terminal/">terminalul</a>; NotepadEX vă ajută să îl terminați.</p>
+<p>Pull și push folosesc datele de autentificare ale git-ului însuși, ca în linia de comandă. Pentru a începe un merge folosiți <a href="/docs/code/terminal/">terminalul</a>; NotepadEX vă ajută să îl terminați.</p>

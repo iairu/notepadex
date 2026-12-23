@@ -100,7 +100,7 @@ jobs:
     needs: detect
     if: needs.detect.outputs.rust == 'true'
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -112,9 +112,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
+      # Everything that fails, in one run.
       - name: Unit and UI tests
-        run: cargo test --workspace --all-targets ${{ needs.detect.outputs.lockfile }}
+        run: cargo test --workspace --all-targets --no-fail-fast ${{ needs.detect.outputs.lockfile }}
       - name: Clippy
+        if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
 
   # The web app is the same program compiled to WebAssembly and built by
@@ -142,6 +144,9 @@ jobs:
         env:
           CFLAGS_wasm32_unknown_unknown: -I${{ github.workspace }}/crates/nex-syntax/wasm/include
         run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D warnings
+      - name: Test the web app's language servers
+        working-directory: crates/nex-lsp/web
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test
       - name: Build the website and the web app
         working-directory: website
         run: node build.mjs && bash build-app.sh
@@ -158,7 +163,7 @@ jobs:
     runs-on: windows-latest
     # a build with a cold cache (after a Cargo.lock change) takes about 17
     # minutes before the installer is built and tested
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -183,6 +188,10 @@ jobs:
         with:
           cache-on-failure: true
           key: ${{ matrix.target }}
+      # With the version in Cargo.toml the auto-updater would replace this
+      # build by the newest release, which is older.
+      - name: Give the build the version of the next release
+        run: .github/scripts/stamp-version.sh "$(.github/scripts/next-version.sh)"
       - name: Build
         run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
       - name: Collect the program files

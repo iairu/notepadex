@@ -70,12 +70,21 @@ pub fn handles(id: i32) -> bool {
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    let mut out = vec![("View: Wrap at Window Width".to_string(), CMD_WINDOW_WIDTH)];
+    let mut out = vec![(
+        "View: Word Wrap Column: Window Width".to_string(),
+        CMD_WINDOW_WIDTH,
+    )];
     for (i, c) in COLUMNS.iter().enumerate() {
-        out.push((format!("View: Wrap at Column {c}"), CMD_COLUMN + i as i32));
+        out.push((
+            format!("View: Word Wrap Column: Column {c}"),
+            CMD_COLUMN + i as i32,
+        ));
     }
-    out.push(("View: Wrap at Column...".to_string(), CMD_CUSTOM));
-    out.push(("View: Toggle Ruler at Wrap Column".to_string(), CMD_RULER));
+    out.push((
+        "View: Word Wrap Column: Custom Column...".to_string(),
+        CMD_CUSTOM,
+    ));
+    out.push(("View: Show Ruler at Wrap Column".to_string(), CMD_RULER));
     out.into_iter()
 }
 

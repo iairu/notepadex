@@ -12,7 +12,11 @@ mod agent;
 mod agent;
 mod ai_complete;
 mod app;
+mod appimage;
 mod autocomplete;
+// Measures the program (bench/run.py): the desktop app.
+#[cfg(not(target_arch = "wasm32"))]
+mod bench;
 mod bidi;
 mod boost_regex;
 mod brackets;
@@ -22,16 +26,29 @@ mod canvas;
 mod chrome;
 mod clipper;
 mod cloud;
+// File > Collaborate: sessions between desktop apps.
 mod cmdline;
+#[cfg(not(target_arch = "wasm32"))]
+mod collab;
+#[cfg(target_arch = "wasm32")]
+#[path = "collab_web.rs"]
+mod collab;
 mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod convert_ui;
+mod crash;
 mod csv_view;
+mod data_view;
+mod database;
 mod debugger;
+mod devcontainer;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
+#[cfg(not(target_arch = "wasm32"))]
+mod dictation;
 mod dock;
 mod edit_ops;
 mod editing_prefs;
@@ -42,7 +59,7 @@ mod encryption;
 mod explorer;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
 mod ext_tools;
 mod extensions;
@@ -57,24 +74,36 @@ mod fold;
 mod fold_lang;
 mod fold_margin;
 mod fold_scan;
+mod folder_compare;
 mod folder_ops;
 mod folder_watch;
+// The browser has no installed fonts to build features into.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod font_features;
+mod font_prefs;
 mod formatters;
+mod front_matter;
 mod function_list;
 mod git;
 mod hash;
 mod helix;
 mod hex_view;
+mod hierarchy;
+mod http_client;
+mod http_net;
+mod http_panel;
+mod huge_view;
 mod image_view;
 mod integrations;
+mod kanban;
 mod keymap;
 mod lang_prefs;
 mod links;
 mod live_images;
 mod live_markdown;
 mod local_history;
+mod log_viewer;
 mod lsp;
-#[cfg(not(target_arch = "wasm32"))]
 mod lsp_features;
 mod lsp_ui;
 mod macros;
@@ -84,18 +113,28 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod menu_state;
+mod merge;
+mod minimap;
 mod multibuffer;
 mod multiwindow;
 mod native_lang;
 mod navigation;
 mod netpath;
+mod nexplugins;
 mod note_meta;
+mod note_props;
+mod note_query;
 mod notes;
 mod notes_graph;
 mod npp;
 mod ocr;
 mod os_window;
+#[cfg(not(target_arch = "wasm32"))]
+mod outside;
+mod pace;
 mod palette;
+mod palette_live;
 mod panels;
 mod pdf_view;
 mod platform;
@@ -107,14 +146,17 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod profiles;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
 mod remote;
 mod repl;
 mod resources;
 mod script_fonts;
+mod scripts;
 mod scroll_menu;
 mod search_ops;
+mod semantic;
 mod session;
 mod settings_json;
 mod sftp;
@@ -125,18 +167,24 @@ mod shells;
 mod shortcuts;
 mod spell;
 mod startup;
+mod sticky;
+mod structural;
 mod styler;
 mod switcher;
 mod syntax;
 mod tables;
 mod tasks;
 mod terminal;
+mod test_explorer;
 mod textops;
 mod theme;
+mod todo;
 mod tool_panels;
 mod tray;
 mod typing;
 mod udl;
+#[cfg(test)]
+mod uitest;
 mod update;
 mod view_ops;
 mod views;
@@ -150,6 +198,8 @@ mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    #[cfg(target_os = "linux")]
+    appimage::start();
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()
@@ -160,6 +210,10 @@ fn main() -> eframe::Result {
     }
     // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
     if let Some(code) = sftp::askpass() {
+        std::process::exit(code);
+    }
+    // started by the NotepadEX that was quit, to update it
+    if let Some(code) = update::helper() {
         std::process::exit(code);
     }
     startup::begin();
@@ -173,6 +227,7 @@ fn main() -> eframe::Result {
         let _ = std::fs::create_dir_all(&dir);
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
+    crash::install();
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {
@@ -180,6 +235,8 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // which settings profile: before anything reads a settings file
+    profiles::startup(launch.cmdline.profile.as_deref());
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while
@@ -225,7 +282,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     startup::mark("window icon");
-    eframe::run_native(
+    let result = eframe::run_native(
         "NotepadEX",
         options,
         Box::new(move |cc| {
@@ -238,12 +295,19 @@ fn main() -> eframe::Result {
             {
                 multiwindow::receive_tab(&mut app, tab, None);
             }
+            app.windows.place = window.pos_px;
             let mut app = Box::new(app);
             // Notepad++ plugins send messages between frames too
             npp::register(&mut app);
             Ok(app)
         }),
-    )
+    );
+    // `--wait --merge`: git asks whether the merge was completed
+    let code = merge::exit_code();
+    if result.is_ok() && code != 0 {
+        std::process::exit(code);
+    }
+    result
 }
 
 /// The web app: runs in the canvas with the id `notepadex` of the page that
@@ -256,6 +320,7 @@ fn main() {
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);
     }
+    profiles::startup(None);
     wasm_bindgen_futures::spawn_local(async {
         let canvas = web_sys::window()
             .and_then(|w| w.document())

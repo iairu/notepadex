@@ -3,10 +3,11 @@
 //! on save), signature help, the document's and the project's symbols
 //! (palette `@` and `#`, Function List), inlay hints, code lenses,
 //! semantic highlighting, document highlights, folding ranges, expand and
-//! shrink selection, call and type hierarchy, document links and a
-//! project-wide problems list.
+//! shrink selection, call and type hierarchy (crate::hierarchy), document
+//! links, linked editing, document colours, imports that follow a renamed
+//! file and a project-wide problems list.
 //!
-//! As in zedex, results with several places (references, calls,
+//! As in zedex, results with several places (references,
 //! problems) open in a list (here the Search results panel), a single
 //! place is jumped to, and edits from the server (rename, code actions,
 //! formatting) apply to open documents and open the other files they
@@ -18,10 +19,13 @@ use crate::lsp::{from_lsp, to_lsp, *};
 use crate::lsp_ui::SemanticSpan;
 use nex_core::Document;
 use nex_lsp::features::{
-    CodeAction, CodeLens, FileChange, FormatOptions, LspCommand, Symbol, WorkspaceEdit,
+    CodeAction, CodeLens, ColorInfo, ColorPresentation, FileChange, FormatOptions, LspCommand,
+    Symbol, WorkspaceEdit,
 };
-use nex_lsp::{Answer, Command, Diagnostic, Location, Query, Range, TextEdit, Triggers};
-use std::collections::{BTreeMap, HashMap};
+use nex_lsp::{
+    Answer, Command, CompletionItem, Diagnostic, Location, Query, Range, TextEdit, Triggers, Way,
+};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -30,6 +34,8 @@ use std::sync::Arc;
 const SETTLE: f64 = 0.35;
 /// Seconds the caret must rest before its symbol is highlighted.
 const CARET_SETTLE: f64 = 0.25;
+/// Seconds the caret must rest before what is linked with it is asked.
+const LINKED_SETTLE: f64 = 0.06;
 /// Seconds a save waits for format on save.
 const FORMAT_TIMEOUT: f64 = 2.0;
 
@@ -42,6 +48,9 @@ pub struct Options {
     pub code_lens: bool,
     pub document_highlights: bool,
     pub folding: bool,
+    pub linked_editing: bool,
+    pub document_colors: bool,
+    pub update_imports: bool,
 }
 
 impl Default for Options {
@@ -54,6 +63,9 @@ impl Default for Options {
             code_lens: false,
             document_highlights: true,
             folding: true,
+            linked_editing: true,
+            document_colors: true,
+            update_imports: true,
         }
     }
 }
@@ -69,11 +81,14 @@ impl Options {
             code_lens: get("code_lens", d.code_lens),
             document_highlights: get("document_highlights", d.document_highlights),
             folding: get("folding_ranges", d.folding),
+            linked_editing: get("linked_edits", d.linked_editing),
+            document_colors: get("document_colors", d.document_colors),
+            update_imports: get("update_imports_on_rename", d.update_imports),
         }
     }
 }
 
-enum Pending {
+pub(crate) enum Pending {
     Goto {
         what: &'static str,
     },
@@ -124,8 +139,38 @@ enum Pending {
     Selection {
         tab: u64,
     },
-    Hierarchy {
-        title: String,
+    /// The Hierarchy panel's root, and the levels below.
+    HierarchyRoot {
+        asked: u64,
+    },
+    HierarchyLevel {
+        asked: u64,
+    },
+    /// What a completion item (list and index) left out.
+    Resolve {
+        item: (u64, usize),
+    },
+    /// The import of a completion that was accepted already, in this line.
+    LateImport {
+        tab: u64,
+        line: u32,
+    },
+    Linked {
+        tab: u64,
+        revision: u64,
+        caret: usize,
+    },
+    Colors {
+        tab: u64,
+        revision: u64,
+    },
+    ColorPresentations {
+        color: [f32; 4],
+    },
+    /// What changes with a file renamed.
+    FileRename {
+        from: PathBuf,
+        to: PathBuf,
     },
     Outline {
         tab: u64,
@@ -149,7 +194,6 @@ impl Pending {
                 | Pending::References { .. }
                 | Pending::Rename
                 | Pending::Run
-                | Pending::Hierarchy { .. }
                 | Pending::PrepareRename { .. }
                 | Pending::Selection { .. }
                 | Pending::Links { .. }
@@ -166,6 +210,7 @@ struct Auto {
     caret: usize,
     caret_at: f64,
     highlight_sent: Option<(u64, usize)>,
+    linked_sent: Option<(u64, usize)>,
     outline_sent: Option<u64>,
 }
 
@@ -189,6 +234,26 @@ struct RenameBox {
     focus: bool,
 }
 
+/// Edit Color at Caret.
+struct ColorBox {
+    tab: u64,
+    revision: u64,
+    range: Range,
+    server: u64,
+    color: [f32; 4],
+    /// The colour the ways to write were asked for last.
+    asked: Option<[f32; 4]>,
+    ways: Vec<ColorPresentation>,
+}
+
+/// A question a server asks.
+struct Question {
+    id: u64,
+    server: String,
+    text: String,
+    choices: Vec<String>,
+}
+
 /// Expand Selection: tab, ranges innermost first, where the selection is.
 type SelectionWalk = (u64, Vec<(usize, usize)>, usize);
 
@@ -209,6 +274,10 @@ pub struct State {
     problems: BTreeMap<PathBuf, BTreeMap<String, Vec<Diagnostic>>>,
     actions: Option<ActionList>,
     rename: Option<RenameBox>,
+    color: Option<ColorBox>,
+    questions: VecDeque<Question>,
+    /// The colours last shown, by tab, as the server gave them.
+    colors: HashMap<u64, (u64, Vec<ColorInfo>)>,
     auto: HashMap<u64, Auto>,
     /// The symbols the palette lists (`@` / `#`) and where they go.
     palette_targets: Vec<Target>,
@@ -232,6 +301,8 @@ struct Caps {
     folding: bool,
     highlights: bool,
     symbols: bool,
+    linked: bool,
+    colors: bool,
 }
 
 fn offers(app: &mut App, ctx: &egui::Context, tab: u64, capability: &str) -> bool {
@@ -262,7 +333,7 @@ fn running_tab(app: &mut App, ctx: &egui::Context) -> Option<(usize, u64)> {
 }
 
 /// Sends `query` about `tab` and remembers what to do with the answer.
-fn ask(app: &mut App, ctx: &egui::Context, tab: u64, query: Query, then: Pending) {
+pub(crate) fn ask(app: &mut App, ctx: &egui::Context, tab: u64, query: Query, then: Pending) {
     let n = native(app, ctx);
     let request = n.manager.request_id();
     n.manager.send(Command::Query {
@@ -312,6 +383,14 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 o.format_on_save = !o.format_on_save;
                 o.format_on_save
             })),
+            CMD_LSP_TOGGLE_LINKED => Some(("Linked editing", {
+                o.linked_editing = !o.linked_editing;
+                o.linked_editing
+            })),
+            CMD_LSP_TOGGLE_COLORS => Some(("Document colors", {
+                o.document_colors = !o.document_colors;
+                o.document_colors
+            })),
             _ => None,
         }
     };
@@ -320,11 +399,18 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         for t in &mut app.tabs {
             t.view.lsp.virtual_text.clear();
             t.view.lsp.semantic = None;
+            t.view.lsp.linked = None;
+            t.view.lsp.colors.clear();
         }
         for a in state(app, ctx).auto.values_mut() {
             a.sent = None;
+            a.linked_sent = None;
         }
         app.notify(ctx, format!("{what} {}", if on { "on" } else { "off" }));
+        return true;
+    }
+    if id == CMD_LSP_HIERARCHY {
+        app.panels.toggle(crate::panels::Panel::Hierarchy);
         return true;
     }
     if id == CMD_LSP_PROBLEMS {
@@ -480,35 +566,38 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 );
             }
         }
-        CMD_LSP_INCOMING_CALLS | CMD_LSP_OUTGOING_CALLS => {
-            let outgoing = id == CMD_LSP_OUTGOING_CALLS;
-            ask(
-                app,
-                ctx,
-                tab,
-                Query::CallHierarchy { pos, outgoing },
-                Pending::Hierarchy {
-                    title: format!(
-                        "{} \"{word}\"",
-                        if outgoing { "Calls from" } else { "Calls to" }
-                    ),
-                },
-            );
-        }
-        CMD_LSP_SUPERTYPES | CMD_LSP_SUBTYPES => {
-            let supertypes = id == CMD_LSP_SUPERTYPES;
-            ask(
-                app,
-                ctx,
-                tab,
-                Query::TypeHierarchy { pos, supertypes },
-                Pending::Hierarchy {
-                    title: format!(
-                        "{} of \"{word}\"",
-                        if supertypes { "Supertypes" } else { "Subtypes" }
-                    ),
-                },
-            );
+        CMD_LSP_INCOMING_CALLS => hierarchy_at_caret(app, ctx, Way::Callers),
+        CMD_LSP_OUTGOING_CALLS => hierarchy_at_caret(app, ctx, Way::Callees),
+        CMD_LSP_SUPERTYPES => hierarchy_at_caret(app, ctx, Way::Supertypes),
+        CMD_LSP_SUBTYPES => hierarchy_at_caret(app, ctx, Way::Subtypes),
+        CMD_LSP_COLOR => {
+            let doc = &app.tabs[index].doc;
+            let found = app
+                .lsp
+                .native
+                .as_ref()
+                .and_then(|n| n.features.colors.get(&tab))
+                .filter(|(rev, _)| *rev == revision)
+                .and_then(|(_, colors)| {
+                    colors.iter().find(|c| {
+                        from_lsp(doc, c.range.start) <= caret && caret <= from_lsp(doc, c.range.end)
+                    })
+                })
+                .cloned();
+            match found {
+                Some(c) => {
+                    state(app, ctx).color = Some(ColorBox {
+                        tab,
+                        revision,
+                        range: c.range,
+                        server: c.server,
+                        color: c.color,
+                        asked: None,
+                        ways: Vec::new(),
+                    })
+                }
+                None => app.notify(ctx, "No color at the caret"),
+            }
         }
         CMD_LSP_OPEN_LINK => ask(
             app,
@@ -522,6 +611,17 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         _ => return false,
     }
     true
+}
+
+/// The hierarchy of what is at the caret, in the Hierarchy panel.
+pub fn hierarchy_at_caret(app: &mut App, ctx: &egui::Context, way: Way) {
+    let Some((index, tab)) = running_tab(app, ctx) else {
+        app.notify(ctx, "No language server runs for this document");
+        return;
+    };
+    let doc = &app.tabs[index].doc;
+    let pos = to_lsp(doc, doc.sel.caret);
+    crate::hierarchy::show(app, ctx, tab, pos, way);
 }
 
 /// `lsp.json`'s `format_on_save` (or its palette toggle).
@@ -603,6 +703,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         st.auto.retain(|id, _| ids.contains(id));
         st.outlines.retain(|id, _| ids.contains(id));
         st.triggers.retain(|id, _| ids.contains(id));
+        st.colors.retain(|id, _| ids.contains(id));
     }
     popups(app, ctx);
     let Some((index, tab)) = running_tab(app, ctx) else {
@@ -620,9 +721,15 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         folding: has(app, "foldingRangeProvider"),
         highlights: has(app, "documentHighlightProvider"),
         symbols: has(app, "documentSymbolProvider"),
+        linked: has(app, "linkedEditingRangeProvider"),
+        colors: has(app, "colorProvider"),
     };
+    // the caret is in ranges that still hold: nothing to ask
+    let linked = app.tabs[index].view.lsp.linked.as_ref().is_some_and(|l| {
+        l.revision == revision && l.ranges.iter().any(|r| r.0 <= caret && caret <= r.1)
+    });
     let options = state(app, ctx).options;
-    let (due, highlight_due, outline_due) = {
+    let (due, highlight_due, outline_due, linked_due, wait) = {
         let a = state(app, ctx).auto.entry(tab).or_default();
         if a.revision != revision {
             a.revision = revision;
@@ -643,10 +750,35 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             a.highlight_sent = Some((revision, caret));
         }
         let outline_due = rested && a.outline_sent != Some(revision);
-        (due, highlight_due, outline_due)
+        // sooner than the others: the next key may already edit the name
+        let linked_due = !linked
+            && t - a.caret_at.max(a.changed_at) >= LINKED_SETTLE
+            && a.linked_sent != Some((revision, caret));
+        if linked_due {
+            a.linked_sent = Some((revision, caret));
+        }
+        // when the next of these is due; nothing once all were asked for
+        let settled = a.changed_at + SETTLE;
+        let wait = [
+            (a.sent != Some(revision), settled),
+            (
+                a.highlight_sent != Some((revision, caret)),
+                settled.max(a.caret_at + CARET_SETTLE),
+            ),
+            (
+                !linked && a.linked_sent != Some((revision, caret)),
+                a.caret_at.max(a.changed_at) + LINKED_SETTLE,
+            ),
+        ]
+        .into_iter()
+        .filter(|(open, _)| *open)
+        .map(|(_, at)| (at - t).max(0.0))
+        .reduce(f64::min);
+        (due, highlight_due, outline_due, linked_due, wait)
     };
-    if !due || !highlight_due {
-        ctx.request_repaint_after(std::time::Duration::from_millis(120));
+    if let Some(wait) = wait {
+        // a little late rather than a frame too early
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait + 0.005));
     }
     let doc = &app.tabs[index].doc;
     let whole = Range {
@@ -692,6 +824,28 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             );
         }
     }
+    if due && options.document_colors && caps.colors {
+        ask(
+            app,
+            ctx,
+            tab,
+            Query::DocumentColors,
+            Pending::Colors { tab, revision },
+        );
+    }
+    if linked_due && options.linked_editing && caps.linked {
+        ask(
+            app,
+            ctx,
+            tab,
+            Query::LinkedEditing(pos),
+            Pending::Linked {
+                tab,
+                revision,
+                caret,
+            },
+        );
+    }
     if highlight_due && options.document_highlights && caps.highlights {
         ask(
             app,
@@ -725,6 +879,7 @@ pub fn refresh(app: &mut App, ctx: &egui::Context) {
         a.sent = None;
         a.outline_sent = None;
         a.highlight_sent = None;
+        a.linked_sent = None;
     }
     st.palette_asked = None;
 }
@@ -808,18 +963,10 @@ fn set_palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, symbols: &[
     state(app, ctx).palette_targets = targets;
     app.palette.symbols = Some(entries);
     // an extension's labels for them, as zedex's project symbols show
-    let servers = app
-        .tabs
-        .iter()
-        .position(|t| t.id == tab)
-        .map(|i| crate::ext_labels::servers_of(app, i))
-        .unwrap_or_default();
-    let asked: Vec<_> = symbols.iter().map(crate::ext_labels::symbol).collect();
+    let slot =
+        tab_index(app, tab).and_then(|i| crate::ext_labels::for_symbols(app, i, symbols, ctx));
     let depths = symbols.iter().map(|s| s.depth).collect();
-    let slot = crate::ext_labels::ask(servers, symbols.len(), ctx, move |ext, s| {
-        ext.labels_for_symbols(s, asked.clone())
-    });
-    state(app, ctx).palette_labels = slot.map(|s| (s, depths));
+    state(app, ctx).palette_labels = slot.zip(Some(depths));
 }
 
 /// Puts the labels extensions made in place of the palette's symbol
@@ -843,8 +990,8 @@ fn palette_labels(app: &mut App, ctx: &egui::Context) {
         return;
     }
     for ((e, label), depth) in entries.iter_mut().zip(&labels).zip(depths) {
-        if let Some(t) = label.as_ref().and_then(nex_ext_host::label_text) {
-            e.label = format!("{}{}", "  ".repeat(depth as usize), t.text);
+        if let Some(t) = label.as_ref().and_then(crate::ext_labels::text) {
+            e.label = format!("{}{}", "  ".repeat(depth as usize), t);
         }
     }
 }
@@ -881,6 +1028,25 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
     let Some(p) = state(app, ctx).pending.remove(&request) else {
         return false;
     };
+    // the panel says itself what is wrong
+    let hierarchy = |a: Answer| match a {
+        Answer::Hierarchy(items) => Ok(items),
+        Answer::Error(e) => Err(format!("Language server: {e}")),
+        _ => Err("The language server of this document does not offer this.".into()),
+    };
+    match p {
+        Pending::HierarchyRoot { asked } => {
+            crate::hierarchy::roots(app, ctx, asked, hierarchy(answer));
+            return true;
+        }
+        Pending::HierarchyLevel { asked } => {
+            if let Some(e) = crate::hierarchy::level(app, asked, hierarchy(answer)) {
+                app.notify(ctx, e);
+            }
+            return true;
+        }
+        _ => {}
+    }
     if let Answer::Error(e) = &answer {
         // automatic requests fail quietly
         if p.asked() {
@@ -1144,29 +1310,85 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
             t.view.reveal_caret = true;
             state(app, ctx).selection = Some((tab, list, at));
         }
-        (Pending::Hierarchy { title }, Answer::Calls(calls)) => {
-            let locations = calls
-                .into_iter()
-                .filter_map(|c| {
-                    Some(Location {
-                        path: c.symbol.path.clone()?,
-                        range: c.symbol.selection,
-                    })
-                })
-                .collect();
-            show_locations(app, ctx, "call", &title, locations);
+        (Pending::Resolve { item }, Answer::Completion(full)) => {
+            completion_resolved(app, item, *full);
         }
-        (Pending::Hierarchy { title }, Answer::Types(types)) => {
-            let locations = types
+        (Pending::LateImport { tab, line }, Answer::Completion(full)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            // above the line that was typed in nothing moved since
+            let edits: Vec<TextEdit> = full
+                .additional_edits
                 .into_iter()
-                .filter_map(|s| {
-                    Some(Location {
-                        path: s.path.clone()?,
-                        range: s.selection,
-                    })
+                .filter(|e| e.range.end.line <= line && e.range.start.line < line.max(1))
+                .collect();
+            if !edits.is_empty() {
+                apply_text_edits(&mut app.tabs[i].doc, &edits);
+            }
+        }
+        (
+            Pending::Linked {
+                tab,
+                revision,
+                caret,
+            },
+            Answer::LinkedRanges(ranges),
+        ) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let t = &mut app.tabs[i];
+            if t.doc.revision() != revision {
+                return true;
+            }
+            let ranges: Vec<(usize, usize)> = ranges
+                .iter()
+                .map(|r| (from_lsp(&t.doc, r.start), from_lsp(&t.doc, r.end)))
+                .collect();
+            let text = |r: &(usize, usize)| t.doc.slice(r.0, r.1);
+            let linked = ranges.len() > 1
+                && ranges.iter().any(|r| r.0 <= caret && caret <= r.1)
+                && ranges.iter().all(|r| text(r) == text(&ranges[0]));
+            t.view.lsp.linked = linked.then_some(crate::lsp_ui::Linked { revision, ranges });
+        }
+        (Pending::Colors { tab, revision }, Answer::Colors(colors)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let t = &mut app.tabs[i];
+            if t.doc.revision() != revision {
+                return true;
+            }
+            t.view.lsp.colors = colors
+                .iter()
+                .map(|c| crate::lsp_ui::ColorMark {
+                    start: from_lsp(&t.doc, c.range.start),
+                    end: from_lsp(&t.doc, c.range.end),
+                    color: color32(c.color),
                 })
                 .collect();
-            show_locations(app, ctx, "type", &title, locations);
+            state(app, ctx).colors.insert(tab, (revision, colors));
+        }
+        (Pending::ColorPresentations { color }, Answer::ColorPresentations(ways)) => {
+            if let Some(b) = &mut state(app, ctx).color {
+                if b.asked == Some(color) {
+                    b.ways = ways;
+                }
+            }
+        }
+        (Pending::FileRename { from, to }, Answer::Edit(edit)) => {
+            let edit = edit.renamed(&from, &to);
+            if !edit.is_empty() {
+                let files = apply_workspace_edit(app, &edit);
+                app.notify(
+                    ctx,
+                    format!(
+                        "Updated {files} file{} for the new name (not saved yet)",
+                        if files == 1 { "" } else { "s" }
+                    ),
+                );
+            }
         }
         (Pending::Outline { tab, revision }, Answer::Symbols(symbols)) => {
             state(app, ctx).outlines.insert(tab, (revision, symbols));
@@ -1190,7 +1412,7 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
                 Some(t) => match nex_lsp::path_from_uri(&t) {
                     Some(path) => app.open_path(&path),
                     None => {
-                        let _ = webbrowser::open(&t);
+                        let _ = crate::platform::open_url(ctx, &t);
                     }
                 },
                 None => app.notify(ctx, "No link at the caret"),
@@ -1240,7 +1462,10 @@ pub fn typed(app: &mut App, ctx: &egui::Context, index: usize, c: char) {
             Pending::Signature { tab, open },
         );
     }
-    if triggers.format_on_type.contains(&c) {
+    // zedex leaves these to their own indentation
+    let language = language_of(app, index).name;
+    let formats = !matches!(language, "c" | "cpp" | "verilog");
+    if formats && triggers.format_on_type.contains(&c) && !app.tabs[index].doc.has_multiple() {
         let pos = to_lsp(&app.tabs[index].doc, caret);
         let revision = app.tabs[index].doc.revision();
         let saved = app.active;
@@ -1351,6 +1576,15 @@ fn find_or_open(app: &mut App, path: &Path) -> Option<usize> {
             .iter()
             .position(|t| t.doc.path.as_deref() == Some(path))
     };
+    // the web app can have two documents of one name: the active one, whose
+    // server answered, comes first
+    if app
+        .tabs
+        .get(app.active)
+        .is_some_and(|t| t.doc.path.as_deref() == Some(path))
+    {
+        return Some(app.active);
+    }
     if let Some(i) = find(app) {
         return Some(i);
     }
@@ -1367,7 +1601,7 @@ fn select_range(app: &mut App, index: usize, r: Range) {
     t.view.focus = true;
 }
 
-fn go_to(app: &mut App, path: &Path, r: Range) {
+pub(crate) fn go_to(app: &mut App, path: &Path, r: Range) {
     if let Some(i) = find_or_open(app, path) {
         app.activate(i);
         select_range(app, i, r);
@@ -1553,6 +1787,23 @@ fn show_problems(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// A diagnostic as its tooltip shows it: source, message, rule, and the
+/// places that explain it.
+pub fn diagnostic_tip(d: &Diagnostic) -> String {
+    let mut tip = match &d.source {
+        Some(s) => format!("{s}: {}", d.message),
+        None => d.message.clone(),
+    };
+    if let Some(c) = &d.code {
+        tip.push_str(&format!(" [{c}]"));
+    }
+    for (l, text) in &d.related {
+        let file = l.path.file_name().unwrap_or_default().to_string_lossy();
+        tip.push_str(&format!("\n  {file}:{}: {text}", l.range.start.line + 1));
+    }
+    tip
+}
+
 /// `error: message (source)`: a diagnostic's first line.
 fn problem_text(d: &Diagnostic) -> String {
     let sev = match d.severity {
@@ -1624,6 +1875,193 @@ fn semantic_spans(
 fn popups(app: &mut App, ctx: &egui::Context) {
     action_list(app, ctx);
     rename_box(app, ctx);
+    color_box(app, ctx);
+    question_box(app, ctx);
+}
+
+fn color32(c: [f32; 4]) -> egui::Color32 {
+    let [r, g, b, a] = c.map(|v| (v * 255.0).round() as u8);
+    egui::Color32::from_rgba_unmultiplied(r, g, b, a)
+}
+
+/// Edit Color at Caret: a colour picker, and the ways the server knows to
+/// write the colour.
+fn color_box(app: &mut App, ctx: &egui::Context) {
+    let Some(mut b) = state(app, ctx).color.take() else {
+        return;
+    };
+    // the text changed: the range is not the colour's any more
+    let Some(i) = tab_index(app, b.tab).filter(|&i| app.tabs[i].doc.revision() == b.revision)
+    else {
+        return;
+    };
+    let mut open = true;
+    let mut chosen = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("Color")) {
+        open = false;
+    }
+    egui::Window::new("Color")
+        .id(egui::Id::unique("Color"))
+        .collapsible(false)
+        .resizable(false)
+        .open(&mut open)
+        .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
+        .show(ctx, |ui| {
+            let mut c = egui::Rgba::from(color32(b.color)).to_srgba_unmultiplied();
+            let mut picked = egui::ecolor::Hsva::from_srgba_unmultiplied(c);
+            if egui::color_picker::color_picker_hsva_2d(
+                ui,
+                &mut picked,
+                egui::color_picker::Alpha::OnlyBlend,
+            ) {
+                c = picked.to_srgba_unmultiplied();
+                b.color = c.map(|v| v as f32 / 255.0);
+            }
+            ui.separator();
+            for (n, w) in b.ways.iter().enumerate() {
+                if ui.button(&w.label).clicked() {
+                    chosen = Some(n);
+                }
+            }
+        });
+    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+        return;
+    }
+    if let Some(n) = chosen {
+        apply_text_edits(&mut app.tabs[i].doc, &b.ways[n].edits);
+        return;
+    }
+    if !open {
+        return;
+    }
+    if b.asked != Some(b.color) && !ctx.input(|i| i.pointer.any_down()) {
+        b.asked = Some(b.color);
+        let query = Query::ColorPresentations {
+            range: b.range,
+            color: b.color,
+            server: b.server,
+        };
+        let then = Pending::ColorPresentations { color: b.color };
+        ask(app, ctx, b.tab, query, then);
+    }
+    state(app, ctx).color = Some(b);
+}
+
+/// `window/showMessageRequest`.
+pub fn question(
+    app: &mut App,
+    ctx: &egui::Context,
+    id: u64,
+    server: String,
+    text: String,
+    choices: Vec<String>,
+) {
+    state(app, ctx).questions.push_back(Question {
+        id,
+        server,
+        text,
+        choices,
+    });
+}
+
+fn question_box(app: &mut App, ctx: &egui::Context) {
+    let n = native(app, ctx);
+    let Some(q) = n.features.questions.front() else {
+        return;
+    };
+    let mut open = true;
+    let mut choice = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("lsp_question")) {
+        open = false;
+    }
+    egui::Window::new(&q.server)
+        .id(egui::Id::unique("lsp_question"))
+        .collapsible(false)
+        .resizable(false)
+        .open(&mut open)
+        .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
+        .show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            ui.label(&q.text);
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                for (i, c) in q.choices.iter().enumerate() {
+                    if ui.button(c).clicked() {
+                        choice = Some(i);
+                    }
+                }
+            });
+        });
+    if choice.is_some() || !open {
+        let question = q.id;
+        n.features.questions.pop_front();
+        n.manager.send(Command::Reply { question, choice });
+    }
+}
+
+// ---- completion and renamed files --------------------------------------
+
+/// Asks what a completion item left out, for the list on screen.
+pub fn resolve_completion(
+    app: &mut App,
+    ctx: &egui::Context,
+    tab: u64,
+    of: (u64, usize),
+    item: CompletionItem,
+) {
+    let query = Query::ResolveCompletion(Box::new(item));
+    ask(app, ctx, tab, query, Pending::Resolve { item: of });
+}
+
+/// An item went into `line`: its command runs, and with `late` its import
+/// is asked for.
+pub fn completion_accepted(
+    app: &mut App,
+    ctx: &egui::Context,
+    tab: u64,
+    line: u32,
+    mut item: CompletionItem,
+    late: bool,
+) {
+    let (command, server) = (item.command.take(), item.server);
+    if late {
+        let query = Query::ResolveCompletion(Box::new(item));
+        ask(app, ctx, tab, query, Pending::LateImport { tab, line });
+    }
+    if let Some(command) = command {
+        run_command(app, ctx, tab, server, command);
+    }
+}
+
+/// A file or folder has a new name: the servers say what refers to the old
+/// one.
+pub fn file_renamed(app: &mut App, from: &Path, to: &Path) {
+    let Some(n) = app.lsp.native.as_mut() else {
+        return;
+    };
+    let folder = to.is_dir();
+    let (from, to) = (from.to_path_buf(), to.to_path_buf());
+    let update = n.features.options.update_imports;
+    if update {
+        let request = n.manager.request_id();
+        n.manager.send(Command::WillRename {
+            request,
+            from: from.clone(),
+            to: to.clone(),
+            folder,
+        });
+        let then = Pending::FileRename {
+            from: from.clone(),
+            to: to.clone(),
+        };
+        n.features.pending.insert(request, then);
+    }
+    n.manager.send(Command::Renamed {
+        from,
+        to,
+        folder,
+        update,
+    });
 }
 
 fn action_list(app: &mut App, ctx: &egui::Context) {

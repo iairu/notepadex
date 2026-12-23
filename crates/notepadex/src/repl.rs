@@ -215,7 +215,7 @@ pub fn load_notebook(path: &Path) -> Option<std::io::Result<Document>> {
     if !is_notebook(path) {
         return None;
     }
-    Some(std::fs::read(path).and_then(|bytes| {
+    Some(nex_core::fs::read(path).and_then(|bytes| {
         // an empty file is a new notebook
         if bytes.iter().all(u8::is_ascii_whitespace) {
             let nb = Notebook::empty("python");
@@ -232,7 +232,7 @@ pub fn restored(doc: &mut Document) {
     let Some(path) = doc.path.clone().filter(|p| is_notebook(p)) else {
         return;
     };
-    let nb = std::fs::read(&path)
+    let nb = nex_core::fs::read(&path)
         .ok()
         .and_then(|b| Notebook::parse(&b).ok())
         .unwrap_or_else(|| Notebook::empty("python"));
@@ -524,6 +524,11 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         return;
     }
     let di = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+    // the cells of a .http file are its requests
+    if id == CMD_REPL_RUN && crate::http_client::is_http(app, di) {
+        crate::http_client::run(app, ctx, crate::http_client::CMD_SEND);
+        return;
+    }
     match id {
         CMD_REPL_CLEAR => {
             if let Some(s) = store_of(app, di) {
@@ -652,6 +657,13 @@ fn notebook_language(nb: &Notebook) -> &'static nex_core::Language {
 /// The Run menu's items that need a kernel are greyed without one.
 pub fn enabled(app: &App, id: i32) -> bool {
     match id {
+        CMD_REPL_CLEAR | CMD_REPL_PICTURES => {
+            if app.tabs.is_empty() {
+                return false;
+            }
+            let di = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+            store_of(app, di).is_some_and(|s| !lock(&s).runs.is_empty())
+        }
         CMD_REPL_INTERRUPT | CMD_REPL_RESTART | CMD_REPL_SHUTDOWN => {
             #[cfg(not(target_arch = "wasm32"))]
             {
@@ -952,7 +964,11 @@ mod desktop {
         let mut open = true;
         let mut pick: Option<String> = None;
         let mut refresh = false;
+        if crate::os_window::escaped(ctx, egui::Id::unique("Select Kernel")) {
+            open = false;
+        }
         egui::Window::new("Select Kernel")
+            .id(egui::Id::unique("Select Kernel"))
             .collapsible(false)
             .resizable(false)
             .open(&mut open)

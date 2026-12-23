@@ -253,6 +253,19 @@ impl Loader {
             || uri.starts_with("data:")
     }
 
+    /// The bytes behind `uri`, or why there are none; `None` while they are
+    /// downloading (it repaints when they are there).
+    pub fn bytes_of(&self, ctx: &Context, uri: &str) -> Option<Result<Vec<u8>, String>> {
+        if !Self::handles(uri) {
+            return Some(Err("not a kind of address pictures are read from".into()));
+        }
+        match self.fetch(ctx, uri) {
+            Bytes::Pending => None,
+            Bytes::Ready(b) => Some(Ok(b.to_vec())),
+            Bytes::Failed(e) => Some(Err(e)),
+        }
+    }
+
     /// The bytes behind `uri`: read now, or downloading.
     fn fetch(&self, ctx: &Context, uri: &str) -> Bytes {
         if let Some(b) = self.bytes.lock().unwrap().get(uri) {
@@ -268,6 +281,21 @@ impl Loader {
             download(ctx.clone(), uri.to_string(), self.bytes.clone());
             None
         } else {
+            // the web app: being read, or its folder is not open (yet)
+            #[cfg(target_arch = "wasm32")]
+            if let Some(path) = local_path(uri) {
+                use nex_core::fs;
+                if fs::covers(&path)
+                    && (crate::platform::web_fs::locked(&path)
+                        || fs::scanning()
+                        || fs::read(&path).is_err_and(|e| fs::is_pending(&e)))
+                {
+                    return Bytes::Pending;
+                } else if !fs::covers(&path) {
+                    // (not kept: the folder can be opened later)
+                    return Bytes::Failed(read_local(uri).err().unwrap_or_default());
+                }
+            }
             Some(read_local(uri))
         };
         match now {
@@ -291,9 +319,10 @@ fn read_local(uri: &str) -> Result<Vec<u8>, String> {
     let path = local_path(uri)
         .ok_or_else(|| "Save the document to show pictures by a relative path".to_string())?;
     #[cfg(target_arch = "wasm32")]
-    {
-        let _ = path;
-        Err("The web app can't read pictures from folders: use a web address".into())
+    if !nex_core::fs::covers(&path) {
+        Err("Open the folder of the document to show its pictures, or use a web address".into())
+    } else {
+        nex_core::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
