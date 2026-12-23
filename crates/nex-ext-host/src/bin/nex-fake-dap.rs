@@ -6,6 +6,9 @@
 //! counts and logpoints; it then writes each breakpoint it gets to the
 //! output. `NEX_FAKE_DAP_CHILD=1` makes it ask for a child session
 //! (`startDebugging`) at launch.
+//!
+//! It has two threads, both stopped at each stop, and an exception filter
+//! `raised`: when that is on, the program raises on line 1 first.
 
 use serde_json::{json, Value};
 use std::io::{BufReader, Write};
@@ -25,6 +28,8 @@ fn main() {
     let mut program = String::new();
     let mut breakpoints: Vec<(String, u64)> = Vec::new();
     let mut line = 0u64;
+    let mut raise = false;
+    let mut item = "\"a\"".to_string();
     let caps = std::env::var_os("NEX_FAKE_DAP_CAPS").is_some();
     let child = std::env::var_os("NEX_FAKE_DAP_CHILD").is_some();
     while let Some(msg) = nex_ext_host::dap::read_message(&mut input) {
@@ -46,6 +51,14 @@ fn main() {
                         "supportsConditionalBreakpoints": caps,
                         "supportsHitConditionalBreakpoints": caps,
                         "supportsLogPoints": caps,
+                        "supportsSetVariable": true,
+                        "supportsSetExpression": true,
+                        "supportsExceptionInfoRequest": true,
+                        "supportsExceptionFilterOptions": true,
+                        "exceptionBreakpointFilters": [
+                            {"filter": "raised", "label": "Raised", "supportsCondition": true},
+                            {"filter": "uncaught", "label": "Uncaught", "default": true},
+                        ],
                     })),
                 );
                 send(&mut out, json!({"type": "event", "event": "initialized"}));
@@ -102,8 +115,59 @@ fn main() {
                     json!({"type": "event", "event": "output",
                            "body": {"category": "stdout", "output": format!("running {program}\n")}}),
                 );
-                go_on(&mut out, &mut send, &breakpoints, &program, &mut line);
+                if raise {
+                    line = 1;
+                    send(
+                        &mut out,
+                        json!({"type": "event", "event": "stopped",
+                               "body": {"reason": "exception", "threadId": 1,
+                                        "allThreadsStopped": true}}),
+                    );
+                } else {
+                    go_on(&mut out, &mut send, &breakpoints, &program, &mut line);
+                }
             }
+            "setExceptionBreakpoints" => {
+                raise = args.to_string().contains("raised");
+                send(&mut out, reply(json!({})));
+                send(
+                    &mut out,
+                    json!({"type": "event", "event": "output",
+                           "body": {"category": "console", "output": format!("exceptions {args}\n")}}),
+                );
+            }
+            "exceptionInfo" => send(
+                &mut out,
+                reply(
+                    json!({"exceptionId": "ValueError", "description": "bad value",
+                             "breakMode": "always", "details": {"stackTrace": "line 1"}}),
+                ),
+            ),
+            "threads" => send(
+                &mut out,
+                reply(json!({"threads": [{"id": 1, "name": "main"}, {"id": 2, "name": "worker"}]})),
+            ),
+            "setVariable" | "setExpression" => {
+                let value = args["value"].as_str().unwrap_or("").to_string();
+                if value == "bad" {
+                    send(
+                        &mut out,
+                        json!({"type": "response", "request_seq": msg["seq"], "command": command,
+                               "success": false, "message": "not a value"}),
+                    );
+                } else {
+                    if args["variablesReference"] == 11 {
+                        item = value.clone();
+                    } else {
+                        line = value.parse().unwrap_or(line);
+                    }
+                    send(&mut out, reply(json!({"value": value})));
+                }
+            }
+            "stackTrace" if args["threadId"] == 2 => send(
+                &mut out,
+                reply(json!({"stackFrames": [{"id": 3, "name": "work", "line": 7, "column": 1}]})),
+            ),
             "stackTrace" => send(
                 &mut out,
                 reply(json!({"stackFrames": [
@@ -123,7 +187,7 @@ fn main() {
                         {"name": "items", "value": "[2 items]", "type": "list", "variablesReference": 11}
                     ]),
                     _ => json!([
-                        {"name": "0", "value": "\"a\"", "variablesReference": 0},
+                        {"name": "0", "value": item, "variablesReference": 0},
                         {"name": "1", "value": "\"b\"", "variablesReference": 0}
                     ]),
                 };
@@ -135,7 +199,7 @@ fn main() {
                 send(
                     &mut out,
                     json!({"type": "event", "event": "stopped",
-                           "body": {"reason": "step", "threadId": 1}}),
+                           "body": {"reason": "step", "threadId": 1, "allThreadsStopped": true}}),
                 );
             }
             "continue" => {
@@ -187,7 +251,7 @@ fn go_on(
             send(
                 out,
                 json!({"type": "event", "event": "stopped",
-                       "body": {"reason": "breakpoint", "threadId": 1}}),
+                       "body": {"reason": "breakpoint", "threadId": 1, "allThreadsStopped": true}}),
             );
         }
         None => end(out, send),
