@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Velocità di digitazione</h2>
-<p>Il tempo dalla pressione di un tasto al cambio del pixel sullo schermo; meno è meglio. NotepadEX è più veloce di Zed in tre test su quattro, e di entrambi in un file sorgente con il completamento automatico attivo. Negli altri tre il più veloce è VS Code.</p>
+<p>Il tempo dalla pressione di un tasto al cambio del pixel sullo schermo; meno è meglio. NotepadEX è più veloce di Zed in tutti e quattro i test, e VS Code è il più veloce in tutti e quattro.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico attivo</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Completamento automatico disattivato</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico attivo</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Completamento automatico disattivato</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Mediane misurate il 23 dicembre 2026; un intervallo copre due esecuzioni. Il più veloce di ogni riga è in grassetto.</li>
+<li>Mediane di 50 tasti, un'esecuzione per valore, misurate il 23 dicembre 2026. Il più veloce di ogni riga è in grassetto.</li>
 <li>Il computer aveva 4 core e nessuna scheda grafica. Zed è quello che ne dipende di più, quindi dovrebbe essere più veloce su un computer che ne ha una.</li>
 <li>VS Code ha mostrato il file da 50 MB senza i colori della sintassi.</li>
-<li>Con il completamento automatico attivo, NotepadEX esamina tutto il documento a ogni tasto, e questo lo rallenta nel file da 50 MB. Nel file Rust ha avuto anche rari tasti lenti: in una delle due esecuzioni circa 1 tasto su 20 ha richiesto più di 300 ms.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

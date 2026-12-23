@@ -367,6 +367,15 @@ impl App {
             crate::pdf_view::run(self, ctx, pdf);
             return;
         }
+        if crate::help::handles(id) {
+            crate::help::run(self, ctx, id);
+            return;
+        }
+        // Find, Zoom and Save in a tab of the Help Book
+        if let Some(h) = crate::help::translate(self, id) {
+            crate::help::run(self, ctx, h);
+            return;
+        }
         if crate::todo::handles(id) {
             crate::todo::run(self, ctx, id);
             return;

@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Viteza de tastare</h2>
-<p>Timpul de la apăsarea unei taste până la schimbarea pixelului pe ecran; mai puțin e mai bine. NotepadEX este mai rapid decât Zed în trei din patru teste și mai rapid decât ambele într-un fișier sursă cu autocompletarea pornită. În celelalte trei, cel mai rapid este VS Code.</p>
+<p>Timpul de la apăsarea unei taste până la schimbarea pixelului pe ecran; mai puțin e mai bine. NotepadEX este mai rapid decât Zed în toate cele patru teste, iar VS Code este cel mai rapid în toate patru.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Fișier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Mediane măsurate pe 23 decembrie 2026; un interval acoperă două rulări. Cel mai rapid din fiecare rând este cu aldine.</li>
+<li>Mediane din 50 de taste, câte o rulare pentru fiecare valoare, măsurate pe 23 decembrie 2026. Cel mai rapid din fiecare rând este cu aldine.</li>
 <li>Calculatorul avea 4 nuclee și nicio placă grafică. Zed se bazează cel mai mult pe ea, deci ar trebui să fie mai rapid pe un calculator care are una.</li>
 <li>VS Code a afișat fișierul de 50 MB fără culori de sintaxă.</li>
-<li>Cu autocompletarea pornită, NotepadEX caută în tot documentul la fiecare tastă, ceea ce îl încetinește în fișierul de 50 MB. În fișierul Rust au existat și taste lente, rare: într-una din cele două rulări, cam 1 din 20 a durat peste 300 ms.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

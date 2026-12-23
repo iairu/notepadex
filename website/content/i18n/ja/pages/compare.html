@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>入力の速さ</h2>
-<p>キーを押してから画面のピクセルが変わるまでの時間です。小さいほど高速です。NotepadEX は 4 つのテストのうち 3 つで Zed より速く、自動補完をオンにしたソースファイルでは両方より高速です。残りの 3 つでは VS Code が最速です。</p>
+<p>キーを押してから画面のピクセルが変わるまでの時間です。小さいほど高速です。NotepadEX は 4 つのテストすべてで Zed より速く、VS Code は 4 つすべてで最速です。</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">ファイル</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オン</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自動補完オフ</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オン</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動補完オフ</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オン</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動補完オフ</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オン</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動補完オフ</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>2026 年 12 月 23 日に測定した中央値です。範囲は 2 回の測定によるものです。各行の最速値は太字です。</li>
+<li>2026 年 12 月 23 日に測定した、50 回のキー入力の中央値です（各値 1 回の測定）。各行の最速値は太字です。</li>
 <li>測定したコンピューターは 4 コアで、グラフィックスカードはありません。Zed は最もグラフィックスカードに依存するため、搭載したコンピューターではより速いと考えられます。</li>
 <li>VS Code は 50 MB のファイルを構文の色分けなしで表示しました。</li>
-<li>自動補完がオンのとき、NotepadEX はキーを押すたびにドキュメント全体を検索するため、50 MB のファイルでは遅くなります。Rust のファイルでもまれに遅いキーがあり、2 回のうち 1 回の測定では約 20 回に 1 回が 300 ms を超えました。</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

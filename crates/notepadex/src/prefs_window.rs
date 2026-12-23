@@ -60,7 +60,7 @@ pub fn query(state: &DialogState) -> String {
 }
 
 /// Takes Ctrl+F (Cmd+F on macOS) for the search field.
-fn take_find_key(ctx: &egui::Context) -> bool {
+pub fn take_find_key(ctx: &egui::Context) -> bool {
     ctx.input_mut(|i| {
         !i.modifiers.shift
             && !i.modifiers.alt
@@ -229,44 +229,7 @@ pub fn show(
                             continue;
                         }
                         shown += 1;
-                        let (row, resp) = ui
-                            .allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
-                        let on = i == page;
-                        crate::a11y::item(&resp, name, on);
-                        let accent = dialog::accent(&visuals);
-                        if on {
-                            ui.painter().rect_filled(
-                                row,
-                                dialog::RADIUS,
-                                accent.gamma_multiply(if visuals.dark_mode { 0.28 } else { 0.14 }),
-                            );
-                            ui.painter().rect_filled(
-                                Rect::from_min_size(
-                                    pos2(row.left(), row.center().y - 7.0),
-                                    vec2(3.0, 14.0),
-                                ),
-                                1.5,
-                                accent,
-                            );
-                        } else if resp.hovered() {
-                            ui.painter().rect_filled(
-                                row,
-                                dialog::RADIUS,
-                                visuals.widgets.hovered.weak_bg_fill,
-                            );
-                        }
-                        let colour = if on {
-                            visuals.strong_text_color()
-                        } else {
-                            visuals.text_color()
-                        };
-                        ui.painter().with_clip_rect(row).text(
-                            row.left_center() + vec2(12.0, 0.0),
-                            Align2::LEFT_CENTER,
-                            name,
-                            font.clone(),
-                            colour,
-                        );
+                        let resp = page_row(ui, &visuals, &font, name, i == page, 0.0);
                         if resp.clicked() {
                             chosen = i;
                         }
@@ -451,8 +414,51 @@ const SYNONYMS: &[(&str, &str)] = &[
     ("transitions", "animation"),
 ];
 
+/// One row of the list of pages, `on` for the page shown, its name
+/// `indent` further to the right (the Help Book's list has sections).
+pub fn page_row(
+    ui: &mut Ui,
+    visuals: &egui::Visuals,
+    font: &egui::FontId,
+    name: &str,
+    on: bool,
+    indent: f32,
+) -> egui::Response {
+    let (row, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
+    crate::a11y::item(&resp, name, on);
+    let accent = dialog::accent(visuals);
+    if on {
+        ui.painter().rect_filled(
+            row,
+            dialog::RADIUS,
+            accent.gamma_multiply(if visuals.dark_mode { 0.28 } else { 0.14 }),
+        );
+        ui.painter().rect_filled(
+            Rect::from_min_size(pos2(row.left(), row.center().y - 7.0), vec2(3.0, 14.0)),
+            1.5,
+            accent,
+        );
+    } else if resp.hovered() {
+        ui.painter()
+            .rect_filled(row, dialog::RADIUS, visuals.widgets.hovered.weak_bg_fill);
+    }
+    let colour = if on {
+        visuals.strong_text_color()
+    } else {
+        visuals.text_color()
+    };
+    ui.painter().with_clip_rect(row).text(
+        row.left_center() + vec2(12.0 + indent, 0.0),
+        Align2::LEFT_CENTER,
+        name,
+        font.clone(),
+        colour,
+    );
+    resp
+}
+
 /// One indented row of the search results; true when clicked.
-fn hit_row(
+pub fn hit_row(
     ui: &mut Ui,
     visuals: &egui::Visuals,
     font: &egui::FontId,

@@ -1,0 +1,29 @@
+<!--
+title: Hex editor
+seo: Edit files as hex bytes
+description: See and change the bytes of a file in hex or binary in NotepadEX, find bytes, compare two files byte by byte and fill in patterns.
+-->
+<p>NotepadEX has the HEX-Editor plugin of Notepad++ built in. <b>NPP Plug-Ins &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) shows a document's bytes in place of its text, and the same command goes back.</p>
+<p>Each row has its address, the bytes in hex, and the bytes as characters.</p>
+
+<h2>Edit bytes</h2>
+<ul>
+<li>Type hex digits in the hex pane or characters in the text pane. <kbd>Tab</kbd> switches between the two.</li>
+<li>Typing overwrites. <kbd>Insert</kbd> switches to inserting.</li>
+<li>Cut, copy, paste, delete, select all, undo and redo work as in the editor, and every change is a change of the document.</li>
+</ul>
+<p>The bytes are those the document is saved as, in its encoding. If a change leaves bytes that encoding cannot hold, the document becomes ANSI, which holds every byte.</p>
+
+<h2>Find and go to</h2>
+<p><kbd>Ctrl+F</kbd> finds bytes, such as <code>4D 5A</code>, or text. <kbd>F3</kbd> and <kbd>Shift+F3</kbd> go on. <b>Go to Offset...</b> takes a number such as <code>26</code>, <code>0x1A</code> or <code>1Ah</code>.</p>
+
+<h2>More commands</h2>
+<table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Compare HEX</b></td><td>Marks the bytes that differ from the file in the other view</td></tr>
+<tr><td><b>Insert Columns...</b></td><td>Inserts a pattern of bytes at the caret, repeated</td></tr>
+<tr><td><b>Pattern Replace</b></td><td>Fills the selected bytes with a repeating pattern</td></tr>
+<tr><td><b>Options</b></td><td>The columns, groups of 8 to 64 bits, binary, little or big endian, capital letters, and the file types that open in hex</td></tr>
+</tbody>
+</table>

@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Skrivhastighet</h2>
-<p>Tiden från tangenttryckning till ändrad pixel på skärmen; lägre är bättre. NotepadEX är snabbare än Zed i tre av de fyra testerna, och snabbare än båda i en källkodsfil med automatisk komplettering på. VS Code är snabbast i de andra tre.</p>
+<p>Tiden från tangenttryckning till ändrad pixel på skärmen; lägre är bättre. NotepadEX är snabbare än Zed i alla fyra testerna, och VS Code är snabbast i alla fyra.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Fil</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering på</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisk komplettering av</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering på</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisk komplettering av</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Medianer, uppmätta den 23 december 2026; ett intervall täcker två körningar. Den snabbaste på varje rad är i fetstil.</li>
+<li>Medianer av 50 tangenter, en körning per värde, uppmätta den 23 december 2026. Den snabbaste på varje rad är i fetstil.</li>
 <li>Datorn hade 4 kärnor och inget grafikkort. Zed är mest beroende av det och är troligen snabbare på en dator som har ett.</li>
 <li>VS Code visade filen på 50 MB utan syntaxfärger.</li>
-<li>Med automatisk komplettering söker NotepadEX igenom hela dokumentet vid varje tangent, vilket gör det långsamt i filen på 50 MB. I Rust-filen fanns också sällsynta långsamma tangenter: i en av de två körningarna tog ungefär 1 av 20 över 300 ms.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

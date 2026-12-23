@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Rýchlosť písania</h2>
-<p>Čas od stlačenia klávesu po zmenu pixelu na obrazovke; menej je lepšie. NotepadEX je rýchlejší ako Zed v troch zo štyroch testov a rýchlejší ako oba editory v zdrojovom súbore so zapnutým automatickým dokončovaním. V ostatných troch je najrýchlejší VS Code.</p>
+<p>Čas od stlačenia klávesu po zmenu pixelu na obrazovke; menej je lepšie. NotepadEX je vo všetkých štyroch testoch rýchlejší ako Zed, VS Code je vo všetkých štyroch najrýchlejší.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Súbor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie zapnuté</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie vypnuté</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie zapnuté</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie vypnuté</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie zapnuté</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie vypnuté</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie zapnuté</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie vypnuté</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Mediány, merané 23. decembra 2026; rozsah zahŕňa dve merania. Najrýchlejší v riadku je tučným písmom.</li>
+<li>Mediány z 50 klávesov, po jednom meraní, 23. decembra 2026. Najrýchlejší v riadku je tučným písmom.</li>
 <li>Počítač mal 4 jadrá a žiadnu grafickú kartu. Zed sa na ňu spolieha najviac, takže na počítači s grafickou kartou bude pravdepodobne rýchlejší.</li>
 <li>VS Code zobrazil 50 MB súbor bez farieb syntaxe.</li>
-<li>So zapnutým automatickým dokončovaním prehľadáva NotepadEX pri každom klávese celý dokument, čo ho v 50 MB súbore spomaľuje. V súbore Rust mal aj ojedinelé pomalé klávesy: v jednom z dvoch meraní trval asi 1 kláves z 20 viac ako 300 ms.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

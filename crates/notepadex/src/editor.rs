@@ -17,6 +17,9 @@ pub struct ViewState {
     /// Where the caret's line is on screen, when it is visible (set every
     /// frame): Inline Assist opens under it.
     pub caret_rect: Option<egui::Rect>,
+    /// The revision and caret the blinking began anew for, and when: a
+    /// caret that types or moves is always seen.
+    pub blink: (Option<(u64, usize)>, f64),
     /// The text area on screen (set every frame; None before the first).
     pub text_rect: Option<egui::Rect>,
     /// Column the caret wants to be in while moving vertically.
@@ -4463,16 +4466,15 @@ fn show_editor(
             };
             // Caret Settings > Blink rate: on for half the period, off for
             // the other half; the slowest end does not blink
-            let t = ui.input(|i| i.time);
+            let now = ui.input(|i| i.time);
             let half = match crate::motion::off() {
                 true => 0,
                 false => pf.blink_ms as u64,
             };
-            let on = half == 0 || (t * 1000.0) as u64 % (2 * half) < half;
-            if half > 0 {
+            let (on, left) = blink(view, (doc.revision(), doc.sel.caret), now, half);
+            if let Some(left) = left {
                 // drawn again when it turns on or off, not in between: an
                 // idle window should cost nothing
-                let left = half - (t * 1000.0) as u64 % half;
                 ui.ctx()
                     .request_repaint_after(std::time::Duration::from_millis(left + 1));
             }
@@ -5859,9 +5861,38 @@ pub fn request_paste(ctx: &egui::Context) {
     ctx.send_viewport_cmd(ViewportCommand::RequestPaste);
 }
 
+/// Whether the caret is on at `now` (in seconds), and the milliseconds until
+/// that changes. It is on for `half` ms and off for as long, 0 is always on.
+/// `caret` is the document's revision and the caret in it: one that types or
+/// moves starts anew, so that it is seen while it does.
+fn blink(view: &mut ViewState, caret: (u64, usize), now: f64, half: u64) -> (bool, Option<u64>) {
+    if view.blink.0 != Some(caret) {
+        view.blink = (Some(caret), now);
+    }
+    if half == 0 {
+        return (true, None);
+    }
+    let t = ((now - view.blink.1).max(0.0) * 1000.0) as u64;
+    (t % (2 * half) < half, Some(half - t % half))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_caret_that_moves_does_not_blink() {
+        let mut view = ViewState::default();
+        let mut at = |caret, now| blink(&mut view, caret, now, 600);
+        assert_eq!(at((1, 5), 10.0), (true, Some(600)));
+        assert_eq!(at((1, 5), 10.75), (false, Some(450)));
+        // typed, then moved, while it was off
+        assert_eq!(at((2, 6), 10.75), (true, Some(600)));
+        assert_eq!(at((2, 6), 11.5), (false, Some(450)));
+        assert_eq!(at((2, 5), 11.5), (true, Some(600)));
+        assert_eq!(at((2, 5), 12.75), (true, Some(550)));
+        assert_eq!(blink(&mut view, (2, 5), 20.0, 0), (true, None));
+    }
 
     fn settings() -> EditorSettings {
         EditorSettings {

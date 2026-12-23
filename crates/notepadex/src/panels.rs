@@ -55,6 +55,8 @@ pub enum Panel {
     /// Beyond Notepad++: Run > HTTP Client > HTTP Response
     /// (crate::http_panel).
     Http,
+    /// Beyond Notepad++: ? > Help Book (crate::help).
+    Help,
     /// Beyond Notepad++: a panel of a NotepadEX plugin, by number
     /// (crate::nexplugins).
     Plugin(u16),
@@ -88,6 +90,7 @@ impl Panel {
             Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
+            Panel::Help => crate::help::TITLE,
             Panel::Plugin(n) => crate::nexplugins::panel_def(n).map_or("Plugin", |d| &d.title),
         }
     }
@@ -105,7 +108,7 @@ impl Panel {
             Panel::GitHub => crate::git::CMD_GITHUB_PANEL,
             Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
-            Panel::Graph => crate::wiki::CMD_GRAPH,
+            Panel::Graph => crate::notes_graph::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::Todo => crate::todo::CMD_TODO,
@@ -117,6 +120,7 @@ impl Panel {
             Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
+            Panel::Help => crate::help::CMD_PANEL,
             Panel::Plugin(n) => crate::nexplugins::panel_command(n),
         }
     }
@@ -148,6 +152,7 @@ impl Panel {
             Panel::ScriptConsole,
             Panel::Hierarchy,
             Panel::Http,
+            Panel::Help,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -556,7 +561,7 @@ impl App {
                 self.panels.docked_in(side, true),
             ];
             let size = match (side, shown) {
-                (Place::Top | Place::Bottom, Panel::TableView | Panel::Http) => 280.0,
+                (Place::Top | Place::Bottom, Panel::TableView | Panel::Http | Panel::Help) => 280.0,
                 (_, Panel::TableView) => 420.0,
                 (Place::Top | Place::Bottom, Panel::Database) => 320.0,
                 (_, Panel::Database) => 460.0,
@@ -564,7 +569,7 @@ impl App {
                 (_, Panel::DocumentMap) => 140.0,
                 (_, Panel::Characters | Panel::Semantic) => 300.0,
                 (_, Panel::Properties) => 320.0,
-                (_, Panel::MarkdownPreview | Panel::Http) => 420.0,
+                (_, Panel::MarkdownPreview | Panel::Http | Panel::Help) => 420.0,
                 (_, Panel::Git) => 260.0,
                 (_, Panel::GitHub) => 460.0,
                 (_, Panel::Tests) => 320.0,
@@ -714,6 +719,7 @@ impl App {
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
+                Panel::Help => crate::help::panel_ui(self, ui),
                 Panel::Plugin(_) => crate::nexplugins::panel_ui(self, ui, shown),
             });
         });

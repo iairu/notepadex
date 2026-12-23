@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>입력 속도</h2>
-<p>키를 누른 순간부터 화면의 픽셀이 바뀔 때까지의 시간이며, 낮을수록 좋습니다. NotepadEX는 네 가지 테스트 중 세 가지에서 Zed보다 빠르고, 자동 완성을 켠 소스 파일에서는 둘 모두보다 빠릅니다. 나머지 세 가지에서는 VS Code가 가장 빠릅니다.</p>
+<p>키를 누른 순간부터 화면의 픽셀이 바뀔 때까지의 시간이며, 낮을수록 좋습니다. NotepadEX는 네 가지 테스트 모두에서 Zed보다 빠르고, VS Code는 네 가지 모두에서 가장 빠릅니다.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">파일</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>자동 완성 켬</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>자동 완성 끔</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>자동 완성 켬</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>자동 완성 끔</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>자동 완성 켬</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>자동 완성 끔</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>자동 완성 켬</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>자동 완성 끔</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>2026년 12월 23일에 측정한 중앙값이며, 범위는 두 번의 측정 결과입니다. 각 행에서 가장 빠른 값은 굵게 표시했습니다.</li>
+<li>2026년 12월 23일에 측정한 키 50회의 중앙값이며, 값마다 한 번씩 측정했습니다. 각 행에서 가장 빠른 값은 굵게 표시했습니다.</li>
 <li>컴퓨터는 4코어이고 그래픽 카드가 없었습니다. Zed가 그래픽 카드에 가장 많이 의존하므로, 그래픽 카드가 있는 컴퓨터에서는 더 빠를 것으로 예상됩니다.</li>
 <li>VS Code는 50MB 파일을 구문 색상 없이 표시했습니다.</li>
-<li>자동 완성을 켜면 NotepadEX는 키를 누를 때마다 문서 전체를 검색하므로 50MB 파일에서 느려집니다. Rust 파일에서도 드물게 느린 키가 있었습니다. 두 번 중 한 번의 측정에서 약 20번 중 1번이 300ms를 넘었습니다.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

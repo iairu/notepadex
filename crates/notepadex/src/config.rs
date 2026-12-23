@@ -301,6 +301,13 @@ pub const VIEW: &[Setting] = &[
             crate::native_lang::set(Some(v));
         },
     },
+    // the page the Help Book was left at (crate::help)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "helpPage",
+        get: |a| crate::help::page(a),
+        set: |a, v| crate::help::set_page(a, v),
+    },
     // File > Local History > Keep Local History (crate::local_history)
     Setting {
         gui_config: "NotepadEXView",
@@ -374,6 +381,13 @@ pub const VIEW: &[Setting] = &[
         attribute: "scrollBarMarks",
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
+    },
+    // View > Graph View (crate::notes_graph)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "graph",
+        get: |a| a.wiki.graph.opts.value(),
+        set: |a, v| a.wiki.graph.opts = crate::notes_graph::Options::read(v),
     },
     // View > Git > Inline Blame (crate::git)
     Setting {
