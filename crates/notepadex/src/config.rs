@@ -118,6 +118,16 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.find_results.main.purge).into(),
         set: |a, v| a.find_results.main.purge = is_true(v),
     },
+    // the box beside Replace All in All Opened Documents
+    Setting {
+        gui_config: "Searching",
+        attribute: "confirmReplaceInAllOpenDocs",
+        get: |a| yes_no(a.dialogs.find.checked("IDC_CONFIRMREPLACEOPENDOCS")).into(),
+        set: |a, v| {
+            let find = &mut a.dialogs.find;
+            find.set_checked("IDC_CONFIRMREPLACEOPENDOCS", is_true(v));
+        },
+    },
     // the Function List's Preferences button
     Setting {
         gui_config: "MISC",

@@ -244,6 +244,31 @@ fn scripts_search_as_the_dialog_does() {
     });
 }
 
+/// As in Notepad++: ticked, which it is at first, it asks.
+#[test]
+fn the_confirm_box_asks_when_ticked() {
+    super::isolated("macros::the_confirm_box_asks_when_ticked", || {
+        const BOX: &str = "IDC_CONFIRMREPLACEOPENDOCS";
+        const KEY: &str = "GUIConfig/Searching/confirmReplaceInAllOpenDocs";
+        let mut ui = open("cat");
+        fill(&mut ui, "cat", "dog");
+        assert_eq!(crate::config::snapshot(ui.app())[KEY], "yes");
+        press(&mut ui, "IDC_REPLACE_OPENEDFILES");
+        assert_eq!(ui.text(), "cat");
+        answer(&mut ui, "No");
+        assert_eq!(ui.text(), "cat");
+        press(&mut ui, "IDC_REPLACE_OPENEDFILES");
+        answer(&mut ui, "Yes");
+        assert_eq!(ui.text(), "dog");
+
+        ui.app().dialogs.find.set_checked(BOX, false);
+        assert_eq!(crate::config::snapshot(ui.app())[KEY], "no");
+        fill(&mut ui, "dog", "cow");
+        press(&mut ui, "IDC_REPLACE_OPENEDFILES");
+        assert_eq!(ui.text(), "cow");
+    });
+}
+
 fn answer(ui: &mut Ui, name: &str) {
     let seen = ui.seen();
     let button = seen
