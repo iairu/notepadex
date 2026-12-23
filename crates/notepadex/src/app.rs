@@ -4046,6 +4046,13 @@ impl App {
 }
 
 impl eframe::App for App {
+    /// For [`crate::platform::started`]: the page stores the session when it
+    /// is hidden.
+    #[cfg(target_arch = "wasm32")]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         crate::bench::input(self, raw_input);
