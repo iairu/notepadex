@@ -33,6 +33,27 @@ fn an_unchanged_file_stays_as_it_is() {
 }
 
 #[test]
+fn lines_end_as_in_the_file() {
+    let unix = include_str!("sample.excalidraw").replace("\r\n", "\n");
+    let windows = unix.replace('\n', "\r\n");
+    assert_eq!(read(&windows).write(1.0), windows);
+    for text in [unix, windows] {
+        let mut s = read(&text);
+        let id = s.shapes()[0].id.clone();
+        s.set_prop(&[id], "opacity", Value::Num(50.0));
+        shape(&mut s, "ellipse", r(0.0, 0.0, 10.0, 10.0));
+        // the second time from what it wrote itself
+        for _ in 0..2 {
+            let out = s.write(1.0);
+            let ends = out.matches('\n').count();
+            assert!(ends > text.matches('\n').count());
+            let crlf = if text.contains('\r') { ends } else { 0 };
+            assert_eq!(out.matches("\r\n").count(), crlf);
+        }
+    }
+}
+
+#[test]
 fn only_the_changed_shape_is_written_anew() {
     let file = include_str!("sample.excalidraw");
     let mut s = read(file);

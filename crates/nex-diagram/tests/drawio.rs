@@ -55,6 +55,22 @@ fn untouched_is_unchanged() {
 }
 
 #[test]
+fn lines_end_as_in_the_file() {
+    let unix = SAMPLE.replace("\r\n", "\n");
+    let windows = unix.replace('\n', "\r\n");
+    assert_eq!(open(&windows).write(0.0), windows);
+    for text in [unix, windows] {
+        let mut f = open(&text);
+        f.translate(&ids(&["a"]), p(10.0, 0.0));
+        let out = f.write(0.0);
+        assert_ne!(out, text);
+        let ends = out.matches('\n').count();
+        let crlf = if text.contains('\r') { ends } else { 0 };
+        assert_eq!(out.matches("\r\n").count(), crlf);
+    }
+}
+
+#[test]
 fn only_what_changed_is_written() {
     let mut f = open(SAMPLE);
     f.translate(&ids(&["a"]), p(10.0, 0.0));
