@@ -58,6 +58,10 @@ pub struct ViewState {
     pub folds: Option<(u64, &'static str, std::sync::Arc<crate::fold::Levels>)>,
     /// The text `folds` fit, and the one `layout` is of.
     pub folds_at: Option<nex_core::TextState>,
+    /// The fold levels being made in the background, for a large document.
+    pub fold_job: Option<crate::fold::Job>,
+    /// Wakes the window when they are. Without it they are made at once.
+    pub fold_wake: Option<egui::Context>,
     pub layout_at: Option<nex_core::TextState>,
     /// The document is long and being typed in: what comes from all of it
     /// moves along with the text until it rests (crate::pace).
@@ -649,7 +653,11 @@ impl ViewState {
         };
         match &self.folds {
             Some((rev, name, levels)) if *rev == doc.revision() && *name == key => levels.clone(),
+            _ if server.is_none() && self.fold_wake.is_some() && crate::fold::waits(doc) => {
+                self.fold_later(doc, language, udl)
+            }
             _ => {
+                self.fold_job = None;
                 let levels = std::sync::Arc::new(match server {
                     Some(r) => crate::fold::from_ranges(doc.len_lines(), &r),
                     None => crate::fold::levels(doc, language, udl),
@@ -659,6 +667,41 @@ impl ViewState {
                 levels
             }
         }
+    }
+
+    /// The fold levels of a large document: those there are, moved along
+    /// with the text, until new ones are made in the background.
+    fn fold_later(
+        &mut self,
+        doc: &Document,
+        language: &'static nex_core::Language,
+        udl: Option<&crate::udl::UserLang>,
+    ) -> std::sync::Arc<crate::fold::Levels> {
+        if let Some(job) = self
+            .fold_job
+            .take_if(|j| j.of(doc, language.name).is_none())
+        {
+            // of another document or language: its thread ends by itself
+            drop(job);
+        }
+        match self.fold_job.as_ref().and_then(|j| j.done()) {
+            Some(levels) => {
+                let at = self.fold_job.take().expect("done").at;
+                let revision = at.revision();
+                self.folds = Some((revision, language.name, std::sync::Arc::new(levels)));
+                self.folds_at = Some(at);
+            }
+            None if self.fold_job.is_none() => {
+                let wake = self.fold_wake.clone().expect("checked");
+                self.fold_job = Some(crate::fold::Job::start(doc, language, udl, wake));
+            }
+            None => {}
+        }
+        if self.folds.as_ref().is_some_and(|f| f.1 != language.name) || !self.move_folds(doc) {
+            self.folds = None;
+            self.folds_at = None;
+        }
+        self.folds.as_ref().map(|f| f.2.clone()).unwrap_or_default()
     }
 
     /// Moves the fold levels along with the text. False when they are of

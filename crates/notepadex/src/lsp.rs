@@ -123,7 +123,25 @@ pub fn plugin_menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 }
 
 /// Documents above this size are not sent to servers.
-const MAX_BYTES: usize = 8 << 20;
+const MAX_BYTES: usize = 50 << 20;
+/// Of documents above this size, servers are not asked for what covers all
+/// of the text (semantic colours, inlay hints, folds...): the answers would
+/// be as large. Errors, completion, tooltips and going to definitions work.
+const MAX_WHOLE: usize = 8 << 20;
+
+/// Whether servers are asked about all of `doc` at once.
+pub(crate) fn asks_whole(doc: &Document) -> bool {
+    doc.len_bytes() <= MAX_WHOLE
+}
+
+/// The text of `doc`, put together by who needs it: the servers' thread.
+fn later(doc: &Document) -> nex_lsp::Text {
+    if doc.cr_breaks() {
+        return doc.text().into();
+    }
+    let rope = doc.rope().clone();
+    nex_lsp::Text::later(move || rope.to_string())
+}
 
 #[derive(Default)]
 pub struct Lsp {
@@ -199,10 +217,6 @@ pub fn language_of(app: &App, index: usize) -> &'static Language {
     let tab = &app.tabs[index];
     if let Some(l) = app.lsp.chosen.get(&tab.id) {
         return l;
-    }
-    // Preferences > Performance: a large file is not highlighted
-    if crate::prefs::large_file(app, index).is_some() {
-        return lang::normal_text();
     }
     let Some(path) = &tab.doc.path else {
         return lang::normal_text();
@@ -789,7 +803,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
                     s.len = len;
                     n.manager.send(Command::Change {
                         doc: id,
-                        text: doc.text(),
+                        text: later(doc),
                     });
                 }
                 if s.dirty && !dirty {
@@ -815,7 +829,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
                     doc: id,
                     path,
                     language,
-                    text: doc.text(),
+                    text: later(doc),
                 });
             }
         }

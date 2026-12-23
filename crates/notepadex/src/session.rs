@@ -422,9 +422,7 @@ fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
             doc.set_folded(line, true);
         }
     }
-    // Preferences > Performance: a large file is not highlighted
     let lang = match &t.lang {
-        Some(_) if crate::prefs::large_file(app, i).is_some() => None,
         Some(name) if bytes => {
             lang_from_menu(app, name).filter(|l| !std::ptr::eq(*l, crate::lsp::language_of(app, i)))
         }

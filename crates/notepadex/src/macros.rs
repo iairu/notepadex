@@ -110,6 +110,14 @@ impl Macros {
         }
     }
 
+    /// Records a command run in a huge file, which has a search of its own
+    /// ([`crate::huge_view`]).
+    pub fn record_huge(&mut self, id: i32) {
+        if self.recording && recordable(id) {
+            self.current.push(Step::Command(id));
+        }
+    }
+
     pub fn record_command(&mut self, id: i32, dialog: &crate::dialog::DialogState) {
         // Search > Find Next / Previous: with the text they look for
         if matches!(id, cmd::IDM_SEARCH_FINDNEXT | cmd::IDM_SEARCH_FINDPREV)
@@ -193,6 +201,10 @@ pub fn type_text(tab: &mut crate::app::Tab, text: &str) {
 impl App {
     /// Plays `steps` on the current document.
     pub fn play_steps(&mut self, ctx: &egui::Context, steps: &[Step]) {
+        if crate::huge_view::active(self) {
+            crate::huge_view::play(self, ctx, steps);
+            return;
+        }
         let settings = self.settings;
         for step in steps {
             if self.macros.ended {
@@ -254,6 +266,10 @@ impl App {
     }
 
     pub fn run_steps(&mut self, ctx: &egui::Context, steps: &[Step], times: Times) {
+        if crate::huge_view::active(self) {
+            crate::huge_view::run_macro(self, ctx, steps, times);
+            return;
+        }
         self.tab().doc.begin_undo_group();
         match times {
             Times::Count(n) => {

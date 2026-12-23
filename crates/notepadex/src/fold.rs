@@ -125,13 +125,81 @@ impl Levels {
     }
 }
 
+/// Documents from this size on are folded in the background.
+const WAITS: usize = 1 << 20;
+/// Documents above this size have no folds: making them takes many times
+/// the size of the text.
+const MAX_BYTES: usize = 256 << 20;
+
+/// Whether the fold levels of `doc` are made in the background.
+pub fn waits(doc: &Document) -> bool {
+    cfg!(not(target_arch = "wasm32")) && doc.len_bytes() >= WAITS
+}
+
+/// Fold levels being made on another thread.
+#[derive(Debug, Clone)]
+pub struct Job {
+    /// The text they are of.
+    pub at: nex_core::TextState,
+    language: &'static str,
+    levels: std::sync::Arc<std::sync::Mutex<Option<Levels>>>,
+}
+
+impl Job {
+    pub fn start(
+        doc: &Document,
+        lang: &'static Language,
+        udl: Option<&crate::udl::UserLang>,
+        wake: egui::Context,
+    ) -> Job {
+        let job = Job {
+            at: doc.text_state(),
+            language: lang.name,
+            levels: Default::default(),
+        };
+        let (levels, rope, udl) = (job.levels.clone(), doc.rope().clone(), udl.cloned());
+        std::thread::spawn(move || {
+            let made = if rope.len() > MAX_BYTES {
+                Levels::default()
+            } else {
+                // a CR that breaks lines is an LF here, which folds the same
+                let text = rope.to_string();
+                drop(rope);
+                levels_in(lang, udl.as_ref(), &text)
+            };
+            *levels.lock().unwrap_or_else(|e| e.into_inner()) = Some(made);
+            wake.request_repaint();
+        });
+        job
+    }
+
+    /// The job itself when it is of `doc` (as it was a while ago, maybe) in
+    /// `language`.
+    pub fn of(&self, doc: &Document, language: &str) -> Option<&Job> {
+        let same = doc.is_state(&self.at) || doc.change_since(&self.at).is_some();
+        (same && self.language == language).then_some(self)
+    }
+
+    /// The levels, once.
+    pub fn done(&self) -> Option<Levels> {
+        self.levels.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
 /// The fold levels of `doc` in `lang`; `udl` is the User Defined
 /// Language when the document is in one.
 pub fn levels(doc: &Document, lang: &Language, udl: Option<&crate::udl::UserLang>) -> Levels {
-    let text = doc.text();
+    if doc.len_bytes() > MAX_BYTES {
+        return Levels::default();
+    }
+    levels_in(lang, udl, &doc.text())
+}
+
+/// The fold levels of `text` in `lang`, or in a User Defined Language.
+pub fn levels_in(lang: &Language, udl: Option<&crate::udl::UserLang>, text: &str) -> Levels {
     match udl {
-        Some(l) => from_depths(&udl_depths(l, &text)),
-        None => levels_of(lang.lang_type, &text),
+        Some(l) => from_depths(&udl_depths(l, text)),
+        None => levels_of(lang.lang_type, text),
     }
 }
 
@@ -549,7 +617,10 @@ pub fn current_levels(app: &mut App) -> std::sync::Arc<Levels> {
     let tab = &mut app.tabs[index];
     // a command needs those of the text as it is
     tab.view.busy = false;
-    tab.view.fold_levels(&tab.doc, language, udl.as_ref())
+    let wake = tab.view.fold_wake.take();
+    let levels = tab.view.fold_levels(&tab.doc, language, udl.as_ref());
+    tab.view.fold_wake = wake;
+    levels
 }
 
 /// The fold commands of the View menu. False for any other command.
