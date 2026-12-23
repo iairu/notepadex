@@ -194,6 +194,7 @@ mod typing;
 mod udl;
 #[cfg(test)]
 mod uitest;
+mod umlet;
 mod update;
 mod view_ops;
 mod views;
@@ -216,6 +217,10 @@ fn main() -> eframe::Result {
         .is_some_and(|a| a == "--mcp-stdio")
     {
         std::process::exit(mcp::bridge::run());
+    }
+    // `-action=convert`: UMLet diagrams to other formats, as UMLet does
+    if let Some(code) = umlet::cli::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
     }
     // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
     if let Some(code) = sftp::askpass() {

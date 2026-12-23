@@ -95,6 +95,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 - **Dictation:** speech to text at the caret and transcripts of audio files, by a Whisper model that runs on your computer.
 - **Search by meaning:** a question in plain language finds the code or the notes that answer it, with an embedding model of your own Ollama and an index that stays on your computer. The agent can use it too.
 - **Notes:** Live Markdown Editing with a formatting bar, tables, formulas and diagrams rendered while you type, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks and a graph view with groups, local graph and timelapse, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, a CSV table view and Markdown table tools.
+- **Diagrams:** UMLet's `.uxf` files open, change and save in the editor: 18 palettes of UML and other elements, described in plain text, on a grid where relations stay attached, with export to SVG, PDF, PNG, JPEG, GIF, BMP and EPS, also from the command line.
 - **Together:** several people edit a document at once and see each other's carets, connected directly and encrypted, without an account, or through a relay of your own that cannot read along. The web app can join. See [docs/COLLABORATION.md](docs/COLLABORATION.md).
 - **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, Markdown exported to and imported from Word, EPUB and HTML without Pandoc, an image viewer and a PDF viewer.
 - **Extending:** NotepadEX's own sandboxed WebAssembly plugins on every platform and in the web app ([docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md)), Lua scripts with a console, events and shortcuts, Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
@@ -213,6 +214,8 @@ It derives from, and uses code from, two projects, and [LICENSE](LICENSE) carrie
 
 - **Notepad++**, Copyright (C) Don HO and contributors, under the GNU GPL version 3 (with the clarifications of its COPYING file).
 - **Zed**, through the [zedex](https://github.com/iairu/zedex) fork, Copyright Zed Industries, Inc., under GPL-3.0-or-later, with some library crates (such as `sum_tree`, `collections` and `gpui`) under the Apache License 2.0.
+
+The diagrams are inspired by **[UMLet](https://www.umlet.com)**, 2001+, GNU GPL 3.0, by M. Auer and A. Fuernweger (former developers: T. Bretterbauer, J. Thöndel, E. Blümelhuber, J. Poelz, L. Meyer and T. Tschurtschenthaler). NotepadEX opens and saves its `.uxf` files with code of its own; none of UMLet's code is used.
 
 The Apache License 2.0 is compatible with GPL version 3, so NotepadEX as a whole is distributed under the GPL; the Apache-licensed parts keep their own notices, and the full text of both licenses is in [LICENSE](LICENSE).
 

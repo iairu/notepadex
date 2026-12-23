@@ -5077,6 +5077,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-umlet"
+version = "0.6.0"
+dependencies = [
+ "roxmltree 0.20.0",
+]
+
+[[package]]
 name = "nix"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5161,6 +5168,7 @@ dependencies = [
  "nex-spell",
  "nex-sync",
  "nex-syntax",
+ "nex-umlet",
  "notify",
  "ocrs",
  "portable-pty",

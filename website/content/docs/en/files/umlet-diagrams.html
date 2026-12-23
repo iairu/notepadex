@@ -1,0 +1,64 @@
+<!--
+title: UMLet diagrams
+seo: UMLet diagrams: draw UML and open .uxf files
+description: Draw class, sequence, state and other diagrams in NotepadEX, describe elements in plain text, open and save UMLet's .uxf files, and export to SVG, PDF or PNG.
+-->
+<p>NotepadEX opens the <code>.uxf</code> files of <a href="https://www.umlet.com">UMLet</a> as diagrams, and saves them so that UMLet opens them again. <b>File &gt; New UMLet Diagram</b> starts one. Java is not needed.</p>
+<p>What makes UMLet quick is here too: you take elements from a palette and describe them in plain text, without dialogs.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="A class diagram in NotepadEX with a palette of elements and the text of the selected class beside it" width="1400" height="860" loading="lazy"><figcaption>A diagram, the palette of elements, and the text of the selected class.</figcaption></figure>
+
+<h2>Draw a diagram</h2>
+<table>
+<thead><tr><th>Do this</th><th>To</th></tr></thead>
+<tbody>
+<tr><td>Double-click an element of the palette, or drag it</td><td>Add it to the diagram</td></tr>
+<tr><td>Drag an element</td><td>Move it on a grid; the relations on it follow, or stay with <kbd>Shift</kbd> held</td></tr>
+<tr><td>Drag an edge or a corner of the selected element</td><td>Resize it</td></tr>
+<tr><td>Drag an end of a relation to an element's border</td><td>Attach it there</td></tr>
+<tr><td>Drag the line of a relation</td><td>Bend it; pull the bend straight to remove it</td></tr>
+<tr><td>Drag the square in the middle of a relation</td><td>Move all of it</td></tr>
+<tr><td>Double-click an element of the diagram, <kbd>Ctrl+D</kbd></td><td>Duplicate it</td></tr>
+<tr><td><kbd>Ctrl</kbd> and click, <kbd>Ctrl</kbd> and drag on the background</td><td>Select more, or select with a rectangle</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Group and ungroup the selection</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Go to the text of the selected element</td></tr>
+<tr><td>Arrow keys, <kbd>Delete</kbd></td><td>Nudge or delete the selection</td></tr>
+<tr><td>Drag the background, <kbd>Ctrl</kbd> and the wheel</td><td>Move around, zoom</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Find text in the diagram</td></tr>
+</tbody>
+</table>
+<p>A right-click has colours, aligning, layers and the clipboard. Cut, copy, paste, undo and redo work as in the editor.</p>
+
+<h2>Describe elements in text</h2>
+<p>The field at the bottom right holds the text of the selected element. Each line is shown in it, and some lines have a meaning:</p>
+<table>
+<thead><tr><th>Line</th><th>Does</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>A line across a class, between its name, attributes and operations</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>The style of the text</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Colours, by name or as <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>The line of a relation and its ends: <code>&lt;-</code> an arrow, <code>&lt;&lt;-</code> inheritance, <code>&lt;&lt;&lt;&lt;-</code> an aggregation, <code>&lt;&lt;&lt;&lt;&lt;-</code> a composition, <code>&lt;.</code> dashed</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Multiplicity and role at the start of a relation; <code>m2</code> and <code>r2</code> at its end</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Line width, text size, alignment</td></tr>
+<tr><td><code>style=autoresize</code></td><td>The element is as large as its text</td></tr>
+<tr><td><code>layer=2</code></td><td>Elements of higher layers are on top</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> lists all of them for the selected element, and <kbd>Ctrl+Space</kbd> completes the one you are typing. With nothing selected, the field holds the notes of the diagram; <code>fontsize=</code> there changes all of its text.</p>
+
+<h2>Palettes</h2>
+<p>The list above the palette has 18 of them: classes, use cases, activities, sequences, states, packages, deployments, flowcharts, plots and more. Select elements of a diagram and choose <b>Add to My Palette</b> from the right-click menu to keep them for other diagrams. On the desktop, <code>.uxf</code> files in the folder <code>umlet-palettes</code> of the NotepadEX settings folder show as palettes too.</p>
+
+<h2>Export and print</h2>
+<p><b>Export</b> above the diagram saves it as SVG, PDF, PNG, JPEG, GIF, BMP or EPS, and <b>Copy as Picture</b> puts it on the clipboard. <b>File &gt; Print</b> prints the diagram, fitted to the page. On Windows it opens as a PDF to print from.</p>
+<p>The command line converts files without opening a window, with the switches UMLet has:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2>Good to know</h2>
+<ul>
+<li><b>White</b> above the diagram shows it black on white, as it is exported. Otherwise it has the colours of your theme.</li>
+<li><b>Open as Text</b> shows the file's XML. <a href="/docs/files/local-history/">Local history</a> and saving work as for any other file.</li>
+<li>Text can be a little narrower or wider than in UMLet, which measures it with other fonts.</li>
+<li>Elements with their own Java code draw when the code sticks to UMLet's drawing commands.</li>
+</ul>
+<p>UMLet is the inspiration for this editor. The code is NotepadEX's own; <b>? &gt; About UMLet</b> has the credits.</p>

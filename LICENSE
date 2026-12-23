@@ -33,6 +33,16 @@ it. Their copyright notices and licence terms are kept below:
      Version 2.0 (sum_tree, collections, gpui, util, ztracing and other
      library crates). Each crate's Cargo.toml in zedex names its licence.
 
+NotepadEX's diagrams are inspired by a third project. No code of it is used:
+
+  UMLet (https://www.umlet.com, https://github.com/umlet/umlet), 2001+, GNU
+  GPL 3.0, developed by M. Auer and A. Fuernweger. Former developers:
+  T. Bretterbauer, J. Thöndel, E. Blümelhuber, J. Poelz, L. Meyer and
+  T. Tschurtschenthaler. UMLet showed that a diagram can be drawn from plain
+  text and a few palettes. NotepadEX reads and writes its .uxf files, and
+  follows its elements and their text properties, with code of its own
+  (crates/nex-umlet and crates/notepadex/src/umlet).
+
 Compatibility: the Notepad++ terms and Zed's GPL crates are both GNU GPL
 version 3, and the Apache License, Version 2.0 is compatible with GPL version
 3 (https://www.gnu.org/licenses/license-list.html#apache2). NotepadEX as a
