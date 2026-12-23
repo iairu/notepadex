@@ -226,7 +226,8 @@ merge-conflict resolver, a terminal, Markdown preview, compare view, image and P
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
 history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
 Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions, UMLet diagrams
-(crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code).
+(crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
+Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas).
 
 ## Next
 

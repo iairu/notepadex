@@ -766,8 +766,13 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
             let t = &app.tabs[i];
             (
                 t.id,
-                // not a huge file: its text is not in memory
-                t.doc.path.clone().filter(|_| !t.doc.is_outside()),
+                // not a huge file: its text is not in memory, and not a
+                // diagram, unless it is shown as text
+                t.doc.path.clone().filter(|_| {
+                    !t.doc.is_outside()
+                        && !crate::umlet::shows(app, i)
+                        && !crate::diagram::shows(app, i)
+                }),
                 language_of(app, i),
                 t.doc.revision(),
                 t.doc.len_chars(),

@@ -241,7 +241,7 @@ pub fn job(app: &mut App) -> Job {
         options,
         editor_faces,
         editor_font: spec.name,
-        drawing: crate::umlet::drawing(app),
+        drawing: crate::umlet::drawing(app).or_else(|| crate::diagram::drawing(app)),
     }
 }
 

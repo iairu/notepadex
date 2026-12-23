@@ -301,6 +301,8 @@ pub struct App {
     pub canvas: crate::canvas::Boards,
     /// UMLet diagrams, `.uxf` files (crate::umlet).
     pub umlet: crate::umlet::Boards,
+    /// Excalidraw drawings and draw.io diagrams (crate::diagram).
+    pub diagram: crate::diagram::Boards,
     /// ? > Help Book (crate::help).
     pub help: crate::help::Help,
     /// View > To-Do (crate::todo).
@@ -797,7 +799,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::canvas::palette_entries().chain(crate::umlet::palette_entries()) {
+    for (label, id) in crate::canvas::palette_entries()
+        .chain(crate::umlet::palette_entries())
+        .chain(crate::diagram::palette_entries())
+    {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1303,6 +1308,7 @@ impl App {
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
+            diagram: Default::default(),
             help: Default::default(),
             todo: Default::default(),
             kanban: Default::default(),
@@ -2319,6 +2325,24 @@ impl App {
                         {
                             *clicked = Some(crate::umlet::CMD_NEW);
                         }
+                        // beyond Notepad++: Excalidraw's and draw.io's files
+                        use crate::diagram as d;
+                        for (title, tip, id) in [
+                            (
+                                d::NEW_EXCALIDRAW,
+                                "A hand-drawn sketch, as Excalidraw's .excalidraw files",
+                                d::CMD_NEW_EXCALIDRAW,
+                            ),
+                            (
+                                d::NEW_DRAWIO,
+                                "Flowcharts and other diagrams, as draw.io's .drawio files",
+                                d::CMD_NEW_DRAWIO,
+                            ),
+                        ] {
+                            if ui.button(title).on_hover_text(tip).clicked() {
+                                *clicked = Some(id);
+                            }
+                        }
                         // beyond Notepad++: a board of tasks in columns
                         if ui
                             .button(crate::kanban::NEW_TITLE)
@@ -3240,6 +3264,7 @@ impl App {
             id if crate::log_viewer::handles(id) => crate::log_viewer::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
             id if crate::umlet::handles(id) => crate::umlet::checked(self, id),
+            id if crate::diagram::handles(id) => crate::diagram::checked(self, id),
             id if crate::kanban::handles(id) => crate::kanban::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
@@ -4246,6 +4271,7 @@ impl App {
                 && (crate::pdf_view::active(self)
                     || crate::canvas::active(self)
                     || crate::umlet::active(self)
+                    || crate::diagram::active(self)
                     || crate::kanban::active(self)
                     || crate::hex_view::active(self)
                     || crate::image_view::shows(
@@ -4451,6 +4477,11 @@ impl App {
             self.umlet.faces = Some(faces);
             rebuild = true;
         }
+        // the handwriting of Excalidraw drawings, with the first diagram
+        if self.diagram.hand && !self.diagram.hand_added {
+            self.diagram.hand_added = true;
+            rebuild = true;
+        }
         if rebuild {
             ctx.set_fonts(self.font_definitions());
             ctx.request_repaint();
@@ -4493,6 +4524,9 @@ impl App {
         }
         if let Some(faces) = &self.umlet.faces {
             crate::umlet::paint::add_to(&mut defs, faces);
+        }
+        if self.diagram.hand_added {
+            crate::diagram::add_fonts(&mut defs);
         }
         self.editor_font.add_to(&mut defs);
         // the web app's fonts of Arabic, Hebrew and the Indic scripts
@@ -4765,6 +4799,11 @@ impl App {
             crate::umlet::show(self, ui, shown_doc);
             return;
         }
+        // an Excalidraw drawing or a draw.io diagram
+        if crate::diagram::shows(self, shown_doc) {
+            crate::diagram::show(self, ui, shown_doc);
+            return;
+        }
         // a Markdown file that is a Kanban board: its columns
         if crate::kanban::shows(self, shown_doc) {
             crate::kanban::show(self, ui, shown_doc);
@@ -5026,6 +5065,7 @@ impl App {
         part("hex_view", || crate::hex_view::windows(self, &ctx));
         part("canvas", || crate::canvas::frame(self));
         part("umlet", || crate::umlet::frame(self));
+        part("diagram", || crate::diagram::frame(self));
         part("kanban", || crate::kanban::frame(self));
         part("help", || crate::help::frame(self, &ctx));
         part("todo", || crate::todo::frame(self, &ctx));

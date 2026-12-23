@@ -411,6 +411,15 @@ impl App {
             crate::umlet::run(self, ctx, c);
             return;
         }
+        if crate::diagram::handles(id) {
+            crate::diagram::run(self, ctx, id);
+            return;
+        }
+        // the same on an Excalidraw drawing or a draw.io diagram
+        if let Some(c) = crate::diagram::translate(self, ctx, id) {
+            crate::diagram::run(self, ctx, c);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;
@@ -1092,6 +1101,7 @@ impl App {
             crate::resources::IDM_ABOUT_NPP => self.dialogs.about_open[1] = true,
             crate::resources::IDM_ABOUT_ZED => self.dialogs.about_open[2] = true,
             crate::resources::IDM_ABOUT_UMLET => self.dialogs.about_open[3] = true,
+            crate::resources::IDM_ABOUT_DIAGRAMS => self.dialogs.about_open[4] = true,
             crate::cloud::CMD_CLOUD_SYNC => {
                 edited = false;
                 self.cloud.window_open = true;

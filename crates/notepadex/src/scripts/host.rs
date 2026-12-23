@@ -147,6 +147,7 @@ fn not_text(app: &App, i: usize) -> bool {
         || crate::pdf_view::shows(app, i)
         || crate::canvas::shows(app, i)
         || crate::umlet::shows(app, i)
+        || crate::diagram::shows(app, i)
 }
 
 /// A script is about to change tab `i`: refused when it is read-only,

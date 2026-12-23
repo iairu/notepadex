@@ -240,7 +240,7 @@ fn cross(a: Pos2, b: Pos2, c: Pos2) -> f32 {
 }
 
 /// Turns one way only, once around.
-fn convex(p: &[Pos2]) -> bool {
+pub fn convex(p: &[Pos2]) -> bool {
     let n = p.len();
     let mut sign = 0.0f32;
     let mut turned = 0.0f32;

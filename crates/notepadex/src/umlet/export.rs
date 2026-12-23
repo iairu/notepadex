@@ -161,13 +161,20 @@ fn group(s: &mut Surface<'_>, tree: &usvg::Tree, g: &usvg::Group, fonts: &mut Fo
     if let Some(c) = &clip {
         s.push_clip_path(c, &krilla::paint::FillRule::NonZero);
     }
+    let faint = g.opacity() != usvg::Opacity::ONE;
+    if faint {
+        s.push_opacity(opacity(g.opacity()));
+    }
     for n in g.children() {
         match n {
             usvg::Node::Group(g) => group(s, tree, g, fonts),
             usvg::Node::Path(p) => path(s, p),
             usvg::Node::Text(t) => text(s, tree, t, fonts),
-            usvg::Node::Image(_) => {}
+            usvg::Node::Image(i) => image(s, i),
         }
+    }
+    if faint {
+        s.pop();
     }
     if clip.is_some() {
         s.pop();
@@ -175,9 +182,58 @@ fn group(s: &mut Surface<'_>, tree: &usvg::Tree, g: &usvg::Group, fonts: &mut Fo
     s.pop();
 }
 
+/// A picture in the drawing, in the box it fills.
+fn image(s: &mut Surface<'_>, i: &usvg::Image) {
+    let (w, h) = (i.size().width(), i.size().height());
+    let Some(size) = krilla::geom::Size::from_wh(w, h) else {
+        return;
+    };
+    let picture = match i.kind() {
+        usvg::ImageKind::JPEG(d) => krilla::image::Image::from_jpeg(d.clone().into(), true),
+        usvg::ImageKind::PNG(d) => krilla::image::Image::from_png(d.clone().into(), true),
+        usvg::ImageKind::GIF(d) => krilla::image::Image::from_gif(d.clone().into(), true),
+        usvg::ImageKind::WEBP(d) => krilla::image::Image::from_webp(d.clone().into(), true),
+        usvg::ImageKind::SVG(tree) => {
+            group(s, tree, tree.root(), &mut Fonts::new());
+            return;
+        }
+    };
+    if let Ok(picture) = picture {
+        s.draw_image(picture, size);
+    }
+}
+
 fn colour(p: &usvg::Paint) -> krilla::paint::Paint {
     let c = match p {
         usvg::Paint::Color(c) => *c,
+        usvg::Paint::LinearGradient(g) => {
+            let t = g.transform();
+            return krilla::paint::LinearGradient {
+                x1: g.x1(),
+                y1: g.y1(),
+                x2: g.x2(),
+                y2: g.y2(),
+                transform: krilla::geom::Transform::from_row(t.sx, t.ky, t.kx, t.sy, t.tx, t.ty),
+                spread_method: krilla::paint::SpreadMethod::Pad,
+                stops: g
+                    .stops()
+                    .iter()
+                    .map(|s| krilla::paint::Stop {
+                        offset: krilla::num::NormalizedF32::new(s.offset().get())
+                            .unwrap_or(krilla::num::NormalizedF32::ZERO),
+                        color: krilla::color::rgb::Color::new(
+                            s.color().red,
+                            s.color().green,
+                            s.color().blue,
+                        )
+                        .into(),
+                        opacity: opacity(s.opacity()),
+                    })
+                    .collect(),
+                anti_alias: true,
+            }
+            .into();
+        }
         _ => usvg::Color::black(),
     };
     krilla::color::rgb::Color::new(c.red, c.green, c.blue).into()

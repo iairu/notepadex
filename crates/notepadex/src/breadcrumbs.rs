@@ -89,6 +89,10 @@ pub enum Source {
 /// has answered for the text as it is. `None` when neither has one.
 pub fn outline(app: &mut App, index: usize) -> Option<(Source, Vec<Entry>)> {
     let doc_index = crate::views::document_index(app, index);
+    // the text behind a diagram is not read for it
+    if crate::diagram::shows(app, doc_index) {
+        return None;
+    }
     let language = crate::lsp::language_of(app, doc_index);
     let tab = &app.tabs[doc_index];
     if let Some(items) = app.syntax.outline(tab.id, language, &tab.doc, Ask::Now) {
@@ -117,6 +121,10 @@ fn entry(doc: &nex_core::Document, i: &nex_syntax::OutlineItem) -> Entry {
 /// into entries, not the whole outline.
 fn crumbs(app: &mut App, index: usize, caret: usize) -> Vec<Entry> {
     let doc_index = crate::views::document_index(app, index);
+    // the text behind a diagram is not read for it
+    if crate::diagram::shows(app, doc_index) {
+        return Vec::new();
+    }
     let language = crate::lsp::language_of(app, doc_index);
     let tab = &app.tabs[doc_index];
     let busy = app.pace.busy(tab.id, &tab.doc);
