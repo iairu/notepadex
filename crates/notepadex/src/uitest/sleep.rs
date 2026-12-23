@@ -181,7 +181,14 @@ fn memory_of_unused_tabs() {
             std::thread::sleep(Duration::from_millis(5));
             assert!(began.elapsed() < Duration::from_secs(60));
         }
-        std::thread::sleep(Duration::from_secs(1));
+        // the frames go on while other threads clear away
+        let began = Instant::now();
+        while began.elapsed() < Duration::from_secs(8) {
+            let frame = Instant::now();
+            ui.frame();
+            longest = longest.max(frame.elapsed());
+            std::thread::sleep(Duration::from_millis(5));
+        }
         println!(
             "asleep: {:.0} MB; longest frame meanwhile {longest:?}",
             memory()

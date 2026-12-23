@@ -14,8 +14,9 @@
 //! version does without: a web page never gives memory back.
 
 use crate::app::App;
-use nex_core::{Bed, Bedding};
+use nex_core::Bed;
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
@@ -180,18 +181,27 @@ fn lay_down(app: &mut App) {
         if let Some(idle) = app.sleep.tabs.get_mut(&id) {
             idle.slept = true;
         }
-        crate::workers::run(move || clear_away(bedding));
+        clear_away(bedding);
     }
 }
 
-fn clear_away(bedding: Bedding) {
-    drop(bedding);
-    // glibc keeps freed memory for the program; this gives it back
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    // SAFETY: may be called at any time, from any thread
-    unsafe {
-        libc::malloc_trim(0);
-    }
+/// Drops `what` on another thread, and gives the memory back to the system
+/// once nothing else waits to be dropped.
+fn clear_away(what: impl Send + 'static) {
+    static WAITING: AtomicUsize = AtomicUsize::new(0);
+    WAITING.fetch_add(1, Ordering::Relaxed);
+    crate::workers::run(move || {
+        drop(what);
+        let _last = WAITING.fetch_sub(1, Ordering::Relaxed) == 1;
+        // glibc keeps freed memory for the program otherwise
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if _last {
+            // SAFETY: may be called at any time, from any thread
+            unsafe {
+                libc::malloc_trim(0);
+            }
+        }
+    });
 }
 
 /// Lets go of what tab `i` has from its text and can make again. Another
@@ -205,5 +215,5 @@ fn strip(app: &mut App, i: usize) {
     // the folded lines are found by the levels: the text would jump
     let levels = (tab.doc.folded_lines().is_empty() && view.fold_job.is_none())
         .then(|| (view.folds.take(), view.folds_at.take()));
-    crate::workers::run(move || drop((syntax, rows, colours, levels)));
+    clear_away((syntax, rows, colours, levels));
 }
