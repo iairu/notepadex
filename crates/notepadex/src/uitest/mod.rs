@@ -21,6 +21,7 @@
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `session` types in a large document while the session is stored.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `update` downloads a new version in the updater's window.
@@ -55,6 +56,7 @@ mod motion;
 mod plugin_popups;
 mod raster;
 mod replace_files;
+mod session;
 mod tabs;
 mod update;
 
