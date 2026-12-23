@@ -5,6 +5,7 @@
 
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
+use crate::file_search::{Matcher, Progress};
 use crate::find::{find_chars, replace_in, replacement_at, Query};
 use crate::multibuffer::Multibuffer;
 use crate::resources::cmd::*;
@@ -78,6 +79,17 @@ impl FileHits {
     }
 }
 
+/// Whether a search is over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Status {
+    #[default]
+    Done,
+    /// Find in Files at work: the number of its [`Running`].
+    Running(u64),
+    /// Stopped by the user: there may be more hits.
+    Stopped,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Search {
     /// The header, when it is not a search's (language-server lists).
@@ -86,6 +98,7 @@ pub struct Search {
     pub files: Vec<FileHits>,
     pub searched: usize,
     pub collapsed: bool,
+    pub status: Status,
 }
 
 impl Search {
@@ -101,13 +114,18 @@ impl Search {
         let hits = self.hits();
         let files = self.files.len();
         format!(
-            "Search \"{}\" ({} hit{} in {} file{} of {} searched)",
+            "Search \"{}\" ({} hit{} in {} file{} of {} searched{})",
             self.needle,
             hits,
             if hits == 1 { "" } else { "s" },
             files,
             if files == 1 { "" } else { "s" },
-            self.searched
+            self.searched,
+            match self.status {
+                Status::Done => "",
+                Status::Running(_) => " so far",
+                Status::Stopped => ", stopped",
+            }
         )
     }
 }
@@ -351,12 +369,10 @@ pub struct Results {
     pub others: Vec<Finder>,
     /// The window in front: 0 the main one, then the others.
     pub shown: usize,
-    /// Counts the searches of the web app: the latest one is shown.
-    #[cfg(target_arch = "wasm32")]
-    web_search: std::rc::Rc<std::cell::Cell<u64>>,
-    /// Find in Files at work in the background.
-    #[cfg(not(target_arch = "wasm32"))]
-    running: Option<std::sync::mpsc::Receiver<Search>>,
+    /// Find in Files at work.
+    running: Option<Running>,
+    /// Counts the runs of Find in Files.
+    runs: u64,
     /// Replace All in All Opened Documents waits for "Are you sure?".
     confirm: Option<Confirm>,
     /// Search > Incremental Search.
@@ -386,6 +402,25 @@ impl Results {
     }
 }
 
+/// A Find in Files at work. Dropped, it stops.
+#[derive(Debug)]
+struct Running {
+    number: u64,
+    needle: String,
+    /// It is listed in the Search results window: from the first file on,
+    /// so that a search of nothing leaves the window as it is.
+    listed: bool,
+    progress: std::sync::Arc<Progress>,
+    #[cfg(not(target_arch = "wasm32"))]
+    events: std::sync::mpsc::Receiver<crate::file_search::Event>,
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.progress.stop();
+    }
+}
+
 #[derive(Debug, Clone)]
 enum Confirm {
     ReplaceInOpened,
@@ -402,7 +437,7 @@ pub struct Incremental {
     focus: bool,
 }
 
-fn hits_of(doc: &nex_core::Document, ranges: &[(usize, usize)]) -> Vec<Hit> {
+pub fn hits_of(doc: &nex_core::Document, ranges: &[(usize, usize)]) -> Vec<Hit> {
     ranges
         .iter()
         .map(|&(a, b)| {
@@ -419,15 +454,6 @@ fn hits_of(doc: &nex_core::Document, ranges: &[(usize, usize)]) -> Vec<Hit> {
             }
         })
         .collect()
-}
-
-/// Hits of `q` in a text read from a file.
-fn hits_in_text(q: &Query, text: &str) -> Vec<Hit> {
-    let Ok(found) = find_chars(q, text, 0, text.chars().count()) else {
-        return Vec::new();
-    };
-    let doc = nex_core::Document::from_bytes(text.as_bytes());
-    hits_of(&doc, &found)
 }
 
 /// Lists places a language server found (references, calls, problems) in
@@ -448,6 +474,7 @@ pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
             files,
             searched,
             collapsed: false,
+            status: Status::Done,
         },
     );
     m.searches.truncate(20);
@@ -482,11 +509,20 @@ fn add_search(app: &mut App, mut search: Search) {
             f.hits = one_entry_per_line(std::mem::take(&mut f.hits));
         }
     }
-    // "Find dialog remains open after search that outputs to results
-    // window": else the dialog closes once something was found
-    if search.hits() > 0 && !crate::prefs::searching(app).keep_find_open {
+    close_find_after(app, search.hits());
+    list_search(app, search);
+}
+
+/// "Find dialog remains open after search that outputs to results window":
+/// else the dialog closes once something was found.
+fn close_find_after(app: &mut App, hits: usize) {
+    if hits > 0 && !crate::prefs::searching(app).keep_find_open {
         app.dialogs.find_open = false;
     }
+}
+
+/// Puts a search on top of the Search results window.
+fn list_search(app: &mut App, search: Search) {
     let r = &mut app.find_results;
     let m = &mut r.main;
     // Purge for every search
@@ -759,6 +795,7 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
         files,
         searched: indices.len(),
         collapsed: false,
+        status: Status::Done,
     };
     add_search(app, search);
 }
@@ -858,26 +895,11 @@ impl Filters {
 
 /// The files Find in Files searches: under `dir`, matching `filters`.
 pub fn files_in(dir: &Path, filters: &str, recursive: bool, hidden: bool) -> Vec<PathBuf> {
-    let filters = Filters::parse(filters);
     let mut out = Vec::new();
-    let mut stack = vec![dir.to_path_buf()];
-    while let Some(d) = stack.pop() {
-        let Ok(mut entries) = nex_core::fs::list(&d) else {
-            continue;
-        };
-        entries.sort_by(|a, b| a.name.cmp(&b.name));
-        for e in entries {
-            let (path, name) = (e.path, e.name);
-            if e.dir {
-                if recursive && filters.folder(&name, hidden) {
-                    stack.push(path);
-                }
-            } else if filters.file(&name) {
-                out.push(path);
-            }
-        }
-    }
-    out.sort();
+    crate::file_search::walk(dir, &Filters::parse(filters), recursive, hidden, |p| {
+        out.push(p);
+        true
+    });
     out
 }
 
@@ -1003,11 +1025,14 @@ fn read_text(path: &Path) -> Option<String> {
     text_of(&nex_core::fs::read(path).ok()?)
 }
 
+/// Files larger than this are not searched.
+pub const MAX_SEARCHED: u64 = 100 * 1024 * 1024;
+
 /// The text Find in Files searches in a file's bytes: none for a binary
 /// or password-protected file.
 pub fn text_of(bytes: &[u8]) -> Option<String> {
     // binary files are left out, as Notepad++ does
-    if bytes.len() > 100 * 1024 * 1024 || bytes.iter().take(8000).any(|b| *b == 0) {
+    if bytes.len() as u64 > MAX_SEARCHED || bytes.iter().take(8000).any(|b| *b == 0) {
         return None;
     }
     // password-protected files: nothing to search without the password
@@ -1024,152 +1049,247 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
     if q.text.is_empty() {
         return;
     }
-    if q.regex().is_err() {
+    let Ok(matcher) = Matcher::new(&q) else {
         app.notify(ctx, "Find: Invalid Regular Expression");
         return;
-    }
-    #[cfg(target_arch = "wasm32")]
-    if !projects {
-        let ctx2 = ctx.clone();
-        let q2 = q.clone();
-        if with_folder(app, move |app| {
-            let files = target_files(app, false);
-            search_in_browser(app, &ctx2, q2, files);
-        }) {
-            app.notify(ctx, "Find in Files: searching...");
-            return;
-        }
-    }
-    // a folder of a server: listed and read there (crate::remote)
-    #[cfg(not(target_arch = "wasm32"))]
-    let remote = (!projects)
-        .then(|| {
-            let dir = PathBuf::from(app.dialogs.find.text("IDD_FINDINFILES_DIR_COMBO"));
-            let (server, path) = nex_core::ssh::locate(&dir)?;
-            Some(crate::remote::Tree {
-                server,
-                path,
-                dir,
-                filters: app
-                    .dialogs
-                    .find
-                    .text("IDD_FINDINFILES_FILTERS_COMBO")
-                    .to_string(),
-                recursive: app.dialogs.find.checked("IDD_FINDINFILES_RECURSIVE_CHECK"),
-                hidden: app
-                    .dialogs
-                    .find
-                    .checked("IDD_FINDINFILES_INHIDDENDIR_CHECK"),
-            })
-        })
-        .flatten();
-    #[cfg(target_arch = "wasm32")]
-    let remote: Option<()> = None;
-    let files = if remote.is_some() {
-        Vec::new()
-    } else {
-        target_files(app, projects)
     };
-    if files.is_empty() && remote.is_none() && !crate::platform::IS_WEB {
-        app.notify(ctx, "Find in Files: no file to search");
-        return;
+    #[cfg(target_arch = "wasm32")]
+    {
+        if !projects {
+            let ctx2 = ctx.clone();
+            let needle = q.text.clone();
+            if with_folder(app, move |app| {
+                let files = target_files(app, false);
+                search_in_browser(app, &ctx2, needle, matcher, files);
+            }) {
+                app.notify(ctx, "Find in Files: searching...");
+                return;
+            }
+        }
+        // without a folder the open documents are what there is
+        find_all(app, ctx, true);
     }
-    // open documents: their text in the editor, unless Preferences >
-    // Searching prefers what is on disk
-    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
-    let on_disk = crate::prefs::searching(app).prefer_disk;
-    let open: Vec<(PathBuf, u64, String)> = app
-        .tabs
-        .iter()
-        .filter(|t| !t.split.shadow)
-        .filter_map(|t| Some((t.doc.path.clone()?, t.id, t.doc.text())))
-        .collect();
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let (tx, rx) = std::sync::mpsc::channel();
-        let ctx2 = ctx.clone();
-        std::thread::spawn(move || {
-            let mut out = Vec::new();
-            // a remote folder: its files, and the text of those that may
-            // hold a match, fetched in one go
-            let (files, mut fetched) = match &remote {
-                Some(tree) => match tree.fetch(&q) {
-                    Ok(found) => found,
-                    Err(e) => {
-                        let _ = tx.send(Search {
-                            title: Some(format!("Find in Files failed: {e}")),
-                            needle: q.text.clone(),
-                            files: Vec::new(),
-                            searched: 0,
-                            collapsed: false,
-                        });
-                        ctx2.request_repaint();
-                        return;
-                    }
-                },
-                None => (files, std::collections::HashMap::new()),
-            };
-            for path in &files {
-                let in_editor = open.iter().find(|(p, _, _)| p == path);
-                let text = match in_editor {
-                    Some((_, _, t)) if !on_disk => Some(t.clone()),
-                    _ if remote.is_some() => fetched.remove(path),
-                    _ => read_text(path),
-                };
-                let Some(text) = text else { continue };
-                let hits = hits_in_text(&q, &text);
-                if !hits.is_empty() {
-                    out.push(FileHits {
-                        name: path.display().to_string(),
-                        path: Some(path.clone()),
-                        tab: in_editor.map(|(_, id, _)| *id),
-                        hits,
-                        collapsed: false,
-                        notes: Vec::new(),
-                    });
+        use crate::file_search::{start, Request, Source};
+        let source = if projects {
+            Source::Files(target_files(app, true))
+        } else {
+            let find = &app.dialogs.find;
+            let dir = PathBuf::from(find.text("IDD_FINDINFILES_DIR_COMBO"));
+            let filters = find.text("IDD_FINDINFILES_FILTERS_COMBO").to_string();
+            let recursive = find.checked("IDD_FINDINFILES_RECURSIVE_CHECK");
+            let hidden = find.checked("IDD_FINDINFILES_INHIDDENDIR_CHECK");
+            if dir.as_os_str().is_empty() {
+                Source::Files(Vec::new())
+            } else if let Some((server, path)) = nex_core::ssh::locate(&dir) {
+                // a folder of a server: listed and read there (crate::remote)
+                Source::Remote(crate::remote::Tree {
+                    server,
+                    path,
+                    dir,
+                    filters,
+                    recursive,
+                    hidden,
+                })
+            } else {
+                Source::Folder {
+                    dir,
+                    filters,
+                    recursive,
+                    hidden,
                 }
             }
-            let _ = tx.send(Search {
-                title: None,
-                needle: q.text.clone(),
-                files: out,
-                searched: files.len(),
-                collapsed: false,
-            });
-            ctx2.request_repaint();
+        };
+        // open documents: their text in the editor, unless Preferences >
+        // Searching prefers what is on disk
+        let on_disk = crate::prefs::searching(app).prefer_disk;
+        let mut open = std::collections::HashMap::new();
+        for t in app.tabs.iter().filter(|t| !t.split.shadow) {
+            let Some(path) = t.doc.path.clone() else {
+                continue;
+            };
+            if matches!(&source, Source::Folder { dir, .. } if !path.starts_with(dir)) {
+                continue;
+            }
+            // (of two tabs of one file, the first)
+            open.entry(path)
+                .or_insert_with(|| (t.id, (!on_disk).then(|| t.doc.text())));
+        }
+        let remote = matches!(source, Source::Remote(_));
+        let needle = q.text.clone();
+        let request = Request {
+            query: q,
+            matcher,
+            source,
+            open,
+        };
+        stop_search(app, ctx);
+        let ctx2 = ctx.clone();
+        let (progress, events) = start(request, move || ctx2.request_repaint());
+        let number = app.find_results.runs + 1;
+        app.find_results.runs = number;
+        app.find_results.running = Some(Running {
+            number,
+            needle,
+            listed: false,
+            progress,
+            events,
         });
-        app.find_results.running = Some(rx);
+        if remote {
+            // the server takes its time: the window says so
+            list_running(app);
+        }
         app.notify(ctx, "Find in Files: searching...");
     }
-    #[cfg(target_arch = "wasm32")]
-    {
-        // without a folder the open documents are what there is
-        let _ = (files, open);
-        find_all(app, ctx, true);
+}
+
+/// Lists the search at work in the Search results window.
+fn list_running(app: &mut App) {
+    let Some(run) = &mut app.find_results.running else {
+        return;
+    };
+    run.listed = true;
+    let search = Search {
+        title: None,
+        needle: run.needle.clone(),
+        files: Vec::new(),
+        searched: 0,
+        collapsed: false,
+        status: Status::Running(run.number),
+    };
+    list_search(app, search);
+}
+
+/// The search at work, as the Search results window lists it.
+fn running_search(app: &mut App) -> Option<&mut Search> {
+    let r = &mut app.find_results;
+    let status = Status::Running(r.running.as_ref()?.number);
+    r.main.searches.iter_mut().find(|s| s.status == status)
+}
+
+/// More files with hits of the search at work, and how far it is. A search
+/// that was removed from the window ends.
+fn show_found(app: &mut App, mut files: Vec<FileHits>) {
+    let Some(run) = &app.find_results.running else {
+        return;
+    };
+    let progress = run.progress.clone();
+    if !run.listed {
+        if progress.total() == 0 {
+            return;
+        }
+        list_running(app);
+    }
+    if crate::prefs::searching(app).one_entry_per_line {
+        for f in &mut files {
+            f.hits = one_entry_per_line(std::mem::take(&mut f.hits));
+        }
+    }
+    match running_search(app) {
+        Some(search) => {
+            search.files.append(&mut files);
+            search.searched = progress.searched();
+        }
+        None => app.find_results.running = None,
+    }
+}
+
+/// The search at work is over: done, stopped or (`failed`) not possible.
+fn end_search(app: &mut App, ctx: &egui::Context, status: Status, failed: Option<String>) {
+    if failed.is_some() && app.find_results.running.as_ref().is_some_and(|r| !r.listed) {
+        list_running(app);
+    }
+    let ended = running_search(app).map(|search| {
+        search.status = status;
+        search.title = failed.map(|e| format!("Find in Files failed: {e}"));
+        (search.header(), search.hits())
+    });
+    let Some(run) = app.find_results.running.take() else {
+        return;
+    };
+    if let Some((header, hits)) = ended {
+        close_find_after(app, hits);
+        app.notify(ctx, header);
+    } else if !run.listed && status == Status::Done {
+        app.notify(ctx, "Find in Files: no file to search");
+    }
+}
+
+/// Stops Find in Files; what it found stays.
+fn stop_search(app: &mut App, ctx: &egui::Context) {
+    #[cfg(not(target_arch = "wasm32"))]
+    receive(app, ctx);
+    end_search(app, ctx, Status::Stopped, None);
+}
+
+/// Whether Find in Files is at work: its button in the Find dialog stops
+/// it then.
+pub fn is_searching(app: &App) -> bool {
+    app.find_results.running.is_some()
+}
+
+/// Takes what the search at work found since the last frame.
+#[cfg(not(target_arch = "wasm32"))]
+fn receive(app: &mut App, ctx: &egui::Context) {
+    use crate::file_search::Event;
+    use std::sync::mpsc::TryRecvError;
+    let Some(run) = &app.find_results.running else {
+        return;
+    };
+    let mut files = Vec::new();
+    let mut failed = None;
+    let over = loop {
+        match run.events.try_recv() {
+            Ok(Event::Hits(f)) => files.push(f),
+            Ok(Event::Failed(e)) => failed = Some(e),
+            Err(TryRecvError::Empty) => break false,
+            Err(TryRecvError::Disconnected) => break true,
+        }
+    };
+    show_found(app, files);
+    if over {
+        end_search(app, ctx, Status::Done, failed);
+    } else {
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
     }
 }
 
 /// Find in Files in a folder of the web app: the files are read and
 /// searched a few at a time.
 #[cfg(target_arch = "wasm32")]
-fn search_in_browser(app: &mut App, ctx: &egui::Context, q: Query, files: Vec<PathBuf>) {
-    use std::cell::{Cell, RefCell};
-    use std::rc::Rc;
+fn search_in_browser(
+    app: &mut App,
+    ctx: &egui::Context,
+    needle: String,
+    matcher: Matcher,
+    files: Vec<PathBuf>,
+) {
     let on_disk = crate::prefs::searching(app).prefer_disk;
-    let number = app.find_results.web_search.get() + 1;
-    app.find_results.web_search = Rc::new(Cell::new(number));
-    // a later search takes the place of this one
-    let current = move |app: &App| app.find_results.web_search.get() == number;
-    let found: Rc<RefCell<Vec<FileHits>>> = Rc::default();
-    let searched = files.len();
-    let needle = q.text.clone();
-    let (into, ctx) = (found.clone(), ctx.clone());
-    crate::platform::web_fs::for_each_file(
+    stop_search(app, ctx);
+    let number = app.find_results.runs + 1;
+    app.find_results.runs = number;
+    let progress = std::sync::Arc::new(Progress::default());
+    progress.set_listed(files.len());
+    app.find_results.running = Some(Running {
+        number,
+        needle,
+        listed: false,
+        progress: progress.clone(),
+    });
+    show_found(app, Vec::new());
+    // files are read in no order
+    let place: std::collections::HashMap<PathBuf, usize> = files
+        .iter()
+        .enumerate()
+        .map(|(n, p)| (p.clone(), n))
+        .collect();
+    let mut order = crate::file_search::InOrder::default();
+    let (going, ctx) = (progress.clone(), ctx.clone());
+    crate::platform::web_fs::for_each_file_while(
         files,
+        move || !going.is_stopped(),
         move |app, path, bytes| {
-            if !current(app) {
-                return;
-            }
             let tab = app
                 .tabs
                 .iter()
@@ -1178,35 +1298,21 @@ fn search_in_browser(app: &mut App, ctx: &egui::Context, q: Query, files: Vec<Pa
                 Some(t) if !on_disk => Some(t.doc.text()),
                 _ => bytes.ok().and_then(|b| text_of(&b)),
             };
-            let hits = text.map(|t| hits_in_text(&q, &t)).unwrap_or_default();
-            if !hits.is_empty() {
-                into.borrow_mut().push(FileHits {
-                    name: path.display().to_string(),
-                    path: Some(path.to_path_buf()),
-                    tab: tab.map(|t| t.id),
-                    hits,
-                    collapsed: false,
-                    notes: Vec::new(),
-                });
-            }
-        },
-        move |app| {
-            if !current(app) {
-                return;
-            }
-            let mut files = found.take();
-            files.sort_by(|a, b| a.path.cmp(&b.path));
-            let search = Search {
-                title: None,
-                needle,
-                files,
-                searched,
+            let hits = text.map(|t| matcher.hits(&t)).unwrap_or_default();
+            let hits = (!hits.is_empty()).then(|| FileHits {
+                name: path.display().to_string(),
+                path: Some(path.to_path_buf()),
+                tab: tab.map(|t| t.id),
+                hits,
                 collapsed: false,
-            };
-            let header = search.header();
-            add_search(app, search);
-            app.notify(&ctx, header);
+                notes: Vec::new(),
+            });
+            if let Some(n) = place.get(path) {
+                let found = order.done(*n, hits, &progress);
+                show_found(app, found);
+            }
         },
+        move |app| end_search(app, &ctx, Status::Done, None),
     );
 }
 
@@ -1278,6 +1384,7 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
                 app.dialogs.find.set_text("IDD_FINDINFILES_DIR_COMBO", dir);
             }
         }
+        "IDD_FINDINFILES_FIND_BUTTON" if is_searching(app) => stop_search(app, ctx),
         "IDD_FINDINFILES_FIND_BUTTON" => {
             let projects = app.dialogs.find_tab == 3;
             find_in_files(app, ctx, projects);
@@ -2123,6 +2230,7 @@ fn find_in_finder(
         files: out,
         searched,
         collapsed: false,
+        status: Status::Done,
     };
     if crate::prefs::searching(app).one_entry_per_line {
         for f in &mut search.files {
@@ -2146,14 +2254,7 @@ fn find_in_finder(
 /// Replace All in All Opened Documents.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(rx) = &app.find_results.running {
-        if let Ok(search) = rx.try_recv() {
-            app.find_results.running = None;
-            let header = search.header();
-            add_search(app, search);
-            app.notify(ctx, header);
-        }
-    }
+    receive(app, ctx);
     if let Some(confirm) = app.find_results.confirm.clone() {
         let mut answer = None;
         egui::Modal::new(egui::Id::unique("replace_confirm")).show(ctx, |ui| {
@@ -2268,6 +2369,7 @@ impl App {
         let mut pick_tab = None;
         let mut mb_action = None;
         let mut mb_focus = false;
+        let mut stop = false;
         let place = self
             .panels
             .dock
@@ -2279,6 +2381,16 @@ impl App {
             let title = format!("Search results - ({total} hits)");
             if dock.caption(ui, "search_results", &title, place, &t).close {
                 close = true;
+            }
+            if let Some(run) = self
+                .find_results
+                .running
+                .as_ref()
+                .filter(|r| k == 0 && r.listed)
+            {
+                egui::Panel::top("search_results_progress")
+                    .frame(egui::Frame::new().fill(t.soft_bg).inner_margin(2.0))
+                    .show(ui, |ui| stop = progress_ui(ui, run));
             }
             // several windows: their tabs at the bottom, as Notepad++
             // docks them together
@@ -2335,20 +2447,29 @@ impl App {
             } else {
                 egui::ScrollArea::both()
             };
-            scroll
+            let scroll = scroll
                 .id_salt(("search_results", k))
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    ui.style_mut().wrap_mode = Some(if wrap {
-                        egui::TextWrapMode::Wrap
-                    } else {
-                        egui::TextWrapMode::Extend
-                    });
-                    let finder = self.find_results.finder(k).expect("a window");
-                    let in_sel = |i: usize| selected.is_some_and(|(a, b)| (a..=b).contains(&i));
-                    let mut i = 0;
-                    for (s, search) in finder.searches.iter().enumerate() {
-                        let row = Row::Search(s);
+                .auto_shrink([false, false]);
+            let finder = self.find_results.finder(k).expect("a window");
+            // the lines not folded away, with their place in `rows`
+            let shown: Vec<(usize, Row)> = rows
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|(_, r)| match *r {
+                    Row::Search(_) => true,
+                    Row::File(s, _) => !finder.searches[s].collapsed,
+                    Row::Hit(s, f, _) => {
+                        let search = &finder.searches[s];
+                        !search.collapsed && !search.files[f].collapsed
+                    }
+                })
+                .collect();
+            let in_sel = |i: usize| selected.is_some_and(|(a, b)| (a..=b).contains(&i));
+            let mut draw = |ui: &mut Ui, (i, row): (usize, Row)| {
+                let job = match row {
+                    Row::Search(s) => {
+                        let search = &finder.searches[s];
                         let bg = if in_sel(i) {
                             sel_bg
                         } else if t.is_dark() {
@@ -2356,103 +2477,97 @@ impl App {
                         } else {
                             Color32::from_rgb(0xBB, 0xBB, 0xFF)
                         };
-                        let head = ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(format!(
-                                    "{} {}",
-                                    if search.collapsed { "⊞" } else { "⊟" },
-                                    search.header()
-                                ))
-                                .font(font.clone())
-                                .color(Color32::from_rgb(0x00, 0x80, 0xFF))
-                                .background_color(bg),
-                            )
-                            .sense(Sense::click()),
-                        );
-                        row_events(
-                            &head,
-                            row,
-                            shift,
-                            &mut clicked,
-                            &mut toggle,
-                            &mut menu_on,
-                            finder,
-                            &mut cmd,
-                        );
-                        mark_caret(ui, &head, caret == Some(row) && focused, t.text);
-                        i += 1;
-                        if search.collapsed {
-                            i += search.files.iter().map(|f| 1 + f.hits.len()).sum::<usize>();
-                            continue;
-                        }
-                        for (f, file) in search.files.iter().enumerate() {
-                            let row = Row::File(s, f);
-                            let n = file.count();
-                            let mut text = egui::RichText::new(format!(
-                                "  {} {} ({} hit{})",
-                                if file.collapsed { "⊞" } else { "⊟" },
-                                file.name,
-                                n,
-                                if n == 1 { "" } else { "s" }
+                        egui::WidgetText::from(
+                            egui::RichText::new(format!(
+                                "{} {}",
+                                if search.collapsed { "⊞" } else { "⊟" },
+                                search.header()
                             ))
                             .font(font.clone())
-                            .color(Color32::from_rgb(0x00, 0xA0, 0x00));
-                            if in_sel(i) {
-                                text = text.background_color(sel_bg);
-                            }
-                            let resp = ui.add(egui::Label::new(text).sense(Sense::click()));
-                            row_events(
-                                &resp,
-                                row,
-                                shift,
-                                &mut clicked,
-                                &mut toggle,
-                                &mut menu_on,
-                                finder,
-                                &mut cmd,
-                            );
-                            mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
-                            i += 1;
-                            if file.collapsed {
-                                i += file.hits.len();
-                                continue;
-                            }
-                            for (h, hit) in file.hits.iter().enumerate() {
-                                let row = Row::Hit(s, f, h);
-                                let line_bg = if in_sel(i) {
-                                    sel_bg
-                                } else {
-                                    Color32::TRANSPARENT
-                                };
-                                let job = hit_job(hit, &font, t, line_bg);
-                                let resp = ui.add(egui::Label::new(job).sense(Sense::click()));
-                                if current == Some((s, f, h)) {
-                                    ui.painter().rect_stroke(
-                                        resp.rect,
-                                        0.0,
-                                        Stroke::new(1.0, t.text),
-                                        egui::StrokeKind::Outside,
-                                    );
-                                }
-                                mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
-                                if resp.double_clicked() {
-                                    go = Some((s, f, h));
-                                }
-                                row_events(
-                                    &resp,
-                                    row,
-                                    shift,
-                                    &mut clicked,
-                                    &mut toggle,
-                                    &mut menu_on,
-                                    finder,
-                                    &mut cmd,
-                                );
-                                i += 1;
-                            }
+                            .color(Color32::from_rgb(0x00, 0x80, 0xFF))
+                            .background_color(bg),
+                        )
+                    }
+                    Row::File(s, f) => {
+                        let file = &finder.searches[s].files[f];
+                        let n = file.count();
+                        let mut text = egui::RichText::new(format!(
+                            "  {} {} ({} hit{})",
+                            if file.collapsed { "⊞" } else { "⊟" },
+                            file.name,
+                            n,
+                            if n == 1 { "" } else { "s" }
+                        ))
+                        .font(font.clone())
+                        .color(Color32::from_rgb(0x00, 0xA0, 0x00));
+                        if in_sel(i) {
+                            text = text.background_color(sel_bg);
                         }
+                        text.into()
+                    }
+                    Row::Hit(s, f, h) => {
+                        let line_bg = if in_sel(i) {
+                            sel_bg
+                        } else {
+                            Color32::TRANSPARENT
+                        };
+                        hit_job(&finder.searches[s].files[f].hits[h], &font, t, line_bg).into()
+                    }
+                };
+                let resp = ui.add(egui::Label::new(job).sense(Sense::click()));
+                if let Row::Hit(s, f, h) = row {
+                    if current == Some((s, f, h)) {
+                        ui.painter().rect_stroke(
+                            resp.rect,
+                            0.0,
+                            Stroke::new(1.0, t.text),
+                            egui::StrokeKind::Outside,
+                        );
+                    }
+                    if resp.double_clicked() {
+                        go = Some((s, f, h));
+                    }
+                }
+                mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
+                row_events(
+                    &resp,
+                    row,
+                    shift,
+                    &mut clicked,
+                    &mut toggle,
+                    &mut menu_on,
+                    finder,
+                    &mut cmd,
+                );
+            };
+            if wrap {
+                scroll.show(ui, |ui| {
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                    for row in &shown {
+                        draw(ui, *row);
                     }
                 });
+            } else {
+                // every line is as high as the next: only those in view
+                // are laid out, however many there are
+                let height = ui.ctx().fonts_mut(|f| f.row_height(&font));
+                // the widest line seen so far: scrolling down does not
+                // change how far the lines scroll sideways
+                let id = egui::Id::unique(("search_results_width", k));
+                let mut width: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);
+                if rows.is_empty() {
+                    width = 0.0;
+                }
+                scroll.show_rows(ui, height, shown.len(), |ui, range| {
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                    ui.set_min_width(width);
+                    for row in &shown[range] {
+                        draw(ui, *row);
+                    }
+                    width = ui.min_rect().width();
+                });
+                ui.data_mut(|d| d.insert_temp(id, width));
+            }
             if let Some(row) = menu_on {
                 // a right click leaves the selection as it is; the
                 // caret goes there when nothing is selected
@@ -2505,6 +2620,9 @@ impl App {
             }
             Some(MbAction::Open(file, line)) => open_mb_file(self, k, file, line),
             None => {}
+        }
+        if stop {
+            stop_search(self, &ctx);
         }
         if let Some(c) = cmd {
             finder_command(self, &ctx, k, c);
@@ -2611,6 +2729,29 @@ impl App {
         }
         self.find_results.incremental = Some(inc);
     }
+}
+
+/// Find in Files at work: the Stop button and how far it is. True when
+/// Stop is clicked.
+fn progress_ui(ui: &mut Ui, run: &Running) -> bool {
+    let p = &run.progress;
+    let (searched, total) = (p.searched(), p.total());
+    ui.horizontal(|ui| {
+        let stop = ui
+            .button("Stop")
+            .on_hover_text("Stop searching and keep what was found")
+            .clicked();
+        ui.spinner();
+        ui.label(if total == 0 {
+            "Fetching the files from the server...".to_string()
+        } else if p.is_listed() {
+            format!("Searching: {searched} of {total} files")
+        } else {
+            format!("Searching: {searched} files so far")
+        });
+        stop
+    })
+    .inner
 }
 
 /// What a click does on a line: the caret (Shift: the selection) goes
@@ -2742,6 +2883,7 @@ mod tests {
             }],
             searched: 3,
             collapsed: false,
+            status: Status::Done,
         };
         assert_eq!(s.header(), "Search \"x\" (2 hits in 1 file of 3 searched)");
         let doc = nex_core::Document::from_bytes(b"ab\ncxd");
@@ -2791,6 +2933,7 @@ x",
                     ],
                     searched: 2,
                     collapsed: false,
+                    status: Status::Done,
                 },
                 Search {
                     title: None,
@@ -2798,6 +2941,7 @@ x",
                     files: vec![],
                     searched: 2,
                     collapsed: true,
+                    status: Status::Done,
                 },
             ],
             ..Default::default()

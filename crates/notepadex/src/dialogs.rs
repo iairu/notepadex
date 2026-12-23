@@ -749,8 +749,15 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     let two_buttons = app.dialogs.find.checked("IDC_2_BUTTONS_MODE") && tab <= 1;
     let compact = app.dialogs.find.checked("#compact");
     let monospace = crate::prefs::searching(app).monospace;
+    let searching = crate::find_ops::is_searching(app);
     {
         let f = &mut app.dialogs.find;
+        // Find All of Find in Files stops the search at work
+        if searching {
+            f.set_text("IDD_FINDINFILES_FIND_BUTTON#label", "Stop");
+        } else {
+            f.texts.remove("IDD_FINDINFILES_FIND_BUTTON#label");
+        }
         f.set_checked("#monospace", monospace);
         f.set_text("IDC_FINDPREV#label", "▲");
         f.set_text("IDC_FINDNEXT#label", "▼ Find Next");

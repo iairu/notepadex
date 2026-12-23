@@ -657,7 +657,11 @@ fn annotation_look(
             }),
         }
     }
-    crate::editor::AnnotationLook { rows, visible }
+    crate::editor::AnnotationLook {
+        rows: rows.into(),
+        visible,
+        ..Default::default()
+    }
 }
 
 /// Hands the editor what the plugins drew on the documents the two views

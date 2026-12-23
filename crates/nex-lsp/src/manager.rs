@@ -89,7 +89,7 @@ pub struct TextEdit {
     pub new_text: String,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CompletionItem {
     pub label: String,
     pub detail: Option<String>,

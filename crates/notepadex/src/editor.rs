@@ -100,6 +100,12 @@ pub struct ViewState {
     /// What Notepad++ plugins drew on the view (crate::npp, set before
     /// each frame): indicator looks and line markers.
     pub plugin: Option<std::sync::Arc<PluginDecor>>,
+    /// The room the rows under lines have (set every frame): pictures in
+    /// annotations take rows by it.
+    pub note_room: NoteRoom,
+    /// The click-to-expand row under this line was clicked (crate::repl
+    /// shows the rest of the output, or cuts it again).
+    pub note_clicked: Option<usize>,
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
@@ -280,10 +286,10 @@ impl PluginDecor {
     }
 
     /// The rows each annotated line has under it.
-    pub fn annotation_rows(&self) -> std::collections::BTreeMap<usize, usize> {
+    pub fn annotation_rows(&self, room: NoteRoom) -> std::collections::BTreeMap<usize, usize> {
         self.annotations
             .iter()
-            .map(|(&l, a)| (l, a.rows.len()))
+            .map(|(&l, a)| (l, a.height(room)))
             .collect()
     }
 }
@@ -300,7 +306,7 @@ pub struct RangeLook {
 }
 
 /// A piece of an annotation in one style.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnnotationRun {
     pub text: String,
     pub fore: Color32,
@@ -311,10 +317,75 @@ pub struct AnnotationRun {
 /// An annotation as drawn: its rows, and how it shows
 /// (`SCI_ANNOTATIONSETVISIBLE`: 1 standard, 2 boxed, 3 indented;
 /// `SCI_EOLANNOTATIONSETVISIBLE`: 1 standard, 2 and up boxed).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct AnnotationLook {
-    pub rows: Vec<Vec<AnnotationRun>>,
+    /// Shared: the output of a cell can be long, and is handed over every
+    /// frame.
+    pub rows: std::sync::Arc<Vec<Vec<AnnotationRun>>>,
     pub visible: u32,
+    /// Pictures between the rows, in the order they show.
+    pub pictures: Vec<AnnotationPicture>,
+    /// The row that is clicked to see more (or less) of the annotation.
+    pub toggle: Option<usize>,
+}
+
+/// A picture in an annotation (a cell's plot), on rows of its own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnnotationPicture {
+    /// The text row it is above (the number of rows: under them all).
+    pub before: usize,
+    /// Its own size, in points; it is scaled down to the room there is.
+    pub size: egui::Vec2,
+    /// None: not decoded yet, its place is kept.
+    pub texture: Option<egui::TextureId>,
+    /// Drawn on white: a see-through picture made for a light page.
+    pub on_white: bool,
+}
+
+/// The height of a row and the width of the text area, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct NoteRoom {
+    pub row_h: f32,
+    pub width: f32,
+}
+
+impl AnnotationPicture {
+    /// The room above and below it.
+    const GAP: f32 = 4.0;
+
+    fn fitted(&self, room: NoteRoom) -> egui::Vec2 {
+        crate::live_images::fit(self.size, room.width)
+    }
+
+    fn rows(&self, room: NoteRoom) -> usize {
+        ((self.fitted(room).y + 2.0 * Self::GAP) / room.row_h.max(1.0)).ceil() as usize
+    }
+}
+
+impl AnnotationLook {
+    /// The rows it takes, pictures included.
+    pub fn height(&self, room: NoteRoom) -> usize {
+        self.rows.len() + self.pictures.iter().map(|p| p.rows(room)).sum::<usize>()
+    }
+
+    /// Where text row `i` is, counted from the annotation's top.
+    pub fn row_at(&self, i: usize, room: NoteRoom) -> usize {
+        i + self
+            .pictures
+            .iter()
+            .filter(|p| p.before <= i)
+            .map(|p| p.rows(room))
+            .sum::<usize>()
+    }
+
+    /// Where picture `n` starts, counted from the annotation's top.
+    pub fn picture_at(&self, n: usize, room: NoteRoom) -> usize {
+        self.pictures[n].before
+            + self.pictures[..n]
+                .iter()
+                .map(|p| p.rows(room))
+                .sum::<usize>()
+    }
 }
 
 /// How an indicator is drawn (`SCI_INDICSETSTYLE`, `SCI_INDICSETFORE`).
@@ -447,7 +518,7 @@ impl ViewState {
         let mut notes = self
             .plugin
             .as_ref()
-            .map(|p| p.annotation_rows())
+            .map(|p| p.annotation_rows(self.note_room))
             .unwrap_or_default();
         // Live Markdown Editing: the rows of the pictures under their lines
         if let Some(l) = &self.live_md {
@@ -1934,6 +2005,7 @@ fn show_editor(
     // View > Word Wrap Column: at a set column, bounded by the window
     view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
     view.wrap_indent = pf.wrap_indent;
+    view.note_room = NoteRoom { row_h, width: room };
     // Live Markdown Editing: the pictures, sized to the text's width
     if let Some(l) = view.live_md.as_mut() {
         crate::live_images::size(ui.ctx(), l, row_h, room);
@@ -2376,11 +2448,25 @@ fn show_editor(
         if let Some(c) = covered {
             resp.clone().on_hover_text_at_pointer(c.describe());
         }
+        // the row under a cell's output that shows the rest of it
+        let note_room = view.note_room;
+        let notes = view.plugin.clone();
+        let toggle_at = |p: egui::Pos2| -> Option<usize> {
+            let row = row_at(p);
+            if rtl || in_margin(p) || row >= rows || !lay.is_note_row(row) {
+                return None;
+            }
+            let line = lay.line_of_row(row).0;
+            let a = notes.as_ref()?.annotations.get(&line)?;
+            let at = lay.row_of_line(line) + lay.row_count(line) + a.row_at(a.toggle?, note_room);
+            (at == row).then_some(line)
+        };
+        let note_toggle = resp.interact_pointer_pos().map(flip).and_then(toggle_at);
         if hover.is_some_and(|p| !in_margin(p)) {
             let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
             let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
                 crate::live_markdown::hover_clickable(h, doc, p - origin.to_vec2(), ctrl)
-            });
+            }) || hover.and_then(toggle_at).is_some();
             ui.ctx().set_cursor_icon(if clickable {
                 egui::CursorIcon::PointingHand
             } else {
@@ -2403,7 +2489,12 @@ fn show_editor(
             .interact_pointer_pos()
             .map(flip)
             .filter(|p| in_margin(*p));
-        if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
+        if note_toggle.is_some() {
+            // the caret stays where it is
+            if resp.clicked() {
+                view.note_clicked = note_toggle;
+            }
+        } else if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
             match *click {
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
@@ -3437,9 +3528,43 @@ fn show_editor(
                 };
                 let x0 = origin.x + text_left + ind;
                 let y0 = origin.y + top as f32 * row_h;
+                for (n, pic) in a.pictures.iter().enumerate() {
+                    let at = a.picture_at(n, note_room);
+                    if top + at >= last || top + at + pic.rows(note_room) < first {
+                        continue;
+                    }
+                    let r = Rect::from_min_size(
+                        pos2(x0, y0 + at as f32 * row_h + AnnotationPicture::GAP),
+                        pic.fitted(note_room),
+                    );
+                    if pic.on_white {
+                        painter.rect_filled(r, 0.0, Color32::WHITE);
+                    }
+                    match pic.texture {
+                        Some(t) => {
+                            let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                            painter.image(t, r, uv, Color32::WHITE);
+                        }
+                        None => {
+                            painter.rect_filled(r, 0.0, tint);
+                        }
+                    }
+                }
                 let mut widest = x0;
-                for (i, runs) in a.rows.iter().enumerate().take(rows) {
-                    let y = y0 + i as f32 * row_h;
+                // a long output: only its rows on screen (a box is as wide
+                // as the widest of all)
+                let seen = if a.visible == 1 {
+                    let taken = a.pictures.iter().map(|p| p.rows(note_room)).sum::<usize>();
+                    first.saturating_sub(top + taken)..last.saturating_sub(top)
+                } else {
+                    0..rows
+                };
+                for (i, runs) in a.rows.iter().enumerate().take(seen.end).skip(seen.start) {
+                    let at = a.row_at(i, note_room);
+                    if at >= rows {
+                        break;
+                    }
+                    let y = y0 + at as f32 * row_h;
                     if a.visible == 1 {
                         // ANNOTATION_STANDARD: the row in the style's background
                         let fill = runs.iter().find_map(|r| r.back).unwrap_or(tint);
