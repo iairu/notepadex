@@ -4817,6 +4817,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-diagram"
+version = "0.6.0"
+dependencies = [
+ "base64 0.22.1",
+ "miniz_oxide 0.8.9",
+ "roxmltree 0.20.0",
+ "serde_json",
+]
+
+[[package]]
 name = "nex-dialogs"
 version = "0.6.0"
 dependencies = [
