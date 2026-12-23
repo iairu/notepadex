@@ -119,6 +119,9 @@ pub struct Session {
     /// Caret and anchor are byte offsets in the UTF-8 text, as Scintilla
     /// has them (a session read from a `session.xml`), not char indices.
     pub byte_offsets: bool,
+    /// The folders of Folder as Workspace, when the window has its own
+    /// (a folder opened in a new window). None: those of `config.xml`.
+    pub folders: Option<Vec<String>>,
 }
 
 fn lines(v: &Value) -> Vec<usize> {
@@ -204,15 +207,18 @@ impl Session {
 
     pub fn to_json(&self) -> String {
         let tabs: Vec<Value> = self.tabs.iter().map(TabState::to_value).collect();
-        json!({
+        let mut v = json!({
             "version": VERSION,
             "id": self.id,
             "updated_ms": self.updated_ms,
             "open": self.open,
             "active": self.active,
             "tabs": tabs,
-        })
-        .to_string()
+        });
+        if let Some(folders) = &self.folders {
+            v["folders"] = json!(folders);
+        }
+        v.to_string()
     }
 
     /// Reads a session. `fallback_id` names a version 1 session, which has
@@ -231,6 +237,11 @@ impl Session {
             active: root["active"].as_u64().unwrap_or(0) as usize,
             tabs: tabs.iter().map(TabState::from_value).collect(),
             byte_offsets: false,
+            folders: root["folders"].as_array().map(|list| {
+                list.iter()
+                    .filter_map(|f| f.as_str().map(str::to_owned))
+                    .collect()
+            }),
         })
     }
 
@@ -352,6 +363,7 @@ mod tests {
                 },
             ],
             byte_offsets: false,
+            folders: Some(vec!["/tmp/project".into()]),
         };
         assert_eq!(
             Session::from_json(&s.to_json(), "ffffffffffffffff"),

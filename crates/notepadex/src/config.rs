@@ -234,13 +234,10 @@ pub const VIEW: &[Setting] = &[
     Setting {
         gui_config: "NotepadEXView",
         attribute: "explorerFolders",
-        get: |a| {
-            a.panels
-                .folders
-                .iter()
-                .map(|p| p.display().to_string())
-                .collect::<Vec<_>>()
-                .join("|")
+        // a window with folders of its own keeps them in its session
+        get: |a| match &a.session.shared_folders {
+            Some(shared) => shared.clone(),
+            None => folders_value(a),
         },
         set: |a, v| {
             a.panels.folders = v
@@ -716,6 +713,15 @@ fn without_defaults(values: Values, defaults: &Values) -> Values {
         .into_iter()
         .filter(|(k, v)| defaults.get(k) != Some(v))
         .collect()
+}
+
+/// The Explorer's folders of this window, as `config.xml` has them.
+pub fn folders_value(app: &App) -> String {
+    let folders = app.panels.folders.iter();
+    folders
+        .map(|p| p.display().to_string())
+        .collect::<Vec<_>>()
+        .join("|")
 }
 
 /// The Explorer's folders, in [`Values`].
