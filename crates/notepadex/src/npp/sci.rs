@@ -2496,6 +2496,7 @@ mod tests {
         view: ViewState,
         extra: ViewExtra,
         data: DocExtra,
+        picture: crate::npp::wire::Picture,
     }
 
     impl Fixture {
@@ -2508,10 +2509,33 @@ mod tests {
                 view: ViewState::default(),
                 extra: ViewExtra::default(),
                 data: DocExtra::default(),
+                picture: Default::default(),
             }
         }
 
+        /// Sends a message as a plugin in another process does, but for the
+        /// ones that process answers itself.
         fn send(&mut self, msg: u32, w: usize, l: isize) -> isize {
+            use crate::npp::wire;
+            if !wire::passes(true, msg) {
+                return self.direct(msg, w, l);
+            }
+            self.picture.see(msg, w);
+            let picture = self.picture.bytes();
+            unsafe {
+                let packed = wire::pack(true, msg, w, l, &mut |p, w| match p {
+                    Param::Pixels => picture,
+                    _ => self.direct(SCI_ANNOTATIONGETTEXT, w, 0) as usize,
+                })
+                .unwrap();
+                let (r, out) =
+                    wire::answer(true, msg, &packed, &mut |m, w, l| self.direct(m, w, l)).unwrap();
+                wire::unpack(true, msg, l, &out);
+                r
+            }
+        }
+
+        fn direct(&mut self, msg: u32, w: usize, l: isize) -> isize {
             let mut sci = Sci {
                 doc: &mut self.doc,
                 view: &mut self.view,

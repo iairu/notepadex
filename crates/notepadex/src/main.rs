@@ -221,6 +221,9 @@ mod zed_theme;
 fn main() -> eframe::Result {
     #[cfg(target_os = "linux")]
     appimage::start();
+    // a Notepad++ plugin in a process of its own
+    #[cfg(windows)]
+    npp::apart::run_if_asked();
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()
