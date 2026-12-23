@@ -302,6 +302,8 @@ pub struct ReplaceFiles {
     /// Documents among them, which are not saved.
     in_editor: usize,
     steps: Vec<Step>,
+    /// The button that listed the changes, for the macro being recorded.
+    pub step: Option<crate::find_macro::FindStep>,
 }
 
 impl ReplaceFiles {
@@ -882,6 +884,39 @@ pub fn start(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
     );
 }
 
+/// Replaces every match at once and waits for it: the next step of a macro
+/// must find what it did. It is undone like any other.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn run_now(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
+    if matches!(&app.replace_files.work, Some(w) if w.kind != Kind::Search) {
+        wait(app, ctx);
+    }
+    stop(app);
+    start(app, ctx, with, files);
+    if app.replace_files.work.is_none() {
+        return;
+    }
+    wait(app, ctx);
+    let s = &mut app.replace_files;
+    s.open = false;
+    let left_out = std::mem::take(&mut s.left_out);
+    replace(app, ctx);
+    // the window opens when there are some
+    app.replace_files.left_out.extend(left_out);
+    wait(app, ctx);
+}
+
+/// Waits until the work under way has ended.
+#[cfg(not(target_arch = "wasm32"))]
+fn wait(app: &mut App, ctx: &egui::Context) {
+    while let Some(work) = &app.replace_files.work {
+        match work.rx.recv() {
+            Ok(msg) => handle(&mut app.replace_files, msg),
+            Err(_) => finish(app, ctx),
+        }
+    }
+}
+
 /// Stops what is under way. A search is given up; of changes, those made
 /// so far are kept, and can be undone.
 fn stop(app: &mut App) {
@@ -1195,7 +1230,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         open = false;
     }
     match act {
-        Some(Act::Replace) => replace(app, ctx),
+        Some(Act::Replace) => {
+            if let Some(step) = app.replace_files.step.take() {
+                app.macros.record_find(step);
+            }
+            replace(app, ctx);
+        }
         Some(Act::Stop) => stop(app),
         Some(Act::Undo) => undo(app, ctx),
         Some(Act::GoTo(f, i)) => go_to(app, f, i),

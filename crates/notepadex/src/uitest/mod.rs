@@ -14,6 +14,7 @@
 //! - `compare` types in both sides of a comparison.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `macros` records searches in the Find dialog and plays them.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `update` downloads a new version in the updater's window.
@@ -38,6 +39,7 @@ mod debugger;
 mod dialogs;
 mod driver;
 mod find_files;
+mod macros;
 mod menus;
 mod raster;
 mod replace_files;
