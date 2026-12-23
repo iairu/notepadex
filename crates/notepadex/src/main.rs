@@ -11,6 +11,7 @@ mod agent;
 #[path = "agent/web.rs"]
 mod agent;
 mod ai_complete;
+mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;
@@ -26,12 +27,7 @@ mod canvas;
 mod chrome;
 mod clipper;
 mod cloud;
-// File > Collaborate: sessions between desktop apps.
 mod cmdline;
-#[cfg(not(target_arch = "wasm32"))]
-mod collab;
-#[cfg(target_arch = "wasm32")]
-#[path = "collab_web.rs"]
 mod collab;
 mod commands;
 mod compare;
@@ -67,8 +63,12 @@ mod file_finder;
 mod file_icons;
 mod file_ops;
 mod file_prefs;
+mod file_search;
 mod file_watch;
 mod find;
+// its options by name are for scripts, which the web app has not
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod find_macro;
 mod find_ops;
 mod fold;
 mod fold_lang;
@@ -151,6 +151,7 @@ mod profiles;
 mod python_env;
 mod remote;
 mod repl;
+mod replace_files;
 mod resources;
 mod script_fonts;
 mod scripts;
@@ -172,6 +173,7 @@ mod structural;
 mod styler;
 mod switcher;
 mod syntax;
+mod syntax_window;
 mod tables;
 mod tasks;
 mod terminal;
@@ -327,13 +329,17 @@ fn main() {
             .and_then(|d| d.get_element_by_id("notepadex"))
             .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
             .expect("the page has no <canvas id=\"notepadex\">");
-        let result = eframe::WebRunner::new()
+        // the documents of the last visit
+        platform::web_store::load().await;
+        let runner = eframe::WebRunner::new();
+        let result = runner
             .start(
                 canvas,
                 eframe::WebOptions::default(),
                 Box::new(|cc| Ok(Box::new(app::App::new(cc, Default::default())))),
             )
             .await;
+        platform::started(runner);
         // The page shows a loading note until the app is up, and the error
         // when it could not start.
         let event = match &result {

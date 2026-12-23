@@ -452,6 +452,12 @@ pub fn show_controls(
                 if let Some(name) = &spoken {
                     crate::a11y::rename(&resp, name);
                 }
+                let tip = state.text(&format!("{k}#tip"));
+                let resp = if tip.is_empty() {
+                    resp
+                } else {
+                    resp.on_hover_text(tip)
+                };
                 if resp.changed() {
                     state.set_checked(&k, value);
                     events.changed = Some(k);

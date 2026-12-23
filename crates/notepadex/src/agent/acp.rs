@@ -112,6 +112,8 @@ pub enum ConnState {
 enum Pending {
     Initialize,
     NewSession(u64),
+    /// Opening a session of an earlier run again.
+    LoadSession(u64),
     Prompt(u64),
     Authenticate(u64),
 }
@@ -123,6 +125,8 @@ pub struct Connection {
     pub state: ConnState,
     /// How it can be signed in to (`authMethods`).
     pub auth_methods: Vec<Value>,
+    /// It can open earlier sessions again (`loadSession`).
+    loads: bool,
     pending: HashMap<u64, Pending>,
 }
 
@@ -167,6 +171,7 @@ impl Connection {
             peer: None,
             state: ConnState::Starting,
             auth_methods: Vec::new(),
+            loads: false,
             pending: HashMap::new(),
         };
         match Peer::spawn(
@@ -283,6 +288,7 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
     if session.is_some() && t.creating {
         return;
     }
+    let earlier = (t.resume.clone(), t.folder.clone());
     let creating = session.is_none();
     if creating {
         t.creating = true;
@@ -293,6 +299,17 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
         return;
     };
     match session {
+        // it says the whole conversation again while it loads; the thread
+        // has that, and has no session yet to show it for
+        None if conn.loads && earlier.0.is_some() => conn.request(
+            "session/load",
+            json!({
+                "sessionId": earlier.0,
+                "cwd": earlier.1.unwrap_or_else(|| dir.to_string_lossy().into_owned()),
+                "mcpServers": servers,
+            }),
+            Pending::LoadSession(serial),
+        ),
         None => conn.request(
             "session/new",
             json!({ "cwd": dir.to_string_lossy(), "mcpServers": servers }),
@@ -481,6 +498,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                 (Pending::Initialize, Ok(r)) => {
                     conn.state = ConnState::Ready;
                     conn.auth_methods = r["authMethods"].as_array().cloned().unwrap_or_default();
+                    conn.loads = r["agentCapabilities"]["loadSession"].as_bool() == Some(true);
                     let waiting: Vec<u64> = std::iter::once(&app.agent.thread)
                         .chain(&app.agent.history)
                         .filter(|t| t.external.as_deref() == Some(id) && t.queued.is_some())
@@ -494,6 +512,27 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     conn.state = ConnState::Failed(e.message.clone());
                     fail_threads(&mut app.agent, id, &format!("{name}: {}", e.message));
                 }
+                (Pending::LoadSession(serial), r) => {
+                    let Some(t) = app.agent.thread_by_serial(serial) else {
+                        return;
+                    };
+                    t.creating = false;
+                    match r {
+                        Ok(_) => t.session = t.resume.take(),
+                        Err(e) if needs_sign_in(e.code, &e.message) => {
+                            t.acp_busy = false;
+                            t.queued = None;
+                            t.auth = true;
+                            return;
+                        }
+                        // gone: a new one is opened
+                        Err(_) => t.resume = None,
+                    }
+                    if t.session.is_none() {
+                        t.entries.push(Entry::Note(forgot(&name)));
+                    }
+                    advance(&mut app.agent, serial, dir);
+                }
                 (Pending::NewSession(serial), r) => {
                     let Some(t) = app.agent.thread_by_serial(serial) else {
                         return;
@@ -503,6 +542,10 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         Ok(v) => {
                             t.session = v["sessionId"].as_str().map(str::to_string);
                             if t.session.is_some() {
+                                t.folder = Some(dir.to_string_lossy().into_owned());
+                                if t.resume.take().is_some() {
+                                    t.entries.push(Entry::Note(forgot(&name)));
+                                }
                                 advance(&mut app.agent, serial, dir);
                             } else {
                                 t.acp_busy = false;
@@ -650,6 +693,10 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
     }
 }
 
+fn forgot(name: &str) -> String {
+    format!("{name} could not open its earlier session, so it does not remember the conversation above.")
+}
+
 /// An error that asks for signing in: ACP's "authentication required",
 /// or an agent's own wording of it (Claude Code's "Authentication error").
 fn needs_sign_in(code: i64, message: &str) -> bool {
@@ -676,7 +723,8 @@ fn fail_threads(a: &mut Agent, id: &str, message: &str) {
         if t.external.as_deref() != Some(id) {
             continue;
         }
-        t.session = None;
+        // opened again with the next message, if the agent can
+        t.resume = t.session.take().or(t.resume.take());
         t.creating = false;
         for c in &mut t.calls {
             c.permission = None;

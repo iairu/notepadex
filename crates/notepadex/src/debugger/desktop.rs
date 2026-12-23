@@ -7,8 +7,8 @@ use super::*;
 use crate::ext_host;
 use egui::RichText;
 use nex_ext_host::dap::{
-    AdapterStart, Capabilities, Command, Frame, Session, SessionStart, SourceBreakpoint, Update,
-    Variable, Watch,
+    AdapterStart, Capabilities, Command, ExceptionChoice, ExceptionFilter, ExceptionInfo, Frame,
+    Session, SessionStart, SourceBreakpoint, Thread, Update, Variable, Watch,
 };
 use nex_ext_host::{
     DebugConfig, DebugRequest, DebugTaskDefinition, ExtensionInfo, LaunchRequest,
@@ -29,6 +29,133 @@ enum Job {
     Started(String, Result<Session, String>),
 }
 
+/// The kinds of exceptions each debug adapter can stop on, as it said when
+/// it last ran, and what the user chose. Adapters go by their id in lower
+/// case: the Test Explorer and an extension may write it differently.
+#[derive(Default)]
+pub struct Exceptions {
+    filters: BTreeMap<String, Vec<ExceptionFilter>>,
+    /// By adapter, then by filter.
+    choices: BTreeMap<String, BTreeMap<String, ExceptionChoice>>,
+}
+
+impl Exceptions {
+    fn filters(&self, adapter: &str) -> Option<&[ExceptionFilter]> {
+        self.filters.get(&adapter.to_lowercase()).map(Vec::as_slice)
+    }
+
+    fn choices(&self, adapter: &str) -> BTreeMap<String, ExceptionChoice> {
+        self.choices
+            .get(&adapter.to_lowercase())
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    /// Whether a filter is on, and its condition.
+    fn choice(&self, adapter: &str, filter: &ExceptionFilter) -> ExceptionChoice {
+        self.choices
+            .get(&adapter.to_lowercase())
+            .and_then(|c| c.get(&filter.id))
+            .cloned()
+            .unwrap_or(ExceptionChoice {
+                on: filter.default,
+                condition: String::new(),
+            })
+    }
+
+    pub fn to_json(&self) -> Value {
+        let mut out = serde_json::Map::new();
+        for (adapter, filters) in &self.filters {
+            let filters: Vec<Value> = filters
+                .iter()
+                .map(|f| {
+                    serde_json::json!({
+                        "filter": f.id, "label": f.label, "description": f.description,
+                        "default": f.default, "supportsCondition": f.conditions,
+                        "conditionDescription": f.condition_hint,
+                    })
+                })
+                .collect();
+            out.insert(adapter.clone(), serde_json::json!({"filters": filters}));
+        }
+        for (adapter, choices) in &self.choices {
+            let choices: serde_json::Map<String, Value> = choices
+                .iter()
+                .map(|(id, c)| {
+                    let c = serde_json::json!({"on": c.on, "condition": c.condition});
+                    (id.clone(), c)
+                })
+                .collect();
+            let entry = out
+                .entry(adapter.clone())
+                .or_insert_with(|| serde_json::json!({}));
+            entry["choices"] = Value::Object(choices);
+        }
+        Value::Object(out)
+    }
+
+    pub fn from_json(v: &Value) -> Exceptions {
+        let text = |v: &Value| v.as_str().unwrap_or("").to_string();
+        let mut out = Exceptions::default();
+        for (adapter, v) in v.as_object().into_iter().flatten() {
+            if let Some(list) = v["filters"].as_array() {
+                let list = list
+                    .iter()
+                    .map(|f| ExceptionFilter {
+                        id: text(&f["filter"]),
+                        label: text(&f["label"]),
+                        description: text(&f["description"]),
+                        default: f["default"].as_bool().unwrap_or(false),
+                        conditions: f["supportsCondition"].as_bool().unwrap_or(false),
+                        condition_hint: text(&f["conditionDescription"]),
+                    })
+                    .collect();
+                out.filters.insert(adapter.clone(), list);
+            }
+            if let Some(choices) = v["choices"].as_object() {
+                let choices = choices
+                    .iter()
+                    .map(|(id, c)| {
+                        let choice = ExceptionChoice {
+                            on: c["on"].as_bool().unwrap_or(false),
+                            condition: text(&c["condition"]),
+                        };
+                        (id.clone(), choice)
+                    })
+                    .collect();
+                out.choices.insert(adapter.clone(), choices);
+            }
+        }
+        out
+    }
+}
+
+/// What a new value goes to.
+#[derive(Debug, Clone, PartialEq)]
+enum Target {
+    /// A variable: the reference of what it is in, its name and the
+    /// expression that reads it.
+    Variable(i64, String, Option<String>),
+    /// A watch expression.
+    Expression(String),
+}
+
+/// A value being changed in the Variables or the Watch list.
+struct ValueEdit {
+    target: Target,
+    /// In the Watch list, which may show a variable of the other one.
+    watch: bool,
+    text: String,
+    /// Take the focus, with the text selected, once.
+    focus: bool,
+}
+
+/// The value being changed, as the list `watch` says draws it.
+struct Edits<'a> {
+    open: &'a mut Option<ValueEdit>,
+    watch: bool,
+}
+
 /// One debug session and what it shows.
 struct Run {
     name: String,
@@ -47,9 +174,81 @@ struct Run {
     verified: HashMap<PathBuf, Vec<(usize, bool)>>,
     watches: Vec<Watch>,
     caps: Option<Capabilities>,
+    threads: Vec<Thread>,
+    /// The selected thread.
+    thread: i64,
+    /// What the selected thread stopped on.
+    exception: Option<ExceptionInfo>,
+    /// Why a value was not changed.
+    not_set: Option<String>,
+}
+
+/// After variables were read again: those that were open are read again
+/// too, by the references they have now. Returns what to ask for.
+fn carry(
+    old: &[Variable],
+    new: &[Variable],
+    expanded: &mut HashSet<i64>,
+    children: &mut HashMap<i64, Vec<Variable>>,
+) -> Vec<i64> {
+    let mut ask = Vec::new();
+    for was in old {
+        if was.reference == 0 || !expanded.contains(&was.reference) {
+            continue;
+        }
+        let now = new
+            .iter()
+            .find(|v| v.name == was.name)
+            .map_or(0, |v| v.reference);
+        if now != was.reference {
+            expanded.remove(&was.reference);
+            let had = children.remove(&was.reference);
+            if now == 0 {
+                continue;
+            }
+            expanded.insert(now);
+            if let Some(had) = had {
+                children.insert(now, had);
+            }
+        }
+        ask.push(now);
+    }
+    ask
 }
 
 impl Run {
+    /// Asks again for the children of the variables that are open.
+    fn carry(&mut self, old: &[Variable], new: &[Variable]) {
+        for r in carry(old, new, &mut self.expanded, &mut self.children) {
+            self.send(Command::Expand(r));
+        }
+    }
+
+    /// Whether an expression can be assigned to, and as what. A variable of
+    /// the frame is changed as one: some adapters change nothing else, and
+    /// gdb shows the old value in the list after an assignment.
+    fn target(&self, expression: &str) -> Option<Target> {
+        let variable = self.scopes.iter().find_map(|(scope, vars)| {
+            let v = vars.iter().find(|v| v.name == expression)?;
+            self.target_of(scope.reference, v)
+        });
+        variable.or_else(|| {
+            self.caps?
+                .set_expression
+                .then(|| Target::Expression(expression.to_string()))
+        })
+    }
+
+    /// How to change a variable that is in `container`, if it can be.
+    fn target_of(&self, container: i64, v: &Variable) -> Option<Target> {
+        let caps = self.caps?;
+        // a group ("special variables") has children and no value
+        let group = v.value.is_empty() && v.reference != 0;
+        let can = caps.set_variable || caps.set_expression && v.evaluate_name.is_some();
+        (self.stopped && can && !group && !v.read_only)
+            .then(|| Target::Variable(container, v.name.clone(), v.evaluate_name.clone()))
+    }
+
     fn new(name: String, session: Session) -> Run {
         Run {
             name,
@@ -67,6 +266,10 @@ impl Run {
             verified: HashMap::new(),
             watches: Vec::new(),
             caps: None,
+            threads: Vec::new(),
+            thread: 0,
+            exception: None,
+            not_set: None,
         }
     }
 
@@ -124,6 +327,7 @@ pub struct State {
     console: String,
     watch_input: String,
     editing: Option<Editing>,
+    value_edit: Option<ValueEdit>,
 }
 
 impl Default for State {
@@ -147,6 +351,7 @@ impl Default for State {
             console: String::new(),
             watch_input: String::new(),
             editing: None,
+            value_edit: None,
         }
     }
 }
@@ -242,6 +447,24 @@ pub fn breakpoints_changed(app: &mut App, path: &Path) {
         r.verified.remove(path);
         r.send(Command::Breakpoints(path.to_path_buf(), list.clone()));
     }
+}
+
+/// Chooses whether to stop on a kind of exception; the sessions of the
+/// adapter that run are told.
+fn set_exception(app: &mut App, adapter: &str, filter: &str, choice: ExceptionChoice) {
+    app.debugger
+        .exceptions
+        .choices
+        .entry(adapter.to_lowercase())
+        .or_default()
+        .insert(filter.to_string(), choice);
+    let choices = app.debugger.exceptions.choices(adapter);
+    for r in &app.debugger.state.runs {
+        if r.session.adapter_id.eq_ignore_ascii_case(adapter) {
+            r.send(Command::Exceptions(choices.clone()));
+        }
+    }
+    save(app);
 }
 
 pub fn watches_changed(app: &mut App) {
@@ -721,6 +944,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
         .filter(|(_, ls)| !ls.is_empty())
         .collect();
     let watches = app.debugger.watches.clone();
+    let exceptions = app.debugger.exceptions.choices(&adapter);
     let state = &mut app.debugger.state;
     let name = match state.scenario.and_then(|i| state.scenarios.get(i)) {
         Some(s) => s.label.clone(),
@@ -814,6 +1038,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
                 configuration,
                 breakpoints,
                 watches,
+                exceptions,
             };
             let wake = ctx.clone();
             Ok(Session::start(start, move || wake.request_repaint()))
@@ -834,6 +1059,7 @@ pub fn start_session(app: &mut App, ctx: &egui::Context, name: String, mut start
         .filter(|(_, ls)| !ls.is_empty())
         .collect();
     start.watches = app.debugger.watches.clone();
+    start.exceptions = app.debugger.exceptions.choices(&start.adapter_id);
     let wake = ctx.clone();
     let session = Session::start(start, move || wake.request_repaint());
     let state = &mut app.debugger.state;
@@ -980,6 +1206,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
     }
     let mut stop_at = None;
     let mut children = Vec::new();
+    let mut filters = Vec::new();
     let state = &mut app.debugger.state;
     for i in 0..state.runs.len() {
         loop {
@@ -992,18 +1219,27 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.stopped = false;
                     run.status = "Running".into();
                     run.at = None;
+                    run.exception = None;
+                    run.not_set = None;
                 }
                 Update::Stopped {
                     reason,
+                    thread,
                     frames,
+                    frame,
                     scopes,
-                    ..
+                    exception,
                 } => {
                     run.stopped = true;
                     run.status = format!("Paused ({reason})");
-                    run.frame = frames.first().map(|f| f.id);
+                    run.thread = thread;
+                    run.exception = exception;
+                    run.not_set = None;
+                    state.value_edit = None;
+                    run.frame = frame;
                     run.at = frames
-                        .first()
+                        .iter()
+                        .find(|f| Some(f.id) == frame)
                         .and_then(|f| Some((f.path.clone()?, f.line.saturating_sub(1))));
                     run.frames = frames;
                     run.scopes = scopes;
@@ -1020,9 +1256,29 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.children.clear();
                     run.expanded.clear();
                 }
-                Update::Children(r, vars) => {
-                    run.children.insert(r, vars);
+                Update::Refreshed(id, scopes) => {
+                    if run.frame == Some(id) {
+                        let old = std::mem::replace(&mut run.scopes, scopes.clone());
+                        for (scope, vars) in &old {
+                            if let Some((_, new)) =
+                                scopes.iter().find(|(s, _)| s.name == scope.name)
+                            {
+                                run.carry(vars, new);
+                            }
+                        }
+                    }
                 }
+                Update::Children(r, vars) => {
+                    if let Some(old) = run.children.insert(r, vars.clone()) {
+                        run.carry(&old, &vars);
+                    }
+                }
+                Update::Threads(threads, selected) => {
+                    run.threads = threads;
+                    run.thread = selected;
+                }
+                Update::ExceptionFilters(f) => filters.push((run.session.adapter_id.clone(), f)),
+                Update::NotSet(e) => run.not_set = Some(e),
                 Update::Output(cat, text) => {
                     if cat == "result" {
                         push_output(&mut run.output, &format!("< {text}"));
@@ -1034,7 +1290,14 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.verified.insert(path, lines);
                 }
                 Update::Capabilities(c) => run.caps = Some(c),
-                Update::Watches(w) => run.watches = w,
+                Update::Watches(w) => {
+                    let values = |list: &[Watch]| -> Vec<Variable> {
+                        list.iter().filter_map(|w| w.result.clone().ok()).collect()
+                    };
+                    let old = values(&run.watches);
+                    run.carry(&old, &values(&w));
+                    run.watches = w;
+                }
                 Update::Child(start) => children.push((format!("{} (child)", run.name), start)),
                 Update::Ended(err) => {
                     run.ended = true;
@@ -1043,6 +1306,8 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.frames.clear();
                     run.scopes.clear();
                     run.children.clear();
+                    run.threads.clear();
+                    run.exception = None;
                     run.status = match err {
                         Some(e) => format!("Ended: {e}"),
                         None => "Ended".into(),
@@ -1063,6 +1328,12 @@ fn poll(app: &mut App, ctx: &egui::Context) {
         state.runs.push(Run::new(name, s));
     }
     app.debugger.current = state.run().and_then(|r| r.at.clone());
+    for (adapter, list) in filters {
+        let known = &mut app.debugger.exceptions.filters;
+        if known.insert(adapter.to_lowercase(), list.clone()) != Some(list) {
+            save(app);
+        }
+    }
     if let Some((path, line)) = stop_at {
         reveal(app, &path, line);
     }
@@ -1103,6 +1374,13 @@ enum Act {
     Close(usize),
     Watches(Vec<String>),
     Evaluate(String),
+    Thread(i64),
+    /// Which exceptions to stop on: the adapter, the filter and the choice.
+    Exception(String, String, ExceptionChoice),
+    /// Edit a value, from the text it has; in the Watch list or not.
+    EditValue(Target, String, bool),
+    SetValue(Target, String),
+    CancelValue,
 }
 
 /// The adapter schema's checks of the configuration, and its settings to
@@ -1166,10 +1444,14 @@ fn schema_ui(ui: &mut egui::Ui, schema: &Value, config: &str, acts: &mut Vec<Act
     });
 }
 
+/// The variables in `container` (a scope or a variable), and those open
+/// below them.
 fn variable_rows(
     ui: &mut egui::Ui,
     vars: &[Variable],
+    container: i64,
     run: &Run,
+    edit: &mut Edits,
     depth: usize,
     acts: &mut Vec<Act>,
 ) {
@@ -1178,12 +1460,86 @@ fn variable_rows(
             ui.add_space(depth as f32 * 14.0);
             expander(ui, v, run, acts);
             ui.label(RichText::new(&v.name).strong());
-            ui.label(RichText::new(&v.value).monospace());
-            if let Some(k) = &v.kind {
-                ui.label(RichText::new(k).small().weak());
-            }
+            value_ui(ui, v, run.target_of(container, v), true, edit, acts);
         });
-        children(ui, v, run, depth, acts);
+        children(ui, v, run, edit, depth, acts);
+    }
+}
+
+/// A value and its type: a double click or the pencil edits it in place,
+/// when it can be changed.
+fn value_ui(
+    ui: &mut egui::Ui,
+    v: &Variable,
+    target: Option<Target>,
+    fresh: bool,
+    edit: &mut Edits,
+    acts: &mut Vec<Act>,
+) {
+    let watch = edit.watch;
+    let open = edit.open.as_mut();
+    if let Some(e) = open.filter(|e| e.watch == watch && Some(&e.target) == target.as_ref()) {
+        let out = egui::TextEdit::singleline(&mut e.text)
+            .id_salt("dap_value")
+            .font(egui::TextStyle::Monospace)
+            .desired_width(160.0)
+            .show(ui);
+        if std::mem::take(&mut e.focus) {
+            out.response.request_focus();
+            let mut st = out.state;
+            let end = egui::text::CCursor::new(e.text.chars().count());
+            st.cursor.set_char_range(Some(egui::text::CCursorRange::two(
+                egui::text::CCursor::new(0),
+                end,
+            )));
+            st.store(ui.ctx(), out.response.id);
+        } else if out.response.lost_focus() {
+            let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+            acts.push(if enter && !e.text.trim().is_empty() {
+                Act::SetValue(e.target.clone(), e.text.trim().to_string())
+            } else {
+                Act::CancelValue
+            });
+        }
+        return;
+    }
+    let text = RichText::new(&v.value).monospace();
+    let kind = v.kind.as_ref().filter(|k| !k.is_empty());
+    let kind = kind.map(|k| RichText::new(k).small().weak());
+    // a long value is cut (the pointer shows all of it), so that its type
+    // and the pencil stay in view
+    let gap = ui.spacing().item_spacing.x;
+    let kind_width = kind.clone().map_or(0.0, |k| {
+        let galley = egui::WidgetText::from(k).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::TextStyle::Small,
+        );
+        galley.size().x + gap
+    });
+    let pencil_width = if target.is_some() { 26.0 + gap } else { 0.0 };
+    let room = (ui.available_width() - kind_width - pencil_width).max(60.0);
+    let sense = if target.is_some() {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let label = ui
+        .scope(|ui| {
+            ui.set_max_width(room);
+            let text = if fresh { text } else { text.weak() };
+            ui.add(egui::Label::new(text).truncate().sense(sense))
+        })
+        .inner;
+    if let Some(k) = kind {
+        ui.label(k);
+    }
+    if let Some(target) = target {
+        let pencil = ui.small_button("✎").on_hover_text("Change the value");
+        if label.double_clicked() || pencil.clicked() {
+            acts.push(Act::EditValue(target, v.value.clone(), watch));
+        }
     }
 }
 
@@ -1202,11 +1558,82 @@ fn expander(ui: &mut egui::Ui, v: &Variable, run: &Run, acts: &mut Vec<Act>) {
     }
 }
 
-fn children(ui: &mut egui::Ui, v: &Variable, run: &Run, depth: usize, acts: &mut Vec<Act>) {
+fn children(
+    ui: &mut egui::Ui,
+    v: &Variable,
+    run: &Run,
+    edit: &mut Edits,
+    depth: usize,
+    acts: &mut Vec<Act>,
+) {
     if v.reference != 0 && run.expanded.contains(&v.reference) {
         if let Some(children) = run.children.get(&v.reference) {
-            variable_rows(ui, children, run, depth + 1, acts);
+            variable_rows(ui, children, v.reference, run, edit, depth + 1, acts);
         }
+    }
+}
+
+const RED: egui::Color32 = egui::Color32::from_rgb(0xD0, 0x40, 0x40);
+
+/// The kinds of exceptions `adapter` can stop on, to choose from.
+fn exceptions_ui(
+    ui: &mut egui::Ui,
+    exceptions: &Exceptions,
+    adapter: Option<&str>,
+    acts: &mut Vec<Act>,
+) {
+    let Some(adapter) = adapter else {
+        return;
+    };
+    let Some(filters) = exceptions.filters(adapter) else {
+        ui.weak(format!(
+            "{adapter} lists the exceptions it can stop on when a session starts."
+        ));
+        return;
+    };
+    if filters.is_empty() {
+        ui.weak(format!("{adapter} cannot stop on exceptions."));
+    }
+    for f in filters {
+        let mut choice = exceptions.choice(adapter, f);
+        ui.horizontal(|ui| {
+            let r = ui.checkbox(&mut choice.on, &f.label);
+            let mut changed = r.changed();
+            if !f.description.is_empty() {
+                r.on_hover_text(&f.description);
+            }
+            if f.conditions && choice.on {
+                // typed text is kept by the field until it loses the focus
+                let id = ui.scope_id().with(("dap_exception", adapter, &f.id));
+                let mut text = ui
+                    .data(|d| d.get_temp::<String>(id))
+                    .unwrap_or_else(|| choice.condition.clone());
+                let hint = if f.condition_hint.is_empty() {
+                    "condition"
+                } else {
+                    &f.condition_hint
+                };
+                let r = ui.add(
+                    egui::TextEdit::singleline(&mut text)
+                        .hint_text(hint)
+                        .desired_width(f32::INFINITY),
+                );
+                if r.lost_focus() {
+                    ui.data_mut(|d| d.remove::<String>(id));
+                    changed |= text.trim() != choice.condition;
+                    choice.condition = text.trim().to_string();
+                } else if r.changed() {
+                    ui.data_mut(|d| d.insert_temp(id, text));
+                }
+            }
+            if changed {
+                acts.push(Act::Exception(
+                    adapter.to_string(),
+                    f.id.clone(),
+                    choice.clone(),
+                ));
+            }
+        });
     }
 }
 
@@ -1273,6 +1700,7 @@ fn debugger_ui(
 ) {
     let schema = schema(app);
     let breakpoints = &app.debugger.breakpoints;
+    let exceptions = &app.debugger.exceptions;
     let watch_open = app.debugger.state.watch_open;
     let state = &mut app.debugger.state;
     let running = state.run().is_some_and(|r| !r.ended);
@@ -1424,9 +1852,40 @@ fn debugger_ui(
         });
     }
     ui.separator();
-    let run = state.run();
+    let run = state.runs.get(state.active);
+    let edit = &mut Edits {
+        open: &mut state.value_edit,
+        watch: false,
+    };
+    if let Some(e) = run.and_then(|r| r.exception.as_ref()) {
+        let what = match (e.name.is_empty(), e.message.is_empty()) {
+            (false, false) => format!("{}: {}", e.name, e.message),
+            (true, true) => "Stopped on an exception".into(),
+            _ => format!("{}{}", e.name, e.message),
+        };
+        let r = ui.add(egui::Label::new(RichText::new(what).color(RED).strong()).wrap());
+        if !e.trace.is_empty() {
+            r.on_hover_text(RichText::new(&e.trace).monospace());
+        }
+    }
     ui.columns(2, |cols| {
         let ui = &mut cols[0];
+        if let Some(run) = run.filter(|r| !r.threads.is_empty()) {
+            ui.label(RichText::new("Threads").strong());
+            egui::ScrollArea::vertical()
+                .id_salt("dap_threads")
+                .max_height(90.0)
+                .show(ui, |ui| {
+                    for t in &run.threads {
+                        let state = if t.stopped { "paused" } else { "running" };
+                        let r = ui
+                            .selectable_label(t.id == run.thread, format!("{}  ({state})", t.name));
+                        if r.on_hover_text(format!("Thread {}", t.id)).clicked() {
+                            acts.push(Act::Thread(t.id));
+                        }
+                    }
+                });
+        }
         ui.label(RichText::new("Call Stack").strong());
         egui::ScrollArea::vertical()
             .id_salt("dap_stack")
@@ -1513,6 +1972,17 @@ fn debugger_ui(
                     }
                 }
             });
+        ui.label(RichText::new("Stop on Exceptions").strong());
+        // those of the session that runs, else of the adapter chosen
+        let adapter = run
+            .filter(|r| !r.ended)
+            .map(|r| r.session.adapter_id.as_str())
+            .or(state.adapter.as_deref())
+            .or(list.first().map(|(a, _, _)| a.as_str()));
+        egui::ScrollArea::vertical()
+            .id_salt("dap_exceptions")
+            .max_height(110.0)
+            .show(ui, |ui| exceptions_ui(ui, exceptions, adapter, acts));
         let ui = &mut cols[1];
         ui.label(RichText::new("Variables").strong());
         egui::ScrollArea::vertical()
@@ -1520,9 +1990,12 @@ fn debugger_ui(
             .max_height(260.0)
             .show(ui, |ui| {
                 if let Some(run) = run {
+                    if let Some(e) = &run.not_set {
+                        ui.colored_label(RED, format!("Not changed: {e}"));
+                    }
                     for (scope, vars) in &run.scopes {
                         ui.label(RichText::new(&scope.name).underline());
-                        variable_rows(ui, vars, run, 0, acts);
+                        variable_rows(ui, vars, scope.reference, run, edit, 0, acts);
                     }
                 }
             });
@@ -1559,6 +2032,13 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
     let state = &mut app.debugger.state;
     let run = state.runs.get(state.active).filter(|r| !r.ended);
     let stopped = run.is_some_and(|r| r.stopped);
+    let edit = &mut Edits {
+        open: &mut state.value_edit,
+        watch: true,
+    };
+    if let Some(e) = run.and_then(|r| r.not_set.as_ref()) {
+        ui.colored_label(RED, format!("Not changed: {e}"));
+    }
     egui::ScrollArea::vertical()
         .id_salt("dap_watch")
         .auto_shrink([false, true])
@@ -1574,11 +2054,8 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                         (Some(Watch { result: Ok(v), .. }), Some(run)) => {
                             expander(ui, v, run, acts);
                             ui.label(RichText::new(w).strong());
-                            let text = RichText::new(&v.value).monospace();
-                            ui.label(if stopped { text } else { text.weak() });
-                            if let Some(k) = &v.kind {
-                                ui.label(RichText::new(k).small().weak());
-                            }
+                            let target = run.target(w).filter(|_| stopped && !v.read_only);
+                            value_ui(ui, v, target, stopped, edit, acts);
                         }
                         (Some(Watch { result: Err(e), .. }), _) => {
                             ui.add_space(18.0);
@@ -1598,7 +2075,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                     }
                 });
                 if let (Some(Watch { result: Ok(v), .. }), Some(run)) = (value, run) {
-                    children(ui, v, run, 0, acts);
+                    children(ui, v, run, edit, 0, acts);
                 }
             }
         });
@@ -1786,6 +2263,36 @@ fn apply(app: &mut App, ctx: &egui::Context, acts: Vec<Act>) {
                 }
             }
             Act::Watches(list) => set_watches(app, list),
+            Act::Thread(id) => state.send(Command::Thread(id)),
+            Act::Exception(adapter, filter, choice) => {
+                set_exception(app, &adapter, &filter, choice)
+            }
+            Act::EditValue(target, text, watch) => {
+                state.value_edit = Some(ValueEdit {
+                    target,
+                    watch,
+                    text,
+                    focus: true,
+                });
+            }
+            Act::CancelValue => state.value_edit = None,
+            Act::SetValue(target, value) => {
+                state.value_edit = None;
+                if let Some(run) = state.runs.get_mut(state.active) {
+                    run.not_set = None;
+                    run.send(match target {
+                        Target::Variable(container, name, evaluate_name) => Command::SetVariable {
+                            container,
+                            name,
+                            evaluate_name,
+                            value,
+                        },
+                        Target::Expression(expression) => {
+                            Command::SetExpression { expression, value }
+                        }
+                    });
+                }
+            }
             Act::Evaluate(expr) => {
                 if let Some(run) = state.runs.get_mut(state.active) {
                     push_output(&mut run.output, &format!("> {expr}\n"));
@@ -1876,6 +2383,58 @@ mod tests {
         assert_eq!(v["args"][0], "7");
         assert_eq!(v["args"][1], 3);
         assert_eq!(v["env"]["A"], "x\\y \"q\"");
+    }
+
+    #[test]
+    fn exception_choices_are_saved_and_read_back() {
+        let filter = |id: &str, default| ExceptionFilter {
+            id: id.into(),
+            label: id.to_uppercase(),
+            default,
+            ..Default::default()
+        };
+        let mut e = Exceptions::default();
+        e.filters.insert(
+            "debugpy".into(),
+            vec![filter("raised", false), filter("uncaught", true)],
+        );
+        let on = ExceptionChoice {
+            on: true,
+            condition: "ValueError".into(),
+        };
+        e.choices.insert(
+            "debugpy".into(),
+            [("raised".to_string(), on.clone())].into(),
+        );
+        let back = Exceptions::from_json(&e.to_json());
+        assert_eq!(back.filters, e.filters);
+        assert_eq!(back.choices, e.choices);
+        // an adapter's id is written in different ways
+        let filters = back.filters("Debugpy").unwrap();
+        assert_eq!(back.choice("Debugpy", &filters[0]), on);
+        assert!(back.choice("Debugpy", &filters[1]).on);
+        assert!(Exceptions::from_json(&Value::Null).filters.is_empty());
+    }
+
+    #[test]
+    fn open_variables_stay_open_when_read_again() {
+        let var = |name: &str, reference| Variable {
+            name: name.into(),
+            value: "x".into(),
+            kind: None,
+            reference,
+            evaluate_name: None,
+            read_only: false,
+        };
+        let old = [var("a", 1), var("b", 2), var("c", 3), var("d", 4)];
+        let new = [var("a", 1), var("b", 9), var("c", 0), var("d", 4)];
+        let mut expanded = HashSet::from([1, 2, 3]);
+        let mut children = HashMap::from([(2, vec![var("in b", 0)])]);
+        let ask = carry(&old, &new, &mut expanded, &mut children);
+        assert_eq!(ask, vec![1, 9]);
+        assert_eq!(expanded, HashSet::from([1, 9]));
+        assert_eq!(children[&9][0].name, "in b");
+        assert!(!children.contains_key(&2));
     }
 
     #[test]

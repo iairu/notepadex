@@ -1,24 +1,11 @@
 //! How others reach this computer: its addresses, and the router asked to
 //! let people on the internet in.
 
+use crate::Internet;
 use igd_next::{PortMappingProtocol, SearchOptions};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::mpsc;
 use std::time::Duration;
-
-/// Where people on the internet can join.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum Internet {
-    /// Not asked for.
-    #[default]
-    Off,
-    /// The router is being asked.
-    Asking,
-    /// The router passes this address on to the hub.
-    Open(SocketAddr),
-    /// It does not, and why.
-    Closed(String),
-}
 
 /// The addresses of this computer that others may reach, local networks
 /// and VPNs first.

@@ -1,6 +1,8 @@
 //! Macro > Convert Macro to Script: a recorded macro as a Lua script that
 //! does the same, to change and extend.
 
+use crate::find::Mode;
+use crate::find_macro::FindStep;
 use crate::macros::Step;
 use crate::resources::cmd;
 use crate::shortcuts;
@@ -26,11 +28,38 @@ pub fn quote(s: &str) -> String {
     out
 }
 
+/// `npp.search("replace_all", { find = "a", replace = "b", case = true })`
+fn search(step: &FindStep) -> String {
+    let mut options = Vec::new();
+    for (key, text) in [
+        ("find", &step.find),
+        ("replace", &step.replace),
+        ("folder", &step.folder),
+        ("filters", &step.filters),
+    ] {
+        if !text.is_empty() {
+            options.push(format!("{key} = {}", quote(text)));
+        }
+    }
+    match step.mode {
+        Mode::Normal => {}
+        Mode::Extended => options.push("extended = true".into()),
+        Mode::Regex => options.push("regex = true".into()),
+    }
+    options.extend(step.options().iter().map(|o| format!("{o} = true")));
+    format!(
+        "npp.search({}, {{ {} }})",
+        quote(step.button.name()),
+        options.join(", ")
+    )
+}
+
 fn statement(step: &Step, command: &dyn Fn(i32) -> (String, String)) -> String {
     match step {
         Step::Text(t) => format!("editor:type({})", quote(t)),
         Step::Paste(t) => format!("editor:insert({})", quote(t)),
         Step::Cut => "editor:cut()".into(),
+        Step::Find(f) => search(f),
         Step::Key(key, m) => {
             let keys = shortcuts::label(&egui::KeyboardShortcut::new(*m, *key));
             format!("editor:key({})", quote(&keys))

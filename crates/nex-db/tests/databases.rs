@@ -232,6 +232,8 @@ fn common(config: &Config, password: &str, schema: &str) {
         Value::Int(2)
     );
 
+    edits(config, password, schema);
+
     // Stop
     let slow = match kind {
         Kind::Sqlite => {
@@ -273,6 +275,134 @@ fn common(config: &Config, password: &str, schema: &str) {
             .remove(0)
             .unwrap();
     }
+}
+
+/// Rows changed as the grid does it.
+fn edits(config: &Config, password: &str, schema: &str) {
+    let kind = config.kind;
+    let mut db = Db::open(config.clone(), password).unwrap();
+    let generated = "generated always as (a + 1) stored";
+    let bytes = match kind {
+        Kind::Postgres => "bytea",
+        _ => "blob",
+    };
+    // "b" and "a": the key is not in the order of the columns
+    for s in [
+        "drop table if exists nex_e".to_string(),
+        format!("create table nex_e (a int not null, b varchar(20) not null, t text, f float, y {bytes}, g int {generated}, n int default 7, primary key (b, a))"),
+        "insert into nex_e (a, b, t, f) values (1, 'it''s \\x', 'one', 1.5), (2, 'b', 'two', null), (3, 'c', null, 0)".into(),
+    ] {
+        let s = if kind == Kind::MySql { s.replace('\\', "\\\\") } else { s };
+        db.run(&[&s], 1).remove(0).unwrap();
+    }
+    let d = db.details(schema, "nex_e");
+    let made: Vec<&str> = d
+        .columns
+        .iter()
+        .filter(|c| c.generated)
+        .map(|c| c.name.as_str())
+        .collect();
+    assert_eq!(made, ["g"]);
+    let key: Vec<String> = d
+        .columns
+        .iter()
+        .filter(|c| c.primary)
+        .map(|c| c.name.clone())
+        .collect();
+    let table = sql::quote_table(schema, "nex_e", kind);
+    let query = "select * from nex_e order by a";
+    let read = db.one(query);
+    let new = |text: &str, r: usize, c: usize| {
+        typed(text, &read.rows[r][c], &d.columns[c], kind).unwrap()
+    };
+    let mut c = Changes::default();
+    c.set(&read, 0, 2, new("a 'b' \\ \n; -- c", 0, 2));
+    c.set(&read, 0, 3, new("2.25", 0, 3));
+    let hex = if kind == Kind::Postgres {
+        "\\x00ff"
+    } else {
+        "0x00ff"
+    };
+    c.set(&read, 0, 4, new(hex, 0, 4));
+    c.set(&read, 2, 0, new("30", 2, 0));
+    c.set(&read, 2, 3, Value::Null);
+    c.delete(1, true);
+    let mut row = vec![None; read.columns.len()];
+    row[0] = Some(Value::Int(40));
+    row[1] = Some(Value::Text("b".into()));
+    c.added.push(row);
+    let list = c.statements(&read, &table, &key, kind).unwrap();
+    assert_eq!(list.len(), 4);
+    let apply = |db: &mut Db, list: Vec<String>| {
+        db.conn.apply(list);
+        let r = match db.next() {
+            Event::Applied { result, .. } => result,
+            e => panic!("{e:?}"),
+        };
+        match db.next() {
+            Event::Done { in_transaction, .. } => (r, in_transaction),
+            e => panic!("{e:?}"),
+        }
+    };
+    let (r, open) = apply(&mut db, list.clone());
+    assert_eq!((r, open), (Ok(vec![]), false));
+    let after = db.one(query);
+    let cell = |r: usize, c: usize| after.rows[r][c].to_string();
+    assert_eq!(after.rows.len(), 3);
+    assert_eq!(after.rows[0][2], Value::Text("a 'b' \\ \n; -- c".into()));
+    assert_eq!((cell(0, 3).as_str(), cell(0, 4).as_str()), ("2.25", hex));
+    assert_eq!((cell(1, 0).as_str(), cell(1, 5).as_str()), ("30", "31"));
+    assert_eq!(after.rows[1][3], Value::Null);
+    assert_eq!((cell(2, 0).as_str(), cell(2, 6).as_str()), ("40", "7"));
+
+    // the rows are not there any more: nothing is changed, the first
+    // statement neither
+    let first = format!("UPDATE {table} SET t = 'no' WHERE a = 40");
+    let (r, open) = apply(&mut db, vec![first.clone(), list[0].clone()]);
+    let e = r.unwrap_err();
+    assert_eq!((e.index, open), (Some(1), false));
+    assert!(e.message.contains("not found"), "{e:?}");
+    // more than one row, and an error
+    let (r, _) = apply(
+        &mut db,
+        vec![first.clone(), format!("UPDATE {table} SET t = 'no'")],
+    );
+    assert!(r.unwrap_err().message.contains("3 rows"));
+    let (r, _) = apply(
+        &mut db,
+        vec![first.clone(), format!("DELETE FROM {table} WHERE nope = 1")],
+    );
+    assert!(r.unwrap_err().message.contains("nope"));
+    assert_eq!(db.one(query).rows, after.rows);
+    // the values it has already: still the one row
+    let same = format!("UPDATE {table} SET n = 7 WHERE a = 40");
+    assert_eq!(apply(&mut db, vec![same]).0, Ok(vec![]));
+
+    // in an open transaction: a part of it, also after an error
+    db.run(&["begin", "update nex_e set n = 8 where a = 1"], 1);
+    let bad = format!("DELETE FROM {table} WHERE a = 99");
+    let (r, open) = apply(&mut db, vec![first.clone(), bad]);
+    assert!(r.is_err() && open);
+    let (r, open) = apply(&mut db, vec![first]);
+    assert!(r.is_ok() && open);
+    let now = db.one(query);
+    assert_eq!(
+        (now.rows[0][6].clone(), now.rows[2][2].to_string()),
+        (Value::Int(8), "no".into())
+    );
+    db.run(&["rollback"], 1).remove(0).unwrap();
+    assert_eq!(db.one(query).rows, after.rows);
+    if kind == Kind::MySql {
+        // autocommit off: what is open is not committed
+        let off = ["set autocommit = 0", "update nex_e set n = 9 where a = 1"];
+        db.run(&off, 1);
+        let ok = format!("UPDATE {table} SET n = 9 WHERE a = 40");
+        let (r, open) = apply(&mut db, vec![ok]);
+        assert!(r.is_ok() && open);
+        db.run(&["rollback", "set autocommit = 1"], 1);
+        assert_eq!(db.one(query).rows, after.rows);
+    }
+    db.run(&["drop table nex_e"], 1).remove(0).unwrap();
 }
 
 #[test]

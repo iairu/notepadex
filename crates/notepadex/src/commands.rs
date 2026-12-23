@@ -201,8 +201,13 @@ impl App {
             crate::crash::open_window(self);
             return;
         }
+        // Undo, Copy, Save... on the other side of a comparison
+        if crate::compare::run_beside(self, ctx, id) {
+            return;
+        }
         // Find, Go To, Undo... in a file too large to load, and the
         // commands that need its whole text
+        let asked = id;
         let id = crate::huge_view::translate(self, id).unwrap_or(id);
         if crate::extensions::handles(id) {
             crate::extensions::run(self, ctx, id);
@@ -247,6 +252,10 @@ impl App {
         }
         if crate::local_history::handles(id) {
             crate::local_history::run(self, ctx, id);
+            return;
+        }
+        if crate::replace_files::handles(id) {
+            crate::replace_files::run(self, ctx, id);
             return;
         }
         if crate::structural::handles(id) {
@@ -325,6 +334,7 @@ impl App {
         // a file too large to load: what its view does, and what it cannot
         if crate::huge_view::handles(id) {
             crate::huge_view::run(self, ctx, id);
+            self.macros.record_huge(asked);
             return;
         }
         if crate::huge_view::encode(self, ctx, id) {
@@ -440,7 +450,7 @@ impl App {
             return;
         }
         if crate::md_table::handles(id) {
-            self.macros.record_command(id);
+            self.macros.record_command(id, &self.dialogs.find);
             crate::md_table::run(self, ctx, id);
             return;
         }
@@ -465,7 +475,7 @@ impl App {
             self.activate((id - CMD_ACTIVATE_TAB) as usize);
             return;
         }
-        self.macros.record_command(id);
+        self.macros.record_command(id, &self.dialogs.find);
         if let Some((_, command)) = crate::dialog_ops::user_command(self, id) {
             crate::dialog_ops::launch(self, ctx, &command);
             return;

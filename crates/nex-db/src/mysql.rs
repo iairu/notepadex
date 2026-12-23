@@ -213,6 +213,22 @@ impl Backend for My {
         Ok(sets)
     }
 
+    fn change(&mut self, sql: &str) -> Result<(u64, Vec<String>)> {
+        let mut set = self.query(sql, Limit::rows(1))?.pop().unwrap_or_default();
+        let mut n = set.affected.unwrap_or(0);
+        // a row that has the new values already is not "affected":
+        // "Rows matched: 1  Changed: 0  Warnings: 0"
+        set.messages.retain(|m| {
+            let Some(rest) = m.strip_prefix("Rows matched: ") else {
+                return true;
+            };
+            let count = rest.split(' ').next().and_then(|c| c.parse().ok());
+            n = count.unwrap_or(n);
+            false
+        });
+        Ok((n, set.messages))
+    }
+
     fn interrupt(&self) -> Interrupt {
         let opts = self.opts.clone();
         let id = self.conn.connection_id();

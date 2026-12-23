@@ -25,7 +25,7 @@ fn main() {
         doc: 1,
         path: path.clone(),
         language,
-        text: std::fs::read_to_string(&path).unwrap(),
+        text: std::fs::read_to_string(&path).unwrap().into(),
     });
     let deadline = Instant::now() + Duration::from_secs(240);
     let mut asked = false;

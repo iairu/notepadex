@@ -2,17 +2,24 @@
 //! in it and the way to the hub. The person who shares has one too, with
 //! the hub in the same process.
 
-use crate::hub::{Control, Hub, HOST};
-use crate::reach::{self, Internet, Opening};
+use crate::hub::{Control, Hub};
 use crate::shared::{Damaged, Shared};
 use crate::wire::*;
-use crate::{link, secure, Invite, Wake};
+use crate::{Internet, Invite, Meeting, Relay, Through, Wake};
 use nex_core::Document;
 use std::collections::BTreeMap;
-use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+#[cfg(not(target_arch = "wasm32"))]
+use native::{connect, Kept, Out};
+#[cfg(target_arch = "wasm32")]
+use {crate::relay::connect, crate::relay::Out};
+
+/// What a session that is shared keeps open; the web app shares none.
+#[cfg(target_arch = "wasm32")]
+type Kept = ();
 
 /// How long somebody whose connection dropped tries to get back.
 const RETRY: Duration = Duration::from_secs(170);
@@ -37,6 +44,8 @@ pub struct Options {
     pub can_edit: bool,
     /// Ask the router to let people on the internet in.
     pub internet: bool,
+    /// Lets those in who cannot connect directly, and the web app.
+    pub relay: Option<Relay>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,24 +71,31 @@ pub enum Event {
     Ended(String),
 }
 
-enum Net {
-    Up(mpsc::Sender<ToHub>),
+pub(crate) enum Net {
+    /// Connected, and whether that is through the relay.
+    Up(Out, bool),
     Message(ToPeer),
     Down,
     Failed(String),
 }
 
 enum Side {
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Host {
         hub: Hub,
         inbox: mpsc::Receiver<ToPeer>,
         internet: Arc<Mutex<Internet>>,
-        _opening: Option<Opening>,
+        /// Where people meet the hub when they cannot connect directly.
+        meeting: Option<Meeting>,
+        through: Arc<Mutex<Through>>,
+        _kept: Kept,
     },
     Guest {
         invite: Invite,
         net: mpsc::Receiver<Net>,
-        out: Option<mpsc::Sender<ToHub>>,
+        out: Option<Out>,
+        /// The connection goes through the relay.
+        relayed: bool,
         /// Tells the connecting threads that nobody waits for them.
         cancel: Arc<AtomicBool>,
         token: Option<[u8; 16]>,
@@ -102,6 +118,7 @@ pub struct Session {
 
 impl Session {
     /// Starts sharing; the documents follow with [`Session::share`].
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn host(options: &Options, wake: Wake) -> std::io::Result<Session> {
         let (out, inbox) = mpsc::channel();
         let hub = Hub::start(&options.name, options.can_edit, out, wake.clone())?;
@@ -109,8 +126,18 @@ impl Session {
         let opening = options.internet.then(|| {
             *internet.lock().unwrap() = Internet::Asking;
             let (told, wake) = (internet.clone(), wake.clone());
-            reach::open(hub.port, move |i| {
+            crate::reach::open(hub.port(), move |i| {
                 *told.lock().unwrap() = i;
+                wake();
+            })
+        });
+        let through = Arc::new(Mutex::new(Through::Off));
+        let key = crate::secure::random();
+        let registration = options.relay.as_ref().map(|relay| {
+            *through.lock().unwrap() = Through::Asking;
+            let (told, wake) = (through.clone(), wake.clone());
+            hub.register(relay, key, move |t| {
+                *told.lock().unwrap() = t;
                 wake();
             })
         });
@@ -119,7 +146,9 @@ impl Session {
                 hub,
                 inbox,
                 internet,
-                _opening: opening,
+                meeting: options.relay.clone().map(|r| Meeting::new(r, &key)),
+                through,
+                _kept: (opening, registration),
             },
             state: State::Live,
             me: HOST,
@@ -148,6 +177,7 @@ impl Session {
                 invite,
                 net,
                 out: None,
+                relayed: false,
                 cancel,
                 token: None,
             },
@@ -173,20 +203,51 @@ impl Session {
 
     /// The invitation to give to others (only the one who shares has it).
     pub fn invite(&self) -> Option<Invite> {
-        let Side::Host { hub, internet, .. } = &self.side else {
+        let Side::Host {
+            hub,
+            internet,
+            meeting,
+            ..
+        } = &self.side
+        else {
             return None;
         };
-        let mut addresses: Vec<_> = reach::local_addresses()
-            .into_iter()
-            .map(|ip| (ip, hub.port))
-            .collect();
+        #[cfg(not(target_arch = "wasm32"))]
+        let local = crate::reach::local_addresses();
+        #[cfg(target_arch = "wasm32")]
+        let local: Vec<std::net::IpAddr> = Vec::new();
+        let mut addresses: Vec<_> = local.into_iter().map(|ip| (ip, hub.port())).collect();
         if let Internet::Open(a) = *internet.lock().unwrap() {
             addresses.push((a.ip(), a.port()));
         }
         Some(Invite {
             secret: hub.secret(),
             addresses,
+            meeting: meeting.clone(),
         })
+    }
+
+    /// Whether people can join through the relay.
+    pub fn through(&self) -> Through {
+        match &self.side {
+            Side::Host { through, .. } => through.lock().unwrap().clone(),
+            _ => Through::Off,
+        }
+    }
+
+    /// The relay that the invitation names, or that the connection goes
+    /// through.
+    pub fn relay(&self) -> Option<&Relay> {
+        let meeting = match &self.side {
+            Side::Host { meeting, .. } => meeting.as_ref(),
+            Side::Guest {
+                invite,
+                relayed: true,
+                ..
+            } => invite.meeting.as_ref(),
+            _ => None,
+        };
+        meeting.map(|m| &m.relay)
     }
 
     /// Whether people on the internet can join.
@@ -199,7 +260,7 @@ impl Session {
 
     pub fn port(&self) -> Option<u16> {
         match &self.side {
-            Side::Host { hub, .. } => Some(hub.port),
+            Side::Host { hub, .. } => Some(hub.port()),
             _ => None,
         }
     }
@@ -358,8 +419,8 @@ impl Session {
                 },
                 Side::Guest { net, .. } => match net.try_recv() {
                     Ok(Net::Message(m)) => m,
-                    Ok(Net::Up(tx)) => {
-                        self.up(tx);
+                    Ok(Net::Up(tx, relayed)) => {
+                        self.up(tx, relayed);
                         continue;
                     }
                     Ok(Net::Failed(why)) => {
@@ -378,10 +439,17 @@ impl Session {
         events
     }
 
-    fn up(&mut self, tx: mpsc::Sender<ToHub>) {
-        let Side::Guest { out, token, .. } = &mut self.side else {
+    fn up(&mut self, tx: Out, through_relay: bool) {
+        let Side::Guest {
+            out,
+            relayed,
+            token,
+            ..
+        } = &mut self.side
+        else {
             return;
         };
+        *relayed = through_relay;
         let _ = tx.send(ToHub::Hello {
             protocol: PROTOCOL,
             name: self.name.clone(),
@@ -400,6 +468,7 @@ impl Session {
             out,
             cancel,
             token,
+            ..
         } = &mut self.side
         else {
             return;
@@ -530,98 +599,170 @@ impl Drop for Session {
     }
 }
 
-/// Connects in the background, trying again for `patience`.
-fn connect(
-    invite: Invite,
-    patience: Duration,
-    cancel: Arc<AtomicBool>,
-    wake: Wake,
-) -> mpsc::Receiver<Net> {
-    let (tx, rx) = mpsc::channel();
-    let _ = std::thread::Builder::new()
-        .name("collab-connect".into())
-        .spawn(move || {
-            let start = Instant::now();
-            let mut pause = Duration::from_millis(300);
-            loop {
-                let why = match dial(&invite) {
-                    Ok(halves) => {
-                        if cancel.load(Ordering::Relaxed) {
-                            return;
-                        }
-                        // the way out is known before anything comes in
-                        let (ready, go) = mpsc::channel::<()>();
-                        let go = Mutex::new(Some(go));
-                        let (events, woken) = (tx.clone(), wake.clone());
-                        let link = link::start(
-                            halves,
-                            || ToHub::Ping,
-                            move |m| {
-                                if let Some(go) = go.lock().unwrap().take() {
-                                    let _ = go.recv();
-                                }
-                                let _ = events.send(match m {
-                                    Some(m) => Net::Message(m),
-                                    None => Net::Down,
-                                });
-                                woken();
-                            },
-                        );
-                        match link {
-                            Ok(link) => {
-                                let _ = tx.send(Net::Up(link));
-                                drop(ready);
-                                wake();
+/// Connections with threads: straight to the hub, or through the relay.
+#[cfg(not(target_arch = "wasm32"))]
+mod native {
+    use super::*;
+    use crate::relay::{self, Pipe, Registration};
+    use crate::secure::{self, Wire};
+    use crate::{link, reach};
+    use std::net::TcpStream;
+    use std::time::Instant;
+
+    pub type Out = mpsc::Sender<ToHub>;
+    /// The port on the router and the place at the relay.
+    pub type Kept = (Option<reach::Opening>, Option<Registration>);
+
+    /// How long the direct ways are tried before the relay is, too.
+    const HEAD_START: Duration = Duration::from_secs(2);
+
+    /// Connects in the background, trying again for `patience`.
+    pub fn connect(
+        invite: Invite,
+        patience: Duration,
+        cancel: Arc<AtomicBool>,
+        wake: Wake,
+    ) -> mpsc::Receiver<Net> {
+        let (tx, rx) = mpsc::channel();
+        let _ = std::thread::Builder::new()
+            .name("collab-connect".into())
+            .spawn(move || {
+                let start = Instant::now();
+                let mut pause = Duration::from_millis(300);
+                loop {
+                    let why = match dial(&invite) {
+                        Ok((halves, relayed)) => {
+                            if cancel.load(Ordering::Relaxed) {
                                 return;
                             }
-                            Err(e) => e.to_string(),
+                            // the way out is known before anything comes in
+                            let (ready, go) = mpsc::channel::<()>();
+                            let go = Mutex::new(Some(go));
+                            let (events, woken) = (tx.clone(), wake.clone());
+                            let link = link::start(
+                                halves,
+                                || ToHub::Ping,
+                                move |m| {
+                                    if let Some(go) = go.lock().unwrap().take() {
+                                        let _ = go.recv();
+                                    }
+                                    let _ = events.send(match m {
+                                        Some(m) => Net::Message(m),
+                                        None => Net::Down,
+                                    });
+                                    woken();
+                                },
+                            );
+                            match link {
+                                Ok(link) => {
+                                    let _ = tx.send(Net::Up(link, relayed));
+                                    drop(ready);
+                                    wake();
+                                    return;
+                                }
+                                Err(e) => e.to_string(),
+                            }
                         }
+                        Err(why) => why,
+                    };
+                    if cancel.load(Ordering::Relaxed) {
+                        return;
                     }
-                    Err(why) => why,
-                };
-                if cancel.load(Ordering::Relaxed) {
-                    return;
+                    if start.elapsed() + pause > patience {
+                        let _ = tx.send(Net::Failed(why));
+                        wake();
+                        return;
+                    }
+                    std::thread::sleep(pause);
+                    pause = (pause * 2).min(Duration::from_secs(8));
                 }
-                if start.elapsed() + pause > patience {
-                    let _ = tx.send(Net::Failed(why));
-                    wake();
-                    return;
-                }
-                std::thread::sleep(pause);
-                pause = (pause * 2).min(Duration::from_secs(8));
-            }
-        });
-    rx
-}
-
-/// Tries every address of the invitation at once; the first where the hub
-/// answers wins.
-fn dial(invite: &Invite) -> Result<secure::Halves, String> {
-    let (tx, rx) = mpsc::channel();
-    for to in invite.sockets() {
-        let (tx, secret) = (tx.clone(), invite.secret);
-        let _ = std::thread::Builder::new()
-            .name("collab-dial".into())
-            .spawn(move || {
-                let timeout = Duration::from_secs(8);
-                let connected = TcpStream::connect_timeout(&to, timeout)
-                    .map_err(|_| false)
-                    .and_then(|s| secure::connect(s, &secret).map_err(|_| true));
-                let _ = tx.send(connected);
             });
+        rx
     }
-    drop(tx);
-    let mut answered = false;
-    for r in rx {
-        match r {
-            Ok(halves) => return Ok(halves),
-            Err(a) => answered |= a,
+
+    /// Why there is no connection.
+    enum Miss {
+        Nobody,
+        /// Somebody answered who does not take the invitation.
+        Refused,
+        Relay(String),
+    }
+
+    /// Tries every address of the invitation at once, and the relay when
+    /// none of them answers soon; the first way that works is taken.
+    /// Also tells whether that is the relay.
+    fn dial(invite: &Invite) -> Result<(secure::Halves, bool), String> {
+        let (tx, rx) = mpsc::channel();
+        let begin = |way: Box<dyn FnOnce() -> Result<(secure::Halves, bool), Miss> + Send>| {
+            let tx = tx.clone();
+            std::thread::Builder::new()
+                .name("collab-dial".into())
+                .spawn(move || {
+                    let _ = tx.send(way());
+                })
+                .is_ok()
+        };
+        let secret = invite.secret;
+        let mut trying = 0;
+        for to in invite.sockets() {
+            trying += usize::from(begin(Box::new(move || {
+                let stream = TcpStream::connect_timeout(&to, Duration::from_secs(8))
+                    .map_err(|_| Miss::Nobody)?;
+                secure::connect(Wire::Tcp(stream), &secret)
+                    .map(|halves| (halves, false))
+                    .map_err(|_| Miss::Refused)
+            })));
         }
+        let start = Instant::now();
+        let mut meeting = invite.meeting.clone();
+        let (mut refused, mut trouble) = (false, None);
+        while trying > 0 || meeting.is_some() {
+            let wait = HEAD_START.saturating_sub(start.elapsed());
+            if trying == 0 || wait.is_zero() {
+                if let Some(m) = meeting.take() {
+                    trying += usize::from(begin(Box::new(move || {
+                        through(&m, &secret).map(|halves| (halves, true))
+                    })));
+                    continue;
+                }
+            }
+            let result = match meeting {
+                Some(_) => match rx.recv_timeout(wait) {
+                    Ok(r) => r,
+                    Err(_) => continue,
+                },
+                None => rx.recv().expect("this function has a sender, too"),
+            };
+            trying -= 1;
+            match result {
+                Ok(connected) => return Ok(connected),
+                Err(Miss::Nobody) => {}
+                Err(Miss::Refused) => refused = true,
+                Err(Miss::Relay(why)) => trouble = Some(why),
+            }
+        }
+        Err(match trouble {
+            // an address of the invitation may be another computer here:
+            // what the relay says counts for more
+            Some(why) => why,
+            None if refused => "The invitation is no longer valid: ask for a new one.".into(),
+            None => "Nobody answers: the session may be over, or a firewall or router is in \
+                     the way."
+                .into(),
+        })
     }
-    Err(if answered {
-        "The invitation is no longer valid: ask for a new one."
-    } else {
-        "Nobody answers: the session may be over, or a firewall or router is in the way."
+
+    fn through(meeting: &Meeting, secret: &secure::Secret) -> Result<secure::Halves, Miss> {
+        let pipe = relay::join(meeting).map_err(|why| {
+            Miss::Relay(format!(
+                "Nobody answers directly, and the relay {} cannot be used: {why}.",
+                meeting.relay.name()
+            ))
+        })?;
+        let closed = pipe.closed();
+        secure::connect(Wire::Relay(pipe), secret).map_err(|_| match Pipe::refusal(&closed) {
+            Some(why) => Miss::Relay(why.into()),
+            None => Miss::Refused,
+        })
     }
-    .into())
 }

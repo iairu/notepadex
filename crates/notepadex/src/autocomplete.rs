@@ -1,21 +1,23 @@
 //! Edit > Auto-Completion without a language server: Function Completion
-//! (the language's keywords), Word Completion (the words of the
+//! (the language's functions and keywords, crate::api_list), Word Completion (the words of the
 //! document), Path Completion, and the Function Parameters Hint with its
-//! previous/next signature. Preferences > Auto-Completion decides what
+//! previous/next signature. The functions the built-in language engine
+//! does not know come from here too ([`add_functions`]). Preferences > Auto-Completion decides what
 //! opens on its own while typing.
 
+use crate::api_list::{ApiList, Signature};
 use crate::app::App;
 use crate::lsp::is_word_char;
-use crate::lsp_ui::{CallTip, CompletionEntry, CompletionList};
+use crate::lsp_ui::{CallTip, CompletionEntry, CompletionList, LocalTip};
 use crate::resources::cmd::*;
 use nex_core::Document;
 
 /// Where the entries of the list come from.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum Source {
-    /// The keywords of the language (Notepad++'s function completion).
+    /// The functions and keywords of the language (Notepad++'s function completion).
     #[default]
-    Keywords,
+    Functions,
     Words,
     Both,
     Path,
@@ -24,26 +26,123 @@ pub enum Source {
 #[derive(Debug, Default)]
 pub struct AutoComplete {
     pub source: Source,
+    /// The tab, revision and caret the hint was last brought up to date
+    /// for.
+    hinted: Option<(u64, u64, usize)>,
+    /// The same for the list.
+    listed: Option<(u64, u64, usize)>,
 }
 
 const PAGE: &str = "Auto-Completion";
 const MAX_ENTRIES: usize = 500;
 
-/// The keywords of a language, from langs.model.xml.
-fn keywords(app: &App) -> Vec<String> {
+/// LSP `CompletionItemKind`s.
+const FUNCTION: u32 = 3;
+const KEYWORD: u32 = 14;
+
+fn api_of(app: &App) -> std::sync::Arc<ApiList> {
     let index = app.active.min(app.tabs.len() - 1);
-    let lang = crate::lsp::language_of(app, index);
-    let mut out: Vec<String> = crate::styler::language_model(lang.name)
-        .map(|(_, lists)| {
-            lists
-                .iter()
-                .flat_map(|(_, words)| words.split_whitespace().map(String::from))
-                .collect()
-        })
-        .unwrap_or_default();
-    out.sort();
-    out.dedup();
+    crate::api_list::of(crate::lsp::language_of(app, index))
+}
+
+fn starts_with(name: &str, prefix: &str, ignore_case: bool) -> bool {
+    match name.get(..prefix.len()) {
+        Some(head) => head == prefix || (ignore_case && head.eq_ignore_ascii_case(prefix)),
+        None => false,
+    }
+}
+
+/// The names of `api` that go on from `before`, the line up to the caret,
+/// whose last word starts at byte `word`. A name can start before the word
+/// (`string.format`, `#define`): only its part from the word on is
+/// returned, with whether it is a function.
+fn functions<'a>(api: &'a ApiList, before: &str, word: usize) -> Vec<(&'a str, bool)> {
+    let mut starts: Vec<usize> = Vec::new();
+    let mut next_is_word = before[word..].chars().next().is_some_and(is_word_char);
+    for (i, c) in before[..word].char_indices().rev() {
+        if c.is_whitespace() || word - i > 80 {
+            break;
+        }
+        let is_word = is_word_char(c);
+        if !(is_word && next_is_word) {
+            // the character after this one starts a name
+            starts.push(i + c.len_utf8());
+        }
+        next_is_word = is_word;
+        let first = before[..i].chars().next_back();
+        if first.is_none_or(char::is_whitespace) {
+            starts.push(i);
+        }
+    }
+    starts.retain(|s| *s < word);
+    // the longest qualifier first
+    starts.sort();
+    starts.dedup();
+    let matching = |start: usize| {
+        let (prefix, skip) = (&before[start..], word - start);
+        api.names
+            .iter()
+            .filter(move |n| n.name.len() > prefix.len() && starts_with(&n.name, prefix, true))
+            .map(move |n| (&n.name[skip..], n.function))
+    };
+    let mut out = Vec::new();
+    for start in starts {
+        out.extend(matching(start));
+        if !out.is_empty() {
+            // `string.` belongs to the name; a `-` or `:` may not
+            if before[start..word].contains(is_word_char) {
+                return out;
+            }
+            break;
+        }
+    }
+    out.extend(matching(word));
     out
+}
+
+/// [`functions`] at the caret of the active document.
+fn functions_at(api: &ApiList, doc: &Document, start: usize, caret: usize) -> Vec<(String, bool)> {
+    let line = doc.line_start(doc.line_of(caret));
+    // (a line can be very long)
+    let from = line.max(start.saturating_sub(100));
+    let before = doc.slice(from, caret);
+    let word = before
+        .char_indices()
+        .nth(start - from)
+        .map_or(before.len(), |(i, _)| i);
+    functions(api, &before, word)
+        .into_iter()
+        .map(|(n, f)| (n.to_string(), f))
+        .collect()
+}
+
+/// Adds the language's functions to what the built-in language engine
+/// offers for the word at `start`: it knows the language, but fewer
+/// functions.
+pub fn add_functions(app: &App, start: usize, items: &mut Vec<nex_lsp::CompletionItem>) {
+    let api = api_of(app);
+    let doc = &app.tabs[app.active.min(app.tabs.len() - 1)].doc;
+    let caret = doc.sel.caret;
+    if start > caret {
+        return;
+    }
+    let known: std::collections::HashSet<String> =
+        items.iter().map(|i| i.label.to_lowercase()).collect();
+    for (name, function) in functions_at(&api, doc, start, caret) {
+        // (the engine's `#include` is `include` here)
+        let lower = name.to_lowercase();
+        if known.contains(&lower) || known.contains(&format!("#{lower}")) {
+            continue;
+        }
+        items.push(nex_lsp::CompletionItem {
+            label: name.clone(),
+            kind: Some(if function { FUNCTION } else { KEYWORD }),
+            insert_text: name.clone(),
+            filter_text: name.clone(),
+            sort_text: name,
+            ..Default::default()
+        });
+    }
 }
 
 /// The words of `doc` that start with `prefix` (and are longer).
@@ -128,8 +227,9 @@ fn path_entries(_doc: &Document, _dir: &str, _partial: &str) -> Vec<String> {
     Vec::new()
 }
 
-/// The entries of `source` for the word before the caret, and its start.
-fn entries(app: &App, source: Source) -> (usize, Vec<String>) {
+/// The entries of `source` for the word before the caret, with the kind of
+/// those the language knows, and the word's start.
+fn entries(app: &App, source: Source) -> (usize, Vec<(String, Option<u32>)>) {
     let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
     let doc = &tab.doc;
     let caret = doc.sel.caret;
@@ -137,26 +237,31 @@ fn entries(app: &App, source: Source) -> (usize, Vec<String>) {
     let ignore_numbers = page.checked("IDD_AUTOC_IGNORENUMBERS");
     if source == Source::Path {
         return match path_before(doc, caret) {
-            Some((start, dir, partial)) => (start, path_entries(doc, &dir, &partial)),
+            Some((start, dir, partial)) => {
+                let found = path_entries(doc, &dir, &partial);
+                (start, found.into_iter().map(|e| (e, None)).collect())
+            }
             None => (caret, Vec::new()),
         };
     }
     let start = crate::lsp::word_start(doc, caret);
     let prefix = doc.slice(start, caret);
     let mut list = Vec::new();
-    if matches!(source, Source::Keywords | Source::Both) {
-        let lower = prefix.to_lowercase();
+    if matches!(source, Source::Functions | Source::Both) {
+        let known = functions_at(&api_of(app), doc, start, caret);
         list.extend(
-            keywords(app)
+            known
                 .into_iter()
-                .filter(|k| k.to_lowercase().starts_with(&lower) && *k != prefix),
+                .map(|(n, f)| (n, Some(if f { FUNCTION } else { KEYWORD }))),
         );
     }
     if matches!(source, Source::Words | Source::Both) {
-        list.extend(words(doc, &prefix, ignore_numbers));
+        let words = words(doc, &prefix, ignore_numbers);
+        list.extend(words.into_iter().map(|w| (w, None)));
     }
-    list.sort_by_key(|w| w.to_lowercase());
-    list.dedup();
+    // of a word and a function the function stays
+    list.sort_by_cached_key(|(w, kind)| (w.to_lowercase(), w.clone(), kind.unwrap_or(u32::MAX)));
+    list.dedup_by(|b, a| a.0 == b.0);
     (start, list)
 }
 
@@ -171,8 +276,8 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
     }
     if insert_single && list.len() == 1 {
         let caret = tab.doc.sel.caret;
-        tab.doc.replace_range(start, caret, &list[0]);
-        let to = start + list[0].chars().count();
+        tab.doc.replace_range(start, caret, &list[0].0);
+        let to = start + list[0].0.chars().count();
         tab.doc.set_caret(to, false);
         tab.view.lsp.completion = None;
         return true;
@@ -182,10 +287,10 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
     tab.view.lsp.completion = Some(CompletionList {
         entries: list
             .into_iter()
-            .map(|label| CompletionEntry {
+            .map(|(label, kind)| CompletionEntry {
                 label,
                 detail: None,
-                kind: None,
+                kind,
                 styled: None,
                 deprecated: false,
             })
@@ -196,7 +301,14 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
         doc: None,
     });
     tab.view.focus = true;
+    app.autocomplete.listed = Some(state_of(app));
     true
+}
+
+/// The active tab, its revision and its caret.
+fn state_of(app: &mut App) -> (u64, u64, usize) {
+    let tab = app.tab();
+    (tab.id, tab.doc.revision(), tab.doc.sel.caret)
 }
 
 /// What the editor asked of the list this frame: before the language
@@ -232,21 +344,31 @@ pub fn frame(app: &mut App) {
         .map(String::as_str)
     {
         Some("IDD_AUTOC_WORDRADIO") => Source::Words,
-        Some("IDD_AUTOC_FUNCRADIO") => Source::Keywords,
+        Some("IDD_AUTOC_FUNCRADIO") => Source::Functions,
         _ => Source::Both,
     };
     let typed = app.tabs[index].view.lsp.typed;
-    // the call tip follows the caret
+    // a server's call tip closes with the call; ours follows the caret
     if let Some(tip) = &app.tabs[index].view.lsp.calltip {
         let doc = &app.tabs[index].doc;
-        if doc.sel.caret <= tip.open || typed == Some(')') {
+        if tip.local.is_none() && (doc.sel.caret <= tip.open || typed == Some(')')) {
             app.tabs[index].view.lsp.calltip = None;
         }
     }
-    if hint_on_input && typed == Some('(') {
+    let api = api_of(app);
+    // (a server that knows the parameters is asked on the separator itself)
+    let opens = typed == Some(api.start)
+        || (typed == Some(api.separator) && !crate::lsp::server_running(app, tab_id));
+    if hint_on_input && opens {
         calltip(app);
+    } else {
+        follow(app);
     }
     let index = app.active.min(app.tabs.len() - 1);
+    // a Notepad++ plugin's list is open: it is the one that completes
+    if app.tabs[index].view.popups.list.is_some() {
+        return;
+    }
     if local {
         let view = &mut app.tabs[index].view.lsp;
         if let Some(i) = view.accept.take() {
@@ -260,6 +382,20 @@ pub fn frame(app: &mut App) {
             } else {
                 app.tabs[index].view.lsp.completion = None;
             }
+            return;
+        }
+        // the caret moved away: the list closes, unless a character of the
+        // word was deleted
+        let now = state_of(app);
+        let Some(then) = app.autocomplete.listed.filter(|l| *l != now) else {
+            return;
+        };
+        let start = app.tabs[index].view.lsp.completion.as_ref();
+        let in_word = start.is_some_and(|l| now.2 > l.word_start);
+        if now.0 == then.0 && now.1 != then.1 && now.2 < then.2 && in_word {
+            show(app, app.autocomplete.source, false);
+        } else {
+            app.tabs[index].view.lsp.completion = None;
         }
         return;
     }
@@ -294,42 +430,138 @@ fn accept(app: &mut App, i: usize) {
 
 // ----- Function Parameters Hint --------------------------------------------------
 
-/// The `(` of the call the caret is in, and the function's name.
-fn call_at(doc: &Document, caret: usize) -> Option<(usize, String)> {
-    let from = caret.saturating_sub(2000);
-    let before: Vec<char> = doc.slice(from, caret).chars().collect();
-    let mut depth = 0;
-    let mut i = before.len();
-    while i > 0 {
-        i -= 1;
-        match before[i] {
-            ')' => depth += 1,
-            '(' if depth > 0 => depth -= 1,
-            '(' => {
-                let mut j = i;
-                while j > 0 && before[j - 1] == ' ' {
-                    j -= 1;
-                }
-                let end = j;
-                while j > 0 && is_word_char(before[j - 1]) {
-                    j -= 1;
-                }
-                if j == end {
-                    return None;
-                }
-                let name: String = before[j..end].iter().collect();
-                return Some((from + i, name));
+/// A call the caret is in.
+#[derive(Debug, Clone, PartialEq)]
+struct Call {
+    /// Where its `(` is.
+    open: usize,
+    /// The word before the `(`.
+    name: String,
+    /// The same with what it belongs to (`string.format`).
+    full: String,
+    /// The number of the parameter the caret is in.
+    arg: usize,
+}
+
+/// The calls around the caret, the innermost first.
+fn calls_at(doc: &Document, caret: usize, api: &ApiList) -> Vec<Call> {
+    enum Open {
+        Call(Call),
+        Bracket,
+        Brace,
+    }
+    const BACK: usize = 2000;
+    // from the start of a line, so as not to start inside a string
+    let from = caret.saturating_sub(BACK);
+    let line = doc.line_start(doc.line_of(from));
+    let from = if from - line <= BACK { line } else { from };
+    let text: Vec<char> = doc.slice(from, caret).chars().collect();
+    let mut open: Vec<Open> = Vec::new();
+    // closes the last `is`, and what is still open in it
+    let close = |open: &mut Vec<Open>, is: fn(&Open) -> bool, through_braces: bool| {
+        for i in (0..open.len()).rev() {
+            if is(&open[i]) {
+                open.truncate(i);
+                return;
             }
-            ';' | '{' | '}' if depth == 0 => return None,
+            if matches!(open[i], Open::Brace) && !through_braces {
+                return;
+            }
+        }
+    };
+    let mut i = 0;
+    while i < text.len() {
+        let c = text[i];
+        if c == '"' || c == '\'' {
+            // a string: over it, or to the end of its line
+            let mut j = i + 1;
+            while j < text.len() && text[j] != c && text[j] != '\n' {
+                j += if text[j] == '\\' { 2 } else { 1 };
+            }
+            let closed = text.get(j) == Some(&c);
+            // an apostrophe or a lifetime is none
+            let word = i > 0 && (is_word_char(text[i - 1]) || "<&".contains(text[i - 1]));
+            if closed || c == '"' || !word {
+                i = j + 1;
+                continue;
+            }
+        } else if c == api.start {
+            let mut end = i;
+            while end > 0 && text[end - 1] == ' ' {
+                end -= 1;
+            }
+            let mut a = end;
+            while a > 0 && is_word_char(text[a - 1]) {
+                a -= 1;
+            }
+            let mut b = end;
+            while b > 0 && (is_word_char(text[b - 1]) || api.word_chars.contains(text[b - 1])) {
+                b -= 1;
+            }
+            open.push(Open::Call(Call {
+                open: from + i,
+                name: text[a..end].iter().collect(),
+                full: text[b..end].iter().collect(),
+                arg: 0,
+            }));
+        } else if c == api.stop {
+            close(&mut open, |o| matches!(o, Open::Call(_)), false);
+        } else if c == api.separator {
+            if let Some(Open::Call(call)) = open.last_mut() {
+                call.arg += 1;
+            }
+        } else if c == api.terminal {
+            // the statement ended, not the block it is in
+            while !matches!(open.last(), None | Some(Open::Brace)) {
+                open.pop();
+            }
+        } else {
+            match c {
+                '[' => open.push(Open::Bracket),
+                '{' => open.push(Open::Brace),
+                ']' => close(&mut open, |o| matches!(o, Open::Bracket), false),
+                '}' => close(&mut open, |o| matches!(o, Open::Brace), true),
+                _ => {}
+            }
+        }
+        i += 1;
+    }
+    let mut out = Vec::new();
+    for o in open.into_iter().rev() {
+        match o {
+            Open::Call(call) if !call.name.is_empty() => out.push(call),
+            // in a block inside the call
+            Open::Brace => break,
             _ => {}
         }
     }
-    None
+    out
+}
+
+/// What the hint says about a call: the definitions in the document, then
+/// the language's function list.
+fn signatures_of(text: &str, call: &Call, api: &ApiList) -> Vec<Signature> {
+    let mut listed = api.signatures(&call.full);
+    if listed.is_empty() && !api.qualified() {
+        listed = api.signatures(&call.name);
+    }
+    // a call can look like a definition ("then print(x)"): of a known
+    // function only what surely defines it counts
+    let mut out: Vec<Signature> = signatures(text, &call.name, !listed.is_empty())
+        .into_iter()
+        .map(|text| Signature {
+            params: crate::api_list::parameters(&text, '(', ')', ','),
+            text,
+        })
+        .collect();
+    out.extend(listed.iter().cloned());
+    out
 }
 
 /// Signatures of function `name` defined in `text`: `name(...)` after a
-/// definition keyword or a type, its parameters up to the matching `)`.
-pub fn signatures(text: &str, name: &str) -> Vec<String> {
+/// definition keyword or, unless `keyword_only`, a type, its parameters up
+/// to the matching `)`.
+pub fn signatures(text: &str, name: &str, keyword_only: bool) -> Vec<String> {
     const DEFINE: [&str; 8] = [
         "fn", "def", "function", "func", "sub", "proc", "void", "static",
     ];
@@ -350,7 +582,8 @@ pub fn signatures(text: &str, name: &str) -> Vec<String> {
         let line = before.rsplit('\n').next().unwrap_or("").trim();
         let last = line.split_whitespace().last().unwrap_or("");
         let defines = DEFINE.contains(&last)
-            || (!line.is_empty()
+            || (!keyword_only
+                && !line.is_empty()
                 && last
                     .chars()
                     .all(|c| is_word_char(c) || "*&<>:,[]".contains(c))
@@ -396,29 +629,86 @@ pub fn signatures(text: &str, name: &str) -> Vec<String> {
     out
 }
 
-/// Edit > Auto-Completion > Function Parameters Hint.
-fn calltip(app: &mut App) {
+/// Edit > Auto-Completion > Function Parameters Hint: of the innermost call
+/// around the caret whose function is known.
+pub fn calltip(app: &mut App) {
+    let api = api_of(app);
     let tab = app.tab();
     let caret = tab.doc.sel.caret;
-    let Some((open, name)) = call_at(&tab.doc, caret) else {
-        tab.view.lsp.calltip = None;
+    let state = (tab.id, tab.doc.revision(), caret);
+    let calls = calls_at(&tab.doc, caret, &api);
+    let old = tab.view.lsp.calltip.take();
+    if !calls.is_empty() {
+        let text = tab.doc.text();
+        tab.view.lsp.calltip = calls.iter().find_map(|call| {
+            let found = signatures_of(&text, call, &api);
+            if found.is_empty() {
+                return None;
+            }
+            let (signatures, params): (Vec<_>, Vec<_>) =
+                found.into_iter().map(|s| (s.text, s.params)).unzip();
+            // the signature chosen stays
+            let same = old
+                .as_ref()
+                .filter(|o| o.open == call.open && o.signatures == signatures);
+            let mut tip = CallTip {
+                open: call.open,
+                current: same.map_or(0, |o| o.current),
+                signatures,
+                param: None,
+                local: Some(LocalTip {
+                    arg: call.arg,
+                    params,
+                }),
+            };
+            let moved = same
+                .and_then(|o| o.local.as_ref())
+                .is_none_or(|l| l.arg != call.arg);
+            show_parameter(&mut tip, moved);
+            Some(tip)
+        });
+    }
+    app.autocomplete.hinted = Some(state);
+}
+
+/// Marks the parameter the caret is in. With `fit`, a signature with too
+/// few parameters gives way to one that has enough.
+fn show_parameter(tip: &mut CallTip, fit: bool) {
+    let Some(local) = &tip.local else {
         return;
     };
-    let signatures = signatures(&tab.doc.text(), &name);
-    tab.view.lsp.calltip = (!signatures.is_empty()).then_some(CallTip {
-        open,
-        signatures,
-        current: 0,
-        param: None,
-    });
+    let has = |p: &Vec<(usize, usize)>| p.len() > local.arg;
+    if fit && local.arg > 0 && !local.params.get(tip.current).is_some_and(has) {
+        if let Some(i) = local.params.iter().position(has) {
+            tip.current = i;
+        }
+    }
+    tip.param = local
+        .params
+        .get(tip.current)
+        .and_then(|p| p.get(local.arg))
+        .copied();
+}
+
+/// Brings an open hint of ours up to date after the caret or the text
+/// moved: another parameter, the call around, or no call any more.
+fn follow(app: &mut App) {
+    let tab = app.tab();
+    if !matches!(&tab.view.lsp.calltip, Some(tip) if tip.local.is_some()) {
+        return;
+    }
+    let now = state_of(app);
+    if app.autocomplete.hinted != Some(now) {
+        calltip(app);
+    }
 }
 
 /// The Auto-Completion commands. False for any other command.
 pub fn run(app: &mut App, id: i32) -> bool {
     match id {
         IDM_EDIT_AUTOCOMPLETE => {
-            // the language's keywords, or the words when it has none
-            if !show(app, Source::Keywords, false) {
+            // the language's functions, or the words when it has none
+            if !show(app, Source::Functions, false) {
                 show(app, Source::Words, false);
             }
         }
@@ -437,6 +727,7 @@ pub fn run(app: &mut App, id: i32) -> bool {
                 } else {
                     (tip.current + n - 1) % n
                 };
+                show_parameter(tip, false);
             }
         }
         _ => return false,
@@ -460,11 +751,67 @@ mod tests {
         let text =
             "fn add(a: i32, b: i32) -> i32 {}\nlet x = add(1, 2);\nint add(int a,\n    int b);\n";
         assert_eq!(
-            signatures(text, "add"),
+            signatures(text, "add", false),
             ["add(a: i32, b: i32)", "add(int a, int b)"]
         );
-        let doc = Document::from_bytes(b"x = add(1, f(2), ");
-        assert_eq!(call_at(&doc, doc.len_chars()), Some((7, "add".to_string())));
+        assert_eq!(signatures(text, "add", true), ["add(a: i32, b: i32)"]);
+    }
+
+    fn api(name: &str) -> std::sync::Arc<ApiList> {
+        let mut all = nex_core::lang::LANGUAGES.iter();
+        crate::api_list::of(all.find(|l| l.name == name).unwrap())
+    }
+
+    /// The calls around the end of `text`: `(name, parameter)`.
+    fn calls(language: &str, text: &str) -> Vec<(String, usize)> {
+        let doc = Document::from_bytes(text.as_bytes());
+        calls_at(&doc, doc.len_chars(), &api(language))
+            .into_iter()
+            .map(|c| (c.full, c.arg))
+            .collect()
+    }
+
+    #[test]
+    fn calls_around_the_caret() {
+        let one = |n: &str, a: usize| vec![(n.to_string(), a)];
+        assert_eq!(calls("c", "x = add(1, f(2), "), one("add", 2));
+        assert_eq!(calls("c", "f(\"a, (b\", 'x', \"\\\", "), one("f", 2));
+        assert_eq!(calls("c", "f(a[1, 2], (b, c"), one("f", 1));
+        assert_eq!(
+            calls("c", "// don't\nvoid g() {\n f(a,\n  b, "),
+            one("f", 2)
+        );
+        assert_eq!(calls("c", "f(a); "), []);
+        assert_eq!(calls("c", "f(a) "), []);
+        assert_eq!(calls("javascript.js", "f(function() { x"), []);
+        assert_eq!(
+            calls("lua", "string.format('%d', "),
+            one("string.format", 1)
+        );
+        let nested = calls("c", "f(1, g(");
+        assert_eq!(nested, [("g".to_string(), 0), ("f".to_string(), 1)]);
+    }
+
+    #[test]
+    fn function_names() {
+        let names = |language: &str, before: &str, word: &str| -> Vec<(String, bool)> {
+            functions(&api(language), before, before.len() - word.len())
+                .into_iter()
+                .map(|(n, f)| (n.to_string(), f))
+                .collect()
+        };
+        let has = |l: &[(String, bool)], n: &str, f: bool| l.contains(&(n.to_string(), f));
+        assert!(has(&names("c", "x = str", "str"), "strlen", true));
+        assert!(has(&names("c", "whi", "whi"), "while", false));
+        // the part of the name from the word on
+        let lua = names("lua", "x = string.fo", "fo");
+        assert_eq!(lua, [("format".to_string(), true)]);
+        assert!(has(&names("lua", "string.", ""), "format", true));
+        assert!(has(&names("c", "#def", "def"), "define", false));
+        let css = names("css", " background-co", "co");
+        assert!(has(&css, "color", false) && !has(&css, "content", false));
+        // not what another word ends with
+        assert!(!has(&names("lua", "mystring.fo", "fo"), "format", true));
     }
 
     #[test]

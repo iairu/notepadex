@@ -37,7 +37,7 @@ pub use config::Config;
 pub use features::{Answer, HierarchyItem, Query, Triggers, Way, WorkspaceEdit};
 pub use manager::{
     Command, CompletionItem, Diagnostic, DocId, Event, Exit, Location, LspManager, Position, Range,
-    ServerState, Severity, TextEdit,
+    ServerState, Severity, Text, TextEdit,
 };
 pub use servers::{ServerSpec, SERVERS};
 pub use uri::{path_from_uri, path_to_uri};

@@ -561,7 +561,7 @@ fn transfer_native(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn need_tar(server: &Server) -> Result<(), String> {
+pub(crate) fn need_tar(server: &Server) -> Result<(), String> {
     nex_core::ssh::which(server, "tar")
         .map(|_| ())
         .ok_or_else(|| format!("{server}: moving files to or from a server needs tar there."))
@@ -593,6 +593,10 @@ fn pack(from: &Path, name: &str) -> std::io::Result<Vec<u8>> {
 
 // ----- Find in Files ----------------------------------------------------------------
 
+/// The files searched, and the content of those that may hold a match.
+#[cfg(not(target_arch = "wasm32"))]
+pub type Fetched = (Vec<PathBuf>, HashMap<PathBuf, Vec<u8>>);
+
 /// Find in Files in a remote folder: what the Find dialog asks.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct Tree {
@@ -621,6 +625,16 @@ impl Tree {
         &self,
         q: &crate::find::Query,
     ) -> Result<(Vec<PathBuf>, HashMap<PathBuf, String>), String> {
+        let (files, bytes) = self.fetch_bytes(q)?;
+        let texts = bytes
+            .into_iter()
+            .filter_map(|(p, b)| Some((p, crate::find_ops::text_of(&b)?)))
+            .collect();
+        Ok((files, texts))
+    }
+
+    /// [`Tree::fetch`], the files as they are there.
+    pub fn fetch_bytes(&self, q: &crate::find::Query) -> Result<Fetched, String> {
         let rels = self.list()?;
         let files: Vec<PathBuf> = rels.iter().map(|r| self.local(r)).collect();
         let mut texts = HashMap::new();
@@ -650,9 +664,7 @@ impl Tree {
             if entry.read_to_end(&mut bytes).is_err() {
                 break;
             }
-            if let Some(text) = crate::find_ops::text_of(&bytes) {
-                texts.insert(self.local(&rel), text);
-            }
+            texts.insert(self.local(&rel), bytes);
         }
         Ok((files, texts))
     }
@@ -760,6 +772,172 @@ fn fetch_script(dir: &str, q: &crate::find::Query) -> String {
     )
 }
 
+// ----- Replace in Files -------------------------------------------------------------
+
+/// Those of the files `paths` of `server` that cannot be written.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write_protected(server: &Server, paths: &[String]) -> Result<HashSet<String>, String> {
+    if paths.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let input: String = paths.iter().map(|p| format!("{p}\n")).collect();
+    let script = "while IFS= read -r f; do [ -w \"$f\" ] || printf 'NEX:%s\\n' \"$f\"; done; true";
+    let out = nex_core::ssh::run_input(server, &sh(script), Some(input.as_bytes()))
+        .map_err(|e| format!("{server}: {e}"))?;
+    let named = out.lines().filter_map(|l| l.strip_prefix("NEX:"));
+    Ok(named.map(str::to_string).collect())
+}
+
+/// The content of the files `paths` of `server`; those that cannot be read
+/// are missing.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read_files(server: &Server, paths: &[String]) -> Result<HashMap<String, Vec<u8>>, String> {
+    need_tar(server)?;
+    let input: String = paths.iter().map(|p| format!(".{p}\n")).collect();
+    let archive = nex_core::ssh::run_bytes(
+        server,
+        // h: what a link leads to
+        &sh("cd / && tar -chf - -T - 2>/dev/null; true"),
+        Some(input.as_bytes()),
+    )
+    .map_err(|e| format!("{server}: {e}"))?;
+    let mut out = HashMap::new();
+    let mut a = tar::Archive::new(&archive[..]);
+    for entry in a.entries().map_err(|e| format!("{server}: {e}"))? {
+        use std::io::Read;
+        let Ok(mut entry) = entry else { break };
+        let Some(rel) = entry.path().ok().and_then(|p| rel_of(&p)) else {
+            continue;
+        };
+        let mut bytes = Vec::new();
+        if entry.read_to_end(&mut bytes).is_err() {
+            break;
+        }
+        out.insert(format!("/{rel}"), bytes);
+    }
+    Ok(out)
+}
+
+/// A file to be changed on a server, from what it has to what it gets.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct Change {
+    pub path: String,
+    pub old: Vec<u8>,
+    pub new: Vec<u8>,
+}
+
+/// How that went.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone, PartialEq)]
+pub enum Written {
+    Done,
+    /// It is not what it was: left alone.
+    Changed,
+    /// Left as it was, with why.
+    Failed(String),
+}
+
+/// Changes files of a server, each only when it still is what it was. All
+/// of the new content is there before the first file is touched, so that a
+/// connection that breaks leaves none half written. They are written in
+/// place: owner, permissions and links stay. An error: it is not known
+/// which files were changed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write_files(server: &Server, changes: &[Change]) -> Result<Vec<Written>, String> {
+    let input = changes_archive(changes).map_err(|e| e.to_string())?;
+    let out = nex_core::ssh::run_input(server, &sh(WRITE_SCRIPT), Some(&input))
+        .map_err(|e| format!("{server}: {e}"))?;
+    Ok(written(&out, changes.len()))
+}
+
+/// Unpacks the archive of [`changes_archive`] and makes the changes. A
+/// line for each: `NEX:<number>:<how it went>`.
+#[cfg(not(target_arch = "wasm32"))]
+const WRITE_SCRIPT: &str = r#"t=$(mktemp -d) || exit 1
+trap 'rm -rf "$t"' EXIT
+trap '' HUP PIPE
+cd "$t" && tar -xf - && [ -f end ] || { echo 'The changes did not arrive whole' >&2; exit 1; }
+sum() { set -- $(cksum < "$1"); echo "$1 $2"; }
+i=0
+while IFS= read -r f && IFS= read -r old && IFS= read -r new; do
+  n=$i; i=$((i+1))
+  if ! [ -f "$f" ] || [ "$(sum "$f" 2>/dev/null)" != "$old" ]; then echo "NEX:$n:changed"; continue; fi
+  if ! [ -w "$f" ]; then echo "NEX:$n:it is write-protected"; continue; fi
+  if ! cat "$f" > before; then echo "NEX:$n:the server's disk is full"; continue; fi
+  if cat "new$n" > "$f" && [ "$(sum "$f")" = "$new" ]; then echo "NEX:$n:done"
+  elif cat before > "$f" && [ "$(sum "$f")" = "$old" ]; then echo "NEX:$n:it could not be written"
+  else cp before "$f.before"; echo "NEX:$n:it could not be written, and what was in it is in $f.before"; fi
+done < list
+exit 0"#;
+
+/// `script` run by `sh`, whichever shell the user has there: zsh and fish
+/// read some of it another way.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn sh(script: &str) -> String {
+    format!("exec /bin/sh -c {}", nex_core::ssh::quote(script))
+}
+
+/// What POSIX's `cksum` says of `data`.
+#[cfg(not(target_arch = "wasm32"))]
+fn cksum(data: &[u8]) -> String {
+    static TABLE: std::sync::LazyLock<[u32; 256]> = std::sync::LazyLock::new(|| {
+        std::array::from_fn(|i| {
+            (0..8).fold((i as u32) << 24, |c, _| {
+                (c << 1) ^ if c >> 31 == 1 { 0x04C1_1DB7 } else { 0 }
+            })
+        })
+    });
+    let step = |c: u32, b: u8| (c << 8) ^ TABLE[((c >> 24) as u8 ^ b) as usize];
+    let mut c = data.iter().fold(0, |c, b| step(c, *b));
+    let mut n = data.len();
+    while n > 0 {
+        c = step(c, n as u8);
+        n >>= 8;
+    }
+    format!("{} {}", !c, data.len())
+}
+
+/// What [`WRITE_SCRIPT`] reads: the files' names and sums, their new
+/// content, and `end`, which says that all of it came.
+#[cfg(not(target_arch = "wasm32"))]
+fn changes_archive(changes: &[Change]) -> std::io::Result<Vec<u8>> {
+    let mut b = tar::Builder::new(Vec::new());
+    let mut add = |name: &str, data: &[u8]| {
+        let mut h = tar::Header::new_gnu();
+        h.set_size(data.len() as u64);
+        h.set_mode(0o600);
+        b.append_data(&mut h, name, data)
+    };
+    let list: String = changes
+        .iter()
+        .map(|c| format!("{}\n{}\n{}\n", c.path, cksum(&c.old), cksum(&c.new)))
+        .collect();
+    add("list", list.as_bytes())?;
+    for (i, c) in changes.iter().enumerate() {
+        add(&format!("new{i}"), &c.new)?;
+    }
+    add("end", b"")?;
+    b.into_inner()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn written(out: &str, count: usize) -> Vec<Written> {
+    let mut all = vec![Written::Failed("the server did not say how it went".into()); count];
+    for l in out.lines() {
+        let Some((n, how)) = l.strip_prefix("NEX:").and_then(|l| l.split_once(':')) else {
+            continue;
+        };
+        if let Some(w) = n.parse::<usize>().ok().and_then(|n| all.get_mut(n)) {
+            *w = match how {
+                "done" => Written::Done,
+                "changed" => Written::Changed,
+                why => Written::Failed(why.to_string()),
+            };
+        }
+    }
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -822,6 +1000,63 @@ mod tests {
         ] {
             assert!(!fetch_script("/srv", &q).contains("grep"), "{q:?}");
         }
+    }
+
+    #[test]
+    fn sums_like_cksum() {
+        assert_eq!(cksum(b""), "4294967295 0");
+        assert_eq!(cksum(b"123456789"), "930766865 9");
+    }
+
+    /// The script that changes files, run here.
+    #[cfg(unix)]
+    #[test]
+    fn changes_files_that_are_as_they_were() {
+        use std::io::Write;
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("nex-write-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = |name: &str| dir.join(name).display().to_string();
+        let odd = file("it's $a  b.txt");
+        std::fs::write(&odd, "old").unwrap();
+        std::fs::set_permissions(&odd, PermissionsExt::from_mode(0o750)).unwrap();
+        std::fs::write(file("other"), "theirs").unwrap();
+        let big: Vec<u8> = (0..200_000u32).map(|i| (i * 7) as u8).collect();
+        let change = |path: String, old: &[u8], new: &[u8]| Change {
+            path,
+            old: old.to_vec(),
+            new: new.to_vec(),
+        };
+        let changes = [
+            change(odd.clone(), b"old", &big),
+            change(file("other"), b"mine", b"new"),
+            change(file("gone"), b"", b"new"),
+        ];
+        let input = changes_archive(&changes).unwrap();
+        let run = |input: &[u8]| {
+            let mut child = std::process::Command::new("sh")
+                .args(["-c", &sh(WRITE_SCRIPT)])
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .unwrap();
+            let _ = child.stdin.take().unwrap().write_all(input);
+            String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap()
+        };
+        // a part of it changes nothing
+        run(&input[..input.len() - 2000]);
+        assert_eq!(std::fs::read(&odd).unwrap(), b"old");
+        assert_eq!(
+            written(&run(&input), 3),
+            [Written::Done, Written::Changed, Written::Changed]
+        );
+        assert_eq!(std::fs::read(&odd).unwrap(), big);
+        let mode = std::fs::metadata(&odd).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o750);
+        assert_eq!(std::fs::read(file("other")).unwrap(), b"theirs");
+        assert!(!dir.join("gone").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

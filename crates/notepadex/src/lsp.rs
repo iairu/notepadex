@@ -123,7 +123,25 @@ pub fn plugin_menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 }
 
 /// Documents above this size are not sent to servers.
-const MAX_BYTES: usize = 8 << 20;
+const MAX_BYTES: usize = 50 << 20;
+/// Of documents above this size, servers are not asked for what covers all
+/// of the text (semantic colours, inlay hints, folds...): the answers would
+/// be as large. Errors, completion, tooltips and going to definitions work.
+const MAX_WHOLE: usize = 8 << 20;
+
+/// Whether servers are asked about all of `doc` at once.
+pub(crate) fn asks_whole(doc: &Document) -> bool {
+    doc.len_bytes() <= MAX_WHOLE
+}
+
+/// The text of `doc`, put together by who needs it: the servers' thread.
+fn later(doc: &Document) -> nex_lsp::Text {
+    if doc.cr_breaks() {
+        return doc.text().into();
+    }
+    let rope = doc.rope().clone();
+    nex_lsp::Text::later(move || rope.to_string())
+}
 
 #[derive(Default)]
 pub struct Lsp {
@@ -166,6 +184,17 @@ pub fn server_running(app: &App, tab: u64) -> bool {
     })
 }
 
+/// Whether it is NotepadEX's own engine that serves tab `tab`.
+pub fn builtin_running(app: &App, tab: u64) -> bool {
+    app.lsp.native.as_ref().is_some_and(|n| {
+        matches!(
+            n.states.get(&tab),
+            Some(nex_lsp::ServerState::Running { server })
+                if server.starts_with(nex_lsp::builtin::ID)
+        )
+    })
+}
+
 pub fn is_word_char(c: char) -> bool {
     c == '$' || nex_core::is_word_char(c)
 }
@@ -188,10 +217,6 @@ pub fn language_of(app: &App, index: usize) -> &'static Language {
     let tab = &app.tabs[index];
     if let Some(l) = app.lsp.chosen.get(&tab.id) {
         return l;
-    }
-    // Preferences > Performance: a large file is not highlighted
-    if crate::prefs::large_file(app, index).is_some() {
-        return lang::normal_text();
     }
     let Some(path) = &tab.doc.path else {
         return lang::normal_text();
@@ -778,7 +803,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
                     s.len = len;
                     n.manager.send(Command::Change {
                         doc: id,
-                        text: doc.text(),
+                        text: later(doc),
                     });
                 }
                 if s.dirty && !dirty {
@@ -804,7 +829,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
                     doc: id,
                     path,
                     language,
-                    text: doc.text(),
+                    text: later(doc),
                 });
             }
         }
@@ -910,7 +935,7 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
         Event::Completion {
             doc,
             request,
-            items,
+            mut items,
             incomplete,
         } => {
             let wanted = |n: &Native| {
@@ -920,6 +945,11 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             };
             if !wanted(native(app, ctx)) {
                 return;
+            }
+            // it knows fewer functions than the language's list
+            if builtin_running(app, doc) && app.tab().id == doc {
+                let start = native(app, ctx).completion.as_ref().map(|c| c.word_start);
+                crate::autocomplete::add_functions(app, start.unwrap_or(0), &mut items);
             }
             let labels = find(app, doc)
                 .and_then(|i| crate::ext_labels::for_completions(app, i, &items, ctx));
@@ -1108,8 +1138,14 @@ fn refresh_completion(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let tab = &mut app.tabs[index];
+    // NotepadEX's own list (crate::autocomplete) is not a server's to close
+    let clear = |view: &mut crate::lsp_ui::LspView| {
+        if view.completion.as_ref().is_some_and(|c| !c.local) {
+            view.completion = None;
+        }
+    };
     let Some(c) = n.completion.as_mut() else {
-        tab.view.lsp.completion = None;
+        clear(&mut tab.view.lsp);
         return;
     };
     let caret = tab.doc.sel.caret;
@@ -1119,7 +1155,7 @@ fn refresh_completion(app: &mut App, ctx: &egui::Context) {
         || !tab.doc.sel.is_empty()
     {
         n.completion = None;
-        tab.view.lsp.completion = None;
+        clear(&mut tab.view.lsp);
         return;
     }
     let prefix = tab.doc.slice(c.word_start, caret);
