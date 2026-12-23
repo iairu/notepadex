@@ -43,6 +43,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         .unwrap_or_else(|| View::new(drawio));
     let mut side = std::mem::take(&mut app.diagram.side);
     sync(app, index, &mut view);
+    pictures(&app.diagram.loader, ui.ctx(), &mut view);
     let fonts = app.diagram.fonts(app.umlet.faces.as_ref()).0;
     let mut after = Vec::new();
     draw(app, ui, index, &mut view, &mut side, &fonts, &mut after);
@@ -83,6 +84,29 @@ fn tools(drawio: bool) -> Vec<(Tool, &'static str, &'static [Key])> {
     all
 }
 
+/// Asks for the pictures the diagram links to on the web, and hands over
+/// those that came.
+fn pictures(loader: &crate::md_images::Loader, ctx: &egui::Context, view: &mut View) {
+    let Ok(doc) = &mut view.doc else {
+        return;
+    };
+    let m = doc.edit();
+    for url in m.wanted() {
+        if !view.awaited.contains(&url) {
+            view.awaited.push(url);
+        }
+    }
+    view.awaited.retain(|url| match loader.bytes_of(ctx, url) {
+        None => true,
+        Some(got) => {
+            if let Some(data) = got.ok().filter(|d| excalidraw::is_picture(d)) {
+                m.supply(url, Arc::new(data));
+            }
+            false
+        }
+    });
+}
+
 /// What the pointer can take hold of on what is selected.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Grip {
@@ -115,8 +139,8 @@ fn bend(view: &View) -> Bend {
         }
     };
     match (word("route"), word("arrow")) {
-        (Some("orthogonal" | "horizontal" | "vertical"), _) => Bend::Parts,
-        (Some("entity"), _) | (_, Some("elbow")) => Bend::Ends,
+        (Some("orthogonal" | "horizontal" | "vertical"), _) | (_, Some("elbow")) => Bend::Parts,
+        (Some("entity"), _) => Bend::Ends,
         _ => Bend::Free,
     }
 }
@@ -470,7 +494,6 @@ fn grab(view: &mut View, grip: Grip, from: P, mods: Mods) -> Option<Drag> {
                 id: s.id,
                 k,
                 points: s.points,
-                part: false,
                 over: None,
             })
         }
@@ -483,28 +506,18 @@ fn grab(view: &mut View, grip: Grip, from: P, mods: Mods) -> Option<Drag> {
                 id: s.id,
                 k,
                 points,
-                part: false,
                 over: None,
             })
         }
         Grip::Part(k) => {
             let s = one?;
-            let mut points = s.points;
-            let mut k = k;
-            // the ends stay: the part gets corners of its own
-            if k + 1 == points.len() {
-                points.insert(k, points[k]);
-            }
-            if k == 1 {
-                points.insert(1, points[0]);
-                k = 2;
-            }
-            Some(Drag::Point {
+            let part = m.hold_part(&s.id, k)?;
+            let d = part.points[part.k] - part.points[part.k - 1];
+            Some(Drag::Part {
+                part,
+                level: d.x.abs() > d.y.abs(),
                 id: s.id,
-                k,
-                points,
-                part: true,
-                over: None,
+                moved: false,
             })
         }
     }
@@ -665,52 +678,57 @@ fn drag(view: &mut View, now: Option<P>, delta: Vec2, pressure: Option<f32>, mod
                 id,
                 k,
                 points,
-                part,
                 over,
             },
             Some(now),
         ) => {
             let (k, n) = (*k, points.len());
-            if *part {
-                let (a, b) = (points[k - 1], points[k]);
-                let q = snap(view, now, mods.ctrl);
-                if (a.x - b.x).abs() < (a.y - b.y).abs() {
-                    points[k - 1].x = q.x;
-                    points[k].x = q.x;
-                } else {
-                    points[k - 1].y = q.y;
-                    points[k].y = q.y;
-                }
-                let (id, points) = (id.clone(), points.clone());
-                if let Some(m) = view.edit() {
-                    m.set_points(&id, points);
-                }
+            let end = match k {
+                0 => Some(End::Start),
+                k if k + 1 == n => Some(End::Finish),
+                _ => None,
+            };
+            *over = end
+                .filter(|_| !mods.ctrl)
+                .and_then(|_| view.model()?.target(now, zoom, id));
+            points[k] = if mods.shift && n > 1 {
+                steer(points[if k == 0 { 1 } else { k - 1 }], now)
+            } else if over.is_some() {
+                now
             } else {
-                let end = match k {
-                    0 => Some(End::Start),
-                    k if k + 1 == n => Some(End::Finish),
-                    _ => None,
-                };
-                *over = end
-                    .filter(|_| !mods.ctrl)
-                    .and_then(|_| view.model()?.target(now, zoom, id));
-                points[k] = if mods.shift && n > 1 {
-                    steer(points[if k == 0 { 1 } else { k - 1 }], now)
-                } else if over.is_some() {
-                    now
-                } else {
-                    snap(view, now, mods.ctrl)
-                };
-                let (id, over, points) = (id.clone(), over.clone(), points.clone());
-                if let Some(m) = view.edit() {
-                    if let Some(end) = end {
-                        m.attach(&id, end, None);
-                    }
-                    m.set_points(&id, points);
-                    if let (Some(end), Some(o)) = (end, &over) {
-                        m.attach(&id, end, Some((o, now)));
-                    }
+                snap(view, now, mods.ctrl)
+            };
+            let (id, over, points) = (id.clone(), over.clone(), points.clone());
+            if let Some(m) = view.edit() {
+                if let Some(end) = end {
+                    m.attach(&id, end, None);
                 }
+                m.set_points(&id, points);
+                if let (Some(end), Some(o)) = (end, &over) {
+                    m.attach(&id, end, Some((o, now)));
+                }
+            }
+        }
+        (
+            Drag::Part {
+                id,
+                part,
+                level,
+                moved,
+            },
+            Some(now),
+        ) => {
+            let q = snap(view, now, mods.ctrl);
+            for i in [part.k - 1, part.k] {
+                if *level {
+                    part.points[i].y = q.y;
+                } else {
+                    part.points[i].x = q.x;
+                }
+            }
+            *moved = true;
+            if let Some(m) = view.edit() {
+                m.set_part(id, part);
             }
         }
         (Drag::Shape { id, from }, Some(now)) => {
@@ -899,16 +917,10 @@ fn let_go(view: &mut View) {
                 m.dropped(&ids);
             }
         }
-        Drag::Point {
-            id,
-            k,
-            points,
-            part,
-            ..
-        } => {
+        Drag::Point { id, k, points, .. } => {
             // a point pulled onto the line between its neighbours goes
             let n = points.len();
-            if !part && k > 0 && k + 1 < n {
+            if k > 0 && k + 1 < n {
                 let d =
                     nex_diagram::geom::segment_distance(points[k], points[k - 1], points[k + 1]);
                 if d * f64::from(view.zoom) < 4.0 {
@@ -918,6 +930,11 @@ fn let_go(view: &mut View) {
                         m.set_points(&id, points);
                     }
                 }
+            }
+        }
+        Drag::Part { id, moved, .. } => {
+            if let Some(m) = view.edit().filter(|_| moved) {
+                m.settle(&id);
             }
         }
         Drag::Shape { id, .. } => {
@@ -1382,7 +1399,15 @@ fn draw(
             pressed(view, s, &resp, mods, can_edit);
         }
     }
-    resp.context_menu(|ui| menu(ui, view, can_edit, after));
+    let mut to_layer = None;
+    resp.context_menu(|ui| menu(ui, view, can_edit, after, &mut to_layer));
+    if let Some(n) = to_layer {
+        let ids = view.selected.clone();
+        if let Some(m) = view.edit() {
+            m.to_layer(&ids, n);
+        }
+        view.select(ids);
+    }
 
     // --- pointer: wheel and pinch ---------------------------------------
     if resp.hovered() {
@@ -1516,6 +1541,16 @@ fn pressed(view: &mut View, s: Pos2, resp: &egui::Response, mods: Mods, can_edit
         }
         click(view, raw, mods.shift || mods.ctrl, false);
         return;
+    }
+    if let (true, Some(Grip::Part(_)), [id]) =
+        (can_edit, grip_at(view, &grips(view), s), &view.selected[..])
+    {
+        // a part that was moved: the connector finds its own way again
+        let (id, was) = (id.clone(), view.pending);
+        if view.edit().is_some_and(|m| m.straighten(&id)) {
+            return;
+        }
+        view.pending = was;
     }
     let Some(raw) = raw else {
         // inside a hollow shape: its text
@@ -2211,7 +2246,13 @@ fn export_menu(ui: &mut Ui, after: &mut Vec<i32>) {
     }
 }
 
-fn menu(ui: &mut Ui, view: &View, can_edit: bool, after: &mut Vec<i32>) {
+fn menu(
+    ui: &mut Ui,
+    view: &View,
+    can_edit: bool,
+    after: &mut Vec<i32>,
+    to_layer: &mut Option<usize>,
+) {
     use crate::resources::cmd::IDM_EDIT_PASTE;
     let n = view.selected.len();
     let m = view.model();
@@ -2254,6 +2295,19 @@ fn menu(ui: &mut Ui, view: &View, can_edit: bool, after: &mut Vec<i32>) {
         entry(ui, some, "Bring Forward", CMD_FORWARD);
         entry(ui, some, "Send Backward", CMD_BACKWARD);
         entry(ui, some, "Send to Back", CMD_BACK);
+        let layers = m.map_or(Vec::new(), |m| m.layers());
+        if layers.len() > 1 {
+            ui.add_enabled_ui(some, |ui| {
+                ui.menu_button("Move to Layer", |ui| {
+                    for (i, layer) in layers.iter().enumerate().rev() {
+                        if ui.button(&layer.name).clicked() {
+                            *to_layer = Some(i);
+                            ui.close();
+                        }
+                    }
+                });
+            });
+        }
         entry(ui, some, "Lock", CMD_LOCK);
         entry(ui, true, "Add to My Library", CMD_TO_LIBRARY);
         ui.separator();

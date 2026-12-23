@@ -272,3 +272,120 @@ fn dropped_into_a_frame() {
     s.dropped(std::slice::from_ref(&a));
     assert!(s.shape(&a).unwrap().clip.is_none());
 }
+
+/// Every part goes along or down, and the fixed ones are as the file says.
+fn right_angles(s: &mut Scene, id: &Id) -> usize {
+    let v = s.shape(id).unwrap().points.clone();
+    for w in v.windows(2) {
+        assert!(
+            (w[0].x - w[1].x).abs() < 0.01 || (w[0].y - w[1].y).abs() < 0.01,
+            "{v:?}"
+        );
+    }
+    let file: serde_json::Value = serde_json::from_str(&s.write(0.0)).unwrap();
+    let e = file["elements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["id"] == **id)
+        .unwrap()
+        .clone();
+    let fixed = e["fixedSegments"].as_array().cloned().unwrap_or_default();
+    for f in &fixed {
+        let k = f["index"].as_u64().unwrap() as usize;
+        assert!(k > 1 && k + 1 < v.len(), "{fixed:?} {v:?}");
+        assert_eq!(f["start"], e["points"][k - 1]);
+        assert_eq!(f["end"], e["points"][k]);
+    }
+    fixed.len()
+}
+
+#[test]
+fn parts_of_elbow_arrows_move() {
+    let mut s = read("");
+    let a = shape(&mut s, "rectangle", r(0.0, 0.0, 100.0, 60.0));
+    let b = shape(&mut s, "rectangle", r(300.0, 200.0, 100.0, 60.0));
+    s.set_prop(&[], "arrow", Value::Text("elbow".into()));
+    let ends = vec![p(105.0, 30.0), p(295.0, 230.0)];
+    let l = s.add(New::Line("arrow".into(), ends)).unwrap();
+    s.attach(&l, End::Start, Some((&a, p(105.0, 30.0))));
+    s.attach(&l, End::Finish, Some((&b, p(295.0, 230.0))));
+    let auto = s.shape(&l).unwrap().points.clone();
+    assert_eq!((auto.len(), right_angles(&mut s, &l)), (4, 0), "{auto:?}");
+    // the middle part to the right
+    let drag = |s: &mut Scene, k: usize, to: P| {
+        let mut part = s.hold_part(&l, k).unwrap();
+        let k = part.k;
+        let (a, b) = (part.points[k - 1], part.points[k]);
+        for i in [k - 1, k] {
+            if (a.x - b.x).abs() < (a.y - b.y).abs() {
+                part.points[i].x = to.x;
+            } else {
+                part.points[i].y = to.y;
+            }
+        }
+        s.set_part(&l, &part);
+        s.settle(&l);
+    };
+    drag(&mut s, 2, p(250.0, 0.0));
+    assert_eq!(right_angles(&mut s, &l), 1);
+    assert_eq!(s.shape(&l).unwrap().points[1], p(250.0, 30.0));
+    // it stays there when the shapes move, whatever side they are on
+    for by in [
+        p(0.0, 100.0),
+        p(100.0, -400.0),
+        p(-600.0, 300.0),
+        p(500.0, 0.0),
+    ] {
+        s.translate(std::slice::from_ref(&b), by);
+        assert_eq!(right_angles(&mut s, &l), 1);
+        let v = &s.shape(&l).unwrap().points;
+        assert!(
+            v.windows(2).any(|w| w[0].x == 250.0 && w[1].x == 250.0),
+            "{v:?}"
+        );
+        assert_eq!(v[0], p(105.0, 30.0));
+    }
+    // back where it was, it can be read again and has its way
+    assert_eq!(s.shape(&l).unwrap().points.len(), 4);
+    let mut s2 = read(&s.write(0.0));
+    assert_eq!(right_angles(&mut s2, &l), 1);
+    // the first part: out of the shape, then up and along
+    drag(&mut s, 1, p(0.0, -40.0));
+    assert_eq!(right_angles(&mut s, &l), 2);
+    let v = s.shape(&l).unwrap().points.clone();
+    assert_eq!(
+        (v[0], v[1], v[2]),
+        (p(105.0, 30.0), p(145.0, 30.0), p(145.0, -40.0))
+    );
+    // the last one too
+    drag(&mut s, v.len() - 1, p(0.0, 300.0));
+    assert_eq!(right_angles(&mut s, &l), 3);
+    assert!(s.straighten(&l) && !s.straighten(&l));
+    assert_eq!(right_angles(&mut s, &l), 0);
+    // in line with its neighbour it is no part of its own
+    drag(&mut s, 2, p(105.0, 0.0));
+    right_angles(&mut s, &l);
+    // with free ends the first part moves as a whole
+    let free = vec![p(0.0, 500.0), p(200.0, 600.0)];
+    let l = s.add(New::Line("arrow".into(), free)).unwrap();
+    let part = s.hold_part(&l, 1).unwrap();
+    s.set_part(&l, &part);
+    s.settle(&l);
+    assert_eq!(right_angles(&mut s, &l), 0);
+    let mut part = s.hold_part(&l, 1).unwrap();
+    for i in [part.k - 1, part.k] {
+        part.points[i] = part.points[i] + p(-30.0, -30.0);
+    }
+    part.points[part.k - 1].x = 0.0;
+    part.points[part.k] = s.shape(&l).unwrap().points[1] + p(0.0, -30.0);
+    s.set_part(&l, &part);
+    s.settle(&l);
+    let v = s.shape(&l).unwrap().points.clone();
+    assert_eq!((v[0], v[1]), (p(0.0, 500.0), p(0.0, 470.0)), "{v:?}");
+    // an end that is dragged leaves it there
+    s.set_points(&l, vec![p(-50.0, 550.0), p(200.0, 600.0)]);
+    let v = &s.shape(&l).unwrap().points;
+    assert_eq!((v[0], v[1]), (p(-50.0, 550.0), p(-50.0, 470.0)), "{v:?}");
+    assert_eq!(right_angles(&mut s, &l), 1);
+}

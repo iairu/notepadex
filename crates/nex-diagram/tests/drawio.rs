@@ -359,3 +359,111 @@ fn odd_files() {
     f.write(0.0);
     f.remove(&all);
 }
+
+fn crossing_lines(style: &str) -> File {
+    open(&format!(
+        r#"<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" value="Top" parent="0"/>
+<mxCell id="down" style="endArrow=none" edge="1" parent="1"><mxGeometry relative="1" as="geometry"><mxPoint x="50" y="-50" as="sourcePoint"/><mxPoint x="50" y="50" as="targetPoint"/></mxGeometry></mxCell>
+<mxCell id="across" style="endArrow=classic;{style}" edge="1" parent="2"><mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="sourcePoint"/><mxPoint x="100" y="0" as="targetPoint"/></mxGeometry></mxCell>
+</root></mxGraphModel>"#
+    ))
+}
+
+fn bridges(f: &File) -> usize {
+    use nex_diagram::geom::{Item, Seg};
+    let s = f.shape("across").unwrap();
+    s.items
+        .iter()
+        .map(|i| match i {
+            Item::Path { path, .. } => path.0.iter().filter(|s| matches!(s, Seg::C(..))).count(),
+            _ => 0,
+        })
+        .sum()
+}
+
+#[test]
+fn connectors_jump_over_others() {
+    assert_eq!(bridges(&crossing_lines("")), 0);
+    let mut f = crossing_lines("jumpStyle=arc;");
+    assert_eq!(bridges(&f), 1);
+    // the other one is pulled away, and back
+    f.translate(&ids(&["down"]), p(200.0, 0.0));
+    assert_eq!(bridges(&f), 0);
+    f.translate(&ids(&["down"]), p(-200.0, 0.0));
+    assert_eq!(bridges(&f), 1);
+    check(&mut f);
+    // the one below does not jump
+    f.set_prop(&ids(&["down"]), "jumpStyle", Value::Text("arc".to_string()));
+    assert_eq!(bridges(&f), 1);
+    f.set_prop(
+        &ids(&["across"]),
+        "jumpStyle",
+        Value::Text("none".to_string()),
+    );
+    assert_eq!(bridges(&f), 0);
+    // it is on another layer
+    assert_eq!(bridges(&crossing_lines("jumpStyle=arc;jumpLayers=0;")), 0);
+}
+
+#[test]
+fn layers() {
+    let mut f = crossing_lines("");
+    let names = |f: &File| -> Vec<String> { f.layers().into_iter().map(|l| l.name).collect() };
+    assert_eq!(names(&f), ["Background", "Top"]);
+    assert_eq!((f.layer(), f.layer_of("across")), (0, Some(1)));
+    // new shapes go to the chosen one
+    f.choose_layer(1);
+    let box_ = f
+        .add(New::Shape("rectangle".into(), r(0.0, 0.0, 40.0, 40.0)))
+        .unwrap();
+    assert_eq!(f.layer_of(&box_), Some(1));
+    f.add_layer();
+    assert_eq!((names(&f).len(), f.layer()), (3, 2));
+    f.rename_layer(2, "Notes & more");
+    f.to_layer(&ids(&["down", &box_]), 2);
+    assert_eq!(f.layer_of("down"), Some(2));
+    assert_eq!(f.shape("down").unwrap().points[0], p(50.0, -50.0));
+    // painted in the order of the layers
+    assert!(f.index("across") < f.index("down"));
+    f.move_layer(2, 0);
+    assert_eq!(names(&f), ["Notes & more", "Background", "Top"]);
+    assert!(f.index("across") > f.index("down"));
+    f.lock_layer(0, true);
+    assert!(f.shape("down").unwrap().locked && f.shape(&box_).unwrap().locked);
+    f.show_layer(2, false);
+    assert!(f.index("across").is_none());
+    let mut f = check(&mut f);
+    assert!(!f.layers()[2].shown && f.layers()[0].locked);
+    f.show_layer(2, true);
+    f.lock_layer(0, false);
+    assert!(!f.shape("down").unwrap().locked);
+    let mut f = check(&mut f);
+    f.remove_layer(0);
+    assert!(f.index("down").is_none() && f.index("across").is_some());
+    f.remove_layer(0);
+    f.remove_layer(0);
+    assert_eq!(f.layers().len(), 1);
+    check(&mut f);
+}
+
+#[test]
+fn pictures_from_the_web() {
+    use nex_diagram::geom::Item;
+    let text = r#"<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="a" style="shape=image;image=https://example.com/a.png" vertex="1" parent="1"><mxGeometry width="40" height="40" as="geometry"/></mxCell>
+<mxCell id="b" style="shape=image;image=img/lib/none.svg" vertex="1" parent="1"><mxGeometry width="40" height="40" as="geometry"/></mxCell>
+</root></mxGraphModel>"#;
+    let picture = |f: &File, id: &str| {
+        let s = f.shape(id).unwrap();
+        s.items.iter().any(|i| matches!(i, Item::Image { .. }))
+    };
+    let mut f = open(text);
+    assert_eq!(f.wanted(), ["https://example.com/a.png"]);
+    assert!(f.wanted().is_empty() && !picture(&f, "a"));
+    f.supply("https://example.com/a.png", std::sync::Arc::new(vec![1]));
+    assert!(picture(&f, "a") && !picture(&f, "b"));
+    // read again, it is still there
+    let mut new = open(text);
+    new.goes_on_from(&f);
+    assert!(picture(&new, "a") && new.wanted().is_empty());
+}

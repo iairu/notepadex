@@ -161,6 +161,25 @@ pub struct Editing {
     pub html: bool,
 }
 
+/// A layer of a page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Layer {
+    pub name: String,
+    pub shown: bool,
+    pub locked: bool,
+}
+
+/// A part of a connector that is dragged across, from its corners as they
+/// were.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Part {
+    pub points: Vec<P>,
+    /// The part is before this point.
+    pub k: usize,
+    /// The parts that stay where they were put, this one included.
+    pub fixed: Vec<usize>,
+}
+
 /// A diagram that can be drawn and changed. Ids that are not there are
 /// skipped.
 pub trait Model: Send {
@@ -187,6 +206,34 @@ pub trait Model: Send {
     fn set_rect(&mut self, id: &str, to: R, scale: bool);
     fn set_angle(&mut self, id: &str, angle: f64);
     fn set_points(&mut self, id: &str, points: Vec<P>);
+    /// Takes hold of the part of a connector before point `k`. The ends stay
+    /// where they are: a part there gets corners of its own.
+    fn hold_part(&self, id: &str, k: usize) -> Option<Part> {
+        let mut points = self.shape(id)?.points.clone();
+        let mut k = k;
+        if k == 0 || k >= points.len() {
+            return None;
+        }
+        if k + 1 == points.len() {
+            points.insert(k, points[k]);
+        }
+        if k == 1 {
+            points.insert(1, points[0]);
+            k = 2;
+        }
+        let fixed = Vec::new();
+        Some(Part { points, k, fixed })
+    }
+    /// Puts a part where it was dragged.
+    fn set_part(&mut self, id: &str, part: &Part) {
+        self.set_points(id, part.points.clone());
+    }
+    /// After a part was dragged: corners that are none any more go.
+    fn settle(&mut self, _id: &str) {}
+    /// The connector finds its own way again. Whether it had been changed.
+    fn straighten(&mut self, _id: &str) -> bool {
+        false
+    }
     /// Ties an end of a connector to a shape, at the point it was dropped,
     /// or lets go of it.
     fn attach(&mut self, id: &str, end: End, to: Option<(&str, P)>);
@@ -230,6 +277,37 @@ pub trait Model: Send {
     fn remove_page(&mut self, _: usize) {}
     fn rename_page(&mut self, _: usize, _: &str) {}
     fn move_page(&mut self, _from: usize, _to: usize) {}
+
+    /// The layers of the page, the lowest first; none if the format has none.
+    fn layers(&self) -> Vec<Layer> {
+        Vec::new()
+    }
+    /// The layer new shapes go to.
+    fn layer(&self) -> usize {
+        0
+    }
+    fn choose_layer(&mut self, _: usize) {}
+    /// Adds one on top, and chooses it.
+    fn add_layer(&mut self) {}
+    /// With all that is on it. One stays.
+    fn remove_layer(&mut self, _: usize) {}
+    fn rename_layer(&mut self, _: usize, _: &str) {}
+    fn show_layer(&mut self, _: usize, _on: bool) {}
+    fn lock_layer(&mut self, _: usize, _on: bool) {}
+    fn move_layer(&mut self, _from: usize, _to: usize) {}
+    fn to_layer(&mut self, _ids: &[Id], _: usize) {}
+    /// The layer a shape is on.
+    fn layer_of(&self, _id: &str) -> Option<usize> {
+        None
+    }
+
+    /// Addresses of pictures that show and are not there yet; each is given
+    /// once.
+    fn wanted(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+    /// What an address gave.
+    fn supply(&mut self, _url: &str, _data: Arc<Vec<u8>>) {}
 
     /// The file. `now` is the time in milliseconds since 1970.
     fn write(&mut self, now: f64) -> String;

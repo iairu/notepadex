@@ -3,7 +3,7 @@ title: Excalidraw and draw.io
 seo: Edit Excalidraw and draw.io files in NotepadEX
 description: Make, open and edit .excalidraw drawings and .drawio diagrams in a NotepadEX tab, with shape libraries, connectors and pages, and export to SVG, PNG or PDF.
 -->
-<p>NotepadEX opens the files of <a href="https://excalidraw.com">Excalidraw</a> and of <a href="https://www.drawio.com">draw.io</a> as drawings in a tab, and saves them so that those programs open them again. The editors are part of NotepadEX: no browser, no account and no connection is needed.</p>
+<p>NotepadEX opens the files of <a href="https://excalidraw.com">Excalidraw</a> and of <a href="https://www.drawio.com">draw.io</a> as drawings in a tab, and saves them so that those programs open them again. The editors are part of NotepadEX: no browser and no account is needed, and they work offline.</p>
 <p><b>New Excalidraw Drawing</b> and <b>New draw.io Diagram</b> in the <b>File</b> menu start one. The two formats have separate editors, which work with the same tools and keys.</p>
 <figure><img src="/docs-img/excalidraw-drawing.webp" alt="A hand-drawn diagram in the Excalidraw editor of NotepadEX, with the properties of the selected shape on the right" width="1400" height="860" loading="lazy"><figcaption>An Excalidraw drawing with a shape selected.</figcaption></figure>
 
@@ -37,6 +37,7 @@ description: Make, open and edit .excalidraw drawings and .drawio diagrams in a 
 <tbody>
 <tr><td>Double-click a shape or a line, or select it and press <kbd>Enter</kbd></td><td>Type its text; <kbd>Escape</kbd> ends it</td></tr>
 <tr><td>Drag the end of an arrow to a shape</td><td>Attach it: the arrow follows when the shape moves</td></tr>
+<tr><td>Drag the middle of a part of an elbow arrow</td><td>Move that part, which stays there when the shapes move; a double-click on it gives the arrow its own way back in Excalidraw files</td></tr>
 <tr><td>Click an arrow beside a selected shape, or drag it to another shape</td><td>Add a connected copy, or connect the two</td></tr>
 <tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd></td><td>Group and ungroup</td></tr>
 <tr><td><kbd>Ctrl+D</kbd></td><td>Duplicate</td></tr>
@@ -50,10 +51,15 @@ description: Make, open and edit .excalidraw drawings and .drawio diagrams in a 
 
 <h2>Shape libraries</h2>
 <p>The panel on the left holds shapes to click or to drag into the diagram, with a field to search them. For draw.io it has the general, flowchart, UML, BPMN and arrow shapes and connectors. For Excalidraw it shows once you open a library or keep a selection of your own.</p>
-<p><b>Insert &gt; Shape Library</b> opens the <code>.excalidrawlib</code> files of <a href="https://libraries.excalidraw.com">Excalidraw's libraries</a> and the library files of draw.io, in the desktop app. <b>Add to My Library</b> in the right-click menu keeps the selection for other diagrams of the same format.</p>
+<p><b>Insert &gt; Shape Library</b> opens the <code>.excalidrawlib</code> files of <a href="https://libraries.excalidraw.com">Excalidraw's libraries</a> and the library files of draw.io. They stay in the panel; the web app keeps them in your browser. <b>Add to My Library</b> in the right-click menu keeps the selection for other diagrams of the same format.</p>
 
 <h2>Pages of draw.io files</h2>
 <p>The tabs below a draw.io diagram are its pages. <b>+</b> adds one, and a right-click on it copies the shown page. A right-click on a page renames, moves or deletes it.</p>
+<h2 id="layers" data-en>Layers of draw.io files</h2>
+<p><b>Layers</b>, at the bottom of the panel on the right, lists the layers of the page, the topmost first. New shapes go to the layer you click. The eye hides a layer and the padlock locks it; <b>+</b> adds one, and a double-click renames it. A right-click moves it up or down, moves the selection to it or deletes it with its shapes. <b>Move to Layer</b> in the right-click menu of a shape does the same from the diagram.</p>
+
+<h2 id="line-jumps" data-en>Line jumps in draw.io files</h2>
+<p>A draw.io connector can jump over the connectors it crosses. Select it and choose <b>Arc</b>, <b>Gap</b>, <b>Sharp</b> or <b>Line</b> under <b>Line jumps</b> on the right; <b>Jump size</b> sets how wide the jump is. Of two that cross, the one in front jumps.</p>
 <figure><img src="/docs-img/drawio-diagram.webp" alt="A flowchart in the draw.io editor of NotepadEX, with the shapes on the left, the properties on the right and the pages below" width="1400" height="860" loading="lazy"><figcaption>A draw.io diagram in the dark theme.</figcaption></figure>
 
 <h2>Export and print</h2>
@@ -63,8 +69,6 @@ description: Make, open and edit .excalidraw drawings and .drawio diagrams in a 
 <ul>
 <li>In a dark theme the diagram is shown in dark colours. <b>Light</b> above it shows its own colours, as it is exported.</li>
 <li>draw.io's icon libraries, such as those of cloud providers and networks, are not included. Their icons show as a box with the icon's name, and stay as they are in the file.</li>
-<li>Pictures that a draw.io file links from the web are not downloaded; a placeholder shows instead.</li>
-<li>Layers of draw.io files are respected, but there is no panel to change them, and line jumps are not drawn.</li>
-<li>The middle parts of Excalidraw's elbow arrows are placed for you and cannot be dragged.</li>
+<li>Pictures that a draw.io file links from the web are downloaded when the diagram is shown, and are part of what you export. The file keeps the link. A placeholder shows when there is no connection, or when a website does not let the web app read its pictures.</li>
 </ul>
 <p>NotepadEX is not affiliated with Excalidraw or draw.io. <b>? &gt; About Excalidraw and draw.io</b> has the credits.</p>

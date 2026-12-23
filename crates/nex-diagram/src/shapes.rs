@@ -25,6 +25,8 @@ pub struct Pen {
     sketch: Option<Options>,
     /// The first closed shape that was filled: the outline.
     pub hull: Option<Path>,
+    /// The picture the style links to, once there.
+    linked: Option<Arc<Vec<u8>>>,
 }
 
 fn over(c: Color, alpha: f64) -> Color {
@@ -82,6 +84,7 @@ impl Pen {
                 ..Default::default()
             }),
             hull: None,
+            linked: None,
         }
     }
 
@@ -288,12 +291,30 @@ pub fn direction(s: &Style) -> f64 {
 /// Lines between the rows and columns of a table.
 pub type Grid = Vec<(P, P)>;
 
+/// The web address of the picture of a shape, if it is not in the file.
+pub fn linked(s: &Style) -> Option<&str> {
+    let url = s.get("image")?;
+    let web = |v: &str| {
+        url.get(..v.len())
+            .is_some_and(|u| u.eq_ignore_ascii_case(v))
+    };
+    (web("https://") || web("http://")).then_some(url)
+}
+
 /// Draws a vertex of size `w` by `h`, with its corner at zero, not turned.
-pub fn vertex(s: &Style, w: f64, h: f64, seed: u64, grid: &Grid) -> Drawn {
+/// `picture`: what its [`linked`] address gave.
+pub fn vertex(
+    s: &Style,
+    (w, h): (f64, f64),
+    seed: u64,
+    grid: &Grid,
+    picture: Option<&Arc<Vec<u8>>>,
+) -> Drawn {
     let turn = direction(s);
     let across = turn == 90.0 || turn == 270.0;
     let (dw, dh) = if across { (h, w) } else { (w, h) };
     let mut pen = Pen::new(s, seed);
+    pen.linked = picture.cloned();
     if let (Some(f), Some(Some(end))) = (&mut pen.fill, s.color("gradientColor")) {
         let end = end.fade(f.color.opacity());
         let (a, b) = match s.get("gradientDirection") {
@@ -1583,14 +1604,15 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
                 } else {
                     all
                 };
-                match crate::excalidraw::data_url(url).filter(|d| !d.is_empty()) {
+                let inside = crate::excalidraw::data_url(url).filter(|d| !d.is_empty());
+                match inside.map(Arc::new).or_else(|| c.linked.clone()) {
                     Some(data) => c.items.push(Item::Image {
                         area,
                         angle: 0.0,
                         flip: (false, false),
                         opacity: s.or("opacity", 100.0) / 100.0,
                         crop: r(0.0, 0.0, 1.0, 1.0),
-                        data: Arc::new(data),
+                        data,
                         keep_aspect: s.flag("imageAspect", true),
                     }),
                     None => placeholder(c, area, url.rsplit('/').next().unwrap_or("")),
