@@ -4,6 +4,7 @@
 // Only these are built:
 //   - `main` (or `master`): the production deployment, including the deploy
 //     hook used by releases;
+//   - a production deployment started by hand from another branch;
 //   - branches with an open pull request into `develop`: preview deployments.
 // Everything else is skipped: pushes to `develop` itself, pull requests into
 // `main` (their head is `develop`), and branches without such a pull request.
@@ -49,6 +50,7 @@ async function github(path) {
 }
 
 if (PRODUCTION.has(ref)) done(BUILD, "it is the production branch.");
+if (env.VERCEL_ENV === "production") done(BUILD, "it is a production deployment.");
 if (!ref) done(BUILD, "no branch is known (a manual or CLI deployment).");
 if (ref === PREVIEW_BASE) done(SKIP, "pushes to develop are not deployed.");
 
