@@ -81,7 +81,7 @@ egui_extras = { version = "0.38", default-features = false }
 hayro = "0.10"
 # File > Print and Export to PDF: the PDF that is printed or saved, with
 # the fonts it uses embedded (subset) and text shaped (desktop and web).
-krilla = { version = "0.8", default-features = false, features = ["simple-text"] }
+krilla = { version = "0.8", default-features = false, features = ["simple-text", "raster-images"] }
 # The script of a character (the system font that prints it) and font
 # metrics; the same version krilla shapes text with.
 rustybuzz = "0.20"
