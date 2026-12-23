@@ -168,8 +168,9 @@ pub struct Launch {
     pub localization: Option<String>,
     /// `-systemtray`: start in the system tray.
     pub system_tray: bool,
-    /// `-openFoldersAsWorkspace`: folders of the command line go to the
-    /// Folder as Workspace panel.
+    /// `-openFoldersAsWorkspace`: folders of the command line join the ones
+    /// in the Folder as Workspace panel. Without it they take their place,
+    /// as the project (`nex .`).
     pub folders_as_workspace: bool,
     /// `--diff <old> <new>` (as Zed's) or `-compare <old> <new>`: opens
     /// `new` compared with `old` (View > Compare).
@@ -312,7 +313,13 @@ impl Launch {
             return false;
         };
         let files = self.files.iter().map(|f| f.display().to_string()).collect();
-        nex_session::instance::hand_over(&dir, &nex_session::instance::Request { files })
+        nex_session::instance::hand_over(
+            &dir,
+            &nex_session::instance::Request {
+                files,
+                add_folders: self.folders_as_workspace,
+            },
+        )
     }
 }
 
@@ -435,8 +442,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         .map(|l| l.take())
         .unwrap_or_default();
     for request in requests {
-        for file in &request.files {
-            app.open_path(std::path::Path::new(file));
+        let files = request.files.iter().map(PathBuf::from).collect();
+        for file in crate::cmdline::open_folders(app, files, request.add_folders) {
+            app.open_path(&file);
         }
         // Bring the window to the front, as Notepad++ does.
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));

@@ -8,7 +8,7 @@ description: Використовуйте NotepadEX у Windows із файлам
 
 <h2>Відкриття файлів</h2>
 <ul>
-<li><b>З оболонки WSL:</b> введіть <code>notepadex file.txt</code> або <code>notepadex .</code> для файлів теки. Інсталятор додає теку <code>bin</code> NotepadEX до <code>PATH</code> Windows, а WSL додає його до <code>PATH</code> кожного дистрибутива; скрипт <code>notepadex</code> у цій теці перетворює шляхи Linux на шляхи Windows і запускає NotepadEX, не блокуючи оболонку. Якщо ви використовуєте портативний .zip, додайте його теку <code>bin</code> до <code>PATH</code> самостійно.</li>
+<li><b>З оболонки WSL:</b> введіть <code>notepadex file.txt</code> або <code>nex .</code>, щоб відкрити поточну теку як проєкт (<code>nex</code> — коротка форма <code>notepadex</code>). Інсталятор додає теку <code>bin</code> NotepadEX до <code>PATH</code> Windows, а WSL додає його до <code>PATH</code> кожного дистрибутива; скрипт <code>notepadex</code> у цій теці перетворює шляхи Linux на шляхи Windows і запускає NotepadEX, не блокуючи оболонку. Якщо ви використовуєте портативний .zip, додайте його теку <code>bin</code> до <code>PATH</code> самостійно.</li>
 <li><b>З Windows:</b> Файл &gt; Відкрити, «Тека як робоча область» і командний рядок приймають шляхи <code>\\wsl.localhost\&lt;distro&gt;\…</code> і <code>\\wsl$\&lt;distro&gt;\…</code>. Вони розташовані на вашому комп'ютері, тож попередження про мережевий шлях для них не показується.</li>
 </ul>
 <p>Збереження записує файл на місці, тож його власник і права доступу, як-от біт виконання скрипту, а також символи кінця рядка лишаються такими, як були.</p>

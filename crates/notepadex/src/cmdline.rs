@@ -297,6 +297,26 @@ pub fn saving_forbidden(app: &App) -> bool {
     app.cmdline.full_read_only == Some(true)
 }
 
+/// Opens the folders among `paths` as the project (`nex .`), in Folder as
+/// Workspace, and gives back the files. They take the place of the folders
+/// there, as File > Recent Folders does, so that the terminal, tasks and
+/// searches work in them; with `add` (`-openFoldersAsWorkspace`) they join
+/// them. (Notepad++ opens every file of a folder instead.)
+pub fn open_folders(app: &mut App, paths: Vec<PathBuf>, add: bool) -> Vec<PathBuf> {
+    let (folders, files): (Vec<_>, Vec<_>) =
+        paths.into_iter().partition(|p| nex_core::fs::is_dir(p));
+    if !add && !folders.is_empty() {
+        app.panels.folders.clear();
+    }
+    for f in folders {
+        // C:\x, as the folder picker names it, not \\?\C:\x
+        #[cfg(not(target_arch = "wasm32"))]
+        let f = PathBuf::from(crate::devcontainer::plain_path(&f));
+        crate::file_finder::add_folder(app, f);
+    }
+    files
+}
+
 /// Opens what the command line names and applies its switches: called
 /// once at startup, after the session is restored.
 pub fn startup(
@@ -322,14 +342,9 @@ pub fn startup(
         }
     }
     let files = expand(files.to_vec(), o.recursive);
+    let files = open_folders(app, files, folders_as_workspace);
     let mut opened = Vec::new();
     for f in &files {
-        #[cfg(not(target_arch = "wasm32"))]
-        if folders_as_workspace && f.is_dir() {
-            crate::file_finder::add_folder(app, f.clone());
-            continue;
-        }
-        let _ = folders_as_workspace;
         if o.open_session {
             match std::fs::read_to_string(f) {
                 Ok(xml) => {

@@ -133,6 +133,13 @@ Assert (Test-Path "$dir\associate.cmd") 'associate.cmd is installed'
 Assert (Test-Path "$dir\bin\notepadex.cmd") 'bin\notepadex.cmd is installed'
 Assert (Test-Path "$dir\bin\notepadex") 'bin\notepadex (the WSL command) is installed'
 Assert (-not ((Get-Content -Raw "$dir\bin\notepadex") -match "`r")) 'bin\notepadex has Unix line endings'
+foreach ($name in 'notepadex', 'nex') {
+    # what a new terminal finds
+    $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine')
+    $found = (Get-Command $name -ErrorAction SilentlyContinue).Source
+    Assert ($found -eq "$dir\bin\$name.cmd") "`"$name`" runs $found"
+}
+Assert ((Get-FileHash "$dir\bin\nex").Hash -eq (Get-FileHash "$dir\bin\notepadex").Hash) 'bin\nex (the WSL command) is bin\notepadex'
 $machinePath = [Environment]::GetEnvironmentVariable('PATH', 'Machine')
 Assert (($machinePath -split ';') -contains "$dir\bin\") "the bin folder is on the system PATH"
 Assert ((($machinePath -split ';') | Where-Object { $_ -eq "$dir\bin\" }).Count -eq 1) 'the bin folder is on the system PATH once (after the upgrade)'

@@ -8,7 +8,7 @@ description: Používejte NotepadEX ve Windows se soubory ve WSL: otevírejte je
 
 <h2>Otevírání souborů</h2>
 <ul>
-<li><b>Ze shellu WSL:</b> napište <code>notepadex file.txt</code>, nebo <code>notepadex .</code> pro soubory složky. Instalátor přidá složku <code>bin</code> NotepadEX do <code>PATH</code> ve Windows, kterou WSL přidává do <code>PATH</code> každé distribuce; skript <code>notepadex</code> v ní převede linuxové cesty na windowsové a spustí NotepadEX, aniž by blokoval shell. U přenosné verze .zip přidejte její složku <code>bin</code> do <code>PATH</code> sami.</li>
+<li><b>Ze shellu WSL:</b> napište <code>notepadex file.txt</code>, nebo <code>nex .</code> pro otevření aktuální složky jako projektu (<code>nex</code> je zkratka za <code>notepadex</code>). Instalátor přidá složku <code>bin</code> NotepadEX do <code>PATH</code> ve Windows, kterou WSL přidává do <code>PATH</code> každé distribuce; skript <code>notepadex</code> v ní převede linuxové cesty na windowsové a spustí NotepadEX, aniž by blokoval shell. U přenosné verze .zip přidejte její složku <code>bin</code> do <code>PATH</code> sami.</li>
 <li><b>Z Windows:</b> Soubor &gt; Otevřít, Složka jako Pracovní plocha i příkazový řádek přijímají cesty <code>\\wsl.localhost\&lt;distro&gt;\…</code> a <code>\\wsl$\&lt;distro&gt;\…</code>. Jsou ve vašem počítači, takže se pro ně nezobrazuje Network Path Warning.</li>
 </ul>
 <p>Uložení zapíše soubor na místě, takže jeho vlastník a oprávnění, například příznak spustitelnosti skriptu, zůstanou zachovány, stejně jako jeho konce řádků.</p>

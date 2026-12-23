@@ -8,7 +8,7 @@ description: Windows 版 NotepadEX で WSL 内のファイルを扱えます。L
 
 <h2>ファイルを開く</h2>
 <ul>
-<li><b>WSL のシェルから:</b> <code>notepadex file.txt</code> と入力します。フォルダーのファイルを扱うなら <code>notepadex .</code> です。インストーラーは NotepadEX の <code>bin</code> フォルダーを Windows の <code>PATH</code> に追加し、WSL はそれを各ディストリビューションの <code>PATH</code> に追加します。そこにある <code>notepadex</code> スクリプトが Linux のパスを Windows のパスに変換し、シェルを占有せずに NotepadEX を起動します。ポータブル版の .zip を使う場合は、その <code>bin</code> フォルダーを自分で <code>PATH</code> に追加してください。</li>
+<li><b>WSL のシェルから:</b> <code>notepadex file.txt</code> と入力します。現在のフォルダーをプロジェクトとして開くなら <code>nex .</code> です（<code>nex</code> は <code>notepadex</code> の短縮形です）。インストーラーは NotepadEX の <code>bin</code> フォルダーを Windows の <code>PATH</code> に追加し、WSL はそれを各ディストリビューションの <code>PATH</code> に追加します。そこにある <code>notepadex</code> スクリプトが Linux のパスを Windows のパスに変換し、シェルを占有せずに NotepadEX を起動します。ポータブル版の .zip を使う場合は、その <code>bin</code> フォルダーを自分で <code>PATH</code> に追加してください。</li>
 <li><b>Windows から:</b> ファイル &gt; 開く、フォルダーをワークスペースとして開く、コマンドラインのいずれでも、<code>\\wsl.localhost\&lt;distro&gt;\…</code> と <code>\\wsl$\&lt;distro&gt;\…</code> 形式のパスを使えます。これらはコンピューター上にあるため、ネットワークパスの警告は表示されません。</li>
 </ul>
 <p>保存するとファイルはその場で書き込まれるため、所有者やパーミッション（スクリプトの実行ビットなど）はそのまま保たれ、改行コードも変わりません。</p>
