@@ -190,6 +190,7 @@ mod textops;
 mod theme;
 mod todo;
 mod tool_panels;
+mod toolbar;
 mod tray;
 mod typing;
 mod udl;

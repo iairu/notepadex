@@ -85,18 +85,30 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 /// when it opens.
 pub fn update_palette(app: &mut App) {
     use crate::palette::{Action, Entry};
-    let of_a_profile =
-        |e: &Entry| matches!(e.action, Action::Command(id) if (CMD_FIRST..=CMD_LAST).contains(&id));
+    let of_a_profile = |e: &Entry| matches!(e.action, Action::Command(id) if is_switch(id));
     app.palette.entries.retain(|e| !of_a_profile(e));
-    if app.profiles.list.len() < 2 {
-        return;
-    }
-    for (id, p) in (CMD_FIRST..=CMD_LAST).zip(&app.profiles.list) {
+    for (label, id) in switch_entries(app) {
         app.palette.entries.push(Entry {
-            label: format!("Profiles: Switch to {}", p.name),
+            label,
             action: Action::Command(id),
         });
     }
+}
+
+/// Whether a command switches to a profile, by its place in the list.
+pub fn is_switch(id: i32) -> bool {
+    (CMD_FIRST..=CMD_LAST).contains(&id)
+}
+
+/// "Switch to ..." for each profile there is, when there are several.
+pub fn switch_entries(app: &App) -> Vec<(String, i32)> {
+    if app.profiles.list.len() < 2 {
+        return Vec::new();
+    }
+    (CMD_FIRST..=CMD_LAST)
+        .zip(&app.profiles.list)
+        .map(|(id, p)| (format!("Profiles: Switch to {}", p.name), id))
+        .collect()
 }
 
 // ----- a profile -----------------------------------------------------------

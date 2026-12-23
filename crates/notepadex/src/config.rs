@@ -355,6 +355,25 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.live_markdown.bar).into(),
         set: |a, v| a.live_markdown.bar = is_true(v),
     },
+    // Settings > Customize Toolbar (crate::toolbar)
+    Setting {
+        gui_config: "NotepadEXToolbar",
+        attribute: "buttons",
+        get: |a| a.bar.layout.items_value(),
+        set: |a, v| a.bar.layout.read_items(v),
+    },
+    Setting {
+        gui_config: "NotepadEXToolbar",
+        attribute: "hiddenPlugins",
+        get: |a| crate::toolbar::set_value(&a.bar.layout.plugins_off),
+        set: |a, v| a.bar.layout.plugins_off = crate::toolbar::read_set(v),
+    },
+    Setting {
+        gui_config: "NotepadEXToolbar",
+        attribute: "removedPluginButtons",
+        get: |a| crate::toolbar::set_value(&a.bar.layout.removed),
+        set: |a, v| a.bar.layout.removed = crate::toolbar::read_set(v),
+    },
     // View > Breadcrumbs (crate::breadcrumbs)
     Setting {
         gui_config: "NotepadEXView",
