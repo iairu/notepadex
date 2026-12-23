@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>输入速度</h2>
-<p>从按下按键到屏幕像素变化的时间，越短越好。NotepadEX 在四项测试中的三项快于 Zed；在开启自动完成的源代码文件中比两者都快。其余三项中 VS Code 最快。</p>
+<p>从按下按键到屏幕像素变化的时间，越短越好。NotepadEX 在四项测试中都快于 Zed，而 VS Code 在四项中都是最快的。</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">文件</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>自动完成开启</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自动完成关闭</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自动完成开启</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自动完成关闭</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自动完成开启</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自动完成关闭</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成开启</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成关闭</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>数值为 2026 年 12 月 23 日测得的中位数；范围涵盖两轮测试。每行最快的以粗体显示。</li>
+<li>数值为 2026 年 12 月 23 日测得的 50 次按键的中位数，每个数值测试一轮。每行最快的以粗体显示。</li>
 <li>测试电脑为 4 核，没有显卡。Zed 对显卡的依赖最大，因此在有显卡的电脑上预计会更快。</li>
 <li>VS Code 显示 50 MB 文件时没有语法颜色。</li>
-<li>开启自动完成时，NotepadEX 每次按键都会搜索整个文档，因此在 50 MB 文件中变慢。在 Rust 文件中也偶尔出现较慢的按键：两轮测试中有一轮约每 20 次按键有 1 次超过 300 ms。</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

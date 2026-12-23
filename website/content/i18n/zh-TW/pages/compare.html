@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>輸入速度</h2>
-<p>從按下按鍵到螢幕像素變化的時間，越短越好。NotepadEX 在四項測試中的三項快於 Zed；在開啟自動完成的原始碼檔案中比兩者都快。其餘三項中 VS Code 最快。</p>
+<p>從按下按鍵到螢幕像素變化的時間，越短越好。NotepadEX 在四項測試中都快於 Zed，而 VS Code 在四項中都是最快的。</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">檔案</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>自動完成開啟</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自動完成關閉</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動完成開啟</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動完成關閉</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動完成開啟</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動完成關閉</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成開啟</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成關閉</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>數值為 2026 年 12 月 23 日測得的中位數；範圍涵蓋兩輪測試。每列最快的以粗體顯示。</li>
+<li>數值為 2026 年 12 月 23 日測得的 50 次按鍵的中位數，每個數值測試一輪。每列最快的以粗體顯示。</li>
 <li>測試電腦為 4 核心，沒有顯示卡。Zed 對顯示卡的依賴最大，因此在有顯示卡的電腦上預計會更快。</li>
 <li>VS Code 顯示 50 MB 檔案時沒有語法色彩。</li>
-<li>開啟自動完成時，NotepadEX 每次按鍵都會搜尋整份文件，因此在 50 MB 檔案中變慢。在 Rust 檔案中也偶爾出現較慢的按鍵：兩輪測試中有一輪約每 20 次按鍵有 1 次超過 300 ms。</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

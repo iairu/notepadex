@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Typesnelheid</h2>
-<p>De tijd van een toetsaanslag tot de gewijzigde pixel op het scherm; lager is beter. NotepadEX is sneller dan Zed in drie van de vier tests, en sneller dan beide in een bronbestand met automatisch aanvullen aan. In de andere drie is VS Code het snelst.</p>
+<p>De tijd van een toetsaanslag tot de gewijzigde pixel op het scherm; lager is beter. NotepadEX is in alle vier de tests sneller dan Zed, en VS Code is in alle vier het snelst.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Bestand</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen aan</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatisch aanvullen uit</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen aan</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatisch aanvullen uit</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Medianen, gemeten op 23 december 2026; een bereik beslaat twee metingen. De snelste in elke rij is vet.</li>
+<li>Medianen van 50 toetsen, één meting per waarde, gemeten op 23 december 2026. De snelste in elke rij is vet.</li>
 <li>De computer had 4 kernen en geen grafische kaart. Zed leunt daar het meest op en is dus waarschijnlijk sneller op een computer die er een heeft.</li>
 <li>VS Code toonde het bestand van 50 MB zonder syntaxiskleuren.</li>
-<li>Met automatisch aanvullen doorzoekt NotepadEX bij elke toets het hele document, en dat vertraagt het in het bestand van 50 MB. In het Rust-bestand waren er ook zeldzame trage toetsen: in een van de twee metingen duurde ongeveer 1 op de 20 langer dan 300 ms.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 

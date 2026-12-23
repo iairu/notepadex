@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Kecepatan mengetik</h2>
-<p>Waktu dari penekanan tombol hingga piksel di layar berubah; makin kecil makin baik. NotepadEX lebih cepat dari Zed di tiga dari empat pengujian, dan lebih cepat dari keduanya di berkas kode dengan pelengkapan otomatis aktif. VS Code tercepat di tiga pengujian lainnya.</p>
+<p>Waktu dari penekanan tombol hingga piksel di layar berubah; makin kecil makin baik. NotepadEX lebih cepat dari Zed di keempat pengujian, dan VS Code tercepat di keempatnya.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Berkas</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Pelengkapan otomatis aktif</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Pelengkapan otomatis nonaktif</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Pelengkapan otomatis aktif</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Pelengkapan otomatis nonaktif</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Pelengkapan otomatis aktif</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Pelengkapan otomatis nonaktif</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Pelengkapan otomatis aktif</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Pelengkapan otomatis nonaktif</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Median, diukur pada 23 Desember 2026; rentang mencakup dua kali pengukuran. Yang tercepat di tiap baris dicetak tebal.</li>
+<li>Median dari 50 tombol, satu kali pengukuran per nilai, diukur pada 23 Desember 2026. Yang tercepat di tiap baris dicetak tebal.</li>
 <li>Komputernya memiliki 4 inti tanpa kartu grafis. Zed paling bergantung padanya, jadi kemungkinan lebih cepat di komputer yang memilikinya.</li>
 <li>VS Code menampilkan berkas 50 MB tanpa warna sintaks.</li>
-<li>Dengan pelengkapan otomatis aktif, NotepadEX memindai seluruh dokumen di setiap tombol, dan itu memperlambatnya di berkas 50 MB. Di berkas Rust juga ada tombol lambat yang jarang terjadi: di salah satu dari dua pengukuran, sekitar 1 dari 20 tombol butuh lebih dari 300 ms.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 
