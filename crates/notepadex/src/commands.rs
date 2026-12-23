@@ -421,6 +421,10 @@ impl App {
             crate::diagram::run(self, ctx, c);
             return;
         }
+        if crate::redraw::handles(id) {
+            crate::redraw::run(self, ctx, id);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;

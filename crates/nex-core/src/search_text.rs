@@ -1,0 +1,105 @@
+//! A document's text for a search on another thread: it is not copied, and
+//! the ranges found become marks that follow the edits made meanwhile.
+
+use crate::document::external;
+use crate::Document;
+use std::ops::Range;
+use std::sync::Arc;
+use text::{Anchor, Bias, BufferSnapshot, Point, Rope};
+
+/// The text of a document at one moment. Offsets are bytes of
+/// [`Document::rope`].
+#[derive(Clone)]
+pub struct SearchText {
+    snapshot: BufferSnapshot,
+    cr_breaks: bool,
+    lineage: u64,
+}
+
+/// Ranges found in a [`SearchText`], for [`Document::put_marks`].
+#[derive(Debug)]
+pub struct FoundMarks {
+    pub(crate) lineage: u64,
+    pub(crate) ranges: Arc<[(Anchor, Anchor)]>,
+    /// The starts of their lines, each once.
+    pub(crate) lines: Vec<Anchor>,
+}
+
+impl FoundMarks {
+    /// See [`Document::lineage`].
+    pub fn lineage(&self) -> u64 {
+        self.lineage
+    }
+}
+
+impl SearchText {
+    pub fn new(doc: &Document) -> SearchText {
+        SearchText {
+            snapshot: doc.buffer().snapshot().clone(),
+            cr_breaks: doc.cr_breaks(),
+            lineage: doc.lineage(),
+        }
+    }
+
+    pub fn rope(&self) -> &Rope {
+        self.snapshot.as_rope()
+    }
+
+    /// See [`Document::lineage`].
+    pub fn lineage(&self) -> u64 {
+        self.lineage
+    }
+
+    /// Length in bytes.
+    pub fn len(&self) -> usize {
+        self.rope().len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The char boundary at or before `offset`.
+    pub fn floor(&self, offset: usize) -> usize {
+        self.rope().clip_offset(offset.min(self.len()), Bias::Left)
+    }
+
+    /// The char boundary at or after `offset`.
+    pub fn ceil(&self, offset: usize) -> usize {
+        self.rope().clip_offset(offset.min(self.len()), Bias::Right)
+    }
+
+    /// The text of `range`, which is of char boundaries, as
+    /// [`Document::text`] gives it.
+    pub fn slice(&self, range: Range<usize>) -> String {
+        let mut out = String::with_capacity(range.len());
+        out.extend(self.rope().chunks_in_range(range));
+        external(out, self.cr_breaks)
+    }
+
+    /// Marks for `ranges`, which are in order and apart; with `lines` also
+    /// the bookmarks of their lines. Empty ranges only count for these.
+    pub fn marks(&self, ranges: &[(usize, usize)], lines: bool) -> FoundMarks {
+        let s = &self.snapshot;
+        let mut starts = Vec::new();
+        if lines {
+            let mut last = None;
+            for &(a, _) in ranges {
+                let row = self.rope().offset_to_point(a).row;
+                if last != Some(row) {
+                    last = Some(row);
+                    starts.push(s.anchor_after(Point::new(row, 0)));
+                }
+            }
+        }
+        FoundMarks {
+            lineage: self.lineage,
+            ranges: ranges
+                .iter()
+                .filter(|(a, b)| a < b)
+                .map(|&(a, b)| (s.anchor_after(a), s.anchor_before(b)))
+                .collect(),
+            lines: starts,
+        }
+    }
+}
