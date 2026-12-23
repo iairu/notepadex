@@ -249,8 +249,8 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
                 clone_of,
                 read_only: app
                     .logs
-                    .own_read_only(t.id)
-                    .unwrap_or(t.view.read_only && !t.view.monitoring),
+                    .own_read_only(app.tabs[d].id)
+                    .unwrap_or(app.tabs[d].view.read_only && !app.tabs[d].view.monitoring),
                 pinned: t.pinned,
                 colour: t.colour,
                 rtl: t.view.rtl,
@@ -586,6 +586,13 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
         let Some(r) = app.tabs.iter().position(|t| t.id == twin) else {
             continue;
         };
+        // an open document that has a clone keeps it: with another one, the
+        // first would be left with an empty stand-in
+        let clone = app.tabs[r].split.twin;
+        if let Some(clone) = clone.filter(|c| app.tabs.iter().any(|t| t.id == *c)) {
+            ids.push((k, clone));
+            continue;
+        }
         let t = &session.tabs[k];
         let mut stand_in = Document::new();
         stand_in.path = app.tabs[r].doc.path.clone();

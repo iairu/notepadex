@@ -283,7 +283,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 std::fs::set_permissions(&path, p).map(|_| ro)
             });
             match result {
-                Ok(ro) => app.tab().view.read_only = ro,
+                Ok(ro) => {
+                    let view = &mut app.tab().view;
+                    view.read_only = ro || view.monitoring;
+                }
                 Err(e) => app
                     .dialogs
                     .message("Changing file read-only attribute failed", e.to_string()),

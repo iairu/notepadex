@@ -64,6 +64,14 @@ impl Watch {
         self.known.insert(tab, (path, stamp));
     }
 
+    /// The document went from tab `from` to its clone `to`.
+    pub fn moved(&mut self, from: u64, to: u64) {
+        match self.known.remove(&from) {
+            Some(known) => self.known.insert(to, known),
+            None => self.known.remove(&to),
+        };
+    }
+
     /// The document of `tab` was read from `path` when that had `stamp`.
     #[cfg(target_arch = "wasm32")]
     pub fn known_as(&mut self, tab: u64, path: PathBuf, stamp: (SystemTime, u64)) {

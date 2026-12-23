@@ -3291,6 +3291,7 @@ impl App {
             cmd::IDM_EDIT_BEGINENDSELECT => tab.view.begin_select.is_none_or(|b| !b.1),
             cmd::IDM_EDIT_BEGINENDSELECT_COLUMNMODE => tab.view.begin_select.is_none_or(|b| b.1),
             cmd::IDM_VIEW_MONITORING => tab.doc.path.is_some(),
+            cmd::IDM_EDIT_TOGGLEREADONLY => !tab.view.monitoring,
             cmd::IDM_MACRO_STARTRECORDINGMACRO | cmd::IDM_MACRO_RUNMULTIMACRODLG => {
                 !self.macros.recording
             }
