@@ -18,6 +18,7 @@
 
 use super::{bytes, Cloud};
 use crate::app::App;
+use crate::motion::UiExt as _;
 use nex_sync::host::{Command, Host};
 use nex_sync::{DocId, SessionId, SessionInfo};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -745,7 +746,7 @@ fn body(
                                     }
                                     None => {
                                         ui.horizontal(|ui| {
-                                            ui.spinner();
+                                            ui.busy();
                                             ui.weak("Loading the preview...");
                                         });
                                     }

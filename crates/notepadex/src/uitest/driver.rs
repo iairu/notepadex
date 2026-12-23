@@ -34,6 +34,11 @@ pub struct Ui {
 
 impl Ui {
     pub fn sized(dark: bool, files: &[PathBuf], size: egui::Vec2) -> Ui {
+        Ui::paced(dark, files, size, 0.25)
+    }
+
+    /// With frames `step` seconds apart, for what happens between them.
+    pub fn paced(dark: bool, files: &[PathBuf], size: egui::Vec2, step: f32) -> Ui {
         std::env::set_var("NOTEPADEX_THEME", if dark { "black" } else { "light" });
         let textures = Textures::default();
         let mut args: Vec<std::ffi::OsString> = vec!["-multiInst".into(), "-nosession".into()];
@@ -42,6 +47,7 @@ impl Ui {
         let h = Harness::builder()
             .with_size(size)
             .with_max_steps(8)
+            .with_step_dt(step)
             // no system fonts here: documents and symbols may show boxes
             .allow_missing_glyphs()
             // `dialogs` does its own

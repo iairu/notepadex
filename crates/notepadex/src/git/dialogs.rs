@@ -8,6 +8,7 @@ use super::ops::{self, Ask, Checkout, Confirm, Dialog, From, Job, ResetMode};
 use super::rebase::{Plan, Step};
 use super::{branches, graph, Git, History, PanelActs};
 use crate::app::App;
+use crate::motion::UiExt as _;
 use crate::scroll_menu::ResponseExt as _;
 use egui::{Button, Color32, RichText, Ui};
 use std::path::Path;
@@ -265,7 +266,7 @@ pub(super) fn tags_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut PanelAc
     let Some(list) = app.git.tags.get(root) else {
         #[cfg(not(target_arch = "wasm32"))]
         app.git.ask_tags(&ui.ctx().clone(), root);
-        ui.spinner();
+        ui.busy();
         return;
     };
     if list.is_empty() {
@@ -402,7 +403,7 @@ pub(super) fn worktrees_ui(app: &mut App, ui: &mut Ui, root: &Path, act: &mut Pa
     let Some(list) = app.git.worktrees.get(root) else {
         #[cfg(not(target_arch = "wasm32"))]
         app.git.ask_worktrees(&ui.ctx().clone(), root);
-        ui.spinner();
+        ui.busy();
         return;
     };
     egui::ScrollArea::vertical()

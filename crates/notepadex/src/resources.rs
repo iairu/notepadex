@@ -127,6 +127,8 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_RAINBOW_GB_STATIC 27300\n",
     "#define IDC_CHECK_RAINBOWBRACKETS 27301\n",
     "#define IDC_CHECK_AUTOC_LANGPAIRS 27302\n",
+    // MISC. > Disable all animations (see motion.rs)
+    "#define IDC_CHECK_NOANIMATIONS 27303\n",
 );
 
 /// NotepadEX's own dialog templates, in the Notepad++ resource script
@@ -264,6 +266,13 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         " Language's own pairs",IDC_CHECK_AUTOC_LANGPAIRS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,238,192,130,10
+END
+
+IDD_PREFERENCE_SUB_MISC DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
 END
 "#;
 

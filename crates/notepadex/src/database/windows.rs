@@ -3,6 +3,7 @@
 
 use super::results::Editing;
 use super::saved::{self, Saved};
+use crate::motion::UiExt as _;
 use egui::{Context, RichText, TextEdit};
 use nex_db::{Config, Kind, Tls};
 
@@ -509,7 +510,7 @@ pub fn review(ctx: &Context, r: &Review) -> Option<ReviewAct> {
                     out = Some(ReviewAct::Close);
                 }
                 if r.running {
-                    ui.spinner();
+                    ui.busy();
                 }
             });
         });

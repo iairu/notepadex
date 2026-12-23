@@ -19,6 +19,7 @@
 
 use crate::app::App;
 use crate::editor::Peer;
+use crate::motion::UiExt as _;
 use egui::{Color32, RichText};
 use nex_collab::wire::{DocId, DocInfo, PersonId};
 use nex_collab::{Event, Internet, Invite, Session, State as Link, Through};
@@ -846,7 +847,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
                 None => outside(app, ui, &mut action),
                 Some(Link::Connecting) => {
                     ui.horizontal(|ui| {
-                        ui.spinner();
+                        ui.busy();
                         ui.label("Joining the session…");
                     });
                     ui.add_space(8.0);
@@ -1057,7 +1058,7 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         ui.separator();
     } else if s.state == Link::Reconnecting {
         ui.horizontal(|ui| {
-            ui.spinner();
+            ui.busy();
             ui.label("Connection lost, trying again. You can go on editing.");
         });
         ui.separator();

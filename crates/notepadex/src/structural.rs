@@ -11,6 +11,7 @@
 use crate::app::App;
 use crate::find::to_chars;
 use crate::find_ops::{FileHits, Hit};
+use crate::motion::UiExt as _;
 use egui::{Align2, Color32, FontId, Sense, Ui};
 use fancy_regex::Regex;
 use nex_syntax::structural::{edits, Edit, Match, Pattern, Template};
@@ -1276,7 +1277,7 @@ fn window(
             }
         }
         if running {
-            ui.spinner();
+            ui.busy();
         }
     });
     let wrong = s.error.as_ref().or(match &s.results.template {

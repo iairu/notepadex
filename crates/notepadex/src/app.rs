@@ -1126,6 +1126,7 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
         ctx.add_plugin(crate::a11y::FieldNames);
+        ctx.add_plugin(crate::motion::Wheel);
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -4116,6 +4117,8 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
+        // Preferences > MISC. > Disable all animations
+        crate::motion::sync(&self.dialogs, &ctx);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
         crate::a11y::live_region(&ctx);
@@ -5112,6 +5115,8 @@ fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
 /// Zoom Out; returns the part of a step left over.
 /// How far Ctrl+mouse wheel turned in this frame, in lines.
 pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
+    let line = ui.ctx().options(|o| o.input_options.line_scroll_speed);
+    let notch = crate::motion::points_per_notch(line);
     ui.input(|i| {
         let mut turned = 0.0;
         for e in &i.events {
@@ -5124,7 +5129,7 @@ pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
             {
                 if modifiers.command || modifiers.ctrl {
                     turned += match unit {
-                        egui::MouseWheelUnit::Point => delta.y / 50.0,
+                        egui::MouseWheelUnit::Point => delta.y / notch,
                         // a notch is a line (a fine wheel turns
                         // part of one)
                         egui::MouseWheelUnit::Line => delta.y,

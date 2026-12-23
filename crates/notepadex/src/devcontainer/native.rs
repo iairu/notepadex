@@ -4,6 +4,7 @@ use super::up::{self, Event, Request, Up};
 use super::{config, ports};
 use super::{CMD_LOCAL, CMD_LOG, CMD_OPEN, CMD_REBUILD, CMD_START, CMD_STOP};
 use crate::app::App;
+use crate::motion::UiExt as _;
 use nex_core::container;
 use nex_core::ssh::Server;
 use serde_json::{json, Value};
@@ -709,7 +710,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
             });
             if busy {
                 ui.horizontal(|ui| {
-                    ui.spinner();
+                    ui.busy();
                     let step = s.log.iter().rev().find(|(_, step)| *step);
                     ui.label(step.map(|(t, _)| t.as_str()).unwrap_or("Starting"));
                     if ui.button("Cancel").clicked() {

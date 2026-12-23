@@ -36,6 +36,7 @@ mod store;
 pub mod tools;
 
 use crate::app::App;
+use crate::motion::UiExt as _;
 use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
 use ollama::{Event, Model};
@@ -2198,7 +2199,7 @@ fn entries_ui(
                                     external_preview(ui, *i, c);
                                 }
                                 ui.horizontal(|ui| {
-                                    ui.spinner();
+                                    ui.busy();
                                     ui.label(RichText::new(crate::native_lang::ui("Running…").as_ref()).small().color(t.dim_text));
                                 });
                             }
@@ -2825,7 +2826,7 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                     .on_hover_text(names.join("\n"));
                 }
                 Some((context_servers::Status::Starting, _)) => {
-                    ui.spinner();
+                    ui.busy();
                 }
                 Some((context_servers::Status::Failed(_), _))
                     if ui.small_button(tr("Restart")).clicked() =>
@@ -3121,7 +3122,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 .map(|(_, e)| e.clone());
             if a.looking() && a.models.is_empty() && a.settings.external.is_empty() {
                 ui.horizontal(|ui| {
-                    ui.spinner();
+                    ui.busy();
                     ui.label(
                         crate::native_lang::ui("Connecting to Ollama at {}…")
                             .replacen("{}", &a.settings.base_url(), 1),
@@ -3201,7 +3202,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     {
                         let label = if condensing { "Condensing the conversation…" } else { "Generating…" };
                         ui.horizontal(|ui| {
-                            ui.spinner();
+                            ui.busy();
                             ui.label(
                                 RichText::new(crate::native_lang::ui(label).as_ref())
                                     .color(t.dim_text),

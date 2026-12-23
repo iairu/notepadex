@@ -6,6 +6,7 @@
 
 use super::ollama::Event;
 use crate::app::App;
+use crate::motion::UiExt as _;
 use egui::{RichText, Ui};
 use serde_json::json;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -397,7 +398,7 @@ fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<I
         }
         State::Generating => {
             ui.horizontal(|ui| {
-                ui.spinner();
+                ui.busy();
                 ui.label("Generating…");
                 if ui.button("Stop").clicked() {
                     action = Some(InlineAction::Stop);
