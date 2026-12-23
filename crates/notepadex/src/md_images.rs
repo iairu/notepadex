@@ -22,7 +22,7 @@ pub const LOCAL: &str = "nexmd-local://";
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// The largest texture side a picture is shown at (larger ones are scaled
 /// down).
-const MAX_SIDE: u32 = 4096;
+pub const MAX_SIDE: u32 = 4096;
 
 /// What the Markdown viewer puts before a path with no scheme: the folder
 /// of the document at `path` (none for a new document).

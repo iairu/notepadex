@@ -88,6 +88,9 @@ Principles:
 - Database panel (View > Database): SQLite files, PostgreSQL and MySQL or MariaDB servers.
   Browse tables, page through their rows, run the SQL of a document (`Ctrl+Shift+Enter` in a
   SQL document) and export results as CSV, TSV, JSON, Markdown or INSERT statements.
+  Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
+  transaction in which each statement must be about exactly one row (`nex-db`'s `edit` and
+  `Connection::apply`). Changing and deleting need a primary key.
   Connections are in `databases.json` without passwords; a password is saved only in the
   system's credential store. Desktop only.
 - Go to File, as in VS Code and Zed: `Ctrl+P` (or File > Go to File...) opens the palette

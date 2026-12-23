@@ -191,6 +191,43 @@ enum Action {
     OpenFolder(String),
 }
 
+/// How far the large files on their way are.
+pub fn transfers(app: &App, ctx: &egui::Context) {
+    let list = app.sftp.conns.transfers();
+    if list.is_empty() {
+        return;
+    }
+    ctx.request_repaint_after(std::time::Duration::from_millis(200));
+    egui::Window::new("File transfers")
+        .id(egui::Id::unique("sftp_transfers"))
+        .anchor(egui::Align2::RIGHT_BOTTOM, [-24.0, -40.0])
+        .collapsible(false)
+        .resizable(false)
+        .show(ctx, |ui| {
+            ui.set_width(340.0);
+            for t in list {
+                let (done, size) = t.progress();
+                let what = if t.upload { "Saving" } else { "Opening" };
+                let name = t.name.rsplit('/').next().unwrap_or(&t.name);
+                ui.add(egui::Label::new(format!("{what} {name}")).truncate())
+                    .on_hover_text(&t.name);
+                ui.horizontal(|ui| {
+                    // a save cut short would leave half a file there
+                    let room = if t.upload { 0.0 } else { 70.0 };
+                    ui.add(
+                        egui::ProgressBar::new(done as f32 / size.max(1) as f32)
+                            .desired_width(ui.available_width() - room)
+                            .fill(app.theme.accent.gamma_multiply(0.6))
+                            .text(format!("{} of {}", size_text(done), size_text(size))),
+                    );
+                    if !t.upload && ui.button("Cancel").clicked() {
+                        t.cancel();
+                    }
+                });
+            }
+        });
+}
+
 pub fn show(app: &mut App, ctx: &egui::Context) {
     if !app.sftp.ui.open {
         return;

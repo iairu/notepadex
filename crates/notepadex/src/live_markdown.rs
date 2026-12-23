@@ -54,6 +54,7 @@ pub fn checked(app: &crate::app::App) -> bool {
 pub fn prepare(app: &mut crate::app::App, index: usize, doc_index: usize) {
     let wanted = app.live_markdown.on
         && !app.tabs[index].view.rtl
+        && app.tabs[index].view.compare.is_none()
         && app.tabs[doc_index].doc.len_lines() <= MAX_LINES
         && crate::markdown::is_markdown(app, doc_index);
     if !wanted {

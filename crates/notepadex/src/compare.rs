@@ -4,20 +4,31 @@
 //! another open document, the clipboard, a file, or its last commit; the
 //! command line's `--diff old new` (or `-compare`) opens one at start.
 //!
-//! The tab's editor gives way to two columns, the other text on the left
-//! and the document on the right (Swap Sides turns them round), with the
-//! lines aligned: removed lines red on the left, added lines green on the
-//! right, changed lines on both sides with the changed words picked out,
-//! and hatched gaps where one side has no line. A ruler at the right edge
-//! marks every change. Next / Previous Change (Alt+Down / Alt+Up) step
-//! through them, the arrow between the columns copies a change's lines
-//! from the other text into the document, and a double click on a line of
-//! the document (or Esc) goes back to editing it there. Ignore Whitespace
-//! and Ignore Case change what counts as a change. Comparing with another
-//! open document follows both as they are edited.
+//! The tab's editor gives way to two, the other text on the left and the
+//! document on the right (Swap Sides turns them round), with the lines
+//! aligned: removed lines red on the left, added lines green on the right,
+//! changed lines on both sides with the changed words picked out, and
+//! hatched gaps where one side has no line. A block that is only somewhere
+//! else now is violet on both sides, and says where it went. A ruler at the
+//! right edge marks every change. Next / Previous Change (Alt+Down /
+//! Alt+Up) step through them, and the arrow between the columns copies a
+//! change's lines from the other text into the document. Ignore Whitespace
+//! and Ignore Case change what counts as a change.
+//!
+//! Both sides are ordinary editors ([`crate::editor`]): typing, undo,
+//! completion and selecting work in them, and the comparison follows. The
+//! document's side is the tab's own editor. The other side edits the other
+//! open document; a file that is not open opens in a tab behind the
+//! comparison with the first change. What cannot be written to (the saved
+//! file, the clipboard, a commit) can be selected and copied. Undo, Save
+//! and the rest of the Edit menu go to the side with the keyboard
+//! ([`run_beside`]).
 
 use crate::app::App;
-use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui};
+use crate::editor::ViewState;
+use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui, Vec2};
+use nex_core::Document;
+use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -115,6 +126,9 @@ pub struct Row {
     /// The changed parts of a changed line (chars of each line).
     pub left_marks: Vec<Range<usize>>,
     pub right_marks: Vec<Range<usize>>,
+    /// A removed line that was added elsewhere, or an added one that was
+    /// removed elsewhere: its line on the other side.
+    pub moved: Option<usize>,
 }
 
 /// A run of changed rows.
@@ -134,12 +148,36 @@ pub struct Diff {
     /// Lines only on the right, and only on the left.
     pub added: usize,
     pub removed: usize,
+    /// Lines that are on both sides, in another place.
+    pub moved: usize,
+}
+
+impl Diff {
+    /// The row of a line of the right side (true) or the left.
+    fn row_of(&self, right: bool, line: usize) -> Option<usize> {
+        let of = |r: &Row| if right { r.right } else { r.left };
+        self.rows.iter().position(|r| of(r) == Some(line))
+    }
+
+    fn hunk_at(&self, row: usize) -> Option<usize> {
+        self.hunks.iter().position(|h| h.rows.contains(&row))
+    }
+}
+
+/// The character that ends the lines of a text: `\r` in one that has only
+/// those (old Mac files), as [`Document`] has it.
+fn line_break(text: &str) -> char {
+    if text.contains('\r') && !text.contains('\n') {
+        '\r'
+    } else {
+        '\n'
+    }
 }
 
 /// The lines of a text, without their line endings.
 pub fn lines(text: &str) -> Vec<&str> {
     let mut out: Vec<&str> = text
-        .split('\n')
+        .split(line_break(text))
         .map(|l| l.strip_suffix('\r').unwrap_or(l))
         .collect();
     // a final line ending ends the last line rather than starting another
@@ -161,13 +199,122 @@ fn normalize(line: &str, o: Options) -> String {
     s
 }
 
+/// How long a diff may look for the shortest answer.
+const DEADLINE: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// Letters and digits a block needs to count as moved, as `git diff
+/// --color-moved` asks: a lone `}` or `return;` is anywhere.
+const MOVED_CHARS: usize = 20;
+
+/// The blocks of removed lines that were added elsewhere: each removed line
+/// with the added one, and the other way round. `ids` say which lines are
+/// equal, `text` is the left side's.
+fn moves(
+    ops: &[similar::DiffOp],
+    text: &[String],
+    left: &[u32],
+    right: &[u32],
+) -> (HashMap<usize, usize>, HashMap<usize, usize>) {
+    let (mut to, mut from) = (HashMap::new(), HashMap::new());
+    let mut removed = vec![false; left.len()];
+    let mut added = vec![false; right.len()];
+    let mut places: HashMap<u32, Vec<usize>> = HashMap::new();
+    for op in ops {
+        let (tag, l, r) = op.as_tag_tuple();
+        if tag == similar::DiffTag::Equal {
+            continue;
+        }
+        removed[l].fill(true);
+        added[r.clone()].fill(true);
+        for j in r {
+            places.entry(right[j]).or_default().push(j);
+        }
+    }
+    let weight = |i: usize| text[i].chars().filter(|c| c.is_alphanumeric()).count();
+    // enough for any real text; the same line over and over is not one
+    let mut steps = 4_000_000usize;
+    let mut i = 0;
+    while i < left.len() && steps > 0 {
+        let mut best = (0, 0);
+        let start = removed[i] && !text[i].trim().is_empty();
+        for &j in places.get(&left[i]).filter(|_| start).into_iter().flatten() {
+            let n = (0..left.len() - i)
+                .take_while(|&k| {
+                    let r = j + k;
+                    r < right.len() && removed[i + k] && added[r] && left[i + k] == right[r]
+                })
+                .count();
+            steps = steps.saturating_sub(n + 1);
+            if n > best.1 {
+                best = (j, n);
+            }
+            if steps == 0 {
+                break;
+            }
+        }
+        let (j, n) = best;
+        if n > 0 && (i..i + n).map(weight).sum::<usize>() >= MOVED_CHARS {
+            for k in 0..n {
+                to.insert(i + k, j + k);
+                from.insert(j + k, i + k);
+                added[j + k] = false;
+            }
+            // the `}` that ends a moved function is often paired with
+            // another one: the lines at both ends belong to it too
+            let below = |k: usize| Some((i + n + k, j + n + k));
+            let above = |k: usize| i.checked_sub(k + 1).zip(j.checked_sub(k + 1));
+            for at in [&below as &dyn Fn(usize) -> Option<(usize, usize)>, &above] {
+                for (l, r) in (0..3).map_while(at) {
+                    let (out, in_) = (removed.get(l), added.get(r));
+                    let (Some(&out), Some(&in_)) = (out, in_) else {
+                        break;
+                    };
+                    let free = !to.contains_key(&l) && !from.contains_key(&r);
+                    let other = left[l] != right[r] || text[l].trim().is_empty();
+                    if !free || !(out || in_) || other {
+                        break;
+                    }
+                    if out {
+                        to.insert(l, r);
+                    }
+                    if in_ {
+                        from.insert(r, l);
+                        added[r] = false;
+                    }
+                }
+            }
+            i += n;
+            while to.contains_key(&i) {
+                i += 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    (to, from)
+}
+
 /// The rows of `left` against `right`.
 pub fn diff(left: &str, right: &str, o: Options) -> Diff {
     let a = lines(left);
     let b = lines(right);
     let na: Vec<String> = a.iter().map(|l| normalize(l, o)).collect();
     let nb: Vec<String> = b.iter().map(|l| normalize(l, o)).collect();
-    let ops = similar::capture_diff_slices(similar::Algorithm::Myers, &na, &nb);
+    // equal lines as equal numbers: quicker to compare
+    let mut known: HashMap<&str, u32> = HashMap::new();
+    let mut ids: [Vec<u32>; 2] = Default::default();
+    for (ids, lines) in ids.iter_mut().zip([&na, &nb]) {
+        for l in lines {
+            let next = known.len() as u32;
+            ids.push(*known.entry(l).or_insert(next));
+        }
+    }
+    let [ia, ib] = &ids;
+    // it is made again with every key typed: two long texts with little in
+    // common are not worth waiting for the shortest answer
+    let deadline = similar::Instant::now().checked_add(DEADLINE);
+    let ops = similar::capture_diff_slices_deadline(similar::Algorithm::Myers, ia, ib, deadline);
+    let (moved_to, moved_from) = moves(&ops, &na, ia, ib);
     let mut d = Diff::default();
     let mut open: Option<Hunk> = None;
     let row = |left, right, kind| Row {
@@ -176,6 +323,7 @@ pub fn diff(left: &str, right: &str, o: Options) -> Diff {
         kind,
         left_marks: Vec::new(),
         right_marks: Vec::new(),
+        moved: None,
     };
     for op in ops {
         let (tag, ar, br) = op.as_tag_tuple();
@@ -189,23 +337,35 @@ pub fn diff(left: &str, right: &str, o: Options) -> Diff {
             continue;
         }
         let first = d.rows.len();
-        let pairs = ar.len().min(br.len());
-        for k in 0..pairs {
-            let (i, j) = (ar.start + k, br.start + k);
-            let mut r = row(Some(i), Some(j), Kind::Changed);
-            let (lm, rm) = inline(a[i], b[j], o);
-            r.left_marks = lm;
-            r.right_marks = rm;
+        // lines side by side as far as both have some; the moved ones stand
+        // by themselves
+        let (mut i, mut j) = (ar.start, br.start);
+        while i < ar.end || j < br.end {
+            let to = moved_to.get(&i).filter(|_| i < ar.end);
+            let from = moved_from.get(&j).filter(|_| j < br.end);
+            let mut r = match (to, from) {
+                (Some(_), _) => row(Some(i), None, Kind::Removed),
+                (None, Some(_)) => row(None, Some(j), Kind::Added),
+                _ if i < ar.end && j < br.end => row(Some(i), Some(j), Kind::Changed),
+                _ if i < ar.end => row(Some(i), None, Kind::Removed),
+                _ => row(None, Some(j), Kind::Added),
+            };
+            r.moved = to.or(from).copied();
+            if r.kind == Kind::Changed {
+                (r.left_marks, r.right_marks) = inline(a[i], b[j], o);
+            }
+            let one = usize::from(r.moved.is_none());
+            if r.left.is_some() {
+                d.removed += one;
+                d.moved += 1 - one;
+                i += 1;
+            }
+            if r.right.is_some() {
+                d.added += one;
+                j += 1;
+            }
             d.rows.push(r);
         }
-        for i in ar.start + pairs..ar.end {
-            d.rows.push(row(Some(i), None, Kind::Removed));
-        }
-        for j in br.start + pairs..br.end {
-            d.rows.push(row(None, Some(j), Kind::Added));
-        }
-        d.removed += ar.len();
-        d.added += br.len();
         match &mut open {
             Some(h) => {
                 h.rows.end = d.rows.len();
@@ -325,6 +485,30 @@ pub fn step(hunks: &[Hunk], current: Option<usize>, forward: bool) -> Option<usi
     })
 }
 
+/// What the header says of the changes.
+fn summary(d: &Diff, current: Option<usize>, o: Options) -> String {
+    if d.hunks.is_empty() {
+        return if o.ignore_whitespace || o.ignore_case {
+            "No differences (with what is ignored)".to_string()
+        } else {
+            "No differences".to_string()
+        };
+    }
+    let n = d.hunks.len();
+    let at = current
+        .map(|i| format!("{} of ", i + 1))
+        .unwrap_or_default();
+    let s = |n: usize| if n == 1 { "" } else { "s" };
+    let mut out = format!("{at}{n} change{}  +{} −{}", s(n), d.added, d.removed);
+    if d.moved > 0 {
+        out += &format!("  {} line{} moved", d.moved, s(d.moved));
+    }
+    out
+}
+
+/// The colour of moved blocks in the ruler.
+const MOVED: Color32 = Color32::from_rgb(0x8A, 0x63, 0xD2);
+
 // ---- a comparison ---------------------------------------------------------
 
 /// What the document is compared with.
@@ -344,6 +528,38 @@ pub enum Source {
     Document(u64),
 }
 
+/// A side of a comparison.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Side {
+    /// The tab's document, in the tab's own editor.
+    Document,
+    /// The text it is compared with.
+    Other,
+    /// The selection, in place of the document (Compare Selection with
+    /// Clipboard).
+    Frozen,
+}
+
+/// The editor of a side that is not the tab's own. `doc` is its text,
+/// unless that is another open document's.
+struct Pane {
+    doc: Document,
+    view: ViewState,
+}
+
+impl Pane {
+    fn of(text: &str) -> Pane {
+        Pane {
+            doc: unchanged(text),
+            view: ViewState::default(),
+        }
+    }
+}
+
+/// The diff a side's decoration was made of, the lines of both texts, dark
+/// or light, and the decoration of the left and the right side.
+type Decorated = (Arc<Diff>, [usize; 2], bool, [Arc<Decor>; 2]);
+
 /// A comparison shown in place of a tab's editor.
 pub struct Compare {
     pub source: Source,
@@ -353,19 +569,28 @@ pub struct Compare {
     /// `Some`: the right side is this frozen text (Compare Selection with
     /// Clipboard), not the live document.
     pub frozen_right: Option<(String, String)>,
-    /// The other text as a document, for its syntax colours.
-    other_doc: nex_core::Document,
+    frozen: Option<Pane>,
+    /// The other side's editor, and the revision its text had when it was
+    /// put there: it is typed in when that changes.
+    pane: Pane,
+    pane_revision: u64,
+    /// The side with the keyboard, or the last one that had it.
+    side: Side,
+    /// Where the caret was last seen (side and line), and its row.
+    caret_at: Option<(Side, usize)>,
+    caret_row: Option<usize>,
+    decor: Option<Decorated>,
     pub options: Options,
     /// The document on the left, the other text on the right.
     pub swapped: bool,
     /// The diff, and what it was made of (document revision, the other
-    /// text's length and a hash, options).
+    /// text's count of changes, options).
     diff: Option<(u64, u64, Options, Arc<Diff>)>,
     pub current: Option<usize>,
     /// Row to scroll to on the next frame.
     scroll_to: Option<usize>,
-    /// Horizontal scroll, in points.
-    h_off: f32,
+    /// Goes up when `other` changes.
+    other_count: u64,
     /// The other document's revision last copied (Source::Document).
     other_revision: Option<u64>,
     /// The other text is a file of the user's: changes can go into it.
@@ -374,19 +599,25 @@ pub struct Compare {
 
 impl Compare {
     pub fn new(source: Source, other_title: String, other: String) -> Compare {
-        let other_doc = doc_of(&other);
+        let pane = Pane::of(&other);
         Compare {
             source,
             other,
             other_title,
             frozen_right: None,
-            other_doc,
+            frozen: None,
+            pane_revision: pane.doc.revision(),
+            pane,
+            side: Side::Document,
+            caret_at: None,
+            caret_row: None,
+            decor: None,
             options: Options::default(),
             swapped: false,
             diff: None,
             current: None,
             scroll_to: None,
-            h_off: 0.0,
+            other_count: 0,
             other_revision: None,
             writable: false,
         }
@@ -397,11 +628,29 @@ impl Compare {
         self.frozen_right.is_none() && (self.writable || matches!(self.source, Source::Document(_)))
     }
 
+    /// The side beside the other text.
+    fn right(&self) -> Side {
+        if self.frozen.is_some() {
+            Side::Frozen
+        } else {
+            Side::Document
+        }
+    }
+
     fn set_other(&mut self, text: String) {
         if text != self.other {
-            self.other_doc = doc_of(&text);
             self.other = text;
+            self.other_count += 1;
+            if !matches!(self.source, Source::Document(_)) {
+                self.own_text();
+            }
         }
+    }
+
+    /// The other side shows `other` itself, no open document.
+    fn own_text(&mut self) {
+        self.pane.doc = unchanged(&self.other);
+        self.pane_revision = self.pane.doc.revision();
     }
 }
 
@@ -411,11 +660,10 @@ pub(crate) fn doc_of(text: &str) -> nex_core::Document {
     d
 }
 
-fn hash(s: &str) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    s.hash(&mut h);
-    h.finish()
+/// A document with `text` as it was loaded, without a change to undo or to
+/// mark in the margin.
+fn unchanged(text: &str) -> Document {
+    Document::from_bytes_as(text.as_bytes(), Some(nex_core::Encoding::Utf8))
 }
 
 /// The comparison shown in tab `index`, if any.
@@ -430,18 +678,21 @@ fn current_diff(app: &mut App, index: usize) -> Option<Arc<Diff>> {
     let di = crate::views::document_index(app, index);
     // follow another open document
     if let Some(Source::Document(other)) = app.compares.get(&tab_id).map(|c| c.source.clone()) {
-        if let Some(t) = app.tabs.iter().find(|t| t.id == other) {
-            let (rev, text) = (t.doc.revision(), t.doc.text());
+        // (a clone's text is in the tab that has the document)
+        let at = app.tabs.iter().position(|t| t.id == other);
+        if let Some(i) = at.map(|i| crate::views::document_index(app, i)) {
+            let t = &app.tabs[i];
+            let rev = t.doc.revision();
             let c = app.compares.get_mut(&tab_id)?;
             if c.other_revision != Some(rev) {
                 c.other_revision = Some(rev);
-                c.set_other(text);
+                c.set_other(t.doc.text());
             }
         }
     }
     let rev = app.tabs[di].doc.revision();
     let c = app.compares.get(&tab_id)?;
-    let key_other = hash(&c.other);
+    let key_other = c.other_count;
     if let Some((r, h, o, d)) = &c.diff {
         if *r == rev && *h == key_other && *o == c.options {
             return Some(d.clone());
@@ -470,6 +721,8 @@ fn start(app: &mut App, index: usize, source: Source, title: String, other: Stri
         c.swapped = old.swapped;
     }
     app.compares.insert(id, c);
+    app.syntax.forget(left_syntax_id(id));
+    app.tabs[index].view.focus = true;
     if let Some(d) = current_diff(app, index) {
         if let Some(c) = app.compares.get_mut(&id) {
             if !d.hunks.is_empty() {
@@ -571,7 +824,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             // as Zed: the clipboard on the left, the selection on the right
             start(app, index, Source::Selection, "Clipboard".into(), text);
             if let Some(c) = app.compares.get_mut(&tab_id) {
+                c.frozen = Some(Pane::of(&selection));
                 c.frozen_right = Some((format!("{name} (selection)"), selection));
+                c.side = Side::Frozen;
                 c.diff = None;
             }
             current_diff(app, index);
@@ -607,9 +862,24 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let Some(c) = app.compares.get_mut(&tab_id) else {
                 return;
             };
-            if let Some(i) = step(&d.hunks, c.current, id == CMD_COMPARE_NEXT) {
+            let forward = id == CMD_COMPARE_NEXT;
+            // from the change shown, or from the caret between two
+            let near = c.caret_row.filter(|_| c.current.is_none()).and_then(|r| {
+                if forward {
+                    d.hunks.iter().position(|h| h.rows.start > r)
+                } else {
+                    d.hunks.iter().rposition(|h| h.rows.end <= r)
+                }
+            });
+            if let Some(i) = near.or_else(|| step(&d.hunks, c.current, forward)) {
+                let h = &d.hunks[i];
                 c.current = Some(i);
-                c.scroll_to = Some(d.hunks[i].rows.start);
+                c.scroll_to = Some(h.rows.start);
+                let (side, line) = match c.side {
+                    Side::Other => (Side::Other, h.left.start),
+                    side => (side, h.right.start),
+                };
+                place(app, index, side, line);
             }
         }
         CMD_COMPARE_IGNORE_WS | CMD_COMPARE_IGNORE_CASE | CMD_COMPARE_SWAP => {
@@ -656,7 +926,9 @@ pub fn close(app: &mut App, index: usize) {
     let id = app.tabs[index].id;
     app.compares.remove(&id);
     app.syntax.forget(left_syntax_id(id));
+    app.syntax.forget(frozen_syntax_id(id));
     app.tabs[index].view.focus = true;
+    app.tabs[index].view.reveal_caret = true;
 }
 
 /// Alt+Down and Alt+Up in a comparison, of files or folders, or a merge: to
@@ -730,6 +1002,91 @@ fn left_syntax_id(tab_id: u64) -> u64 {
     u64::MAX - tab_id
 }
 
+/// And the frozen selection.
+fn frozen_syntax_id(tab_id: u64) -> u64 {
+    u64::MAX / 2 - tab_id
+}
+
+/// The text and the view a command of the Edit menu, or Save, goes to when
+/// that is not the document's: the side of a comparison with the keyboard.
+pub fn beside(app: &App, id: i32) -> Option<(&Document, &ViewState)> {
+    use crate::resources::cmd::IDM_FILE_SAVE;
+    let index = app.active.min(app.tabs.len().checked_sub(1)?);
+    let c = of(app, index)?;
+    let open = matches!(c.source, Source::Document(_)) && c.side == Side::Other;
+    let goes = EDIT_COMMANDS.contains(&id) || (id == IDM_FILE_SAVE && open);
+    if !goes || c.side == Side::Document {
+        return None;
+    }
+    side_of(app, index, c.side)
+}
+
+/// The commands of the Edit menu (IDM_EDIT).
+const EDIT_COMMANDS: Range<i32> = 42_000..43_000;
+
+/// Runs a command on the side with the keyboard, when that is not the
+/// document (see [`beside`]). False: it is the document's.
+pub fn run_beside(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
+    if beside(app, id).is_none() {
+        return false;
+    }
+    let tab_id = app.tabs[app.active.min(app.tabs.len() - 1)].id;
+    let Some(c) = app.compares.get_mut(&tab_id) else {
+        return false;
+    };
+    // while it runs, the side is what the active tab shows
+    let side = std::mem::replace(&mut c.side, Side::Document);
+    let place = |app: &App, id: u64| app.tabs.iter().position(|t| t.id == id);
+    let other = match (c.source.clone(), side) {
+        (Source::Document(o), Side::Other) => {
+            let i = place(app, o).map(|i| crate::views::document_index(app, i));
+            i.map(|i| app.tabs[i].id)
+        }
+        _ => None,
+    };
+    swap_side(app, tab_id, side, other);
+    if let Some(i) = other.and_then(|o| place(app, o)) {
+        app.active = i;
+    }
+    app.run_command(ctx, id);
+    swap_side(app, tab_id, side, other);
+    if let Some(oi) = other.and_then(|o| place(app, o)) {
+        // Read-Only belongs to the document
+        if let Some(c) = app.compares.get(&tab_id) {
+            let view = &mut app.tabs[oi].view;
+            view.read_only = c.pane.view.read_only;
+            view.monitoring = c.pane.view.monitoring;
+        }
+        if app.active == oi {
+            app.active = place(app, tab_id).unwrap_or(oi);
+        }
+    }
+    if let Some(c) = app.compares.get_mut(&tab_id) {
+        c.side = side;
+    }
+    true
+}
+
+/// Puts a side's view into the tab of the open document `other`, or its
+/// view and text into the comparison's own tab, and takes them back out.
+fn swap_side(app: &mut App, tab_id: u64, side: Side, other: Option<u64>) {
+    let into = other.unwrap_or(tab_id);
+    let Some(tab) = app.tabs.iter_mut().find(|t| t.id == into) else {
+        return;
+    };
+    let Some(c) = app.compares.get_mut(&tab_id) else {
+        return;
+    };
+    let pane = match (side, &mut c.frozen) {
+        (Side::Frozen, Some(p)) => p,
+        _ => &mut c.pane,
+    };
+    std::mem::swap(&mut tab.view, &mut pane.view);
+    if other.is_none() {
+        std::mem::swap(&mut tab.doc, &mut pane.doc);
+    }
+}
+
 /// Forgets the comparisons of tabs that closed, and stops following a
 /// document that closed.
 pub fn frame(app: &mut App) {
@@ -746,12 +1103,14 @@ pub fn frame(app: &mut App) {
     for id in gone {
         app.compares.remove(&id);
         app.syntax.forget(left_syntax_id(id));
+        app.syntax.forget(frozen_syntax_id(id));
     }
     for c in app.compares.values_mut() {
         if let Source::Document(o) = c.source {
             if !ids.contains(&o) {
                 // the other document closed: keep its last text
                 c.source = Source::Clipboard;
+                c.own_text();
                 c.other_title = format!("{} (closed)", c.other_title);
             }
         }
@@ -760,6 +1119,143 @@ pub fn frame(app: &mut App) {
 
 // ---- the view -------------------------------------------------------------
 
+/// How a line of a comparison is coloured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tint {
+    Removed,
+    Added,
+    Moved,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LineLook {
+    pub kind: Tint,
+    /// The changed words (chars of the line).
+    pub marks: Vec<Range<usize>>,
+}
+
+/// What a comparison adds to the editor of a side.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Decor {
+    /// Empty rows above the first line, and under lines: the lines only
+    /// the other side has.
+    pub above: usize,
+    pub gaps: BTreeMap<usize, usize>,
+    pub lines: BTreeMap<usize, LineLook>,
+    pub dark: bool,
+}
+
+impl Decor {
+    /// The left or the right side of `d`, whose text has `lines` lines.
+    /// `total` is how many rows both sides take.
+    fn new(d: &Diff, right: bool, lines: usize, total: usize, dark: bool) -> Decor {
+        let mut out = Decor {
+            dark,
+            ..Default::default()
+        };
+        let gap = |out: &mut Decor, last: Option<usize>, n: usize| match last {
+            Some(l) => *out.gaps.entry(l).or_default() += n,
+            None => out.above += n,
+        };
+        let mut last = None;
+        for row in &d.rows {
+            let (line, marks) = if right {
+                (row.right, &row.right_marks)
+            } else {
+                (row.left, &row.left_marks)
+            };
+            let Some(line) = line else {
+                gap(&mut out, last, 1);
+                continue;
+            };
+            last = Some(line);
+            if row.kind != Kind::Same {
+                let kind = match (row.moved, right) {
+                    (Some(_), _) => Tint::Moved,
+                    (None, true) => Tint::Added,
+                    (None, false) => Tint::Removed,
+                };
+                let marks = marks.clone();
+                out.lines.insert(line, LineLook { kind, marks });
+            }
+        }
+        // the empty line after a final line ending has no row of its own
+        let shown = last.map_or(0, |l| l + 1);
+        let rows = d.rows.len() + lines.saturating_sub(shown);
+        if rows < total {
+            gap(&mut out, lines.checked_sub(1), total - rows);
+        }
+        out
+    }
+
+    /// The colours of a line and of its changed words.
+    pub fn colours(&self, tint: Tint) -> (Color32, Color32) {
+        let c = Color32::from_rgba_unmultiplied;
+        match (tint, self.dark) {
+            (Tint::Removed, true) => (c(0xE0, 0x50, 0x50, 0x38), c(0xF0, 0x60, 0x60, 0x80)),
+            (Tint::Removed, false) => (c(0xE0, 0x30, 0x30, 0x26), c(0xE0, 0x30, 0x30, 0x60)),
+            (Tint::Added, true) => (c(0x40, 0xC0, 0x60, 0x30), c(0x50, 0xD0, 0x70, 0x70)),
+            (Tint::Added, false) => (c(0x20, 0xA0, 0x40, 0x22), c(0x20, 0xA0, 0x40, 0x55)),
+            (Tint::Moved, true) => (c(0x9A, 0x7C, 0xF0, 0x38), c(0x9A, 0x7C, 0xF0, 0x80)),
+            (Tint::Moved, false) => (c(0x7A, 0x50, 0xD8, 0x24), c(0x7A, 0x50, 0xD8, 0x60)),
+        }
+    }
+}
+
+/// What an editor that is a side of a comparison knows of it.
+#[derive(Debug, Clone, Default)]
+pub struct SideView {
+    pub decor: Arc<Decor>,
+    /// Scroll there in the next frame, with the other side.
+    pub scroll_to: Option<Vec2>,
+    /// The last frame scrolled to `scroll_to`.
+    pub followed: bool,
+    /// How far the last frame was scrolled, and how far the next one is.
+    pub drawn: Vec2,
+    pub scrolled: Vec2,
+}
+
+impl SideView {
+    /// The user, or the caret, scrolled this side.
+    fn moved(&self) -> bool {
+        !self.followed && (self.scrolled - self.drawn).length() > 0.01
+    }
+}
+
+/// What the editors leave out in a comparison: a row is a line, and
+/// nothing covers one.
+pub fn settings(s: &mut crate::editor::EditorSettings) {
+    s.word_wrap = false;
+    s.sticky_scroll = false;
+    s.minimap = false;
+    s.scroll_marks = false;
+    s.prefs.fold_style = crate::editing_prefs::FoldStyle::None;
+    s.prefs.scroll_beyond_last_line = false;
+    s.prefs.border = 0;
+    s.prefs.edge_line = false;
+    s.prefs.distraction_free = false;
+}
+
+/// A gap: rows the side has no line for.
+pub fn hatch(painter: &egui::Painter, gap: Rect, row_h: f32, colour: Color32) {
+    let clip = painter.clip_rect();
+    let from = ((clip.top() - gap.top()) / row_h).floor().max(0.0) as usize;
+    for n in from.. {
+        let top = gap.top() + n as f32 * row_h;
+        if top >= gap.bottom() - 0.5 || top > clip.bottom() {
+            break;
+        }
+        let mut x = gap.left() - row_h;
+        while x < gap.right() {
+            painter.line_segment(
+                [pos2(x, top + row_h), pos2(x + row_h, top)],
+                Stroke::new(1.0, colour),
+            );
+            x += 6.0;
+        }
+    }
+}
+
 /// What the view asks for.
 enum Ask {
     Command(i32),
@@ -767,16 +1263,298 @@ enum Ask {
     Revert(usize),
     /// Copy hunk `i` from the document into the other text.
     Push(usize),
-    /// Edit the document at this line.
-    Edit(usize),
+    /// Go to a line of the right side (true) or the left: where a moved
+    /// block went, or came from.
+    Go(bool, usize),
 }
 
 const HEADER_H: f32 = 28.0;
 const RULER_W: f32 = 12.0;
 const ARROW_W: f32 = 22.0;
 
+/// The text and the view of a side.
+pub(crate) fn side_of(app: &App, index: usize, side: Side) -> Option<(&Document, &ViewState)> {
+    let c = of(app, index)?;
+    match side {
+        Side::Document => {
+            let di = crate::views::document_index(app, index);
+            Some((&app.tabs[di].doc, &app.tabs[index].view))
+        }
+        Side::Frozen => c.frozen.as_ref().map(|p| (&p.doc, &p.view)),
+        Side::Other => match c.source {
+            Source::Document(id) => {
+                let i = app.tabs.iter().position(|t| t.id == id)?;
+                let i = crate::views::document_index(app, i);
+                Some((&app.tabs[i].doc, &c.pane.view))
+            }
+            _ => Some((&c.pane.doc, &c.pane.view)),
+        },
+    }
+}
+
+fn side_mut(app: &mut App, index: usize, side: Side) -> Option<(&mut Document, &mut ViewState)> {
+    let tab_id = app.tabs.get(index)?.id;
+    // the tab with the text, when it is an open document's
+    let open = match (side, &app.compares.get(&tab_id)?.source) {
+        (Side::Document, _) => Some(index),
+        (Side::Other, Source::Document(id)) => Some(app.tabs.iter().position(|t| t.id == *id)?),
+        _ => None,
+    };
+    let open = open.map(|i| crate::views::document_index(app, i));
+    let c = app.compares.get_mut(&tab_id)?;
+    match (side, open) {
+        (Side::Document, Some(i)) if i != index => {
+            // a clone: its view, over the text its twin has
+            let [text, view] = app.tabs.get_disjoint_mut([i, index]).ok()?;
+            Some((&mut text.doc, &mut view.view))
+        }
+        (Side::Document, _) => {
+            let t = &mut app.tabs[index];
+            Some((&mut t.doc, &mut t.view))
+        }
+        (Side::Frozen, _) => c.frozen.as_mut().map(|p| (&mut p.doc, &mut p.view)),
+        (Side::Other, Some(i)) => Some((&mut app.tabs[i].doc, &mut c.pane.view)),
+        (Side::Other, None) => Some((&mut c.pane.doc, &mut c.pane.view)),
+    }
+}
+
+/// The caret to the start of `line` of a side, which gets the keyboard.
+fn place(app: &mut App, index: usize, side: Side, line: usize) {
+    if let Some((doc, view)) = side_mut(app, index, side) {
+        doc.set_caret(doc.line_start(line), false);
+        view.rect = None;
+        view.virtual_space = None;
+        view.desired_col = None;
+        view.focus = true;
+    }
+    let tab_id = app.tabs[index].id;
+    if let Some(c) = app.compares.get_mut(&tab_id) {
+        c.side = side;
+        // the change it goes to stays the current one
+        c.caret_at = Some((side, line));
+    }
+}
+
+fn editor_id(tab_id: u64, side: Side) -> egui::Id {
+    match side {
+        Side::Document => egui::Id::unique(("editor", tab_id)),
+        _ => egui::Id::unique(("compare_editor", tab_id, side)),
+    }
+}
+
+/// Gives each side its gaps and colours, and where to scroll to.
+fn decorate(app: &mut App, index: usize, d: &Arc<Diff>, right: Side, jump: Option<f32>) {
+    let dark = app.theme.is_dark();
+    let count = |s: Side| side_of(app, index, s).map_or(1, |(doc, _)| doc.len_lines());
+    let lens = [count(Side::Other), count(right)];
+    let tab_id = app.tabs[index].id;
+    let Some(c) = app.compares.get_mut(&tab_id) else {
+        return;
+    };
+    let fresh = c
+        .decor
+        .as_ref()
+        .is_some_and(|(of, l, k, _)| Arc::ptr_eq(of, d) && *l == lens && *k == dark);
+    if !fresh {
+        let shown = |right: bool| {
+            d.rows
+                .iter()
+                .rev()
+                .find_map(|r| if right { r.right } else { r.left })
+                .map_or(0, |l| l + 1)
+        };
+        let extra = |n: usize, right: bool| n.saturating_sub(shown(right));
+        let total = d.rows.len() + extra(lens[0], false).max(extra(lens[1], true));
+        let of = |right: bool| Arc::new(Decor::new(d, right, lens[right as usize], total, dark));
+        c.decor = Some((d.clone(), lens, dark, [of(false), of(true)]));
+    }
+    let Some((_, _, _, [left_decor, right_decor])) = c.decor.clone() else {
+        return;
+    };
+    for (side, decor) in [(Side::Other, left_decor), (right, right_decor)] {
+        if let Some((_, view)) = side_mut(app, index, side) {
+            let v = view.compare.get_or_insert_default();
+            v.decor = decor;
+            if let Some(y) = jump {
+                v.scroll_to = Some(vec2(v.scrolled.x, y));
+            }
+        }
+    }
+}
+
+/// Draws a side other than the document: its own editor, over the other
+/// open document or over the text compared with.
+fn pane(app: &mut App, ui: &mut Ui, index: usize, side: Side, commands: &mut Vec<i32>) {
+    let tab_id = app.tabs[index].id;
+    let di = crate::views::document_index(app, index);
+    let language = crate::lsp::language_of(app, di);
+    let mut s = app.settings;
+    let p = app.dialogs.preference_page("Editing 2");
+    s.multi_editing = p.checked("IDC_CHECK_MULTISELECTION");
+    s.column_to_multi = s.multi_editing && p.checked("IDC_CHECK_COLUMN2MULTIEDITING");
+    s.prefs = crate::editing_prefs::read(&app.dialogs);
+    crate::lang_prefs::editor_settings(app, di, language, &mut s);
+    settings(&mut s);
+    let c = &app.compares[&tab_id];
+    let read_only = match c.source {
+        _ if side == Side::Frozen => true,
+        Source::Document(id) => app
+            .tabs
+            .iter()
+            .find(|t| t.id == id)
+            .is_none_or(|t| t.view.read_only || t.doc.is_outside()),
+        _ => !c.takes_changes(),
+    };
+    let zoom = ui
+        .rect_contains_pointer(ui.available_rect_before_wrap())
+        .then(|| crate::app::wheel_turned(ui));
+    if let Some(steps) = zoom {
+        app.zoom_wheel = crate::app::wheel_zoom_steps(app.zoom_wheel + steps, commands);
+    }
+    let entries = app.editor_menu.clone();
+    let enabled: Vec<bool> = entries.iter().map(|e| app.command_enabled(e.id)).collect();
+    // its view, out of the program while it is drawn
+    let Some((_, view)) = side_mut(app, index, side) else {
+        return;
+    };
+    let mut view = std::mem::take(view);
+    view.read_only = read_only;
+    view.touch = app.touch;
+    let syntax_id = match side {
+        Side::Frozen => frozen_syntax_id(tab_id),
+        _ => left_syntax_id(tab_id),
+    };
+    let open = match app.compares[&tab_id].source {
+        Source::Document(id) if side == Side::Other => app
+            .tabs
+            .iter()
+            .position(|t| t.id == id)
+            .map(|i| crate::views::document_index(app, i)),
+        _ => None,
+    };
+    if let Some(c) = app.compares.get_mut(&tab_id) {
+        let doc = match (open, side, &mut c.frozen) {
+            (Some(i), ..) => &mut app.tabs[i].doc,
+            (None, Side::Frozen, Some(p)) => &mut p.doc,
+            _ => &mut c.pane.doc,
+        };
+        let extension_theme = app.extensions.store.theme();
+        let (syntax, udl) = (&mut app.syntax, &mut app.udl);
+        let mut highlight =
+            |doc: &Document, first: usize, last: usize| match language.name.strip_prefix("udl:") {
+                Some(name) => udl.lines(syntax_id, name, doc, first, last),
+                None => syntax.lines(syntax_id, language, doc, extension_theme, first, last),
+            };
+        let id = editor_id(tab_id, side);
+        crate::editor::show(ui, doc, &mut view, &s, id, &mut highlight, |ui, _| {
+            let on = |id: i32| {
+                entries
+                    .iter()
+                    .position(|e| e.id == id)
+                    .is_none_or(|i| enabled[i])
+            };
+            commands.extend(crate::context_menu::show(ui, &entries, &on));
+        });
+    }
+    if let Some((_, v)) = side_mut(app, index, side) {
+        *v = view;
+    }
+}
+
+/// The revisions of both sides.
+fn texts_at(app: &App, index: usize, right: Side) -> [Option<u64>; 2] {
+    [Side::Other, right].map(|s| side_of(app, index, s).map(|(doc, _)| doc.revision()))
+}
+
+/// The two sides scroll together: when one was scrolled, the other goes
+/// along in the next frame, which draws both there. Returns how far this
+/// frame was scrolled down.
+fn follow(app: &mut App, ctx: &egui::Context, index: usize, right: Side) -> f32 {
+    // as wide as the wider one, so that both can scroll as far
+    let wide = [Side::Other, right]
+        .iter()
+        .filter_map(|s| side_of(app, index, *s))
+        .map(|(_, v)| v.max_cols)
+        .max()
+        .unwrap_or_default();
+    let mut drawn = 0.0;
+    let mut lead: Option<(Side, Vec2)> = None;
+    let keyboard = of(app, index).map(|c| c.side);
+    for side in [Side::Other, right] {
+        let Some((_, view)) = side_mut(app, index, side) else {
+            continue;
+        };
+        view.max_cols = wide;
+        if let Some(c) = &view.compare {
+            drawn = c.drawn.y;
+            if c.moved() && (lead.is_none() || keyboard == Some(side)) {
+                lead = Some((side, c.scrolled));
+            }
+        }
+    }
+    if let Some((side, to)) = lead {
+        let follower = if side == right { Side::Other } else { right };
+        if let Some((_, view)) = side_mut(app, index, follower) {
+            if let Some(c) = &mut view.compare {
+                c.scroll_to = Some(to);
+            }
+        }
+        ctx.request_repaint();
+    }
+    drawn
+}
+
+/// The change the caret went to is the current one.
+fn note_caret(app: &mut App, index: usize, d: &Diff) {
+    let Some(side) = of(app, index).map(|c| c.side) else {
+        return;
+    };
+    let Some((doc, _)) = side_of(app, index, side) else {
+        return;
+    };
+    let at = Some((side, doc.line_of(doc.sel.caret)));
+    let tab_id = app.tabs[index].id;
+    let Some(c) = app.compares.get_mut(&tab_id) else {
+        return;
+    };
+    let before = std::mem::replace(&mut c.caret_at, at);
+    if before.is_none() || before == at {
+        return;
+    }
+    c.caret_row = at.and_then(|(side, line)| d.row_of(side != Side::Other, line));
+    c.current = c.caret_row.and_then(|r| d.hunk_at(r));
+}
+
+/// The other text was typed in, and it is a file that is not open: it opens
+/// in a tab behind the comparison, with what was typed, to save or undo.
+fn open_edited(app: &mut App, ctx: &egui::Context, tab_id: u64) {
+    let Some(c) = app.compares.get(&tab_id) else {
+        return;
+    };
+    if matches!(c.source, Source::Document(_)) || c.pane.doc.revision() == c.pane_revision {
+        return;
+    }
+    let (text, sel) = (c.pane.doc.text(), c.pane.doc.sel);
+    let opened = open_other(app, tab_id);
+    if let Some(oi) = opened {
+        let doc = &mut app.tabs[oi].doc;
+        doc.set_text(&text);
+        doc.select(sel.anchor, sel.caret);
+        return;
+    }
+    if let Some(c) = app.compares.get_mut(&tab_id) {
+        // back to the text as it was
+        c.pane.doc = unchanged(&c.other);
+        c.pane_revision = c.pane.doc.revision();
+        app.notify(
+            ctx,
+            "The file is open with other changes, or could not be opened",
+        );
+    }
+}
+
 /// Draws tab `index`'s comparison in place of its editor.
-pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
+pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
     let Some(d) = current_diff(app, index) else {
         return;
     };
@@ -785,27 +1563,6 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let t = app.theme;
     let colors = app.settings.colors;
     let font = app.settings.font_style.font(app.settings.font_size, false);
-    let dark = t.is_dark();
-    let red = if dark {
-        Color32::from_rgba_unmultiplied(0xE0, 0x50, 0x50, 0x38)
-    } else {
-        Color32::from_rgba_unmultiplied(0xE0, 0x30, 0x30, 0x26)
-    };
-    let red_strong = if dark {
-        Color32::from_rgba_unmultiplied(0xF0, 0x60, 0x60, 0x80)
-    } else {
-        Color32::from_rgba_unmultiplied(0xE0, 0x30, 0x30, 0x60)
-    };
-    let green = if dark {
-        Color32::from_rgba_unmultiplied(0x40, 0xC0, 0x60, 0x30)
-    } else {
-        Color32::from_rgba_unmultiplied(0x20, 0xA0, 0x40, 0x22)
-    };
-    let green_strong = if dark {
-        Color32::from_rgba_unmultiplied(0x50, 0xD0, 0x70, 0x70)
-    } else {
-        Color32::from_rgba_unmultiplied(0x20, 0xA0, 0x40, 0x55)
-    };
 
     let mut ask: Option<Ask> = None;
     let full = ui.available_rect_before_wrap();
@@ -820,24 +1577,29 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         [header.left_bottom(), header.right_bottom()],
         Stroke::new(1.0, t.line),
     );
-    let (doc_title, other_title, current, swapped, options) = {
+    // a star: changes that are not saved
+    let star = |title: &str, dirty: bool| format!("{title}{}", if dirty { " *" } else { "" });
+    let (doc_title, other_title, current, swapped, options, right) = {
         let c = &app.compares[&tab_id];
         let doc_title = match &c.frozen_right {
             Some((title, _)) => title.clone(),
-            None => app.tabs[index].name(),
+            None => star(&app.tabs[index].name(), app.tabs[di].doc.is_dirty()),
         };
+        let dirty = matches!(c.source, Source::Document(_))
+            && side_of(app, index, Side::Other).is_some_and(|(doc, _)| doc.is_dirty());
         (
             doc_title,
-            c.other_title.clone(),
+            star(&c.other_title, dirty),
             c.current,
             c.swapped,
             c.options,
+            c.right(),
         )
     };
     let (left_title, right_title) = if swapped {
-        (doc_title.clone(), other_title.clone())
+        (doc_title, other_title)
     } else {
-        (other_title.clone(), doc_title.clone())
+        (other_title, doc_title)
     };
     {
         let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
@@ -846,25 +1608,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             ui.weak("↔");
             ui.label(egui::RichText::new(&right_title).strong());
             ui.add_space(12.0);
-            let summary = if d.hunks.is_empty() {
-                if options.ignore_whitespace || options.ignore_case {
-                    "No differences (with what is ignored)".to_string()
-                } else {
-                    "No differences".to_string()
-                }
-            } else {
-                let n = d.hunks.len();
-                let at = current
-                    .map(|i| format!("{} of ", i + 1))
-                    .unwrap_or_default();
-                format!(
-                    "{at}{n} change{}  +{} −{}",
-                    if n == 1 { "" } else { "s" },
-                    d.added,
-                    d.removed
-                )
-            };
-            ui.weak(summary);
+            ui.weak(summary(&d, current, options));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .button("✕")
@@ -920,9 +1664,26 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         });
     }
 
-    // keys: the view has the keyboard while it is shown
-    let focused = index == app.active && !app.palette.open;
+    // keys: Esc is the editors' first, to close a list or drop a selection
+    let on_side = app.compares[&tab_id].side;
+    let ours = |id: egui::Id| {
+        [Side::Other, right]
+            .iter()
+            .any(|s| editor_id(tab_id, *s) == id)
+    };
+    let has_keys = ui.memory(|m| m.focused()).is_none_or(ours);
+    let focused = index == app.active && !app.palette.open && has_keys;
     if focused {
+        let modal =
+            on_side == Side::Document && (crate::vim::enabled(app) || crate::helix::enabled(app));
+        let busy = side_of(app, index, on_side).is_some_and(|(doc, view)| {
+            view.lsp.completion.is_some()
+                || view.lsp.calltip.is_some()
+                || view.ghost.is_some()
+                || view.rect.is_some()
+                || !view.preedit.is_empty()
+                || doc.has_multiple()
+        });
         ui.input_mut(|i| {
             if i.consume_key(egui::Modifiers::SHIFT, egui::Key::F7) {
                 ask = Some(Ask::Command(CMD_COMPARE_PREV));
@@ -930,7 +1691,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             if i.consume_key(egui::Modifiers::NONE, egui::Key::F7) {
                 ask = Some(Ask::Command(CMD_COMPARE_NEXT));
             }
-            if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
+            if !modal && !busy && i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
                 ask = Some(Ask::Command(CMD_COMPARE_CLOSE));
             }
         });
@@ -949,308 +1710,162 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         vec2(middle_w, content.height()),
     );
     let right_col = Rect::from_min_max(pos2(mid.right(), content.top()), content.max);
-    let row_h = ui.fonts_mut(|f| f.row_height(&font)).ceil() + 2.0;
-    let char_w = ui.fonts_mut(|f| f.glyph_width(&font, '0'));
-    let digits = (d.rows.len().max(1) as f32).log10().floor() as usize + 1;
-    let gutter_w = (digits.max(3) as f32 + 1.5) * char_w;
+    // with Swap Sides the document is drawn on the left
+    let (other_col, doc_col) = if swapped {
+        (right_col, left_col)
+    } else {
+        (left_col, right_col)
+    };
+    // as the editors have it
+    let row_h = ui.fonts_mut(|f| f.row_height(&font)).ceil();
 
-    // syntax colours of both texts
-    let language = crate::lsp::language_of(app, di);
-    let ext_theme = app.extensions.store.theme();
-
-    let scroll_to = app
+    let jump = app
         .compares
         .get_mut(&tab_id)
-        .and_then(|c| c.scroll_to.take());
-    let mut h_off = app.compares[&tab_id].h_off;
-    let mut body_ui = ui.new_child(egui::UiBuilder::new().max_rect(content));
-    body_ui.set_clip_rect(content);
-    let mut area = egui::ScrollArea::vertical()
-        .id_salt(("compare", tab_id))
-        .auto_shrink([false, false]);
-    if let Some(r) = scroll_to {
+        .and_then(|c| c.scroll_to.take())
         // the change a few rows below the top
-        area = area.vertical_scroll_offset((r.saturating_sub(3)) as f32 * row_h);
-    }
-    let rows = &d.rows;
-    let mut visible = 0..0;
-    let out = area.show_rows(&mut body_ui, row_h, rows.len(), |ui, range| {
-        visible = range.clone();
-        let top = ui.min_rect().top();
-        let painter = ui.painter().clone();
-        // the lines of each side that show, for their colours
-        let side_lines = |side: bool| -> (usize, usize) {
-            let mut lines =
-                rows[range.clone()]
-                    .iter()
-                    .filter_map(|r| if side { r.right } else { r.left });
-            let first = lines.next();
-            let last = lines.next_back().or(first);
-            match (first, last) {
-                (Some(a), Some(b)) => (a, b + 1),
-                _ => (0, 0),
+        .map(|r| r.saturating_sub(3) as f32 * row_h);
+    decorate(app, index, &d, right, jump);
+    let before = texts_at(app, index, right);
+    for (side, col) in [(Side::Other, other_col), (right, doc_col)] {
+        // a press gives a side the menus' commands (a right click too)
+        let pressed = ui.input(|i| {
+            i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|p| col.contains(p))
+        });
+        if pressed && ui.rect_contains_pointer(col) {
+            if let Some(c) = app.compares.get_mut(&tab_id) {
+                c.side = side;
             }
-        };
-        let (rf, rl) = side_lines(true);
-        let (lf, ll) = side_lines(false);
-        let frozen = app.compares[&tab_id].frozen_right.is_some();
-        let right_runs = if rl > rf && !frozen {
-            app.syntax
-                .lines(tab_id, language, &app.tabs[di].doc, ext_theme, rf, rl)
+            ui.memory_mut(|m| m.request_focus(editor_id(tab_id, side)));
+        }
+        let mut child = ui.new_child(egui::UiBuilder::new().id_salt(side).max_rect(col));
+        child.set_clip_rect(col.intersect(ui.clip_rect()));
+        if side == Side::Document {
+            app.text_editor(&mut child, index, commands);
         } else {
-            Vec::new()
-        };
-        let left_runs = if ll > lf {
-            let other_doc = &app.compares[&tab_id].other_doc;
-            app.syntax.lines(
-                left_syntax_id(tab_id),
-                language,
-                other_doc,
-                ext_theme,
-                lf,
-                ll,
-            )
-        } else {
-            Vec::new()
-        };
-        let c = &app.compares[&tab_id];
-        let right_text: Vec<&str> = match &c.frozen_right {
-            Some((_, t)) => lines(t),
-            None => Vec::new(),
-        };
-        let doc = &app.tabs[di].doc;
-        let other_lines = lines(&c.other);
-        let right_line = |j: usize| -> String {
-            if c.frozen_right.is_some() {
-                right_text.get(j).map(|s| s.to_string()).unwrap_or_default()
-            } else if j < doc.len_lines() {
-                doc.line_text(j)
-            } else {
-                String::new()
-            }
-        };
-        for (k, ri) in range.clone().enumerate() {
-            let row = &rows[ri];
-            let y = top + k as f32 * row_h;
-            let in_current = current
-                .and_then(|h| d.hunks.get(h))
-                .is_some_and(|h| h.rows.contains(&ri));
-            // (other side, document side) as drawn left and right
-            let cells = [
-                (
-                    left_col,
-                    row.left,
-                    &row.left_marks,
-                    false,
-                    if row.kind == Kind::Same {
-                        None
-                    } else {
-                        Some((red, red_strong))
-                    },
-                ),
-                (
-                    right_col,
-                    row.right,
-                    &row.right_marks,
-                    true,
-                    if row.kind == Kind::Same {
-                        None
-                    } else {
-                        Some((green, green_strong))
-                    },
-                ),
-            ];
-            for (col_i, (col, line, marks, is_doc, tint)) in cells.into_iter().enumerate() {
-                // with Swap Sides the document is drawn on the left
-                let col = if swapped {
-                    if col_i == 0 {
-                        right_col
-                    } else {
-                        left_col
-                    }
-                } else {
-                    col
-                };
-                let r = Rect::from_min_size(pos2(col.left(), y), vec2(col.width(), row_h));
-                let gut = Rect::from_min_size(r.min, vec2(gutter_w, row_h));
-                let text_x = gut.right() + 6.0;
-                painter.rect_filled(gut, 0.0, colors.margin_bg);
-                let Some(line) = line else {
-                    // a gap: hatched
-                    let p = painter.with_clip_rect(r.intersect(content));
-                    let hatch = colors.margin_bg;
-                    let mut x = r.left() - row_h;
-                    while x < r.right() {
-                        p.line_segment(
-                            [pos2(x, r.bottom()), pos2(x + row_h, r.top())],
-                            Stroke::new(1.0, hatch),
-                        );
-                        x += 6.0;
-                    }
-                    continue;
-                };
-                if let Some((bg, _)) = tint {
-                    painter.rect_filled(
-                        Rect::from_min_max(pos2(gut.right(), r.top()), r.max),
-                        0.0,
-                        bg,
-                    );
-                }
-                painter.text(
-                    pos2(gut.right() - char_w * 0.5, r.center().y),
-                    egui::Align2::RIGHT_CENTER,
-                    (line + 1).to_string(),
-                    font.clone(),
-                    if in_current {
-                        colors.fg
-                    } else {
-                        colors.margin_fg
-                    },
-                );
-                let text = if is_doc {
-                    right_line(line)
-                } else {
-                    other_lines
-                        .get(line)
-                        .map(|s| s.to_string())
-                        .unwrap_or_default()
-                };
-                let runs = if is_doc {
-                    line.checked_sub(rf).and_then(|i| right_runs.get(i))
-                } else {
-                    line.checked_sub(lf).and_then(|i| left_runs.get(i))
-                };
-                let job = line_job(&text, runs.map(|v| v.as_slice()), &font, colors.fg);
-                let galley = ui.fonts_mut(|f| f.layout_job(job));
-                let clip =
-                    Rect::from_min_max(pos2(gut.right() + 1.0, r.top()), r.max).intersect(content);
-                let p = painter.with_clip_rect(clip);
-                let x0 = text_x - h_off;
-                // the changed words, stronger
-                if let Some((_, strong)) = tint {
-                    for m in marks {
-                        let a = galley
-                            .pos_from_cursor(egui::text::CCursor::new(m.start))
-                            .min
-                            .x;
-                        let b = galley
-                            .pos_from_cursor(egui::text::CCursor::new(m.end))
-                            .min
-                            .x;
-                        p.rect_filled(
-                            Rect::from_min_max(
-                                pos2(x0 + a, r.top()),
-                                pos2(x0 + b.max(a + 2.0), r.bottom()),
-                            ),
-                            1.0,
-                            strong,
-                        );
-                    }
-                }
-                p.galley(
-                    pos2(x0, r.center().y - galley.size().y / 2.0),
-                    galley,
-                    colors.fg,
-                );
-                // a double click on the document's line edits it there
-                if is_doc && c.frozen_right.is_none() {
-                    let resp = ui.interact(
-                        r,
-                        ui.scope_id().with(("compare_line", ri, col_i)),
-                        Sense::click(),
-                    );
-                    crate::a11y::item(&resp, &format!("Line {}", line + 1), false);
-                    if resp.double_clicked() {
-                        ask = Some(Ask::Edit(line));
-                    }
-                }
-            }
-            if in_current {
-                painter.line_segment(
-                    [pos2(content.left(), y), pos2(content.right(), y)],
-                    Stroke::new(0.0, Color32::TRANSPARENT),
-                );
+            pane(app, &mut child, index, side, commands);
+        }
+        if ui.memory(|m| m.has_focus(editor_id(tab_id, side))) {
+            if let Some(c) = app.compares.get_mut(&tab_id) {
+                c.side = side;
             }
         }
-        // the middle: an arrow on the first row of each change copies it
-        // into the document
-        let mid_rect = Rect::from_min_max(
-            pos2(mid.left(), top),
-            pos2(mid.right(), top + range.len() as f32 * row_h),
+    }
+    let drawn = follow(app, ui.ctx(), index, right);
+    if texts_at(app, index, right) != before {
+        // line the sides up again at once
+        ui.ctx().request_repaint();
+    }
+    note_caret(app, index, &d);
+
+    // the first row shown, and the one after the last
+    let top = content.top() - drawn;
+    let first = (drawn / row_h).floor().max(0.0) as usize;
+    let last = ((drawn + content.height()) / row_h).ceil().max(0.0) as usize;
+    let visible = first.min(d.rows.len())..last.min(d.rows.len());
+    let row_y = |row: usize| top + row as f32 * row_h;
+
+    // where a moved block went to, or came from
+    for ri in visible.clone() {
+        let row = &d.rows[ri];
+        let Some(there) = row.moved else {
+            continue;
+        };
+        let is_right = row.right.is_some();
+        let continues = ri.checked_sub(1).map(|p| &d.rows[p]).is_some_and(|p| {
+            p.right.is_some() == is_right && p.moved.is_some_and(|m| m + 1 == there)
+        });
+        if continues && ri != visible.start {
+            continue;
+        }
+        let col = if is_right { doc_col } else { other_col };
+        let from = if is_right { "from" } else { "to" };
+        let text = format!("Moved {from} line {}", there + 1);
+        let clip = painter.with_clip_rect(col);
+        let small = FontId::proportional((app.settings.font_size * 0.8).max(9.0));
+        let galley = clip.layout_no_wrap(text.clone(), small, t.text);
+        let size = galley.size() + vec2(10.0, 0.0);
+        let r = Rect::from_min_size(
+            pos2(
+                col.right() - size.x - 16.0,
+                row_y(ri) + (row_h - size.y) / 2.0,
+            ),
+            size,
         );
-        painter.rect_filled(mid_rect, 0.0, colors.margin_bg);
-        if c.frozen_right.is_none() {
-            for (hi, h) in d.hunks.iter().enumerate() {
-                if !range.contains(&h.rows.start) {
-                    continue;
-                }
-                let y = top + (h.rows.start - range.start) as f32 * row_h;
-                // into the text on the left, then the one on the right
-                if both_ways {
-                    let x = if swapped { mid.left() + ARROW_W } else { mid.left() };
-                    let r = Rect::from_min_size(pos2(x, y), vec2(ARROW_W, row_h));
-                    let resp = ui.interact(
-                        r,
-                        ui.scope_id().with(("compare_push", hi)),
-                        Sense::click(),
-                    );
-                    crate::a11y::button(&resp, "Copy this change to the other file");
-                    painter.text(
-                        r.center(),
-                        egui::Align2::CENTER_CENTER,
-                        if swapped { "→" } else { "←" },
-                        FontId::proportional(app.settings.font_size),
-                        if resp.hovered() { t.accent } else { t.dim_text },
-                    );
-                    if resp
-                        .on_hover_text("Copy this change to the other file (it opens in a tab, to save or undo)")
-                        .clicked()
-                    {
-                        ask = Some(Ask::Push(hi));
-                    }
-                }
-                let x = if both_ways && !swapped { mid.left() + ARROW_W } else { mid.left() };
+        let id = ui.scope_id().with(("compare_moved", tab_id, ri));
+        let resp = ui.interact(r.intersect(col), id, Sense::click());
+        crate::a11y::button(&resp, &text);
+        let edge = if resp.hovered() { t.accent } else { MOVED };
+        clip.rect(
+            r,
+            3.0,
+            t.bg,
+            Stroke::new(1.0, edge),
+            egui::StrokeKind::Inside,
+        );
+        clip.galley(r.min + vec2(5.0, 0.0), galley, t.text);
+        if resp
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text("Go to the other place of this block")
+            .clicked()
+        {
+            ask = Some(Ask::Go(!is_right, there));
+        }
+    }
+
+    // the middle: an arrow on the first row of each change copies it
+    painter.rect_filled(mid, 0.0, colors.margin_bg);
+    if right != Side::Frozen {
+        let mid_painter = painter.with_clip_rect(mid);
+        for (hi, h) in d.hunks.iter().enumerate() {
+            if h.rows.end <= visible.start || h.rows.start >= visible.end {
+                continue;
+            }
+            let y = row_y(h.rows.start);
+            if current == Some(hi) {
+                let band = Rect::from_x_y_ranges(mid.x_range(), y..=row_y(h.rows.end));
+                mid_painter.rect_filled(band, 0.0, t.accent.gamma_multiply(0.18));
+            }
+            if h.rows.start < visible.start {
+                continue;
+            }
+            let arrow = |x: f32, name: &str, says: &str, tip: &str, sign: &str| {
                 let r = Rect::from_min_size(pos2(x, y), vec2(ARROW_W, row_h));
-                let resp = ui.interact(
-                    r,
-                    ui.scope_id().with(("compare_revert", hi)),
-                    Sense::click(),
-                );
-                crate::a11y::button(&resp, "Copy this change to the document");
-                let arrow = if swapped { "←" } else { "→" };
-                painter.text(
+                let id = ui.scope_id().with((name, tab_id, hi));
+                let resp = ui.interact(r.intersect(mid), id, Sense::click());
+                crate::a11y::button(&resp, says);
+                mid_painter.text(
                     r.center(),
                     egui::Align2::CENTER_CENTER,
-                    arrow,
+                    sign,
                     FontId::proportional(app.settings.font_size),
                     if resp.hovered() { t.accent } else { t.dim_text },
                 );
-                if resp
-                    .on_hover_text("Revert this change: copy these lines into the document")
-                    .clicked()
-                {
-                    ask = Some(Ask::Revert(hi));
-                }
+                resp.on_hover_text(tip).clicked()
+            };
+            // into the text on the left, then the one on the right
+            let (to_left, to_right) = (mid.left(), mid.right() - ARROW_W);
+            if both_ways
+                && arrow(
+                    if swapped { to_right } else { to_left },
+                    "compare_push",
+                    "Copy this change to the other file",
+                    "Copy this change to the other file (it opens in a tab, to save or undo)",
+                    if swapped { "→" } else { "←" },
+                )
+            {
+                ask = Some(Ask::Push(hi));
+            }
+            if arrow(
+                if swapped { to_left } else { to_right },
+                "compare_revert",
+                "Copy this change to the document",
+                "Revert this change: copy these lines into the document",
+                if swapped { "←" } else { "→" },
+            ) {
+                ask = Some(Ask::Revert(hi));
             }
         }
-    });
-    let _ = out;
-    // shift + wheel, or a sideways wheel: both columns scroll sideways
-    if ui.rect_contains_pointer(content) {
-        let dx = ui.input(|i| {
-            let d = i.smooth_scroll_delta;
-            if i.modifiers.shift && d.x == 0.0 {
-                d.y
-            } else {
-                d.x
-            }
-        });
-        if dx != 0.0 {
-            h_off = (h_off - dx).max(0.0);
-        }
-    }
-    if let Some(c) = app.compares.get_mut(&tab_id) {
-        c.h_off = h_off;
     }
 
     // the ruler: every change, and where the view is
@@ -1259,10 +1874,13 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let n = d.rows.len().max(1) as f32;
     let ry = |row: usize| ruler.top() + ruler.height() * row as f32 / n;
     for h in &d.hunks {
-        let kinds: Vec<Kind> = d.rows[h.rows.clone()].iter().map(|r| r.kind).collect();
-        let colour = if kinds.iter().all(|k| *k == Kind::Removed) {
+        let rows = &d.rows[h.rows.clone()];
+        let moved = rows.iter().filter(|r| r.moved.is_some()).count();
+        let colour = if moved * 2 > rows.len() {
+            MOVED
+        } else if rows.iter().all(|r| r.kind == Kind::Removed) {
             Color32::from_rgb(0xD0, 0x40, 0x40)
-        } else if kinds.iter().all(|k| *k == Kind::Added) {
+        } else if rows.iter().all(|r| r.kind == Kind::Added) {
             Color32::from_rgb(0x2E, 0xA0, 0x43)
         } else {
             Color32::from_rgb(0x3B, 0x82, 0xD6)
@@ -1298,27 +1916,12 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         let row = (((p.y - ruler.top()) / ruler.height()) * n) as usize;
         if let Some(c) = app.compares.get_mut(&tab_id) {
             c.scroll_to = Some(row.saturating_add(3).min(d.rows.len()));
+            ui.ctx().request_repaint();
         }
     }
     // the gap between the columns
-    painter.line_segment(
-        [
-            pos2(mid.left(), body.top()),
-            pos2(mid.left(), body.bottom()),
-        ],
-        Stroke::new(1.0, t.line),
-    );
-    painter.line_segment(
-        [
-            pos2(mid.right(), body.top()),
-            pos2(mid.right(), body.bottom()),
-        ],
-        Stroke::new(1.0, t.line),
-    );
-    // the column titles stand in the header; a focus ring marks the view
-    if focused {
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(250));
+    for x in [mid.left(), mid.right()] {
+        painter.vline(x, body.y_range(), Stroke::new(1.0, t.line));
     }
 
     match ask {
@@ -1327,22 +1930,26 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 app.activate(index);
             }
             app.pending_commands.push(id);
+            ui.ctx().request_repaint();
         }
         Some(Ask::Revert(hi)) => revert(app, index, &d, hi),
         Some(Ask::Push(hi)) => push_hunk(app, index, &d, hi),
-        Some(Ask::Edit(line)) => {
-            close(app, index);
-            let tab = &mut app.tabs[di];
-            let pos = tab
-                .doc
-                .line_start(line.min(tab.doc.len_lines().saturating_sub(1)));
-            tab.doc.set_caret(pos, false);
-            tab.view.reveal_caret = true;
-            tab.view.desired_col = None;
-            tab.view.focus = true;
+        Some(Ask::Go(to_right, line)) => {
+            let side = if to_right { right } else { Side::Other };
+            let row = d.row_of(to_right, line);
+            place(app, index, side, line);
+            if let Some(c) = app.compares.get_mut(&tab_id) {
+                c.scroll_to = row;
+                c.current = row.and_then(|r| d.hunk_at(r));
+            }
         }
         None => {}
     }
+    if texts_at(app, index, right) != before {
+        ui.ctx().request_repaint();
+    }
+    let ctx = ui.ctx().clone();
+    open_edited(app, &ctx, tab_id);
 }
 
 /// A line's text in its syntax colours.
@@ -1406,6 +2013,40 @@ fn revert(app: &mut App, index: usize, d: &Diff, hi: usize) {
     doc.end_undo_group();
 }
 
+/// The tab of the other text's document. A file that is not open is opened
+/// for it, behind the comparison. None when there is none, or when it is
+/// open with changes the comparison did not show: those are followed first.
+fn open_other(app: &mut App, tab_id: u64) -> Option<usize> {
+    let place = |app: &App, id: u64| app.tabs.iter().position(|t| t.id == id);
+    let other = match app.compares.get(&tab_id)?.source.clone() {
+        Source::Document(id) => id,
+        Source::File(path) => {
+            let focus = app.tabs[app.active.min(app.tabs.len() - 1)].id;
+            app.open_path(&path);
+            let opened = app.tab().id;
+            if let Some(i) = place(app, focus) {
+                app.activate(i);
+                // the keyboard and the text stay where they were
+                app.tabs[i].view.focus = false;
+                app.tabs[i].view.reveal_caret = false;
+            }
+            // it could not be opened
+            if opened == tab_id || opened == focus {
+                return None;
+            }
+            opened
+        }
+        _ => return None,
+    };
+    let oi = crate::views::document_index(app, place(app, other)?);
+    let now = app.tabs[oi].doc.text();
+    let c = app.compares.get_mut(&tab_id)?;
+    let followed = c.source == Source::Document(other);
+    c.source = Source::Document(other);
+    app.syntax.forget(left_syntax_id(tab_id));
+    (followed || lines(&now) == lines(&c.other)).then_some(oi)
+}
+
 /// Copies hunk `hi` from the document into the other text: an edit of the
 /// other document (one undo step). A file that is not open is opened for it,
 /// behind the comparison.
@@ -1414,39 +2055,10 @@ fn push_hunk(app: &mut App, index: usize, d: &Diff, hi: usize) {
         return;
     };
     let tab_id = app.tabs[index].id;
-    let Some(c) = app.compares.get(&tab_id) else {
+    let Some(oi) = open_other(app, tab_id) else {
         return;
     };
-    let other = match c.source.clone() {
-        Source::Document(id) => id,
-        Source::File(path) => {
-            let focus = app.tabs[app.active.min(app.tabs.len() - 1)].id;
-            app.open_path(&path);
-            let opened = app.tab().id;
-            if let Some(i) = app.tabs.iter().position(|t| t.id == focus) {
-                app.activate(i);
-            }
-            // it could not be opened
-            if opened == tab_id || opened == focus {
-                return;
-            }
-            opened
-        }
-        _ => return,
-    };
-    let Some(oi) = app.tabs.iter().position(|t| t.id == other) else {
-        return;
-    };
-    let oi = crate::views::document_index(app, oi);
-    // open with changes the comparison does not show: those are followed
-    // first, and the change is copied with another click
-    let c = app.compares.get_mut(&tab_id).expect("compared");
-    let followed = c.source == Source::Document(other);
-    c.source = Source::Document(other);
     let now = app.tabs[oi].doc.text();
-    if !followed && lines(&now) != lines(&c.other) {
-        return;
-    }
     let index = app.tabs.iter().position(|t| t.id == tab_id);
     let Some(index) = index else {
         return;
@@ -1471,7 +2083,7 @@ fn segments(text: &str) -> Vec<&str> {
     if text.is_empty() {
         return vec![""];
     }
-    text.split_inclusive('\n').collect()
+    text.split_inclusive(line_break(text)).collect()
 }
 
 fn ending(seg: &str) -> &str {
@@ -1479,6 +2091,8 @@ fn ending(seg: &str) -> &str {
         "\r\n"
     } else if seg.ends_with('\n') {
         "\n"
+    } else if seg.ends_with('\r') {
+        "\r"
     } else {
         ""
     }
@@ -1506,7 +2120,7 @@ fn revert_edit(left: &str, right: &str, h: &Hunk, eol: &str) -> Option<(usize, u
     }
     let more_after = h.right.end < r.len();
     if !text.is_empty() {
-        if more_after && !text.ends_with('\n') {
+        if more_after && !text.ends_with(['\n', '\r']) {
             text.push_str(eol);
         }
         // added after a last line that has no line ending
@@ -1666,5 +2280,119 @@ mod tests {
         assert_eq!(reverted("a", "a\nb", 0), "a");
         // the second of two changes only
         assert_eq!(reverted("1\n2\n3\n4\n", "1\nX\n3\nY\n", 1), "1\nX\n3\n4\n");
+    }
+
+    /// Two functions that changed places: one block moved.
+    #[test]
+    fn a_moved_block_is_not_deleted_and_added() {
+        let one = "fn first() {\n    call_the_first_thing();\n}\n";
+        let two = "fn second() {\n    call_the_second_thing();\n    and_one_more();\n}\n";
+        let d = diff(
+            &format!("{one}{two}end\n"),
+            &format!("{two}{one}end\n"),
+            Options::default(),
+        );
+        assert_eq!((d.added, d.removed, d.moved), (0, 0, 3), "{d:?}");
+        let moved: Vec<_> = d.rows.iter().filter(|r| r.moved.is_some()).collect();
+        assert_eq!(moved.len(), 6);
+        assert_eq!((moved[0].left, moved[0].moved), (Some(0), Some(4)));
+        assert_eq!((moved[3].right, moved[3].moved), (Some(4), Some(0)));
+        assert_eq!(
+            summary(&d, None, Options::default()),
+            "2 changes  +0 −0  3 lines moved"
+        );
+    }
+
+    /// The `}` of a function moved to the end is paired with the one that
+    /// was last before: it still goes with the function.
+    #[test]
+    fn a_moved_function_keeps_its_last_line() {
+        let f = "fn moved() {\n    does_something_long();\n    and_more();\n}\n";
+        let main = "fn main() {\n    a();\n    b();\n    c();\n    moved();\n}\n";
+        let changed = main.replace("moved();", "moved(1);\n    moved(2);");
+        let d = diff(
+            &format!("{f}\n{main}"),
+            &format!("{changed}\n{f}"),
+            Options::default(),
+        );
+        for line in 0..4 {
+            let row = &d.rows[d.row_of(false, line).unwrap()];
+            assert_eq!(row.moved, Some(8 + line), "{d:?}");
+        }
+    }
+
+    /// Short lines are anywhere, and an edited line is not a moved one.
+    #[test]
+    fn little_blocks_do_not_move() {
+        let d = diff("}\na\nb\n", "a\nb\n}\n", Options::default());
+        assert_eq!((d.added, d.removed, d.moved), (1, 1, 0));
+        // a moved line beside a changed one leaves the pair together
+        let d = diff(
+            "the line that moves to the end\nold value\nx\ny\nz\n",
+            "new value\nx\ny\nz\nthe line that moves to the end\n",
+            Options::default(),
+        );
+        use Kind::*;
+        assert_eq!(
+            kinds(&d),
+            [
+                (Some(0), None, Removed),
+                (Some(1), Some(0), Changed),
+                (Some(2), Some(1), Same),
+                (Some(3), Some(2), Same),
+                (Some(4), Some(3), Same),
+                (None, Some(4), Added),
+            ]
+        );
+        assert_eq!(d.moved, 1);
+    }
+
+    /// Both editors take as many rows, with every pair on the same one.
+    #[test]
+    fn gaps_line_the_sides_up() {
+        for (left, right) in [
+            ("a\nb\n", "new\nnew\na\nb"),
+            ("a\nb\nc\nd", "a\nx\n"),
+            ("", "a\nb\n"),
+            ("a\rb\r", "a\nb\nc\n"),
+        ] {
+            let d = diff(left, right, Options::default());
+            let docs = [
+                Document::from_bytes(left.as_bytes()),
+                Document::from_bytes(right.as_bytes()),
+            ];
+            let lens = [docs[0].len_lines(), docs[1].len_lines()];
+            let extra = |i: usize| lens[i] - lines([left, right][i]).len();
+            let total = d.rows.len() + extra(0).max(extra(1));
+            let mut tops = Vec::new();
+            for (i, &lines) in lens.iter().enumerate() {
+                let decor = Decor::new(&d, i == 1, lines, total, false);
+                let mut row = decor.above;
+                let mut top = Vec::new();
+                for l in 0..lines {
+                    top.push(row);
+                    row += 1 + decor.gaps.get(&l).copied().unwrap_or(0);
+                }
+                assert_eq!(row, total, "{left:?} {right:?}");
+                tops.push(top);
+            }
+            for r in &d.rows {
+                if let (Some(a), Some(b)) = (r.left, r.right) {
+                    assert_eq!(tops[0][a], tops[1][b], "{left:?} {right:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_long_text_with_the_same_line_over_and_over() {
+        let left = "the very same line of the text\n".repeat(20_000);
+        let right = format!(
+            "another\n{}",
+            "the very same line of the text\nand\n".repeat(9_000)
+        );
+        let start = std::time::Instant::now();
+        diff(&left, &right, Options::default());
+        assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
     }
 }

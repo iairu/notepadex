@@ -2,10 +2,13 @@
 //! with small shell commands in it: few images have an SFTP server. The
 //! commands are those of POSIX and what GNU coreutils and BusyBox share.
 
-use super::proto::{Attrs, Entry};
+#[cfg(test)]
+use super::proto::too_large;
+use super::proto::{Attrs, Entry, Sink};
 use super::Server;
-use nex_core::ssh::{quote, run_bytes};
-use std::io;
+use nex_core::ssh::{command, quote, run_bytes};
+use std::io::{self, Read, Write};
+use std::process::{Child, Stdio};
 
 /// Stands where the SFTP client does.
 pub struct Files {
@@ -21,6 +24,16 @@ fn failed(text: String) -> io::Error {
         io::ErrorKind::Other
     };
     io::Error::new(kind, text)
+}
+
+/// Waits for a command and says what went wrong.
+fn finish(child: Child) -> io::Result<()> {
+    let out = child.wait_with_output()?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let said = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    Err(failed(said))
 }
 
 /// A line of `stat -c '%f %s %Y %n'`: mode (hexadecimal), size, time, name.
@@ -48,8 +61,8 @@ impl Files {
         })
     }
 
-    fn run(&self, script: &str, input: Option<&[u8]>) -> io::Result<Vec<u8>> {
-        run_bytes(&self.server, script, input).map_err(failed)
+    fn run(&self, script: &str) -> io::Result<Vec<u8>> {
+        run_bytes(&self.server, script, None).map_err(failed)
     }
 
     /// The absolute path of folder `path`; "." is the home folder.
@@ -59,17 +72,14 @@ impl Files {
         } else {
             format!("cd -- {} && pwd", quote(path))
         };
-        let out = self.run(&script, None)?;
+        let out = self.run(&script)?;
         Ok(String::from_utf8_lossy(&out)
             .trim_end_matches('\n')
             .to_string())
     }
 
     pub fn stat(&mut self, path: &str) -> io::Result<Attrs> {
-        let out = self.run(
-            &format!("stat -L -c '%f %s %Y %n' -- {}", quote(path)),
-            None,
-        )?;
+        let out = self.run(&format!("stat -L -c '%f %s %Y %n' -- {}", quote(path)))?;
         parse_line(&String::from_utf8_lossy(&out))
             .map(|e| e.attrs)
             .ok_or_else(|| io::Error::other("stat gave no answer"))
@@ -83,7 +93,6 @@ impl Files {
                  find -L . -mindepth 1 -maxdepth 1 -type l -exec stat -c '%f %s %Y %n' {{}} + 2>/dev/null; true; }}",
                 quote(path)
             ),
-            None,
         )?;
         Ok(String::from_utf8_lossy(&out)
             .lines()
@@ -91,24 +100,90 @@ impl Files {
             .collect())
     }
 
+    #[cfg(test)]
     pub fn read_file(&mut self, path: &str, limit: u64) -> io::Result<Vec<u8>> {
         if self.stat(path)?.size.is_some_and(|s| s > limit) {
-            return Err(io::Error::other("the file is too large"));
+            return Err(too_large(limit));
         }
-        self.run(&format!("cat -- {}", quote(path)), None)
+        self.run(&format!("cat -- {}", quote(path)))
     }
 
-    /// Writes the file in place, so its owner, mode and links stay. It is
-    /// sent to a temporary file first: a connection that breaks half way
-    /// leaves the file as it was.
-    pub fn write_file(&mut self, path: &str, data: &[u8]) -> io::Result<()> {
+    /// Reads file `path` and gives `sink` its parts as they come. An error
+    /// of `sink` stops it.
+    pub fn download(&mut self, path: &str, sink: Sink) -> io::Result<()> {
+        nex_core::container::info(&self.server).map_err(failed)?;
+        let mut child = command(&self.server, &format!("cat -- {}", quote(path)))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?;
+        let mut out = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
+        let mut buf = vec![0u8; 256 * 1024];
+        let mut offset = 0;
+        let read = loop {
+            match out.read(&mut buf) {
+                Ok(0) => break Ok(()),
+                Ok(n) => {
+                    if let Err(e) = sink(offset, &buf[..n]) {
+                        break Err(e);
+                    }
+                    offset += n as u64;
+                }
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) => break Err(e),
+            }
+        };
+        drop(out);
+        if read.is_err() {
+            let _ = child.kill();
+        }
+        let ended = finish(child);
+        read?;
+        ended
+    }
+
+    /// Writes the `size` bytes `from` reads as the whole of file `path`, in
+    /// place, so its owner, mode and links stay. It is sent to a temporary
+    /// file first: a connection that breaks half way leaves the file as it
+    /// was. `sent` is told how much more went out.
+    pub fn upload(
+        &mut self,
+        path: &str,
+        size: u64,
+        from: &mut dyn Read,
+        sent: &mut dyn FnMut(u64),
+    ) -> io::Result<()> {
+        nex_core::container::info(&self.server).map_err(failed)?;
         let script = format!(
             "t=$(mktemp) || exit 1; trap 'rm -f \"$t\"' EXIT; cat > \"$t\" && \
              if [ \"$(wc -c < \"$t\")\" -eq {} ]; then cat \"$t\" > {}; else echo 'The file did not arrive whole' >&2; exit 1; fi",
-            data.len(),
+            size,
             quote(path)
         );
-        self.run(&script, Some(data)).map(|_| ())
+        let mut child = command(&self.server, &script)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()?;
+        let mut to = child.stdin.take().ok_or(io::ErrorKind::BrokenPipe)?;
+        let mut buf = vec![0u8; 256 * 1024];
+        let written = loop {
+            match from.read(&mut buf) {
+                Ok(0) => break Ok(()),
+                Ok(n) => {
+                    if let Err(e) = to.write_all(&buf[..n]) {
+                        break Err(e);
+                    }
+                    sent(n as u64);
+                }
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) => break Err(e),
+            }
+        };
+        drop(to);
+        // why it stopped taking it is on its error output
+        finish(child)?;
+        written
     }
 }
 
