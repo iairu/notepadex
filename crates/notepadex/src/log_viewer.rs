@@ -574,6 +574,7 @@ impl View {
     #[cfg_attr(target_arch = "wasm32", allow(clippy::ptr_arg))]
     /// Takes in new lines, until `over` says that the time is up. Returns
     /// whether some may be left.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_mut, unused_variables))]
     fn pump(
         &mut self,
         texts: &[(u64, u64, String, i64)],
