@@ -8,6 +8,11 @@
 # it, generates the JavaScript that loads it, and stamps the page and the
 # service worker of static/app/ with the build.
 #
+# The production build on Vercel does not compile anything: it takes the web app
+# of the newest release, which the Release workflow made with this same script.
+# Compiling it with full link-time optimization needs more than the 8 GB of
+# Vercel's build machine. Previews are compiled there, with less optimization.
+#
 # It installs what is missing: the Rust toolchain (on Vercel's build machine)
 # and the wasm-bindgen tool in the version Cargo.lock asks for.
 set -euo pipefail
@@ -21,6 +26,40 @@ target=wasm32-unknown-unknown
 if [ ! -f "$out/index.html" ]; then
   echo "build-app.sh: run 'node build.mjs' first: $out/index.html is missing" >&2
   exit 1
+fi
+
+# ----- the released web app (production on Vercel) ------------------------------
+# Puts the web app of the newest release into dist/app/. The version comes from
+# the address that /releases/latest redirects to, which has no request limit.
+released_app() {
+  local releases=https://github.com/iairu/notepadex/releases tag name tmp
+  tag="$(curl -sSfL --retry 5 -o /dev/null -w '%{url_effective}' "$releases/latest")" || return 1
+  tag="${tag##*/}"
+  case "$tag" in v[0-9]*) ;; *) echo "build-app.sh: no release found" >&2; return 1 ;; esac
+  name="NotepadEX-${tag#v}-web"
+  tmp="$(mktemp -d)"
+  curl -sSfL --retry 5 -o "$tmp/$name.zip" "$releases/download/$tag/$name.zip" || return 1
+  curl -sSfL --retry 5 -o "$tmp/$name.zip.sha256" "$releases/download/$tag/$name.zip.sha256" || return 1
+  (cd "$tmp" && sha256sum -c "$name.zip.sha256") || return 1
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$tmp/$name.zip" -d "$tmp" || return 1
+  else
+    python3 -m zipfile -e "$tmp/$name.zip" "$tmp" || return 1
+  fi
+  [ -f "$tmp/$name/index.html" ] && [ -f "$tmp/$name/notepadex_bg.wasm" ] || return 1
+  rm -rf "$out"
+  mv "$tmp/$name" "$out"
+  rm -rf "$tmp"
+  echo "build-app.sh: web app of the release $tag in $out"
+}
+if [ "${VERCEL_ENV:-}" = production ]; then
+  if released_app; then exit 0; fi
+  echo "build-app.sh: could not get the web app of the newest release; compiling it" >&2
+fi
+if [ -n "${VERCEL:-}" ]; then
+  # Keeps the compiler within the memory of Vercel's build machine. The web
+  # app gets larger, which does not matter in a preview.
+  export CARGO_PROFILE_WEB_LTO=off CARGO_PROFILE_WEB_CODEGEN_UNITS=16
 fi
 
 # ----- Rust ------------------------------------------------------------------
