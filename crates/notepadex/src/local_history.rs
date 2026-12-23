@@ -54,7 +54,8 @@ pub struct Entry {
     pub id: String,
     /// Milliseconds since 1970 (UTC).
     pub timestamp: i64,
-    /// "save", "restore" (what was there before a restore).
+    /// "save", "restore" or "replace" (what was there before a restore or
+    /// Replace in Files).
     pub source: String,
 }
 
@@ -256,6 +257,12 @@ pub fn keep_before_change(path: &Path) {
     }
 }
 
+/// Keeps `bytes`, what is in `path` before it is changed on disk. Too large
+/// a file is not kept, which is no error.
+pub fn keep_bytes(path: &Path, bytes: &[u8], source: &str) -> std::io::Result<()> {
+    record(&root(), path, bytes, now_ms(), source).map(|_| ())
+}
+
 fn read_version(path: &Path) -> Option<String> {
     let bytes = std::fs::read(path).ok()?;
     Some(nex_core::Document::from_bytes(&bytes).text())
@@ -386,10 +393,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         let label = format!(
                             "{}   {}   {} bytes",
                             when(e.timestamp),
-                            if e.source == "restore" {
-                                "before a restore"
-                            } else {
-                                "saved"
+                            match e.source.as_str() {
+                                "restore" => "before a restore",
+                                "replace" => "before Replace in Files",
+                                _ => "saved",
                             },
                             size
                         );

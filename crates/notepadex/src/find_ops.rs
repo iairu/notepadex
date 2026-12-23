@@ -373,7 +373,7 @@ pub struct Results {
     running: Option<Running>,
     /// Counts the runs of Find in Files.
     runs: u64,
-    /// Replace in Files waits for "Are you sure?".
+    /// Replace All in All Opened Documents waits for "Are you sure?".
     confirm: Option<Confirm>,
     /// Search > Incremental Search.
     pub incremental: Option<Incremental>,
@@ -423,7 +423,6 @@ impl Drop for Running {
 
 #[derive(Debug, Clone)]
 enum Confirm {
-    ReplaceInFiles(Vec<PathBuf>),
     ReplaceInOpened,
 }
 
@@ -1317,57 +1316,32 @@ fn search_in_browser(
     );
 }
 
-/// Replace in Files, with the files at hand (the web app reads them first).
-fn replace_in_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
-    let (files, ctx) = (files.to_vec(), ctx.clone());
-    crate::platform::with_files(app, files.clone(), move |app| {
-        replace_in_these(app, &ctx, &files)
-    });
-}
-
-fn replace_in_these(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
-    let q = query(app);
-    let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
-    let mut total = 0;
-    let mut changed = 0;
-    for path in files {
-        // an open document is changed in the editor
-        if let Some(i) = app
-            .tabs
-            .iter()
-            .position(|t| t.doc.path.as_deref() == Some(path) && !t.split.shadow)
-        {
-            let len = app.tabs[i].doc.len_chars();
-            let n = replace_all_in(app, i, &q, &with, 0, len).unwrap_or(0);
-            total += n;
-            changed += usize::from(n > 0);
-            continue;
-        }
-        let Ok(bytes) = nex_core::fs::read(path) else {
-            continue;
+/// Replace in Files (or in Projects): the window that lists the changes.
+fn replace_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
+    use crate::replace_files::Where;
+    let find = &app.dialogs.find;
+    let with = find.text("IDREPLACEWITH").to_string();
+    // the web app lists a folder as it is asked to
+    let files = if projects || crate::platform::IS_WEB {
+        let place = match projects {
+            true => "the project files".to_string(),
+            false => find.text("IDD_FINDINFILES_DIR_COMBO").to_string(),
         };
-        if bytes.iter().take(8000).any(|b| *b == 0) || nex_core::age::is_encrypted(&bytes) {
-            continue;
+        Where::Files(target_files(app, projects), place)
+    } else {
+        let dir = find.text("IDD_FINDINFILES_DIR_COMBO");
+        if dir.is_empty() {
+            app.notify(ctx, "Replace in Files: no folder to search");
+            return;
         }
-        let (text, encoding) = nex_core::decode(&bytes);
-        let len = text.chars().count();
-        if let Ok((new, n)) = replace_in(&q, &with, &text, 0, len) {
-            if n > 0
-                && nex_core::safe_write::write_quick(path, nex_core::encode(&new, encoding)).is_ok()
-            {
-                total += n;
-                changed += 1;
-            }
+        Where::Folder {
+            dir: dir.into(),
+            filters: find.text("IDD_FINDINFILES_FILTERS_COMBO").to_string(),
+            recursive: find.checked("IDD_FINDINFILES_RECURSIVE_CHECK"),
+            hidden: find.checked("IDD_FINDINFILES_INHIDDENDIR_CHECK"),
         }
-    }
-    app.notify(
-        ctx,
-        format!(
-            "Replace in Files: {total} occurrence{} replaced in {changed} file{}",
-            if total == 1 { " was" } else { "s were" },
-            if changed == 1 { "" } else { "s" }
-        ),
-    );
+    };
+    crate::replace_files::start(app, ctx, with, files);
 }
 
 /// A button of the Find dialog. False when it is not one this module does.
@@ -1432,16 +1406,13 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
             }
             let projects = id == "IDD_FINDINFILES_REPLACEINPROJECTS";
             #[cfg(target_arch = "wasm32")]
-            if !projects
-                && with_folder(app, |app| {
-                    let files = target_files(app, false);
-                    app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
-                })
-            {
-                return true;
+            if !projects {
+                let ctx2 = ctx.clone();
+                if with_folder(app, move |app| replace_in_files(app, &ctx2, false)) {
+                    return true;
+                }
             }
-            let files = target_files(app, projects);
-            app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
+            replace_in_files(app, ctx, projects);
         }
         "IDCMARKALL" => mark_all(app, ctx),
         "IDC_CLEAR_ALL" => {
@@ -2280,7 +2251,7 @@ fn find_in_finder(
 // ----- drawing -------------------------------------------------------------------
 
 /// The work of each frame: Find in Files results, the confirmation of
-/// Replace in Files.
+/// Replace All in All Opened Documents.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     receive(app, ctx);
@@ -2289,11 +2260,6 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         egui::Modal::new(egui::Id::unique("replace_confirm")).show(ctx, |ui| {
             ui.set_max_width(360.0);
             let text = match &confirm {
-                Confirm::ReplaceInFiles(files) => format!(
-                    "Are you sure you want to replace all occurrences in :\n{} file{}?",
-                    files.len(),
-                    if files.len() == 1 { "" } else { "s" }
-                ),
                 Confirm::ReplaceInOpened => {
                     "Are you sure you want to replace all occurrences in all open documents?"
                         .to_string()
@@ -2314,7 +2280,6 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             app.find_results.confirm = None;
             if yes {
                 match confirm {
-                    Confirm::ReplaceInFiles(files) => replace_in_files(app, ctx, &files),
                     Confirm::ReplaceInOpened => replace_in_opened(app, ctx),
                 }
             }
