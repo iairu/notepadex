@@ -451,6 +451,12 @@ impl Dialogs {
 
         let mut find = DialogState::default();
         find.set_checked("IDWRAP", true);
+        find.set_checked("IDC_CONFIRMREPLACEOPENDOCS", true);
+        // the box has no text of its own
+        find.set_text(
+            "IDC_CONFIRMREPLACEOPENDOCS#tip",
+            "Confirm \"Replace All in All Opened Documents\" action",
+        );
 
         let about = [About::NotepadEx, About::NotepadPlusPlus, About::Zed].map(about_dialog);
 
@@ -828,7 +834,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     app.dialogs.find_tab = new_tab;
     if events.submitted.as_deref() == Some("IDFINDWHAT") {
         // Enter in "Find what" is the default button: Find Next
-        find_next(app, ctx, false);
+        crate::find_ops::dialog_button(app, ctx, "IDOK");
         app.dialogs.find.focus = Some("IDFINDWHAT".to_string());
     }
     if events.escape {

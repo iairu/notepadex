@@ -100,6 +100,8 @@ pub struct ViewState {
     /// What Notepad++ plugins drew on the view (crate::npp, set before
     /// each frame): indicator looks and line markers.
     pub plugin: Option<std::sync::Arc<PluginDecor>>,
+    /// The completion list and the call tip a Notepad++ plugin opened.
+    pub popups: crate::npp::popup::Popups,
     /// The room the rows under lines have (set every frame): pictures in
     /// annotations take rows by it.
     pub note_room: NoteRoom,
@@ -206,6 +208,7 @@ impl Ghost {
             && view.rect.is_none()
             && view.preedit.is_empty()
             && view.lsp.completion.is_none()
+            && view.popups.list.is_none()
             && !self.text.is_empty()
     }
 
@@ -2054,6 +2057,17 @@ fn show_editor(
 
     // ---- keyboard --------------------------------------------------------
     let had_focus = ui.memory(|m| m.has_focus(id));
+    // a plugin's list and call tip stand in for NotepadEX's own
+    if view.popups.list.is_some() {
+        view.lsp.completion = None;
+    }
+    if view.popups.tip.is_some() {
+        view.lsp.calltip = None;
+    }
+    let (in_front, pointer) = ui.input(|i| (i.focused, i.pointer.interact_pos()));
+    if view.popups.focus(had_focus && in_front, pointer) && in_front {
+        view.focus = true;
+    }
     // Edit > Paste clicked in the menu or the toolbar: the click took the
     // keyboard from the editor, and the clipboard comes with the frame that
     // gives it back
@@ -2083,7 +2097,11 @@ fn show_editor(
             );
         });
         let mut events = ui.input(|i| i.events.clone());
-        if pasted {
+        if view.popups.accept.is_none() && !view.popups.held.is_empty() {
+            let new = std::mem::take(&mut events);
+            events = std::mem::take(&mut view.popups.held);
+            events.extend(new);
+        } else if pasted {
             events.retain(|e| matches!(e, Event::Paste(_) | Event::PasteImage(_)));
         }
         let before = (
@@ -2096,6 +2114,18 @@ fn show_editor(
         // Esc that closed the list or the tip: no one else sees it
         let mut dismissed = false;
         for ev in events {
+            // an entry of a plugin's list was chosen: it is written first
+            // (crate::npp, before the next frame)
+            if view.popups.accept.is_some() {
+                let input = matches!(
+                    ev,
+                    Event::Text(_) | Event::Key { .. } | Event::Ime(_) | Event::Paste(_)
+                );
+                if input || matches!(ev, Event::Cut | Event::Copy) {
+                    view.popups.held.push(ev);
+                }
+                continue;
+            }
             if view.read_only {
                 // only reading: moving, selecting and copying
                 match &ev {
@@ -2122,12 +2152,17 @@ fn show_editor(
                         t
                     };
                     if (!(m.ctrl || m.command) || m.alt) && !t.is_empty() {
+                        if view.popups.fills_up(&t) {
+                            view.popups.held.push(Event::Text(t));
+                            continue;
+                        }
                         fill_virtual(doc, view);
                         let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         after_typing(doc, view, &t, s);
                         crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
+                        view.popups.typed(doc, &t);
                     }
                 }
                 Event::Copy => {
@@ -2150,6 +2185,7 @@ fn show_editor(
                         after_typing(doc, view, &t, s);
                         crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
+                        view.popups.typed(doc, &t);
                     }
                 }
                 // an empty preedit: the input method was dismissed
@@ -2206,6 +2242,11 @@ fn show_editor(
                     ..
                 } => {
                     let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
+                    let popup_use = view.popups.key(doc, key, modifiers);
+                    if popup_use == crate::npp::popup::KeyUse::Used {
+                        dismissed |= key == Key::Escape;
+                        continue;
+                    }
                     let ghost = view.ghost.as_ref().filter(|g| g.live(doc, view));
                     if let Some(g) = ghost {
                         // an AI completion at the caret
@@ -2246,6 +2287,9 @@ fn show_editor(
                         let revision = doc.revision();
                         handle_key_multi(doc, view, key, modifiers, page_rows, s);
                         crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
+                        if popup_use == crate::npp::popup::KeyUse::Deletes {
+                            view.popups.deleted(doc);
+                        }
                         // servers may format the line that ended
                         if key == Key::Enter && plain && doc.revision() != revision {
                             view.lsp.typed = Some('\n');
@@ -2480,6 +2524,9 @@ fn show_editor(
             Sense::click_and_drag()
         };
         let resp = ui.interact(clip, id, sense);
+        if resp.is_pointer_button_down_on() && ui.input(|i| i.pointer.any_pressed()) {
+            view.popups.cancel();
+        }
         // View > Live Markdown Editing: the lines drawn rendered last frame
         let live_hits = view.live_md.as_ref().map(|l| l.hits.clone());
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
@@ -4271,6 +4318,26 @@ fn show_editor(
             }
         }
 
+        // ---- what a Notepad++ plugin opened -------------------------------
+        let place = |pos: usize| {
+            let (row, col) = screen_locate(&lay, doc, pos.min(doc.len_chars()), tab, rtl, false);
+            let x = origin.x + text_left + col as f32 * char_w;
+            let y = origin.y + row as f32 * row_h;
+            (first..last)
+                .contains(&row)
+                .then_some((x, egui::Rangef::new(y, y + row_h)))
+        };
+        let popups = &mut view.popups;
+        if let Some((x, row)) = popups.list.as_ref().and_then(|l| place(l.word_start)) {
+            crate::npp::popup::draw_list(ui, popups, doc, x, row, &font, char_w, id);
+        }
+        if let Some((x, row)) = popups.tip.as_ref().and_then(|t| place(t.at)) {
+            crate::npp::popup::draw_tip(ui, popups, x, row, &font, char_w, id);
+        }
+        if popups.waiting() {
+            ui.ctx().request_repaint();
+        }
+
         // ---- function parameters hint -------------------------------------
         if let Some(tip) = view.lsp.calltip.as_ref() {
             let (row, col) =
@@ -5273,6 +5340,17 @@ fn paint_indicator(painter: &egui::Painter, r: Rect, look: IndicatorLook) {
 /// centred in the margin cell `r`, at its size (its scale for RGBA
 /// images), made smaller only when the row is too short for it.
 fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::MarkerImage) {
+    let scale = img.scale.max(1) as f32 / 100.0;
+    let mut size = vec2(img.width as f32, img.height as f32) / scale;
+    let fit = (r.height() / size.y)
+        .min(r.width().max(16.0) / size.x)
+        .min(1.0);
+    size *= fit;
+    paint_picture(painter, Rect::from_center_size(r.center(), size), img);
+}
+
+/// Draws a plugin's picture over `rect`.
+pub fn paint_picture(painter: &egui::Painter, rect: Rect, img: &crate::npp::sci::MarkerImage) {
     let ctx = painter.ctx();
     let id = egui::Id::unique(("npp_marker_image", img.key()));
     let tex = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
@@ -5289,13 +5367,6 @@ fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::M
             t
         }
     };
-    let scale = img.scale.max(1) as f32 / 100.0;
-    let mut size = vec2(img.width as f32, img.height as f32) / scale;
-    let fit = (r.height() / size.y)
-        .min(r.width().max(16.0) / size.x)
-        .min(1.0);
-    size *= fit;
-    let rect = Rect::from_center_size(r.center(), size);
     painter.image(
         tex.id(),
         rect,

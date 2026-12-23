@@ -549,7 +549,8 @@ fn scenario(server: Rc<RefCell<Server>>) {
         vec![Action::Open {
             id: id.clone(),
             name: "plan.md".into(),
-            bytes: b"one".to_vec()
+            bytes: b"one".to_vec(),
+            base: None,
         }]
     );
     // Nothing more to do on either side.
@@ -564,7 +565,8 @@ fn scenario(server: Rc<RefCell<Server>>) {
         vec![Action::Update {
             id: id.clone(),
             name: "plan.md".into(),
-            bytes: b"two".to_vec()
+            bytes: b"two".to_vec(),
+            over: Some(b"one".to_vec()),
         }]
     );
     // The host reports what it applied: nothing to send.
@@ -610,7 +612,8 @@ fn scenario(server: Rc<RefCell<Server>>) {
         vec![Action::Update {
             id: id.clone(),
             name: "plan v2.md".into(),
-            bytes: b"theirs".to_vec()
+            bytes: b"theirs".to_vec(),
+            over: Some(b"mine".to_vec()),
         }]
     );
 

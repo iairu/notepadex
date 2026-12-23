@@ -1,11 +1,16 @@
 //! Real-time collaboration: several people edit the same open documents at
-//! once and see each other's cursors, with no server to run.
+//! once and see each other's cursors.
 //!
 //! One person shares documents. Their NotepadEX is the *hub* ([`hub`]): it
 //! listens for the others, who connect to it directly with the invitation
 //! it makes ([`invite`]). The hub only orders and passes on what each
 //! participant sends; the person who shares takes part in the session like
 //! everyone else, over a channel instead of a connection.
+//!
+//! Those who cannot connect directly meet the hub at a relay
+//! ([`relay`], crate nex-relay), which passes on what it cannot read. It
+//! is the only way for the web app, which joins sessions but does not
+//! share.
 //!
 //! Texts converge because every participant holds each document as a CRDT,
 //! the `text::Buffer` of the zedex editing core ([`shared`]). The document
@@ -18,19 +23,57 @@
 //! secret ([`secure`]). A participant whose connection drops goes on
 //! editing, and both sides exchange what they missed when it is back.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod hub;
+#[cfg(target_arch = "wasm32")]
+#[path = "hub_web.rs"]
 pub mod hub;
 pub mod invite;
+#[cfg(not(target_arch = "wasm32"))]
 mod link;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod reach;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod relay;
+#[cfg(target_arch = "wasm32")]
+#[path = "relay_web.rs"]
+pub mod relay;
 pub mod secure;
 mod session;
 pub mod shared;
 pub mod wire;
 
-pub use invite::Invite;
-pub use reach::Internet;
+pub use invite::{Invite, Meeting, Relay};
 pub use session::{Event, Options, Person, Session, State};
 pub use shared::Shared;
+
+use std::net::SocketAddr;
+
+/// Where people on the internet can join.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum Internet {
+    /// Not asked for.
+    #[default]
+    Off,
+    /// The router is being asked.
+    Asking,
+    /// The router passes this address on to the hub.
+    Open(SocketAddr),
+    /// It does not, and why.
+    Closed(String),
+}
+
+/// Whether people can join through the relay.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum Through {
+    /// There is none.
+    #[default]
+    Off,
+    Asking,
+    Open,
+    /// The relay cannot be used at the moment, and why; it is tried again.
+    Closed(String),
+}
 
 /// Called when something arrived, to have [`Session::poll`] called soon.
 pub type Wake = std::sync::Arc<dyn Fn() + Send + Sync>;

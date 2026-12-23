@@ -1,5 +1,5 @@
 //! File > Collaborate: several people edit the same documents at once
-//! (crate nex_collab), with no server to run.
+//! (crate nex_collab), connected directly or through a relay.
 //!
 //! * Share This Document… starts a session: this NotepadEX listens, and
 //!   the invitation (one line of text to send by chat or mail) tells the
@@ -13,12 +13,17 @@
 //! frames ([`frame`]), so every editing command works on it, and undo
 //! takes back one's own changes only. When the session ends, the others
 //! keep the text as an unsaved document of their own.
+//!
+//! The web app joins sessions that use a relay, and shares none itself: a
+//! browser page cannot listen for others.
 
 use crate::app::App;
 use crate::editor::Peer;
 use egui::{Color32, RichText};
 use nex_collab::wire::{DocId, DocInfo, PersonId};
-use nex_collab::{Event, Internet, Invite, Options, Session, State as Link};
+use nex_collab::{Event, Internet, Invite, Session, State as Link, Through};
+#[cfg(not(target_arch = "wasm32"))]
+use nex_collab::{Options, Relay};
 use nex_core::{Document, Eol};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -33,6 +38,11 @@ pub const CMD_LEAVE: i32 = 913_705;
 pub const MENU_TITLE: &str = "Collaborate";
 /// What the chosen name and options are kept in.
 const CONFIG: &str = "collaboration.json";
+/// The relay offered when none was chosen, set when NotepadEX is built.
+const RELAY: &str = match option_env!("NOTEPADEX_RELAY") {
+    Some(relay) => relay,
+    None => "",
+};
 /// How long a name stands at a caret after it moved, in seconds.
 const NAME_SHOWN: f64 = 2.5;
 
@@ -40,8 +50,13 @@ pub fn handles(id: i32) -> bool {
     (CMD_SHARE..=CMD_LEAVE).contains(&id)
 }
 
+/// Sharing, which the web app does not have.
+fn is_sharing(id: i32) -> bool {
+    matches!(id, CMD_SHARE | CMD_COPY_INVITE | CMD_STOP_SHARING)
+}
+
 /// The menu's items: title and command (0: a separator).
-pub const MENU: [(&str, i32); 8] = [
+const MENU: [(&str, i32); 8] = [
     ("Share This Document…", CMD_SHARE),
     ("Stop Sharing This Document", CMD_STOP_SHARING),
     ("Copy Invitation", CMD_COPY_INVITE),
@@ -52,13 +67,22 @@ pub const MENU: [(&str, i32); 8] = [
     ("Leave or End Session", CMD_LEAVE),
 ];
 
+/// The items there are here.
+pub fn menu() -> impl Iterator<Item = (&'static str, i32)> {
+    let first = if crate::platform::IS_WEB { 4 } else { 0 };
+    MENU.into_iter().skip(first)
+}
+
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    MENU.into_iter()
+    menu()
         .filter(|(_, id)| *id != 0)
         .map(|(t, id)| (format!("{MENU_TITLE}: {t}"), id))
 }
 
 pub fn enabled(app: &App, id: i32) -> bool {
+    if crate::platform::IS_WEB && is_sharing(id) {
+        return false;
+    }
     let live = app.collab.session.as_ref();
     let host = live.is_some_and(|s| s.is_host());
     match id {
@@ -81,8 +105,10 @@ struct Open {
 
 #[derive(Default, Clone, Copy, PartialEq)]
 enum Page {
-    #[default]
+    #[cfg_attr(not(target_arch = "wasm32"), default)]
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Share,
+    #[cfg_attr(target_arch = "wasm32", default)]
     Join,
 }
 
@@ -100,6 +126,8 @@ pub struct Collab {
     name: String,
     can_edit: bool,
     internet: bool,
+    /// The address of the relay, or nothing.
+    relay: String,
     invitation: String,
     /// What went wrong last, shown in the window.
     problem: String,
@@ -128,13 +156,18 @@ impl Collab {
         );
         self.can_edit = stored["others_can_edit"].as_bool().unwrap_or(true);
         self.internet = stored["internet"].as_bool().unwrap_or(false);
+        self.relay = stored["relay"].as_str().unwrap_or(RELAY).into();
     }
 
     fn store(&self) {
+        // only a choice is kept: another version may offer another relay
+        let relay = self.relay.trim();
+        let relay = (relay != RELAY).then_some(relay);
         let v = serde_json::json!({
             "name": self.name,
             "others_can_edit": self.can_edit,
             "internet": self.internet,
+            "relay": relay,
         });
         let _ = crate::app::write_config(
             CONFIG,
@@ -240,13 +273,27 @@ fn eol_name(e: Eol) -> &'static str {
 }
 
 /// Starts a session with the current document.
+#[cfg(not(target_arch = "wasm32"))]
 fn start(app: &mut App, ctx: &egui::Context) {
     let c = &mut app.collab;
+    let relay = c.relay.trim();
+    let relay = if c.internet && !relay.is_empty() {
+        let Some(r) = Relay::parse(relay) else {
+            c.problem = "This is not the address of a relay: it looks like \
+                         wss://relay.example.com"
+                .into();
+            return;
+        };
+        Some(r)
+    } else {
+        None
+    };
     c.store();
     let options = Options {
         name: c.name.clone(),
         can_edit: c.can_edit,
         internet: c.internet,
+        relay,
     };
     match Session::host(&options, wake(ctx)) {
         Ok(s) => {
@@ -341,6 +388,7 @@ fn leave(app: &mut App, ctx: &egui::Context) {
 }
 
 /// NotepadEX closes: says goodbye, so that the others know at once.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn exit(app: &mut App) {
     if let Some(mut s) = app.collab.session.take() {
         s.leave();
@@ -761,6 +809,7 @@ pub fn status_text(app: &App) -> Option<(String, String)> {
 // ----- the window ----------------------------------------------------------
 
 enum Action {
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Start,
     Join,
     Cancel,
@@ -814,7 +863,10 @@ fn show(app: &mut App, ctx: &egui::Context) {
         });
     app.collab.window = open;
     match action {
+        #[cfg(not(target_arch = "wasm32"))]
         Some(Action::Start) => start(app, ctx),
+        #[cfg(target_arch = "wasm32")]
+        Some(Action::Start) => {}
         Some(Action::Join) => join(app, ctx),
         Some(Action::Cancel) => over(app),
         Some(Action::Copy) => copy_invitation(app, ctx),
@@ -852,11 +904,13 @@ fn show(app: &mut App, ctx: &egui::Context) {
 fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
     let c = &mut app.collab;
-    ui.horizontal(|ui| {
-        ui.selectable_value(&mut c.page, Page::Share, "Share");
-        ui.selectable_value(&mut c.page, Page::Join, "Join");
-    });
-    ui.separator();
+    if !crate::platform::IS_WEB {
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut c.page, Page::Share, "Share");
+            ui.selectable_value(&mut c.page, Page::Join, "Join");
+        });
+        ui.separator();
+    }
     ui.horizontal(|ui| {
         let l = ui.label("Your name:");
         ui.add(
@@ -875,12 +929,42 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                 &mut c.internet,
                 "Let people on the internet join (asks your router to open a port)",
             );
+            if c.internet {
+                ui.horizontal(|ui| {
+                    ui.add_space(ui.spacing().icon_width + ui.spacing().icon_spacing);
+                    let l = ui.label("Relay:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut c.relay)
+                            .hint_text("wss://… (optional)")
+                            .char_limit(200)
+                            .desired_width(300.0),
+                    )
+                    .labelled_by(l.id);
+                });
+                ui.horizontal(|ui| {
+                    ui.add_space(ui.spacing().icon_width + ui.spacing().icon_spacing);
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(
+                                "For people who cannot connect directly, and for the web app. \
+                                 It passes on what it cannot read.",
+                            )
+                            .weak(),
+                        )
+                        .wrap(),
+                    );
+                });
+            }
             ui.add_space(6.0);
-            ui.weak(
+            ui.weak(if c.internet && !c.relay.trim().is_empty() {
                 "You get an invitation to send to the others. Whoever has it can join, \
-                 until you end the session. The connection is encrypted and goes straight \
-                 to this computer; there is no server in between.",
-            );
+                     until you end the session. The connection is encrypted between them and \
+                     this computer, also when it goes through the relay."
+            } else {
+                "You get an invitation to send to the others. Whoever has it can join, \
+                     until you end the session. The connection is encrypted and goes straight \
+                     to this computer; there is no server in between."
+            });
             ui.add_space(8.0);
             if ui.button(format!("Share \"{doc}\"")).clicked() {
                 *action = Some(Action::Start);
@@ -898,6 +982,12 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                 .labelled_by(l.id);
             if r.changed() {
                 c.problem.clear();
+            }
+            if crate::platform::IS_WEB {
+                ui.weak(
+                    "The web app connects through a relay: the person who shares has to use \
+                     one. To share documents yourself, use the desktop app.",
+                );
             }
             ui.add_space(8.0);
             let ready = !c.invitation.trim().is_empty();
@@ -927,7 +1017,8 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             }
         });
         ui.add_space(4.0);
-        ui.weak(match s.internet() {
+        let relay = s.relay().map(|r| r.name()).unwrap_or_default();
+        let internet = match s.internet() {
             Internet::Off => {
                 "People on your network or VPN can join. For the internet, end the session \
                  and share again with that option."
@@ -937,11 +1028,32 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             Internet::Open(a) => {
                 format!("People on the internet can join too, through {a}.")
             }
+            // the relay does it
+            Internet::Closed(_) if s.through() == Through::Open => String::new(),
+            Internet::Closed(why) if s.through() != Through::Off => {
+                format!("People on the internet cannot connect directly: {why}.")
+            }
             Internet::Closed(why) => format!(
-                "Only people on your network or VPN can join: {why}. A VPN such as \
-                 Tailscale reaches people elsewhere."
+                "Only people on your network or VPN can join: {why}. A relay, or a VPN such \
+                 as Tailscale, reaches people elsewhere."
             ),
-        });
+        };
+        let through = match s.through() {
+            Through::Off => String::new(),
+            Through::Asking => format!("Connecting to the relay {relay}…"),
+            Through::Open => format!(
+                "People anywhere can join, also with the web app: who cannot connect \
+                 directly goes through the relay {relay}."
+            ),
+            Through::Closed(why) => {
+                format!("The relay {relay} cannot be used: {why}. Trying again…")
+            }
+        };
+        for line in [internet, through] {
+            if !line.is_empty() {
+                ui.weak(line);
+            }
+        }
         ui.separator();
     } else if s.state == Link::Reconnecting {
         ui.horizontal(|ui| {
@@ -951,6 +1063,13 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         ui.separator();
     } else if !s.can_edit {
         ui.weak("You are watching: only the person who shares can edit.");
+        ui.separator();
+    }
+    if let Some(relay) = s.relay().filter(|_| !s.is_host() && s.state == Link::Live) {
+        ui.weak(format!(
+            "Connected through the relay {}, which cannot read what is sent.",
+            relay.name()
+        ));
         ui.separator();
     }
 
@@ -1052,6 +1171,7 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
 /// document at once and writes the invitation there;
 /// NOTEPADEX_COLLAB_JOIN=file joins with it. NOTEPADEX_COLLAB_WINDOW
 /// opens the window.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn dev_start(app: &mut App, ctx: &egui::Context) {
     if std::env::var_os("NOTEPADEX_COLLAB_WINDOW").is_some() {
         app.collab.window = true;
@@ -1079,6 +1199,14 @@ mod tests {
             assert!(handles(id) && MENU.iter().any(|m| m.1 == id));
             assert!(palette_entries().any(|e| e.1 == id));
         }
+    }
+
+    #[test]
+    fn the_web_app_only_joins() {
+        let joins: Vec<i32> = MENU[4..].iter().map(|m| m.1).collect();
+        assert_eq!(joins[0], CMD_JOIN);
+        assert!(!joins.into_iter().any(is_sharing));
+        assert!(MENU[..3].iter().all(|m| is_sharing(m.1)));
     }
 
     #[test]

@@ -36,7 +36,9 @@ fn main() -> std::io::Result<()> {
         let (Some(_method), Some(path)) = (parts.next(), parts.next()) else {
             continue;
         };
-        let host = if path.starts_with("/oauth2/") || path.starts_with("/2/auth/") {
+        let host = if path.ends_with("/longpoll") {
+            "https://notify.dropboxapi.com"
+        } else if path.starts_with("/oauth2/") || path.starts_with("/2/auth/") {
             "https://api.dropboxapi.com"
         } else if path.ends_with("/upload") || path.ends_with("/download") {
             "https://content.dropboxapi.com"

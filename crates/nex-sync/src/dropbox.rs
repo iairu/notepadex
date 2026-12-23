@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 const API: &str = "https://api.dropboxapi.com/2";
+const NOTIFY: &str = "https://notify.dropboxapi.com/2";
 const CONTENT: &str = "https://content.dropboxapi.com/2";
 
 /// JSON for the `Dropbox-API-Arg` header: HTTP headers carry ASCII only, so
@@ -130,6 +131,68 @@ pub(crate) async fn list<P: Platform>(
         }
     };
     page(value)
+}
+
+/// How long Dropbox holds a [`watch_request`] without a change, in
+/// seconds; it adds up to 90 more at random.
+const WATCH_SECONDS: u64 = 60;
+
+/// What a [`watch_request`] was answered with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Watched {
+    /// Something changed: sync now.
+    pub changed: bool,
+    /// Seconds to wait before asking again.
+    pub wait: u64,
+}
+
+impl Watched {
+    /// Seconds to rest before the next request: at least one when nothing
+    /// changed, in case something between here and Dropbox answers at once.
+    pub fn pause(&self) -> u64 {
+        self.wait.max(u64::from(!self.changed))
+    }
+}
+
+/// The long poll: answered when something changed after `cursor`. It
+/// carries no token, only the cursor.
+pub(crate) fn watch_request(cursor: &str) -> HttpRequest {
+    HttpRequest {
+        method: "POST",
+        url: format!("{NOTIFY}/files/list_folder/longpoll"),
+        headers: vec![("Content-Type".into(), "application/json".into())],
+        body: json!({ "cursor": cursor, "timeout": WATCH_SECONDS })
+            .to_string()
+            .into_bytes(),
+    }
+}
+
+pub(crate) fn parse_watch(response: &HttpResponse) -> Watched {
+    match response.status {
+        200 => {
+            let value = serde_json::from_slice::<Value>(&response.body).unwrap_or_default();
+            match value["changes"].as_bool() {
+                Some(changed) => Watched {
+                    changed,
+                    wait: value["backoff"].as_u64().unwrap_or(0),
+                },
+                None => Watched {
+                    changed: false,
+                    wait: 60,
+                },
+            }
+        }
+        429 => Watched {
+            changed: false,
+            wait: retry_after(response).max(5),
+        },
+        // A cursor that Dropbox dropped, among others: the timer's next
+        // round gets a new one.
+        _ => Watched {
+            changed: false,
+            wait: 60,
+        },
+    }
 }
 
 pub(crate) async fn upload<P: Platform>(

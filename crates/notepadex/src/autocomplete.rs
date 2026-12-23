@@ -365,6 +365,10 @@ pub fn frame(app: &mut App) {
         follow(app);
     }
     let index = app.active.min(app.tabs.len() - 1);
+    // a Notepad++ plugin's list is open: it is the one that completes
+    if app.tabs[index].view.popups.list.is_some() {
+        return;
+    }
     if local {
         let view = &mut app.tabs[index].view.lsp;
         if let Some(i) = view.accept.take() {

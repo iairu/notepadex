@@ -10,6 +10,9 @@ pub const PROTOCOL: u16 = 1;
 
 /// A participant: also the replica id of their edits.
 pub type PersonId = u16;
+/// The number of the person who shares. Numbers below are the text
+/// buffer's own.
+pub const HOST: PersonId = 8;
 /// A shared document of the session.
 pub type DocId = u32;
 /// The last edit of each participant that a side has.
