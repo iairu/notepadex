@@ -31,7 +31,7 @@ description: How NotepadEX reads and writes UTF-8, UTF-8 with BOM, UTF-16 and le
 <p>A file can contain more than one kind of line ending, for example after copying text between systems. <b>Edit &gt; EOL Conversion</b> makes them all the same. Search for <code>\r\n</code> or <code>\n</code> in <b>Extended</b> mode to find them.</p>
 
 <h2>Large files</h2>
-<p><b>Preferences &gt; Performance</b> sets a size above which a file is a large file: NotepadEX then turns off the features that cost time on big files, such as syntax highlighting, smart highlighting, brace matching and word wrap, so that a log of hundreds of megabytes still opens and scrolls quickly.</p>
+<p><b>Preferences &gt; Performance</b> sets a size above which a file is a large file: NotepadEX then turns off the features that cost time on big files, such as smart highlighting, brace matching and word wrap, so that a log of hundreds of megabytes still opens and scrolls quickly.</p>
 <p>A file of 512 MB or more, also of many gigabytes, opens on demand: NotepadEX reads the part you look at from the disk instead of loading the whole file into memory. A log of 5 GB is on screen at once, while its lines are counted in the background. A bar above the text shows the size of the file and the number of its lines.</p>
 <ul>
 <li><b>Go to:</b> press <kbd>Ctrl+G</kbd> and type a line, <code>+100</code> or <code>-100</code> to move from the current line, or a place such as <code>50%</code>.</li>
@@ -39,5 +39,5 @@ description: How NotepadEX reads and writes UTF-8, UTF-8 with BOM, UTF-16 and le
 <li><b>Edit and save:</b> type, paste, undo and redo as usual. Only your changes are kept in memory. Save writes a new file beside the old one and then takes its place, so the disk needs room for both.</li>
 <li><b>Monitoring:</b> <b>View &gt; Monitoring (tail -f)</b> reads only what was added to the file.</li>
 </ul>
-<p>Features that need the whole text, such as syntax highlighting, sorting lines, several carets and comparing, are off in this view. <b>Open in Editor</b> loads a file of up to 2 GB whole, with every feature. To open a smaller file on demand, choose <b>Huge File: Open on Demand / in Editor</b> in the command palette.</p>
+<p>The language of the file is highlighted, a block folds with a click on its mark beside the line number (up to 16 MB of it), and macros can be recorded and played. Features that need the whole text, such as Fold All, sorting lines, several carets and comparing, are off in this view. <b>Open in Editor</b> loads a file of up to 2 GB whole, with every feature. To open a smaller file on demand, choose <b>Huge File: Open on Demand / in Editor</b> in the command palette.</p>
 <div class="callout"><p>The web app loads every file whole.</p></div>

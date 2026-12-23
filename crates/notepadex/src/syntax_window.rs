@@ -46,6 +46,23 @@ impl Window {
         at.saturating_sub(self.lead.len()) + self.start
     }
 
+    /// A change of the document inside the window as one of the parsed
+    /// text. `row` is the line the window starts at.
+    pub fn change(&self, c: &nex_core::Change, row: usize) -> nex_core::Change {
+        let point = |(r, column): (usize, usize)| match r - row {
+            0 => (0, column + self.lead.len()),
+            r => (r, column),
+        };
+        nex_core::Change {
+            start: self.inside(c.start),
+            old_end: self.inside(c.old_end),
+            new_end: self.inside(c.new_end),
+            start_point: point(c.start_point),
+            old_end_point: point(c.old_end_point),
+            new_end_point: point(c.new_end_point),
+        }
+    }
+
     /// Follows a change of the text. False when the window has to be
     /// chosen again: its start was changed, or it grew too long.
     pub fn follow(&mut self, change: &nex_core::Change) -> bool {

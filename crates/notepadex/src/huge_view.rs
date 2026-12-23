@@ -2450,11 +2450,9 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
         let first = v.left.floor() as usize;
         let cols = (text.width() / cw) as usize + 2;
         let from = row.cells.partition_point(|c| (c.col as usize) < first);
-        // one run of text for each colour
         let mut run = String::with_capacity(cols);
-        let mut runs: Vec<(String, usize, Color32)> = Vec::new();
-        let mut begin = 0;
-        let mut ink = colors.fg;
+        // where its colours begin
+        let mut inks: Vec<(usize, Color32)> = vec![(0, colors.fg)];
         let mut next = v.colors.partition_point(|(r, _)| r.end <= row.start);
         let mut spaces = String::new();
         for c in &row.cells[from..] {
@@ -2471,17 +2469,10 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
                 _ => colors.fg,
             };
             if c.c.is_ascii_graphic() {
-                if color != ink && !run.is_empty() {
-                    runs.push((std::mem::take(&mut run), begin, ink));
+                run.extend(std::iter::repeat_n(' ', col.saturating_sub(run.len())));
+                if inks.last().is_some_and(|i| i.1 != color) {
+                    inks.push((run.len(), color));
                 }
-                if run.is_empty() {
-                    begin = col;
-                }
-                ink = color;
-                run.extend(std::iter::repeat_n(
-                    ' ',
-                    (col - begin).saturating_sub(run.len()),
-                ));
                 run.push(c.c);
             } else if c.c == ' ' || c.c == '\t' {
                 if look.whitespace {
@@ -2504,18 +2495,20 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
                 );
             }
         }
-        runs.push((run, begin, ink));
-        runs.push((spaces, 0, colors.whitespace));
-        for (s, begin, color) in runs {
-            if !s.is_empty() {
-                painter.text(
-                    pos2(x_of(first + begin), y),
-                    egui::Align2::LEFT_TOP,
-                    s,
-                    look.font.clone(),
-                    color,
-                );
+        for (s, inks) in [(run, inks), (spaces, vec![(0, colors.whitespace)])] {
+            if s.is_empty() {
+                continue;
             }
+            // one layout for the row, whatever its colours
+            let mut job = egui::text::LayoutJob::default();
+            job.wrap.max_width = f32::INFINITY;
+            for (i, (from, color)) in inks.iter().enumerate() {
+                let to = inks.get(i + 1).map_or(s.len(), |n| n.0);
+                let format = egui::TextFormat::simple(look.font.clone(), *color);
+                job.append(&s[*from..to], 0.0, format);
+            }
+            let galley = painter.layout_job(job);
+            painter.galley(pos2(x_of(first), y), galley, colors.fg);
         }
         if has_caret {
             let x = x_of(row.col_of(caret));

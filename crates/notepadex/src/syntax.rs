@@ -787,7 +787,7 @@ impl Syntax {
         last: usize,
         wanted: impl Fn(&str) -> bool,
     ) -> Option<Vec<Vec<(usize, usize)>>> {
-        if !self.enabled || first >= last {
+        if !self.enabled || first >= last || doc.is_outside() {
             return None;
         }
         if !self.prepare_tab(tab_id, lang, doc) {
@@ -880,21 +880,31 @@ impl Syntax {
         };
 
         // the parts there are follow the text
-        tab.parts.retain_mut(|p| match &p.at {
-            Some(at) if doc.is_state(at) => true,
-            Some(at) => match doc.change_since(at) {
-                Some(c) => p.window.follow(&c),
-                None => false,
-            },
-            None => false,
-        });
-        for p in &mut tab.parts {
-            if p.at.as_ref().is_some_and(|at| !doc.is_state(at)) {
-                // compares the two, and parses what is new
-                p.parser.set_text(whole(&p.window));
-                p.at = Some(doc.text_state());
+        tab.parts.retain_mut(|p| {
+            let Some(at) = &p.at else { return false };
+            if doc.is_state(at) {
+                return true;
             }
-        }
+            let Some(c) = doc.change_since(at) else {
+                return false;
+            };
+            let before = p.window.clone();
+            if !p.window.follow(&c) {
+                return false;
+            }
+            p.at = Some(doc.text_state());
+            let within = before.start <= c.start && c.old_end <= before.end;
+            if within {
+                let row = rope.offset_to_point(p.window.start).row as usize;
+                let inner = p.window.change(&c, row);
+                let new = slice(c.start..c.new_end);
+                if sql || !p.parser.edit(&inner, &new) {
+                    // compares the two, and parses what is new
+                    p.parser.set_text(whole(&p.window));
+                }
+            }
+            true
+        });
         if let Some(i) = tab.parts.iter().position(|p| p.window.covers(&range)) {
             tab.parts[..=i].rotate_right(1);
             return true;
@@ -1042,7 +1052,8 @@ impl Syntax {
         doc: &Document,
         busy: bool,
     ) -> Option<Arc<Vec<OutlineItem>>> {
-        if doc.len_bytes() > self.limit || lexer_for(lang, doc).is_some() {
+        // of a file that stays on the disk there is no text here
+        if doc.len_bytes() > self.limit || doc.is_outside() || lexer_for(lang, doc).is_some() {
             return None;
         }
         let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
@@ -1076,7 +1087,8 @@ impl Syntax {
         doc: &Document,
         busy: bool,
     ) -> Option<Arc<Vec<nex_syntax::Runnable>>> {
-        if doc.len_bytes() > self.limit || lexer_for(lang, doc).is_some() {
+        // of a file that stays on the disk there is no text here
+        if doc.len_bytes() > self.limit || doc.is_outside() || lexer_for(lang, doc).is_some() {
             return None;
         }
         let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
