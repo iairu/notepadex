@@ -78,6 +78,27 @@ impl DocSyntax {
         }
     }
 
+    /// How many bytes of the text are in errors: what the grammar could not
+    /// make sense of.
+    pub fn error_bytes(&self) -> usize {
+        let Some(tree) = &self.tree else { return 0 };
+        let mut sum = 0;
+        let mut cursor = tree.walk();
+        loop {
+            let node = cursor.node();
+            if node.is_error() {
+                sum += node.end_byte() - node.start_byte();
+            } else if node.has_error() && cursor.goto_first_child() {
+                continue;
+            }
+            while !cursor.goto_next_sibling() {
+                if !cursor.goto_parent() {
+                    return sum;
+                }
+            }
+        }
+    }
+
     /// Brings the tree up to `text`. The change from the last text is
     /// found by comparing the two, and only that part is parsed again.
     pub fn set_text(&mut self, text: String) {

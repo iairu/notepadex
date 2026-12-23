@@ -203,6 +203,7 @@ impl App {
         }
         // Find, Go To, Undo... in a file too large to load, and the
         // commands that need its whole text
+        let asked = id;
         let id = crate::huge_view::translate(self, id).unwrap_or(id);
         if crate::extensions::handles(id) {
             crate::extensions::run(self, ctx, id);
@@ -325,6 +326,7 @@ impl App {
         // a file too large to load: what its view does, and what it cannot
         if crate::huge_view::handles(id) {
             crate::huge_view::run(self, ctx, id);
+            self.macros.record_command(asked);
             return;
         }
         if crate::huge_view::encode(self, ctx, id) {

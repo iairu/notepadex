@@ -8,14 +8,20 @@
 //! and regular expressions, a count of the matches, Replace and Replace
 //! All, typing, cut, copy, paste, undo and redo, word wrap, Encode in, and
 //! View > Monitoring. Searches, Replace All and Save run in the background
-//! and can be cancelled. What needs the whole text (highlighting, folding,
-//! macros, plugins...) needs "Open in Editor", which loads the file as
-//! before.
+//! and can be cancelled. Its language is highlighted, its blocks fold one
+//! at a time, and macros are recorded and played ([`code`]). What needs the
+//! whole text (Fold All, plugins...) needs "Open in Editor", which loads
+//! the file as before.
 //!
 //! The tab's document is a stand-in without text
 //! ([`nex_core::Document::outside`]).
 
+mod code;
+
+pub use code::{play, run_macro};
+
 use crate::app::App;
+use code::Folds;
 use egui::{pos2, vec2, Color32, Event, FontId, Key, Rect, Sense, Stroke, Ui};
 use nex_core::huge::{
     Codec, HugeDoc, Progress, Query, Replaced, Replacement, Saved, Select, Snapshot,
@@ -44,6 +50,9 @@ const CMD_DELETE: i32 = 917_010;
 const CMD_SELECT_ALL: i32 = 917_011;
 /// A command that needs the whole text.
 const CMD_UNAVAILABLE: i32 = 917_012;
+const CMD_FOLD: i32 = 917_013;
+const CMD_UNFOLD: i32 = 917_014;
+const CMD_UNFOLD_ALL: i32 = 917_015;
 
 /// Files of this size and more are opened on demand.
 const THRESHOLD: u64 = 512 * 1024 * 1024;
@@ -54,7 +63,7 @@ const MAX_COPY: u64 = 256 * 1024 * 1024;
 const MAX_MATCHES: u64 = 5_000_000;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_ON_DEMAND..=CMD_UNAVAILABLE).contains(&id)
+    (CMD_ON_DEMAND..=CMD_UNFOLD_ALL).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -310,16 +319,25 @@ fn row_of(s: &Snapshot, pos: u64, shape: Shape) -> Row {
     rows.swap_remove(i)
 }
 
-fn row_after(s: &Snapshot, row: &Row, shape: Shape) -> Option<Row> {
+fn row_after(s: &Snapshot, row: &Row, shape: Shape, folds: &Folds) -> Option<Row> {
     if row.soft {
         return Some(row_of(s, row.end, shape));
     }
     let (_, next) = s.row_end(s.row_start(row.start));
-    next.map(|n| lay_out(s, n, shape).0.swap_remove(0))
+    let next = past_folds(s, next, folds)?;
+    Some(lay_out(s, next, shape).0.swap_remove(0))
 }
 
-fn row_before(s: &Snapshot, row: &Row, shape: Shape) -> Option<Row> {
-    (row.start > s.start()).then(|| row_of(s, row.start - 1, shape))
+fn row_before(s: &Snapshot, row: &Row, shape: Shape, folds: &Folds) -> Option<Row> {
+    (row.start > s.start()).then(|| row_of(s, folds.before(row.start - 1), shape))
+}
+
+/// The start of the next line that shows, given that of the next line.
+fn past_folds(s: &Snapshot, next: Option<u64>, folds: &Folds) -> Option<u64> {
+    let at = next?;
+    let shown = folds.after(at);
+    // a fold up to the end of the file has nothing after it
+    (shown == at || shown < s.len()).then_some(shown)
 }
 
 // ----- the view ----------------------------------------------------------------------
@@ -360,6 +378,11 @@ struct View {
     /// What a double click selected; dragging then goes by words.
     drag: Option<Range<u64>>,
     text_rows: usize,
+    folds: Folds,
+    /// The part around the rows on screen, read as code, and the colours of
+    /// the rows.
+    part: Option<code::Part>,
+    colors: code::Colors,
 }
 
 impl View {
@@ -382,6 +405,9 @@ impl View {
             job: None,
             drag: None,
             text_rows: 1,
+            folds: Folds::default(),
+            part: None,
+            colors: Vec::new(),
         }
     }
 
@@ -410,6 +436,8 @@ impl View {
     fn edit(&mut self, range: Option<Range<u64>>, text: &str, typing: bool) {
         if let Ok(d) = &mut self.doc {
             let range = range.unwrap_or(d.sel.range());
+            let len = d.snapshot().codec().encode(text).len() as u64;
+            self.folds.follow(&range, len);
             d.replace(range, text, typing);
         }
         self.goal = None;
@@ -563,6 +591,7 @@ impl View {
             if let (Ok((new, 1)), Ok(d)) = (one, &mut self.doc) {
                 let grown = d.snapshot().len();
                 d.apply(new);
+                self.folds.clear();
                 // after what took the match's place
                 let at = (sel.end + d.snapshot().len()).saturating_sub(grown);
                 self.select(at, at);
@@ -644,9 +673,9 @@ impl View {
         let goal = self.goal.unwrap_or(row.col_of(d.sel.caret));
         for _ in 0..n.unsigned_abs() {
             let next = if n > 0 {
-                row_after(&s, &row, shape)
+                row_after(&s, &row, shape, &self.folds)
             } else {
-                row_before(&s, &row, shape)
+                row_before(&s, &row, shape, &self.folds)
             };
             match next {
                 Some(r) => row = r,
@@ -664,7 +693,7 @@ impl View {
         let mut at = self.above + rows;
         let mut row = row_of(s, self.top, shape);
         while at < 0.0 {
-            match row_before(s, &row, shape) {
+            match row_before(s, &row, shape, &self.folds) {
                 Some(r) => row = r,
                 None => at = 0.0,
             }
@@ -673,7 +702,7 @@ impl View {
             }
         }
         while at >= 1.0 {
-            match row_after(s, &row, shape) {
+            match row_after(s, &row, shape, &self.folds) {
                 Some(r) => row = r,
                 None => at = 0.0,
             }
@@ -687,6 +716,9 @@ impl View {
 
     /// Makes the rows on screen, from `top`.
     fn show_rows(&mut self, shape: Shape) {
+        if self.reveal.is_some() {
+            self.unfold_caret();
+        }
         let Ok(d) = &self.doc else { return };
         let s = d.snapshot();
         // those that fit, and what shows of one more at either end
@@ -697,7 +729,7 @@ impl View {
             let caret = row_of(s, d.sel.caret, shape);
             let up = |mut row: Row, n: usize| {
                 for _ in 0..n {
-                    match row_before(s, &row, shape) {
+                    match row_before(s, &row, shape, &self.folds) {
                         Some(r) => row = r,
                         None => break,
                     }
@@ -711,7 +743,7 @@ impl View {
             } else if caret.start > self.top {
                 let mut row = row_of(s, self.top, shape);
                 for _ in 1..whole {
-                    match row_after(s, &row, shape) {
+                    match row_after(s, &row, shape, &self.folds) {
                         Some(r) => row = r,
                         None => break,
                     }
@@ -734,7 +766,7 @@ impl View {
             }
         }
         // what is on the way in can be anywhere after an edit
-        self.top = row_of(s, self.top.min(s.len()), shape).start;
+        self.top = row_of(s, self.folds.before(self.top.min(s.len())), shape).start;
         loop {
             let key = (d.revision(), self.top, count, shape);
             if let Some(shown) = &mut self.shown {
@@ -750,13 +782,13 @@ impl View {
             while let (Some(at), true) = (start, rows.len() < count) {
                 let (more, next) = lay_out(s, at, shape);
                 rows.extend(more.into_iter().filter(|r| r.start >= self.top));
-                start = next;
+                start = past_folds(s, next, &self.folds);
             }
             // no empty space after the last row
             if start.is_none() && rows.len() < whole {
                 let mut first = rows[0].clone();
                 for _ in rows.len()..whole {
-                    match row_before(s, &first, shape) {
+                    match row_before(s, &first, shape, &self.folds) {
                         Some(r) => first = r,
                         None => break,
                     }
@@ -1097,6 +1129,7 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
             }
             Done::Replaced(Ok((new, n)), state) if d.state() == state => {
                 d.apply(new);
+                v.folds.clear();
                 v.reveal = Some(true);
                 note = Some(format!(
                     "Replace All: {} occurrences were replaced",
@@ -1267,6 +1300,12 @@ pub fn translate(app: &App, id: i32) -> Option<i32> {
         | IDM_EDIT_CURRENTDIRTOCLIP
         | IDM_EDIT_COPY_ALL_NAMES
         | IDM_EDIT_COPY_ALL_PATHS
+        | IDM_MACRO_STARTRECORDINGMACRO
+        | IDM_MACRO_STOPRECORDINGMACRO
+        | IDM_MACRO_PLAYBACKRECORDEDMACRO
+        | IDM_MACRO_SAVECURRENTMACRO
+        | IDM_MACRO_RUNMULTIMACRODLG
+        | IDC_EDIT_TOGGLEMACRORECORDING
         | IDM_EDIT_CHAR_PANEL
         | IDM_EDIT_CLIPBOARDHISTORY_PANEL
         | IDM_OPEN_ALL_RECENT_FILE
@@ -1282,6 +1321,13 @@ pub fn translate(app: &App, id: i32) -> Option<i32> {
             CMD_UNAVAILABLE
         }
         IDM_FILE_PRINT | IDM_FILE_PRINTNOW => CMD_UNAVAILABLE,
+        IDM_VIEW_FOLD_CURRENT => CMD_FOLD,
+        IDM_VIEW_UNFOLD_CURRENT => CMD_UNFOLD,
+        IDM_VIEW_UNFOLDALL => CMD_UNFOLD_ALL,
+        IDM_VIEW_FOLDALL
+        | IDM_VIEW_HIDELINES
+        | IDM_VIEW_FOLD_1..=IDM_VIEW_FOLD_8
+        | IDM_VIEW_UNFOLD_1..=IDM_VIEW_UNFOLD_8 => CMD_UNAVAILABLE,
         id if crate::hex_view::handles(id)
             || crate::compare::handles(id)
             || crate::structural::handles(id)
@@ -1350,6 +1396,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         return;
     }
     ensure(app, index);
+    if matches!(id, CMD_FOLD | CMD_UNFOLD | CMD_UNFOLD_ALL) {
+        code::fold_command(app, ctx, index, id);
+        return;
+    }
     let read_only = app.tabs[app.active.min(app.tabs.len() - 1)].view.read_only;
     let tab = &mut app.tabs[index];
     let Some(v) = app.huge.views.get_mut(&tab.id) else {
@@ -1381,6 +1431,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             CMD_UNDO | CMD_REDO => {
                 if let Ok(d) = &mut v.doc {
                     if if id == CMD_UNDO { d.undo() } else { d.redo() } {
+                        // what changed is not told
+                        v.folds.clear();
                         v.goal = None;
                         v.reveal = Some(false);
                     }
@@ -1467,7 +1519,11 @@ fn switch(app: &mut App, ctx: &egui::Context, index: usize) {
     }
     if !crate::file_watch::reload(app, index, false) {
         app.notify(ctx, "The file could not be read");
+        return;
     }
+    // the keyboard goes on in the other view
+    let active = app.active.min(app.tabs.len() - 1);
+    app.tabs[active].view.focus = true;
 }
 
 pub fn checked(app: &App, id: i32) -> bool {
@@ -1579,7 +1635,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let rh = rh.ceil() + 1.0;
     let Ok(d) = &v.doc else { return };
     let digits = d.snapshot().lines_estimate().to_string().len().max(4);
-    let margin = (digits as f32 + 1.5) * cw;
+    // the marks of the folds at its right
+    let folding = language.name != "normal";
+    let marks = if folding { (rh * 0.8).round() } else { 0.0 };
+    let margin = (digits as f32 + 1.5) * cw + marks;
     let wrapped = settings.word_wrap;
     let area = Rect::from_min_max(pos2(full.left(), header.bottom() + 1.0), full.max);
     let text = Rect::from_min_max(
@@ -1614,10 +1673,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 },
             )
         });
+        let mods = ui.input(|i| i.modifiers);
         for ev in ui.input(|i| i.events.clone()) {
             keys(
                 v,
-                ui,
+                mods,
                 ev,
                 shape,
                 &settings,
@@ -1653,6 +1713,35 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         }
     }
     v.show_rows(shape);
+    let udl = code::udl_of_name(&app.udl, language);
+    // a click on the mark of a block folds or unfolds it
+    if folding {
+        let area = Rect::from_min_max(
+            pos2(area.left() + margin - marks, area.top()),
+            pos2(area.left() + margin, area.bottom()),
+        );
+        let resp = ui.interact(area, focus_id.with("folds"), Sense::click());
+        if let (true, Some(p), Some(shown)) =
+            (resp.clicked(), resp.interact_pointer_pos(), &v.shown)
+        {
+            let i = ((p.y - area.top()) / rh + v.above).max(0.0) as usize;
+            let header = shown.rows.get(i).map(|r| r.start);
+            let header = header.filter(|at| v.part.as_ref().is_some_and(|p| p.is_header(*at)));
+            if let Some(at) = header {
+                notes.extend(v.toggle_fold(at, language, udl.as_ref()).err());
+                v.show_rows(shape);
+            }
+        }
+    }
+    code::prepare(
+        v,
+        &mut app.syntax,
+        udl.as_ref(),
+        app.extensions.store.theme(),
+        tab_id,
+        language,
+        &app.tabs[index].doc,
+    );
     if !wrapped {
         horizontal_bar(v, ui, &t, area, cols, tab_id);
     }
@@ -1694,6 +1783,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         cw,
         rh,
         margin: Rect::from_min_max(area.min, pos2(area.left() + margin, area.bottom())),
+        marks,
         text,
         focused,
         whitespace: settings.show_whitespace,
@@ -1939,7 +2029,7 @@ fn replace_bar(v: &mut View, ui: &mut Ui, tab_id: u64, read_only: bool, notes: &
 #[allow(clippy::too_many_arguments)]
 fn keys(
     v: &mut View,
-    ui: &Ui,
+    m: egui::Modifiers,
     ev: Event,
     shape: Shape,
     settings: &crate::editor::EditorSettings,
@@ -1958,7 +2048,6 @@ fn keys(
     let (caret, sel) = (d.sel.caret, d.sel.range());
     match ev {
         Event::Text(s) => {
-            let m = ui.input(|i| i.modifiers);
             if !((m.ctrl || m.command) && !m.alt) {
                 typed(v, &s, true);
             }
@@ -2244,6 +2333,8 @@ struct Look {
     cw: f32,
     rh: f32,
     margin: Rect,
+    /// The width of the fold marks, at the right of the margin.
+    marks: f32,
     text: Rect,
     focused: bool,
     whitespace: bool,
@@ -2285,12 +2376,28 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
             break;
         }
         if i > 0 && row.line {
-            line = line.map(|l| l + 1);
+            line = if v.folds.is_empty() {
+                line.map(|l| l + 1)
+            } else {
+                d.snapshot().line_of(row.start)
+            };
+        }
+        if row.line && v.part.as_ref().is_some_and(|p| p.is_header(row.start)) {
+            let folded = v.folds.begins(code::next_line(d.snapshot(), row.start));
+            fold_mark(&margin, look, y, folded, colors);
+            if folded {
+                // as in the editor: a line under what is folded
+                painter.hline(
+                    text.x_range(),
+                    y + rh - 0.5,
+                    Stroke::new(1.0, colors.fold_fg),
+                );
+            }
         }
         if row.line {
             if let Some(l) = line {
                 margin.text(
-                    pos2(look.margin.right() - cw * 0.5, y),
+                    pos2(look.margin.right() - look.marks - cw * 0.5, y),
                     egui::Align2::RIGHT_TOP,
                     l + 1,
                     look.font.clone(),
@@ -2334,15 +2441,38 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
         let first = v.left.floor() as usize;
         let cols = (text.width() / cw) as usize + 2;
         let from = row.cells.partition_point(|c| (c.col as usize) < first);
+        // one run of text for each colour
         let mut run = String::with_capacity(cols);
+        let mut runs: Vec<(String, usize, Color32)> = Vec::new();
+        let mut begin = 0;
+        let mut ink = colors.fg;
+        let mut next = v.colors.partition_point(|(r, _)| r.end <= row.start);
         let mut spaces = String::new();
         for c in &row.cells[from..] {
             let col = c.col as usize - first;
             if col >= cols {
                 break;
             }
+            let at = row.start + c.at as u64;
+            while v.colors.get(next).is_some_and(|(r, _)| r.end <= at) {
+                next += 1;
+            }
+            let color = match v.colors.get(next) {
+                Some((r, p)) if r.contains(&at) => p.color,
+                _ => colors.fg,
+            };
             if c.c.is_ascii_graphic() {
-                run.extend(std::iter::repeat_n(' ', col.saturating_sub(run.len())));
+                if color != ink && !run.is_empty() {
+                    runs.push((std::mem::take(&mut run), begin, ink));
+                }
+                if run.is_empty() {
+                    begin = col;
+                }
+                ink = color;
+                run.extend(std::iter::repeat_n(
+                    ' ',
+                    (col - begin).saturating_sub(run.len()),
+                ));
                 run.push(c.c);
             } else if c.c == ' ' || c.c == '\t' {
                 if look.whitespace {
@@ -2354,7 +2484,7 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
                 let (shown, color) = if c.c.is_control() || c.c == char::REPLACEMENT_CHARACTER {
                     ('¿', colors.whitespace)
                 } else {
-                    (c.c, colors.fg)
+                    (c.c, color)
                 };
                 painter.text(
                     pos2(x_of(c.col as usize), y),
@@ -2365,10 +2495,12 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
                 );
             }
         }
-        for (s, color) in [(run, colors.fg), (spaces, colors.whitespace)] {
+        runs.push((run, begin, ink));
+        runs.push((spaces, 0, colors.whitespace));
+        for (s, begin, color) in runs {
             if !s.is_empty() {
                 painter.text(
-                    pos2(x_of(first), y),
+                    pos2(x_of(first + begin), y),
                     egui::Align2::LEFT_TOP,
                     s,
                     look.font.clone(),
@@ -2394,6 +2526,62 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
             }
         }
     }
+}
+
+/// The mark of a block in the margin: a box with a minus, or a plus when
+/// it is folded.
+fn fold_mark(
+    painter: &egui::Painter,
+    look: &Look,
+    y: f32,
+    folded: bool,
+    colors: &crate::theme::EditorColors,
+) {
+    let size = (look.marks * 0.6).round();
+    let center = pos2(look.margin.right() - look.marks / 2.0, y + look.rh / 2.0).round();
+    let stroke = Stroke::new(1.0, colors.fold_fg);
+    let square = Rect::from_center_size(center, vec2(size, size));
+    painter.rect(
+        square,
+        0.0,
+        colors.fold_fill,
+        stroke,
+        egui::StrokeKind::Inside,
+    );
+    let arm = (size / 2.0 - 2.0).max(1.0);
+    painter.hline(center.x - arm..=center.x + arm, center.y, stroke);
+    if folded {
+        painter.vline(center.x, center.y - arm..=center.y + arm, stroke);
+    }
+}
+
+/// What a tab shows, for the interface tests.
+#[cfg(test)]
+pub struct Seen {
+    pub rows: Vec<String>,
+    /// How many runs of text have a colour.
+    pub colors: usize,
+    /// The rows that head a block.
+    pub headers: Vec<usize>,
+}
+
+#[cfg(test)]
+pub fn seen(app: &App, index: usize) -> Seen {
+    let v = &app.huge.views[&app.tabs[index].id];
+    let s = v.doc.as_ref().unwrap().snapshot();
+    let rows = &v.shown.as_ref().unwrap().rows;
+    let heads = |r: &Row| v.part.as_ref().is_some_and(|p| p.is_header(r.start));
+    Seen {
+        rows: rows.iter().map(|r| s.text(r.start..r.end)).collect(),
+        colors: v.colors.len(),
+        headers: (0..rows.len()).filter(|i| heads(&rows[*i])).collect(),
+    }
+}
+
+/// Whether the text of the active tab's huge file has the keyboard.
+pub fn has_focus(app: &App) -> bool {
+    let id = app.tabs[active_doc(app)].id;
+    active(app) && app.huge.views.get(&id).is_some_and(|v| v.focused)
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -2473,11 +2661,26 @@ mod tests {
         // the rows follow each other both ways
         let second = row_of(&s, 9, shape);
         assert_eq!(second.start, 8);
-        assert_eq!(row_after(&s, &second, shape).unwrap().start, 14);
-        assert_eq!(row_before(&s, &second, shape).unwrap().start, 0);
+        assert_eq!(
+            row_after(&s, &second, shape, &Folds::default())
+                .unwrap()
+                .start,
+            14
+        );
+        assert_eq!(
+            row_before(&s, &second, shape, &Folds::default())
+                .unwrap()
+                .start,
+            0
+        );
         let last = row_of(&s, 19, shape);
-        assert_eq!(row_before(&s, &last, shape).unwrap().start, 14);
-        assert!(row_after(&s, &last, shape).is_none());
+        assert_eq!(
+            row_before(&s, &last, shape, &Folds::default())
+                .unwrap()
+                .start,
+            14
+        );
+        assert!(row_after(&s, &last, shape, &Folds::default()).is_none());
     }
 
     #[test]

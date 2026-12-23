@@ -217,7 +217,10 @@ impl Session {
                 let at = text.rfind(needle).expect("found above") + needle.len();
                 let before = format!("{}{}", &text[..at - 1], &text[at..]);
                 for text in [before, text.to_string()] {
-                    self.manager.send(Command::Change { doc: DOC, text });
+                    self.manager.send(Command::Change {
+                        doc: DOC,
+                        text: text.into(),
+                    });
                     self.until(Duration::from_millis(150), |_| None::<()>);
                 }
                 self.manager.send(Command::Completion {
@@ -434,7 +437,7 @@ fn check(case: &'static Case, dir: &Path, verbose: bool) -> Outcome {
             let edited = format!("{}\n\n{}", &case.text[..first], &case.text[first..]);
             s.manager.send(Command::Change {
                 doc: DOC,
-                text: edited.clone(),
+                text: edited.clone().into(),
             });
             let _ = std::fs::write(&path, &edited);
             s.manager.send(Command::Saved { doc: DOC });

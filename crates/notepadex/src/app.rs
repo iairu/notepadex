@@ -4519,7 +4519,7 @@ impl App {
         if self.macros.recording && !self.palette.open {
             let tab_id = self.tabs[self.active.min(self.tabs.len() - 1)].id;
             let editor_id = egui::Id::unique(("editor", tab_id));
-            if ctx.memory(|m| m.has_focus(editor_id)) {
+            if ctx.memory(|m| m.has_focus(editor_id)) || crate::huge_view::has_focus(self) {
                 let events = ctx.input(|i| i.events.clone());
                 self.macros.record_input(&events);
             }
@@ -4822,6 +4822,7 @@ impl App {
             };
         }
         view.busy = pace.busy(doc_tab_id, doc);
+        view.fold_wake.get_or_insert_with(|| ui.ctx().clone());
         view.fold_levels(doc, language, udl_lang.as_ref());
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));

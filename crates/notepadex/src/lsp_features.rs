@@ -714,15 +714,17 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         (d.revision(), d.sel.caret, d.len_chars())
     };
     let has = |app: &mut App, k: &str| offers(app, ctx, tab, k);
+    // answers about all of a large document would take too long
+    let small = crate::lsp::asks_whole(&app.tabs[index].doc);
     let caps = Caps {
-        inlay_hints: has(app, "inlayHintProvider"),
-        code_lens: has(app, "codeLensProvider"),
-        semantic_tokens: has(app, "semanticTokensProvider"),
-        folding: has(app, "foldingRangeProvider"),
+        inlay_hints: small && has(app, "inlayHintProvider"),
+        code_lens: small && has(app, "codeLensProvider"),
+        semantic_tokens: small && has(app, "semanticTokensProvider"),
+        folding: small && has(app, "foldingRangeProvider"),
         highlights: has(app, "documentHighlightProvider"),
         symbols: has(app, "documentSymbolProvider"),
         linked: has(app, "linkedEditingRangeProvider"),
-        colors: has(app, "colorProvider"),
+        colors: small && has(app, "colorProvider"),
     };
     // the caret is in ranges that still hold: nothing to ask
     let linked = app.tabs[index].view.lsp.linked.as_ref().is_some_and(|l| {

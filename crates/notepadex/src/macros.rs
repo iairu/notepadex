@@ -145,6 +145,10 @@ pub fn type_text(tab: &mut crate::app::Tab, text: &str) {
 impl App {
     /// Plays `steps` on the current document.
     pub fn play_steps(&mut self, ctx: &egui::Context, steps: &[Step]) {
+        if crate::huge_view::active(self) {
+            crate::huge_view::play(self, ctx, steps);
+            return;
+        }
         let settings = self.settings;
         for step in steps {
             match step {
@@ -184,6 +188,10 @@ impl App {
         let Some(steps) = self.macros.steps(index) else {
             return;
         };
+        if crate::huge_view::active(self) {
+            crate::huge_view::run_macro(self, ctx, &steps, times);
+            return;
+        }
         self.tab().doc.begin_undo_group();
         match times {
             Times::Count(n) => {

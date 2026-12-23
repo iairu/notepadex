@@ -142,7 +142,7 @@ fn read_at(_: &File, _: &mut [u8], _: u64) -> io::Result<usize> {
 pub struct Codec {
     pub encoding: Encoding,
     /// `\n`, or `\r` in a classic Mac file.
-    newline: u8,
+    pub newline: u8,
 }
 
 impl Codec {
@@ -206,7 +206,7 @@ impl Codec {
     }
 
     /// Where the first line break in `bytes` begins.
-    fn find_newline(self, bytes: &[u8]) -> Option<usize> {
+    pub fn find_newline(self, bytes: &[u8]) -> Option<usize> {
         if self.unit() == 1 {
             memchr::memchr(self.newline, bytes)
         } else {
@@ -1556,6 +1556,8 @@ pub struct HugeDoc {
     revision: u64,
     /// Where typing goes on in the undo step it began.
     typing_at: Option<u64>,
+    /// While changes are one undo step: whether it has begun.
+    group: Option<bool>,
 }
 
 impl Drop for HugeDoc {
@@ -1609,7 +1611,15 @@ impl HugeDoc {
             saved_state: Some(0),
             revision: 0,
             typing_at: None,
+            group: None,
         }
+    }
+
+    /// Makes the changes from now on one undo step, until it is called
+    /// with false (a macro).
+    pub fn group(&mut self, open: bool) {
+        self.group = open.then_some(false);
+        self.typing_at = None;
     }
 
     pub fn snapshot(&self) -> &Snapshot {
@@ -1682,7 +1692,11 @@ impl HugeDoc {
     }
 
     fn change(&mut self, tree: SumTree<Piece>, keep_step: bool) {
-        if !keep_step {
+        let grouped = self
+            .group
+            .as_mut()
+            .is_some_and(|g| std::mem::replace(g, true));
+        if !keep_step && !grouped {
             self.undo.push(Step {
                 tree: self.snap.tree.clone(),
                 state: self.state,
@@ -1766,6 +1780,9 @@ impl HugeDoc {
     }
 
     fn step(&mut self, back: bool) -> bool {
+        if let Some(begun) = &mut self.group {
+            *begun = false;
+        }
         let from = if back { &mut self.undo } else { &mut self.redo };
         let Some(s) = from.pop() else {
             return false;

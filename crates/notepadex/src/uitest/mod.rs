@@ -27,6 +27,7 @@ mod cases;
 mod clones;
 mod dialogs;
 mod driver;
+mod large;
 mod menus;
 mod raster;
 mod tabs;
