@@ -4911,6 +4911,7 @@ fn split_ligature(cells: &mut [Cell], caret: usize) {
 /// `from` on (0, or the one at column `c0`), in the colours of
 /// `runs` (char ranges of the line) and the rest in `fg`, bold, italic
 /// and underlined as `font` has them.
+#[allow(clippy::too_many_arguments)]
 fn row_cells(
     chars: &[char],
     from: usize,
@@ -5491,6 +5492,33 @@ mod tests {
             sticky_scroll: false,
             minimap: false,
             scroll_marks: false,
+        }
+    }
+
+    /// The quick way over plain text finds the columns that going through
+    /// the characters one by one finds.
+    #[test]
+    fn columns_of_plain_text_are_found_quickly() {
+        let plain = "abcdefghij".repeat(20);
+        let lines = [
+            String::new(),
+            plain.clone(),
+            format!("{plain}\tx\ty"),
+            format!("{plain}漢字 e\u{301}!{plain}"),
+            format!("\t{plain}"),
+            format!("{}\u{301}x", "a".repeat(64)),
+        ];
+        for line in &lines {
+            let count = line.chars().count();
+            let cells: Vec<_> = columns(line.chars(), 0, 4).collect();
+            assert_eq!(cells.len(), count);
+            for offset in 0..=count {
+                let col = offset.checked_sub(1).map_or(0, |i| cells[i].2);
+                assert_eq!(col_of(line, offset, 4), col, "{offset} in {line:?}");
+                // back at the same column, if not at the same character
+                let back = offset_at_col(line, col, 4);
+                assert_eq!(col_of(line, back, 4), col, "{offset} in {line:?}");
+            }
         }
     }
 
@@ -6214,7 +6242,8 @@ mod tests {
             }
             let mut leaked = false;
             let mut out = ctx.run_ui(input, |ui| {
-                let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
+                let mut highlight =
+                    |_: &Document, _: usize, _: usize, _: &crate::syntax::Shown| Vec::new();
                 show(ui, doc, view, &s, id, &mut highlight, |_, _| {});
                 leaked = ui.input(|i| i.key_pressed(Key::Escape));
             });
@@ -6273,7 +6302,8 @@ mod tests {
             ..Default::default()
         };
         let mut out = ctx.run_ui(input, |ui| {
-            let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
+            let mut highlight =
+                |_: &Document, _: usize, _: usize, _: &crate::syntax::Shown| Vec::new();
             let id = egui::Id::unique("sticky test");
             show(ui, doc, view, s, id, &mut highlight, |_, _| {});
         });

@@ -66,7 +66,7 @@ fn stretches(
     let start = |line| doc.char_to_offset(doc.line_start(line));
     let end = |line| doc.char_to_offset(doc.line_full_end(line));
     if end(last - 1) - start(first) <= LONG_LINE {
-        return vec![start(first)..end(last - 1)];
+        return std::iter::once(start(first)..end(last - 1)).collect();
     }
     let mut out: Vec<std::ops::Range<usize>> = Vec::new();
     for line in first..last {
@@ -165,6 +165,7 @@ impl Tab {
     /// The items made in the background, when they have come; those of an
     /// older text are left alone. When items are wanted that are not there,
     /// has them made. Whether the ones there will do meanwhile.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     fn items_can_wait(&mut self, doc: &Document, ask: Ask) -> bool {
         let Parser::Tree { doc: syntax, .. } = &mut self.parser else {
             return false;
@@ -743,6 +744,7 @@ impl Syntax {
 
     /// The runs of lines `first..last` of a tab's document. Lines without
     /// highlighting get none.
+    #[allow(clippy::too_many_arguments)]
     pub fn lines(
         &mut self,
         tab_id: u64,
@@ -1178,6 +1180,26 @@ fn sql_escapes(text: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_very_long_line_is_coloured_in_part() {
+        let long = "x".repeat(LONG_LINE + 1);
+        let doc = Document::from_bytes(format!("é\none\n{long}\ntwo\nthree\n").as_bytes());
+        let shown = |_: usize| 100..200;
+        // the é is two bytes; the long line starts at byte 7
+        let after = 7 + long.len() + 1;
+        assert_eq!(
+            stretches(&doc, 0, 5, &shown),
+            [0..7, 107..207, after..after + 10]
+        );
+        let past_the_end = |_: usize| long.len() - 5..usize::MAX;
+        let end = 7 + long.len();
+        assert_eq!(stretches(&doc, 2, 3, &past_the_end), [end - 5..end]);
+        // ordinary lines go together
+        let all = stretches(&doc, 3, 5, &shown);
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0], after..after + 10);
+    }
 
     #[test]
     fn char_index_counts_chars() {

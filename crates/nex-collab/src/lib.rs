@@ -23,6 +23,9 @@
 //! secret ([`secure`]). A participant whose connection drops goes on
 //! editing, and both sides exchange what they missed when it is back.
 
+// the web app's connection has a `send` that cannot fail
+#![cfg_attr(target_arch = "wasm32", allow(clippy::let_unit_value))]
+
 #[cfg(not(target_arch = "wasm32"))]
 pub mod hub;
 #[cfg(target_arch = "wasm32")]

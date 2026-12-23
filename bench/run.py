@@ -6,6 +6,8 @@
     ... change something, build again ...
     python3 bench/run.py --compare before.json
 
+    python3 bench/run.py --check    # fails when editing is slow
+
 Every run starts with an empty settings folder and the documents made here,
 so two builds are measured on the same work. Compare numbers of one computer
 only, and leave it alone meanwhile. On Linux without a display it runs under
@@ -123,6 +125,36 @@ CONFIG = {
 """,
 }
 
+# --check: the milliseconds a frame may take, by step: the middle one, and the
+# one that 1 in 20 is slower than. Several times what a computer of 2026
+# takes, so that a slow build server passes, and a step that got slower with
+# the size of the document does not.
+LIMITS = {
+    "typing": (40, 100),
+    "rest": (20, 100),
+    "caret": (20, 50),
+    "scrolling": (30, 60),
+    "erasing": (40, 100),
+    "pasting": (50, 150),
+    "carets": (130, 300),
+    "edited": (40, 150),
+}
+# How often a case that is too slow is tried again: the computer may have
+# been busy with something else.
+RETRIES = 2
+
+
+def too_slow(values: dict[str, float]) -> list[str]:
+    """What took longer than LIMITS, a line each."""
+    found = []
+    for step, limits in LIMITS.items():
+        for name, limit in zip((f"{step}_ms", f"{step}_p95_ms"), limits):
+            if name not in values:
+                found.append(f"{name} was not measured")
+            elif values[name] > limit:
+                found.append(f"{name} is {values[name]:.1f}, the limit is {limit}")
+    return found
+
 
 def run_once(exe: Path, case: str, files: list[str], folder: Path) -> dict[str, float]:
     settings = Path(tempfile.mkdtemp(dir=folder))
@@ -167,11 +199,15 @@ def main() -> None:
     parser.add_argument("--case", action="append", help="only this case (may be repeated)")
     parser.add_argument("--save", type=Path, help="write the numbers to this file")
     parser.add_argument("--compare", type=Path, help="show the numbers of this file beside them")
+    parser.add_argument(
+        "--check", action="store_true", help="one run of each case; fail if editing is too slow"
+    )
     args = parser.parse_args()
     exe = args.exe.resolve()
     if not exe.is_file():
         sys.exit(f"{exe} not found: run cargo build --release -p notepadex first")
     result = {"size": size_of(exe)}
+    slow = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         folder = Path(tmp)
         cases = documents(folder)
@@ -182,6 +218,15 @@ def main() -> None:
             if args.case and case not in args.case:
                 continue
             print(f"{case}...", file=sys.stderr)
+            if args.check:
+                for _ in range(1 + RETRIES):
+                    result[case] = run_once(exe, case, files, folder)
+                    found = too_slow(result[case])
+                    if not found:
+                        break
+                    print(*(f"  {line}" for line in found), sep="\n", file=sys.stderr)
+                slow += [f"{case}: {line}" for line in found]
+                continue
             runs = [run_once(exe, case, files, folder) for _ in range(args.runs)]
             result[case] = {
                 name: statistics.median(r[name] for r in runs if name in r) for name in runs[0]
@@ -189,6 +234,8 @@ def main() -> None:
     show(result, json.loads(args.compare.read_text()) if args.compare else None)
     if args.save:
         args.save.write_text(json.dumps(result, indent=2) + "\n")
+    if slow:
+        sys.exit("\nEditing is too slow:\n  " + "\n  ".join(slow))
 
 
 if __name__ == "__main__":

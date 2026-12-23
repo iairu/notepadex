@@ -34,7 +34,7 @@ const IDLE: f64 = 5.0;
 /// Frames of each of the other steps.
 const FRAMES: usize = 200;
 /// Seconds a step takes at most: slow frames are fewer.
-const LONGEST: f64 = 10.0;
+const LONGEST: f64 = 5.0;
 /// Lines a paste brings.
 const PASTED: usize = 500;
 /// Carets of a multiple selection.
