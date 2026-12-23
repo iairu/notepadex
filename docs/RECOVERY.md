@@ -53,6 +53,21 @@ The plugin is recognized by the code that failed or, when nothing else is known,
 NotepadEX was running when it ended. Ending NotepadEX in the Task Manager while a plugin runs or
 shows its dialog therefore leaves that plugin out too.
 
+### Running a plugin separately
+
+**Run Separately** in Plugins Admin > Installed, or **Run It Separately** in the Crash Reports
+window, gives a Notepad++ plugin a process of its own from the next start on. When it crashes there,
+NotepadEX says so and goes on without it until the next start. When it does nothing for 10 seconds,
+NotepadEX asks whether to stop it. **Run Inside** undoes this.
+
+Plugins run inside NotepadEX unless you choose otherwise, because a separate one has limits:
+
+- Each message to NotepadEX takes longer, which shows in plugins that go through a large document
+  piece by piece.
+- It can't exchange messages with other plugins (`NPPM_MSGTOPLUGIN`).
+- What it draws on the editor or changes in the main window by itself, instead of asking NotepadEX,
+  has no effect.
+
 ## Crash reports
 
 Every failure leaves a report in `crashes` in the settings folder: the version, the system, what

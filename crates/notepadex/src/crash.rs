@@ -420,12 +420,22 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     return;
                 }
                 ui.label(why.text());
+                let root = crate::npp::user_plugin_dir();
+                if ui
+                    .button("Run It Separately")
+                    .on_hover_text("From the next start on, in a process of its own: a crash of the plugin then does not close NotepadEX. A few plugins may miss something there.")
+                    .clicked()
+                {
+                    let mut apart = crate::npp::guard::apart(&root);
+                    apart.set(dll, true);
+                    *back = apart.store(&root).is_ok()
+                        && crate::npp::guard::allow(&root, dll).is_ok();
+                }
                 if ui
                     .button("Load It Again")
                     .on_hover_text("From the next start on. Plugins Admin can do this later, too.")
                     .clicked()
                 {
-                    let root = crate::npp::user_plugin_dir();
                     *back = crate::npp::guard::allow(&root, dll).is_ok();
                 }
             });

@@ -11,7 +11,7 @@
 //! frame runs a native file dialog, say) gets no answer.
 
 use super::msgs::*;
-use super::{guard, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST};
+use super::{guard, link, wire, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST};
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use std::cell::Cell;
@@ -142,6 +142,129 @@ pub const DMN_CLOSE: u32 = DMN_FIRST + 1;
 
 // ----- a loaded plugin -----------------------------------------------------
 
+/// A plugin DLL in this process.
+pub struct Loaded {
+    /// What getName says.
+    pub name: String,
+    pub be_notified: BeNotified,
+    pub message_proc: MessageProc,
+    funcs: *mut FuncItem,
+    count: usize,
+}
+
+/// A menu entry of a plugin.
+#[derive(Clone, Debug)]
+pub struct Item {
+    pub name: String,
+    /// False for a separator.
+    pub command: bool,
+    pub checked: bool,
+    pub shortcut: Option<ShortcutKey>,
+}
+
+impl Loaded {
+    /// Loads one plugin DLL, as `PluginsManager::loadPluginFromPath` does.
+    pub fn new(data: NppData, path: &Path) -> Result<Loaded, String> {
+        if !is_x64(path) {
+            return Err("Cannot load 32-bit plugin.".into());
+        }
+        let wpath = wide(&path.to_string_lossy());
+        // SAFETY: loading and calling into the plugin is what this is for;
+        // the exports are checked for before they are called.
+        unsafe {
+            let lib = LoadLibraryExW(
+                wpath.as_ptr(),
+                std::ptr::null_mut(),
+                LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
+            );
+            if lib.is_null() {
+                return Err(format!(
+                    "Load Library has failed ({})",
+                    std::io::Error::last_os_error()
+                ));
+            }
+            let get = |name: &str| {
+                let n = std::ffi::CString::new(name).unwrap_or_default();
+                GetProcAddress(lib, n.as_ptr() as *const u8)
+            };
+            let is_unicode: Option<IsUnicode> = get("isUnicode").map(|f| std::mem::transmute(f));
+            if !is_unicode.is_some_and(|f| f() != 0) {
+                return Err(
+                    "This ANSI plugin is not compatible with your Unicode Notepad++.".into(),
+                );
+            }
+            let set_info: SetInfo =
+                std::mem::transmute(get("setInfo").ok_or("Missing \"setInfo\" function")?);
+            let get_name: GetName =
+                std::mem::transmute(get("getName").ok_or("Missing \"getName\" function")?);
+            let be_notified: BeNotified =
+                std::mem::transmute(get("beNotified").ok_or("Missing \"beNotified\" function")?);
+            let message_proc: MessageProc =
+                std::mem::transmute(get("messageProc").ok_or("Missing \"messageProc\" function")?);
+            let get_funcs: GetFuncsArray = std::mem::transmute(
+                get("getFuncsArray").ok_or("Missing \"getFuncsArray\" function")?,
+            );
+            let name = from_wide(get_name());
+            set_info(data);
+            let mut count = 0i32;
+            let funcs = get_funcs(&mut count);
+            if funcs.is_null() || count <= 0 {
+                return Err(
+                    "Missing \"FuncItems\" array, or the nb of Function Item is not set correctly"
+                        .into(),
+                );
+            }
+            Ok(Loaded {
+                name,
+                be_notified,
+                message_proc,
+                funcs,
+                count: count as usize,
+            })
+        }
+    }
+
+    fn funcs(&self) -> &[FuncItem] {
+        // SAFETY: getFuncsArray gave `count` items that live as long as the
+        // DLL does (it is never unloaded).
+        unsafe { std::slice::from_raw_parts(self.funcs, self.count) }
+    }
+
+    pub fn items(&self) -> Vec<Item> {
+        self.funcs()
+            .iter()
+            .map(|f| Item {
+                name: item_name(&f.name),
+                command: f.func.is_some(),
+                checked: f.init_check,
+                // SAFETY: null, or a shortcut the plugin keeps.
+                shortcut: unsafe { f.shortcut.as_ref() }.copied(),
+            })
+            .collect()
+    }
+
+    /// Tells the plugin the commands of its entries, from `first` on.
+    pub fn set_ids(&mut self, first: i32) {
+        // SAFETY: as in `funcs`.
+        let funcs = unsafe { std::slice::from_raw_parts_mut(self.funcs, self.count) };
+        for (f, id) in funcs.iter_mut().zip(first..=ID_LAST) {
+            f.cmd_id = id;
+        }
+    }
+
+    pub fn command(&self, entry: usize) -> Option<unsafe extern "C" fn()> {
+        self.funcs().get(entry)?.func
+    }
+}
+
+/// Where a plugin runs.
+enum Body {
+    /// In NotepadEX.
+    Inside(Loaded),
+    /// In a process of its own, by its id.
+    Apart(u32),
+}
+
 pub struct Plugin {
     /// "NppJSONViewer.dll".
     pub module: String,
@@ -150,32 +273,25 @@ pub struct Plugin {
     /// What getName says: the name of its submenu.
     pub name: String,
     pub path: PathBuf,
-    #[allow(dead_code)]
-    lib: HMODULE,
-    be_notified: BeNotified,
-    message_proc: MessageProc,
-    funcs: *mut FuncItem,
-    count: usize,
+    body: Body,
+    items: Vec<Item>,
     /// Its submenu in the Plugins menu.
     pub menu: HMENU,
 }
 
-impl Plugin {
-    fn funcs(&self) -> &[FuncItem] {
-        if self.funcs.is_null() {
-            return &[];
-        }
-        // SAFETY: getFuncsArray gave `count` items that live as long as the
-        // DLL does (it is never unloaded).
-        unsafe { std::slice::from_raw_parts(self.funcs, self.count) }
-    }
+/// A plugin as notifications and messages reach it.
+#[derive(Clone, Copy)]
+enum Target {
+    Inside(usize, BeNotified, MessageProc),
+    Apart(u32),
+}
 
-    fn funcs_mut(&mut self) -> &mut [FuncItem] {
-        if self.funcs.is_null() {
-            return &mut [];
+impl Plugin {
+    fn target(&self) -> Target {
+        match &self.body {
+            Body::Inside(l) => Target::Inside(self.index, l.be_notified, l.message_proc),
+            Body::Apart(pid) => Target::Apart(*pid),
         }
-        // SAFETY: as in `funcs`.
-        unsafe { std::slice::from_raw_parts_mut(self.funcs, self.count) }
     }
 }
 
@@ -209,7 +325,7 @@ impl Panel {
 }
 
 /// Docking.h: `DWS_ADDINFO`, `DWS_DF_FLOATING`; the side is `mask >> 28`.
-const DWS_ADDINFO: u32 = 0x4;
+pub const DWS_ADDINFO: u32 = 0x4;
 const DWS_DF_FLOATING: u32 = 0x8000_0000;
 
 /// A toolbar button a plugin added (`NPPM_ADDTOOLBARICON_FORDARKMODE`).
@@ -219,6 +335,9 @@ pub struct ToolbarIcon {
     pub bitmap: *mut c_void,
     pub icon: *mut c_void,
     pub icon_dark: *mut c_void,
+    /// The light and the dark picture, of a plugin in another process: its
+    /// handles are of no use here.
+    pub images: [Option<egui::ColorImage>; 2],
 }
 
 /// The plugins and the windows they see.
@@ -291,7 +410,7 @@ pub fn call<R>(app: &mut App, index: Option<usize>, f: impl FnOnce() -> R) -> R 
 }
 
 /// Runs `f` with the App, if it can be reached now.
-fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
+pub fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
     let calling = CALLING.with(|c| c.replace(std::ptr::null_mut()));
     if !calling.is_null() {
         // SAFETY: `call` put it there from a `&mut App` that is not used
@@ -361,7 +480,7 @@ fn hinstance() -> HMODULE {
 }
 
 /// Whether the main window answers `msg` for plugins.
-fn is_npp_message(msg: u32) -> bool {
+pub fn is_npp_message(msg: u32) -> bool {
     (NPPMSG..NPPMSG + 200).contains(&msg) || (RUNCOMMAND_USER..RUNCOMMAND_USER + 100).contains(&msg)
 }
 
@@ -491,22 +610,16 @@ pub unsafe extern "C" fn direct_status(
     r
 }
 
-/// `NPPM_CREATESCINTILLAHANDLE`: a Scintilla window for a plugin, with a
-/// document of its own (it is not drawn).
-pub fn create_sci(app: &mut App, parent: HWND) -> HWND {
-    let Some(host) = app.npp.host.as_ref() else {
-        return std::ptr::null_mut();
-    };
-    let parent = if parent.is_null() { host.npp } else { parent };
-    let view = 2 + app.npp.extra.len();
-    let class = wide(SCI_CLASS);
-    // SAFETY: a hidden child window.
-    let h = unsafe {
+/// A window of class `class`, hidden, with `data` for its procedure.
+pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND, data: usize) -> HWND {
+    let class = wide(class);
+    // SAFETY: a window of a class this program registered.
+    unsafe {
         let h = CreateWindowExW(
             0,
             class.as_ptr(),
             std::ptr::null(),
-            WS_CHILD | WS_CLIPSIBLINGS,
+            style,
             0,
             0,
             0,
@@ -516,14 +629,63 @@ pub fn create_sci(app: &mut App, parent: HWND) -> HWND {
             hinstance(),
             std::ptr::null(),
         );
-        SetWindowLongPtrW(h, GWLP_USERDATA, view as isize);
+        SetWindowLongPtrW(h, GWLP_USERDATA, data as isize);
         h
-    };
+    }
+}
+
+/// Registers a window class; doing so twice fails harmlessly.
+pub fn register_class(
+    name: &str,
+    proc: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT,
+) {
+    let name = wide(name);
+    // SAFETY: a plain window class registration.
+    unsafe {
+        let mut wc: WNDCLASSW = std::mem::zeroed();
+        wc.lpfnWndProc = Some(proc);
+        wc.hInstance = hinstance();
+        wc.lpszClassName = name.as_ptr();
+        wc.hCursor = LoadCursorW(std::ptr::null_mut(), IDC_ARROW);
+        wc.hbrBackground =
+            (windows_sys::Win32::Graphics::Gdi::COLOR_BTNFACE + 1) as usize as *mut c_void;
+        RegisterClassW(&wc);
+    }
+}
+
+/// Keys of panels and modeless dialogs of this thread go through
+/// IsDialogMessage, as Notepad++'s message loop does.
+pub fn hook_dialog_keys() {
+    // SAFETY: a hook on this thread.
+    unsafe {
+        SetWindowsHookExW(
+            WH_GETMESSAGE,
+            Some(dialog_keys),
+            std::ptr::null_mut(),
+            windows_sys::Win32::System::Threading::GetCurrentThreadId(),
+        );
+    }
+}
+
+/// `NPPM_CREATESCINTILLAHANDLE`: a view for a plugin with a document of its
+/// own (it is not drawn).
+pub fn new_view(app: &mut App) -> usize {
+    let view = 2 + app.npp.extra.len();
     let id = u64::MAX - 1 - app.npp.extra.len() as u64;
     app.npp
         .extra
         .push((super::blank_tab(id), Default::default()));
-    h
+    view
+}
+
+/// The window for it.
+pub fn create_sci(app: &mut App, parent: HWND) -> HWND {
+    let Some(npp) = app.npp.host.as_ref().map(|h| h.npp) else {
+        return std::ptr::null_mut();
+    };
+    let parent = if parent.is_null() { npp } else { parent };
+    let view = new_view(app);
+    window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent, view)
 }
 
 /// The window procedure of a floating plugin panel's frame.
@@ -600,6 +762,21 @@ fn item_name(name: &[u16]) -> String {
 /// # Safety
 /// `client` is a panel's window.
 unsafe fn closed(client: HWND) {
+    // the message points at memory, which its process must have
+    match link::owner(client) {
+        Some(pid) => {
+            let q = wire::Writer::default().number(client as isize);
+            link::call(pid, link::kind::CLOSED, &q.0);
+        }
+        None => tell_closed(client),
+    }
+}
+
+/// `DMN_CLOSE`, in the panel's own process.
+///
+/// # Safety
+/// `client` is a panel's window.
+pub unsafe fn tell_closed(client: HWND) {
     let mut nm = NotifyHeader {
         hwnd_from: client,
         id_from: 0,
@@ -608,57 +785,15 @@ unsafe fn closed(client: HWND) {
     SendMessageW(client, WM_NOTIFY, 0, &mut nm as *mut _ as isize);
 }
 
-const SCI_CLASS: &str = "Scintilla";
+pub const SCI_CLASS: &str = "Scintilla";
 const PANEL_CLASS: &str = "NotepadEXPluginPanel";
-
-fn register_classes() {
-    let sci = wide(SCI_CLASS);
-    let panel = wide(PANEL_CLASS);
-    // SAFETY: plain window class registrations; registering twice fails
-    // harmlessly.
-    unsafe {
-        let mut wc: WNDCLASSW = std::mem::zeroed();
-        wc.lpfnWndProc = Some(sci_proc);
-        wc.hInstance = hinstance();
-        wc.lpszClassName = sci.as_ptr();
-        RegisterClassW(&wc);
-        let mut wc: WNDCLASSW = std::mem::zeroed();
-        wc.lpfnWndProc = Some(panel_proc);
-        wc.hInstance = hinstance();
-        wc.lpszClassName = panel.as_ptr();
-        wc.hCursor = LoadCursorW(std::ptr::null_mut(), IDC_ARROW);
-        wc.hbrBackground =
-            (windows_sys::Win32::Graphics::Gdi::COLOR_BTNFACE + 1) as usize as *mut c_void;
-        RegisterClassW(&wc);
-    }
-}
 
 impl Host {
     /// Makes the windows plugins talk to, on the main window `npp`.
     fn new(npp: HWND) -> Host {
-        register_classes();
-        let class = wide(SCI_CLASS);
-        let sci = [0usize, 1].map(|view| {
-            // SAFETY: a hidden child window of the main window.
-            unsafe {
-                let h = CreateWindowExW(
-                    0,
-                    class.as_ptr(),
-                    std::ptr::null(),
-                    WS_CHILD | WS_CLIPSIBLINGS,
-                    0,
-                    0,
-                    0,
-                    0,
-                    npp,
-                    std::ptr::null_mut(),
-                    hinstance(),
-                    std::ptr::null(),
-                );
-                SetWindowLongPtrW(h, GWLP_USERDATA, view as isize);
-                h
-            }
-        });
+        register_class(SCI_CLASS, sci_proc);
+        register_class(PANEL_CLASS, panel_proc);
+        let sci = [0usize, 1].map(|view| window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, npp, view));
         // SAFETY: the main window's procedure is replaced by one that
         // hands everything it does not answer to the old one.
         unsafe {
@@ -667,15 +802,8 @@ impl Host {
             // docked panels are child windows the GL drawing keeps off
             let style = GetWindowLongPtrW(npp, GWL_STYLE);
             SetWindowLongPtrW(npp, GWL_STYLE, style | WS_CLIPCHILDREN as isize);
-            // keys of panels and modeless dialogs go through
-            // IsDialogMessage, as Notepad++'s message loop does
-            SetWindowsHookExW(
-                WH_GETMESSAGE,
-                Some(dialog_keys),
-                std::ptr::null_mut(),
-                windows_sys::Win32::System::Threading::GetCurrentThreadId(),
-            );
         }
+        hook_dialog_keys();
         // SAFETY: menus owned by the host.
         let (plugins_menu, main_menu) = unsafe { (CreatePopupMenu(), CreateMenu()) };
         Host {
@@ -704,76 +832,6 @@ impl Host {
         }
     }
 
-    /// Loads one plugin DLL, as `PluginsManager::loadPluginFromPath` does.
-    fn load(data: NppData, index: usize, path: &Path) -> Result<Plugin, String> {
-        if !is_x64(path) {
-            return Err("Cannot load 32-bit plugin.".into());
-        }
-        let module = path
-            .file_name()
-            .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let wpath = wide(&path.to_string_lossy());
-        // SAFETY: loading and calling into the plugin is what this is for;
-        // the exports are checked for before they are called.
-        unsafe {
-            let lib = LoadLibraryExW(
-                wpath.as_ptr(),
-                std::ptr::null_mut(),
-                LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
-            );
-            if lib.is_null() {
-                return Err(format!(
-                    "Load Library has failed ({})",
-                    std::io::Error::last_os_error()
-                ));
-            }
-            let get = |name: &str| {
-                let n = std::ffi::CString::new(name).unwrap_or_default();
-                GetProcAddress(lib, n.as_ptr() as *const u8)
-            };
-            let is_unicode: Option<IsUnicode> = get("isUnicode").map(|f| std::mem::transmute(f));
-            if !is_unicode.is_some_and(|f| f() != 0) {
-                return Err(
-                    "This ANSI plugin is not compatible with your Unicode Notepad++.".into(),
-                );
-            }
-            let set_info: SetInfo =
-                std::mem::transmute(get("setInfo").ok_or("Missing \"setInfo\" function")?);
-            let get_name: GetName =
-                std::mem::transmute(get("getName").ok_or("Missing \"getName\" function")?);
-            let be_notified: BeNotified =
-                std::mem::transmute(get("beNotified").ok_or("Missing \"beNotified\" function")?);
-            let message_proc: MessageProc =
-                std::mem::transmute(get("messageProc").ok_or("Missing \"messageProc\" function")?);
-            let get_funcs: GetFuncsArray = std::mem::transmute(
-                get("getFuncsArray").ok_or("Missing \"getFuncsArray\" function")?,
-            );
-            let name = from_wide(get_name());
-            set_info(data);
-            let mut count = 0i32;
-            let funcs = get_funcs(&mut count);
-            if funcs.is_null() || count <= 0 {
-                return Err(
-                    "Missing \"FuncItems\" array, or the nb of Function Item is not set correctly"
-                        .into(),
-                );
-            }
-            Ok(Plugin {
-                module,
-                index,
-                name,
-                path: path.to_path_buf(),
-                lib,
-                be_notified,
-                message_proc,
-                funcs,
-                count: count as usize,
-                menu: std::ptr::null_mut(),
-            })
-        }
-    }
-
     /// Gives every entry of every plugin its command and builds the menus
     /// (`PluginsManager::setMenu`).
     fn build_menus(&mut self) -> Vec<(i32, ShortcutKey)> {
@@ -791,30 +849,27 @@ impl Host {
                     name.as_ptr(),
                 );
             }
-            let menu = p.menu;
-            for (fi, f) in p.funcs_mut().iter_mut().enumerate() {
+            if let Body::Inside(l) = &mut p.body {
+                l.set_ids(id);
+            }
+            for (fi, i) in p.items.iter().enumerate() {
                 if id > ID_LAST {
                     break;
                 }
-                f.cmd_id = id;
                 self.commands.push((id, pi, fi));
-                // SAFETY: the name is a wchar_t[64] of the plugin.
+                // SAFETY: a menu owned by the host.
                 unsafe {
-                    if f.func.is_none() {
-                        AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
+                    if !i.command {
+                        AppendMenuW(p.menu, MF_SEPARATOR, 0, std::ptr::null());
                     } else {
-                        let mut name = f.name;
-                        name[MENU_ITEM_SIZE - 1] = 0;
-                        AppendMenuW(menu, MF_STRING, id as usize, name.as_ptr());
-                        if f.init_check {
-                            CheckMenuItem(menu, id as u32, MF_BYCOMMAND | MF_CHECKED);
+                        AppendMenuW(p.menu, MF_STRING, id as usize, wide(&i.name).as_ptr());
+                        if i.checked {
+                            CheckMenuItem(p.menu, id as u32, MF_BYCOMMAND | MF_CHECKED);
                         }
                     }
-                    if let Some(k) = f.shortcut.as_ref() {
-                        if k.key != 0 && f.func.is_some() {
-                            keys.push((id, *k));
-                        }
-                    }
+                }
+                if let Some(k) = i.shortcut.filter(|k| k.key != 0 && i.command) {
+                    keys.push((id, k));
                 }
                 id += 1;
             }
@@ -948,7 +1003,7 @@ impl Host {
 ///
 /// # Safety
 /// `handle` is an icon or a bitmap as `is_icon` says, or null.
-unsafe fn image_of(handle: *mut c_void, is_icon: bool) -> Option<egui::ColorImage> {
+pub unsafe fn image_of(handle: *mut c_void, is_icon: bool) -> Option<egui::ColorImage> {
     use windows_sys::Win32::Graphics::Gdi::*;
     if handle.is_null() {
         return None;
@@ -1051,16 +1106,21 @@ pub fn toolbar_textures(app: &mut App, ctx: &egui::Context) {
     let mut made = Vec::new();
     for (n, t) in h.toolbar.iter().enumerate().skip(app.npp.toolbar.len()) {
         // SAFETY: the handles the plugin gave with NPPM_ADDTOOLBARICON.
-        let light = unsafe { image_of(t.icon, true).or_else(|| image_of(t.bitmap, false)) };
-        let dark = unsafe { image_of(t.icon_dark, true) };
+        let (light, dark) = unsafe {
+            (
+                image_of(t.icon, true).or_else(|| image_of(t.bitmap, false)),
+                image_of(t.icon_dark, true),
+            )
+        };
+        let (light, dark) = (
+            light.or_else(|| t.images[0].clone()),
+            dark.or_else(|| t.images[1].clone()),
+        );
         let tip = h
             .commands
             .iter()
             .find(|(id, ..)| *id == t.cmd)
-            .map(|(_, pi, fi)| {
-                let name = item_name(&h.plugins[*pi].funcs()[*fi].name);
-                name.trim_end_matches('\0').replace('&', "")
-            })
+            .map(|(_, pi, fi)| h.plugins[*pi].items[*fi].name.replace('&', ""))
             .unwrap_or_default();
         let tex = |img: Option<egui::ColorImage>, which: &str| {
             img.map(|i| {
@@ -1346,17 +1406,43 @@ fn load_all(app: &mut App, npp: HWND) {
     guard::start(&super::user_plugin_dir(), &paths);
     let _ = std::fs::create_dir_all(super::config_dir());
     app.npp.host = Some(Host::new(npp));
-    for (index, path) in paths.into_iter().enumerate() {
+    // the processes start while the other plugins are loaded
+    let apart: Vec<Option<Result<u32, String>>> = paths
+        .iter()
+        .map(|p| super::runs_apart(p).then(|| link::start(npp, p)))
+        .collect();
+    for (index, (path, apart)) in paths.into_iter().zip(apart).enumerate() {
         let Some(data) = app.npp.host.as_ref().map(|h| h.data()) else {
             return;
         };
         // setInfo may send messages, which need the App
-        let loaded = call(app, Some(index), || Host::load(data, index, &path));
+        let loaded = match apart {
+            None => call(app, Some(index), || Loaded::new(data, &path))
+                .map(|l| (l.name.clone(), l.items(), Body::Inside(l))),
+            Some(started) => call(app, None, || {
+                let pid = started?;
+                link::hello(pid)?;
+                let answer = link::call(pid, link::kind::LOAD, &[]);
+                let (name, items) = loaded_apart(answer.as_deref())?;
+                Ok((name, items, Body::Apart(pid)))
+            }),
+        };
         let Some(host) = app.npp.host.as_mut() else {
             return;
         };
         match loaded {
-            Ok(p) => host.plugins.push(p),
+            Ok((name, items, body)) => host.plugins.push(Plugin {
+                module: path
+                    .file_name()
+                    .map(|f| f.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                index,
+                name,
+                path,
+                body,
+                items,
+                menu: std::ptr::null_mut(),
+            }),
             Err(e) => host.failures.push((path, e)),
         }
     }
@@ -1366,6 +1452,19 @@ fn load_all(app: &mut App, npp: HWND) {
         .as_mut()
         .map(|h| h.build_menus())
         .unwrap_or_default();
+    let mut first: Vec<(u32, i32)> = Vec::new();
+    if let Some(h) = &app.npp.host {
+        for (pi, p) in h.plugins.iter().enumerate() {
+            let id = h.commands.iter().find(|(_, i, _)| *i == pi).map(|c| c.0);
+            if let (Body::Apart(pid), Some(id)) = (&p.body, id) {
+                first.push((*pid, id));
+            }
+        }
+    }
+    for (pid, id) in first {
+        let q = wire::Writer::default().number(id as isize);
+        call(app, None, || link::call(pid, link::kind::IDS, &q.0));
+    }
     for (id, k) in keys {
         let mods = crate::shortcuts::modifiers(k.ctrl, k.alt, k.shift);
         let Some(key) = crate::shortcuts::key_of_vk(k.key) else {
@@ -1405,22 +1504,110 @@ fn load_all(app: &mut App, npp: HWND) {
     guard::ready();
 }
 
+/// The name and the menu entries of a plugin that was loaded in a process
+/// of its own.
+fn loaded_apart(answer: Option<&[u8]>) -> Result<(String, Vec<Item>), String> {
+    let mut r = wire::Reader(answer.ok_or("It crashed while it was loaded.")?);
+    let read = |r: &mut wire::Reader| {
+        if r.number()? == 0 {
+            return Some(Err(r.text()?));
+        }
+        let name = r.text()?;
+        let mut items = Vec::new();
+        for _ in 0..r.number()? {
+            items.push(Item {
+                name: r.text()?,
+                command: r.number()? != 0,
+                checked: r.number()? != 0,
+                shortcut: Some(r.number()?).filter(|k| *k >= 0).map(|k| ShortcutKey {
+                    key: k as u8,
+                    ctrl: k & 1 << 8 != 0,
+                    alt: k & 1 << 9 != 0,
+                    shift: k & 1 << 10 != 0,
+                }),
+            });
+        }
+        Some(Ok((name, items)))
+    };
+    read(&mut r).unwrap_or_else(|| Err("Its process gave no answer.".into()))
+}
+
+/// Plugins whose processes ended: NotepadEX goes on without them.
+fn bury(app: &mut App, ctx: &egui::Context) {
+    for pid in link::ended() {
+        let Some(h) = app.npp.host.as_mut() else {
+            return;
+        };
+        let Some(at) = h
+            .plugins
+            .iter()
+            .position(|p| matches!(p.body, Body::Apart(id) if id == pid))
+        else {
+            // it failed while it was loaded, which was said already
+            continue;
+        };
+        // the plugin keeps its place: commands are found by it
+        let (name, module, menu) = {
+            let p = &h.plugins[at];
+            (p.name.replace('&', ""), p.module.clone(), p.menu)
+        };
+        // SAFETY: the host's menus, and the frames of panels; the panels
+        // themselves went with their process.
+        unsafe {
+            for i in 0..GetMenuItemCount(h.plugins_menu) {
+                if GetSubMenu(h.plugins_menu, i) == menu {
+                    DeleteMenu(h.plugins_menu, i as u32, MF_BYPOSITION);
+                    break;
+                }
+            }
+            for p in h
+                .panels
+                .iter()
+                .filter(|p| p.module.eq_ignore_ascii_case(&module))
+            {
+                if !p.frame.is_null() {
+                    DestroyWindow(p.frame);
+                }
+            }
+            // a dialog of it may have locked the window
+            windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow(h.npp, 1);
+        }
+        h.panels.retain(|p| !p.module.eq_ignore_ascii_case(&module));
+        app.notify(
+            ctx,
+            format!("The plugin {name} stopped. NotepadEX loads it again at the next start"),
+        );
+    }
+}
+
 /// `-pluginMessage`: idFrom points at the text (UTF-16), as in Notepad++.
 pub fn plugin_message(app: &mut App, message: &str) {
     let wide: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
     notify_npp(app, NPPN_CMDLINEPLUGINMSG, wide.as_ptr() as usize);
 }
 
+fn targets(app: &App) -> Vec<Target> {
+    let host = app.npp.host.as_ref();
+    host.map_or(Vec::new(), |h| {
+        h.plugins.iter().map(Plugin::target).collect()
+    })
+}
+
 /// Tells every plugin `n` (beNotified).
 pub fn notify(app: &mut App, n: &mut ScNotification) {
-    let fns: Vec<(usize, BeNotified)> = match &app.npp.host {
-        Some(h) => h.plugins.iter().map(|p| (p.index, p.be_notified)).collect(),
-        None => return,
-    };
-    for (index, f) in fns {
-        // SAFETY: the plugin's beNotified, with a notification that lives
-        // for the call.
-        call(app, Some(index), || unsafe { f(n as *mut ScNotification) });
+    let from = app.npp.host.as_ref().map_or(0, |h| {
+        let from = n.nmhdr.hwnd_from;
+        h.sci.iter().position(|s| *s == from).map_or(0, |v| v + 1)
+    });
+    for t in targets(app) {
+        match t {
+            // SAFETY: the plugin's beNotified, with a notification that
+            // lives for the call.
+            Target::Inside(index, f, _) => {
+                call(app, Some(index), || unsafe { f(n as *mut ScNotification) })
+            }
+            Target::Apart(pid) => call(app, None, || link::notify(pid, from as isize, n)),
+        }
     }
 }
 
@@ -1461,19 +1648,21 @@ pub fn notify_popup(app: &mut App, view: usize, n: &super::popup::Notice) {
     notify_sci(app, view, scn);
 }
 
-/// Calls `messageProc` of every plugin; the first that answers wins.
+/// Calls `messageProc` of every plugin; the first that answers wins. `w`
+/// and `l` are numbers.
 pub fn relay(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let fns: Vec<(usize, MessageProc)> = match &app.npp.host {
-        Some(h) => h
-            .plugins
-            .iter()
-            .map(|p| (p.index, p.message_proc))
-            .collect(),
-        None => return 0,
-    };
-    for (index, f) in fns {
-        // SAFETY: the plugin's messageProc.
-        let r = call(app, Some(index), || unsafe { f(msg, w, l) });
+    for t in targets(app) {
+        let r = match t {
+            // SAFETY: the plugin's messageProc.
+            Target::Inside(index, _, f) => call(app, Some(index), || unsafe { f(msg, w, l) }),
+            Target::Apart(pid) => {
+                let q = wire::Writer::default().number(msg as isize);
+                let q = q.number(w as isize).number(l);
+                call(app, None, || link::call(pid, link::kind::MESSAGE, &q.0))
+                    .and_then(|r| wire::Reader(&r).number())
+                    .unwrap_or(0)
+            }
+        };
         if r != 0 {
             return r;
         }
@@ -1481,22 +1670,22 @@ pub fn relay(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     0
 }
 
-/// `NPPM_MSGTOPLUGIN`: `messageProc` of the plugin called `module`.
+/// `NPPM_MSGTOPLUGIN`: `messageProc` of the plugin called `module`. What it
+/// points at is known to the two plugins only, so it does not reach one in
+/// another process.
 pub fn message_to(app: &mut App, module: &str, msg: u32, w: WPARAM, l: LPARAM) -> bool {
-    let f = app.npp.host.as_ref().and_then(|h| {
+    let target = app.npp.host.as_ref().and_then(|h| {
         h.plugins
             .iter()
             .find(|p| p.module.eq_ignore_ascii_case(module))
-            .map(|p| (p.index, p.message_proc))
+            .map(Plugin::target)
     });
-    match f {
-        Some((index, f)) => {
-            // SAFETY: the plugin's messageProc.
-            call(app, Some(index), || unsafe { f(msg, w, l) });
-            true
-        }
-        None => false,
-    }
+    let Some(Target::Inside(index, _, f)) = target else {
+        return false;
+    };
+    // SAFETY: the plugin's messageProc.
+    call(app, Some(index), || unsafe { f(msg, w, l) });
+    true
 }
 
 pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
@@ -1505,14 +1694,25 @@ pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
         relay(app, WM_COMMAND, id as usize, 0);
         return;
     }
-    let func = app.npp.host.as_ref().and_then(|h| {
+    let entry = app.npp.host.as_ref().and_then(|h| {
         let (_, pi, fi) = h.commands.iter().find(|(c, _, _)| *c == id)?;
         let p = &h.plugins[*pi];
-        Some((p.index, p.funcs().get(*fi)?.func?))
+        let f = match &p.body {
+            Body::Inside(l) => Some(l.command(*fi)?),
+            Body::Apart(_) => None,
+        };
+        Some((p.target(), *fi, f))
     });
-    if let Some((index, f)) = func {
+    match entry {
         // SAFETY: the plugin's command.
-        call(app, Some(index), || unsafe { f() });
+        Some((Target::Inside(index, ..), _, Some(f))) => {
+            call(app, Some(index), || unsafe { f() });
+        }
+        Some((Target::Apart(pid), entry, _)) => {
+            let q = wire::Writer::default().number(entry as isize);
+            call(app, None, || link::call(pid, link::kind::COMMAND, &q.0));
+        }
+        _ => {}
     }
 }
 
@@ -1529,6 +1729,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
         return;
     }
     guard::alive();
+    bury(app, ctx);
     changes(app);
     super::popups_frame(app, &mut super::tell);
     toolbar_textures(app, ctx);
@@ -1582,8 +1783,7 @@ fn script(app: &mut App, ctx: &egui::Context) {
     let id = app.npp.host.as_ref().and_then(|h| {
         h.commands.iter().find_map(|(id, pi, fi)| {
             let p = &h.plugins[*pi];
-            let name = item_name(&p.funcs()[*fi].name);
-            let name = name.trim_end_matches('\0').replace('&', "");
+            let name = p.items[*fi].name.replace('&', "");
             let pname = p.name.replace('&', "");
             (pname.eq_ignore_ascii_case(&plugin.replace('&', ""))
                 && name.trim().starts_with(&entry.replace('&', "")))
@@ -1607,9 +1807,9 @@ fn script(app: &mut App, ctx: &egui::Context) {
         if let Some(h) = &app.npp.host {
             for p in &h.plugins {
                 let entries: Vec<String> = p
-                    .funcs()
+                    .items
                     .iter()
-                    .map(|f| item_name(&f.name).trim_end_matches('\0').to_string())
+                    .map(|i| i.name.clone())
                     .filter(|n| !n.is_empty())
                     .collect();
                 log.push_str(&format!(
@@ -1812,6 +2012,7 @@ pub fn shutdown(app: &mut App) {
     notify_npp(app, NPPN_BEFORESHUTDOWN, 0);
     notify_npp(app, NPPN_SHUTDOWN, 0);
     guard::stop();
+    call(app, None, link::quit);
     unregister();
 }
 
@@ -1896,7 +2097,7 @@ pub fn command_name(app: &App, id: i32) -> Option<String> {
     let h = app.npp.host.as_ref()?;
     let (_, pi, fi) = h.commands.iter().find(|(c, ..)| *c == id)?;
     let p = &h.plugins[*pi];
-    let name = nex_rc::strip_mnemonic(&item_name(&p.funcs()[*fi].name));
+    let name = nex_rc::strip_mnemonic(&p.items[*fi].name);
     Some(format!("NPP Plug-Ins: {}: {name}", p.name))
 }
 
@@ -1948,6 +2149,7 @@ pub fn focus_main(app: &App) {
 /// place a window by them (a list, a tooltip) put it over the text.
 pub fn place_views(app: &App, rects: [Option<egui::Rect>; 2], pixels_per_point: f32) {
     let Some(h) = &app.npp.host else { return };
+    let mut places = Vec::new();
     for (view, r) in rects.iter().enumerate() {
         // a view not shown keeps the other's size, as Notepad++'s hidden
         // second view does
@@ -1960,18 +2162,29 @@ pub fn place_views(app: &App, rects: [Option<egui::Rect>; 2], pixels_per_point: 
         }
         if let Some(r) = r {
             let p = pixels_per_point;
+            let at = [r.min.x, r.min.y, r.width(), r.height()].map(|v| (v * p) as i32);
+            places.push(at);
             // SAFETY: a hidden child window of the host.
             unsafe {
                 SetWindowPos(
                     h.sci[view],
                     std::ptr::null_mut(),
-                    (r.min.x * p) as i32,
-                    (r.min.y * p) as i32,
-                    (r.width() * p) as i32,
-                    (r.height() * p) as i32,
+                    at[0],
+                    at[1],
+                    at[2],
+                    at[3],
                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_HIDEWINDOW,
                 );
             }
         }
     }
+    link::place(h.npp, &places);
+}
+
+/// `sessionInfo` of `NPPM_SAVESESSION`.
+#[repr(C)]
+pub struct SessionInfo {
+    pub path: *const u16,
+    pub nb_file: i32,
+    pub files: *const *const u16,
 }

@@ -147,6 +147,40 @@ pub fn allow(root: &Path, dll: &Path) -> std::io::Result<()> {
     store(root, &list)
 }
 
+// ----- plugins in processes of their own ----------------------------------------
+
+const APART: &str = ".notepadex-apart";
+
+/// The plugins that run in processes of their own.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Apart(Vec<PathBuf>);
+
+impl Apart {
+    pub fn has(&self, dll: &Path) -> bool {
+        self.0.iter().any(|d| same(d, dll))
+    }
+
+    pub fn set(&mut self, dll: &Path, on: bool) {
+        self.0.retain(|d| !same(d, dll));
+        if on {
+            self.0.push(dll.to_path_buf());
+        }
+    }
+
+    pub fn store(&self, root: &Path) -> std::io::Result<()> {
+        let lines: Vec<String> = self.0.iter().map(|d| d.display().to_string()).collect();
+        std::fs::create_dir_all(root)?;
+        std::fs::write(root.join(APART), lines.join("\n"))
+    }
+}
+
+/// `plugins/.notepadex-apart`: a DLL a line.
+pub fn apart(root: &Path) -> Apart {
+    let text = std::fs::read_to_string(root.join(APART)).unwrap_or_default();
+    let dlls = text.lines().filter(|l| !l.is_empty());
+    Apart(dlls.map(PathBuf::from).collect())
+}
+
 // ----- the file of a run ------------------------------------------------------
 
 /// What the file begins with: four numbers follow (see [`Head`]), then the
@@ -534,6 +568,11 @@ mod tests {
             std::fs::write(d, "another").unwrap();
         }
         assert_eq!(names(), [dlls[0].clone()]);
+        // apart from that, where one runs
+        let mut a = apart(&root);
+        a.set(&dlls[1], true);
+        a.store(&root).unwrap();
+        assert!(apart(&root).has(&dlls[1]) && !apart(&root).has(&dlls[0]));
         allow(&root, &dlls[0]).unwrap();
         assert!(names().is_empty());
         assert!(!root.join(SKIPPED).exists());
