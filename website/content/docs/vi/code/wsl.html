@@ -8,7 +8,7 @@ description: Dùng NotepadEX trên Windows với các tệp trong WSL: mở chú
 
 <h2>Mở tệp</h2>
 <ul>
-<li><b>Từ shell WSL:</b> gõ <code>notepadex file.txt</code>, hoặc <code>notepadex .</code> cho các tệp của một thư mục. Trình cài đặt thêm thư mục <code>bin</code> của NotepadEX vào <code>PATH</code> của Windows, và WSL thêm đường dẫn đó vào <code>PATH</code> của mọi bản phân phối; script <code>notepadex</code> ở đó chuyển đường dẫn Linux thành đường dẫn Windows và khởi động NotepadEX mà không chiếm giữ shell. Với bản .zip di động, hãy tự thêm thư mục <code>bin</code> của nó vào <code>PATH</code>.</li>
+<li><b>Từ shell WSL:</b> gõ <code>notepadex file.txt</code>, hoặc <code>nex .</code> để mở thư mục hiện tại làm dự án (<code>nex</code> là dạng ngắn của <code>notepadex</code>). Trình cài đặt thêm thư mục <code>bin</code> của NotepadEX vào <code>PATH</code> của Windows, và WSL thêm đường dẫn đó vào <code>PATH</code> của mọi bản phân phối; script <code>notepadex</code> ở đó chuyển đường dẫn Linux thành đường dẫn Windows và khởi động NotepadEX mà không chiếm giữ shell. Với bản .zip di động, hãy tự thêm thư mục <code>bin</code> của nó vào <code>PATH</code>.</li>
 <li><b>Từ Windows:</b> Tệp &gt; Mở, Thư mục như là không gian làm việc và dòng lệnh đều chấp nhận đường dẫn <code>\\wsl.localhost\&lt;distro&gt;\…</code> và <code>\\wsl$\&lt;distro&gt;\…</code>. Chúng nằm trên máy tính của bạn, nên không có Cảnh báo đường dẫn mạng nào được hiển thị cho chúng.</li>
 </ul>
 <p>Khi lưu, tệp được ghi tại chỗ, nên chủ sở hữu và quyền của nó, như bit thực thi của một script, vẫn được giữ nguyên, kiểu kết thúc dòng cũng vậy.</p>

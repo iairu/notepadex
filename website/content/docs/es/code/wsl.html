@@ -8,7 +8,7 @@ description: Usa NotepadEX en Windows con archivos de WSL: ábrelos desde un she
 
 <h2>Abrir archivos</h2>
 <ul>
-<li><b>Desde un shell de WSL:</b> escribe <code>notepadex file.txt</code>, o <code>notepadex .</code> para los archivos de una carpeta. El instalador añade la carpeta <code>bin</code> de NotepadEX al <code>PATH</code> de Windows, que WSL añade al <code>PATH</code> de cada distribución; el script <code>notepadex</code> que hay allí convierte las rutas de Linux en rutas de Windows e inicia NotepadEX sin bloquear el shell. Con el .zip portable, añade tú mismo su carpeta <code>bin</code> al <code>PATH</code>.</li>
+<li><b>Desde un shell de WSL:</b> escribe <code>notepadex file.txt</code>, o <code>nex .</code> para abrir la carpeta actual como proyecto (<code>nex</code> es la forma corta de <code>notepadex</code>). El instalador añade la carpeta <code>bin</code> de NotepadEX al <code>PATH</code> de Windows, que WSL añade al <code>PATH</code> de cada distribución; el script <code>notepadex</code> que hay allí convierte las rutas de Linux en rutas de Windows e inicia NotepadEX sin bloquear el shell. Con el .zip portable, añade tú mismo su carpeta <code>bin</code> al <code>PATH</code>.</li>
 <li><b>Desde Windows:</b> Archivo &gt; Abrir, Carpeta como espacio de trabajo y la línea de comandos aceptan rutas <code>\\wsl.localhost\&lt;distro&gt;\…</code> y <code>\\wsl$\&lt;distro&gt;\…</code>. Están en tu ordenador, así que no se muestra el aviso Network Path Warning para ellas.</li>
 </ul>
 <p>Al guardar, el archivo se escribe en su sitio, así que su propietario y sus permisos, como el bit de ejecución de un script, se mantienen como estaban, y sus finales de línea también.</p>

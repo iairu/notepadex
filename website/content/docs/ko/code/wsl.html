@@ -8,7 +8,7 @@ description: Windows의 NotepadEX에서 WSL 안의 파일을 다룹니다. Linux
 
 <h2>파일 열기</h2>
 <ul>
-<li><b>WSL 셸에서:</b> <code>notepadex file.txt</code>를 입력하거나, 폴더의 파일을 열려면 <code>notepadex .</code>를 입력합니다. 설치 프로그램은 NotepadEX의 <code>bin</code> 폴더를 Windows <code>PATH</code>에 넣고, WSL은 이를 모든 배포판의 <code>PATH</code>에 추가합니다. 그 안의 <code>notepadex</code> 스크립트가 Linux 경로를 Windows 경로로 바꾸고, 셸을 붙잡지 않은 채 NotepadEX를 시작합니다. 포터블 .zip을 쓴다면 그 <code>bin</code> 폴더를 직접 <code>PATH</code>에 추가하세요.</li>
+<li><b>WSL 셸에서:</b> <code>notepadex file.txt</code>를 입력하거나, 현재 폴더를 프로젝트로 열려면 <code>nex .</code>를 입력합니다(<code>nex</code>는 <code>notepadex</code>의 줄임말입니다). 설치 프로그램은 NotepadEX의 <code>bin</code> 폴더를 Windows <code>PATH</code>에 넣고, WSL은 이를 모든 배포판의 <code>PATH</code>에 추가합니다. 그 안의 <code>notepadex</code> 스크립트가 Linux 경로를 Windows 경로로 바꾸고, 셸을 붙잡지 않은 채 NotepadEX를 시작합니다. 포터블 .zip을 쓴다면 그 <code>bin</code> 폴더를 직접 <code>PATH</code>에 추가하세요.</li>
 <li><b>Windows에서:</b> 파일 &gt; 열기, 폴더를 작업 영역으로, 명령줄 모두 <code>\\wsl.localhost\&lt;distro&gt;\…</code>와 <code>\\wsl$\&lt;distro&gt;\…</code> 경로를 받습니다. 이 경로는 내 컴퓨터에 있으므로 네트워크 경로 경고가 표시되지 않습니다.</li>
 </ul>
 <p>저장하면 파일을 제자리에 쓰므로 소유자와 권한(예: 스크립트의 실행 비트)과 줄 끝 문자가 그대로 유지됩니다.</p>

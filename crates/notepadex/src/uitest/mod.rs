@@ -18,8 +18,11 @@
 //!   left alone.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `motion` turns the animations off, and looks for any left.
+//! - `project` opens folders and files as the command line and a second
+//!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `session` types in a large document while the session is stored.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
@@ -50,10 +53,12 @@ mod find_files;
 mod graph;
 mod help;
 mod large;
+mod live_markdown;
 mod macros;
 mod menus;
 mod motion;
 mod plugin_popups;
+mod project;
 mod raster;
 mod replace_files;
 mod session;

@@ -8,7 +8,7 @@ description: Usa NotepadEX su Windows con i file dentro WSL: aprili da una shell
 
 <h2>Aprire i file</h2>
 <ul>
-<li><b>Da una shell WSL:</b> digita <code>notepadex file.txt</code>, oppure <code>notepadex .</code> per i file di una cartella. Il programma di installazione mette la cartella <code>bin</code> di NotepadEX nel <code>PATH</code> di Windows, che WSL aggiunge al <code>PATH</code> di ogni distro; lo script <code>notepadex</code> che si trova lì converte i percorsi Linux in percorsi Windows e avvia NotepadEX senza bloccare la shell. Con il .zip portable, aggiungi tu la sua cartella <code>bin</code> al <code>PATH</code>.</li>
+<li><b>Da una shell WSL:</b> digita <code>notepadex file.txt</code>, oppure <code>nex .</code> per aprire la cartella corrente come progetto (<code>nex</code> è la forma breve di <code>notepadex</code>). Il programma di installazione mette la cartella <code>bin</code> di NotepadEX nel <code>PATH</code> di Windows, che WSL aggiunge al <code>PATH</code> di ogni distro; lo script <code>notepadex</code> che si trova lì converte i percorsi Linux in percorsi Windows e avvia NotepadEX senza bloccare la shell. Con il .zip portable, aggiungi tu la sua cartella <code>bin</code> al <code>PATH</code>.</li>
 <li><b>Da Windows:</b> File &gt; Apri, Cartella come Area di Lavoro e la riga di comando accettano percorsi <code>\\wsl.localhost\&lt;distro&gt;\…</code> e <code>\\wsl$\&lt;distro&gt;\…</code>. Si trovano sul tuo computer, quindi per essi non viene mostrato alcun Network Path Warning.</li>
 </ul>
 <p>Il salvataggio scrive il file sul posto, quindi proprietario e permessi, come il bit di esecuzione di uno script, restano invariati, così come i caratteri di fine riga.</p>

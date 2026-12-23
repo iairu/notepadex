@@ -112,6 +112,23 @@ Description: Notepad++, rebuilt in Rust and made to be extended
  NotepadEX is a Rust port of the Notepad++ source code editor, with the same
  menus, dialogs and shortcuts.
 CTRL
+# `nex` for short. Not a file of the package: nvi has a /usr/bin/nex too, and
+# dpkg would refuse to install the two together.
+cat > "$pkg/DEBIAN/postinst" <<'SH'
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ ! -e /usr/bin/nex ] && [ ! -L /usr/bin/nex ]; then
+  ln -s notepadex /usr/bin/nex
+fi
+SH
+cat > "$pkg/DEBIAN/prerm" <<'SH'
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && [ "$(readlink /usr/bin/nex)" = notepadex ]; then
+  rm -f /usr/bin/nex
+fi
+SH
+chmod 755 "$pkg/DEBIAN/postinst" "$pkg/DEBIAN/prerm"
 dpkg-deb --root-owner-group --build "$pkg" "dist/$deb.deb" >/dev/null
 rm -rf "$pkg"
 

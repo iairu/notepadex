@@ -30,9 +30,16 @@ thread_local! {
 
 /// The diagram `source` as SVG, in the dark or the light theme.
 pub fn to_svg(source: &str, dark: bool) -> Result<String, String> {
+    draw(source, dark, true)
+}
+
+fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
     let mut options = mermaid_rs_renderer::RenderOptions::default();
     if dark {
         options.theme = mermaid_rs_renderer::Theme::dark();
+    }
+    if !filled {
+        options.theme.background = "none".into();
     }
     // a diagram can be big: don't let a panic in the layout take the
     // program with it
@@ -42,29 +49,40 @@ pub fn to_svg(source: &str, dark: bool) -> Result<String, String> {
 }
 
 fn parse(source: &str, dark: bool) -> Svg {
-    let svg = to_svg(source, dark)?;
+    // (on the editor's or the preview's own background)
+    let svg = draw(source, dark, false)?;
     crate::md_images::parse_svg(svg.as_bytes()).map(std::sync::Arc::new)
 }
 
-/// Shows the diagram of a ```` ```mermaid ```` block, fit to the width.
-pub fn show(ui: &mut Ui, source: &str) {
-    let source = source.trim_end();
-    let ctx = ui.ctx().clone();
+/// The diagram `source`, laid out once.
+fn tree(cache: &mut Cache, source: &str, dark: bool, pass: u64) -> Svg {
+    let (svg, used) = cache
+        .svgs
+        .entry((source.to_string(), dark))
+        .or_insert_with(|| (parse(source, dark), pass));
+    *used = pass;
+    svg.clone()
+}
+
+/// The diagram's own size, in points. Nothing is drawn yet.
+pub fn natural_size(ctx: &egui::Context, source: &str, dark: bool) -> Result<Vec2, String> {
+    let pass = ctx.cumulative_pass_nr();
+    let tree = CACHE.with_borrow_mut(|cache| tree(cache, source, dark, pass))?;
+    Ok(Vec2::new(tree.size().width(), tree.size().height()))
+}
+
+/// The diagram drawn to fit `avail` points of width, and the size to show
+/// it at.
+pub fn texture(
+    ctx: &egui::Context,
+    source: &str,
+    dark: bool,
+    avail: f32,
+) -> Result<(egui::TextureId, Vec2), String> {
     let pass = ctx.cumulative_pass_nr();
     let ppp = ctx.pixels_per_point();
-    let dark = ui.visuals().dark_mode;
-    let avail = ui.available_width().max(40.0);
-
-    let drawn = CACHE.with_borrow_mut(|cache| {
-        let (svg, used) = cache
-            .svgs
-            .entry((source.to_string(), dark))
-            .or_insert_with(|| (parse(source, dark), pass));
-        *used = pass;
-        let tree = match svg {
-            Ok(tree) => tree.clone(),
-            Err(e) => return Err(e.clone()),
-        };
+    CACHE.with_borrow_mut(|cache| {
+        let tree = tree(cache, source, dark, pass)?;
         let natural = Vec2::new(tree.size().width(), tree.size().height());
         // fit to the panel, never larger than the diagram's own size
         let fit = (avail / natural.x).min(1.0);
@@ -94,7 +112,17 @@ pub fn show(ui: &mut Ui, source: &str) {
             cache.svgs.retain(|_, (_, u)| pass.saturating_sub(*u) < 300);
         }
         Ok((id, size))
-    });
+    })
+}
+
+/// Shows the diagram of a ```` ```mermaid ```` block, fit to the width.
+pub fn show(ui: &mut Ui, source: &str) {
+    let source = source.trim_end();
+    let ctx = ui.ctx().clone();
+    let dark = ui.visuals().dark_mode;
+    let avail = ui.available_width().max(40.0);
+
+    let drawn = texture(&ctx, source, dark, avail);
 
     ui.add_space(4.0);
     match drawn {

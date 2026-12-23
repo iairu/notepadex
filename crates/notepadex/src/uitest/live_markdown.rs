@@ -1,0 +1,169 @@
+//! View > Live Markdown Editing: a note typed, formatted and clicked in.
+
+use super::driver::Ui;
+use egui::{pos2, vec2, Key, Modifiers, Pos2};
+
+const NOTE: &str = include_str!("live_markdown.md");
+
+fn open(dark: bool, name: &str, text: &str) -> Ui {
+    let f = super::work_dir().join(name);
+    std::fs::write(&f, text).unwrap();
+    let mut ui = Ui::sized(dark, &[f], vec2(1100.0, 900.0));
+    ui.app().live_markdown.on = true;
+    ui.settle();
+    ui
+}
+
+/// The caret at `|` in `text`, which is what the document has.
+fn put(ui: &mut Ui, text: &str) {
+    let at = text.chars().position(|c| c == '|').unwrap();
+    let text = text.replacen('|', "", 1);
+    let app = ui.app();
+    let doc = &mut app.tab().doc;
+    let n = doc.len_chars();
+    doc.replace_range(0, n, &text);
+    doc.set_caret(at, false);
+    ui.settle();
+}
+
+fn check(ui: &mut Ui, want: &str) {
+    let mut text: Vec<char> = ui.text().chars().collect();
+    let caret = ui.app().doc().sel.caret;
+    text.insert(caret, '|');
+    assert_eq!(text.into_iter().collect::<String>(), want);
+}
+
+/// Where the caret is drawn.
+fn caret(ui: &mut Ui) -> egui::Rect {
+    ui.app()
+        .tab()
+        .view
+        .caret_rect
+        .expect("the caret is on screen")
+}
+
+#[test]
+fn pictures_of_a_note() {
+    super::isolated("live_markdown::pictures_of_a_note", || {
+        for dark in [false, true] {
+            let name = if dark { "dark" } else { "light" };
+            let mut ui = open(dark, "note.md", NOTE);
+            ui.settle();
+            ui.shot(&format!("live-{name}"));
+            // the source of a formula, a heading and a table
+            for (n, what) in ["## Tasks", "\\frac", "| Fast"].into_iter().enumerate() {
+                let text = ui.text();
+                let at = text[..text.find(what).unwrap()].chars().count() + 4;
+                let app = ui.app();
+                app.tab().doc.set_caret(at, false);
+                app.tab().view.reveal_caret = true;
+                ui.settle();
+                ui.shot(&format!("live-{name}-{n}"));
+            }
+        }
+    });
+}
+
+#[test]
+fn typing_goes_on_with_a_list() {
+    super::isolated("live_markdown::typing_goes_on_with_a_list", || {
+        let mut ui = open(false, "list.md", "");
+        let none = Modifiers::NONE;
+        put(&mut ui, "- [x] one|");
+        ui.key(none, Key::Enter);
+        ui.type_text("two");
+        check(&mut ui, "- [x] one\n- [ ] two|");
+        ui.key(none, Key::Tab);
+        check(&mut ui, "- [x] one\n  - [ ] two|");
+        ui.key(Modifiers::SHIFT, Key::Tab);
+        ui.key(none, Key::Enter);
+        ui.key(none, Key::Enter);
+        check(&mut ui, "- [x] one\n- [ ] two\n|");
+        // the keys of a Markdown editor
+        put(&mut ui, "a wo|rd");
+        ui.key(Modifiers::CTRL, Key::B);
+        check(&mut ui, "a **wo|rd**");
+        ui.key(Modifiers::CTRL, Key::I);
+        check(&mut ui, "a ***wo|rd***");
+        ui.key(Modifiers::CTRL, Key::Num2);
+        check(&mut ui, "## a ***wo|rd***");
+        // off, they are Notepad++'s again
+        ui.app().live_markdown.on = false;
+        ui.settle();
+        put(&mut ui, "a wo|rd");
+        ui.key(Modifiers::CTRL, Key::B);
+        check(&mut ui, "a wo|rd");
+    });
+}
+
+#[test]
+fn the_bar_and_the_menus_format() {
+    super::isolated("live_markdown::the_bar_and_the_menus_format", || {
+        let mut ui = open(false, "bar.md", "");
+        let press = |ui: &mut Ui, name: &str| {
+            let at = |ui: &Ui| ui.seen().into_iter().find(|s| s.label == name);
+            let s = at(ui).unwrap_or_else(|| panic!("no {name}"));
+            ui.click_at(s.rect.center());
+            ui.settle();
+        };
+        put(&mut ui, "some wo|rds");
+        press(&mut ui, "Bold");
+        check(&mut ui, "some **wo|rds**");
+        press(&mut ui, "Bold");
+        press(&mut ui, "Task List");
+        check(&mut ui, "- [ ] some wo|rds");
+        // the editor has the keyboard again
+        ui.type_text("x");
+        check(&mut ui, "- [ ] some wox|rds");
+        for id in [crate::live_markdown::CMD_BAR, crate::live_markdown::CMD_BAR] {
+            let shown = ui.seen().iter().any(|s| s.label == "Task List");
+            assert_eq!(shown, ui.app().live_markdown.bar);
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, id);
+            ui.settle();
+        }
+    });
+}
+
+#[test]
+fn clicks_land_where_the_text_is() {
+    super::isolated("live_markdown::clicks_land_where_the_text_is", || {
+        let text = "|first\n\n# A big heading\n\ntext **bold** more\n\n$$\nx^2\n$$\n\nlast";
+        let mut ui = open(false, "click.md", "");
+        put(&mut ui, text);
+        let top = caret(&mut ui);
+        let row = top.height();
+        let line = |n: f32| pos2(top.left(), top.top() + (n + 0.5) * row);
+        // the heading takes two rows; its end is right of the text
+        ui.click_at(line(3.0) + vec2(500.0, 0.0));
+        let plain = text.replacen('|', "", 1);
+        check(&mut ui, &plain.replacen("heading", "heading|", 1));
+        let big = caret(&mut ui);
+        assert!(big.height() > row * 1.5, "{big:?}");
+        // clicked again where the caret stands: it stays, though the `# `
+        // is in sight now
+        ui.click_at(big.center());
+        check(&mut ui, &plain.replacen("heading", "heading|", 1));
+        ui.shot("live-heading");
+        // the middle of a heading being edited
+        ui.key(Modifiers::NONE, Key::Home);
+        let (left, mid) = (caret(&mut ui).left(), |a: Pos2, x: f32| pos2(x, a.y));
+        let w = (big.left() - left) / 15.0;
+        ui.click_at(mid(big.center(), left + 4.1 * w));
+        check(&mut ui, &plain.replacen("# A big", "# A |big", 1));
+        // a formula: into its source, and out again
+        let down = |ui: &mut Ui| ui.key(Modifiers::NONE, Key::ArrowDown);
+        for _ in 0..5 {
+            down(&mut ui);
+        }
+        let at = ui.app().doc().sel.caret;
+        let doc = ui.app().doc();
+        assert_eq!(doc.line_of(at), 7, "a formula's lines are walked through");
+        ui.shot("live-formula");
+        for _ in 0..3 {
+            down(&mut ui);
+        }
+        let doc = ui.app().doc();
+        assert_eq!(doc.line_of(doc.sel.caret), 10);
+    });
+}

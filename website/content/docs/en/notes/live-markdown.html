@@ -1,15 +1,45 @@
 <!--
 title: Live Markdown editing
-seo: Live Markdown editing, rendered while you type
-description: Write Markdown in NotepadEX with headings, bold text, lists, check boxes and pictures shown rendered in place, as in Typora and Obsidian.
+seo: Visual Markdown editing in NotepadEX
+description: Edit Markdown rendered in place in NotepadEX. Formatting bar, keyboard shortcuts, tables, formulas, Mermaid diagrams, callouts, and lists that go on by themselves.
 -->
-<p><b>View &gt; Live Markdown Editing</b> shows a Markdown document rendered in the editor itself. The line you are on shows its source, the others how they look:</p>
-<ul>
-<li>headings larger and bold, without their <code>#</code>,</li>
-<li>bold, italic, struck-out text and code without their markers, and links as their text,</li>
-<li>bullets, quotes with a bar, rules as lines and code blocks on a band,</li>
-<li>check boxes that you tick with a click,</li>
-<li>pictures under the line that names them.</li>
-</ul>
+<p><b>View &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) shows a Markdown document rendered in the editor itself, as Obsidian and Typora do. The line the caret is in shows its Markdown, every other line shows what it means. The file stays plain Markdown.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="A note in NotepadEX with headings, a task list, a callout, a table and a formula rendered in the editor, and the formatting bar above it"><figcaption>A note, edited as it looks.</figcaption></figure>
 <p>It is still the editor: every line keeps its number, and searching, multiple cursors and all other commands work as usual. Choose the command again to see the plain source.</p>
-<p>To see the finished page beside the text, use the <a href="/docs/files/markdown-preview/">Markdown preview</a>. For tables, see <a href="/docs/files/csv-tables/#markdown-tables">Markdown tables</a>.</p>
+
+<h2>What is shown</h2>
+<ul>
+<li>Headings in their size, also while you edit them, and bold, italic, struck out, <code>==highlighted==</code>, code, links, <code>[[note links]]</code> and <code>#tags</code>.</li>
+<li>Tables with aligned columns. Text too long for a column wraps in its cell.</li>
+<li>Formulas between <code>$</code> or <code>$$</code>, <code>mermaid</code> diagrams and pictures. With the caret in a formula or a diagram, its source is shown above the drawing, which follows as you type.</li>
+<li>Callouts such as <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> and <code>&gt; [!question]</code> in their colour.</li>
+<li>Code blocks with their colours, and a <b>Copy</b> button under the pointer.</li>
+</ul>
+<p>Click a task's box to tick it. <kbd>Ctrl</kbd>+click opens a link or a note.</p>
+<p>Lines wrap at the edge of the window, by the text you see. <b>View &gt; Wrap Lines in Live Markdown</b> turns that off.</p>
+
+<h2>Format text</h2>
+<p>The bar above the document has the heading level, bold, italic, lists, links, tables and blocks. A button is lit when the caret is in what it makes, and used again it takes the formatting away. <b>View &gt; Markdown Formatting Bar</b> hides it.</p>
+<p>Every command is also in <b>Edit &gt; Markdown</b>, in the context menu, and in the <a href="/docs/customize/title-bar-and-palette/">command palette</a>: type <code>Markdown:</code>. There you can also make a footnote, a callout or a table of contents, and number a list again.</p>
+<p>While Live Markdown Editing is on, these keys work in a Markdown document. In other documents they do what they do in Notepad++, and a key you gave to another command in the Shortcut Mapper stays that command's.</p>
+<table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Bold</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Italic</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Inline code</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Link</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> to <kbd>Ctrl+6</kbd></td><td>Heading 1 to 6</td></tr>
+</tbody>
+</table>
+
+<h2>Lists, quotes and tables</h2>
+<ul>
+<li><kbd>Enter</kbd> goes on with a list, a task list or a quote. On an empty item it ends the list. <kbd>Shift+Enter</kbd> starts a new line in the same item.</li>
+<li><kbd>Tab</kbd> and <kbd>Shift+Tab</kbd> move an item in and out, with the items under it. Numbered lists count themselves again.</li>
+<li>In a table <kbd>Tab</kbd> goes to the next cell, and <kbd>Enter</kbd> to the cell below. After the last row it adds one.</li>
+<li>Paste an address over selected text to make a link of it.</li>
+<li>With text selected, type <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> or <code>`</code> to put it around the text.</li>
+</ul>
+<p>All but the last, and the table's <kbd>Enter</kbd>, work with Live Markdown Editing off too.</p>
+<p>To see the rendered document beside its text instead, use the <a href="/docs/files/markdown-preview/">Markdown preview</a>. For the table commands, see <a href="/docs/files/csv-tables/#markdown-tables">Markdown tables</a>.</p>
