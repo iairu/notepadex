@@ -2,6 +2,9 @@
 /target/
 **/target/
 
+# Python
+__pycache__/
+
 # Release packaging output
 /dist/
 
