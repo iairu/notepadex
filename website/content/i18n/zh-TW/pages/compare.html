@@ -108,7 +108,7 @@ wide: yes
 .cmp .spd .ex{background:var(--yb)}
 .cmp .spd thead .ex{background:var(--y);color:#111}
 .cmp .spd td.w{font-weight:800}
-@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
@@ -122,20 +122,41 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>輸入速度</h2>
-<p>從按下按鍵到螢幕像素變化的時間，越短越好。NotepadEX 在四項測試中都快於 Zed，而 VS Code 在四項中都是最快的。</p>
+<p>從按下按鍵到螢幕像素變化的時間，越短越好。在兩台電腦的所有測試中，NotepadEX 都快於 Zed。VS Code 只在第一台上測試，在那裡是最快的。</p>
+<h3>沒有顯示卡的 Linux 電腦</h3>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">檔案</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
+<thead><tr><th scope="col">檔案</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>自動完成開啟</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>自動完成關閉</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動完成開啟</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>自動完成關閉</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動完成開啟</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td><td>+3.1 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動完成關閉</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td><td>+3.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成開啟</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td><td>+17.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成關閉</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td><td>+20.6 ms</td></tr>
 </tbody></table></div>
 <ul>
 <li>數值為 2026 年 12 月 23 日測得的 50 次按鍵的中位數，每個數值測試一輪。每列最快的以粗體顯示。</li>
-<li>測試電腦為 4 核心，沒有顯示卡。Zed 對顯示卡的依賴最大，因此在有顯示卡的電腦上預計會更快。</li>
+<li>測試電腦為 4 核心，沒有顯示卡。</li>
 <li>VS Code 顯示 50 MB 檔案時沒有語法色彩。</li>
 <li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Windows 筆記型電腦</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">檔案</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>自動完成開啟 · Intel UHD</small></th><td class="ex w">21.7 ms</td><td>31.0 ms</td><td>+9.3 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動完成關閉 · Intel UHD</small></th><td class="ex w">21.8 ms</td><td>31.5 ms</td><td>+9.7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成開啟 · Intel UHD</small></th><td class="ex w">73.2 ms</td><td>409.8 ms</td><td>+336.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成關閉 · Intel UHD</small></th><td class="ex w">24.6 ms</td><td>549.3 ms</td><td>+524.7 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動完成開啟 · NVIDIA T1200</small></th><td class="ex w">25.3 ms</td><td>30.2 ms</td><td>+4.9 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自動完成關閉 · NVIDIA T1200</small></th><td class="ex w">24.9 ms</td><td>31.5 ms</td><td>+6.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成開啟 · NVIDIA T1200</small></th><td class="ex w">76.7 ms</td><td>400.9 ms</td><td>+324.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自動完成關閉 · NVIDIA T1200</small></th><td class="ex w">25.4 ms</td><td>536.8 ms</td><td>+511.4 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>每個數值取三輪測試的中間值，每輪 50 次按鍵，測於 2026 年 12 月 23 日。</li>
+<li>60 Hz 的螢幕每 16.7 ms 才變化一次，因此 Rust 檔案中的差距很難察覺。</li>
+<li>在 50 MB 檔案中，Zed 各輪結果相差很大：從 265 到 593 ms。</li>
+<li>這個 NotepadEX 版本還沒有針對大型檔案加速的自動完成；在 Linux 上測試的版本已經有了。</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
 </ul>
 </section>
 

@@ -108,7 +108,7 @@ wide: yes
 .cmp .spd .ex{background:var(--yb)}
 .cmp .spd thead .ex{background:var(--y);color:#111}
 .cmp .spd td.w{font-weight:800}
-@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
@@ -122,20 +122,41 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Viteza de tastare</h2>
-<p>Timpul de la apăsarea unei taste până la schimbarea pixelului pe ecran; mai puțin e mai bine. NotepadEX este mai rapid decât Zed în toate cele patru teste, iar VS Code este cel mai rapid în toate patru.</p>
+<p>Timpul de la apăsarea unei taste până la schimbarea pixelului pe ecran; mai puțin e mai bine. NotepadEX este mai rapid decât Zed în fiecare test, pe ambele calculatoare. VS Code a fost măsurat doar pe primul, unde este cel mai rapid.</p>
+<h3>Calculator cu Linux fără placă grafică</h3>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Fișier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
+<thead><tr><th scope="col">Fișier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
 </tbody></table></div>
 <ul>
 <li>Mediane din 50 de taste, câte o rulare pentru fiecare valoare, măsurate pe 23 decembrie 2026. Cel mai rapid din fiecare rând este cu aldine.</li>
-<li>Calculatorul avea 4 nuclee și nicio placă grafică. Zed se bazează cel mai mult pe ea, deci ar trebui să fie mai rapid pe un calculator care are una.</li>
+<li>Calculatorul avea 4 nuclee și nicio placă grafică.</li>
 <li>VS Code a afișat fișierul de 50 MB fără culori de sintaxă.</li>
 <li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Laptop cu Windows</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Fișier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocompletare oprită · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare pornită · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocompletare oprită · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Fiecare număr este valoarea din mijloc a trei rulări a câte 50 de taste, măsurate pe 23 decembrie 2026.</li>
+<li>Ecranul de 60 Hz se schimbă doar la fiecare 16,7 ms, așa că diferența la fișierul Rust abia se observă.</li>
+<li>La fișierul de 50 MB, rulările Zed au variat mult: de la 265 la 593 ms.</li>
+<li>Acest NotepadEX nu avea încă autocompletarea mai rapidă pentru fișiere mari; cel măsurat pe Linux o avea.</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
 </ul>
 </section>
 

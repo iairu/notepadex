@@ -852,3 +852,88 @@ fn the_next_program_is_used_when_one_does_not_start() {
     drop(m);
     remove_dir(&dir);
 }
+
+/// The folder the next server says it was given.
+fn root(m: &LspManager) -> String {
+    loop {
+        if let Event::Message { text, .. } = next(m, |e| matches!(e, Event::Message { .. })) {
+            if let Some(root) = text.strip_prefix("root ") {
+                return root.to_string();
+            }
+        }
+    }
+}
+
+fn open(m: &LspManager, doc: u64, path: &std::path::Path) {
+    m.send(Command::Open {
+        doc,
+        path: path.to_path_buf(),
+        language: nex_core::lang::detect(path),
+        text: "ERR\n".into(),
+    });
+}
+
+#[test]
+fn files_are_on_their_own_until_a_folder_is_opened() {
+    let (m, dir) = misbehaving("folders", "--root");
+    // a project around the file changes nothing while no folder is open
+    std::fs::create_dir_all(dir.join("open/deep/er")).unwrap();
+    std::fs::write(dir.join(".git"), "").unwrap();
+    assert_eq!(root(&m), "none");
+
+    // a file elsewhere shares the server: no other one says its root
+    let inside = dir.join("open/deep/er/b.tcl");
+    open(&m, 2, &inside);
+    next(
+        &m,
+        |e| matches!(e, Event::Diagnostics { doc: 2, items } if items.len() == 1),
+    );
+
+    // the folder is opened: the file in it moves to a server of the folder
+    let folder = dir.join("open");
+    m.send(Command::SetFolders(vec![folder.clone()]));
+    assert_eq!(root(&m), nex_lsp::path_to_uri(&folder));
+    next(
+        &m,
+        |e| matches!(e, Event::Diagnostics { doc: 2, items } if items.len() == 1),
+    );
+
+    // and back when it is closed; the folder's server ends
+    m.send(Command::SetFolders(Vec::new()));
+    let (mut ended, mut checked) = (false, false);
+    while !(ended && checked) {
+        match next(&m, |_| true) {
+            Event::Stopped { .. } => ended = true,
+            Event::Diagnostics { doc: 2, items } => checked = items.len() == 1,
+            _ => {}
+        }
+    }
+    m.send(Command::Close { doc: 1 });
+    m.send(Command::Close { doc: 2 });
+    stopped(&m);
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn a_server_that_needs_a_folder_gets_the_files() {
+    let (m, dir) = misbehaving("needs-folder", "--needs-folder");
+    assert_eq!(root(&m), nex_lsp::path_to_uri(&dir));
+    m.send(Command::Close { doc: 1 });
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn nothing_is_installed_when_servers_are_off() {
+    let m = LspManager::new(Config::parse(r#"{"enabled": false}"#).unwrap(), || {});
+    open(&m, 1, &std::env::temp_dir().join("a.yaml"));
+    assert_eq!(
+        next(&m, |_| true),
+        Event::Status {
+            doc: 1,
+            state: ServerState::NoServer
+        }
+    );
+    assert_eq!(m.wait(Duration::from_millis(200)), None);
+}

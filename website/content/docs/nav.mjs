@@ -15,4 +15,6 @@ export const sections = [
   { slug: "extensions", pages: ["notepad-plus-plus-plugins", "notepadex-plugins", "zed-extensions", "themes-and-icon-themes", "slash-commands", "lua-scripts"] },
   { slug: "customize", pages: ["preferences", "dark-mode-and-styles", "title-bar-and-palette", "toolbar-and-tab-bar", "keyboard-shortcuts", "settings-json", "settings-profiles", "fonts", "interface-language", "accessibility"] },
   { slug: "help", pages: ["help-book", "get-help", "troubleshooting", "faq", "whats-new"] },
+  // written by the program: see "The Reference section" in ../../README.md
+  { slug: "reference", pages: ["shortcuts", "commands", "settings"] },
 ];

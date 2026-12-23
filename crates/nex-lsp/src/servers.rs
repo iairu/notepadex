@@ -106,6 +106,24 @@ pub struct ServerSpec {
 
 const GIT: &[&str] = &[".git"];
 
+/// Whether server `id` finds the project of each file by itself, so that
+/// one server does for all the projects of an opened folder.
+pub(crate) fn finds_projects(id: &str) -> bool {
+    matches!(
+        id,
+        "vtsls"
+            | "typescript-language-server"
+            | "gopls"
+            | "clangd"
+            | "vscode-css-language-server"
+            | "vscode-html-language-server"
+            | "vscode-json-language-server"
+            | "yaml-language-server"
+            | "bash-language-server"
+            | crate::builtin::ID
+    )
+}
+
 macro_rules! server {
     ($id:literal, $cmd:literal, [$($arg:literal),*], [$($lang:literal),+], $roots:expr, $install:expr, $hint:literal) => {
         ServerSpec {
