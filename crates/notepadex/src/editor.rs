@@ -1003,8 +1003,10 @@ fn plain_start(line: &str) -> usize {
     let bytes = line.as_bytes();
     let plain = |b: &u8| (0x20..0x7f).contains(b);
     // whole blocks first: this is what makes a line of a megabyte cheap
-    let blocks = bytes.chunks_exact(64);
-    let n = blocks.take_while(|b| b.iter().fold(true, |all, b| all & plain(b)));
+    let (blocks, _) = bytes.as_chunks::<64>();
+    let n = blocks
+        .iter()
+        .take_while(|b| b.iter().fold(true, |all, b| all & plain(b)));
     let n = n.count() * 64;
     let n = n + bytes[n..].iter().take_while(|b| plain(b)).count();
     if n == bytes.len() {
