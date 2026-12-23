@@ -848,7 +848,7 @@ page("IDD_PREFERENCE_SUB_PERFORMANCE",
           chk("IDC_CHECK_PERFORMANCE_ALLOWCLICKABLELINK", indent=INDENT)),
      Card(None, chk("IDC_CHECK_PERFORMANCE_SUPPRESS2GBWARNING"), new="Very Large Files"),
      Card(None,
-          Row(lbl("IDC_STATIC_PERFORMANCE_UNDO", 100), fld("IDC_EDIT_PERFORMANCE_UNDO", 30),
+          Row(lbl("IDC_STATIC_PERFORMANCE_UNDO", 130), fld("IDC_EDIT_PERFORMANCE_UNDO", 30),
               txt("IDC_STATIC_PERFORMANCE_UNDO_MB")),
           new="Undo History"))
 
