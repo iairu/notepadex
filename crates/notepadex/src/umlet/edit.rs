@@ -372,12 +372,18 @@ const RELATION: &[Property] = &[
     p("group", "Elements with one number move together", &["1"]),
 ];
 
-const CLASS: &[Property] = &[p("template", "A template's parameter", &["T"])];
-const STATE: &[Property] = &[p(
-    "type",
-    "What kind of state",
-    &["sender", "receiver", "termination", "xor"],
-)];
+const CLASS: &[Property] = &[
+    p("template", "A template's parameter", &["T"]),
+    p("type", "An active class", &["actclass"]),
+];
+const STATE: &[Property] = &[
+    p(
+        "type",
+        "Sends or receives a signal",
+        &["sender", "receiver"],
+    ),
+    p("symbol", "A sign in the corner", &["substate"]),
+];
 const SPECIAL: &[Property] = &[p(
     "type",
     "Which one",
@@ -387,15 +393,15 @@ const SPECIAL: &[Property] = &[p(
         "flow_final",
         "termination",
         "decision",
-        "history",
-        "deep_history",
+        "history_shallow",
+        "history_deep",
     ],
 )];
-const HIERARCHY: &[Property] = &[p("type", "Which one", &["actor", "package", "workprocess"])];
+const HIERARCHY: &[Property] = &[p("type", "Which one", &["Actor", "Package", "WorkProcess"])];
 const SYMBOL: &[Property] = &[p(
     "symbol",
     "A sign in the corner",
-    &["component", "artifact"],
+    &["component", "artifact", "usecase"],
 )];
 const NOTES: &[Property] = &[p(
     "fontsize",

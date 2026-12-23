@@ -121,7 +121,8 @@ fn edits_a_diagram() {
         ui.key(Modifiers::NONE, Key::Enter);
         let field = egui::Id::unique(("umlet_properties", tab));
         assert!(ui.h.ctx.memory(|m| m.has_focus(field)));
-        ui.type_text("\nlt=.");
+        ui.key(Modifiers::NONE, Key::Enter);
+        ui.type_text("lt=.");
         let text = diagram(&mut ui).elements[1].text.clone();
         assert!(text.ends_with("bg=yellow\nlt=."), "{text}");
         // Ctrl+Space finishes a value
@@ -154,7 +155,8 @@ fn edits_a_diagram() {
 #[test]
 fn makes_a_diagram_from_the_palette() {
     super::isolated("umlet::makes_a_diagram_from_the_palette", || {
-        let mut ui = Ui::sized(true, &[], SIZE);
+        // (frames fast enough for a double click)
+        let mut ui = Ui::paced(true, &[], SIZE, 1.0 / 60.0);
         command(&mut ui, "File: New UMLet Diagram");
         assert_eq!(ui.app().tab().name(), "new 1.uxf");
         assert!(crate::umlet::active(ui.app()));
@@ -162,12 +164,12 @@ fn makes_a_diagram_from_the_palette() {
             ui.frame();
         }
         ui.shot("umlet-new");
-        // the first palette, from its corner
+        // the first palette, its first element (the last one of a file)
         let palette = nex_umlet::palettes::PALETTES[0].diagram();
         let class = palette
             .elements
             .iter()
-            .position(|e| e.kind() == "UMLClass")
+            .rposition(|e| e.kind() == "UMLClass")
             .expect("a class");
         let from = crate::umlet::palette_place(ui.app()).pos(palette.elements[class].rect.center());
         // twice: beside each other
@@ -196,7 +198,8 @@ fn makes_a_diagram_from_the_palette() {
         assert!(r.center().distance(to) < 12.0, "{r:?}");
         ui.shot("umlet-dark");
         // the clipboard holds a diagram
-        ui.key(Modifiers::COMMAND, Key::C);
+        ui.h.event(egui::Event::Copy);
+        ui.settle();
         assert!(
             ui.clipboard.contains("<id>UMLClass</id>"),
             "{}",

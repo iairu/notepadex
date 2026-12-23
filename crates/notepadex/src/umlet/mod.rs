@@ -23,6 +23,7 @@
 //! Local History and the dirty marker work as for any file. "Open as Text"
 //! shows the XML.
 
+#[cfg(not(target_arch = "wasm32"))]
 pub mod cli;
 mod edit;
 mod export;

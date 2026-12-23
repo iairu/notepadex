@@ -420,6 +420,14 @@ fn hit(view: &View, p: Pos2) -> Option<usize> {
     edit::hit(d, view.at().back(p), f64::from(REACH / view.zoom))
 }
 
+/// Whether something selected is in a group.
+fn grouped(view: &View) -> bool {
+    view.diagram.as_ref().is_ok_and(|d| {
+        let mut e = view.selected.iter().filter_map(|i| d.elements.get(*i));
+        e.any(|e| e.group().is_some())
+    })
+}
+
 /// Selects what was clicked, with its group.
 fn click(view: &mut View, hit: Option<usize>, more: bool, menu: bool) {
     let Ok(d) = &view.diagram else {
@@ -657,8 +665,13 @@ fn toolbar(
                 CMD_GROUP,
                 some && n > 1,
             ),
-            ("Ungroup", "Take the selection apart (U)", CMD_UNGROUP, some),
-            ("🗑", "Delete the selection (Delete)", CMD_DELETE, some),
+            (
+                "Ungroup",
+                "Take the selection apart (U)",
+                CMD_UNGROUP,
+                some && grouped(view),
+            ),
+            ("Delete", "Delete the selection (Delete)", CMD_DELETE, some),
         ] {
             if ui
                 .add_enabled(on, egui::Button::new(label))
@@ -799,12 +812,12 @@ fn export_menu(ui: &mut Ui, after: &mut Vec<i32>) {
     }
 }
 
-fn menu<'a>(
+fn menu(
     ui: &mut Ui,
     view: &View,
     can_edit: bool,
     after: &mut Vec<i32>,
-    set: &mut Option<(&'a str, Option<String>)>,
+    set: &mut Option<(&str, Option<String>)>,
 ) {
     use crate::resources::cmd::IDM_EDIT_PASTE;
     let n = view.selected.len();
@@ -827,7 +840,7 @@ fn menu<'a>(
         });
         ui.separator();
         entry(ui, some && n > 1, "Group (G)", CMD_GROUP);
-        entry(ui, some, "Ungroup (U)", CMD_UNGROUP);
+        entry(ui, some && grouped(view), "Ungroup (U)", CMD_UNGROUP);
         ui.add_enabled_ui(some && n > 1, |ui| {
             ui.menu_button("Align", |ui| {
                 for (i, (name, _)) in LINES.iter().enumerate() {
@@ -912,7 +925,7 @@ fn keys(ui: &Ui, view: &mut View, can_edit: bool, after: &mut Vec<i32>, tab: u64
         if i.consume_key(NONE, Key::Escape) {
             view.selected.clear();
         }
-        if i.consume_key(NONE, Key::Enter) || i.consume_key(NONE, Key::F2) {
+        if i.consume_key(NONE, Key::Enter) {
             type_in = true;
         }
         for (key, x, y) in [

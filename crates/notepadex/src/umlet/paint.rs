@@ -109,7 +109,10 @@ fn color(c: Rgba) -> Color32 {
 }
 
 /// Draws `layers`, from the bottom up.
-pub fn draw(p: &Painter, at: At, layers: &[Layer]) {
+pub fn draw(p: &Painter, mut at: At, layers: &[Layer]) {
+    // thin lines on the grid fill one row of pixels, not half of two
+    let ppp = p.ctx().pixels_per_point();
+    at.origin = ((at.origin * ppp).floor() + vec2(0.5, 0.5)) / ppp;
     let named = p.ctx().fonts(|f| {
         f.definitions()
             .families

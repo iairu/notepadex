@@ -584,7 +584,7 @@ fn properties(ui: &mut Ui, view: &mut View, look: &Look<'_>) -> Change {
             });
     });
     if let Some(e) = &error {
-        ui.colored_label(look.theme.error, e.lines().next().unwrap_or(e));
+        ui.colored_label(look.theme.error, e.lines().collect::<Vec<_>>().join(": "));
     }
     if let Some(code) = &mut code {
         ui.label("Java code of the element");

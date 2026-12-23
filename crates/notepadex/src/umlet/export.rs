@@ -50,6 +50,7 @@ impl Format {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn of(name: &str) -> Option<Format> {
         let name = name.trim_start_matches('.');
         if name.eq_ignore_ascii_case("jpeg") {
