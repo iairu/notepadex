@@ -1770,6 +1770,7 @@ impl App {
                     ui.painter().circle_filled(c, 3.5, t.text);
                     let label = match e.source.as_str() {
                         "restore" => "Before Restore",
+                        "replace" => "Before Replace in Files",
                         _ => "File Saved",
                     };
                     crate::a11y::item(

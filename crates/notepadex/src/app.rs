@@ -312,6 +312,8 @@ pub struct App {
     pub cmdline: crate::cmdline::State,
     /// Search > Search by Meaning (crate::semantic).
     pub semantic: crate::semantic::Semantic,
+    /// Replace in Files: its window and what can be undone.
+    pub replace_files: crate::replace_files::ReplaceFiles,
     /// Search > Structural Search and Replace (crate::structural).
     pub structural: crate::structural::Structural,
     /// Edit > Format Document (crate::formatters).
@@ -934,6 +936,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         }
     }
     for (label, id) in crate::structural::palette_entries()
+        .chain(crate::replace_files::palette_entries())
         .chain(crate::http_client::palette_entries())
         .chain(crate::semantic::palette_entries())
     {
@@ -1372,6 +1375,7 @@ impl App {
             sftp: Default::default(),
             devcontainers: Default::default(),
             semantic: Default::default(),
+            replace_files: Default::default(),
             structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
@@ -2487,8 +2491,19 @@ impl App {
                             }
                         }
                         if search_menu {
-                            // Beyond Notepad++: code found by its syntax
+                            // Beyond Notepad++: Replace in Files is undone as
+                            // a whole
                             ui.separator();
+                            let id = crate::replace_files::CMD_UNDO;
+                            let mut button = egui::Button::new(crate::replace_files::UNDO_TITLE);
+                            if let Some(s) = self.shortcut_text.get(&id) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            let can = self.replace_files.can_undo();
+                            if ui.add_enabled(can, button).clicked() {
+                                *clicked = Some(id);
+                            }
+                            // Beyond Notepad++: code found by its syntax
                             let id = crate::structural::CMD_STRUCTURAL;
                             let title = format!("{}...", crate::structural::TITLE);
                             let mut button = egui::Button::new(title);
@@ -4954,6 +4969,7 @@ impl App {
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
+        part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
