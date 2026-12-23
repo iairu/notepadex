@@ -1,6 +1,7 @@
 //! The windows of the panel: a connection's settings, its password, a
 //! value, and the question before a connection is removed.
 
+use super::results::Editing;
 use super::saved::{self, Saved};
 use egui::{Context, RichText, TextEdit};
 use nex_db::{Config, Kind, Tls};
@@ -275,24 +276,47 @@ pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
 
 /// "Remove?": `Some(true)` yes, `Some(false)` no.
 pub fn remove(ctx: &Context, title: &str) -> Option<bool> {
+    confirm(
+        ctx,
+        "Remove Connection",
+        &format!("Remove \"{title}\" from the list?"),
+        "The database itself stays as it is. A saved password is deleted.",
+        "Remove",
+    )
+}
+
+/// "Discard?": `Some(true)` yes, `Some(false)` no.
+pub fn discard(ctx: &Context, table: &str, changes: usize) -> Option<bool> {
+    let rows = if changes == 1 { "row" } else { "rows" };
+    confirm(
+        ctx,
+        "Discard Changes",
+        &format!("Discard the changes to {changes} {rows} of \"{table}\"?"),
+        "They are not in the database yet.",
+        "Discard",
+    )
+}
+
+/// A question, with a button that says what is done.
+fn confirm(ctx: &Context, title: &str, text: &str, note: &str, yes: &str) -> Option<bool> {
     let mut open = true;
     let mut out = None;
-    if crate::os_window::escaped(ctx, egui::Id::unique("db_remove")) {
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_confirm")) {
         open = false;
     }
-    egui::Window::new("Remove Connection")
-        .id(egui::Id::unique("db_remove"))
+    egui::Window::new(title)
+        .id(egui::Id::unique("db_confirm"))
         .pivot(egui::Align2::CENTER_CENTER)
         .default_pos(ctx.content_rect().center())
         .open(&mut open)
         .collapsible(false)
         .resizable(false)
         .show(ctx, |ui| {
-            ui.label(format!("Remove \"{title}\" from the list?"));
-            ui.weak("The database itself stays as it is. A saved password is deleted.");
+            ui.label(text);
+            ui.weak(note);
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button("Remove").clicked() {
+                if ui.button(yes).clicked() {
                     out = Some(true);
                 }
                 if ui.button("Cancel").clicked() {
@@ -344,6 +368,156 @@ pub fn value(ctx: &Context, name: &str, text: &str) -> bool {
                 });
         });
     open
+}
+
+/// A value being changed in a window: `Some(true)` takes it, `Some(false)`
+/// leaves the cell as it was.
+pub fn edit_value(ctx: &Context, name: &str, e: &mut Editing, note: Option<&str>) -> Option<bool> {
+    let mut open = true;
+    let mut out = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_edit_value")) {
+        open = false;
+    }
+    egui::Window::new(format!("Edit {name}"))
+        .id(egui::Id::unique("db_edit_value"))
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
+        .open(&mut open)
+        .collapsible(false)
+        .default_size([460.0, 260.0])
+        .show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                if ui.button("Apply").clicked() {
+                    out = Some(true);
+                }
+                if ui.button("Cancel").clicked() {
+                    out = Some(false);
+                }
+                ui.weak("Written to the database when you commit the changes.");
+            });
+            if let Some(m) = note {
+                ui.colored_label(ui.visuals().error_fg_color, m);
+            }
+            egui::ScrollArea::both()
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let r = ui.add(
+                        TextEdit::multiline(&mut e.text)
+                            .code_editor()
+                            .desired_width(f32::INFINITY),
+                    );
+                    if std::mem::take(&mut e.focus) {
+                        r.request_focus();
+                    }
+                });
+        });
+    if !open {
+        out = Some(false);
+    }
+    out
+}
+
+/// The SQL of a table's changes, before it runs.
+pub struct Review {
+    /// The results tab the changes are from.
+    pub tab: u64,
+    pub table: String,
+    /// The connection's name.
+    pub on: String,
+    pub sql: Vec<String>,
+    /// They become part of the transaction that is open.
+    pub in_transaction: bool,
+    pub running: bool,
+    pub error: Option<String>,
+}
+
+impl Review {
+    pub fn text(&self) -> String {
+        self.sql.iter().map(|s| format!("{s};\n")).collect()
+    }
+}
+
+pub enum ReviewAct {
+    Commit,
+    Document,
+    Close,
+}
+
+pub fn review(ctx: &Context, r: &Review) -> Option<ReviewAct> {
+    // laid out in each frame
+    const MAX: usize = 100_000;
+    let mut open = true;
+    let mut out = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_review")) {
+        open = false;
+    }
+    egui::Window::new("Commit Changes")
+        .id(egui::Id::unique("db_review"))
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
+        .open(&mut open)
+        .collapsible(false)
+        .default_size([560.0, 300.0])
+        .show(ctx, |ui| {
+            let n = r.sql.len();
+            ui.label(if n == 1 {
+                format!("This statement changes \"{}\" on {}:", r.table, r.on)
+            } else {
+                format!("These {n} statements change \"{}\" on {}:", r.table, r.on)
+            });
+            let text = r.text();
+            let cut = text.char_indices().nth(MAX).map(|(i, _)| i);
+            let below = if r.error.is_some() { 130.0 } else { 70.0 };
+            egui::ScrollArea::both()
+                .max_height((ui.available_height() - below).max(60.0))
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let mut part = &text[..cut.unwrap_or(text.len())];
+                    ui.add(
+                        TextEdit::multiline(&mut part)
+                            .code_editor()
+                            .desired_width(f32::INFINITY),
+                    );
+                    if cut.is_some() {
+                        ui.label(RichText::new("… Open as Document has the rest").weak());
+                    }
+                });
+            ui.weak(if r.in_transaction {
+                "A transaction is open: the changes become part of it, and stay only once you commit it."
+            } else {
+                "All of them are made, or none if one fails."
+            });
+            if let Some(m) = &r.error {
+                egui::ScrollArea::vertical()
+                    .id_salt("db_review_error")
+                    .max_height(60.0)
+                    .show(ui, |ui| ui.colored_label(ui.visuals().error_fg_color, m));
+            }
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                let label = if r.in_transaction { "Run" } else { "Commit" };
+                if ui.add_enabled(!r.running, egui::Button::new(label)).clicked() {
+                    out = Some(ReviewAct::Commit);
+                }
+                if ui.button("Copy").clicked() {
+                    ui.ctx().copy_text(text.clone());
+                }
+                if ui.button("Open as Document").clicked() {
+                    out = Some(ReviewAct::Document);
+                }
+                if ui.add_enabled(!r.running, egui::Button::new("Cancel")).clicked() {
+                    out = Some(ReviewAct::Close);
+                }
+                if r.running {
+                    ui.spinner();
+                }
+            });
+        });
+    // what runs is stopped with Stop
+    if !open && !r.running {
+        out = Some(ReviewAct::Close);
+    }
+    out
 }
 
 #[cfg(test)]
