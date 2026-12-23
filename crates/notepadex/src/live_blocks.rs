@@ -266,8 +266,8 @@ impl Blocks {
                 }
                 _ => {}
             }
-            for l in from..i {
-                let kind = self.lines[l].kind;
+            for (l, line) in self.lines.iter().enumerate().take(i).skip(from) {
+                let kind = line.kind;
                 if matches!(kind, Kind::Text | Kind::TableHeader | Kind::TableRow)
                     || matches!(kind, Kind::Callout(_))
                 {
