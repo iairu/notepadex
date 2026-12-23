@@ -1,6 +1,7 @@
 //! Searches recorded in the Find dialog and played back.
 
 use super::driver::Ui;
+use crate::find_macro::{Button, FindStep};
 use crate::macros::{Step, Times};
 use crate::resources::cmd;
 use egui::vec2;
@@ -168,6 +169,46 @@ fn replacing_in_files_asks_once() {
         answer(&mut ui, "Yes");
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "dog");
         assert!(!ui.seen().iter().any(|s| s.label == "Yes"), "asked again");
+    });
+}
+
+#[test]
+fn every_search_in_files_is_listed() {
+    super::isolated("macros::every_search_in_files_is_listed", || {
+        let mut ui = open("");
+        let dir = super::work_dir().join("folder");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("b.txt"), "cat dog").unwrap();
+        let d = &mut ui.app().dialogs.find;
+        d.set_text("IDD_FINDINFILES_DIR_COMBO", dir.display().to_string());
+        let steps: Vec<Step> = ["cat", "dog"]
+            .iter()
+            .map(|t| {
+                let mut s = FindStep::new(Button::FindInFiles);
+                s.find = t.to_string();
+                s.folder = dir.display().to_string();
+                s.filters = "*.*".into();
+                Step::Find(s)
+            })
+            .collect();
+        ui.app().macros.current = steps;
+        play(&mut ui, Times::Count(1));
+        for _ in 0..200 {
+            ui.settle();
+            if !crate::find_ops::is_searching(ui.app()) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let found: Vec<(String, usize)> = ui
+            .app()
+            .find_results
+            .main
+            .searches
+            .iter()
+            .map(|s| (s.needle.clone(), s.hits()))
+            .collect();
+        assert_eq!(found, [("dog".to_string(), 1), ("cat".to_string(), 1)]);
     });
 }
 

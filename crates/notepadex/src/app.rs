@@ -366,7 +366,7 @@ pub struct App {
     /// Search options of the last Edit > Multi-select command (Skip
     /// Current & Go to Next Multi-select uses them again).
     pub multi_select: nex_core::SearchOptions,
-    editor_menu: Vec<crate::context_menu::Entry>,
+    pub(crate) editor_menu: Vec<crate::context_menu::Entry>,
     tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
     pub theme: Theme,
@@ -3297,7 +3297,19 @@ impl App {
         if let Some(on) = crate::menu_state::enabled(self, id) {
             return on;
         }
-        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        // of a comparison, the side with the keyboard
+        struct Shown<'a> {
+            doc: &'a Document,
+            view: &'a ViewState,
+        }
+        let active = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        let tab = match crate::compare::beside(self, id) {
+            Some((doc, view)) => Shown { doc, view },
+            None => Shown {
+                doc: &active.doc,
+                view: &active.view,
+            },
+        };
         match id {
             // the stand-in of a huge file does not know
             cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO | cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY
@@ -4678,9 +4690,10 @@ impl App {
         }
         // View > Compare: the comparison in place of the editor
         if self.compares.contains_key(&self.tabs[index].id) {
-            crate::compare::show(self, ui, index);
+            crate::compare::show(self, ui, index, commands);
             return;
         }
+        self.tabs[index].view.compare = None;
         // folders compared: the two trees
         if crate::folder_compare::shows(self, index) {
             crate::folder_compare::show(self, ui, index);
@@ -4730,6 +4743,11 @@ impl App {
             crate::pdf_view::show(self, ui, shown_doc);
             return;
         }
+        self.text_editor(ui, index, commands);
+    }
+
+    /// The text of tab `index` in the editor (a side of a comparison too).
+    pub(crate) fn text_editor(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let mut settings = self.settings;
         // Preferences > Editing 2 > Multi-Editing
         let p = self.dialogs.preference_page("Editing 2");
@@ -4798,6 +4816,9 @@ impl App {
         let map_open = self.panels.visible(crate::panels::Panel::DocumentMap);
         settings.minimap &= !bare && !touch && !(map_open && focused);
         settings.scroll_marks &= !bare;
+        if self.tabs[index].view.compare.is_some() {
+            crate::compare::settings(&mut settings);
+        }
         let smart = smart.map(|w| {
             let text: String = w.text.iter().collect();
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
@@ -4871,29 +4892,7 @@ impl App {
         // Ctrl+mouse wheel over the editor: View > Zoom In / Zoom Out
         let editor_rect = ui.available_rect_before_wrap();
         if ui.rect_contains_pointer(editor_rect) {
-            let steps = ui.input(|i| {
-                let mut turned = 0.0;
-                for e in &i.events {
-                    if let egui::Event::MouseWheel {
-                        unit,
-                        delta,
-                        modifiers,
-                        ..
-                    } = e
-                    {
-                        if modifiers.command || modifiers.ctrl {
-                            turned += match unit {
-                                egui::MouseWheelUnit::Point => delta.y / 50.0,
-                                // a notch is a line (a fine wheel turns
-                                // part of one)
-                                egui::MouseWheelUnit::Line => delta.y,
-                                egui::MouseWheelUnit::Page => delta.y.signum(),
-                            };
-                        }
-                    }
-                }
-                turned
-            });
+            let steps = wheel_turned(ui);
             self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
         }
         let spell = &mut self.spell;
@@ -5115,7 +5114,34 @@ fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
 
 /// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
 /// Zoom Out; returns the part of a step left over.
-fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
+/// How far Ctrl+mouse wheel turned in this frame, in lines.
+pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
+    ui.input(|i| {
+        let mut turned = 0.0;
+        for e in &i.events {
+            if let egui::Event::MouseWheel {
+                unit,
+                delta,
+                modifiers,
+                ..
+            } = e
+            {
+                if modifiers.command || modifiers.ctrl {
+                    turned += match unit {
+                        egui::MouseWheelUnit::Point => delta.y / 50.0,
+                        // a notch is a line (a fine wheel turns
+                        // part of one)
+                        egui::MouseWheelUnit::Line => delta.y,
+                        egui::MouseWheelUnit::Page => delta.y.signum(),
+                    };
+                }
+            }
+        }
+        turned
+    })
+}
+
+pub(crate) fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
     use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
     while turned >= 1.0 {
         commands.push(IDM_VIEW_ZOOMIN);

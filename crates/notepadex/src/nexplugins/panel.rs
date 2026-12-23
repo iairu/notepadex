@@ -237,8 +237,9 @@ fn build(t: &Theme, doc: &nex_core::Document, set: &Set, out: &mut PluginDecor) 
                     out.eol_annotations.insert(
                         line,
                         AnnotationLook {
-                            rows: vec![vec![run]],
+                            rows: vec![vec![run]].into(),
                             visible: 1,
+                            ..Default::default()
                         },
                     );
                 }

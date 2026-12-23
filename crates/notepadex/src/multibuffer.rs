@@ -294,6 +294,7 @@ mod tests {
             searched: files.len(),
             files,
             collapsed: false,
+            status: Default::default(),
         }
     }
 

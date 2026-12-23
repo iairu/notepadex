@@ -72,11 +72,11 @@ impl Button {
         )
     }
 
-    fn in_folder(self) -> bool {
+    pub fn in_folder(self) -> bool {
         matches!(self, Button::FindInFiles | Button::ReplaceInFiles)
     }
 
-    fn in_projects(self) -> bool {
+    pub fn in_projects(self) -> bool {
         matches!(self, Button::FindInProjects | Button::ReplaceInProjects)
     }
 
