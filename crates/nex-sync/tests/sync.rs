@@ -14,8 +14,21 @@ fn linked(cloud: &Rc<RefCell<Cloud>>, seed: u64) -> (SyncEngine, Device) {
     (engine, device)
 }
 
-/// Syncs and expects no error.
+/// Syncs and expects no error. What the host needs to merge is left out:
+/// [`sync_all`] has it.
 fn sync(engine: &mut SyncEngine, device: &Device) -> Vec<Action> {
+    let mut actions = sync_all(engine, device);
+    for action in &mut actions {
+        match action {
+            Action::Update { over, .. } => *over = None,
+            Action::Open { base, .. } => *base = None,
+            _ => {}
+        }
+    }
+    actions
+}
+
+fn sync_all(engine: &mut SyncEngine, device: &Device) -> Vec<Action> {
     let report = block_on(engine.sync_once(device));
     assert_eq!(report.error, None);
     report.actions
@@ -26,6 +39,7 @@ fn open(id: &str, name: &str, bytes: &[u8]) -> Action {
         id: id.into(),
         name: name.into(),
         bytes: bytes.to_vec(),
+        base: None,
     }
 }
 
@@ -34,6 +48,7 @@ fn update(id: &str, name: &str, bytes: &[u8]) -> Action {
         id: id.into(),
         name: name.into(),
         bytes: bytes.to_vec(),
+        over: None,
     }
 }
 
@@ -557,4 +572,186 @@ fn another_app_key_drops_the_link_of_the_old_app() {
     block_on(a.set_app_key(&da, "third-app"));
     assert!(!a.is_authorizing());
     assert!(!a.is_linked());
+}
+
+#[test]
+fn edits_of_different_lines_are_merged() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let id = a.open(&da, "plan.md", b"1\n2\n3\n".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+
+    // Several times in a row: each merge is the start of the next.
+    for (from_a, from_b, both) in [
+        ("one\n2\n3\n", "1\n2\nthree\n", "one\n2\nthree\n"),
+        (
+            "ONE\n2\nthree\n",
+            "one\n2\nthree\n4\n",
+            "ONE\n2\nthree\n4\n",
+        ),
+    ] {
+        a.update(&id, from_a.into());
+        b.update(&id, from_b.into());
+        assert_eq!(sync(&mut a, &da), vec![]);
+        assert_eq!(
+            sync_all(&mut b, &db),
+            vec![Action::Update {
+                id: id.clone(),
+                name: "plan.md".into(),
+                bytes: both.into(),
+                over: Some(from_b.into()),
+            }]
+        );
+        assert!(!b.has_pending());
+        let path = format!("/{id}/plan.md");
+        assert_eq!(cloud.borrow().files[&path].bytes, both.as_bytes());
+        assert_eq!(
+            sync_all(&mut a, &da),
+            vec![Action::Update {
+                id: id.clone(),
+                name: "plan.md".into(),
+                bytes: both.into(),
+                over: Some(from_a.into()),
+            }]
+        );
+        assert_eq!(sync(&mut b, &db), vec![]);
+        assert_eq!(cloud.borrow().files.len(), 1);
+    }
+
+    // Both made the same change: nothing to hand over.
+    a.update(&id, b"same\n".to_vec());
+    b.update(&id, b"same\n".to_vec());
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(sync(&mut b, &db), vec![]);
+    assert!(!b.has_pending());
+}
+
+#[test]
+fn a_merge_travels_with_a_new_name() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let id = a.open(&da, "new 1", b"1\n2\n3\n".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    a.update(&id, b"one\n2\n3\n".to_vec());
+    b.update(&id, b"1\n2\nthree\n".to_vec());
+    b.rename(&id, "plan.md");
+    sync(&mut a, &da);
+    assert_eq!(
+        sync(&mut b, &db),
+        vec![update(&id, "plan.md", b"one\n2\nthree\n")]
+    );
+    assert_eq!(cloud.borrow().paths(), vec![format!("/{id}/plan.md")]);
+    let actions = sync(&mut a, &da);
+    assert!(actions.contains(&update(&id, "plan.md", b"one\n2\nthree\n")));
+    assert_eq!(sync(&mut b, &db), vec![]);
+}
+
+#[test]
+fn edits_made_while_the_application_was_closed_are_merged() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let id = a.open(&da, "plan.md", b"1\n2\n3\n".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    let seen = a.agreed()[0].1.clone();
+    let state = a.state_json();
+    b.update(&id, b"1\n2\nthree\n".to_vec());
+    sync(&mut b, &db);
+
+    // The host reports its tab before the first sync.
+    let mut again = SyncEngine::new("app-key", Some(&state));
+    again.restore(&id, "plan.md", b"one\n2\n3\n".to_vec(), Some(&seen));
+    assert_eq!(
+        sync(&mut again, &da),
+        vec![update(&id, "plan.md", b"one\n2\nthree\n")]
+    );
+    assert_eq!(
+        sync(&mut b, &db),
+        vec![update(&id, "plan.md", b"one\n2\nthree\n")]
+    );
+
+    // Or the first sync comes first: the host gets what both agreed on.
+    b.update(&id, b"one\n2\n3!\n".to_vec());
+    sync(&mut b, &db);
+    let mut again = SyncEngine::new("app-key", Some(&state));
+    assert_eq!(
+        sync_all(&mut again, &da),
+        vec![Action::Open {
+            id: id.clone(),
+            name: "plan.md".into(),
+            bytes: b"one\n2\n3!\n".to_vec(),
+            base: Some(b"one\n2\nthree\n".to_vec()),
+        }]
+    );
+
+    // Unlinking leaves no copies behind.
+    assert!(!da.bases.borrow().is_empty());
+    block_on(again.unlink(&da));
+    assert!(da.bases.borrow().is_empty());
+}
+
+#[test]
+fn the_other_version_is_kept_when_the_upload_fails() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let id = a.open(&da, "plan.md", b"base".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    a.update(&id, b"from A".to_vec());
+    b.update(&id, b"from B".to_vec());
+    sync(&mut a, &da);
+    cloud.borrow_mut().refuse_uploads = true;
+    let report = block_on(b.sync_once(&db));
+    assert!(report.error.is_some());
+    assert!(matches!(&report.actions[..], [Action::Conflict { bytes, .. }] if bytes == b"from A"));
+    cloud.borrow_mut().refuse_uploads = false;
+    assert_eq!(sync(&mut b, &db), vec![]);
+    let path = format!("/{id}/plan.md");
+    assert_eq!(cloud.borrow().files[&path].bytes, b"from B");
+}
+
+#[test]
+fn a_text_changed_back_needs_no_upload() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let id = a.open(&da, "a", b"1".to_vec());
+    sync(&mut a, &da);
+    a.update(&id, b"12".to_vec());
+    a.update(&id, b"1".to_vec());
+    assert!(!a.has_pending());
+}
+
+#[test]
+fn dropbox_says_when_something_changed() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    assert_eq!(a.watch_request(), None);
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    let ask = |engine: &SyncEngine, device: &Device| {
+        use nex_sync::Platform;
+        let request = engine.watch_request().unwrap();
+        SyncEngine::parse_watch(&block_on(device.http(request)).unwrap())
+    };
+    assert!(!ask(&a, &da).changed);
+    let id = b.open(&db, "a", b"1".to_vec());
+    sync(&mut b, &db);
+    assert!(ask(&a, &da).changed);
+    assert_eq!(sync(&mut a, &da), vec![open(&id, "a", b"1")]);
+    assert!(!ask(&a, &da).changed);
+    // An answer that is none: ask again later, not at once.
+    let odd = nex_sync::HttpResponse {
+        status: 400,
+        headers: vec![],
+        body: vec![],
+    };
+    let odd = SyncEngine::parse_watch(&odd);
+    assert!(!odd.changed && odd.pause() >= 30);
 }
