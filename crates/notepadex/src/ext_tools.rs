@@ -11,6 +11,7 @@
 //!   resources read, each into the document or a new tab.
 
 use crate::app::App;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::motion::UiExt as _;
 
 #[derive(Default)]
