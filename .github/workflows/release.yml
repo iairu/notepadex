@@ -28,6 +28,7 @@ name: Release
 # If the release for the tag already exists (made by hand with gh, or by an
 # earlier run whose macOS package was cancelled), the publish step adds the
 # package files it is missing and changes nothing else.
+# macos.yml, started by hand, adds only the macOS ones.
 
 on:
   workflow_run:
@@ -247,11 +248,13 @@ jobs:
             dist/*.sha256
 
   # Optional: when no macOS runner is free (or the build fails) the release
-  # is published without the macOS packages.
+  # is published without the macOS packages; macos.yml adds them later.
+  # On an Intel Mac, which builds both halves of the program: the Apple
+  # silicon ones (macos-latest) are often all taken, and 0.6.7 got none.
   macos:
     name: Package (macOS universal)
     needs: plan
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 80
     continue-on-error: true
     steps:
@@ -264,7 +267,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          key: macos
+          key: macos-intel
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
