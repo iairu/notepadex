@@ -6,4 +6,8 @@
 
 pub mod freehand;
 pub mod geom;
+pub mod json;
+pub mod model;
 pub mod rough;
+pub mod route;
+pub mod text;
