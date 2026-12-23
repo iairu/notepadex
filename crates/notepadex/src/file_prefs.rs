@@ -439,13 +439,9 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
             let mut all = Vec::new();
             files_in(f, &mut all);
             all.sort();
-            for f in all {
-                app.open_path(&f);
-            }
+            crate::preload::open(app, &all);
         }
-        for f in &files {
-            app.open_path(f);
-        }
+        crate::preload::open(app, &files);
     } else if !files.is_empty() {
         app.dialogs.message(
             "Invalid action",

@@ -29,6 +29,8 @@ use nex_log::tail;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::Arc;
 
 pub const CMD_LOG_VIEWER: i32 = 918_400;
 pub const CMD_HIGHLIGHT_RULES: i32 = 918_401;
@@ -51,6 +53,11 @@ const CONFIG: &str = "logviewer.json";
 /// for such steps, in seconds.
 const STEP: usize = 5_000;
 const BUDGET: f64 = 0.010;
+/// The same for the logs of tabs that are not on screen, all of them
+/// together, and how long their news may wait.
+const HIDDEN_BUDGET: f64 = 0.002;
+#[cfg(not(target_arch = "wasm32"))]
+const HIDDEN_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
 
 pub fn handles(id: i32) -> bool {
     (CMD_LOG_VIEWER..=CMD_SELECT_ALL).contains(&id)
@@ -260,6 +267,9 @@ struct View {
     timeline_from: Option<i64>,
     /// The word the context menu is about.
     word: String,
+    /// Its tab is on screen: the threads that read its files wake the
+    /// window for new lines.
+    on_screen: Arc<AtomicBool>,
 }
 
 impl View {
@@ -298,6 +308,7 @@ impl View {
             timeline_next: 0.0,
             timeline_from: None,
             word: String::new(),
+            on_screen: Arc::new(AtomicBool::new(true)),
         }
     }
 
@@ -561,37 +572,52 @@ impl View {
     /// Takes in what the threads read and the documents' changes.
     #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     #[cfg_attr(target_arch = "wasm32", allow(clippy::ptr_arg))]
-    fn pump(&mut self, texts: &[(u64, u64, String, i64)], zone: i64, notes: &mut Vec<String>) {
+    /// Takes in new lines, until `over` says that the time is up. Returns
+    /// whether some may be left.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_mut, unused_variables))]
+    fn pump(
+        &mut self,
+        texts: &[(u64, u64, String, i64)],
+        zone: i64,
+        notes: &mut Vec<String>,
+        over: &dyn Fn() -> bool,
+    ) -> bool {
         let mut cleared = false;
+        let mut left = false;
         for (s, feed) in self.feeds.iter_mut().enumerate() {
             match &mut feed.origin {
                 #[cfg(not(target_arch = "wasm32"))]
-                Origin::File(follower) => {
-                    while let Ok(event) = follower.events.try_recv() {
-                        match event {
-                            tail::Event::Lines {
-                                batch,
-                                replace_last,
-                            } => self.merged.append(s, &batch, replace_last),
-                            tail::Event::Loaded { skipped } => {
-                                feed.loading = false;
-                                feed.skipped = skipped;
-                            }
-                            tail::Event::Rotated => {
-                                feed.marks.push(self.merged.sources[s].len() as u32);
-                                if let Some(p) = &feed.path {
-                                    feed.older = tail::rotated_files(p);
-                                }
-                                notes.push(format!(
-                                    "{} was rotated: now following the new file",
-                                    feed.name
-                                ));
-                            }
-                            tail::Event::Missing(why) => feed.missing = Some(why),
-                            tail::Event::Back => feed.missing = None,
-                        }
+                Origin::File(follower) => loop {
+                    if over() {
+                        left = true;
+                        break;
                     }
-                }
+                    let Ok(event) = follower.events.try_recv() else {
+                        break;
+                    };
+                    match event {
+                        tail::Event::Lines {
+                            batch,
+                            replace_last,
+                        } => self.merged.append(s, &batch, replace_last),
+                        tail::Event::Loaded { skipped } => {
+                            feed.loading = false;
+                            feed.skipped = skipped;
+                        }
+                        tail::Event::Rotated => {
+                            feed.marks.push(self.merged.sources[s].len() as u32);
+                            if let Some(p) = &feed.path {
+                                feed.older = tail::rotated_files(p);
+                            }
+                            notes.push(format!(
+                                "{} was rotated: now following the new file",
+                                feed.name
+                            ));
+                        }
+                        tail::Event::Missing(why) => feed.missing = Some(why),
+                        tail::Event::Back => feed.missing = None,
+                    }
+                },
                 Origin::Text { tab, revision } => {
                     let Some((_, rev, text, modified)) = texts.iter().find(|t| t.0 == *tab) else {
                         continue;
@@ -608,6 +634,7 @@ impl View {
         if cleared {
             self.forget_places();
         }
+        left
     }
 }
 
@@ -754,18 +781,31 @@ fn unix_seconds(t: std::time::SystemTime) -> i64 {
 
 /// The feed of a file on disk.
 #[cfg(not(target_arch = "wasm32"))]
-fn file_feed(ctx: &egui::Context, path: &Path, with_older: bool, follow: bool) -> Feed {
+fn file_feed(
+    ctx: &egui::Context,
+    path: &Path,
+    with_older: bool,
+    follow: bool,
+    on_screen: &Arc<AtomicBool>,
+) -> Feed {
     let older = tail::rotated_files(path);
     let history = if with_older {
         older.clone()
     } else {
         Vec::new()
     };
-    let ctx = ctx.clone();
+    let (ctx, on_screen) = (ctx.clone(), on_screen.clone());
     let follower = tail::Follower::start(
         tail::Tail::new(path.to_path_buf(), history, zone()),
         follow,
-        move || ctx.request_repaint(),
+        move || {
+            if on_screen.load(Relaxed) {
+                ctx.request_repaint();
+            } else {
+                // many logs written to all the time: a frame for all
+                ctx.request_repaint_after(HIDDEN_WAIT);
+            }
+        },
     );
     Feed {
         name: path
@@ -786,13 +826,19 @@ fn file_feed(ctx: &egui::Context, path: &Path, with_older: bool, follow: bool) -
 
 /// The feed of tab `index`: its file, or its text when that is not the same
 /// (unsaved changes, a password, no file at all).
-fn tab_feed(app: &App, ctx: &egui::Context, index: usize, follow: bool) -> Feed {
+fn tab_feed(
+    app: &App,
+    ctx: &egui::Context,
+    index: usize,
+    follow: bool,
+    on_screen: &Arc<AtomicBool>,
+) -> Feed {
     let tab = &app.tabs[index];
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(p) = file_of(app, index) {
-        return file_feed(ctx, &p, false, follow);
+        return file_feed(ctx, &p, false, follow, on_screen);
     }
-    let _ = (ctx, follow);
+    let _ = (ctx, follow, on_screen);
     Feed {
         name: tab.name(),
         path: tab.doc.path.clone(),
@@ -847,7 +893,7 @@ fn open(app: &mut App, ctx: &egui::Context, index: usize) {
     tab.view.read_only = true;
     tab.view.focus = true;
     let id = tab.id;
-    let feed = tab_feed(app, ctx, index, view.follow);
+    let feed = tab_feed(app, ctx, index, view.follow, &view.on_screen);
     view.add(feed);
     app.logs.views.insert(id, view);
 }
@@ -902,7 +948,7 @@ fn add_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
     if let Some(view) = app.logs.views.get_mut(&id) {
         for f in files {
             if !view.feeds.iter().any(|x| x.path.as_ref() == Some(f)) {
-                let feed = file_feed(ctx, f, false, view.follow);
+                let feed = file_feed(ctx, f, false, view.follow, &view.on_screen);
                 view.add(feed);
             }
         }
@@ -911,10 +957,11 @@ fn add_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
 
 /// Adds the document of tab `index` to the view of tab `to`.
 fn add_tab(app: &mut App, ctx: &egui::Context, to: u64, index: usize) {
-    let Some(follow) = app.logs.views.get(&to).map(|v| v.follow) else {
+    let view = app.logs.views.get(&to);
+    let Some((follow, on_screen)) = view.map(|v| (v.follow, v.on_screen.clone())) else {
         return;
     };
-    let feed = tab_feed(app, ctx, index, follow);
+    let feed = tab_feed(app, ctx, index, follow, &on_screen);
     if let Some(view) = app.logs.views.get_mut(&to) {
         view.add(feed);
     }
@@ -928,7 +975,7 @@ fn load_older(view: &mut View, ctx: &egui::Context, s: usize) {
         let shift = std::mem::take(&mut view.feeds[s].shift);
         view.feeds[s] = Feed {
             shift,
-            ..file_feed(ctx, &path, true, view.follow)
+            ..file_feed(ctx, &path, true, view.follow, &view.on_screen)
         };
         view.merged.clear_source(s);
         view.forget_places();
@@ -1118,14 +1165,31 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             (t.id, t.doc.revision(), t.doc.text(), modified)
         })
         .collect();
-    let started = now_precise(ctx);
+    // the logs on screen first; the others share a little time, so that
+    // many of them do not hold up the typing
+    let shown: HashSet<u64> = (app.views.layout.views().into_iter())
+        .filter_map(|v| crate::views::shown_in(app, v))
+        .map(|i| app.tabs[crate::views::document_index(app, i)].id)
+        .collect();
     let mut more = false;
-    for view in app.logs.views.values_mut() {
-        view.pump(&texts, zone, &mut notes);
-        while view.merged.work(STEP) {
-            if now_precise(ctx) - started > BUDGET {
-                more = true;
-                break;
+    for (on_screen, budget) in [(true, BUDGET), (false, HIDDEN_BUDGET)] {
+        let started = now_precise(ctx);
+        let over = || now_precise(ctx) - started > budget;
+        for (id, view) in &mut app.logs.views {
+            if shown.contains(id) != on_screen {
+                continue;
+            }
+            view.on_screen.store(on_screen, Relaxed);
+            more |= view.pump(&texts, zone, &mut notes, &over);
+            // (what is not taken in now is in the next frame)
+            loop {
+                if over() {
+                    more |= view.merged.progress() < 1.0;
+                    break;
+                }
+                if !view.merged.work(STEP) {
+                    break;
+                }
             }
         }
     }

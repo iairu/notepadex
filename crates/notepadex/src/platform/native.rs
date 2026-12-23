@@ -19,9 +19,7 @@ pub fn open_dialog(app: &mut App) {
     if let Some(first) = paths.first() {
         crate::file_prefs::used_path(app, first);
     }
-    for path in paths {
-        app.open_path(&path);
-    }
+    crate::preload::open(app, &paths);
 }
 
 /// File > Open Folder as Workspace: asks for a folder.

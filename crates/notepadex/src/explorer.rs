@@ -114,9 +114,18 @@ pub struct Explorer {
     compare: Option<PathBuf>,
     /// Timeline: the versions of a file, and when they were read.
     timeline: Option<(PathBuf, f64, Vec<crate::local_history::Entry>)>,
-    /// Expand Workspace to Parent Folder, to undo: the folders before and
-    /// after, the last one at the end.
-    widened: Vec<(Vec<PathBuf>, Vec<PathBuf>)>,
+    /// Expand Workspace to Parent Folder and Narrow Workspace to This
+    /// Folder, to undo: the last one at the end.
+    steps: Vec<Step>,
+}
+
+/// The folders of the workspace before and after they were expanded or
+/// narrowed.
+#[derive(Debug)]
+struct Step {
+    before: Vec<PathBuf>,
+    after: Vec<PathBuf>,
+    narrowed: bool,
 }
 
 impl Default for Explorer {
@@ -140,7 +149,7 @@ impl Default for Explorer {
             clip: None,
             compare: None,
             timeline: None,
-            widened: Vec::new(),
+            steps: Vec::new(),
         }
     }
 }
@@ -316,24 +325,48 @@ impl Explorer {
             self.set_expanded(r, false, open);
         }
         self.reveal(&after, root);
-        self.widened.push((roots.to_vec(), after.clone()));
+        self.steps.push(Step {
+            before: roots.to_vec(),
+            after: after.clone(),
+            narrowed: false,
+        });
         after
     }
 
-    /// Whether the last widening can be undone: nothing else changed the
-    /// folders since.
-    fn can_unwiden(&self, roots: &[PathBuf]) -> bool {
-        self.widened.last().is_some_and(|(_, after)| after == roots)
+    /// The folders of the workspace once `to`, a folder in it, is the only
+    /// one. Its tree stays open as it was.
+    fn narrow(&mut self, roots: &[PathBuf], to: &Path) -> Vec<PathBuf> {
+        let after = vec![to.to_path_buf()];
+        self.closed_roots.remove(to);
+        self.selected = None;
+        self.steps.push(Step {
+            before: roots.to_vec(),
+            after: after.clone(),
+            narrowed: true,
+        });
+        after
     }
 
-    /// The folders before the last widening.
-    fn unwiden(&mut self, roots: &[PathBuf]) -> Option<Vec<PathBuf>> {
-        if !self.can_unwiden(roots) {
+    /// Whether the last expanding or narrowing can be undone: nothing else
+    /// changed the folders since.
+    fn can_undo(&self, roots: &[PathBuf]) -> bool {
+        self.steps.last().is_some_and(|s| s.after == roots)
+    }
+
+    /// The folders before the last expanding or narrowing.
+    fn undo_folders(&mut self, roots: &[PathBuf]) -> Option<Vec<PathBuf>> {
+        if !self.can_undo(roots) {
             return None;
         }
-        let (before, _) = self.widened.pop()?;
+        let step = self.steps.pop()?;
         self.selected = None;
-        Some(before)
+        if step.narrowed {
+            // where the tree was: at the folder narrowed to
+            for folder in &step.after {
+                self.reveal(&step.before, folder);
+            }
+        }
+        Some(step.before)
     }
 
     /// A root folder left the workspace.
@@ -801,7 +834,10 @@ enum Act {
     /// Expand Workspace to Parent Folder: this root gives way to a folder
     /// above it.
     Widen(PathBuf, PathBuf),
-    Unwiden,
+    /// Narrow Workspace to This Folder.
+    Narrow(PathBuf),
+    /// Undoes the last of the two.
+    UndoFolders,
     Dropped(crate::folder_ops::Drop),
     Activate(usize),
     Close(Vec<u64>),
@@ -953,8 +989,12 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             app.panels.folders = app.panels.explorer.widen(&roots, &root, &to);
             crate::file_finder::remember(app, &to);
         }
-        Act::Unwiden => {
-            if let Some(before) = app.panels.explorer.unwiden(&roots) {
+        Act::Narrow(to) => {
+            app.panels.folders = app.panels.explorer.narrow(&roots, &to);
+            crate::file_finder::remember(app, &to);
+        }
+        Act::UndoFolders => {
+            if let Some(before) = app.panels.explorer.undo_folders(&roots) {
                 app.panels.folders = before;
             }
         }
@@ -1102,8 +1142,20 @@ fn widen_menu(ui: &mut Ui, ex: &Explorer, roots: &[PathBuf], acts: &mut Vec<Act>
     if let [root] = roots {
         widen_submenu(ui, root, acts);
     }
-    if ex.can_unwiden(roots) && ui.button("Undo Expand Workspace").clicked() {
-        acts.push(Act::Unwiden);
+    undo_entry(ui, ex, roots, acts);
+}
+
+/// Undo Expand Workspace, or Undo Narrow Workspace.
+fn undo_entry(ui: &mut Ui, ex: &Explorer, roots: &[PathBuf], acts: &mut Vec<Act>) {
+    if !ex.can_undo(roots) {
+        return;
+    }
+    let label = match ex.steps.last() {
+        Some(s) if s.narrowed => "Undo Narrow Workspace",
+        _ => "Undo Expand Workspace",
+    };
+    if ui.button(label).clicked() {
+        acts.push(Act::UndoFolders);
         ui.close();
     }
 }
@@ -2133,13 +2185,16 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
             first.as_deref(),
             acts,
         );
-        if row.root && !single_root {
+        if row.dir {
             ui.separator();
-            widen_submenu(ui, &row.path, acts);
-            if ex.can_unwiden(tree.roots) && ui.button("Undo Expand Workspace").clicked() {
-                acts.push(Act::Unwiden);
+            if ui.button("Narrow Workspace to This Folder").clicked() {
+                acts.push(Act::Narrow(row.path.clone()));
                 ui.close();
             }
+        }
+        if row.root && !single_root {
+            widen_submenu(ui, &row.path, acts);
+            undo_entry(ui, ex, tree.roots, acts);
             if ui.button("Remove Folder from Workspace").clicked() {
                 acts.push(Act::RemoveRoot(row.path.clone()));
                 ui.close();
@@ -2577,10 +2632,28 @@ mod tests {
         // step by step back, as long as nothing else changed the folders
         let top = ex.widen(&after, Path::new("/w"), Path::new("/"));
         assert_eq!(top, [p("/")]);
-        assert_eq!(ex.unwiden(&[p("/else")]), None);
-        assert_eq!(ex.unwiden(&top), Some(after.clone()));
-        assert_eq!(ex.unwiden(&after), Some(roots.clone()));
-        assert_eq!(ex.unwiden(&roots), None);
+        assert_eq!(ex.undo_folders(&[p("/else")]), None);
+        assert_eq!(ex.undo_folders(&top), Some(after.clone()));
+        assert_eq!(ex.undo_folders(&after), Some(roots.clone()));
+        assert_eq!(ex.undo_folders(&roots), None);
+    }
+
+    #[test]
+    fn the_workspace_narrows_and_back() {
+        let p = |s: &str| PathBuf::from(s);
+        let mut ex = Explorer::default();
+        let roots = vec![p("/w"), p("/other")];
+        ex.set_expanded(Path::new("/w/app/src/deep"), false, true);
+        let after = ex.narrow(&roots, Path::new("/w/app/src"));
+        assert_eq!(after, [p("/w/app/src")]);
+        assert!(ex.is_expanded(Path::new("/w/app/src"), true));
+        assert!(ex.is_expanded(Path::new("/w/app/src/deep"), false));
+        // both kinds undo in turn
+        let wide = ex.widen(&after, Path::new("/w/app/src"), Path::new("/w/app"));
+        assert_eq!(ex.undo_folders(&wide), Some(after.clone()));
+        assert_eq!(ex.undo_folders(&after), Some(roots));
+        assert_eq!(ex.selected, Some(p("/w/app/src")));
+        assert!(ex.is_expanded(Path::new("/w/app"), false));
     }
 
     #[test]

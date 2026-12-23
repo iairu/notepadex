@@ -116,7 +116,7 @@ fn pick(ui: &mut Ui, label: &str, sub: Option<&str>, entry: &str) {
         ui.click_at(at.center());
         ui.shot("explorer-widen");
     } else {
-        ui.shot("explorer-menu");
+        ui.shot(&format!("explorer-menu-{}", entry.replace(' ', "-")));
     }
     let at = find(ui, entry).unwrap_or_else(|| panic!("{entry}")).rect;
     ui.click_at(at.center());
@@ -166,6 +166,28 @@ fn the_workspace_widens_to_a_parent_and_back() {
         assert_eq!(ui.app().panels.folders, before);
         assert!(super::take_outside().is_empty());
     });
+}
+
+#[test]
+fn the_workspace_narrows_to_a_folder_and_back() {
+    super::isolated(
+        "project::the_workspace_narrows_to_a_folder_and_back",
+        || {
+            let dir = super::work_dir().canonicalize().unwrap();
+            let project = dir.join("project");
+            std::fs::create_dir_all(project.join("sub")).unwrap();
+            std::fs::write(project.join("sub").join("main.txt"), "text").unwrap();
+            let mut ui = Ui::sized(false, std::slice::from_ref(&project), vec2(1000.0, 700.0));
+            let before = ui.app().panels.folders.clone();
+            pick(&mut ui, "sub", None, "Narrow Workspace to This Folder");
+            assert_eq!(ui.app().panels.folders, [before[0].join("sub")]);
+            assert!(find(&ui, "main.txt").is_some());
+            ui.shot("explorer-narrowed");
+            pick(&mut ui, "Folders", None, "Undo Narrow Workspace");
+            assert_eq!(ui.app().panels.folders, before);
+            assert!(find(&ui, "sub").is_some());
+        },
+    );
 }
 
 #[test]

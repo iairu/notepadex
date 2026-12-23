@@ -30,6 +30,11 @@ pub struct Span {
 #[cfg(not(target_arch = "wasm32"))]
 pub const SHORT: usize = 32 << 10;
 
+/// A text from this length (bytes) on can be parsed for the first time in
+/// the background: see [`DocSyntax::begin`]. A shorter one takes no longer
+/// than a part of a long one.
+pub const LONG: usize = 256 << 10;
+
 /// An injected language and its tree.
 type Injected = (Arc<HighlightConfig>, Tree);
 /// The language and the range (bytes of the document) of an injection.
@@ -279,6 +284,25 @@ impl DocSyntax {
         self.parse_now();
     }
 
+    /// [`set_text`](Self::set_text), but the first tree of a long text is
+    /// made in the background: see [`beginning`](Self::beginning).
+    pub fn begin(&mut self, text: String) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if text.len() >= LONG && self.tree.is_none() && !self.pending() {
+            self.text = Arc::new(text);
+            let _ = self.parser.set_language(&self.config.language);
+            self.parse_behind();
+            return;
+        }
+        self.set_text(text);
+    }
+
+    /// Whether the first tree is still being made: there are no highlights
+    /// until then.
+    pub fn beginning(&self) -> bool {
+        self.tree.is_none() && self.pending()
+    }
+
     /// Makes one edit of the text, found by the caller: `inserted` takes
     /// the place of the bytes `edit` tells. Nothing is compared, so this is
     /// what a long document is typed in with. False when the edit does not
@@ -291,7 +315,7 @@ impl DocSyntax {
         let range = edit.start_byte..edit.old_end_byte;
         let fits = self.text.get(range.clone()).is_some()
             && edit.new_end_byte == edit.start_byte + inserted.len();
-        if !fits || self.tree.is_none() {
+        if !fits || (self.tree.is_none() && !self.pending()) {
             return false;
         }
         Arc::make_mut(&mut self.text).replace_range(range, inserted);

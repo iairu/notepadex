@@ -357,8 +357,14 @@ pub fn handed_over(app: &mut App, request: nex_session::instance::Request) {
 /// the tabs of the files.
 fn open_files(app: &mut App, o: &Options, paths: Vec<PathBuf>, add_folders: bool) -> Vec<u64> {
     let files = open_folders(app, paths, add_folders);
+    // read at once
+    let names = if o.open_session { &[][..] } else { &files };
+    crate::preload::with_names(names, || open_each(app, o, &files))
+}
+
+fn open_each(app: &mut App, o: &Options, files: &[PathBuf]) -> Vec<u64> {
     let mut opened = Vec::new();
-    for f in &files {
+    for f in files {
         if o.open_session {
             match std::fs::read_to_string(f) {
                 Ok(xml) => {
