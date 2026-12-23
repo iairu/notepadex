@@ -434,6 +434,9 @@ pub(super) fn udl_of_name(
 /// Plays the steps of a macro in the huge file of the active tab.
 pub fn play(app: &mut App, ctx: &egui::Context, steps: &[Step]) {
     for step in steps {
+        if app.macros.ended {
+            break;
+        }
         if !active(app) {
             // a command went to another document
             app.play_steps(ctx, std::slice::from_ref(step));
@@ -447,6 +450,12 @@ pub fn play(app: &mut App, ctx: &egui::Context, steps: &[Step]) {
             Step::Command(id) => {
                 app.run_command(ctx, *id);
                 continue;
+            }
+            // the Find dialog searches documents in memory
+            Step::Find(_) => {
+                run(app, ctx, CMD_UNAVAILABLE);
+                app.macros.ended = app.macros.to_end;
+                return;
             }
             Step::Text(t) => (Event::Text(t.clone()), egui::Modifiers::NONE),
             Step::Paste(t) => (Event::Paste(t.clone()), egui::Modifiers::NONE),
@@ -506,9 +515,9 @@ pub fn play(app: &mut App, ctx: &egui::Context, steps: &[Step]) {
 /// Runs a macro in the huge file of the active tab, as one undo step.
 pub fn run_macro(app: &mut App, ctx: &egui::Context, steps: &[Step], times: Times) {
     let id = app.tabs[active_doc(app)].id;
-    let doc = |app: &mut App| -> Option<(u64, Select, u64)> {
+    let doc = |app: &mut App| -> Option<(u64, u64)> {
         match app.huge.views.get(&id) {
-            Some(View { doc: Ok(d), .. }) => Some((d.revision(), d.sel, d.snapshot().len())),
+            Some(View { doc: Ok(d), .. }) => Some((d.sel.caret, d.snapshot().len())),
             _ => None,
         }
     };
@@ -527,14 +536,19 @@ pub fn run_macro(app: &mut App, ctx: &egui::Context, steps: &[Step], times: Time
         }
         Times::UntilEnd => {
             const MOST: usize = 100_000;
+            app.macros.to_end = true;
             let mut runs = 0;
             loop {
                 let before = doc(app);
                 play(app, ctx, steps);
                 runs += 1;
                 let now = doc(app);
-                let at_end = now.is_none_or(|(_, sel, len)| sel.caret >= len);
-                if at_end || now == before {
+                let (Some((was, was_len)), Some((is, len))) = (before, now) else {
+                    break;
+                };
+                // nearer to the end, or going up, as in the editor
+                let further = len - is.min(len) < was_len - was.min(was_len) || is < was;
+                if app.macros.ended || is >= len || !further {
                     break;
                 }
                 if runs == MOST {
@@ -545,6 +559,8 @@ pub fn run_macro(app: &mut App, ctx: &egui::Context, steps: &[Step], times: Time
                     break;
                 }
             }
+            app.macros.to_end = false;
+            app.macros.ended = false;
         }
     }
     group(app, false);

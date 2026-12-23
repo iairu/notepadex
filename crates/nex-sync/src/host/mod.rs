@@ -5,7 +5,9 @@
 //! On the desktop the engine runs on a worker thread and uses blocking
 //! HTTP; in the browser it runs as a task on the page's event loop and uses
 //! `fetch`. Both keep the link to the account between runs: in
-//! `sync.json` of the configuration folder, and in `localStorage`.
+//! `sync.json` of the configuration folder (its token in the system's
+//! credential store, if the application has one: `Vault`), and in
+//! `localStorage`.
 //!
 //! The redirect URIs below have to be registered, character for character,
 //! with the application: in the Dropbox App Console, as authorized redirect
@@ -18,7 +20,7 @@ use crate::{Action, Client, DocId, Platform, SessionId, SessionInfo, Status, Syn
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
 #[cfg(not(target_arch = "wasm32"))]
-pub use native::Host;
+pub use native::{Host, Vault};
 
 #[cfg(target_arch = "wasm32")]
 mod web;
@@ -143,6 +145,9 @@ pub enum Event {
     Previews(Vec<(DocId, String)>),
     /// Sent after every batch of commands.
     Status(Status),
+    /// The service says that something in the cloud changed: send
+    /// [`Command::Sync`]. (Dropbox only: [`SyncEngine::watch_request`].)
+    Changed,
 }
 
 /// How much of a document a session preview shows.
@@ -202,7 +207,10 @@ pub(crate) async fn handle<P: Platform>(
             Command::Update { id, bytes } => engine.update(&id, bytes),
             Command::Rename { id, name } => engine.rename(&id, &name),
             Command::Close { id } => engine.close(&id),
-            Command::Forget { id } => engine.forget(&id),
+            Command::Forget { id } => {
+                engine.forget(&id);
+                platform.drop_base(Some(&id));
+            }
             Command::Attach { session } => engine.attach(session.as_deref()),
             Command::SetSession {
                 order,

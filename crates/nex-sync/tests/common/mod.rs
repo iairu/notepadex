@@ -25,6 +25,7 @@ pub struct Cloud {
     pub revoked: bool,
     pub offline: bool,
     pub reset_cursors: bool,
+    pub refuse_uploads: bool,
     /// When set, a move keeps the revision of the file.
     pub move_keeps_rev: bool,
     pub now_ms: u64,
@@ -130,6 +131,8 @@ fn form(body: &[u8]) -> BTreeMap<String, String> {
 pub struct Device {
     pub cloud: Rc<RefCell<Cloud>>,
     seed: Cell<u64>,
+    /// What [`Platform::store_base`] kept.
+    pub bases: RefCell<BTreeMap<String, Vec<u8>>>,
 }
 
 impl Device {
@@ -137,6 +140,7 @@ impl Device {
         Device {
             cloud: cloud.clone(),
             seed: Cell::new(seed),
+            bases: RefCell::default(),
         }
     }
 }
@@ -180,6 +184,14 @@ impl Platform for Device {
                     "token_type": "bearer",
                 }),
             ));
+        }
+        if request.url == "https://notify.dropboxapi.com/2/files/list_folder/longpoll" {
+            // Dropbox refuses a token here.
+            assert!(header("Authorization").is_none());
+            let arg: Value = serde_json::from_slice(&request.body).unwrap();
+            assert!((30..=480).contains(&arg["timeout"].as_u64().unwrap()));
+            let from: usize = arg["cursor"].as_str().unwrap()[1..].parse().unwrap();
+            return Ok(respond(200, json!({ "changes": from < cloud.log.len() })));
         }
         let bearer = header("Authorization").unwrap_or_default();
         let token = bearer.strip_prefix("Bearer ").unwrap_or_default();
@@ -229,6 +241,9 @@ impl Platform for Device {
                     }),
                 )
             }
+            "files/upload" if cloud.refuse_uploads => {
+                respond(507, json!({ "error_summary": "insufficient_space" }))
+            }
             "files/upload" => {
                 let path = arg["path"].as_str().unwrap().to_owned();
                 if let Some(rev) = arg["mode"]["update"].as_str() {
@@ -276,6 +291,23 @@ impl Platform for Device {
             }
             other => panic!("unexpected endpoint {other}"),
         })
+    }
+
+    fn store_base(&self, id: &str, bytes: &[u8]) {
+        self.bases.borrow_mut().insert(id.into(), bytes.to_vec());
+    }
+
+    fn load_base(&self, id: &str) -> Option<Vec<u8>> {
+        self.bases.borrow().get(id).cloned()
+    }
+
+    fn drop_base(&self, id: Option<&str>) {
+        match id {
+            Some(id) => {
+                self.bases.borrow_mut().remove(id);
+            }
+            None => self.bases.borrow_mut().clear(),
+        }
     }
 
     fn random_bytes(&self, buf: &mut [u8]) {

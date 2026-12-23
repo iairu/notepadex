@@ -14,8 +14,10 @@
 //! - `compare` types in both sides of a comparison.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `macros` records searches in the Find dialog and plays them.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `update` downloads a new version in the updater's window.
 //!
 //! The tests that go through a whole menu take minutes and are ignored by
@@ -39,7 +41,9 @@ mod dialogs;
 mod driver;
 mod find_files;
 mod large;
+mod macros;
 mod menus;
+mod plugin_popups;
 mod raster;
 mod replace_files;
 mod tabs;

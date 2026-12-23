@@ -280,12 +280,35 @@ function npp.sleep(ms)
   host.sleep(ms)
 end
 
+-- search(button, options): a button of the Find dialog. False when Find Next
+-- or Replace finds nothing. In until_end it does not wrap around, and
+-- finding nothing ends the loop, as in a macro.
+local NOTHING_MORE = {}
+local to_end = false
+
+function npp.search(button, options)
+  if to_end and type(options) == "table" and options.wrap then
+    local copy = {}
+    for k, v in pairs(options) do copy[k] = v end
+    copy.wrap = nil
+    options = copy
+  end
+  local found = ask(2, "search", button, options)
+  if to_end and not found then error(NOTHING_MORE, 0) end
+  return found
+end
+
 -- until_end(f): runs f until the caret is at the end of the document or a
 -- run changes nothing, as Macro > Run a Macro Multiple Times does.
 function npp.until_end(f)
   for _ = 1, 100000 do
     local before = ask(2, "progress", 0)
-    f()
+    local outer = to_end
+    to_end = true
+    local ok, e = pcall(f)
+    to_end = outer
+    if e == NOTHING_MORE then return end
+    if not ok then error(e, 0) end
     local now = ask(2, "progress", 0)
     if now[3] or (now[1] == before[1] and now[2] == before[2]) then return end
   end
