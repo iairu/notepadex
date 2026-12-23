@@ -27,6 +27,12 @@ pub struct Entry {
     pub path: PathBuf,
 }
 
+type Changes = Arc<std::sync::Mutex<HashMap<PathBuf, bool>>>;
+
+/// The most changed files kept for the language servers.
+#[cfg(not(target_arch = "wasm32"))]
+const MAX_CHANGED: usize = 10_000;
+
 /// The watcher of the workspace folders and the listings it keeps fresh.
 #[derive(Default)]
 pub struct FolderWatch {
@@ -40,6 +46,9 @@ pub struct FolderWatch {
     pending: Option<std::sync::mpsc::Receiver<Option<notify::RecommendedWatcher>>>,
     /// Set by the watcher's thread when something under a root changed.
     changed: Arc<AtomicBool>,
+    /// The files that changed, and whether each is new, for the language
+    /// servers.
+    files: Changes,
     /// The listings read, by folder, with the time each was read.
     listings: HashMap<PathBuf, (f64, Vec<Entry>)>,
     /// The folders of servers (crate::remote), listed over SFTP.
@@ -64,6 +73,14 @@ impl FolderWatch {
         #[cfg(target_arch = "wasm32")]
         let watching = false;
         watching
+    }
+
+    /// The files that changed since the last call, and whether each is new.
+    pub fn take_files(&self) -> Vec<(PathBuf, bool)> {
+        match self.files.lock() {
+            Ok(mut files) => std::mem::take(&mut *files).into_iter().collect(),
+            Err(_) => Vec::new(),
+        }
     }
 
     /// Watches `roots` (once per change of the roots) and takes in what
@@ -131,9 +148,10 @@ impl FolderWatch {
             return;
         }
         let changed = self.changed.clone();
+        let files = self.files.clone();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(make_watcher(&roots, changed, ctx));
+            let _ = tx.send(make_watcher(&roots, changed, files, ctx));
         });
     }
 
@@ -196,14 +214,38 @@ pub fn shows(path: &Path) -> bool {
     !path.components().any(|c| c.as_os_str() == ".git")
 }
 
+/// Notes the files of `event` for the language servers, but not what
+/// builds and package managers write by the thousand.
+#[cfg(not(target_arch = "wasm32"))]
+fn note_files(files: &Changes, event: &notify::Event, ctx: &egui::Context) {
+    let written = |p: &Path| {
+        p.components().any(|c| {
+            let c = c.as_os_str();
+            c == ".git" || c == "target" || c == "node_modules"
+        })
+    };
+    let Ok(mut files) = files.lock() else { return };
+    for p in event.paths.iter().filter(|p| !written(p)) {
+        if files.len() < MAX_CHANGED {
+            *files.entry(p.clone()).or_default() |= event.kind.is_create();
+            // several changes at once are told together
+            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        }
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn make_watcher(
     roots: &[PathBuf],
     changed: Arc<AtomicBool>,
+    files: Changes,
     ctx: egui::Context,
 ) -> Option<notify::RecommendedWatcher> {
     use notify::{EventKind, RecursiveMode, Watcher};
-    let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+    // following links would walk folders that link to each other over and
+    // over; what they lead to is listed again every 30 seconds
+    let config = notify::Config::default().with_follow_symlinks(false);
+    let changes = move |res: notify::Result<notify::Event>| {
         let Ok(event) = res else {
             // an overflow: something changed, but not said what
             changed.store(true, Ordering::Release);
@@ -213,6 +255,7 @@ fn make_watcher(
         if matches!(event.kind, EventKind::Access(_)) {
             return;
         }
+        note_files(&files, &event, &ctx);
         // contents only: the tree shows names, not what files hold
         if matches!(
             event.kind,
@@ -224,10 +267,13 @@ fn make_watcher(
             changed.store(true, Ordering::Release);
             ctx.request_repaint();
         }
-    })
-    .ok()?;
+    };
+    let mut watcher = notify::RecommendedWatcher::new(changes, config).ok()?;
     let mut any = false;
     for root in roots {
+        // documents are known by their real path: so should changes be
+        let real = std::fs::canonicalize(root).ok().filter(|_| cfg!(unix));
+        let root = real.as_deref().unwrap_or(root);
         any |= watcher.watch(root, RecursiveMode::Recursive).is_ok();
     }
     any.then_some(watcher)
@@ -242,6 +288,24 @@ mod tests {
         assert!(shows(Path::new("/w/src/a.rs")));
         assert!(!shows(Path::new("/w/.git/index")));
         assert!(!shows(Path::new("/w/.git")));
+    }
+
+    #[test]
+    fn changed_files_are_noted_once() {
+        use notify::event::{CreateKind, DataChange, ModifyKind};
+        let watch = FolderWatch::default();
+        let ctx = egui::Context::default();
+        let note = |kind, path: &str| {
+            let event = notify::Event::new(kind).add_path(PathBuf::from(path));
+            note_files(&watch.files, &event, &ctx);
+        };
+        let written = notify::EventKind::Modify(ModifyKind::Data(DataChange::Any));
+        note(notify::EventKind::Create(CreateKind::File), "/w/a.rs");
+        note(written, "/w/a.rs");
+        note(written, "/w/target/debug/x.rs");
+        note(written, "/w/node_modules/x.js");
+        assert_eq!(watch.take_files(), [(PathBuf::from("/w/a.rs"), true)]);
+        assert!(watch.take_files().is_empty());
     }
 
     #[test]

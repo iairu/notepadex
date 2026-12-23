@@ -389,6 +389,8 @@ pub(crate) struct Native {
     /// The language servers enabled extensions declare, as last merged
     /// into the configuration.
     extension_servers: ExtensionServers,
+    /// The folders of Folder as Workspace the servers know of.
+    folders: Vec<PathBuf>,
     synced: HashMap<u64, Synced>,
     states: HashMap<u64, ServerState>,
     progress: HashMap<String, String>,
@@ -603,6 +605,7 @@ pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Nativ
             config_path,
             install_asked: false,
             extension_servers: servers,
+            folders: Vec::new(),
             synced: HashMap::new(),
             states: HashMap::new(),
             progress: HashMap::new(),
@@ -771,6 +774,16 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
     let python = python_envs(app);
     native(app, ctx);
     let n = app.lsp.native.as_mut().expect("started");
+    // files in an opened folder are checked with their project, others
+    // by themselves
+    if n.folders != app.panels.folders {
+        n.folders = app.panels.folders.clone();
+        n.manager.send(Command::SetFolders(n.folders.clone()));
+    }
+    let changed = app.panels.watch.take_files();
+    if !changed.is_empty() {
+        n.manager.send(Command::FilesChanged(changed));
+    }
     // closed tabs
     let open: Vec<u64> = tabs.iter().map(|t| t.0).collect();
     let gone: Vec<u64> = n

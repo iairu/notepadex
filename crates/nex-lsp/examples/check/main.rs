@@ -9,6 +9,7 @@
 //!   --jobs <n>         servers checked at the same time (default 3)
 //!   --report <file>    writes the results as a Markdown table
 //!   --assets           only looks for every download of every system
+//!   --single           opens the files on their own, not in a folder
 //!   --verbose          prints what the servers say
 //! ```
 //!
@@ -320,7 +321,7 @@ fn write_project(case: &Case, dir: &Path) -> PathBuf {
     dir.join(case.file)
 }
 
-fn check(case: &'static Case, dir: &Path, verbose: bool) -> Outcome {
+fn check(case: &'static Case, dir: &Path, verbose: bool, single: bool) -> Outcome {
     let spec = by_id(case.id).expect("a server");
     let mut out = Outcome {
         id: spec.id,
@@ -392,6 +393,10 @@ fn check(case: &'static Case, dir: &Path, verbose: bool) -> Outcome {
         stopped: Vec::new(),
         notes: Vec::new(),
     };
+    if !single {
+        let folder = dir.join("projects").join(case.id);
+        s.manager.send(Command::SetFolders(vec![folder]));
+    }
     s.manager.send(Command::Open {
         doc: DOC,
         path: path.clone(),
@@ -550,7 +555,7 @@ fn main() {
     }
     let mut dir = temp.join("nex-lsp-check");
     let (mut only, mut kinds, mut report) = (Vec::new(), Vec::new(), None);
-    let (mut jobs, mut verbose) = (3usize, false);
+    let (mut jobs, mut verbose, mut single) = (3usize, false, false);
     while let Some(a) = args.next() {
         let mut value = || args.next().expect("a value");
         match a.as_str() {
@@ -559,6 +564,7 @@ fn main() {
             "--jobs" => jobs = value().parse().expect("a number"),
             "--report" => report = Some(PathBuf::from(value())),
             "--verbose" => verbose = true,
+            "--single" => single = true,
             "--assets" => std::process::exit(!assets() as i32),
             id => {
                 assert!(by_id(id).is_some(), "unknown server or option {id}");
@@ -574,7 +580,9 @@ fn main() {
             kinds.is_empty() || kinds.iter().any(|x| x == k)
         })
         .collect();
-    for s in SERVERS {
+    // NotepadEX's own engine has tests of its own
+    let others = |s: &&ServerSpec| !matches!(s.install, Install::BuiltIn);
+    for s in SERVERS.iter().filter(others) {
         assert!(CASES.iter().any(|c| c.id == s.id), "no case for {}", s.id);
     }
 
@@ -584,7 +592,7 @@ fn main() {
         for _ in 0..jobs.max(1) {
             scope.spawn(|| {
                 while let Some(case) = todo.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let o = check(case, &dir, verbose);
+                    let o = check(case, &dir, verbose, single);
                     println!("{}", row(&o));
                     done.lock().unwrap().push(o);
                 }

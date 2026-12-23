@@ -26,6 +26,9 @@ pub mod position;
 pub mod process;
 pub mod python;
 mod rpc;
+// the web app's documents are in no folder
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod scope;
 pub mod servers;
 // a browser reaches neither WSL nor remote servers
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
