@@ -336,6 +336,18 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.live_markdown.on).into(),
         set: |a, v| a.live_markdown.on = is_true(v),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "liveMarkdownWrap",
+        get: |a| yes_no(a.live_markdown.wrap).into(),
+        set: |a, v| a.live_markdown.wrap = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "liveMarkdownBar",
+        get: |a| yes_no(a.live_markdown.bar).into(),
+        set: |a, v| a.live_markdown.bar = is_true(v),
+    },
     // View > Breadcrumbs (crate::breadcrumbs)
     Setting {
         gui_config: "NotepadEXView",

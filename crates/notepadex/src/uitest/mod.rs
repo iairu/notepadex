@@ -16,6 +16,7 @@
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
+//! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `replace_files` replaces in files, and undoes it.
@@ -45,6 +46,7 @@ mod driver;
 mod fields;
 mod find_files;
 mod large;
+mod live_markdown;
 mod macros;
 mod menus;
 mod motion;

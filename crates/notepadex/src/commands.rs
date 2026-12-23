@@ -434,7 +434,7 @@ impl App {
             return;
         }
         if crate::live_markdown::handles(id) {
-            crate::live_markdown::run(self);
+            crate::live_markdown::run(self, id);
             return;
         }
         if crate::markdown::handles(id) {
@@ -447,6 +447,11 @@ impl App {
         }
         if crate::data_view::handles(id) {
             crate::data_view::run(self, ctx, id);
+            return;
+        }
+        if crate::md_format::handles(id) {
+            self.macros.record_command(id, &self.dialogs.find);
+            crate::md_format::run(self, ctx, id);
             return;
         }
         if crate::md_table::handles(id) {

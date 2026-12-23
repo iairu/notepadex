@@ -355,23 +355,31 @@ fn body_size(ui: &Ui) -> f32 {
     egui::TextStyle::Body.resolve(ui.style()).size
 }
 
-/// Shows `tex`: inline in the paragraph's line, or as a centered block.
-pub fn show(ui: &mut Ui, tex: &str, inline: bool) {
-    let tex = tex.trim();
-    if tex.is_empty() {
-        return;
-    }
-    let display = !inline;
-    let ctx = ui.ctx().clone();
+/// The size of `tex` in ems: its width, its height above the baseline and
+/// its depth below it. Nothing is drawn yet.
+pub fn size_em(tex: &str, display: bool) -> Result<(f32, f32, f32), String> {
+    CACHE.with_borrow_mut(|cache| {
+        let (layout, _) = cache
+            .layouts
+            .entry((tex.to_string(), display))
+            .or_insert_with(|| (layout(tex, display), 0));
+        let list = layout.as_ref().map_err(Clone::clone)?;
+        Ok((list.width as f32, list.height as f32, list.depth as f32))
+    })
+}
+
+/// `tex` drawn with `em_pt` points to the em: the texture, its size in
+/// points and how far its baseline is from the top.
+pub fn texture(
+    ctx: &egui::Context,
+    tex: &str,
+    display: bool,
+    em_pt: f32,
+    color: Color32,
+) -> Result<(egui::TextureId, Vec2, f32), String> {
     let pass = ctx.cumulative_pass_nr();
     let ppp = ctx.pixels_per_point();
-    let em_pt = body_size(ui) * MATH_SCALE;
-    let color = ui
-        .visuals()
-        .override_text_color
-        .unwrap_or_else(|| ui.visuals().text_color());
-
-    let drawn = CACHE.with_borrow_mut(|cache| {
+    CACHE.with_borrow_mut(|cache| {
         let (layout, used) = cache
             .layouts
             .entry((tex.to_string(), display))
@@ -420,7 +428,24 @@ pub fn show(ui: &mut Ui, tex: &str, inline: bool) {
                 .retain(|_, (_, u)| pass.saturating_sub(*u) < 600);
         }
         Ok(out)
-    });
+    })
+}
+
+/// Shows `tex`: inline in the paragraph's line, or as a centered block.
+pub fn show(ui: &mut Ui, tex: &str, inline: bool) {
+    let tex = tex.trim();
+    if tex.is_empty() {
+        return;
+    }
+    let display = !inline;
+    let ctx = ui.ctx().clone();
+    let em_pt = body_size(ui) * MATH_SCALE;
+    let color = ui
+        .visuals()
+        .override_text_color
+        .unwrap_or_else(|| ui.visuals().text_color());
+
+    let drawn = texture(&ctx, tex, display, em_pt, color);
 
     match drawn {
         Ok((texture, size, baseline)) => {
