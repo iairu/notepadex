@@ -9,6 +9,7 @@
 //! `%APPDATA%\Notepad++\stylers.xml` in Notepad++), or Notepad++'s own
 //! default and dark mode themes.
 
+use crate::syntax_errors::Errors;
 use crate::syntax_window::{self as window, Window};
 use crate::theme::{EditorColors, Theme};
 use egui::Color32;
@@ -138,6 +139,8 @@ struct Tab {
     /// The parts of a large document that are parsed, the one used last
     /// first; `parser` is not used then.
     parts: Vec<Part>,
+    /// The mistakes in the syntax.
+    errors: Errors,
 }
 
 /// The parts kept of a document: the editor's, the minimap's and that of
@@ -228,6 +231,7 @@ impl Tab {
             #[cfg(not(target_arch = "wasm32"))]
             making: None,
             parts: Vec::new(),
+            errors: Errors::default(),
         }
     }
 
@@ -1198,6 +1202,45 @@ impl Syntax {
             None => (tab.outline, tab.runnables) = (None, None),
         }
         tab.at = Some(doc.text_state());
+    }
+
+    /// The incorrect syntax in a tab's document, and in how many seconds
+    /// to ask again: while someone types, the mistakes there are only move
+    /// along with the text. `served` tells that a language server looks at
+    /// the document.
+    pub fn errors(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        served: bool,
+        now: f64,
+    ) -> (Arc<Vec<crate::lsp_ui::Squiggle>>, Option<f64>) {
+        let none = || (Arc::default(), None);
+        // of a large document only parts are parsed
+        if !self.enabled
+            || doc.len_bytes() > self.limit
+            || doc.is_outside()
+            || lexer_for(lang, doc).is_some()
+        {
+            return none();
+        }
+        let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
+            return none();
+        };
+        if !crate::syntax_errors::checked(lang, &config.name, doc_file(doc), served) {
+            return none();
+        }
+        self.tree_tab(tab_id, config);
+        self.bring_up_to_date(tab_id, lang, doc);
+        match self.tabs.get_mut(&tab_id) {
+            Some(Tab {
+                parser: Parser::Tree { doc: syntax, .. },
+                errors,
+                ..
+            }) => errors.update(syntax, doc, now),
+            _ => none(),
+        }
     }
 
     /// The outline of a tab's document from its syntax tree (zedex's

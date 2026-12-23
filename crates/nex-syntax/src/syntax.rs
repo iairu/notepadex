@@ -1,6 +1,7 @@
 //! The syntax tree of one document, kept up to date as the text changes,
 //! and the highlights of any part of it.
 
+use crate::errors::SyntaxError;
 use crate::registry::{HighlightConfig, Registry};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -208,6 +209,34 @@ impl DocSyntax {
                 }
             }
         }
+    }
+
+    /// The mistakes in the syntax of the text as last set (see
+    /// [`crate::errors`]).
+    pub fn errors(&self) -> Vec<SyntaxError> {
+        match &self.tree {
+            Some(tree) => crate::errors::check(&self.config.name, tree, &self.text),
+            None => Vec::new(),
+        }
+    }
+
+    /// The [`errors`](Self::errors) found in the background, for a text too
+    /// long to wait for them.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn errors_behind(&self) -> std::sync::mpsc::Receiver<Vec<SyntaxError>> {
+        let (send, done) = std::sync::mpsc::channel();
+        let config = self.config.clone();
+        let (text, tree) = (self.text.clone(), self.tree.clone());
+        let wake = self.wake.clone();
+        std::thread::spawn(move || {
+            let found = tree.map(|tree| crate::errors::check(&config.name, &tree, &text));
+            drop(text);
+            let _ = send.send(found.unwrap_or_default());
+            if let Some(wake) = wake {
+                wake();
+            }
+        });
+        done
     }
 
     /// Brings the tree up to `text`. The change from the last text is

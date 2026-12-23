@@ -31,5 +31,9 @@ description: NotepadEX が Notepad++ のすべての言語と拡張機能の文�
 <h2>独自の言語</h2>
 <p>独自の設定ファイル形式など、どの文法も対応していない言語には、キーワード、コメント、演算子を指定して<a href="/docs/code/user-defined-languages/">ユーザー定義言語</a>を定義してください。</p>
 
+<h2>誤った構文</h2>
+<p>NotepadEX は入力中に、閉じられていない括弧などの誤った構文に赤い波線を引き、スクロールバーにも赤い印を付けます。マウスを重ねると、何が誤りかが表示されます。JavaScript、TypeScript、Python、Java、C#、PHP、Go、Rust、Ruby、HTML、CSS、JSON、XML、YAML など、ほとんどの言語で言語サーバーなしで動作します。C、C++、SQL、Pascal、PowerShell と拡張機能の言語では、対になっていない括弧と引用符だけに印が付き、C と C++ では一部のセミコロン抜けにも付きます。</p>
+<p>オフにするには <b>環境設定 &gt; Highlighting &gt; Underline incorrect syntax while typing</b> のチェックを外すか、<a href="/docs/customize/settings-json/">settings.json</a> で言語ごとに <code>"syntax_errors": false</code> を設定します。16 MB を超えるファイルは確認されません。</p>
+
 <h2>オフにする</h2>
 <p><b>表示 &gt; Syntax Highlighting</b> で、すべての文書の強調表示をオフ / オンにします。大きなファイルも強調表示されます。16 MB を超えると、高速に保つために画面に表示されている行の周辺だけを解析します。</p>

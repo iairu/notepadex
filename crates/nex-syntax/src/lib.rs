@@ -18,6 +18,7 @@
 //! The editor turns them into colours with the extension theme's
 //! `syntax_color` or with [`StyleSheet::style_for`].
 
+pub mod errors;
 pub mod grammars;
 pub mod lexers;
 pub mod npp_style;
@@ -30,6 +31,7 @@ pub mod structural;
 pub mod syntax;
 pub mod testcases;
 
+pub use errors::{ErrorKind, SyntaxError, Trust};
 pub use npp_style::{Style, StyleSheet};
 pub use outline::{symbols_containing, OutlineConfig, OutlineItem};
 pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};

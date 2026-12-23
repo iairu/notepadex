@@ -31,5 +31,9 @@ description: NotepadEX 如何以 tree-sitter 為所有 Notepad++ 語言及擴充
 <h2>你自己的語言</h2>
 <p>對於沒有任何文法涵蓋的語言，例如你自己的設定檔格式，可以定義一個包含關鍵字、註解和運算子的<a href="/docs/code/user-defined-languages/">自訂程式語言</a>。</p>
 
+<h2>語法錯誤</h2>
+<p>輸入時，NotepadEX 會在錯誤的語法（例如沒有閉合的括號）下畫紅色波浪線，並在捲軸上標出紅色標記。將滑鼠停在上面即可查看哪裡有錯。大多數語言不需要語言伺服器即可使用，包括 JavaScript、TypeScript、Python、Java、C#、PHP、Go、Rust、Ruby、HTML、CSS、JSON、XML 和 YAML。在 C、C++、SQL、Pascal、PowerShell 以及擴充功能提供的語言中，只標記不成對的括號和引號，C 和 C++ 還會標記部分缺少的分號。</p>
+<p>若要關閉，請取消勾選 <b>偏好設定 &gt; Highlighting &gt; Underline incorrect syntax while typing</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中為某種語言設定 <code>"syntax_errors": false</code>。超過 16 MB 的檔案不會檢查。</p>
+
 <h2>關閉醒目提示</h2>
 <p><b>檢視 &gt; Syntax Highlighting</b> 可為所有文件關閉或開啟語法醒目提示。大型檔案也會醒目提示：超過 16 MB 時，只讀取畫面上各行附近的部分，以保持快速。</p>

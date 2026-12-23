@@ -31,5 +31,9 @@ description: Como o NotepadEX realça código com tree-sitter para todas as ling
 <h2>Sua própria linguagem</h2>
 <p>Para uma linguagem que nenhuma gramática cobre, como um formato de configuração seu, defina uma <a href="/docs/code/user-defined-languages/">Linguagem definida pelo usuário</a> com suas palavras-chave, comentários e operadores.</p>
 
+<h2>Sintaxe incorreta</h2>
+<p>O NotepadEX sublinha com uma onda vermelha a sintaxe incorreta enquanto você digita, como um parêntese que nunca é fechado, e a marca em vermelho na barra de rolagem. Deixe o mouse sobre ela para ver o que está errado. Funciona sem servidor de linguagem na maioria das linguagens, entre elas JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML e YAML. Em C, C++, SQL, Pascal, PowerShell e nas linguagens de extensões, só são marcados parênteses e aspas sem par e, em C e C++, também alguns pontos e vírgulas ausentes.</p>
+<p>Para desativar, desmarque <b>Preferências &gt; Highlighting &gt; Underline incorrect syntax while typing</b> ou defina <code>"syntax_errors": false</code> para uma linguagem em <a href="/docs/customize/settings-json/">settings.json</a>. Arquivos acima de 16 MB não são verificados.</p>
+
 <h2>Desativar</h2>
 <p><b>Visualizar &gt; Syntax Highlighting</b> desativa e reativa o realce em todos os documentos. Arquivos grandes também são realçados: acima de 16 MB, só a parte em torno das linhas visíveis é lida, para continuarem rápidos.</p>

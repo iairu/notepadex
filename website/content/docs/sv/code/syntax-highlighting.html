@@ -31,5 +31,9 @@ description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s spr
 <h2>Ditt eget språk</h2>
 <p>För ett språk som ingen grammatik täcker, till exempel ett eget konfigurationsformat, definierar du ett <a href="/docs/code/user-defined-languages/">användardefinierat språk</a> med dess nyckelord, kommentarer och operatorer.</p>
 
+<h2>Felaktig syntax</h2>
+<p>NotepadEX stryker under felaktig syntax med en röd våglinje medan du skriver, till exempel en parentes som aldrig stängs, och markerar den i rött på rullningslisten. Håll musen över den för att se vad som är fel. Det fungerar utan språkserver i de flesta språk, bland annat JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML och YAML. I C, C++, SQL, Pascal, PowerShell och språken från tillägg markeras bara parenteser och citattecken utan sin andra halva, och i C och C++ även vissa semikolon som saknas.</p>
+<p>Stäng av det genom att avmarkera <b>Inställningar &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, eller ange <code>"syntax_errors": false</code> för ett språk i <a href="/docs/customize/settings-json/">settings.json</a>. Filer över 16 MB kontrolleras inte.</p>
+
 <h2>Stäng av den</h2>
 <p><b>Visa &gt; Syntax Highlighting</b> slår av och på syntaxmarkeringen för alla dokument. Även stora filer får syntaxmarkering: över 16 MB läses bara delen runt raderna på skärmen, så att de förblir snabba.</p>

@@ -31,5 +31,9 @@ description: Cum evidențiază NotepadEX codul cu tree-sitter pentru toate limba
 <h2>Propriul tău limbaj</h2>
 <p>Pentru un limbaj pe care nu îl acoperă nicio gramatică, cum ar fi un format de configurare propriu, definește un <a href="/docs/code/user-defined-languages/">limbaj definit de utilizator</a>, cu cuvintele-cheie, comentariile și operatorii lui.</p>
 
+<h2>Sintaxă incorectă</h2>
+<p>NotepadEX subliniază cu o linie ondulată roșie sintaxa incorectă în timp ce scrieți, de exemplu o paranteză care nu se închide niciodată, și o marchează cu roșu pe bara de derulare. Țineți mouse-ul deasupra ca să vedeți ce este greșit. Funcționează fără server de limbaj în majoritatea limbajelor, printre care JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML și YAML. În C, C++, SQL, Pascal, PowerShell și în limbajele din extensii sunt marcate doar parantezele și ghilimelele fără pereche, iar în C și C++ și unele puncte și virgulă lipsă.</p>
+<p>Pentru a o dezactiva, debifați <b>Preferințe &gt; Highlighting &gt; Underline incorrect syntax while typing</b> sau setați <code>"syntax_errors": false</code> pentru un limbaj în <a href="/docs/customize/settings-json/">settings.json</a>. Fișierele de peste 16 MB nu sunt verificate.</p>
+
 <h2>Dezactivarea</h2>
 <p><b>Afișare &gt; Syntax Highlighting</b> dezactivează și reactivează evidențierea pentru toate documentele. Și fișierele mari sunt evidențiate: peste 16 MB se citește doar partea din jurul rândurilor afișate, ca să rămână rapide.</p>

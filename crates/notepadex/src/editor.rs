@@ -4209,7 +4209,7 @@ fn show_editor(
                 (k.bg, k.fg),
             );
         }
-        if !view.lsp.squiggles.is_empty() {
+        if view.lsp.underlined().next().is_some() {
             crate::lsp_ui::paint_squiggles(
                 &painter,
                 doc,

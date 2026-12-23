@@ -710,7 +710,8 @@ page("IDD_PREFERENCE_SUB_HIGHLIGHTING",
                    chk("IDC_CHECK_SMARTHILITEWHOLEWORDONLY"),
                    chk("IDC_CHECK_SMARTHILITEUSEFINDSETTINGS")),
               gap=8, align="top")),
-     Card("IDC_RAINBOW_GB_STATIC", chk("IDC_CHECK_RAINBOWBRACKETS")))
+     Card("IDC_RAINBOW_GB_STATIC", chk("IDC_CHECK_RAINBOWBRACKETS")),
+     Card("IDC_SYNTAXERRORS_GB_STATIC", chk("IDC_CHECK_SYNTAXERRORS")))
 
 
 def part(label, edit):

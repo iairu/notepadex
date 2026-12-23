@@ -36,6 +36,7 @@ file shared with Zed works as is.
 | `remove_trailing_whitespace_on_save` | Trim trailing spaces and tabs when saving |
 | `ensure_final_newline_on_save` | End the file with a line break when saving |
 | `use_autoclose` | `false` stops inserting closing brackets and quotes |
+| `syntax_errors` | `false` stops underlining incorrect syntax, `true` does it even when Preferences > Highlighting has it off |
 | `gutter.line_numbers` | `false` hides the line number margin |
 | `formatter`, `format_on_save`, `prettier` | Formatting, see Edit > Format |
 | `buffer_font_features` | OpenType features of the editor's font, such as `{ "calt": false, "zero": true, "cv05": 2 }` (global file only) |

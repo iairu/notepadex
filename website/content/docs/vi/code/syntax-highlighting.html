@@ -31,5 +31,9 @@ description: Cách NotepadEX tô sáng mã bằng tree-sitter cho mọi ngôn ng
 <h2>Ngôn ngữ của riêng bạn</h2>
 <p>Với ngôn ngữ chưa có ngữ pháp nào, chẳng hạn một định dạng cấu hình do bạn tự đặt ra, hãy định nghĩa một <a href="/docs/code/user-defined-languages/">ngôn ngữ người dùng tự định nghĩa</a> với từ khóa, chú thích và toán tử của nó.</p>
 
+<h2>Cú pháp sai</h2>
+<p>Khi bạn gõ, NotepadEX gạch chân lượn sóng màu đỏ dưới cú pháp sai, chẳng hạn một dấu ngoặc không bao giờ được đóng, và đánh dấu đỏ trên thanh cuộn. Đặt chuột lên đó để xem sai ở đâu. Tính năng này không cần máy chủ ngôn ngữ và dùng được với hầu hết các ngôn ngữ, trong đó có JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML và YAML. Với C, C++, SQL, Pascal, PowerShell và ngôn ngữ từ tiện ích mở rộng, chỉ dấu ngoặc và dấu nháy thiếu nửa còn lại được đánh dấu, và trong C, C++ còn có một số dấu chấm phẩy bị thiếu.</p>
+<p>Để tắt, bỏ chọn <b>Sở thích &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, hoặc đặt <code>"syntax_errors": false</code> cho một ngôn ngữ trong <a href="/docs/customize/settings-json/">settings.json</a>. Tệp trên 16 MB không được kiểm tra.</p>
+
 <h2>Tắt tô sáng</h2>
 <p><b>Xem &gt; Syntax Highlighting</b> bật và tắt tô sáng cho mọi tài liệu. Tệp lớn cũng được tô sáng: trên 16 MB, chỉ phần quanh các dòng đang hiển thị được đọc, để chúng luôn nhanh.</p>
