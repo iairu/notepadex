@@ -725,8 +725,12 @@ fn misses_in(
             Mode::Except(r) => Some((false, r.get(k).map(Vec::as_slice).unwrap_or(&[]))),
             _ => None,
         };
-        let text = doc.line_text(line);
         let start = doc.line_start(line);
+        // no prose, and too much to check while it is typed in
+        if doc.line_end(line) - start > crate::syntax::LONG_LINE {
+            continue;
+        }
+        let text = doc.line_text(line);
         for (a, b) in spell.speller.misspelt(&text, &opts) {
             let keep = match ranges {
                 Some((true, r)) => r.iter().any(|&(x, y)| x <= a && b <= y),

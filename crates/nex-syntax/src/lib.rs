@@ -34,7 +34,7 @@ pub use npp_style::{Style, StyleSheet};
 pub use outline::{symbols_containing, OutlineConfig, OutlineItem};
 pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};
 pub use runnables::{Runnable, RunnablesConfig};
-pub use syntax::{DocSyntax, Span};
+pub use syntax::{DocSyntax, Items, Span};
 pub use tree_sitter::{InputEdit, Point};
 
 #[cfg(test)]

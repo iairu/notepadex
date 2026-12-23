@@ -223,6 +223,10 @@ impl Cache {
         self.sync(doc, tab);
         self.drawn = true;
         for line in first..last.min(doc.len_lines()) {
+            // only the part of it on screen has colours: `fill` makes it
+            if doc.line_end(line) - doc.line_start(line) > crate::syntax::LONG_LINE {
+                continue;
+            }
             let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
             let new = segments(&doc.line_text(line), runs, tab);
             if self.lines.get(&line).is_some_and(|old| *old != new) {
@@ -249,7 +253,7 @@ impl Cache {
         // neighbours are highlighted together
         for run in missing.chunk_by(|a, b| a + 1 == *b) {
             let (first, last) = (run[0], run[run.len() - 1] + 1);
-            let colored = highlight(doc, first, last);
+            let colored = highlight(doc, first, last, &|_| 0..MAX_COLS);
             for line in first..last {
                 let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
                 let segs = segments(&doc.line_text(line), runs, tab);
@@ -729,7 +733,7 @@ mod tests {
         let lay = Layout::new(&d, None, 4);
         let mut asked = Vec::new();
         let mut cache = Cache::default();
-        let mut highlight = |_: &Document, a: usize, b: usize| {
+        let mut highlight = |_: &Document, a: usize, b: usize, _: &crate::syntax::Shown| {
             asked.push((a, b));
             vec![vec![run(0, 1, Color32::RED)]; b - a]
         };

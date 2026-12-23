@@ -144,7 +144,9 @@ pub fn style(
     let doc = nex_core::Document::from_bytes(code.as_bytes());
     let runs = app
         .syntax
-        .lines(LABEL_TAB, language, &doc, theme, 0, labels.len());
+        .lines(LABEL_TAB, language, &doc, theme, 0, labels.len(), &|_| {
+            0..usize::MAX
+        });
     app.syntax.forget(LABEL_TAB);
     laid.into_iter()
         .enumerate()

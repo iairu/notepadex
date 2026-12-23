@@ -805,7 +805,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
             let (first, last) = lines.fold((usize::MAX, 0), |(a, b), l| (a.min(l), b.max(l + 1)));
             let runs = if first < last {
                 let id = syntax_id(tab_id, side);
-                syntax.lines(id, language, &model.docs[side], ext_theme, first, last)
+                syntax.lines(
+                    id,
+                    language,
+                    &model.docs[side],
+                    ext_theme,
+                    first,
+                    last,
+                    &|_| 0..usize::MAX,
+                )
             } else {
                 Vec::new()
             };
