@@ -37,6 +37,10 @@ getrandom = "0.3"
 memchr = "2"
 regex = "1"
 
+# The text of tabs that sleep (nex_core::asleep). Fast to unpack, and pure
+# Rust.
+lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.3", features = ["wasm_js"] }
 

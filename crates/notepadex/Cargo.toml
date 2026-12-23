@@ -158,6 +158,10 @@ notify = "8"
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }
 
 # Notepad++ plugins: the plugin DLLs and the window messages they send.
+# Gives memory back to the system (crate::sleep).
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",

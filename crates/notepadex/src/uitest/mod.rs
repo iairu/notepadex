@@ -28,6 +28,7 @@
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `session` types in a large document while the session is stored.
+//! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `status_bar` shows a message of several lines in the status bar.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
@@ -72,6 +73,7 @@ mod project;
 mod raster;
 mod replace_files;
 mod session;
+mod sleep;
 mod status_bar;
 mod syntax_errors;
 mod tabs;

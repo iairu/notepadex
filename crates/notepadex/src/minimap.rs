@@ -118,6 +118,16 @@ impl MapState {
     pub fn tab_width(&self) -> Option<usize> {
         self.cache.key.map(|k| k.1)
     }
+
+    /// Lets go of what is made from the text: it is made again when the
+    /// document is drawn (crate::sleep).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn strip(&mut self) {
+        self.cache = Default::default();
+        self.searches.clear();
+        self.hits.clear();
+        (self.marked, self.diagnostics) = (None, None);
+    }
 }
 
 /// Every hit of a query in a revision of the document.

@@ -129,6 +129,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "",
     ),
     (
+        "sleep_tabs_after",
+        "Minutes after which a tab out of sight frees its memory (0: never)",
+        "",
+    ),
+    (
         "languages",
         "Per-language overrides: { \"Python\": { \"tab_size\": 4 } }",
         "",
@@ -207,6 +212,16 @@ impl Default for Terminal {
     }
 }
 
+fn parse_sleep(v: &Value) -> Result<Option<f64>, String> {
+    match v.get("sleep_tabs_after") {
+        None | Some(Value::Null) => Ok(None),
+        Some(n) => match n.as_f64() {
+            Some(n) if (0.0..=100_000.0).contains(&n) => Ok(Some(n)),
+            _ => Err("\"sleep_tabs_after\" must be a number of minutes, or 0".into()),
+        },
+    }
+}
+
 fn parse_terminal(v: &Value) -> Result<Terminal, String> {
     let mut t = Terminal::default();
     match v.get("terminal") {
@@ -277,6 +292,8 @@ fn parse_fonts(v: &Value) -> Result<Fonts, String> {
 /// One `settings.json`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct File {
+    /// `"sleep_tabs_after"`, in minutes. Only the global file's counts.
+    pub sleep_tabs_after: Option<f64>,
     pub terminal: Terminal,
     pub fonts: Fonts,
     pub top: Overrides,
@@ -361,6 +378,7 @@ pub fn parse(text: &str) -> Result<File, String> {
         return Err("the settings must be an object".into());
     }
     let mut f = File {
+        sleep_tabs_after: parse_sleep(&v)?,
         terminal: parse_terminal(&v)?,
         fonts: parse_fonts(&v)?,
         top: parse_level(&v)?,
@@ -468,6 +486,17 @@ pub fn terminal() -> Terminal {
         let f = read(&mut c.borrow_mut(), &global_file());
         f.as_ref().as_ref().map(|f| f.terminal).unwrap_or_default()
     })
+}
+
+/// Minutes after which a tab out of sight sleeps (crate::sleep); `None`:
+/// never.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn sleep_tabs_after() -> Option<f64> {
+    let set = CACHE.with(|c| {
+        let f = read(&mut c.borrow_mut(), &global_file());
+        f.as_ref().as_ref().ok().and_then(|f| f.sleep_tabs_after)
+    });
+    Some(set.unwrap_or(10.0)).filter(|minutes| *minutes > 0.0)
 }
 
 /// The global file's font settings.
@@ -665,6 +694,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "buffer_font_fallbacks": ["Noto Sans Mono", "Noto Sans JP"],
   // "format_on_save": "off",
   // "formatter": "auto",
+  // "sleep_tabs_after": 10,         // minutes, 0: never
   // "terminal": { "shell_integration": true, "restore": true },
   "languages": {
     // "Python": { "tab_size": 4, "format_on_save": "on" },

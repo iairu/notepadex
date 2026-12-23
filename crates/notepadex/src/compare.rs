@@ -1092,6 +1092,15 @@ fn swap_side(app: &mut App, tab_id: u64, side: Side, other: Option<u64>) {
     }
 }
 
+/// The tab whose document tab `id` is compared with.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn other_document(app: &App, id: u64) -> Option<u64> {
+    match app.compares.get(&id)?.source {
+        Source::Document(other) => Some(other),
+        _ => None,
+    }
+}
+
 /// Forgets the comparisons of tabs that closed, and stops following a
 /// document that closed.
 pub fn frame(app: &mut App) {

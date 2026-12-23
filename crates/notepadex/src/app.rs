@@ -399,6 +399,9 @@ pub struct App {
     screenshot: Option<(PathBuf, u32)>,
     /// Which documents are being typed in.
     pub pace: crate::pace::Pace,
+    /// Tabs out of sight for long, whose text is packed away.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub sleep: crate::sleep::Sleep,
     /// The benchmark of this run (`NOTEPADEX_BENCH`).
     #[cfg(not(target_arch = "wasm32"))]
     pub bench: Option<Box<crate::bench::Bench>>,
@@ -1370,6 +1373,8 @@ impl App {
             database: Default::default(),
             screenshot: None,
             pace: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            sleep: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             bench: crate::bench::start(),
             cloud,
@@ -4353,6 +4358,8 @@ impl App {
                 commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        part("sleep", || crate::sleep::frame(self, &ctx));
         part("monitoring", || crate::monitor::frame(self, &ctx));
         part("prefs", || crate::prefs::frame(self, &ctx));
         part("mcp", || crate::mcp::frame(self, &ctx));

@@ -175,6 +175,8 @@ mod shell_menu;
 #[cfg(not(target_arch = "wasm32"))]
 mod shells;
 mod shortcuts;
+#[cfg(not(target_arch = "wasm32"))]
+mod sleep;
 mod spell;
 mod startup;
 mod sticky;
