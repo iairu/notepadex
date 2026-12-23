@@ -388,8 +388,8 @@ pub struct App {
     pub pending_commands: Vec<i32>,
     /// The icon in the system tray (Preferences > MISC., `-systemtray`).
     pub tray: crate::tray::Tray,
-    /// When View > Monitoring next looks at the files.
-    monitor_next: f64,
+    /// View > Monitoring: the documents that follow their file.
+    pub monitor: crate::monitor::Monitor,
     screenshot: Option<(PathBuf, u32)>,
     /// Which documents are being typed in.
     pub pace: crate::pace::Pace,
@@ -677,68 +677,6 @@ fn vk_display(vk: &str) -> String {
 pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
     let meta = nex_core::fs::metadata(path).ok()?;
     Some((meta.modified?, meta.len))
-}
-
-impl App {
-    /// View > Monitoring (tail -f): reloads monitored documents whose file
-    /// changed and shows their end. Checked twice a second.
-    fn poll_monitoring(&mut self, ctx: &egui::Context) {
-        if !self.tabs.iter().any(|t| t.view.monitoring) {
-            return;
-        }
-        ctx.request_repaint_after(std::time::Duration::from_millis(500));
-        let now = ctx.input(|i| i.time);
-        if now < self.monitor_next {
-            return;
-        }
-        self.monitor_next = now + 0.5;
-        // a huge file: its new end is read, not all of it
-        for i in 0..self.tabs.len() {
-            if !self.tabs[i].view.monitoring
-                || !self.tabs[i].doc.is_outside()
-                || self.logs.is_on(self.tabs[i].id)
-            {
-                continue;
-            }
-            let stamp = self.tabs[i].doc.path.as_deref().and_then(file_stamp);
-            if stamp.is_some() && stamp != self.tabs[i].view.monitor_stamp {
-                self.tabs[i].view.monitor_stamp = stamp;
-                crate::huge_view::follow(self, i);
-                // read already, should monitoring be turned off
-                if let Some(path) = self.tabs[i].doc.path.clone() {
-                    self.watch.synced(self.tabs[i].id, path);
-                }
-            }
-        }
-        let logs = &self.logs;
-        for tab in self
-            .tabs
-            .iter_mut()
-            .filter(|t| t.view.monitoring && !t.doc.is_outside())
-        {
-            // the log viewer follows the file itself
-            if logs.is_on(tab.id) {
-                continue;
-            }
-            let Some(path) = tab.doc.path.clone() else {
-                continue;
-            };
-            let stamp = file_stamp(&path);
-            if stamp.is_none() || stamp == tab.view.monitor_stamp {
-                continue;
-            }
-            tab.view.monitor_stamp = stamp;
-            self.watch.synced(tab.id, path.clone());
-            if let Ok(fresh) = Document::load(&path) {
-                if tab.doc.set_text(&fresh.text()) {
-                    tab.doc.mark_clean();
-                    let end = tab.doc.len_chars();
-                    tab.doc.set_caret(end, false);
-                    tab.view.reveal_caret = true;
-                }
-            }
-        }
-    }
 }
 
 /// Palette entries beyond the main menu: both context menus, the tray
@@ -1414,7 +1352,7 @@ impl App {
             title: String::new(),
             pending_commands: Vec::new(),
             tray: crate::tray::Tray::default(),
-            monitor_next: 0.0,
+            monitor: Default::default(),
             watch: Default::default(),
             editorconfig: Default::default(),
             switcher: Default::default(),
@@ -3522,8 +3460,12 @@ impl App {
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
+        // tabs beyond the window are not drawn: of a thousand open files a
+        // few have their tab on screen (a screen reader reads them all)
+        let all = crate::a11y::enabled(ui.ctx());
         let mut tabs_ui = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            let clip = ui.clip_rect();
             for (i, tab) in self
                 .tabs
                 .iter()
@@ -3532,6 +3474,23 @@ impl App {
                 .take(range.len())
             {
                 let active = Some(i) == shown || dragged == Some(tab.id);
+                // past the end of the bar, where a tab's length shows nowhere
+                let at = ui.cursor().min;
+                let past = if tb.vertical {
+                    at.y > clip.bottom()
+                } else {
+                    at.x > clip.right() && !tb.multi_line
+                };
+                if past && !all && dragged != Some(tab.id) {
+                    let length = 100.0;
+                    let size = if tb.vertical {
+                        vec2(height, length)
+                    } else {
+                        vec2(length, height)
+                    };
+                    rects.push(ui.allocate_space(size).1);
+                    continue;
+                }
                 let galley =
                     ui.painter()
                         .layout_no_wrap(tb.label(&tab.name()), font.clone(), t.text);
@@ -4396,7 +4355,7 @@ impl App {
                 commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
-        part("monitoring", || self.poll_monitoring(&ctx));
+        part("monitoring", || crate::monitor::frame(self, &ctx));
         part("prefs", || crate::prefs::frame(self, &ctx));
         part("mcp", || crate::mcp::frame(self, &ctx));
         part("agent", || crate::agent::frame(self, &ctx));

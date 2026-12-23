@@ -7,6 +7,12 @@ carets, and typing after 4,000 scattered changes. It makes the documents
 itself: code (also in a git repository), text, Markdown (also edited live), HTML, Perl, JSON, a
 long JSON on one line and prose with Word wrap.
 
+Three cases have many files open: `200 files` and `1000 files` in a git
+repository, and `mixed`, 150 live logs, canvases, boards, diagrams, pictures,
+tables, notebooks, short and long code files side by side, with the logs being
+written to meanwhile. These also go through the tabs, one a frame
+(`switching`).
+
 ```
 cargo build --release -p notepadex
 python3 bench/run.py --exe target/release/notepadex --runs 3 --save before.json
