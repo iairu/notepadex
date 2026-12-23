@@ -5,8 +5,8 @@
 //! that is shown again has its text back in the same frame; the rest is made
 //! again as for a file just opened.
 //!
-//! Documents with unsaved changes or something to undo keep their text. A
-//! part of the program that wants the text of a sleeping document just gets
+//! Documents with unsaved changes keep their text, the others keep what can
+//! be undone. A part of the program that wants the text of a sleeping document just gets
 //! it. That wakes the document, and the more often it happens the longer it
 //! is left awake.
 //!
@@ -126,7 +126,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         if !std::mem::replace(&mut idle.bare, true) {
             strip(app, i);
         }
-        let doc = &app.tabs[i].doc;
+        let doc = &mut app.tabs[i].doc;
         if app.sleep.packing.is_none() && doc.len_bytes() >= SMALL {
             if let Some(packer) = doc.packer() {
                 let (send, done) = std::sync::mpsc::channel();
@@ -194,16 +194,16 @@ fn clear_away(bedding: Bedding) {
     }
 }
 
-/// Lets go of what tab `i` has from its text and can make again.
+/// Lets go of what tab `i` has from its text and can make again. Another
+/// thread drops it: for a long text that takes a good part of a second.
 fn strip(app: &mut App, i: usize) {
     let tab = &mut app.tabs[i];
-    app.syntax.forget(tab.id);
+    let syntax = app.syntax.take(tab.id);
     let view = &mut tab.view;
-    (view.layout, view.layout_at) = (None, None);
-    view.rainbow = Default::default();
-    view.map.strip();
+    let rows = (view.layout.take(), view.layout_at.take());
+    let colours = (std::mem::take(&mut view.rainbow), view.map.strip());
     // the folded lines are found by the levels: the text would jump
-    if tab.doc.folded_lines().is_empty() && view.fold_job.is_none() {
-        (view.folds, view.folds_at) = (None, None);
-    }
+    let levels = (tab.doc.folded_lines().is_empty() && view.fold_job.is_none())
+        .then(|| (view.folds.take(), view.folds_at.take()));
+    crate::workers::run(move || drop((syntax, rows, colours, levels)));
 }

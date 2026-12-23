@@ -72,6 +72,8 @@ Principles:
   match (every word, with a few synonyms such as "color"/"colour"), and the
   `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
   flashes it; the page shown marks every matching setting.
+- Preferences > Performance > Undo memory per document: older undo steps are kept
+  compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
   signs of waiting and, on Windows, the system's window effects.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
@@ -227,7 +229,8 @@ viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and 
 history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
 Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions, UMLet diagrams
 (crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
-Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas).
+Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas), and conversion between those
+formats, UMLet and canvases (crate `nex-redraw`).
 
 ## Next
 

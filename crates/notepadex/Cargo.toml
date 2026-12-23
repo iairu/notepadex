@@ -39,6 +39,8 @@ nex-syntax = { path = "../nex-syntax", default-features = false }
 nex-umlet = { path = "../nex-umlet" }
 # Excalidraw drawings and draw.io diagrams
 nex-diagram = { path = "../nex-diagram" }
+# Converts between those, UMLet diagrams and canvases.
+nex-redraw = { path = "../nex-redraw" }
 # Fills shapes that are not convex (diagrams).
 lyon_tessellation = "1"
 # Clocks that work in the web app too.

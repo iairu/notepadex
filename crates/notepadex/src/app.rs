@@ -805,6 +805,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     for (label, id) in crate::canvas::palette_entries()
         .chain(crate::umlet::palette_entries())
         .chain(crate::diagram::palette_entries())
+        .chain(crate::redraw::palette_entries())
     {
         out.push(Entry {
             label,
@@ -5042,7 +5043,17 @@ impl App {
         use crate::crash::part;
         let ctx = ctx.clone();
         for id in commands {
+            use crate::resources::cmd::*;
+            // picked by a person: a large document is searched meanwhile
+            self.find_results.patient = matches!(
+                id,
+                IDM_SEARCH_FINDNEXT
+                    | IDM_SEARCH_FINDPREV
+                    | IDM_SEARCH_SETANDFINDNEXT
+                    | IDM_SEARCH_SETANDFINDPREV
+            );
             self.run_command(&ctx, id);
+            self.find_results.patient = false;
         }
         part("dialogs", || crate::dialogs::show(self, &ctx));
         part("editing_prefs", || crate::editing_prefs::frame(self, &ctx));

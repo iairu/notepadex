@@ -9,30 +9,18 @@
 //! every document all the time (its length, whether it is modified, its
 //! [`TextState`](crate::TextState)) is known without waking it.
 //!
-//! Only a document that was not edited since it was opened sleeps: the new
-//! buffer is then the same as the old one, down to the anchors of bookmarks
-//! and folds, and there is no undo history to lose.
+//! The undo steps of an edited document are first moved out of its buffer
+//! (`document::history`), which then holds nothing but the text it began
+//! with: the one made again is the same, down to the anchors of bookmarks and
+//! folds.
 
 use std::sync::{Arc, OnceLock};
-use text::{Buffer, BufferId, LineEnding, ReplicaId, Rope};
+use text::{Buffer, BufferSnapshot, Rope};
+
+use crate::document::new_buffer;
 
 /// The text is packed in blocks of about this many bytes.
 const BLOCK: usize = 1 << 20;
-
-/// A buffer over `text`, as every document begins with.
-pub(crate) fn new_buffer(text: &str, cr_breaks: bool) -> Buffer {
-    let mut buffer = Buffer::new_normalized(
-        ReplicaId::LOCAL,
-        BufferId::new(1).expect("1 is a valid buffer id"),
-        LineEnding::Unix,
-        Rope::from(text),
-    );
-    // Notepad++ keeps every line break as typed or loaded.
-    buffer.set_keep_line_endings(!cr_breaks);
-    // Undo steps are grouped by what was typed, not by timing.
-    buffer.set_group_interval(std::time::Duration::ZERO);
-    buffer
-}
 
 /// The text of a sleeping document.
 pub(crate) struct Packed {
@@ -91,6 +79,9 @@ pub(crate) struct Cell {
     buffer: OnceLock<Buffer>,
     /// Kept when the document was only read since, to sleep again at once.
     packed: Option<Arc<Packed>>,
+    /// The clock of the buffer: it goes on where it was, so that the
+    /// numbers of undo steps are never used twice.
+    clock: Option<clock::Lamport>,
 }
 
 impl Cell {
@@ -98,6 +89,7 @@ impl Cell {
         Cell {
             buffer: OnceLock::from(buffer),
             packed: None,
+            clock: None,
         }
     }
 
@@ -118,7 +110,9 @@ impl Cell {
     /// dropping it takes a moment, another thread can do that.
     pub fn sleep(&mut self, packed: Arc<Packed>) -> Option<Buffer> {
         self.packed = Some(packed);
-        self.buffer.take()
+        let buffer = self.buffer.take();
+        self.clock = buffer.as_ref().map(|b| b.lamport_clock);
+        buffer
     }
 }
 
@@ -128,7 +122,11 @@ impl std::ops::Deref for Cell {
     fn deref(&self) -> &Buffer {
         self.buffer.get_or_init(|| {
             let packed = self.packed.as_ref().expect("asleep or awake");
-            new_buffer(&packed.text(), packed.cr_breaks)
+            let mut buffer = new_buffer(Rope::from(packed.text().as_str()), packed.cr_breaks);
+            if let Some(clock) = self.clock {
+                buffer.lamport_clock = clock;
+            }
+            buffer
         })
     }
 }
@@ -174,4 +172,4 @@ impl Packer {
 /// What a document that fell asleep no longer needs. Dropping it takes a
 /// moment for a long text: best done on another thread.
 #[allow(dead_code)]
-pub struct Bedding(pub(crate) Option<Buffer>);
+pub struct Bedding(pub(crate) Option<Buffer>, pub(crate) Option<BufferSnapshot>);

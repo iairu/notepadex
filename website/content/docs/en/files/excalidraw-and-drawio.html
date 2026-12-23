@@ -65,6 +65,17 @@ description: Make, open and edit .excalidraw drawings and .drawio diagrams in a 
 <h2>Export and print</h2>
 <p><b>Export</b> above the diagram saves it as SVG, PNG or PDF, and copies it as a picture or as SVG. <b>File &gt; Print</b> prints it.</p>
 
+<h2 id="convert" data-en>Convert to another format</h2>
+<p><b>Convert</b> above the diagram makes an Excalidraw drawing, a draw.io diagram, a <a href="/docs/files/umlet-diagrams/">UMLet diagram</a> or a <a href="/docs/notes/canvas/">canvas</a> of it, and works from each of the four to every other. The result opens in a new tab that is not saved yet, and the file you started from stays as it is.</p>
+<p>Shapes, text, colours, groups and arrows with their labels come along, and arrows stay attached. The formats do not hold the same things, so some of it changes:</p>
+<ul>
+<li>A shape the other format does not have becomes a close one, or lines that look like it.</li>
+<li>A canvas has only cards, groups and arrows between them. Every shape with text becomes a card, and lines that do not join two shapes are left out.</li>
+<li>UMLet has one colour for the lines and the text of an element, no pictures and no links, and fills only boxes, ellipses and its own shapes.</li>
+<li>Of a draw.io file the shown page is converted.</li>
+</ul>
+<p>The status bar names what was left out.</p>
+
 <h2>Good to know</h2>
 <ul>
 <li>In a dark theme the diagram is shown in dark colours. <b>Light</b> above it shows its own colours, as it is exported.</li>

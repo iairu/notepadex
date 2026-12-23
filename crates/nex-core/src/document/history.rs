@@ -1,0 +1,483 @@
+//! The undo history past what the zedex buffer holds, and its limit.
+//!
+//! The buffer keeps each character typed as a piece of its own for good,
+//! with the operation that made it: about 800 bytes for a key press. So
+//! once its edits weigh enough, [`Document::settle`] starts a new buffer
+//! over the same text and keeps the undo steps of the old one as [`Step`]s:
+//! where text was and what stood there. The oldest of those are forgotten
+//! when they take more than [`undo_limit`].
+//!
+//! Undo takes the steps of the buffer first and then the settled ones.
+//! The buffer of before stays until the next time, so that who follows the
+//! text ([`Document::change_since`]) need not start over.
+
+use super::*;
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, Weak};
+use text::BufferSnapshot;
+
+/// What [`undo_limit`] is until it is set.
+pub const DEFAULT_UNDO_LIMIT: usize = 64 * 1024 * 1024;
+
+static LIMIT: AtomicUsize = AtomicUsize::new(DEFAULT_UNDO_LIMIT);
+
+/// The bytes the undo history of one document may take; 0 for no limit.
+pub fn undo_limit() -> usize {
+    LIMIT.load(Ordering::Relaxed)
+}
+
+/// Sets the [`undo_limit`] of every document. One that is over it forgets
+/// its oldest steps as it is edited on.
+pub fn set_undo_limit(bytes: usize) {
+    LIMIT.store(bytes, Ordering::Relaxed);
+}
+
+/// What one edit costs in the buffer besides its text, about.
+const EDIT_WEIGHT: usize = 800;
+/// The buffer is settled when its edits weigh this much, or less with a
+/// small limit.
+const SETTLE_AT: usize = 1024 * 1024;
+const SETTLE_AT_LEAST: usize = 256 * 1024;
+/// It waits for this much more for each mark, bookmark and change in the
+/// text.
+const ANCHOR_WEIGHT: usize = 64;
+
+/// At byte `start`, `old` bytes make way for `new` bytes. Documents in
+/// memory are far smaller than 4 GB: see [`crate::huge`].
+#[derive(Debug, Clone, Copy)]
+struct Splice {
+    start: u32,
+    old: u32,
+    new: u32,
+}
+
+/// One settled undo (or redo) step: what to do to the text to take it back
+/// (or do it again).
+#[derive(Debug)]
+struct Step {
+    id: TransactionId,
+    sel: Option<StepSel>,
+    /// In the order of the text, by its places before the step.
+    splices: Box<[Splice]>,
+    /// The new text of the splices, one after the other.
+    text: Box<str>,
+}
+
+impl Step {
+    fn new(
+        id: TransactionId,
+        sel: Option<StepSel>,
+        edits: impl Iterator<Item = text::Edit<usize>>,
+        after: &Rope,
+    ) -> Step {
+        let mut text = String::new();
+        let splices = edits
+            .map(|e| {
+                text.extend(after.chunks_in_range(e.new.clone()));
+                Splice {
+                    start: e.old.start as u32,
+                    old: e.old.len() as u32,
+                    new: e.new.len() as u32,
+                }
+            })
+            .collect();
+        Step {
+            id,
+            sel,
+            splices,
+            text: text.into(),
+        }
+    }
+
+    /// The bytes it takes, with a little for the allocations.
+    fn cost(&self) -> usize {
+        std::mem::size_of::<Step>()
+            + 32
+            + std::mem::size_of_val(&*self.splices)
+            + self.text.len()
+            + self
+                .sel
+                .as_ref()
+                .map_or(0, |s| std::mem::size_of_val(&*s.before_extra))
+    }
+}
+
+/// See the module.
+#[derive(Default)]
+pub(super) struct Settled {
+    /// The newest last; the next one to redo last.
+    undo: VecDeque<Step>,
+    redo: VecDeque<Step>,
+    /// What both cost together.
+    bytes: usize,
+    /// The newest step forgotten: the state of the text below `undo`.
+    bottom: Option<TransactionId>,
+    /// What the edits in the buffer weigh.
+    weight: usize,
+    /// Counts the buffers this document had.
+    pub(super) epoch: u32,
+    /// The buffer of the epoch before, as it was at its end.
+    pub(super) before: Option<BufferSnapshot>,
+    /// Others edited the text in this epoch.
+    remote: bool,
+    /// The [`LineMark`]s given out, which move to a new buffer too.
+    marks: Mutex<Vec<Weak<Mutex<Anchor>>>>,
+    /// Instead of [`undo_limit`] and [`SETTLE_AT`], in tests.
+    #[cfg(test)]
+    pub(super) test_limits: Option<(usize, usize)>,
+}
+
+impl Settled {
+    pub(super) fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub(super) fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    /// The step that led to the text the buffer began with.
+    pub(super) fn top(&self) -> Option<TransactionId> {
+        self.undo.back().map(|s| s.id).or(self.bottom)
+    }
+
+    /// An edit went into the buffer.
+    pub(super) fn weigh(&mut self, removed: usize, inserted: usize) {
+        // the inserted text is in the rope and in the operation
+        self.weight += EDIT_WEIGHT + removed + 2 * inserted;
+    }
+
+    pub(super) fn forget_redo(&mut self) {
+        for s in self.redo.drain(..) {
+            self.bytes -= s.cost();
+        }
+    }
+
+    /// Forgets every step; the text stays the state it is.
+    pub(super) fn forget_all(&mut self) {
+        self.bottom = self.top();
+        self.undo = VecDeque::new();
+        self.redo = VecDeque::new();
+        self.bytes = 0;
+    }
+
+    /// Edits of others are not in the settled steps, whose places are
+    /// wrong from here on.
+    pub(super) fn note_remote(&mut self) {
+        self.remote = true;
+        self.forget_all();
+    }
+
+    /// Others edited the text since the buffer began.
+    pub(super) fn is_remote(&self) -> bool {
+        self.remote
+    }
+
+    fn limits(&self) -> (usize, usize) {
+        #[cfg(test)]
+        if let Some(l) = self.test_limits {
+            return l;
+        }
+        match undo_limit() {
+            0 => (usize::MAX, SETTLE_AT),
+            limit => (limit, (limit / 4).clamp(SETTLE_AT_LEAST, SETTLE_AT)),
+        }
+    }
+
+    /// Forgets the oldest steps over the limit, but never the last one,
+    /// and none while there are steps to redo: undoing and redoing only
+    /// moves them from one side to the other.
+    fn trim(&mut self) {
+        let (limit, _) = self.limits();
+        while self.bytes > limit && self.undo.len() > 1 && self.redo.is_empty() {
+            let Some(step) = self.undo.pop_front() else {
+                break;
+            };
+            self.bottom = Some(step.id);
+            self.bytes -= step.cost();
+        }
+    }
+
+    /// Makes marks found in the text of the epoch before ones of the buffer.
+    /// False when they are older.
+    pub(super) fn bring_here(&self, found: &mut crate::FoundMarks) -> bool {
+        match (self.epoch - found.epoch, &self.before) {
+            (0, _) => true,
+            (1, Some(before)) => {
+                found.ranges = moved_ranges(&found.ranges, before);
+                for a in &mut found.lines {
+                    *a = moved(a, before);
+                }
+                found.epoch = self.epoch;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn add_mark(&self, anchor: Anchor) -> LineMark {
+        let mark = Arc::new(Mutex::new(anchor));
+        let mut marks = lock(&self.marks);
+        if marks.len() == marks.capacity() {
+            marks.retain(|m| m.strong_count() > 0);
+            // room for as many again before the next look
+            let room = marks.len().max(8);
+            marks.reserve(room);
+        }
+        marks.push(Arc::downgrade(&mark));
+        LineMark(mark)
+    }
+}
+
+pub(super) fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The anchor at the place of `a` in `from` for the buffer that began with
+/// the text of `from`, however that was edited since.
+fn moved(a: &Anchor, from: &BufferSnapshot) -> Anchor {
+    let at = from.offset_for_anchor(a);
+    let id = from.remote_id();
+    match a.bias {
+        Bias::Left if at == 0 => Anchor::min_for_buffer(id),
+        Bias::Right if at == from.len() => Anchor::max_for_buffer(id),
+        // a buffer begins with one insertion of all its text
+        bias => Anchor::new(clock::Lamport::new(ReplicaId::LOCAL), at as u32, bias, id),
+    }
+}
+
+fn moved_ranges(all: &FoundRanges, from: &BufferSnapshot) -> FoundRanges {
+    all.iter()
+        .map(|(a, b)| (moved(a, from), moved(b, from)))
+        .collect()
+}
+
+impl Document {
+    /// Counts the buffers this document had.
+    pub(crate) fn epoch(&self) -> u32 {
+        self.settled.epoch
+    }
+
+    /// How many anchors move to a new buffer.
+    fn anchors(&self) -> usize {
+        let found: usize = self.found_marks.iter().map(|m| m.1.len()).sum();
+        let ranges: usize = self.ranges.values().map(Vec::len).sum();
+        self.bookmarks.len() + 2 * (self.marks.len() + self.changes.len() + found + ranges)
+    }
+
+    /// Settles the buffer if its edits weigh enough. Not while an undo
+    /// step is open. `typing` goes on in the last undo step, which is only
+    /// cut in two when it has grown very long.
+    pub(super) fn settle_if_heavy(&mut self, typing: bool) {
+        if self.open_groups > 0 {
+            return;
+        }
+        let (limit, mut at) = self.settled.limits();
+        let steps =
+            self.buffer.peek_undo_stack().is_some() || self.buffer.peek_redo_stack().is_some();
+        if typing {
+            at = at.saturating_mul(4);
+        } else if self.settled.remote && steps {
+            // settled steps end with the next edit of somebody else, so
+            // the buffer keeps them for as long as the limit lets it
+            at = at.max(limit);
+        }
+        // (many marks take a while to move, so that is done less often)
+        if self.settled.weight >= at && self.settled.weight / ANCHOR_WEIGHT >= self.anchors() {
+            self.settle();
+        }
+    }
+
+    /// Starts a new buffer over the same text, see the module.
+    pub(super) fn settle(&mut self) {
+        debug_assert_eq!(self.open_groups, 0);
+        let now = self.buffer.snapshot().clone();
+
+        // Taking back every step tells what each did to the text.
+        let edits = self.buffer.subscribe();
+        let mut undone = Vec::new();
+        let mut redone = Vec::new();
+        let waiting = self.buffer.peek_redo_stack().map(|e| e.transaction_id());
+        while let Some((id, _)) = self.buffer.undo() {
+            let patch = edits.consume().into_inner().into_iter();
+            let sel = self.steps.remove(&id);
+            undone.push(Step::new(id, sel, patch, self.buffer.as_rope()));
+        }
+        if waiting.is_some() {
+            let mut found = false;
+            while let Some((id, _)) = self.buffer.redo() {
+                let patch = edits.consume().into_inner().into_iter();
+                found |= waiting == Some(id);
+                if found {
+                    let sel = self.steps.remove(&id);
+                    redone.push(Step::new(id, sel, patch, self.buffer.as_rope()));
+                }
+            }
+        }
+        if !redone.is_empty() {
+            self.settled.forget_redo();
+        }
+        let cost = |steps: &[Step]| steps.iter().map(Step::cost).sum::<usize>();
+        self.settled.bytes += cost(&undone) + cost(&redone);
+        self.settled.undo.extend(undone.into_iter().rev());
+        self.settled.redo.extend(redone.into_iter().rev());
+        self.settled.trim();
+        self.steps = HashMap::new();
+        self.mergeable = None;
+
+        let clock = self.buffer.lamport_clock;
+        self.buffer = Cell::new(new_buffer(now.as_rope().clone(), self.cr_breaks));
+        self.born = self.buffer.version();
+        // so that the numbers of steps are never used twice
+        self.buffer.lamport_clock = clock;
+
+        let bring = |a: &mut Anchor| *a = moved(a, &now);
+        self.bookmarks.iter_mut().for_each(bring);
+        self.folds.iter_mut().for_each(bring);
+        for (_, all) in &mut self.found_marks {
+            *all = moved_ranges(all, &now);
+        }
+        let pairs = (self.marks.iter_mut().map(|(_, a, b)| (a, b)))
+            .chain(self.ranges.values_mut().flatten().map(|(a, b)| (a, b)))
+            .chain(self.changes.iter_mut().map(|(a, b, _)| (a, b)))
+            .chain(self.hidden.iter_mut().map(|(a, b)| (a, b)));
+        for (a, b) in pairs {
+            bring(a);
+            bring(b);
+        }
+        lock(&self.settled.marks).retain(|m| {
+            let Some(mark) = m.upgrade() else {
+                return false;
+            };
+            bring(&mut lock(&mark));
+            true
+        });
+
+        // Not kept when it is much larger than usual: that is text, and
+        // who follows it has most of its work to do again anyway.
+        let (_, at) = self.settled.limits();
+        let small = self.settled.weight <= at.saturating_mul(8);
+        self.settled.before = small.then_some(now);
+        self.settled.epoch += 1;
+        self.settled.weight = 0;
+        self.settled.remote = false;
+    }
+
+    /// Undo (or Redo) once the buffer has no more steps of its own.
+    pub(super) fn undo_settled(&mut self, redo: bool) -> bool {
+        // The steps the buffer could redo come after the settled ones.
+        if self.buffer.peek_redo_stack().is_some() {
+            self.settle();
+        } else {
+            self.settle_if_heavy(false);
+        }
+        let from = if redo {
+            &mut self.settled.redo
+        } else {
+            &mut self.settled.undo
+        };
+        let Some(mut step) = from.pop_back() else {
+            return false;
+        };
+        self.settled.bytes -= step.cost();
+        let sel = step.sel.take();
+
+        let before = self.rope().clone();
+        let mut edits = Vec::with_capacity(step.splices.len());
+        let mut inverse = Vec::with_capacity(step.splices.len());
+        let (mut at, mut shift) = (0, 0isize);
+        for s in &step.splices {
+            let (start, old, new) = (s.start as usize, s.old as usize, s.new as usize);
+            edits.push((start..start + old, &step.text[at..at + new]));
+            at += new;
+            let there = (start as isize + shift) as usize;
+            inverse.push(text::Edit {
+                old: there..there + new,
+                new: start..start + old,
+            });
+            shift += new as isize - old as isize;
+            self.settled.weigh(old, new);
+        }
+        // the text goes in as it was, whatever the line breaks are now
+        self.buffer.set_keep_line_endings(true);
+        let tx = self.buffer.start_transaction();
+        self.buffer.edit(edits);
+        self.buffer.end_transaction();
+        self.buffer.set_keep_line_endings(!self.cr_breaks);
+        if let Some(tx) = tx {
+            self.buffer.forget_transaction(tx);
+        }
+
+        self.extra.clear();
+        match &sel {
+            Some(s) if redo => {
+                self.sel = Selection {
+                    anchor: s.after.caret,
+                    caret: s.after.caret,
+                }
+            }
+            Some(s) => {
+                self.sel = s.before;
+                self.extra = s.before_extra.clone();
+            }
+            None => {
+                let end = inverse.last().map_or(0, |e| e.old.end);
+                let end = self.offset_to_char(end);
+                self.sel = Selection {
+                    anchor: end,
+                    caret: end,
+                };
+            }
+        }
+        self.clamp_sel();
+        self.mergeable = None;
+        self.revision += 1;
+
+        let back = Step::new(step.id, sel, inverse.into_iter(), &before);
+        self.settled.bytes += back.cost();
+        if redo {
+            self.settled.undo.push_back(back);
+        } else {
+            self.settled.redo.push_back(back);
+        }
+        true
+    }
+}
+
+impl Change {
+    /// This change and then `next`, as one.
+    pub(super) fn then(&self, next: &Change) -> Change {
+        type At = (usize, usize);
+        // `from`, further on by what lies between `a` and `b`
+        let on = |from: At, a: At, b: At| {
+            if a.0 == b.0 {
+                (from.0, from.1 + b.1 - a.1)
+            } else {
+                (from.0 + b.0 - a.0, b.1)
+            }
+        };
+        let (start, start_point) =
+            (self.start, self.start_point).min((next.start, next.start_point));
+        let (mut old_end, mut old_end_point) = (self.old_end, self.old_end_point);
+        let (mut new_end, mut new_end_point) = (next.new_end, next.new_end_point);
+        if next.old_end > self.new_end {
+            old_end += next.old_end - self.new_end;
+            old_end_point = on(old_end_point, self.new_end_point, next.old_end_point);
+        } else {
+            new_end += self.new_end - next.old_end;
+            new_end_point = on(new_end_point, next.old_end_point, self.new_end_point);
+        }
+        Change {
+            start,
+            old_end,
+            new_end,
+            start_point,
+            old_end_point,
+            new_end_point,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

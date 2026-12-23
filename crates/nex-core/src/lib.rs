@@ -20,6 +20,7 @@ mod oem;
 pub mod panics;
 pub mod safe_write;
 mod search;
+mod search_text;
 pub mod ssh;
 mod words;
 pub mod wsl;
@@ -27,8 +28,8 @@ pub mod wsl;
 pub use asleep::{Bed, Bedding, Packer};
 pub use clock;
 pub use document::{
-    Change, Document, Edit, Encryption, FileFormat, FrozenText, LineMark, Places, Selection,
-    TextState,
+    set_undo_limit, undo_limit, Change, Document, Edit, Encryption, FileFormat, FrozenText,
+    LineMark, Places, Selection, TextState, DEFAULT_UNDO_LIMIT,
 };
 pub use encoding::{
     ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, detect_charset,
@@ -37,5 +38,6 @@ pub use encoding::{
 };
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};
+pub use search_text::{FoundMarks, SearchText};
 pub use text;
 pub use words::{extra_word_chars, is_word_char, set_extra_word_chars};

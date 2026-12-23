@@ -63,7 +63,7 @@ fn unused_tabs_sleep_and_wake() {
         assert_eq!(asleep(&mut ui), [false; 5], "not yet");
 
         ui.app().sleep.after = Some(0.0);
-        until(&mut ui, &[true, false, false, true, false]);
+        until(&mut ui, &[true, false, true, true, false]);
         // nothing that runs by itself wakes them, nor does the session
         ui.app().sleep.after = Some(1e9);
         for _ in 0..300 {
@@ -72,7 +72,12 @@ fn unused_tabs_sleep_and_wake() {
         let session = crate::session::snapshot(ui.app());
         assert_eq!(session.tabs[0].marks, [5_002]);
         assert_eq!(session.tabs[0].folds, [5_005]);
-        assert_eq!(asleep(&mut ui), [true, false, false, true, false]);
+        assert_eq!(asleep(&mut ui), [true, false, true, true, false]);
+        ui.app().activate(2);
+        ui.app().pending_commands.push(IDM_EDIT_UNDO);
+        ui.settle();
+        assert_eq!(ui.app().tabs[2].doc.text(), text(2));
+        assert!(ui.app().tabs[2].doc.is_dirty());
 
         // back to one: as it was left
         ui.app().activate(0);
@@ -94,6 +99,7 @@ fn unused_tabs_sleep_and_wake() {
         ui.app().pending_commands.push(IDM_EDIT_UNDO);
         ui.settle();
         assert_eq!(ui.app().tabs[3].doc.text(), text(3));
+        ui.app().tabs[3].doc.mark_dirty();
 
         // a search in all open documents reads those that sleep
         ui.app().activate(4);

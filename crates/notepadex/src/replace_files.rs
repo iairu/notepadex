@@ -692,17 +692,6 @@ fn undo_file(u: &Undo, bytes: std::io::Result<Vec<u8>>) -> Result<(), Fail> {
 
 // ----- open documents -------------------------------------------------------
 
-fn edit_document(doc: &mut nex_core::Document, text: &str, edits: &[Edit]) {
-    let offsets: Vec<usize> = edits.iter().flat_map(|(r, _)| [r.start, r.end]).collect();
-    let at = to_chars(text, &offsets);
-    // each by itself, from the end, so that marks and bookmarks stay
-    doc.begin_undo_group();
-    for ((_, new), r) in edits.iter().zip(at.chunks(2)).rev() {
-        doc.replace_range(r[0], r[1], new);
-    }
-    doc.end_undo_group();
-}
-
 fn tab_with<'a>(app: &'a mut App, path: &Path) -> Option<&'a mut crate::app::Tab> {
     app.tabs
         .iter_mut()
@@ -715,7 +704,7 @@ fn change_tab(tab: &mut crate::app::Tab, f: &FileChange, job: &Job) -> Result<Un
     }
     let text = tab.doc.text();
     let edits = f.chosen(job, &text)?;
-    edit_document(&mut tab.doc, &text, &edits);
+    tab.doc.replace_many(&edits);
     Ok(Undo {
         path: f.path.clone(),
         name: f.name.clone(),
@@ -746,7 +735,7 @@ fn undo_tab(tab: &mut crate::app::Tab, u: &Undo) -> Result<(), String> {
         }
         tab.doc.redo();
     }
-    edit_document(&mut tab.doc, &text, &u.edits);
+    tab.doc.replace_many(&u.edits);
     Ok(())
 }
 

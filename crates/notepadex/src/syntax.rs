@@ -699,6 +699,13 @@ impl Syntax {
         self.tabs.remove(&tab_id);
     }
 
+    /// [`forget`](Self::forget), but dropping what there was of the tab is
+    /// left to the caller: the tree of a long text takes a moment.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn take(&mut self, tab_id: u64) -> Option<Box<dyn std::any::Any + Send>> {
+        self.tabs.remove(&tab_id).map(|t| Box::new(t) as _)
+    }
+
     /// Makes the palette fit the theme.
     pub fn sync_theme(&mut self, extension_theme: Option<&nex_ext::ThemeDef>, theme: &Theme) {
         let key = (
