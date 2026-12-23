@@ -49,6 +49,11 @@ pub const CMD_COMPARE_REFRESH: i32 = 900_711;
 pub const CMD_COMPARE_DOC: i32 = 900_750;
 const CMD_COMPARE_DOC_END: i32 = 900_999;
 
+/// Whether a command compares with one of the open documents.
+pub fn is_document(id: i32) -> bool {
+    (CMD_COMPARE_DOC..CMD_COMPARE_DOC_END).contains(&id)
+}
+
 pub fn handles(id: i32) -> bool {
     (CMD_COMPARE_SAVED..=CMD_COMPARE_REFRESH).contains(&id)
         || (CMD_COMPARE_DOC..CMD_COMPARE_DOC_END).contains(&id)
