@@ -11,6 +11,8 @@
 //!   resources read, each into the document or a new tab.
 
 use crate::app::App;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::motion::UiExt as _;
 
 #[derive(Default)]
 pub struct ExtTools {
@@ -591,7 +593,7 @@ mod desktop {
                                 }
                             }
                             Phase::Starting => {
-                                ui.spinner();
+                                ui.busy();
                                 ui.label("starting…");
                             }
                             Phase::Running(r) => {
@@ -794,7 +796,7 @@ mod desktop {
                 }
                 if let Some(b) = &state.busy {
                     ui.horizontal(|ui| {
-                        ui.spinner();
+                        ui.busy();
                         ui.label(format!("{b}…"));
                     });
                 }

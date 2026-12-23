@@ -8,7 +8,7 @@ description: NotepadEX की Preferences विंडो: Notepad++ का ह�
 
 <h2 id="find">सेटिंग ढूँढें</h2>
 <ul>
-<li>ऊपर बाईं ओर <b>Search settings</b> में टाइप करें। सूची में सिर्फ़ वे पेज रह जाते हैं जिनकी किसी सेटिंग के लेबल में आपका टेक्स्ट है।</li>
+<li>ऊपर बाईं ओर <b>Search settings</b> (<kbd>Ctrl+F</kbd>) में टाइप करें। सूची में सिर्फ़ वे पेज रह जाते हैं जिनकी किसी सेटिंग के लेबल में आपका टेक्स्ट है।</li>
 <li>या <kbd>Ctrl+Shift+P</kbd> दबाएँ और <code>&gt;pref</code> के साथ कोई शब्द टाइप करें, जैसे <code>&gt;pref blink</code>। हर पेज का हर कंट्रोल कमांड पैलेट में <b>Preferences: Page: setting</b> के रूप में है।</li>
 </ul>
 <figure><img src="/docs-img/palette-settings.webp" alt="pref blink से मेल खाती सेटिंग दिखाता कमांड पैलेट, जैसे Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>कमांड पैलेट में सेटिंग।</figcaption></figure>
@@ -44,11 +44,15 @@ description: NotepadEX की Preferences विंडो: Notepad++ का ह�
 <tr><td>सर्च इंजन</td><td><b>Search on Internet</b> कौन-सा इंजन इस्तेमाल करता है</td></tr>
 <tr><td>MCP Server</td><td>Claude और दूसरे AI सहायकों के लिए सर्वर (NotepadEX; देखें <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
 <tr><td>Integrations</td><td>AI सहायक, GitHub Gist, चैट webhook और Dropbox एक ही जगह (NotepadEX; देखें <a href="/docs/integrations/">इंटीग्रेशन</a>)</td></tr>
-<tr><td>विविध (MISC.)</td><td>फ़ाइल बदलाव की पहचान, Document Switcher, डॉक्यूमेंट मैप और भी बहुत कुछ</td></tr>
+<tr><td>विविध (MISC.)</td><td>फ़ाइल बदलाव की पहचान, Document Switcher, डॉक्यूमेंट मैप, <a href="#animations">एनिमेशन</a> और भी बहुत कुछ</td></tr>
 </tbody>
 </table>
 <p>ज़्यादातर सेटिंग बदलते ही लागू हो जाती हैं।</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="Preferences का Editing 1 पेज, जिसमें Current Line Indicator, Caret Settings, Line Wrap और एडिटर के विकल्प हैं"><figcaption>Preferences &gt; Editing 1।</figcaption></figure>
+
+<h2 id="animations">एनिमेशन बंद करें</h2>
+<p><b>MISC.</b> पेज पर <b>Disable all animations</b> चुनें, और NotepadEX में कुछ भी अपने आप नहीं हिलेगा: माउस व्हील तुरंत स्क्रॉल करता है, मेन्यू और डायलॉग बिना फ़ेड हुए खुलते और बंद होते हैं, कैरेट नहीं झपकता (<b>Blink rate</b> कुछ भी हो), और इंतज़ार के समय घूमते छल्ले की जगह तीन स्थिर बिंदु दिखते हैं।</p>
+<p>Windows पर इससे सिस्टम के वे इफ़ेक्ट भी बंद हो जाते हैं जो NotepadEX की विंडो और उसके Open और Save डायलॉग के खुलने, बंद होने, मिनिमाइज़ और मैक्सिमाइज़ होने पर दिखते हैं। macOS और Linux पर ये सिस्टम की अपनी सेटिंग्स में होते हैं।</p>
 
 <h2 id="settings-folder">सेटिंग कहाँ रखी जाती हैं</h2>
 <p>सेटिंग Notepad++ की फ़ाइलों (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> और बाकी) में सेटिंग फ़ोल्डर में रखी जाती हैं:</p>

@@ -24,5 +24,15 @@ description: Gỡ lỗi chương trình trong NotepadEX bằng debug adapter c�
 <li><b>Breakpoints</b>: mọi điểm dừng, để đi đến hoặc gỡ bỏ.</li>
 <li><b>Output</b>: những gì chương trình và adapter in ra, cùng một ô để tính giá trị một biểu thức trong chương trình đang tạm dừng.</li>
 </ul>
+
+<h2>Dừng khi có ngoại lệ</h2>
+<p>Trong <b>Stop on Exceptions</b>, đánh dấu các loại ngoại lệ mà chương trình cần dừng lại; mỗi adapter có danh sách riêng. Danh sách xuất hiện sau khi adapter khởi động lần đầu, và lựa chọn của bạn được giữ cho các phiên sau.</p>
+
+<h2>Thay đổi giá trị</h2>
+<p>Khi chương trình đang tạm dừng, nhấp đúp vào một giá trị trong <b>Variables</b> hoặc trong bảng Watch, gõ giá trị mới rồi nhấn <kbd>Enter</kbd>; <kbd>Esc</kbd> để hủy.</p>
+
+<h2>Điều kiện, logpoint và biểu thức theo dõi</h2>
+<p><b>Edit Breakpoint</b> đặt cho điểm dừng một điều kiện, số lần chạm hoặc một thông báo được ghi ra thay vì dừng. <b>Zed Extensions &gt; Debug &gt; Watch</b> mở bảng các biểu thức được tính ở mỗi lần dừng.</p>
+
 <p>Các lệnh cũng có trong bảng lệnh dưới dạng <b>Debug: …</b> và có thể được gán phím trong Ánh xạ phím tắt, chẳng hạn <kbd>F9</kbd> cho điểm dừng, <kbd>F10</kbd> và <kbd>F11</kbd> để chạy từng bước.</p>
-<div class="callout"><p>Trình gỡ lỗi còn mới và chỉ bao gồm những phần cơ bản: điểm dừng trên dòng, chạy từng bước, ngăn xếp lời gọi và biến. Điểm dừng có điều kiện và biểu thức theo dõi chưa có. Tính năng này cần chương trình máy tính.</p></div>
+<div class="callout"><p>Trình gỡ lỗi cần chương trình trên máy tính. Những gì adapter không làm được, như thay đổi giá trị, sẽ không hiển thị.</p></div>

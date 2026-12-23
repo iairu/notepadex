@@ -24,5 +24,15 @@ description: Programok hibakeresése a NotepadEX-ben a Zed-bővítmények debug 
 <li><b>Breakpoints</b>: az összes töréspont, odaugráshoz vagy eltávolításhoz.</li>
 <li><b>Output</b>: amit a program és az adapter kiír, egy mezővel, amelyben kifejezést értékelhet ki a megállított programban.</li>
 </ul>
+
+<h2>Megállás kivételeknél</h2>
+<p>A <b>Stop on Exceptions</b> alatt jelölje be, milyen kivételeknél álljon meg a program; minden adapter a sajátjait kínálja. A lista az adapter első indítása után jelenik meg, és a választás a következő munkamenetekre is megmarad.</p>
+
+<h2>Érték módosítása</h2>
+<p>Amíg a program áll, kattintson duplán egy értékre a <b>Variables</b> részben vagy a Watch panelen, írja be az újat, és nyomja meg az <kbd>Enter</kbd> billentyűt; az <kbd>Esc</kbd> elveti.</p>
+
+<h2>Feltételek, naplópontok és figyelt kifejezések</h2>
+<p>Az <b>Edit Breakpoint</b> feltételt, találatszámot vagy a megállás helyett kiírandó üzenetet ad egy törésponthoz. A <b>Zed Extensions &gt; Debug &gt; Watch</b> olyan kifejezések paneljét nyitja meg, amelyek minden megálláskor kiértékelődnek.</p>
+
 <p>A parancsok a palettán is megtalálhatók <b>Debug: …</b> néven, és a Billentyűparancs-összerendelésekben billentyűt kaphatnak, például <kbd>F9</kbd> a töréspontokhoz, <kbd>F10</kbd> és <kbd>F11</kbd> a lépkedéshez.</p>
-<div class="callout"><p>A hibakereső új, és az alapokat fedi le: sorokra tett töréspontok, lépkedés, a hívási verem és a változók. Feltételes töréspontok és figyelt kifejezések még nincsenek. Az asztali program kell hozzá.</p></div>
+<div class="callout"><p>A hibakereső az asztali programot igényli. Amire egy adapter nem képes, például egy érték módosítására, azt a program nem kínálja fel.</p></div>

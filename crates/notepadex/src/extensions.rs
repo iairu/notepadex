@@ -7,6 +7,7 @@
 //! Notepad++ ships with (crate::bundled_plugins).
 
 use crate::app::App;
+use crate::motion::UiExt as _;
 use crate::scroll_menu::UiExt as _;
 use crate::theme::{Mode, Theme};
 use egui::{RichText, Ui};
@@ -933,7 +934,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             let ext = &app.extensions;
             if let Some(busy) = &ext.busy {
                 ui.horizontal(|ui| {
-                    ui.spinner();
+                    ui.busy();
                     ui.label(busy);
                 });
             } else if let Some((text, error)) = &ext.message {

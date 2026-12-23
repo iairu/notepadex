@@ -24,5 +24,15 @@ description: Debuggen Sie Programme mit den Debug-Adaptern von Zed-Extensions: H
 <li><b>Breakpoints</b>: alle Haltepunkte, zum Anspringen oder Entfernen.</li>
 <li><b>Output</b>: was das Programm und der Adapter ausgeben, mit einem Feld, um einen Ausdruck im angehaltenen Programm auszuwerten.</li>
 </ul>
+
+<h2>Bei Ausnahmen anhalten</h2>
+<p>Haken Sie unter <b>Stop on Exceptions</b> die Arten von Ausnahmen an, bei denen das Programm anhalten soll; jeder Adapter bietet seine eigenen. Die Liste erscheint, sobald der Adapter einmal gestartet wurde, und Ihre Auswahl bleibt für die nächsten Sitzungen erhalten.</p>
+
+<h2>Einen Wert ändern</h2>
+<p>Doppelklicken Sie im angehaltenen Programm auf einen Wert in <b>Variables</b> oder im Watch-Fenster, geben Sie den neuen Wert ein und drücken Sie <kbd>Enter</kbd>; <kbd>Esc</kbd> bricht ab.</p>
+
+<h2>Bedingungen, Logpoints und überwachte Ausdrücke</h2>
+<p><b>Edit Breakpoint</b> gibt einem Haltepunkt eine Bedingung, eine Trefferzahl oder eine Meldung, die statt des Anhaltens ausgegeben wird. <b>Zed Extensions &gt; Debug &gt; Watch</b> öffnet ein Fenster mit Ausdrücken, die bei jedem Halt ausgewertet werden.</p>
+
 <p>Die Befehle stehen auch in der Palette als <b>Debug: …</b> und lassen sich in den Tastenkombinationen mit Tasten belegen, etwa <kbd>F9</kbd> für Haltepunkte sowie <kbd>F10</kbd> und <kbd>F11</kbd> für Einzelschritte.</p>
-<div class="callout"><p>Der Debugger ist neu und deckt die Grundlagen ab: Haltepunkte auf Zeilen, Einzelschritte, Aufrufstapel und Variablen. Bedingte Haltepunkte und überwachte Ausdrücke gibt es noch nicht. Er benötigt das Desktop-Programm.</p></div>
+<div class="callout"><p>Der Debugger benötigt das Desktop-Programm. Was ein Adapter nicht kann, etwa einen Wert ändern, wird nicht angeboten.</p></div>

@@ -19,7 +19,7 @@
 use crate::app::App;
 use crate::note_meta::{NoteMeta, Query};
 use crate::wiki::Vault;
-use egui::{pos2, vec2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -356,6 +356,24 @@ fn build(
     (nodes, edges, left_out)
 }
 
+/// Lays the graph out in one go, for when nothing should move on its own;
+/// false when it is too large for one frame and goes on in the next. While a dot is dragged only that dot moves.
+fn settle(g: &mut GraphState) -> bool {
+    if g.dragging.is_some() {
+        return true;
+    }
+    // it takes about 370 steps
+    let steps = (100_000 / g.nodes.len().max(1)).max(10);
+    for _ in 0..steps {
+        if g.alpha <= MIN_ALPHA {
+            break;
+        }
+        step(&mut g.nodes, &g.edges, g.alpha, None);
+        g.alpha *= 0.985;
+    }
+    g.alpha <= MIN_ALPHA
+}
+
 /// One step of the layout: pushes all dots apart, pulls linked ones
 /// together and everything towards the middle. `pinned` stays where it
 /// is (it is being dragged).
@@ -572,7 +590,20 @@ pub fn graph_ui(app: &mut App, ui: &mut Ui) {
     // the layout settles itself between frames
     {
         let g = &mut app.wiki.graph;
-        if g.alpha > MIN_ALPHA {
+        if crate::motion::off() {
+            if !settle(g) {
+                // a large graph: still at it, and nothing to see yet
+                ui.ctx().request_repaint();
+                ui.painter().text(
+                    rect.center(),
+                    Align2::CENTER_CENTER,
+                    "Laying out...",
+                    FontId::proportional(12.0),
+                    t.text,
+                );
+                return;
+            }
+        } else if g.alpha > MIN_ALPHA {
             // a large graph takes several steps a frame to settle as fast
             let steps = if g.nodes.len() < 300 { 2 } else { 1 };
             for _ in 0..steps {
@@ -1198,6 +1229,36 @@ mod tests {
         assert!(edges.is_empty());
         let (nodes, _, _) = build(&v, &shape(None, "#x"), &none);
         assert_eq!(labels(&nodes), ["A", "C", "img.png"]);
+    }
+
+    #[test]
+    fn settles_in_one_go_but_not_under_the_pointer() {
+        let note = |i: usize| Node {
+            key: i.to_string(),
+            label: i.to_string(),
+            kind: NodeKind::Note(i),
+            pos: vec2(i as f32, 0.0),
+            vel: Vec2::ZERO,
+            degree: 0,
+            tag: None,
+            attachment: false,
+        };
+        let mut g = GraphState {
+            nodes: (0..20).map(note).collect(),
+            alpha: 1.0,
+            dragging: Some(0),
+            ..GraphState::default()
+        };
+        assert!(settle(&mut g));
+        assert_eq!(g.nodes[5].pos, vec2(5.0, 0.0));
+        g.dragging = None;
+        assert!(settle(&mut g));
+        assert!(g.alpha <= MIN_ALPHA);
+        assert_ne!(g.nodes[5].pos, vec2(5.0, 0.0));
+        // a large one takes a few frames
+        g.nodes = (0..5000).map(note).collect();
+        g.alpha = 1.0;
+        assert!(!settle(&mut g));
     }
 
     #[test]

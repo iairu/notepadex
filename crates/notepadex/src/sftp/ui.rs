@@ -5,6 +5,7 @@ use super::conn::{self, Job};
 use super::proto::{self, Entry};
 use super::{Server, CMD_OPEN_FOLDER, CMD_SAVE};
 use crate::app::App;
+use crate::motion::UiExt as _;
 use crate::scroll_menu::UiExt as _;
 use serde_json::{json, Value};
 
@@ -296,7 +297,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         action = Some(Action::Connect);
                     }
                     if busy {
-                        ui.spinner();
+                        ui.busy();
                     }
                 });
                 ui.end_row();

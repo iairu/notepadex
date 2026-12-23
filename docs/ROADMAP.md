@@ -72,6 +72,8 @@ Principles:
   match (every word, with a few synonyms such as "color"/"colour"), and the
   `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
   flashes it; the page shown marks every matching setting.
+- Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
+  signs of waiting and, on Windows, the system's window effects.
 - `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
   `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
   `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`

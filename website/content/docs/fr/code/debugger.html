@@ -24,5 +24,15 @@ description: Déboguez vos programmes dans NotepadEX avec les adaptateurs de dé
 <li><b>Breakpoints</b> : tous les points d’arrêt, pour s’y rendre ou les supprimer.</li>
 <li><b>Output</b> : ce qu’affichent le programme et l’adaptateur, avec un champ pour évaluer une expression dans le programme en pause.</li>
 </ul>
+
+<h2>S’arrêter sur les exceptions</h2>
+<p>Sous <b>Stop on Exceptions</b>, cochez les types d’exceptions sur lesquels le programme doit s’arrêter ; chaque adaptateur propose les siens. La liste apparaît après le premier démarrage de l’adaptateur, et votre choix est conservé pour les sessions suivantes.</p>
+
+<h2>Changer une valeur</h2>
+<p>Quand le programme est en pause, double-cliquez sur une valeur dans <b>Variables</b> ou dans le panneau Watch, saisissez la nouvelle et appuyez sur <kbd>Enter</kbd> ; <kbd>Esc</kbd> annule.</p>
+
+<h2>Conditions, logpoints et expressions surveillées</h2>
+<p><b>Edit Breakpoint</b> donne à un point d’arrêt une condition, un nombre de passages ou un message à écrire au lieu de s’arrêter. <b>Zed Extensions &gt; Debug &gt; Watch</b> ouvre un panneau d’expressions évaluées à chaque arrêt.</p>
+
 <p>Les commandes figurent aussi dans la palette sous la forme <b>Debug: …</b> et peuvent recevoir des raccourcis dans le Gestionnaire de raccourcis clavier, comme <kbd>F9</kbd> pour les points d’arrêt et <kbd>F10</kbd> et <kbd>F11</kbd> pour le pas à pas.</p>
-<div class="callout"><p>Le débogueur est récent et couvre l’essentiel : points d’arrêt sur des lignes, pas à pas, pile d’appels et variables. Les points d’arrêt conditionnels et les expressions espionnes ne sont pas encore disponibles. Il nécessite le programme de bureau.</p></div>
+<div class="callout"><p>Le débogueur nécessite le programme de bureau. Ce qu’un adaptateur ne sait pas faire, comme changer une valeur, n’est pas proposé.</p></div>

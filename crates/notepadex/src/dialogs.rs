@@ -1138,6 +1138,10 @@ fn mark_settings(
                 if r.scroll {
                     ui.scroll_to_rect(rect, Some(Align::Center));
                 }
+                if crate::motion::off() {
+                    crate::prefs_window::mark(ui, rect, 1.0);
+                    continue;
+                }
                 let t = ((now - r.since) / crate::prefs_window::FLASH_SECS).clamp(0.0, 1.0);
                 // two pulses that fade out
                 ((1.0 - t) * (0.5 + 0.5 * (t * std::f64::consts::TAU * 2.0).cos())) as f32

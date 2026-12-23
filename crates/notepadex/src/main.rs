@@ -59,6 +59,7 @@ mod ext_host;
 mod ext_labels;
 mod ext_tools;
 mod extensions;
+mod field_keys;
 mod file_finder;
 mod file_icons;
 mod file_ops;
@@ -116,6 +117,7 @@ mod md_table;
 mod menu_state;
 mod merge;
 mod minimap;
+mod motion;
 mod multibuffer;
 mod multiwindow;
 mod native_lang;
@@ -247,12 +249,15 @@ fn main() -> eframe::Result {
         resources::npp();
     });
 
+    let stored = config::read();
+    // Preferences > MISC. > Disable all animations
+    motion::startup(&stored);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
         .with_app_id("notepadex")
         // NotepadEX draws its own title bar (see chrome.rs), unless
         // Preferences > Title Bar > "Use the system's title bar".
-        .with_decorations(window_prefs::stored_native_titlebar(&config::read()))
+        .with_decorations(window_prefs::stored_native_titlebar(&stored))
         .with_resizable(true)
         .with_inner_size([1100.0, 700.0])
         .with_min_inner_size([320.0, 200.0]);

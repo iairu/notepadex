@@ -24,5 +24,15 @@ description: Debug programma's in NotepadEX met de debug-adapters van Zed-extens
 <li><b>Breakpoints</b>: elk breakpoint, om erheen te gaan of het te verwijderen.</li>
 <li><b>Output</b>: wat het programma en de adapter afdrukken, met een veld om een expressie in het gepauzeerde programma te evalueren.</li>
 </ul>
+
+<h2>Stoppen bij uitzonderingen</h2>
+<p>Vink onder <b>Stop on Exceptions</b> de soorten uitzonderingen aan waarbij het programma moet stoppen; elke adapter heeft zijn eigen. De lijst verschijnt nadat de adapter voor het eerst is gestart, en uw keuze blijft bewaard voor volgende sessies.</p>
+
+<h2>Een waarde wijzigen</h2>
+<p>Dubbelklik terwijl het programma gepauzeerd is op een waarde in <b>Variables</b> of in het Watch-paneel, typ de nieuwe waarde en druk op <kbd>Enter</kbd>; <kbd>Esc</kbd> annuleert.</p>
+
+<h2>Voorwaarden, logpoints en gevolgde expressies</h2>
+<p><b>Edit Breakpoint</b> geeft een breekpunt een voorwaarde, een aantal keren of een bericht dat wordt geschreven in plaats van te stoppen. <b>Zed Extensions &gt; Debug &gt; Watch</b> opent een paneel met expressies die bij elke stop worden geëvalueerd.</p>
+
 <p>De opdrachten staan ook in het palet als <b>Debug: …</b> en kunnen in de Sneltoetsen-mapper een toets krijgen, zoals <kbd>F9</kbd> voor breakpoints en <kbd>F10</kbd> en <kbd>F11</kbd> om te stappen.</p>
-<div class="callout"><p>De debugger is nieuw en dekt de basis: breakpoints op regels, stappen, de call stack en variabelen. Voorwaardelijke breakpoints en watch-expressies zijn er nog niet. Je hebt het desktopprogramma nodig.</p></div>
+<div class="callout"><p>De debugger heeft het desktopprogramma nodig. Wat een adapter niet kan, zoals een waarde wijzigen, wordt niet aangeboden.</p></div>
