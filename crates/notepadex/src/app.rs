@@ -1487,6 +1487,11 @@ impl App {
         let workspace = launch.folders_as_workspace;
         #[cfg(target_arch = "wasm32")]
         let workspace = false;
+        // a folder in a new window leaves the folders of the others alone
+        #[cfg(not(target_arch = "wasm32"))]
+        if launch.new_window && launch.files.iter().any(|f| nex_core::fs::is_dir(f)) {
+            crate::session::keep_own_folders(&mut app);
+        }
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some((old, new)) = &launch.diff {

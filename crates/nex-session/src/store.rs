@@ -151,11 +151,14 @@ impl Store {
     }
 
     /// The session a launch continues: the most recently changed one that
-    /// was open at the last quit and that no running window holds.
+    /// was open at the last quit and that no running window holds. A window
+    /// with folders of its own comes after the others: it is reopened
+    /// beside them ([`Store::others_to_reopen`]).
     pub fn previous(&self) -> Option<Session> {
-        self.list()
-            .into_iter()
-            .find(|s| s.open && !self.is_held(&s.id))
+        let mut list = self.list();
+        list.retain(|s| s.open && !self.is_held(&s.id));
+        let i = list.iter().position(|s| s.folders.is_none()).unwrap_or(0);
+        (i < list.len()).then(|| list.swap_remove(i))
     }
 
     /// The other sessions that were open at the last quit and that no
@@ -163,7 +166,9 @@ impl Store {
     pub fn others_to_reopen(&self, except: &str) -> Vec<Session> {
         self.list()
             .into_iter()
-            .filter(|s| s.id != except && s.open && !s.is_empty() && !self.is_held(&s.id))
+            .filter(|s| s.id != except && s.open && !self.is_held(&s.id))
+            // a window with folders of its own is worth it without documents
+            .filter(|s| !s.is_empty() || s.folders.as_ref().is_some_and(|f| !f.is_empty()))
             .collect()
     }
 
@@ -236,6 +241,26 @@ mod tests {
         assert_eq!(others, ["000000000000000a"]);
         store.remove("000000000000000a");
         assert!(store.load("000000000000000a").is_none());
+        let _ = fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn a_window_with_its_own_folders_comes_back_beside_the_main_one() {
+        let store = temp_store("folders");
+        let mut main = session("000000000000000a", 1, true);
+        main.tabs.clear();
+        let mut own = session("000000000000000b", 5, true);
+        own.tabs.clear();
+        own.folders = Some(vec!["/project/sub".into()]);
+        store.save(&main).unwrap();
+        store.save(&own).unwrap();
+        // the main window goes on, though the other one changed last
+        assert_eq!(store.previous().unwrap().id, main.id);
+        // without documents too
+        assert_eq!(store.others_to_reopen(&main.id), std::slice::from_ref(&own));
+        // alone it is the one that goes on
+        store.remove(&main.id);
+        assert_eq!(store.previous(), Some(own));
         let _ = fs::remove_dir_all(store.dir());
     }
 

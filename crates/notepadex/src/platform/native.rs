@@ -437,6 +437,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
         };
         match wanted.and_then(|s| store.claim(&s.id).map(|c| (s, c))) {
             Some((session, claim)) => {
+                crate::session::restore_folders(app, &session);
                 let restored = crate::crash::part("restoring the session", || {
                     crate::session::apply(app, &session);
                 });
