@@ -19,10 +19,23 @@ description: Debug programs in NotepadEX with the debug adapters of Zed extensio
 
 <h2>What the panel shows</h2>
 <ul>
+<li><b>Threads</b>: every thread of the program, and whether it is paused. Click one to see its call stack and variables; the step buttons then move that thread.</li>
 <li><b>Call Stack</b>: the functions that led to this line; click one to go there.</li>
 <li><b>Variables</b>: the local variables and their values, unfolding into fields and items.</li>
-<li><b>Breakpoints</b>: every breakpoint, to go to or remove.</li>
+<li><b>Breakpoints</b>: every breakpoint, to go to, switch off, edit or remove.</li>
+<li><b>Stop on Exceptions</b>: the kinds of exceptions that pause the program.</li>
 <li><b>Output</b>: what the program and the adapter print, with a field to evaluate an expression in the paused program.</li>
 </ul>
+
+<h2>Stop on exceptions</h2>
+<p>Under <b>Stop on Exceptions</b>, tick the kinds of exceptions to pause on. Each debug adapter has its own: debugpy offers raised, uncaught and user uncaught exceptions, gdb offers C++ exceptions when they are thrown, re-thrown or caught. Some take a condition. The list appears once the adapter has started for the first time, and your choice is kept for the next sessions.</p>
+<p>When the program stops, the panel shows the type and message of the exception above the threads, if the adapter gives them.</p>
+
+<h2>Change a value</h2>
+<p>While the program is paused, double-click a value in <b>Variables</b> or in the <b>Watch</b> panel, or click its pencil. Type the new value as you would write it in the program's language, then press <kbd>Enter</kbd>, or <kbd>Esc</kbd> to leave it. The program goes on with the new value. If the adapter refuses it, the panel says why.</p>
+
+<h2>Conditions, logpoints and watches</h2>
+<p><b>Edit Breakpoint</b> gives a breakpoint a condition, a hit count or a message to write instead of stopping. <b>Zed Extensions &gt; Debug &gt; Watch</b> opens a panel of expressions that are evaluated at every stop.</p>
+
 <p>The commands are also in the palette as <b>Debug: …</b> and can get keys in the Shortcut Mapper, such as <kbd>F9</kbd> for breakpoints and <kbd>F10</kbd> and <kbd>F11</kbd> for stepping.</p>
-<div class="callout"><p>The debugger is new and covers the basics: breakpoints on lines, stepping, the call stack and variables. Conditional breakpoints and watch expressions are not there yet. It needs the desktop program.</p></div>
+<div class="callout"><p>The debugger needs the desktop program. What an adapter cannot do, such as changing a value, is not offered.</p></div>

@@ -2,11 +2,12 @@
 //! test`, the JSON events of `go test -json`, the JSON report of Jest and
 //! Vitest, and what our pytest plugin (`pytest_plugin.py`) writes.
 
-use super::model::{slashes, CaseId, Outcome};
+use super::model::{CaseId, Outcome};
+use super::place::Place;
 use super::Status;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// What a tool said about one test; an empty path is about the file or
 /// package itself (it did not compile, or could not be imported).
@@ -33,29 +34,25 @@ pub fn plain(s: &str) -> String {
 }
 
 /// A failure's place, with the text its line has now.
-fn place(file: PathBuf, line: usize) -> Option<(PathBuf, usize, String)> {
+fn place(of: &Place, file: PathBuf, line: usize) -> Option<(PathBuf, usize, String)> {
     let line = line.checked_sub(1)?;
-    let text = std::fs::read_to_string(&file).ok()?;
+    let text = of.text(&file)?;
     let text = text.lines().nth(line)?.to_string();
     Some((file, line, text))
 }
 
 /// The first `file:line` of `text` that is a file of the project itself.
-fn first_place(dir: &Path, text: &str) -> Option<(PathBuf, usize, String)> {
-    let real = dir.canonicalize().ok();
+fn first_place(of: &Place, text: &str) -> Option<(PathBuf, usize, String)> {
     text.split([' ', '\n', '(', ')'])
-        .filter(|w| !w.contains("node_modules"))
+        .filter(|w| !w.contains("node_modules") && !w.starts_with("node:"))
         .find_map(|w| {
             let w = w.trim_start_matches("file://");
             let mut parts = w.rsplitn(3, ':');
             let _column = parts.next()?.parse::<usize>().ok()?;
             let line = parts.next()?.parse().ok()?;
-            let file = PathBuf::from(parts.next()?);
-            let file = match real.as_ref().and_then(|r| file.strip_prefix(r).ok()) {
-                Some(rel) => dir.join(rel),
-                None => dir.join(file),
-            };
-            file.starts_with(dir).then(|| place(file, line)).flatten()
+            let file = of.file(parts.next()?);
+            let own = file.starts_with(of.dir());
+            own.then(|| place(of, file, line)).flatten()
         })
 }
 
@@ -70,9 +67,8 @@ fn first_line(text: &str) -> String {
 // ---- cargo test ------------------------------------------------------------
 
 /// Reads the output of `cargo test` as it comes.
-#[derive(Default)]
-pub struct Cargo {
-    dir: PathBuf,
+pub struct Cargo<'a> {
+    of: &'a Place,
     container: String,
     /// `test a ... ` came without its result: the test prints in between
     /// (with one test thread).
@@ -81,11 +77,13 @@ pub struct Cargo {
     failure: Option<(String, String)>,
 }
 
-impl Cargo {
-    pub fn new(dir: &Path) -> Cargo {
+impl<'a> Cargo<'a> {
+    pub fn new(of: &'a Place) -> Cargo<'a> {
         Cargo {
-            dir: dir.to_path_buf(),
-            ..Default::default()
+            of,
+            container: String::new(),
+            waiting: None,
+            failure: None,
         }
     }
 
@@ -135,11 +133,9 @@ impl Cargo {
                 let (_, line) = (p.next()?, p.next()?.parse().ok()?);
                 let file = p.next()?;
                 // relative to the workspace, which may be above the crate
-                self.dir
-                    .ancestors()
-                    .map(|d| d.join(file))
-                    .find(|f| f.is_file())
-                    .and_then(|f| place(f, line))
+                self.of
+                    .file_above(file)
+                    .and_then(|f| place(self.of, f, line))
             });
         let message = match panic {
             Some(i) => {
@@ -231,18 +227,18 @@ impl Cargo {
 
 /// Reads the events of `go test -json`. [`Go::line`] also gives the text
 /// to show for each.
-pub struct Go {
-    dir: PathBuf,
+pub struct Go<'a> {
+    of: &'a Place,
     module: String,
     output: HashMap<(String, String), String>,
     /// What the compiler said, by package.
     build: HashMap<String, String>,
 }
 
-impl Go {
-    pub fn new(dir: &Path, module: &str) -> Go {
+impl<'a> Go<'a> {
+    pub fn new(of: &'a Place, module: &str) -> Go<'a> {
         Go {
-            dir: dir.to_path_buf(),
+            of,
             module: module.to_string(),
             output: HashMap::new(),
             build: HashMap::new(),
@@ -346,9 +342,9 @@ impl Go {
                 });
                 let (message, at) = match said {
                     Some((file, line, message)) => {
-                        let file = self.dir.join(&container).join(file);
+                        let file = self.of.file(&format!("{container}/{file}"));
                         let at = (status == Status::Failed)
-                            .then(|| place(file, line))
+                            .then(|| place(self.of, file, line))
                             .flatten();
                         (message, at)
                     }
@@ -374,31 +370,14 @@ impl Go {
 
 // ---- Jest and Vitest -----------------------------------------------------------
 
-/// `path` relative to `dir`, with `/`.
-fn relative(dir: &Path, path: &str) -> String {
-    let p = Path::new(path);
-    let real = dir.canonicalize().ok();
-    let rel = p
-        .strip_prefix(dir)
-        .ok()
-        .or_else(|| real.as_ref().and_then(|r| p.strip_prefix(r).ok()))
-        // Vitest writes C:/x for C:\x
-        .map(slashes)
-        .or_else(|| {
-            let d = dir.to_string_lossy().replace('\\', "/");
-            Some(path.strip_prefix(&d)?.trim_start_matches('/').to_string())
-        });
-    rel.unwrap_or_else(|| path.replace('\\', "/"))
-}
-
 /// The JSON report of Jest, which Vitest writes too.
-pub fn javascript(text: &str, dir: &Path) -> Vec<Report> {
+pub fn javascript(text: &str, of: &Place) -> Vec<Report> {
     let Ok(v) = serde_json::from_str::<Value>(text) else {
         return Vec::new();
     };
     let mut out = Vec::new();
     for file in v["testResults"].as_array().into_iter().flatten() {
-        let container = relative(dir, file["name"].as_str().unwrap_or(""));
+        let container = of.relative(file["name"].as_str().unwrap_or(""));
         let tests = file["assertionResults"].as_array();
         if tests.is_none_or(|t| t.is_empty()) && file["status"] == "failed" {
             // it could not be read
@@ -411,7 +390,7 @@ pub fn javascript(text: &str, dir: &Path) -> Vec<Report> {
                 Outcome {
                     status: Status::Failed,
                     message: first_line(&output),
-                    at: first_place(dir, &output),
+                    at: first_place(of, &output),
                     output,
                     ..Default::default()
                 },
@@ -450,7 +429,7 @@ pub fn javascript(text: &str, dir: &Path) -> Vec<Report> {
                     status,
                     seconds: t["duration"].as_f64().map(|ms| ms / 1000.0),
                     message: js_message(&output),
-                    at: first_place(dir, &output),
+                    at: first_place(of, &output),
                     output: without_internals(&output),
                 },
             ));
@@ -497,7 +476,7 @@ fn js_message(text: &str) -> String {
 // ---- pytest ------------------------------------------------------------------
 
 /// A line our pytest plugin wrote.
-pub fn pytest(line: &str, dir: &Path) -> Option<Report> {
+pub fn pytest(line: &str, of: &Place) -> Option<Report> {
     let v: Value = serde_json::from_str(line).ok()?;
     let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
     let node = s("node");
@@ -508,7 +487,7 @@ pub fn pytest(line: &str, dir: &Path) -> Option<Report> {
     };
     let mut path: Vec<String> = names.split("::").skip(1).map(str::to_string).collect();
     path.extend(parameters.filter(|_| names.contains("::")));
-    let container = relative(dir, &s("file"));
+    let container = of.relative(&s("file"));
     let status = match s("outcome").as_str() {
         "start" => Status::Running,
         "passed" => Status::Passed,
@@ -518,8 +497,7 @@ pub fn pytest(line: &str, dir: &Path) -> Option<Report> {
     let at = (status == Status::Failed)
         .then(|| {
             let line = v["line"].as_u64()? as usize;
-            let path = s("path");
-            place(dir.join(relative(dir, &path)), line)
+            place(of, of.file(&s("path")), line)
         })
         .flatten();
     Some((
@@ -538,6 +516,7 @@ pub fn pytest(line: &str, dir: &Path) -> Option<Report> {
 mod tests {
     use super::super::model::tests::id;
     use super::*;
+    use std::path::Path;
 
     fn brief(r: &[Report]) -> Vec<String> {
         r.iter()
@@ -590,7 +569,8 @@ test works ... ok
    Doc-tests shapes
 test src/lib.rs - area (line 6) ... ok
 ";
-        let mut c = Cargo::new(Path::new("/none"));
+        let of = Place::local(Path::new("/none"));
+        let mut c = Cargo::new(&of);
         let mut all = Vec::new();
         for l in text.lines() {
             all.extend(c.line(l));
@@ -614,7 +594,8 @@ test src/lib.rs - area (line 6) ... ok
 
     #[test]
     fn go_events() {
-        let mut g = Go::new(Path::new("/none"), "example.com/calc");
+        let of = Place::local(Path::new("/none"));
+        let mut g = Go::new(&of, "example.com/calc");
         let mut all = Vec::new();
         let mut shown = Vec::new();
         for l in [
@@ -654,7 +635,7 @@ test src/lib.rs - area (line 6) ... ok
           ]},
           {"name": "/p/b.test.js", "status": "failed", "message": "SyntaxError: x", "assertionResults": []}
         ]}"#;
-        let r = javascript(text, Path::new("/p"));
+        let r = javascript(text, &Place::local(Path::new("/p")));
         assert_eq!(
             brief(&r),
             [
@@ -670,7 +651,7 @@ test src/lib.rs - area (line 6) ... ok
     #[test]
     fn pytest_plugin_lines() {
         let l = r#"{"node": "tests/test_a.py::TestC::test_b[x::y]", "file": "/p/tests/test_a.py", "outcome": "failed", "seconds": 0.5, "message": "assert 1 == 2", "output": "E"}"#;
-        let (i, o) = pytest(l, Path::new("/p")).unwrap();
+        let (i, o) = pytest(l, &Place::local(Path::new("/p"))).unwrap();
         assert_eq!(i, id("tests/test_a.py", &["TestC", "test_b", "[x::y]"]));
         assert_eq!(
             (o.status, o.message.as_str()),
@@ -678,7 +659,7 @@ test src/lib.rs - area (line 6) ... ok
         );
         // a file that could not be imported
         let l = r#"{"node": "test_a.py", "file": "/p/test_a.py", "outcome": "error", "message": "ImportError"}"#;
-        let (i, _) = pytest(l, Path::new("/p")).unwrap();
+        let (i, _) = pytest(l, &Place::local(Path::new("/p"))).unwrap();
         assert_eq!(i, id("test_a.py", &[]));
     }
 }
