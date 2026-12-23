@@ -26,7 +26,8 @@ jobs:
   speed:
     name: Editing speed (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # a Windows build with a cold cache alone takes about 37 minutes
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
