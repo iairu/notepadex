@@ -24,5 +24,15 @@ description: Debug program di NotepadEX dengan debug adapter dari ekstensi Zed: 
 <li><b>Breakpoints</b>: setiap breakpoint, untuk dituju atau dihapus.</li>
 <li><b>Output</b>: apa yang dicetak program dan adapter, dengan kolom untuk mengevaluasi ekspresi di program yang terhenti.</li>
 </ul>
+
+<h2>Berhenti pada pengecualian</h2>
+<p>Di bawah <b>Stop on Exceptions</b>, centang jenis pengecualian yang membuat program berhenti; setiap adaptor menawarkan jenisnya sendiri. Daftar muncul setelah adaptor dijalankan pertama kali, dan pilihan Anda disimpan untuk sesi berikutnya.</p>
+
+<h2>Mengubah nilai</h2>
+<p>Saat program dijeda, klik dua kali sebuah nilai di <b>Variables</b> atau di panel Watch, ketik nilai baru, lalu tekan <kbd>Enter</kbd>; <kbd>Esc</kbd> membatalkan.</p>
+
+<h2>Kondisi, logpoint, dan ekspresi yang dipantau</h2>
+<p><b>Edit Breakpoint</b> memberi breakpoint sebuah kondisi, jumlah hit, atau pesan yang ditulis alih-alih berhenti. <b>Zed Extensions &gt; Debug &gt; Watch</b> membuka panel ekspresi yang dievaluasi pada setiap perhentian.</p>
+
 <p>Perintah-perintahnya juga ada di palet sebagai <b>Debug: …</b> dan bisa diberi tombol di Peta Pintasan, seperti <kbd>F9</kbd> untuk breakpoint serta <kbd>F10</kbd> dan <kbd>F11</kbd> untuk melangkah.</p>
-<div class="callout"><p>Debugger ini masih baru dan mencakup dasar-dasarnya: breakpoint pada baris, melangkah, call stack, dan variabel. Breakpoint bersyarat dan watch expression belum ada. Fitur ini memerlukan program desktop.</p></div>
+<div class="callout"><p>Debugger memerlukan program desktop. Hal yang tidak dapat dilakukan adaptor, seperti mengubah nilai, tidak ditawarkan.</p></div>

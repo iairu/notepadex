@@ -24,5 +24,15 @@ description: Felsök program i NotepadEX med debug-adaptrarna från Zed-tillägg
 <li><b>Breakpoints</b>: alla brytpunkter, så att du kan gå till dem eller ta bort dem.</li>
 <li><b>Output</b>: det som programmet och adaptern skriver ut, med ett fält där du kan beräkna ett uttryck i det pausade programmet.</li>
 </ul>
+
+<h2>Stanna vid undantag</h2>
+<p>Under <b>Stop on Exceptions</b> kryssar du för de slags undantag som programmet ska stanna vid; varje adapter har sina egna. Listan visas när adaptern har startats en första gång, och ditt val behålls till nästa session.</p>
+
+<h2>Ändra ett värde</h2>
+<p>När programmet är pausat dubbelklickar du på ett värde i <b>Variables</b> eller i panelen Watch, skriver det nya och trycker på <kbd>Enter</kbd>; <kbd>Esc</kbd> avbryter.</p>
+
+<h2>Villkor, loggpunkter och bevakade uttryck</h2>
+<p><b>Edit Breakpoint</b> ger en brytpunkt ett villkor, ett antal träffar eller ett meddelande som skrivs i stället för att stanna. <b>Zed Extensions &gt; Debug &gt; Watch</b> öppnar en panel med uttryck som beräknas vid varje stopp.</p>
+
 <p>Kommandona finns också i paletten som <b>Debug: …</b> och kan få kortkommandon i Kortkommandon, till exempel <kbd>F9</kbd> för brytpunkter och <kbd>F10</kbd> och <kbd>F11</kbd> för att stega.</p>
-<div class="callout"><p>Felsökaren är ny och täcker grunderna: brytpunkter på rader, stegning, anropsstacken och variabler. Villkorliga brytpunkter och bevakade uttryck finns inte än. Den kräver skrivbordsprogrammet.</p></div>
+<div class="callout"><p>Felsökaren kräver skrivbordsprogrammet. Det en adapter inte kan, som att ändra ett värde, erbjuds inte.</p></div>
