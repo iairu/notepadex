@@ -4208,8 +4208,15 @@ impl App {
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
             let taken = &self.shortcuts;
-            commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events, taken)));
+            // a text field keeps the keys that edit it
+            let in_field = ctx.text_edit_focused();
+            if !in_field {
+                commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events, taken)));
+            }
             for (shortcut, id) in &self.shortcuts {
+                if in_field && crate::field_keys::edits(shortcut) {
+                    continue;
+                }
                 if ctx.input_mut(|i| consume_shortcut(i, shortcut)) {
                     commands.push(*id);
                 }

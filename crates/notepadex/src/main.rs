@@ -59,6 +59,7 @@ mod ext_host;
 mod ext_labels;
 mod ext_tools;
 mod extensions;
+mod field_keys;
 mod file_finder;
 mod file_icons;
 mod file_ops;
