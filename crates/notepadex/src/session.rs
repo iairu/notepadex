@@ -5,7 +5,9 @@
 //!   document that is its file unchanged is stored by name and read again
 //!   from disk; unsaved text is stored in the session, like Notepad++'s
 //!   backup snapshots, so quitting does not ask about unsaved changes.
-//! * Web app: the browser's storage, under [`KEY`].
+//! * Web app: the browser's IndexedDB (`platform/web_store.rs`), with the
+//!   text of every document. Browsers without it use the local storage,
+//!   under [`KEY`], which holds about 5 MB; earlier versions always did.
 //!
 //! The session is written a moment after it stops changing, and right away
 //! when the window closes.
@@ -15,7 +17,10 @@ use nex_core::{Document, Encoding, Eol, LangType, Language, Selection};
 use nex_session::{Session, TabState};
 use std::path::PathBuf;
 
-/// Where the web app keeps its session.
+#[cfg(target_arch = "wasm32")]
+use crate::platform::web_store;
+
+/// Where the web app keeps its session in the local storage.
 #[cfg(target_arch = "wasm32")]
 pub const KEY: &str = "notepadex.session.v1";
 
@@ -81,8 +86,12 @@ pub struct Local {
     /// The text of the documents as last seen (tab and revision), and since
     /// when it has been so.
     text: (Vec<(u64, u64)>, f64),
-    /// How long the last write took, in seconds.
+    /// How long the last write of text took, in seconds.
     cost: f64,
+    /// The last write has begun, and its end is not known yet (web app).
+    underway: bool,
+    /// How it ended: whether it is stored.
+    ended: Option<bool>,
     #[cfg(not(target_arch = "wasm32"))]
     pub desktop: crate::platform::SessionHost,
 }
@@ -99,6 +108,8 @@ impl Local {
             retry_at: 0.0,
             text: Default::default(),
             cost: 0.0,
+            underway: false,
+            ended: None,
             #[cfg(not(target_arch = "wasm32"))]
             desktop: Default::default(),
         }
@@ -188,7 +199,11 @@ fn chosen(app: &App, i: usize) -> Option<&'static Language> {
 
 /// The open tabs as a session's, with the index in `app.tabs` of each, and
 /// the session index of the focused tab. Caret and anchor are char indices.
-fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
+/// `text_of` gives what is kept as the text of a document.
+fn snapshot_tabs(
+    app: &App,
+    mut text_of: impl FnMut(&Document) -> String,
+) -> (Vec<(usize, TabState)>, usize) {
     // Preferences > Backup: without the snapshot only the files are kept
     let snapshot = crate::file_prefs::snapshot_mode(app);
     // a password-protected document is kept as its file only, never as
@@ -233,7 +248,7 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
             let state = TabState {
                 name: t.doc.path.as_ref().map(|p| p.display().to_string()),
                 untitled: t.untitled.clone(),
-                text: keep_text.then(|| doc.text()),
+                text: keep_text.then(|| text_of(doc)),
                 encoding: encoding_name(doc.encoding),
                 eol: eol_name(doc.eol).into(),
                 dirty,
@@ -266,7 +281,11 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
 
 /// The open documents as a session.
 pub fn snapshot(app: &App) -> Session {
-    let (tabs, active) = snapshot_tabs(app);
+    snapshot_with(app, Document::text)
+}
+
+fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session {
+    let (tabs, active) = snapshot_tabs(app, text_of);
     Session {
         id: app.session.id.clone(),
         updated_ms: now_ms(),
@@ -280,7 +299,7 @@ pub fn snapshot(app: &App) -> Session {
 /// File > Save Session: the open files as Notepad++'s `session.xml`.
 /// Documents without a file are left out, as in Notepad++.
 pub fn to_npp_xml(app: &App) -> String {
-    let (tabs, active) = snapshot_tabs(app);
+    let (tabs, active) = snapshot_tabs(app, Document::text);
     let focused = tabs.get(active).map(|(i, _)| *i);
     let mut session = Session::default();
     for (i, mut t) in tabs {
@@ -687,8 +706,12 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     if !app.session.persist {
         return false;
     }
-    let print = print(app);
     let now = ctx.input(|i| i.time);
+    settle(app, ctx, now);
+    if app.session.underway {
+        return false;
+    }
+    let print = print(app);
     let state = &mut app.session;
     let text = print.iter().map(|p| (p.id, p.revision));
     if !text.clone().eq(state.text.0.iter().copied()) {
@@ -715,6 +738,9 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     });
     let wait = if text_only && !crate::platform::IS_WEB {
         crate::file_prefs::snapshot_seconds(app).max(QUIET)
+    } else if crate::platform::IS_WEB {
+        // large documents are stored less often, not to slow down the typing
+        (app.session.cost * 20.0).clamp(QUIET, 10.0)
     } else {
         QUIET
     };
@@ -736,31 +762,85 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
         return false;
     }
+    begin(app, print, new_text);
+    settle(app, ctx, now);
+    !app.session.failed && !app.session.underway
+}
+
+/// Writes the session, which is `print` now.
+fn begin(app: &mut App, print: Vec<Print>, new_text: bool) {
     let begun = crate::startup::uptime();
-    let ok = write(app, true);
+    let end = store_open(app);
     let state = &mut app.session;
-    state.cost = (crate::startup::uptime() - begun).as_secs_f64();
+    if new_text || state.stored.is_none() {
+        state.cost = (crate::startup::uptime() - begun).as_secs_f64();
+    }
+    state.stored = Some((print, app.active));
+    state.changed_at = None;
+    state.underway = true;
+    state.ended = end;
+}
+
+/// Takes note of how the last write went, once it is known.
+fn settle(app: &mut App, ctx: &egui::Context, now: f64) {
+    let state = &mut app.session;
+    if !state.underway {
+        return;
+    }
+    #[cfg(target_arch = "wasm32")]
+    if let (None, Some(outcome)) = (state.ended, web_store::outcome()) {
+        use web_store::Outcome;
+        if outcome == Outcome::Again {
+            state.underway = false;
+            state.stored = None;
+            return;
+        }
+        state.ended = Some(outcome == Outcome::Stored);
+        if outcome == Outcome::Stored {
+            // the copy of an earlier version, or of a visit without IndexedDB
+            crate::platform::storage_remove(KEY);
+        }
+    }
+    let Some(ok) = state.ended.take() else {
+        return;
+    };
+    state.underway = false;
     state.retry_at = now + RETRY;
     let first_failure = !ok && !state.failed;
     let stored_again = ok && state.failed;
-    state.stored = Some((print, app.active));
-    state.changed_at = None;
     state.failed = !ok;
     if first_failure {
         let text = if crate::platform::IS_WEB {
-            "The open documents are too large for this browser's storage: save them before you leave"
+            "Save your documents: they do not fit in this browser's storage"
         } else {
             "The session could not be stored (is the disk full?): save your documents, or they will not come back after a restart"
         };
         app.notify(ctx, text);
-    } else if stored_again && !crate::platform::IS_WEB {
+    } else if stored_again {
         app.notify(ctx, "The session is stored again");
     }
-    ok
+}
+
+/// The page is hidden or closed: stores right away what is not stored yet,
+/// as no frame may be drawn any more. Returns true when all of it is stored.
+#[cfg(target_arch = "wasm32")]
+pub fn flush(app: &mut App, ctx: &egui::Context) -> bool {
+    if !app.session.persist {
+        return false;
+    }
+    let now = ctx.input(|i| i.time);
+    settle(app, ctx, now);
+    let print = print(app);
+    if app.session.stored.as_ref() != Some(&(print.clone(), app.active)) {
+        begin(app, print, false);
+        settle(app, ctx, now);
+    }
+    !app.session.failed && !app.session.underway
 }
 
 /// Writes the session now. `open` tells whether the window should come
 /// back at the next launch.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn write(app: &App, open: bool) -> bool {
     if !app.session.persist {
         return false;
@@ -768,17 +848,51 @@ pub fn write(app: &App, open: bool) -> bool {
     let mut session = snapshot(app);
     session.open = open;
     session.tabs.extend(app.session.waiting.iter().cloned());
-    store(app, &session)
+    app.session.desktop.save(&session)
+}
+
+/// Writes the session now: whether it is stored for certain.
+#[cfg(target_arch = "wasm32")]
+pub fn write(app: &App, _open: bool) -> bool {
+    app.session.persist && store_open(app) == Some(true)
+}
+
+/// Writes the session of this open window: whether that went well, or none
+/// when only [`settle`] can tell.
+#[cfg(not(target_arch = "wasm32"))]
+fn store_open(app: &App) -> Option<bool> {
+    Some(write(app, true))
 }
 
 #[cfg(target_arch = "wasm32")]
-fn store(_app: &App, session: &Session) -> bool {
-    crate::platform::storage_set(KEY, &session.to_json())
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn store(app: &App, session: &Session) -> bool {
-    app.session.desktop.save(session)
+fn store_open(app: &App) -> Option<bool> {
+    let waiting = &app.session.waiting;
+    if !web_store::usable() {
+        let mut session = snapshot(app);
+        session.tabs.extend(waiting.iter().cloned());
+        return Some(crate::platform::storage_set(KEY, &session.to_json()));
+    }
+    // each text is stored on its own, and only when it changed: the session
+    // has its key
+    let mut fresh: Vec<(String, String)> = Vec::new();
+    let mut session = snapshot_with(app, |doc| {
+        let key = web_store::key(&format!("{}.{}", doc.lineage(), doc.revision()));
+        if !web_store::holds(&key) {
+            fresh.push((key.clone(), doc.text()));
+        }
+        key
+    });
+    for (i, t) in waiting.iter().enumerate() {
+        let mut t = t.clone();
+        t.text = t.text.map(|text| {
+            let key = web_store::key(&format!("waiting.{i}"));
+            fresh.push((key.clone(), text));
+            key
+        });
+        session.tabs.push(t);
+    }
+    web_store::save(&session, fresh);
+    None
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -805,13 +919,21 @@ pub fn new_id() -> String {
     nex_session::new_id()
 }
 
-/// The web app: brings back the documents of the last visit.
+/// The web app: brings back the documents of the last visit. They are in
+/// IndexedDB. An earlier version, or a visit without IndexedDB, left them in
+/// the local storage: the newer of the two comes back.
 #[cfg(target_arch = "wasm32")]
 pub fn restore(app: &mut App) {
     let id = app.session.id.clone();
-    if let Some(session) =
-        crate::platform::storage_get(KEY).and_then(|t| Session::from_json(&t, &id))
-    {
+    let local = crate::platform::storage_get(KEY).and_then(|t| Session::from_json(&t, &id));
+    let newest = [web_store::take_loaded(), local]
+        .into_iter()
+        .flatten()
+        .max_by_key(|s| s.updated_ms);
+    if let Some(mut session) = newest {
+        if session.id.is_empty() {
+            session.id = id;
+        }
         apply(app, &session);
         app.session.id = session.id;
     }

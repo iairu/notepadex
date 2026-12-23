@@ -2726,7 +2726,7 @@ mod tests {
         assert_eq!(a.rows.len(), 2);
         assert_eq!(a.rows[0][0].text, "first");
         assert_eq!(a.rows[0][0].fore, egui::Color32::from_rgb(0xFF, 0, 0));
-        assert_eq!(decor.annotation_rows().get(&1), Some(&2));
+        assert_eq!(decor.annotation_rows(Default::default()).get(&1), Some(&2));
         assert_eq!(decor.eol_annotations[&2].rows[0][0].text, "eol");
         // hidden, as Scintilla starts: nothing drawn
         f.send(SCI_ANNOTATIONSETVISIBLE, 0, 0);

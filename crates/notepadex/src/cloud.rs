@@ -12,9 +12,11 @@
 use crate::app::{App, Tab};
 use nex_core::{decode, Document, Encoding};
 use nex_sync::host::{Command, Event, Host};
-use nex_sync::{Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
+use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
 mod sessions;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use sessions::ago;
 mod settings;
 use std::collections::HashMap;
 
@@ -50,8 +52,11 @@ const ONEDRIVE_ID_VAR: &str = "NOTEPADEX_ONEDRIVE_CLIENT_ID";
 
 /// Seconds without typing before a change is sent.
 const QUIET: f64 = 1.0;
-/// Seconds between two looks at what the other devices did.
+/// Seconds between two looks at what the other devices did. (Dropbox says
+/// by itself when something changed: [`Event::Changed`].)
 const POLL: f64 = 8.0;
+/// The same with a service that cannot say so, while the window is used.
+const POLL_FOCUSED: f64 = 3.0;
 const POLL_AFTER_ERROR: f64 = 30.0;
 
 /// Where the key in use comes from.
@@ -317,10 +322,17 @@ fn apply(doc: &mut Document, bytes: &[u8]) {
 }
 
 /// Brings a document of this device together with the version the cloud
-/// holds for it. `seen` is the hash both last agreed on. Returns whether
-/// the local content is the newer one and has to be sent, or `None` when
-/// both changed and neither may replace the other.
-fn merge(provider: Provider, doc: &mut Document, bytes: &[u8], seen: &str) -> Option<bool> {
+/// holds for it. `seen` is the hash both last agreed on, `base` that
+/// content if it was kept. Returns whether the document has something the
+/// cloud does not and has to be sent, or `None` when both changed the same
+/// lines and neither may replace the other.
+fn merge(
+    provider: Provider,
+    doc: &mut Document,
+    bytes: &[u8],
+    seen: &str,
+    base: Option<&[u8]>,
+) -> Option<bool> {
     let local = provider.content_hash(&doc.to_bytes());
     let remote = provider.content_hash(bytes);
     if local == remote {
@@ -331,8 +343,66 @@ fn merge(provider: Provider, doc: &mut Document, bytes: &[u8], seen: &str) -> Op
     } else if remote == seen {
         Some(true)
     } else {
-        None
+        let base = base.filter(|b| provider.content_hash(b) == seen)?;
+        let merged = merge_text(base, &doc.to_bytes(), bytes)?;
+        apply(doc, &merged);
+        Some(true)
     }
+}
+
+/// What became of a tab whose document changed on another device.
+#[derive(Debug, PartialEq, Eq)]
+enum Arrived {
+    /// It has the content that arrived.
+    Taken,
+    /// It had changes the engine does not know: it has both now.
+    Merged,
+    /// It had such changes in the same lines, and still has them alone.
+    Kept,
+}
+
+/// Puts the content of [`Action::Update`] into a tab. `over` is what the
+/// engine thinks the tab has; `unsent` says that the user typed since the
+/// tab was last reported.
+fn arrive(doc: &mut Document, bytes: &[u8], over: Option<&[u8]>, unsent: bool) -> Arrived {
+    // As this program writes it, which may differ from what arrived.
+    let written = |b: &[u8]| Document::from_bytes(b).to_bytes();
+    let now = doc.to_bytes();
+    let over = over.map(written);
+    let known = match &over {
+        // (A report may still be under way to the engine.)
+        Some(over) => *over == now,
+        None => !unsent,
+    };
+    if known {
+        apply(doc, bytes);
+        return Arrived::Taken;
+    }
+    let theirs = written(bytes);
+    match over.and_then(|over| merge_text(&over, &now, &theirs)) {
+        Some(merged) if merged == theirs => {
+            apply(doc, bytes);
+            Arrived::Taken
+        }
+        Some(merged) => {
+            if merged != now {
+                apply(doc, &merged);
+            }
+            Arrived::Merged
+        }
+        None => Arrived::Kept,
+    }
+}
+
+/// Opens the other version of a document that was changed on two devices.
+fn open_conflict(app: &mut App, ctx: &egui::Context, name: &str, bytes: &[u8]) {
+    // A tab like any other: it is synced as a document of its own.
+    let name = conflict_name(name);
+    open_tab(app, Document::from_bytes(bytes), &name);
+    app.notify(
+        ctx,
+        format!("Changed on two devices: the other version is in \"{name}\""),
+    );
 }
 
 #[derive(Default)]
@@ -405,6 +475,24 @@ pub struct Cloud {
     unsynced_close: bool,
 }
 
+/// Where the token of the link is kept. Without a credential store it
+/// stays in `sync.json`, which only the user can read.
+#[cfg(not(target_arch = "wasm32"))]
+fn credential_store() -> Option<nex_sync::host::Vault> {
+    use crate::agent::secrets;
+    // The tests of the interface leave the user's store alone.
+    if cfg!(test) {
+        return None;
+    }
+    Some(nex_sync::host::Vault {
+        read: secrets::read_password,
+        write: |account, token| {
+            secrets::store_password(account, token, "NotepadEX cloud sync").map(|_| ())
+        },
+        delete: secrets::delete_password,
+    })
+}
+
 /// Where the size limit of synced files is kept.
 const MAX_MB_NAME: &str = "max-file-mb";
 
@@ -453,7 +541,11 @@ impl Cloud {
     fn start(&mut self, ctx: &egui::Context, client: Client, source: KeySource) {
         let ctx = ctx.clone();
         self.active = Some(client.provider);
-        let host = Host::with_client(client, move || ctx.request_repaint());
+        let wake = move || ctx.request_repaint();
+        #[cfg(not(target_arch = "wasm32"))]
+        let host = Host::with_client(client, credential_store(), wake);
+        #[cfg(target_arch = "wasm32")]
+        let host = Host::with_client(client, wake);
         sessions::start(self, &host);
         settings::start(self, &host);
         self.max_mb = load_max_mb();
@@ -660,6 +752,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                             POLL_AFTER_ERROR
                         } else if status.pending > 0 {
                             0.2
+                        } else if cloud.active != Some(Provider::Dropbox)
+                            && ctx.input(|i| i.focused)
+                        {
+                            POLL_FOCUSED
                         } else {
                             POLL
                         };
@@ -678,6 +774,13 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             Event::Actions(actions) => {
                 for action in actions {
                     apply_action(app, &mut cloud, ctx, action);
+                }
+            }
+            // A round that runs already sees the change, or is followed by
+            // another event. After an error the pause is kept.
+            Event::Changed => {
+                if !cloud.syncing && cloud.status.last_error.is_none() {
+                    cloud.next_sync = cloud.next_sync.min(now);
                 }
             }
             Event::Sessions(list) => sessions::arrived(app, &mut cloud, list),
@@ -883,7 +986,12 @@ fn open_tab(app: &mut App, mut doc: Document, name: &str) -> usize {
 
 fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: Action) {
     match action {
-        Action::Open { id, name, bytes } => {
+        Action::Open {
+            id,
+            name,
+            bytes,
+            base,
+        } => {
             if cloud.tab_of(&id).is_some() {
                 return;
             }
@@ -920,7 +1028,8 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             let mut push_local = false;
             let mut index = None;
             if let Some(i) = sure.or(guess) {
-                match merge(cloud_provider, &mut app.tabs[i].doc, &bytes, seen) {
+                let base = base.as_deref().filter(|_| sure.is_some());
+                match merge(cloud_provider, &mut app.tabs[i].doc, &bytes, seen, base) {
                     // On a guess the tab never replaces what is in the cloud.
                     Some(true) if sure.is_none() => {}
                     Some(push) => {
@@ -934,7 +1043,9 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
                 cloud.restored.remove(&app.tabs[i].id);
             } else if let Some(path) = path.filter(|p| p.is_file()) {
                 if let Ok(mut doc) = Document::load(&path) {
-                    if let Some(push) = merge(cloud_provider, &mut doc, &bytes, seen) {
+                    if let Some(push) =
+                        merge(cloud_provider, &mut doc, &bytes, seen, base.as_deref())
+                    {
                         index = Some(open_tab(app, doc, ""));
                         push_local = push;
                     }
@@ -953,25 +1064,48 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
                 }
             }
         }
-        Action::Update { id, name, bytes } => {
+        Action::Update {
+            id,
+            name,
+            bytes,
+            over,
+        } => {
             let Some(tab_id) = cloud.tab_of(&id) else {
                 return;
             };
             let Some(tab) = app.tabs.iter_mut().find(|t| t.id == tab_id) else {
                 return;
             };
-            apply(&mut tab.doc, &bytes);
+            let unsent = cloud
+                .tracked
+                .get(&tab_id)
+                .is_some_and(|t| t.sent != key(&tab.doc));
+            let arrived = arrive(&mut tab.doc, &bytes, over.as_deref(), unsent);
             if tab.doc.path.is_none() {
-                tab.untitled = name;
+                tab.untitled = name.clone();
             }
             tab.view.reveal_caret = false;
             let tab = &*tab;
-            let hash = cloud.hash(&bytes);
+            // Whether the cloud has this content is not said here: after
+            // the actions comes what both agree on ([`Event::Agreed`]).
+            let link = cloud.links.iter().find(|l| l.doc == id);
+            let hash = link.map(|l| l.hash.clone()).unwrap_or_default();
             cloud.remember(tab, &id, hash);
             if let Some(tracked) = cloud.tracked.get_mut(&tab_id) {
-                tracked.sent = key(&tab.doc);
+                let state = key(&tab.doc);
                 tracked.name = tab.name();
-                tracked.changed = None;
+                if arrived == Arrived::Taken {
+                    tracked.sent = state;
+                    tracked.changed = None;
+                } else {
+                    // Reported in this frame, before the next sync: the
+                    // engine has the content that arrived.
+                    tracked.sent.0 = u64::MAX;
+                    tracked.changed = Some((state, f64::NEG_INFINITY));
+                }
+            }
+            if arrived == Arrived::Kept {
+                open_conflict(app, ctx, &name, &bytes);
             }
         }
         Action::Rename { id, name } => {
@@ -1028,15 +1162,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             }
         }
         Action::Setting { name, bytes } => settings::arrived(app, cloud, ctx, &name, bytes),
-        Action::Conflict { name, bytes, .. } => {
-            // A tab like any other: it is synced as a document of its own.
-            let name = conflict_name(&name);
-            open_tab(app, Document::from_bytes(&bytes), &name);
-            app.notify(
-                ctx,
-                format!("Changed on two devices: the other version is in \"{name}\""),
-            );
-        }
+        Action::Conflict { name, bytes, .. } => open_conflict(app, ctx, &name, &bytes),
     }
 }
 
@@ -1701,21 +1827,77 @@ mod tests {
         let seen = Provider::Dropbox.content_hash(b"v1");
         // Same content: nothing to do.
         let mut doc = Document::from_bytes(b"v1");
-        assert_eq!(merge(Provider::Dropbox, &mut doc, b"v1", ""), Some(false));
+        assert_eq!(
+            merge(Provider::Dropbox, &mut doc, b"v1", "", None),
+            Some(false)
+        );
         // Only the cloud changed: its version is taken.
         assert_eq!(
-            merge(Provider::Dropbox, &mut doc, b"v2", &seen),
+            merge(Provider::Dropbox, &mut doc, b"v2", &seen, None),
             Some(false)
         );
         assert_eq!(doc.text(), "v2");
         // Only this device changed: its version is sent.
         let mut doc = Document::from_bytes(b"mine");
-        assert_eq!(merge(Provider::Dropbox, &mut doc, b"v1", &seen), Some(true));
+        assert_eq!(
+            merge(Provider::Dropbox, &mut doc, b"v1", &seen, None),
+            Some(true)
+        );
         assert_eq!(doc.text(), "mine");
         // Both changed, or nothing is known: both are kept.
-        assert_eq!(merge(Provider::Dropbox, &mut doc, b"theirs", &seen), None);
-        assert_eq!(merge(Provider::Dropbox, &mut doc, b"theirs", ""), None);
+        assert_eq!(
+            merge(Provider::Dropbox, &mut doc, b"theirs", &seen, None),
+            None
+        );
+        assert_eq!(
+            merge(Provider::Dropbox, &mut doc, b"theirs", "", None),
+            None
+        );
         assert_eq!(doc.text(), "mine");
+        // Both changed, other lines: with the common ancestor both changes
+        // are kept.
+        let base = b"1\n2\n3\n";
+        let seen = Provider::Dropbox.content_hash(base);
+        let mut doc = Document::from_bytes(b"one\n2\n3\n");
+        let theirs = b"1\n2\nthree\n";
+        assert_eq!(
+            merge(Provider::Dropbox, &mut doc, theirs, "?", Some(base)),
+            None
+        );
+        assert_eq!(
+            merge(Provider::Dropbox, &mut doc, theirs, &seen, Some(base)),
+            Some(true)
+        );
+        assert_eq!(doc.text(), "one\n2\nthree\n");
+    }
+
+    #[test]
+    fn typing_goes_on_while_a_change_arrives() {
+        let over = b"1\n2\n3\n";
+        let mut doc = Document::from_bytes(over);
+        // Nothing typed.
+        assert_eq!(
+            arrive(&mut doc, b"1\n2\nx\n", Some(over), false),
+            Arrived::Taken
+        );
+        assert_eq!(doc.text(), "1\n2\nx\n");
+        // Typed in another line since the last report.
+        let mut doc = Document::from_bytes(b"typed\n2\n3\n");
+        assert_eq!(
+            arrive(&mut doc, b"1\n2\nx\n", Some(over), true),
+            Arrived::Merged
+        );
+        assert_eq!(doc.text(), "typed\n2\nx\n");
+        // In the same line: the tab stays as it is.
+        let mut doc = Document::from_bytes(b"typed\n2\n3\n");
+        assert_eq!(
+            arrive(&mut doc, b"y\n2\n3\n", Some(over), true),
+            Arrived::Kept
+        );
+        assert_eq!(doc.text(), "typed\n2\n3\n");
+        // A document too large to merge.
+        assert_eq!(arrive(&mut doc, b"y\n", None, true), Arrived::Kept);
+        assert_eq!(arrive(&mut doc, b"y\n", None, false), Arrived::Taken);
     }
 
     #[test]

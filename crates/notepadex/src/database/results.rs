@@ -1,11 +1,13 @@
 //! The tabs of results: their rows in a grid, sorted and filtered.
 
 use egui::{RichText, Ui};
-use nex_db::{sql, Kind, ResultSet, Value};
+use nex_db::{sql, Changes, ColumnInfo, Kind, ResultSet, Value};
 use std::cmp::Ordering;
 
 /// Rows of a table shown at a time.
 pub const PAGE: usize = 200;
+
+pub const CHANGES_FIRST: &str = "Commit or discard the changes first.";
 
 /// The table a tab browses.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -64,6 +66,18 @@ impl Browse {
     }
 }
 
+/// A cell being typed in.
+pub struct Editing {
+    pub row: usize,
+    pub column: usize,
+    pub text: String,
+    /// The text it had: left as it is, nothing changes.
+    before: String,
+    pub focus: bool,
+    /// In a window: it has lines, or is long.
+    pub window: bool,
+}
+
 pub struct Tab {
     pub id: u64,
     pub title: String,
@@ -85,6 +99,16 @@ pub struct Tab {
     order: Vec<usize>,
     order_key: Option<(Option<(usize, bool)>, String)>,
     pub selected: Option<(usize, usize)>,
+    /// The columns of the table, once known.
+    pub columns: Vec<ColumnInfo>,
+    /// Why its rows cannot be changed.
+    pub locked: Option<String>,
+    /// Not in the database yet.
+    pub changes: Changes,
+    pub editing: Option<Editing>,
+    /// What is wrong with what was typed.
+    pub note: Option<String>,
+    scroll_to: Option<usize>,
     /// Counts the results it had: the grid's columns are measured again.
     generation: u32,
 }
@@ -115,6 +139,12 @@ impl Tab {
             order: Vec::new(),
             order_key: None,
             selected: None,
+            columns: Vec::new(),
+            locked: None,
+            changes: Changes::default(),
+            editing: None,
+            note: None,
+            scroll_to: None,
             generation: 0,
         }
     }
@@ -126,7 +156,151 @@ impl Tab {
         self.error = None;
         self.order_key = None;
         self.selected = None;
+        self.discard();
         self.generation += 1;
+    }
+
+    /// Whether rows can be changed and deleted; without a primary key only
+    /// new ones can be added.
+    pub fn keyed(&self) -> bool {
+        self.browse.as_ref().is_some_and(|b| !b.key.is_empty())
+    }
+
+    /// There are changes the database does not have yet.
+    pub fn changed(&self) -> bool {
+        !self.changes.is_empty()
+    }
+
+    pub fn discard(&mut self) {
+        self.changes = Changes::default();
+        self.editing = None;
+        self.note = None;
+        // a new row may have been selected
+        self.selected = self.selected.filter(|(r, _)| *r < self.set.rows.len());
+    }
+
+    fn info(&self, column: usize) -> Option<&ColumnInfo> {
+        let name = &self.set.columns.get(column)?.name;
+        self.columns.iter().find(|c| c.name == *name)
+    }
+
+    /// Whether something can be written to a column.
+    fn writable(&self, column: usize) -> bool {
+        self.info(column).is_some_and(|c| !c.generated)
+    }
+
+    pub fn add_row(&mut self) {
+        self.finish(None);
+        self.changes.added.push(vec![None; self.set.columns.len()]);
+        self.selected = Some((self.set.rows.len() + self.changes.added.len() - 1, 0));
+        self.scroll_to = Some(self.order().len() + self.changes.added.len() - 1);
+    }
+
+    /// The statements of the changes.
+    pub fn statements(&self) -> Result<Vec<String>, String> {
+        let b = self
+            .browse
+            .as_ref()
+            .ok_or("These are not the rows of a table.")?;
+        let table = sql::quote_table(&b.schema, &b.table, self.kind);
+        self.changes
+            .statements(&self.set, &table, &b.key, self.kind)
+    }
+
+    fn put_cell(&mut self, row: usize, column: usize, value: Option<Value>) {
+        match (row.checked_sub(self.set.rows.len()), value) {
+            (Some(new), v) => self.changes.added[new][column] = v,
+            (None, Some(v)) => self.changes.set(&self.set, row, column, v),
+            (None, None) => self.changes.undo(row, column),
+        }
+    }
+
+    fn start(&mut self, row: usize, column: usize, window: bool) {
+        self.note = None;
+        let text = match cell(&self.set, &self.changes, row, column).0 {
+            None | Some(Value::Null) => String::new(),
+            Some(v) => v.to_string(),
+        };
+        self.selected = Some((row, column));
+        self.editing = Some(Editing {
+            row,
+            column,
+            window: window || text.contains(char::is_control) || text.len() > 1000,
+            before: text.clone(),
+            text,
+            focus: true,
+        });
+    }
+
+    /// Takes what was typed as the cell's value, and goes on to the next
+    /// cell (`Some(true)`) or the one before. False when it does not fit
+    /// the column: it stays to be corrected.
+    pub fn finish(&mut self, on: Option<bool>) -> bool {
+        self.note = None;
+        let Some(mut e) = self.editing.take() else {
+            return true;
+        };
+        if e.text != e.before {
+            let read = self
+                .set
+                .rows
+                .get(e.row)
+                .map_or(&Value::Null, |r| &r[e.column]);
+            let info = self.info(e.column).cloned().unwrap_or_default();
+            match nex_db::typed(&e.text, read, &info, self.kind) {
+                Ok(v) => self.put_cell(e.row, e.column, Some(v)),
+                Err(m) => {
+                    self.note = Some(m);
+                    e.focus = true;
+                    self.editing = Some(e);
+                    return false;
+                }
+            }
+        }
+        let fits = |c: &usize| {
+            let v = cell(&self.set, &self.changes, e.row, *c).0;
+            self.writable(*c) && !v.is_some_and(too_long)
+        };
+        let next = match on {
+            Some(true) => (e.column + 1..self.set.columns.len()).find(fits),
+            Some(false) => (0..e.column).rev().find(fits),
+            None => None,
+        };
+        if let Some(c) = next {
+            self.start(e.row, c, false);
+        }
+        true
+    }
+
+    fn edit(&mut self, what: Do) {
+        match what {
+            Do::Finish(on) => {
+                self.finish(on);
+            }
+            Do::Cancel => {
+                self.editing = None;
+                self.note = None;
+            }
+            // what is typed elsewhere counts first
+            what => {
+                if !self.finish(None) {
+                    return;
+                }
+                match what {
+                    Do::Start(r, c, window) => self.start(r, c, window),
+                    Do::Put(r, c, v) => self.put_cell(r, c, v),
+                    Do::Undo(r, c) => self.changes.undo(r, c),
+                    Do::Delete(r, on) => match r.checked_sub(self.set.rows.len()) {
+                        Some(new) => {
+                            self.changes.added.remove(new);
+                            self.selected = None;
+                        }
+                        None => self.changes.delete(r, on),
+                    },
+                    Do::Finish(_) | Do::Cancel => {}
+                }
+            }
+        }
     }
 
     /// The rows shown, in order.
@@ -220,6 +394,15 @@ fn order(set: &ResultSet, sort: Option<(usize, bool)>, filter: &str) -> Vec<usiz
     out
 }
 
+/// More than this is slow to lay out as it is typed.
+fn too_long(v: &Value) -> bool {
+    match v {
+        Value::Text(t) => t.len() > 100_000,
+        Value::Blob(b) => b.len() > 50_000,
+        _ => false,
+    }
+}
+
 /// A value on one line of the grid, cut short.
 pub fn shown(v: &Value) -> String {
     const MAX: usize = 200;
@@ -242,17 +425,57 @@ pub fn shown(v: &Value) -> String {
     }
 }
 
-/// The grid of a tab.
-pub fn grid(ui: &mut Ui, tab: &mut Tab, weak: egui::Color32) -> Option<Act> {
+/// What was done to a cell or row of the grid.
+enum Do {
+    /// Types in it, in the window for long values or in the cell.
+    Start(usize, usize, bool),
+    /// What was typed is its value; on to the next cell or the one before.
+    Finish(Option<bool>),
+    Cancel,
+    /// `None`: the default, in a new row.
+    Put(usize, usize, Option<Value>),
+    Undo(usize, usize),
+    Delete(usize, bool),
+}
+
+/// The value of a cell now (`None`: a new row's default), and whether it is
+/// changed.
+fn cell<'a>(
+    set: &'a ResultSet,
+    changes: &'a Changes,
+    row: usize,
+    column: usize,
+) -> (Option<&'a Value>, bool) {
+    match row.checked_sub(set.rows.len()) {
+        Some(new) => {
+            let v = changes.added[new][column].as_ref();
+            (v, v.is_some())
+        }
+        None => match changes.get(row, column) {
+            Some(v) => (Some(v), true),
+            None => (Some(&set.rows[row][column]), false),
+        },
+    }
+}
+
+/// The grid of a tab. `editable`: its cells can be typed in now.
+pub fn grid(ui: &mut Ui, tab: &mut Tab, t: &crate::theme::Theme, editable: bool) -> Option<Act> {
     use egui_extras::{Column, TableBuilder};
     let mut act = None;
     if tab.set.columns.is_empty() {
         return None;
     }
     tab.order();
+    let weak = t.dim_text;
     let row_h = ui.text_style_height(&egui::TextStyle::Body) + 6.0;
+    let mut todo = None;
+    let mut editing = tab.editing.take();
+    let scroll_to = tab.scroll_to.take();
     let set = &tab.set;
     let order = &tab.order;
+    let changes = &tab.changes;
+    let keyed = tab.keyed();
+    let can_write: Vec<bool> = (0..set.columns.len()).map(|c| tab.writable(c)).collect();
     let first = tab.browse.as_ref().map_or(0, |b| b.page * PAGE);
     let sort = match &tab.browse {
         Some(b) => b
@@ -275,6 +498,9 @@ pub fn grid(ui: &mut Ui, tab: &mut Tab, weak: egui::Color32) -> Option<Act> {
                 .sense(egui::Sense::click())
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
                 .column(Column::auto().at_least(36.0));
+            if let Some(row) = scroll_to {
+                tb = tb.scroll_to_row(row, None);
+            }
             for (i, c) in set.columns.iter().enumerate() {
                 // as wide as its first rows, within reason
                 let chars = set
@@ -318,17 +544,59 @@ pub fn grid(ui: &mut Ui, tab: &mut Tab, weak: egui::Color32) -> Option<Act> {
                 }
             })
             .body(|body| {
-                body.rows(row_h, order.len(), |mut row| {
-                    let r = order[row.index()];
+                body.rows(row_h, order.len() + changes.added.len(), |mut row| {
+                    // new rows come last
+                    let new = row.index().checked_sub(order.len());
+                    let r = new.map_or_else(|| order[row.index()], |n| set.rows.len() + n);
+                    let deleted = changes.is_deleted(r);
                     row.set_selected(selected.is_some_and(|(s, _)| s == r));
                     row.col(|ui| {
-                        ui.label(RichText::new((first + r + 1).to_string()).weak());
+                        let n = new.map_or_else(|| (first + r + 1).to_string(), |_| "new".into());
+                        let mut text = RichText::new(n).weak();
+                        if deleted {
+                            text = text.strikethrough();
+                        }
+                        ui.label(text);
                     });
-                    for (c, v) in set.rows[r].iter().enumerate() {
+                    for (c, can_write) in can_write.iter().enumerate() {
+                        let (value, changed) = cell(set, changes, r, c);
+                        let write = editable && *can_write && !deleted && (new.is_some() || keyed);
+                        let here = editing
+                            .as_mut()
+                            .filter(|e| (e.row, e.column, e.window) == (r, c, false));
+                        if let Some(e) = here {
+                            row.col(|ui| {
+                                let resp = ui.add(
+                                    egui::TextEdit::singleline(&mut e.text)
+                                        .desired_width(f32::INFINITY),
+                                );
+                                crate::a11y::rename(&resp, &set.columns[c].name);
+                                if std::mem::take(&mut e.focus) {
+                                    resp.request_focus();
+                                }
+                                let key = |k| ui.input(|i| i.key_pressed(k));
+                                if key(egui::Key::Escape) {
+                                    todo = Some(Do::Cancel);
+                                } else if resp.lost_focus() {
+                                    let back = ui.input(|i| i.modifiers.shift);
+                                    let next = key(egui::Key::Tab).then_some(!back);
+                                    todo = Some(Do::Finish(next));
+                                }
+                            });
+                            continue;
+                        }
                         let (_, resp) = row.col(|ui| {
-                            let mut text = RichText::new(shown(v));
-                            if *v == Value::Null {
+                            if changed && !deleted {
+                                let back = t.accent.gamma_multiply(0.22);
+                                ui.painter().rect_filled(ui.max_rect(), 0.0, back);
+                            }
+                            let mut text =
+                                RichText::new(value.map_or_else(|| "default".into(), shown));
+                            if value.is_none_or(|v| *v == Value::Null) {
                                 text = text.italics().color(weak);
+                            }
+                            if deleted {
+                                text = text.strikethrough().color(t.error);
                             }
                             if selected == Some((r, c)) {
                                 text = text.underline();
@@ -344,26 +612,61 @@ pub fn grid(ui: &mut Ui, tab: &mut Tab, weak: egui::Color32) -> Option<Act> {
                         if resp.clicked() || resp.secondary_clicked() {
                             selected = Some((r, c));
                         }
+                        let text = || value.map_or_else(String::new, Value::to_string);
+                        let long = value.is_some_and(too_long);
+                        let show = || Act::ShowValue(set.columns[c].name.clone(), text());
                         if resp.double_clicked() {
-                            act = Some(Act::ShowValue(set.columns[c].name.clone(), v.to_string()));
+                            if write && !long {
+                                todo = Some(Do::Start(r, c, false));
+                            } else {
+                                act = Some(show());
+                            }
                         }
                         crate::scroll_menu::ResponseExt::scroll_context_menu(&resp, |ui| {
+                            let mut item = |ui: &mut Ui, on: bool, label: &str, what: Do| {
+                                if ui.add_enabled(on, egui::Button::new(label)).clicked() {
+                                    todo = Some(what);
+                                }
+                            };
+                            if write {
+                                let is = |v: &Value| value == Some(v);
+                                let empty = Value::Text(String::new());
+                                item(ui, !long, "Edit Value", Do::Start(r, c, false));
+                                item(ui, !long, "Edit in Window...", Do::Start(r, c, true));
+                                let null = Do::Put(r, c, Some(Value::Null));
+                                item(ui, !is(&Value::Null), "Set to NULL", null);
+                                let on = !is(&empty);
+                                item(ui, on, "Set to Empty Text", Do::Put(r, c, Some(empty)));
+                                if new.is_some() {
+                                    item(ui, changed, "Set to Default", Do::Put(r, c, None));
+                                } else {
+                                    item(ui, changed, "Undo Change", Do::Undo(r, c));
+                                }
+                            }
+                            if editable && (new.is_some() || keyed) {
+                                let label = match (new, deleted) {
+                                    (Some(_), _) => "Remove New Row",
+                                    (None, true) => "Keep Row",
+                                    (None, false) => "Delete Row",
+                                };
+                                item(ui, true, label, Do::Delete(r, !deleted));
+                                ui.separator();
+                            }
                             if ui.button("Copy Value").clicked() {
-                                ui.ctx().copy_text(v.to_string());
+                                ui.ctx().copy_text(text());
                             }
                             if ui.button("Copy Row").clicked() {
-                                let cells: Vec<String> =
-                                    set.rows[r].iter().map(Value::to_string).collect();
+                                let cells: Vec<String> = (0..set.columns.len())
+                                    .map(|c| cell(set, changes, r, c).0)
+                                    .map(|v| v.map_or_else(String::new, Value::to_string))
+                                    .collect();
                                 ui.ctx().copy_text(cells.join("\t"));
                             }
                             if ui.button("Copy Column Name").clicked() {
                                 ui.ctx().copy_text(set.columns[c].name.clone());
                             }
                             if ui.button("Show Value").clicked() {
-                                act = Some(Act::ShowValue(
-                                    set.columns[c].name.clone(),
-                                    v.to_string(),
-                                ));
+                                act = Some(show());
                             }
                         });
                     }
@@ -371,6 +674,10 @@ pub fn grid(ui: &mut Ui, tab: &mut Tab, weak: egui::Color32) -> Option<Act> {
             });
         });
     tab.selected = selected;
+    tab.editing = editing;
+    if let Some(what) = todo {
+        tab.edit(what);
+    }
     if let Some(i) = sort_click {
         let next = match sort {
             Some((s, true)) if s == i => Some(false),
@@ -378,6 +685,8 @@ pub fn grid(ui: &mut Ui, tab: &mut Tab, weak: egui::Color32) -> Option<Act> {
             _ => Some(true),
         };
         match &mut tab.browse {
+            // the rows would be read again, and the changes lost
+            Some(_) if !tab.changes.is_empty() => tab.note = Some(CHANGES_FIRST.into()),
             Some(b) => {
                 b.sort = next.map(|up| (tab.set.columns[i].name.clone(), up));
                 b.page = 0;

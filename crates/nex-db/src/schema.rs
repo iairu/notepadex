@@ -29,6 +29,8 @@ pub struct ColumnInfo {
     pub ty: String,
     pub not_null: bool,
     pub primary: bool,
+    /// Computed from other columns: nothing can be written to it.
+    pub generated: bool,
     pub default: Option<String>,
 }
 
@@ -187,15 +189,16 @@ pub(crate) fn details(
     table: &str,
 ) -> Result<Details> {
     let (s, t) = (quote_text(schema, kind), quote_text(table, kind));
-    // (name, type, not null, primary, default)
+    // (name, type, not null, primary, default, generated)
     let columns = match kind {
         Kind::Sqlite => format!(
-            "SELECT name, type, \"notnull\", pk > 0, dflt_value FROM pragma_table_xinfo({t}, {s}) WHERE hidden <> 1 ORDER BY cid"
+            "SELECT name, type, \"notnull\", pk > 0, dflt_value, hidden > 1 FROM pragma_table_xinfo({t}, {s}) WHERE hidden <> 1 ORDER BY cid"
         ),
         Kind::Postgres => format!(
             "SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, \
              EXISTS (SELECT 1 FROM pg_catalog.pg_index i WHERE i.indrelid = a.attrelid AND i.indisprimary AND a.attnum = ANY (i.indkey)), \
-             pg_get_expr(d.adbin, d.adrelid) \
+             pg_get_expr(d.adbin, d.adrelid), \
+             COALESCE(to_jsonb(a) ->> 'attgenerated', '') <> '' \
              FROM pg_catalog.pg_attribute a \
              JOIN pg_catalog.pg_class c ON c.oid = a.attrelid \
              JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace \
@@ -203,7 +206,7 @@ pub(crate) fn details(
              WHERE n.nspname = {s} AND c.relname = {t} AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum"
         ),
         Kind::MySql => format!(
-            "SELECT column_name, column_type, is_nullable = 'NO', column_key = 'PRI', column_default \
+            "SELECT column_name, column_type, is_nullable = 'NO', column_key = 'PRI', column_default, extra LIKE '% GENERATED%' \
              FROM information_schema.columns WHERE table_schema = {s} AND table_name = {t} ORDER BY ordinal_position"
         ),
     };
@@ -215,6 +218,7 @@ pub(crate) fn details(
             not_null: yes(r, 2),
             primary: yes(r, 3),
             default: r.get(4).cloned().flatten(),
+            generated: yes(r, 5),
         })
         .collect();
     let indexes = match kind {

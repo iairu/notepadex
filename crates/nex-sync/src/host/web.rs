@@ -83,7 +83,64 @@ struct Shared {
     inbox: RefCell<Vec<Command>>,
     outbox: RefCell<VecDeque<Event>>,
     running: Cell<bool>,
+    /// A task waits for changes in the cloud ([`watch`]).
+    watching: Cell<bool>,
     wake: Box<dyn Fn()>,
+}
+
+async fn sleep(seconds: u64) {
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
+                &resolve,
+                (seconds * 1000) as i32,
+            );
+        }
+    });
+    let _ = JsFuture::from(promise).await;
+}
+
+/// Waits for the service to say that something changed, once: after a
+/// change the next batch of commands starts it again.
+fn watch(shared: &Rc<Shared>) {
+    let request = |shared: &Shared| {
+        let engine = shared.engine.borrow();
+        // While a round runs, the engine is away: look again later.
+        engine.as_ref().map(SyncEngine::watch_request)
+    };
+    let Some(Some(mut current)) = request(shared) else {
+        return;
+    };
+    if shared.watching.replace(true) {
+        return;
+    }
+    let shared = shared.clone();
+    spawn_local(async move {
+        loop {
+            let answer = match Web.http(current.clone()).await {
+                Ok(response) => SyncEngine::parse_watch(&response),
+                Err(_) => crate::Watched {
+                    changed: false,
+                    wait: 30,
+                },
+            };
+            if answer.pause() > 0 {
+                sleep(answer.pause()).await;
+            }
+            match request(&shared) {
+                Some(Some(next)) => current = next,
+                // Unlinked.
+                Some(None) => break,
+                None => {}
+            }
+            if answer.changed {
+                shared.outbox.borrow_mut().push_back(Event::Changed);
+                break;
+            }
+        }
+        shared.watching.set(false);
+        (shared.wake)();
+    });
 }
 
 pub struct Host {
@@ -107,6 +164,7 @@ impl Host {
                 inbox: RefCell::new(Vec::new()),
                 outbox: RefCell::new(VecDeque::new()),
                 running: Cell::new(false),
+                watching: Cell::new(false),
                 wake: Box::new(wake),
             }),
         };
@@ -159,6 +217,7 @@ impl Host {
                 }
                 shared.outbox.borrow_mut().extend(events);
                 (shared.wake)();
+                watch(&shared);
             }
             shared.running.set(false);
         });

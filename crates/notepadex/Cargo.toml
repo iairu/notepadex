@@ -75,7 +75,7 @@ krilla = { version = "0.8", default-features = false, features = ["simple-text"]
 # metrics; the same version krilla shapes text with.
 rustybuzz = "0.20"
 # Git gutter: the lines changed since the last commit.
-similar = { version = "3", default-features = false, features = ["text"] }
+similar = { version = "3", default-features = false, features = ["std", "text", "wasm32_web_time"] }
 # Display width of characters: East Asian wide text takes two columns.
 unicode-width = "0.2"
 # Edit > Text Direction and mixed Arabic, Hebrew and Latin lines: the
@@ -177,7 +177,7 @@ wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
     "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "Navigator", "Window",
-    "Response",
+    "Response", "console",
 ] }
 
 [features]
