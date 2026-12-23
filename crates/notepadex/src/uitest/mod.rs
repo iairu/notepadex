@@ -31,6 +31,7 @@ mod completion;
 mod debugger;
 mod dialogs;
 mod driver;
+mod find_files;
 mod menus;
 mod raster;
 mod replace_files;
