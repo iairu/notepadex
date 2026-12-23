@@ -10,6 +10,8 @@
 //! * A file that was changed after the search is left out, and so is one
 //!   that could not be written back byte for byte or whose encoding cannot
 //!   hold the new text.
+//! * The files of a remote folder are read and changed on its server
+//!   (crate::remote), many at a time, under the same rules.
 //! * Undo (in the window, and Search > Undo Replace in Files) takes back the
 //!   whole replacement, the one before it the next time. It works until
 //!   NotepadEX is closed; after that Local History has the files.
@@ -218,6 +220,9 @@ struct Undo {
     /// The text before and after.
     before: u64,
     after: u64,
+    /// Over 1 MB.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    large: bool,
 }
 
 /// One replacement, to be undone as a whole.
@@ -243,6 +248,9 @@ enum Msg {
     Found(FileChange),
     LeftOut(String, String),
     Changed(Undo),
+    /// The server did not answer: it may be changed, and can be undone.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    Unsure(Undo, String),
     Undone,
     /// Can still be undone: the disk said no, or it was stopped before.
     NotUndone(Vec<Undo>, String),
@@ -495,6 +503,8 @@ struct Search {
     listed: usize,
     /// Files with matches: a link to one of them is not a second one.
     seen: HashSet<PathBuf>,
+    /// Where the copies of servers' files are.
+    copies: PathBuf,
 }
 
 impl Search {
@@ -504,6 +514,11 @@ impl Search {
         read: impl FnOnce() -> std::io::Result<Vec<u8>>,
     ) -> Option<Msg> {
         let name = path.display().to_string();
+        // a project's file: changing the copy here would not reach it
+        if path.starts_with(&self.copies) {
+            let why = "it is on a server: use Replace in Files in its remote folder";
+            return Some(Msg::LeftOut(crate::remote::shown(path), why.into()));
+        }
         let left_out = |why: &str| Some(Msg::LeftOut(name.clone(), why.to_string()));
         if self.opened.names.contains(&file_name(path)) {
             let real = real(path);
@@ -517,19 +532,38 @@ impl Search {
         let Ok(bytes) = read() else {
             return left_out("it cannot be read");
         };
-        let (text, encoding) = text_of(&bytes)?;
+        self.content(name, &bytes, |opened| {
+            let real = real(path);
+            if opened.docs.contains_key(&real) {
+                return Ok((real, true));
+            }
+            match write_protected(path) {
+                true => Err("it is write-protected"),
+                false => Ok((real, false)),
+            }
+        })
+    }
+
+    /// A file that has `bytes`. `place` is asked when there is something to
+    /// change: its real path and whether it is open, or why it is left out.
+    fn content(
+        &mut self,
+        name: String,
+        bytes: &[u8],
+        place: impl FnOnce(&Opened) -> Result<(PathBuf, bool), &'static str>,
+    ) -> Option<Msg> {
+        let left_out = |why: &str| Some(Msg::LeftOut(name.clone(), why.to_string()));
+        let (text, encoding) = text_of(bytes)?;
         let edits = match self.job.edits(&text) {
             Ok(edits) if edits.is_empty() => return None,
             Ok(edits) => edits,
             Err(e) => return left_out(&e),
         };
-        let real = real(path);
-        if self.opened.docs.contains_key(&real) {
-            return self.document(&real, name);
-        }
-        if write_protected(path) {
-            return left_out("it is write-protected");
-        }
+        let real = match place(&self.opened) {
+            Ok((real, true)) => return self.document(&real, name),
+            Ok((real, false)) => real,
+            Err(why) => return left_out(why),
+        };
         if nex_core::encode(&text, encoding) != bytes {
             return left_out("it has bytes that are no text, which would be lost");
         }
@@ -598,8 +632,15 @@ fn changed(f: &FileChange, job: &Job, bytes: &[u8]) -> Result<(Vec<u8>, Undo), S
         edits: back,
         before: f.stamp,
         after: stamp(&new),
+        large: f.large,
     };
     Ok((out, undo))
+}
+
+/// Puts what is in a file in Local History.
+fn keep(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    crate::local_history::keep_bytes(path, bytes, "replace")
+        .map_err(|e| format!("Local History could not keep it: {e}"))
 }
 
 /// Changes a file that is not open.
@@ -612,8 +653,7 @@ fn change_file(
     let bytes = bytes.map_err(|e| e.to_string())?;
     let (new, undo) = changed(f, job, &bytes)?;
     if history {
-        crate::local_history::keep_bytes(&f.path, &bytes, "replace")
-            .map_err(|e| format!("Local History could not keep it: {e}"))?;
+        keep(&f.path, &bytes)?;
     }
     nex_core::safe_write::write_quick(&f.path, new).map_err(|e| e.to_string())?;
     Ok(undo)
@@ -683,6 +723,7 @@ fn change_tab(tab: &mut crate::app::Tab, f: &FileChange, job: &Job) -> Result<Un
         edits: make(&text, &edits).1,
         before: f.stamp,
         after: stamp(&tab.doc.text()),
+        large: text.len() > crate::local_history::MAX_BYTES,
     })
 }
 
@@ -710,6 +751,33 @@ fn undo_tab(tab: &mut crate::app::Tab, u: &Undo) -> Result<(), String> {
 
 // ----- the work -------------------------------------------------------------
 
+/// Runs `run` in the background: it is given whether to stop, its progress,
+/// and where to send what it does (false: nobody listens any more).
+#[cfg(not(target_arch = "wasm32"))]
+fn launch(
+    app: &mut App,
+    ctx: &egui::Context,
+    kind: Kind,
+    run: impl FnOnce(&AtomicBool, &Progress, &dyn Fn(Msg) -> bool) + Send + 'static,
+) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let stop: Arc<AtomicBool> = Arc::default();
+    let progress: Arc<Progress> = Arc::default();
+    app.replace_files.work = Some(Work {
+        kind,
+        stop: stop.clone(),
+        progress: progress.clone(),
+        rx,
+    });
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        run(&stop, &progress, &|msg| tx.send(msg).is_ok());
+        // that is how the window learns of the end
+        drop(tx);
+        ctx.request_repaint();
+    });
+}
+
 /// Runs `step` for each of `list` in the background. In the web app, which
 /// has no threads, a few files a frame.
 #[cfg(not(target_arch = "wasm32"))]
@@ -724,17 +792,7 @@ fn work<T: Send + 'static>(
         + 'static,
     stopped: impl FnOnce(Vec<T>) -> Option<Msg> + Send + 'static,
 ) {
-    let (tx, rx) = std::sync::mpsc::channel();
-    let stop: Arc<AtomicBool> = Arc::default();
-    let progress: Arc<Progress> = Arc::default();
-    app.replace_files.work = Some(Work {
-        kind,
-        stop: stop.clone(),
-        progress: progress.clone(),
-        rx,
-    });
-    let ctx = ctx.clone();
-    std::thread::spawn(move || {
+    launch(app, ctx, kind, move |stop, progress, send| {
         let list = list();
         progress.total.store(list.len(), Ordering::Relaxed);
         let mut list = list.into_iter();
@@ -744,19 +802,285 @@ fn work<T: Send + 'static>(
             let msg = step(one, &mut || nex_core::fs::read(&file));
             progress.done.fetch_add(1, Ordering::Relaxed);
             if let Some(msg) = msg {
-                if tx.send(msg).is_err() {
+                if !send(msg) {
                     break;
                 }
             }
         }
         let left: Vec<T> = list.collect();
         if let Some(msg) = (!left.is_empty()).then(|| stopped(left)).flatten() {
-            let _ = tx.send(msg);
+            send(msg);
         }
-        // that is how the window learns of the end
-        drop(tx);
-        ctx.request_repaint();
     });
+}
+
+// ----- a server's files -----------------------------------------------------
+
+/// The same work for the files of a remote folder: what is read or written
+/// goes in one connection for many files.
+#[cfg(not(target_arch = "wasm32"))]
+mod there {
+    use super::*;
+    use crate::remote::{Change, Tree, Written};
+    use nex_core::ssh::{locate, Server};
+
+    /// Files changed at a time: between them it can be stopped.
+    const BATCH: usize = 50;
+
+    pub fn is(path: &Path) -> bool {
+        locate(path).is_some()
+    }
+
+    pub fn search(
+        mut s: Search,
+        tree: Tree,
+        stop: &AtomicBool,
+        progress: &Progress,
+        send: &dyn Fn(Msg) -> bool,
+    ) {
+        // as the documents that are open name their files
+        let tree = Tree {
+            dir: real(&tree.dir),
+            ..tree
+        };
+        let failed = |e: String| {
+            send(Msg::LeftOut(crate::remote::shown(&tree.dir), e));
+        };
+        let (files, mut fetched) = match tree.fetch_bytes(&s.job.query) {
+            Ok(found) => found,
+            Err(e) => return failed(e),
+        };
+        progress.total.store(files.len(), Ordering::Relaxed);
+        let mut found = Vec::new();
+        for path in files {
+            if stop.load(Ordering::Relaxed) {
+                return;
+            }
+            let name = crate::remote::shown(&path);
+            // an open one may have a match only in the editor
+            let msg = if s.opened.docs.contains_key(&path) {
+                s.document(&path, name)
+            } else {
+                fetched
+                    .remove(&path)
+                    .and_then(|bytes| s.content(name, &bytes, |_| Ok((path, false))))
+            };
+            found.extend(msg);
+            progress.done.fetch_add(1, Ordering::Relaxed);
+        }
+        let paths: Vec<String> = found
+            .iter()
+            .filter_map(|m| match m {
+                Msg::Found(f) if !f.open => Some(locate(&f.path)?.1),
+                _ => None,
+            })
+            .collect();
+        let protected = match crate::remote::write_protected(&tree.server, &paths) {
+            Ok(p) => p,
+            Err(e) => return failed(e),
+        };
+        for msg in found {
+            let msg = match msg {
+                Msg::Found(f)
+                    if !f.open && locate(&f.path).is_some_and(|(_, p)| protected.contains(&p)) =>
+                {
+                    Msg::LeftOut(f.name, "it is write-protected".into())
+                }
+                m => m,
+            };
+            if !send(msg) {
+                return;
+            }
+        }
+    }
+
+    /// Something to do with a file of a server.
+    pub trait Task: Send + 'static {
+        fn path(&self) -> &Path;
+        fn large(&self) -> bool;
+        /// Its new content and what tells of it, or what to tell at once.
+        fn make(self, bytes: std::io::Result<Vec<u8>>) -> Result<Made, Box<Msg>>;
+        fn stopped(left: Vec<Self>) -> Msg
+        where
+            Self: Sized;
+    }
+
+    /// The content a file is to get.
+    pub struct Made {
+        old: Vec<u8>,
+        new: Vec<u8>,
+        path: PathBuf,
+        /// What to tell, by how it went; an error is one of the connection.
+        tell: Box<dyn FnOnce(Result<Written, String>) -> Msg + Send>,
+    }
+
+    pub struct Replacing {
+        pub file: FileChange,
+        pub job: Arc<Job>,
+        pub history: bool,
+    }
+
+    impl Task for Replacing {
+        fn path(&self) -> &Path {
+            &self.file.path
+        }
+
+        fn large(&self) -> bool {
+            self.file.large
+        }
+
+        fn make(self, bytes: std::io::Result<Vec<u8>>) -> Result<Made, Box<Msg>> {
+            let f = self.file;
+            let made = bytes.map_err(|e| e.to_string()).and_then(|old| {
+                let (new, undo) = changed(&f, &self.job, &old)?;
+                if self.history {
+                    keep(&f.path, &old)?;
+                }
+                Ok((old, new, undo))
+            });
+            let (old, new, undo) = match made {
+                Ok(m) => m,
+                Err(why) => return Err(Box::new(Msg::LeftOut(f.name, why))),
+            };
+            Ok(Made {
+                old,
+                new,
+                path: f.path,
+                tell: Box::new(|how| match how {
+                    Ok(Written::Done) => Msg::Changed(undo),
+                    Ok(Written::Changed) => {
+                        Msg::LeftOut(undo.name, "it was changed since the search".into())
+                    }
+                    Ok(Written::Failed(why)) => Msg::LeftOut(undo.name, why),
+                    Err(e) => Msg::Unsure(
+                        undo,
+                        format!("{e}. If it was changed all the same, Undo takes that back"),
+                    ),
+                }),
+            })
+        }
+
+        fn stopped(left: Vec<Self>) -> Msg {
+            Msg::LeftOut(files_text(left.len()), STOPPED.into())
+        }
+    }
+
+    impl Task for Undo {
+        fn path(&self) -> &Path {
+            &self.path
+        }
+
+        fn large(&self) -> bool {
+            self.large
+        }
+
+        fn make(self, bytes: std::io::Result<Vec<u8>>) -> Result<Made, Box<Msg>> {
+            let old = match bytes {
+                Ok(b) => b,
+                Err(e) => return Err(Box::new(Msg::NotUndone(vec![self], e.to_string()))),
+            };
+            match taken_back(&self, &old) {
+                Ok(None) => Err(Box::new(Msg::Undone)),
+                Err(why) => Err(Box::new(Msg::LeftOut(self.name, why))),
+                Ok(Some(new)) => Ok(Made {
+                    old,
+                    new,
+                    path: self.path.clone(),
+                    tell: Box::new(|how| match how {
+                        Ok(Written::Done) => Msg::Undone,
+                        Ok(Written::Changed) => {
+                            Msg::LeftOut(self.name, "it was changed since".into())
+                        }
+                        Ok(Written::Failed(why)) | Err(why) => Msg::NotUndone(vec![self], why),
+                    }),
+                }),
+            }
+        }
+
+        fn stopped(left: Vec<Self>) -> Msg {
+            Msg::NotUndone(left, STOPPED.into())
+        }
+    }
+
+    /// Does `tasks`, a batch at a time.
+    pub fn change<T: Task>(
+        tasks: Vec<T>,
+        stop: &AtomicBool,
+        progress: &Progress,
+        send: &dyn Fn(Msg) -> bool,
+    ) {
+        progress.total.store(tasks.len(), Ordering::Relaxed);
+        let mut tasks = tasks.into_iter().peekable();
+        while !stop.load(Ordering::Relaxed) {
+            let mut batch: Vec<(String, T)> = Vec::new();
+            let mut of: Option<Server> = None;
+            while let Some(next) = tasks.peek() {
+                let Some((server, path)) = locate(next.path()) else {
+                    break; // the callers give files of servers only
+                };
+                // a large file goes alone
+                let full = batch.len() == BATCH || next.large();
+                if of.as_ref().is_some_and(|s| *s != server) || (full && !batch.is_empty()) {
+                    break;
+                }
+                let alone = next.large();
+                of = Some(server);
+                batch.extend(tasks.next().map(|t| (path, t)));
+                if alone {
+                    break;
+                }
+            }
+            let Some(server) = of else { break };
+            let count = batch.len();
+            for msg in change_batch(&server, batch) {
+                send(msg);
+            }
+            progress.done.fetch_add(count, Ordering::Relaxed);
+        }
+        let left: Vec<T> = tasks.collect();
+        if !left.is_empty() {
+            send(T::stopped(left));
+        }
+    }
+
+    fn change_batch<T: Task>(server: &Server, batch: Vec<(String, T)>) -> Vec<Msg> {
+        let paths: Vec<String> = batch.iter().map(|(p, _)| p.clone()).collect();
+        let mut read = crate::remote::read_files(server, &paths);
+        let mut out = Vec::new();
+        let (mut changes, mut made) = (Vec::new(), Vec::new());
+        for (path, task) in batch {
+            let bytes = match &mut read {
+                Ok(files) => files
+                    .remove(&path)
+                    .ok_or_else(|| std::io::Error::other("it cannot be read")),
+                Err(e) => Err(std::io::Error::other(e.clone())),
+            };
+            match task.make(bytes) {
+                Err(msg) => out.push(*msg),
+                Ok(m) => {
+                    changes.push(Change {
+                        path,
+                        old: m.old,
+                        new: m.new,
+                    });
+                    made.push((m.path, m.tell));
+                }
+            }
+        }
+        if changes.is_empty() {
+            return out;
+        }
+        let done = crate::remote::write_files(server, &changes);
+        for (i, (copy, tell)) in made.into_iter().enumerate() {
+            let how = done.clone().map(|d| d[i].clone());
+            // a copy from before would be opened, or sent, as the file
+            if how == Ok(Written::Done) && copy.exists() {
+                let _ = nex_core::safe_write::write_quick(&copy, &changes[i].new);
+            }
+            out.push(tell(how));
+        }
+        out
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -852,6 +1176,7 @@ pub fn start(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
         opened: Opened::new(app),
         listed: 0,
         seen: HashSet::new(),
+        copies: nex_core::ssh::cache_root(),
     };
     let s = &mut app.replace_files;
     s.forget_list();
@@ -860,10 +1185,35 @@ pub fn start(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
     s.place = match &files {
         Where::Files(_, place) => place.clone(),
         Where::Folder { dir, filters, .. } if filters.trim().is_empty() => {
-            dir.display().to_string()
+            crate::remote::shown(dir)
         }
-        Where::Folder { dir, filters, .. } => format!("{} ({})", dir.display(), filters.trim()),
+        Where::Folder { dir, filters, .. } => {
+            format!("{} ({})", crate::remote::shown(dir), filters.trim())
+        }
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Where::Folder {
+        dir,
+        filters,
+        recursive,
+        hidden,
+    } = &files
+    {
+        if let Some((server, path)) = nex_core::ssh::locate(dir) {
+            let tree = crate::remote::Tree {
+                server,
+                path,
+                dir: dir.clone(),
+                filters: filters.clone(),
+                recursive: *recursive,
+                hidden: *hidden,
+            };
+            launch(app, ctx, Kind::Search, move |stop, progress, send| {
+                there::search(search, tree, stop, progress, send);
+            });
+            return;
+        }
+    }
     let list = move || match files {
         Where::Files(files, _) => files,
         Where::Folder {
@@ -957,6 +1307,20 @@ fn replace(app: &mut App, ctx: &egui::Context) {
         }
     }
     let history = !app.local_history.disabled && !crate::platform::IS_WEB;
+    // they are all of the one folder that was searched
+    #[cfg(not(target_arch = "wasm32"))]
+    if on_disk.iter().any(|f: &FileChange| there::is(&f.path)) {
+        let task = |file| there::Replacing {
+            file,
+            job: job.clone(),
+            history,
+        };
+        let tasks = on_disk.into_iter().map(task).collect();
+        launch(app, ctx, Kind::Replace, move |stop, progress, send| {
+            there::change::<there::Replacing>(tasks, stop, progress, send);
+        });
+        return;
+    }
     work(
         app,
         ctx,
@@ -1004,6 +1368,13 @@ fn undo(app: &mut App, ctx: &egui::Context) {
             None => on_disk.push(u),
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if on_disk.iter().any(|u: &Undo| there::is(&u.path)) {
+        launch(app, ctx, Kind::Undo, move |stop, progress, send| {
+            there::change(on_disk, stop, progress, send);
+        });
+        return;
+    }
     work(
         app,
         ctx,
@@ -1032,6 +1403,12 @@ fn handle(s: &mut ReplaceFiles, msg: Msg) {
         Msg::Changed(undo) => {
             s.changed.0 += undo.edits.len();
             s.changed.1 += 1;
+            if let Some(step) = s.steps.last_mut() {
+                step.files.push(undo);
+            }
+        }
+        Msg::Unsure(undo, why) => {
+            s.left_out.push((undo.name.clone(), why));
             if let Some(step) = s.steps.last_mut() {
                 step.files.push(undo);
             }
@@ -1563,6 +1940,7 @@ mod tests {
             },
             listed: 0,
             seen: HashSet::new(),
+            copies: PathBuf::from("/no copies"),
         }
     }
 
