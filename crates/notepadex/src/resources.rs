@@ -122,6 +122,8 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_PALETTE_GB_STATIC 27104\n",
     "#define IDC_CHECK_DISABLEPALETTE 27105\n",
     "#define IDC_DISABLEPALETTE_STATIC 27106\n",
+    // Toolbar > Customize (see toolbar/mod.rs)
+    "#define IDC_TOOLBAR_CUSTOMIZE_BUTTON 27107\n",
     // Highlighting > Rainbow Brackets, Auto-Completion > Language's own
     // pairs (see brackets.rs)
     "#define IDC_RAINBOW_GB_STATIC 27300\n",
@@ -256,6 +258,13 @@ END
 /// of their templates: they join the controls of the dialog of the same
 /// name.
 const NOTEPADEX_CONTROLS_RC: &str = r#"
+IDD_PREFERENCE_SUB_TOOLBAR DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    PUSHBUTTON      "Customize Buttons...",IDC_TOOLBAR_CUSTOMIZE_BUTTON,28,38,100,14
+END
+
 IDD_PREFERENCE_SUB_HIGHLIGHTING DIALOGEX 115, 10, 460, 205
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1

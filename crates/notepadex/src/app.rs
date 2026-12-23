@@ -94,18 +94,6 @@ fn near_tab_bar(tb: &crate::window_prefs::TabBar, bar: Rect, p: egui::Pos2) -> b
     }
 }
 
-enum ToolItem {
-    Separator,
-    Button {
-        command: i32,
-        /// Its name (`IDM_...`), its Fluent icon and disabled icon.
-        source: (&'static str, &'static str, &'static str),
-        tip: String,
-        /// Enabled and disabled, for light mode and for dark mode.
-        icons: [TextureHandle; 4],
-    },
-}
-
 /// The physical pixel size of a logical `size`-point icon at the current DPI.
 fn icon_pixel_size(ctx: &egui::Context, logical: u32) -> u32 {
     (logical as f32 * ctx.pixels_per_point().max(1.0))
@@ -169,6 +157,21 @@ fn toolbar_icons(
         one(path(icon, true), true, true),
         one(path(disabled, true), true, false),
     ]
+}
+
+/// The icons of Notepad++'s toolbar, by command.
+fn all_toolbar_icons(
+    ctx: &egui::Context,
+    style: &crate::window_prefs::Toolbar,
+    px: u32,
+) -> HashMap<i32, crate::toolbar::Icons> {
+    let buttons = tables::TOOLBAR.iter();
+    buttons
+        .filter_map(|source| {
+            let id = resources::command_id(source.0)?;
+            Some((id, toolbar_icons(ctx, *source, style, px)))
+        })
+        .collect()
 }
 
 /// A toolbar bitmap of "Standard icons", its background (the colour of
@@ -242,7 +245,8 @@ pub struct App {
     pub database: crate::database::Database,
     next_tab_id: u64,
     pub settings: EditorSettings,
-    toolbar: Vec<ToolItem>,
+    /// The toolbar and what is on it (crate::toolbar).
+    pub bar: crate::toolbar::Bar,
     /// Preferences > Toolbar as the toolbar icons were last made.
     toolbar_style: crate::window_prefs::Toolbar,
     /// Physical pixel size at which the toolbar icons were last rasterized.
@@ -758,6 +762,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::toolbar::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     // Zed's tasks: in the web app too
     for (label, id) in crate::tasks::palette_entries() {
         out.push(Entry {
@@ -1111,7 +1121,7 @@ fn is_plugins_menu(item: &MenuItem) -> bool {
 /// How the menu bar, toolbar and status bar of the web app scroll sideways
 /// when they do not fit: a finger (or the mouse) dragged along the bar, or
 /// the wheel. The scroll bars stay hidden.
-fn bar_scroll_source() -> egui::scroll_area::ScrollSource {
+pub fn bar_scroll_source() -> egui::scroll_area::ScrollSource {
     egui::scroll_area::ScrollSource {
         scroll_bar: false,
         drag: egui::scroll_area::DragScroll::Always,
@@ -1173,25 +1183,12 @@ impl App {
         });
 
         crate::startup::mark("theme");
-        let mut toolbar = Vec::new();
         let toolbar_style = crate::window_prefs::Toolbar::read(
             dialogs.preference_page(crate::window_prefs::TOOLBAR),
         );
         let toolbar_icon_px = icon_pixel_size(ctx, toolbar_style.set.size());
-        for (command, icon, disabled) in tables::TOOLBAR {
-            if command.is_empty() {
-                toolbar.push(ToolItem::Separator);
-                continue;
-            }
-            // Notepad++ has a second icon set for dark mode
-            let source = (*command, *icon, *disabled);
-            toolbar.push(ToolItem::Button {
-                command: resources::command_id(command).unwrap_or(0),
-                source,
-                tip: String::new(),
-                icons: toolbar_icons(ctx, source, &toolbar_style, toolbar_icon_px),
-            });
-        }
+        let mut bar = crate::toolbar::Bar::default();
+        bar.icons = all_toolbar_icons(ctx, &toolbar_style, toolbar_icon_px);
         // the document state icons of the tabs
         let tab_icon_px = icon_pixel_size(ctx, 16);
         let tab_icons = load_tab_icons(ctx, tab_icon_px);
@@ -1285,15 +1282,6 @@ impl App {
         for (id, title) in crate::extensions::titles() {
             command_titles.insert(id, title.to_string());
         }
-        for item in &mut toolbar {
-            if let ToolItem::Button { command, tip, .. } = item {
-                let mut t = command_titles.get(command).cloned().unwrap_or_default();
-                if let Some(s) = shortcut_text.get(command) {
-                    t = format!("{t} ({s})");
-                }
-                *tip = t;
-            }
-        }
 
         crate::startup::mark("command titles");
         let palette =
@@ -1339,7 +1327,7 @@ impl App {
                 minimap: true,
                 scroll_marks: true,
             },
-            toolbar,
+            bar,
             toolbar_style,
             toolbar_icon_px,
             tab_icons,
@@ -2104,6 +2092,11 @@ impl App {
         self.shortcut_text.get(&id).cloned()
     }
 
+    /// The name of a command, of those with one.
+    pub fn known_title(&self, id: i32) -> Option<String> {
+        self.command_titles.get(&id).cloned()
+    }
+
     pub fn command_title(&self, id: i32) -> String {
         self.command_titles
             .get(&id)
@@ -2515,6 +2508,15 @@ impl App {
                             // the open documents.
                             ui.separator();
                             crate::profiles::menu(self, ui, clicked);
+                            let id = crate::toolbar::CMD_CUSTOMIZE;
+                            let title = format!("{}...", crate::toolbar::TITLE);
+                            let mut button = egui::Button::new(title);
+                            if let Some(s) = self.shortcut_text(id) {
+                                button = button.shortcut_text(s);
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
+                            }
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
                             }
@@ -3248,13 +3250,17 @@ impl App {
 
     /// Whether a menu entry shows a check mark (and its toolbar button
     /// shows as pressed).
-    fn command_checked(&self, id: i32) -> bool {
+    pub(crate) fn command_checked(&self, id: i32) -> bool {
         if let Some(on) = crate::menu_state::checked(self, id) {
             return on;
         }
         let s = &self.settings;
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
+            id if crate::npp::handles(id) => crate::npp::command_checked(self, id),
+            id if crate::nexplugins::handles(id) => {
+                crate::nexplugins::command_state(self, id).is_some_and(|s| s.1)
+            }
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
@@ -3377,6 +3383,9 @@ impl App {
                 id == cmd::IDM_EDIT_COPY || !tab.view.read_only
             }
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
+            id if crate::nexplugins::handles(id) => {
+                crate::nexplugins::command_state(self, id).is_none_or(|s| s.0)
+            }
             crate::terminal::CMD_TERMINAL_CLOSE => self.terminal.can_close(),
             id if crate::convert_ui::exports(id) => {
                 !tab.doc.is_outside()
@@ -3420,72 +3429,6 @@ impl App {
             }
             _ => true,
         }
-    }
-
-    fn tool_bar(&self, ui: &mut Ui, icon: f32) -> Option<i32> {
-        let mut clicked = None;
-        // In the web app the toolbar scrolls sideways when it does not fit.
-        let scroll = egui::ScrollArea::horizontal()
-            .id_salt("tool_bar_scroll")
-            .scroll_source(bar_scroll_source())
-            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
-        let mut row = |ui: &mut Ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            ui.add_space(2.0);
-            for item in &self.toolbar {
-                match item {
-                    ToolItem::Separator => {
-                        let (r, _) = ui.allocate_exact_size(vec2(8.0, icon + 6.0), Sense::hover());
-                        ui.painter().vline(
-                            r.center().x,
-                            r.y_range().shrink(2.0),
-                            Stroke::new(1.0, self.theme.line),
-                        );
-                    }
-                    ToolItem::Button {
-                        command,
-                        tip,
-                        icons,
-                        ..
-                    } => {
-                        let enabled = self.command_enabled(*command);
-                        let set = if self.theme.is_dark() { 2 } else { 0 };
-                        let tex = &icons[set + usize::from(!enabled)];
-                        let image = egui::Image::new((tex.id(), vec2(icon, icon)));
-                        let checked = self.command_checked(*command);
-                        let button = egui::Button::image(image)
-                            .frame_when_inactive(checked)
-                            .selected(checked);
-                        let resp = ui
-                            .add_enabled_ui(enabled, |ui| {
-                                ui.spacing_mut().button_padding = vec2(3.0, 3.0);
-                                ui.add(button)
-                            })
-                            .inner;
-                        let title = self
-                            .command_titles
-                            .get(command)
-                            .map(String::as_str)
-                            .unwrap_or(tip.as_str());
-                        let label = strip_mnemonic(&crate::native_lang::command(*command, title));
-                        let tip_text = match self.shortcut_text.get(command) {
-                            Some(s) => format!("{label} ({s})"),
-                            None => label,
-                        };
-                        if resp.on_hover_text(tip_text).clicked() {
-                            clicked = Some(*command);
-                        }
-                    }
-                }
-            }
-            crate::npp::toolbar_ui(self, ui, icon, &mut clicked);
-        };
-        if crate::platform::IS_WEB {
-            scroll.show(ui, |ui| ui.horizontal(|ui| row(ui)));
-        } else {
-            ui.horizontal(|ui| row(ui));
-        }
-        clicked
     }
 
     /// The tab bar of view `view`, as Preferences > Tab Bar sets it up:
@@ -4416,11 +4359,7 @@ impl App {
         if style != self.toolbar_style || px != self.toolbar_icon_px {
             self.toolbar_style = style;
             self.toolbar_icon_px = px;
-            for item in &mut self.toolbar {
-                if let ToolItem::Button { source, icons, .. } = item {
-                    *icons = toolbar_icons(ctx, *source, &style, px);
-                }
-            }
+            self.bar.icons = all_toolbar_icons(ctx, &style, px);
         }
         let tab_px = icon_pixel_size(ctx, 16);
         if tab_px != self.tab_icon_px {
@@ -4616,7 +4555,7 @@ impl App {
             egui::Panel::top("tool_bar")
                 .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
                 .show(ui, |ui| {
-                    commands.extend(self.tool_bar(ui, toolbar.set.size() as f32));
+                    commands.extend(crate::toolbar::show(self, ui, toolbar.set.size() as f32));
                 });
         }
         if !general.hide_status {
@@ -5116,6 +5055,7 @@ impl App {
         part("debugger", || crate::debugger::frame(self, &ctx));
         part("navigation", || crate::navigation::frame(self, &ctx));
         self.pump_close_queue(&ctx);
+        part("toolbar", || crate::toolbar::show_window(self, &ctx));
         part("crash reports", || crate::crash::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);

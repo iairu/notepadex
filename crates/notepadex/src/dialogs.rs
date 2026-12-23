@@ -1066,6 +1066,11 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                 crate::window_prefs::set_custom_colours(page_state, tone.colours());
             }
         }
+        crate::window_prefs::TOOLBAR
+            if page_events.clicked.as_deref() == Some("IDC_TOOLBAR_CUSTOMIZE_BUTTON") =>
+        {
+            app.bar.window.open = true;
+        }
         crate::window_prefs::GENERAL
             if page_events.changed.as_deref() == Some("IDC_COMBO_DIALOG_FONT_NAME") =>
         {

@@ -1864,6 +1864,15 @@ pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
     out
 }
 
+/// The plugin and the name of a command, as the plugin gave them.
+pub fn command_name(app: &App, id: i32) -> Option<String> {
+    let h = app.npp.host.as_ref()?;
+    let (_, pi, fi) = h.commands.iter().find(|(c, ..)| *c == id)?;
+    let p = &h.plugins[*pi];
+    let name = nex_rc::strip_mnemonic(&item_name(&p.funcs()[*fi].name));
+    Some(format!("NPP Plug-Ins: {}: {name}", p.name))
+}
+
 fn menu_items(app: &App, menu: HMENU, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     for HostItem { label, keys, info } in host_items(menu) {
         if info.fType & MFT_SEPARATOR != 0 {
