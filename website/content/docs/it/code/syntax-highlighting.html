@@ -31,5 +31,9 @@ description: Come NotepadEX evidenzia il codice con tree-sitter per i linguaggi 
 <h2>Il tuo linguaggio</h2>
 <p>Per un linguaggio non coperto da alcuna grammatica, come un tuo formato di configurazione, definisci un <a href="/docs/code/user-defined-languages/">Linguaggio definito dall'utente</a> con le sue parole chiave, i commenti e gli operatori.</p>
 
+<h2>Sintassi errata</h2>
+<p>NotepadEX sottolinea con un’onda rossa la sintassi errata mentre scrivi, per esempio una parentesi mai chiusa, e la segna in rosso sulla barra di scorrimento. Fermati sopra con il mouse per vedere che cosa non va. Funziona senza server di linguaggio nella maggior parte dei linguaggi, tra cui JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML e YAML. In C, C++, SQL, Pascal, PowerShell e nei linguaggi delle estensioni sono segnate solo le parentesi e le virgolette senza la loro metà, e in C e C++ anche alcuni punti e virgola mancanti.</p>
+<p>Per disattivarla, togli la spunta a <b>Preferenze &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, oppure imposta <code>"syntax_errors": false</code> per un linguaggio in <a href="/docs/customize/settings-json/">settings.json</a>. I file sopra i 16 MB non vengono controllati.</p>
+
 <h2>Disattivarla</h2>
 <p><b>Visualizza &gt; Syntax Highlighting</b> disattiva e riattiva l'evidenziazione per tutti i documenti. Anche i file grandi sono evidenziati: oltre i 16 MB viene letta solo la parte intorno alle righe visibili, così restano veloci.</p>

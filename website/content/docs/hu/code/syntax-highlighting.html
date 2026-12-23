@@ -31,5 +31,9 @@ description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a b
 <h2>Saját nyelv</h2>
 <p>Olyan nyelvhez, amelyet egyetlen nyelvtan sem fed le, például egy saját konfigurációs formátumhoz, határozzon meg egy <a href="/docs/code/user-defined-languages/">felhasználói nyelvet</a> a kulcsszavaival, megjegyzéseivel és operátoraival.</p>
 
+<h2>Hibás szintaxis</h2>
+<p>A NotepadEX gépelés közben piros hullámvonallal húzza alá a hibás szintaxist, például a soha be nem zárt zárójelet, és a görgetősávon is pirossal jelöli. Vigye fölé az egeret, és kiderül, mi a baj. A legtöbb nyelvben nyelvi kiszolgáló nélkül működik, többek között ezekben: JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML és YAML. C, C++, SQL, Pascal, PowerShell és a bővítmények nyelvei esetén csak a pár nélküli zárójeleket és idézőjeleket jelöli, C-ben és C++-ban néhány hiányzó pontosvesszőt is.</p>
+<p>Kikapcsolásához törölje a jelölést itt: <b>Gépház &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, vagy egy nyelvhez adja meg a <code>"syntax_errors": false</code> beállítást a <a href="/docs/customize/settings-json/">settings.json</a> fájlban. A 16 MB-nál nagyobb fájlokat nem ellenőrzi.</p>
+
 <h2>Kikapcsolás</h2>
 <p>A <b>Nézet &gt; Syntax Highlighting</b> minden dokumentumban ki- és bekapcsolja a kiemelést. A nagy fájlok is kiemelve jelennek meg: 16 MB fölött csak a képernyőn látható sorok körüli rész kerül beolvasásra, hogy gyorsak maradjanak.</p>

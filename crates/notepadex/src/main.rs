@@ -179,6 +179,7 @@ mod structural;
 mod styler;
 mod switcher;
 mod syntax;
+mod syntax_errors;
 mod syntax_window;
 mod tables;
 mod tasks;

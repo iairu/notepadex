@@ -215,6 +215,8 @@ pub struct ColorMark {
 #[derive(Debug, Clone, Default)]
 pub struct LspView {
     pub squiggles: Vec<Squiggle>,
+    /// The mistakes the grammar found (crate::syntax_errors).
+    pub syntax: SyntaxMarks,
     /// The server's hover text and the char range it is about.
     pub hover: Option<(usize, usize, String)>,
     pub completion: Option<CompletionList>,
@@ -245,6 +247,31 @@ pub struct LspView {
     pub definition_at: Option<usize>,
     /// Where `hover_at` was last set, so that a resting pointer asks once.
     pub(crate) hover_sent: Option<usize>,
+}
+
+impl LspView {
+    /// Everything to underline: what the server reports, and what the
+    /// grammar found where it reports nothing.
+    pub fn underlined(&self) -> impl Iterator<Item = &Squiggle> {
+        self.squiggles.iter().chain(self.syntax.shown())
+    }
+}
+
+/// The incorrect syntax of a document, as its grammar sees it.
+#[derive(Debug, Clone, Default)]
+pub struct SyntaxMarks {
+    /// In order, and shared with crate::syntax.
+    pub all: std::sync::Arc<Vec<Squiggle>>,
+    /// The indices in `all` of those left out, in order, as a language server reports an error on
+    /// the same line.
+    pub hidden: Vec<usize>,
+}
+
+impl SyntaxMarks {
+    pub fn shown(&self) -> impl Iterator<Item = &Squiggle> {
+        let shown = |(i, _): &(usize, _)| self.hidden.binary_search(i).is_err();
+        self.all.iter().enumerate().filter(shown).map(|(_, s)| s)
+    }
 }
 
 const MAX_ROWS: usize = 10;
@@ -289,8 +316,7 @@ pub fn paint_squiggles(
     // the worst diagnostic is drawn last, on top; a hint that something is
     // unused or deprecated shows as that alone
     let mut order: Vec<&Squiggle> = view
-        .squiggles
-        .iter()
+        .underlined()
         .filter(|s| !(s.severity == 4 && (s.unnecessary || s.deprecated)))
         .collect();
     order.sort_by_key(|s| std::cmp::Reverse(s.severity));
@@ -507,8 +533,7 @@ pub fn paint_virtual_text(
 /// The diagnostics and hover text for position `pos`, as tooltip text.
 pub fn tooltip_text(view: &LspView, pos: usize) -> Option<String> {
     let mut parts: Vec<String> = view
-        .squiggles
-        .iter()
+        .underlined()
         .filter(|s| s.start <= pos && pos <= s.end.max(s.start + 1))
         .map(|s| s.message.clone())
         .collect();

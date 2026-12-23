@@ -1,0 +1,238 @@
+//! Preferences > Highlighting > Incorrect Syntax: what a document's grammar
+//! cannot make sense of gets a red wavy underline while it is typed, with
+//! the reason as its tooltip, in every language with a grammar that can be
+//! trusted ([`nex_syntax::errors::trust`]). No language server is needed.
+//! Where one reports an error on the same line, its message is shown
+//! instead. (Batch, AutoIt, NSIS and others without a grammar are checked
+//! by NotepadEX's own engine, `nex_lsp::builtin`.)
+//!
+//! Typing never waits for this. The syntax tree is the one of the
+//! highlighting; while keys come in, the mistakes found before only move
+//! along with the text, and it is looked through again once it rests
+//! ([`REST`]), in the background when it is long.
+
+use crate::app::App;
+use crate::lsp_ui::Squiggle;
+use nex_core::{Change, Document, Language, TextState};
+use nex_syntax::errors::{trust, Trust};
+use nex_syntax::{DocSyntax, SyntaxError};
+use std::sync::Arc;
+
+/// The check box on the Highlighting page.
+pub const SETTING: &str = "IDC_CHECK_SYNTAXERRORS";
+
+/// Seconds without a change after which the text is looked through: what is
+/// half typed is not a mistake yet.
+const REST: f64 = 0.5;
+
+/// Bytes of spaces between a mistake and a change that may put it right.
+const NEAR: usize = 80;
+
+/// Longer documents (bytes) are looked through in the background.
+#[cfg(not(target_arch = "wasm32"))]
+const QUICK: usize = 32 << 10;
+
+/// Whether the mistakes in a document of language `lang`, whose grammar is
+/// called `grammar`, are shown.
+pub fn checked(lang: &Language, grammar: &str, file: Option<&str>, served: bool) -> bool {
+    // Notepad++ takes assembly for R
+    if grammar == "r" && file.is_some_and(|f| f.to_ascii_lowercase().ends_with(".s")) {
+        return false;
+    }
+    // nobody has tried an extension's grammar on correct code
+    let trust = if lang.name.starts_with("ext:") {
+        Trust::Careful
+    } else {
+        trust(grammar)
+    };
+    match trust {
+        Trust::Full => true,
+        Trust::Careful => !served,
+        Trust::No => false,
+    }
+}
+
+/// The mistakes in one document.
+#[derive(Default)]
+pub struct Errors {
+    /// The text they were looked for in last.
+    of: Option<TextState>,
+    /// The text their places are in: `of`, or one made from it since.
+    at: Option<TextState>,
+    /// When the text last changed.
+    changed: f64,
+    found: Vec<SyntaxError>,
+    /// `found` for the editor.
+    marks: Arc<Vec<Squiggle>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    making: Option<(TextState, std::sync::mpsc::Receiver<Vec<SyntaxError>>)>,
+}
+
+impl Errors {
+    /// The mistakes to show in `doc`, whose tree `syntax` has, and the
+    /// seconds until it is to be looked through again, if it is.
+    pub fn update(
+        &mut self,
+        syntax: &mut DocSyntax,
+        doc: &Document,
+        now: f64,
+    ) -> (Arc<Vec<Squiggle>>, Option<f64>) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.receive(doc);
+        if !self.at.as_ref().is_some_and(|at| doc.is_state(at)) {
+            match self.at.as_ref().and_then(|at| doc.change_since(at)) {
+                Some(c) => {
+                    follow(&mut self.found, &c, doc);
+                    self.changed = now;
+                }
+                // another text: nobody is typing
+                None => {
+                    self.found.clear();
+                    self.of = None;
+                }
+            }
+            self.at = Some(doc.text_state());
+            self.mark(doc);
+        }
+        if self.of.as_ref().is_some_and(|of| doc.is_state(of)) {
+            return (self.marks.clone(), None);
+        }
+        let left = self.changed + REST - now;
+        if self.of.is_some() && left > 0.0 {
+            return (self.marks.clone(), Some(left));
+        }
+        syntax.poll();
+        // it repaints when the tree is there
+        if !syntax.pending() {
+            self.look(syntax, doc);
+        }
+        (self.marks.clone(), None)
+    }
+
+    fn look(&mut self, syntax: &DocSyntax, doc: &Document) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if doc.len_bytes() >= QUICK {
+            if self.making.is_none() {
+                self.making = Some((doc.text_state(), syntax.errors_behind()));
+            }
+            return;
+        }
+        self.set(syntax.errors(), doc);
+    }
+
+    /// Takes what was found in the background.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn receive(&mut self, doc: &Document) {
+        use std::sync::mpsc::TryRecvError;
+        let Some((of, done)) = &self.making else {
+            return;
+        };
+        let found = match done.try_recv() {
+            Ok(found) => found,
+            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Disconnected) => Vec::new(),
+        };
+        // of an older text it is looked for again
+        let fits = doc.is_state(of);
+        self.making = None;
+        if fits {
+            self.set(found, doc);
+        }
+    }
+
+    fn set(&mut self, found: Vec<SyntaxError>, doc: &Document) {
+        self.found = found;
+        self.of = Some(doc.text_state());
+        self.at = self.of.clone();
+        self.mark(doc);
+    }
+
+    fn mark(&mut self, doc: &Document) {
+        if self.found.is_empty() && self.marks.is_empty() {
+            return;
+        }
+        let marks = self.found.iter().map(|e| Squiggle {
+            start: doc.byte_to_pos(e.range.start),
+            end: doc.byte_to_pos(e.range.end),
+            severity: 1,
+            message: e.message(),
+            unnecessary: false,
+            deprecated: false,
+        });
+        self.marks = Arc::new(marks.collect());
+    }
+}
+
+/// Moves mistakes along with a change that made the text of `doc`. One that
+/// it touches, or comes right after, is gone: it may be what was just put
+/// right (the `2` typed into `a = ;`).
+fn follow(found: &mut Vec<SyntaxError>, c: &Change, doc: &Document) {
+    found.retain_mut(|e| {
+        if e.range.end < c.start {
+            // what is before the change is where it was
+            let near = c.start - e.range.end <= NEAR;
+            let mut between = doc.rope().chunks_in_range(e.range.end..c.start);
+            return !near || !between.all(|t| t.trim().is_empty());
+        }
+        if e.range.start <= c.old_end {
+            return false;
+        }
+        e.range = c.offset_now(e.range.start)..c.offset_now(e.range.end);
+        true
+    });
+}
+
+/// Which of `marks` are on a line of an error in `server`: their indices.
+fn known(marks: &[Squiggle], server: &[Squiggle], doc: &Document) -> Vec<usize> {
+    if marks.is_empty() || server.iter().all(|s| s.severity != 1) {
+        return Vec::new();
+    }
+    let last = doc.len_chars();
+    let lines: Vec<(usize, usize)> = marks
+        .iter()
+        .map(|m| {
+            let line = doc.line_of(m.start.min(last));
+            (doc.line_start(line), doc.line_end(line))
+        })
+        .collect();
+    let mut out = vec![false; marks.len()];
+    for s in server.iter().filter(|s| s.severity == 1) {
+        let from = lines.partition_point(|l| l.1 < s.start);
+        for (i, l) in lines.iter().enumerate().skip(from) {
+            if l.0 > s.end {
+                break;
+            }
+            out[i] = true;
+        }
+    }
+    (0..out.len()).filter(|i| out[*i]).collect()
+}
+
+/// Every frame, before tab `index` is drawn with the document of tab
+/// `doc_index`.
+pub fn prepare(
+    app: &mut App,
+    ctx: &egui::Context,
+    index: usize,
+    doc_index: usize,
+    language: &'static Language,
+) {
+    let page = app.dialogs.preference_page("Highlighting");
+    let on = crate::settings_json::for_tab(app, doc_index, language)
+        .syntax_errors
+        .unwrap_or_else(|| page.checked(SETTING));
+    let (all, again) = if on {
+        let tab = &app.tabs[doc_index];
+        let served = crate::lsp::server_running(app, tab.id);
+        let now = ctx.input(|i| i.time);
+        app.syntax.errors(tab.id, language, &tab.doc, served, now)
+    } else {
+        Default::default()
+    };
+    if let Some(left) = again {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.01));
+    }
+    let tab = &app.tabs[doc_index];
+    let hidden = known(&all, &tab.view.lsp.squiggles, &tab.doc);
+    app.tabs[index].view.lsp.syntax = crate::lsp_ui::SyntaxMarks { all, hidden };
+}

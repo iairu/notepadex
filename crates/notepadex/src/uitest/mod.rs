@@ -25,6 +25,8 @@
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `session` types in a large document while the session is stored.
+//! - `syntax_errors` types mistakes and puts them right, and turns the
+//!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `update` downloads a new version in the updater's window.
@@ -62,6 +64,7 @@ mod project;
 mod raster;
 mod replace_files;
 mod session;
+mod syntax_errors;
 mod tabs;
 mod update;
 

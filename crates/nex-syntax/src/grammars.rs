@@ -181,6 +181,7 @@ pub fn for_npp_language(lang: &NppLanguage, file_name: Option<&str>) -> Option<&
         "makefile" => "make",
         "props" => "properties",
         "json5" => "jsonc",
+        "json" if file_name.is_some_and(holds_comments) => "jsonc",
         "tex" => "latex",
         "mssql" => "sql",
         "registry" => "ini",
@@ -189,6 +190,24 @@ pub fn for_npp_language(lang: &NppLanguage, file_name: Option<&str>) -> Option<&
         other => other,
     };
     by_name(name)
+}
+
+/// Whether a `.json` file is one of those that may have comments and commas
+/// after the last item: the settings of TypeScript, VS Code and zedex.
+fn holds_comments(file_name: &str) -> bool {
+    let name = file_name.to_ascii_lowercase();
+    ["tsconfig", "jsconfig"].iter().any(|n| name.starts_with(n))
+        || matches!(
+            name.as_str(),
+            ".eslintrc.json"
+                | "devcontainer.json"
+                | "extensions.json"
+                | "keybindings.json"
+                | "keymap.json"
+                | "launch.json"
+                | "settings.json"
+                | "tasks.json"
+        )
 }
 
 /// The grammars whose files hold the same code as those of `name`, itself

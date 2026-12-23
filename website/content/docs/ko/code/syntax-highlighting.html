@@ -31,5 +31,9 @@ description: NotepadEX가 tree-sitter로 모든 Notepad++ 언어와 확장 문�
 <h2>나만의 언어</h2>
 <p>직접 만든 설정 형식처럼 어떤 문법도 다루지 않는 언어라면, 키워드, 주석, 연산자를 지정해 <a href="/docs/code/user-defined-languages/">사용자 정의 언어</a>를 만드세요.</p>
 
+<h2>잘못된 구문</h2>
+<p>NotepadEX는 입력하는 동안 닫히지 않은 괄호처럼 잘못된 구문에 빨간 물결 밑줄을 긋고 스크롤 막대에도 빨간 표시를 합니다. 마우스를 올려 두면 무엇이 잘못되었는지 보입니다. JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML, YAML 등 대부분의 언어에서 언어 서버 없이 작동합니다. C, C++, SQL, Pascal, PowerShell과 확장의 언어에서는 짝이 없는 괄호와 따옴표만 표시하며, C와 C++에서는 빠진 세미콜론 일부도 표시합니다.</p>
+<p>끄려면 <b>환경설정 &gt; Highlighting &gt; Underline incorrect syntax while typing</b>의 선택을 해제하거나, <a href="/docs/customize/settings-json/">settings.json</a>에서 언어별로 <code>"syntax_errors": false</code>를 설정하세요. 16MB가 넘는 파일은 검사하지 않습니다.</p>
+
 <h2>끄기</h2>
 <p><b>보기 &gt; Syntax Highlighting</b>은 모든 문서의 강조를 끄고 켭니다. 큰 파일도 강조됩니다. 16MB가 넘으면 빠르게 동작하도록 화면에 보이는 줄 주변만 읽습니다.</p>

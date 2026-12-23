@@ -31,5 +31,9 @@ description: Comment NotepadEX colore le code avec tree-sitter pour chaque langa
 <h2>Votre propre langage</h2>
 <p>Pour un langage qu’aucune grammaire ne couvre, comme un format de configuration maison, définissez un <a href="/docs/code/user-defined-languages/">langage utilisateur</a> avec ses mots-clés, ses commentaires et ses opérateurs.</p>
 
+<h2>Syntaxe incorrecte</h2>
+<p>NotepadEX souligne d’une vague rouge la syntaxe incorrecte pendant la frappe, par exemple une parenthèse jamais fermée, et la signale en rouge sur la barre de défilement. Laissez la souris dessus pour voir ce qui ne va pas. Cela marche sans serveur de langage dans la plupart des langages, dont JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML et YAML. En C, C++, SQL, Pascal, PowerShell et dans les langages des extensions, seuls les parenthèses et les guillemets sans leur moitié sont signalés, ainsi que certains points-virgules manquants en C et C++.</p>
+<p>Pour la désactiver, décochez <b>Préférences &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, ou mettez <code>"syntax_errors": false</code> pour un langage dans <a href="/docs/customize/settings-json/">settings.json</a>. Les fichiers de plus de 16 Mo ne sont pas vérifiés.</p>
+
 <h2>La désactiver</h2>
 <p><b>Affichage &gt; Syntax Highlighting</b> désactive et réactive la coloration pour tous les documents. Les gros fichiers sont colorés aussi : au-delà de 16 Mo, seule la partie autour des lignes affichées est analysée, pour qu’ils restent rapides.</p>

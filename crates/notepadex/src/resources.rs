@@ -129,6 +129,9 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_AUTOC_LANGPAIRS 27302\n",
     // MISC. > Disable all animations (see motion.rs)
     "#define IDC_CHECK_NOANIMATIONS 27303\n",
+    // Highlighting > Incorrect Syntax (see syntax_errors.rs)
+    "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
+    "#define IDC_CHECK_SYNTAXERRORS 27305\n",
 );
 
 /// NotepadEX's own dialog templates, in the Notepad++ resource script
@@ -259,6 +262,8 @@ FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     GROUPBOX        "Rainbow Brackets",IDC_RAINBOW_GB_STATIC,61,145,337,30,BS_CENTER
     CONTROL         "Colour nested brackets by depth",IDC_CHECK_RAINBOWBRACKETS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,67,158,325,10
+    GROUPBOX        "Incorrect Syntax",IDC_SYNTAXERRORS_GB_STATIC,61,177,337,26,BS_CENTER
+    CONTROL         "Underline incorrect syntax while typing",IDC_CHECK_SYNTAXERRORS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,67,188,325,10
 END
 
 IDD_PREFERENCE_SUB_AUTOCOMPLETION DIALOGEX 115, 10, 460, 205

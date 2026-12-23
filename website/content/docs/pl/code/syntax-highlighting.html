@@ -31,5 +31,9 @@ description: Jak NotepadEX podświetla kod za pomocą tree-sitter dla każdego j
 <h2>Własny język</h2>
 <p>Dla języka, którego nie obejmuje żadna gramatyka, na przykład własnego formatu konfiguracji, zdefiniuj <a href="/docs/code/user-defined-languages/">język zdefiniowany przez użytkownika</a> z jego słowami kluczowymi, komentarzami i operatorami.</p>
 
+<h2>Niepoprawna składnia</h2>
+<p>NotepadEX podczas pisania podkreśla czerwoną falą niepoprawną składnię, na przykład nigdy niezamknięty nawias, i zaznacza ją na czerwono na pasku przewijania. Zatrzymaj na niej mysz, aby zobaczyć, co jest nie tak. Działa to bez serwera języka w większości języków, między innymi JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML i YAML. W C, C++, SQL, Pascalu, PowerShellu i językach z rozszerzeń zaznaczane są tylko nawiasy i cudzysłowy bez pary, a w C i C++ także niektóre brakujące średniki.</p>
+<p>Aby to wyłączyć, odznacz <b>Ustawienia &gt; Highlighting &gt; Underline incorrect syntax while typing</b> albo ustaw <code>"syntax_errors": false</code> dla jednego języka w <a href="/docs/customize/settings-json/">settings.json</a>. Pliki powyżej 16 MB nie są sprawdzane.</p>
+
 <h2>Wyłączanie</h2>
 <p><b>Widok &gt; Syntax Highlighting</b> wyłącza i włącza podświetlanie dla wszystkich dokumentów. Duże pliki też są podświetlane: powyżej 16 MB czytany jest tylko fragment wokół widocznych wierszy, aby działały szybko.</p>

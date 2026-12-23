@@ -26,11 +26,13 @@ fn put(ui: &mut Ui, text: &str) {
     ui.settle();
 }
 
+/// (A new line ends as in the document, on Windows in \r\n.)
 fn check(ui: &mut Ui, want: &str) {
     let mut text: Vec<char> = ui.text().chars().collect();
     let caret = ui.app().doc().sel.caret;
     text.insert(caret, '|');
-    assert_eq!(text.into_iter().collect::<String>(), want);
+    let text: String = text.into_iter().collect();
+    assert_eq!(text.replace("\r\n", "\n"), want);
 }
 
 /// Where the caret is drawn.

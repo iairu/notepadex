@@ -31,5 +31,9 @@ description: Cara NotepadEX menyorot kode dengan tree-sitter untuk setiap bahasa
 <h2>Bahasa Anda sendiri</h2>
 <p>Untuk bahasa yang tidak dicakup grammar mana pun, seperti format konfigurasi buatan Anda sendiri, definisikan <a href="/docs/code/user-defined-languages/">User Defined Language</a> dengan kata kunci, komentar, dan operatornya.</p>
 
+<h2>Sintaks yang salah</h2>
+<p>NotepadEX memberi garis bawah bergelombang merah pada sintaks yang salah saat Anda mengetik, misalnya kurung yang tidak pernah ditutup, dan tanda merah di bilah gulir. Arahkan mouse ke sana untuk melihat apa yang salah. Ini bekerja tanpa server bahasa di sebagian besar bahasa, antara lain JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML, dan YAML. Di C, C++, SQL, Pascal, PowerShell, dan bahasa dari ekstensi, hanya kurung dan tanda kutip tanpa pasangan yang ditandai, dan di C serta C++ juga sebagian titik koma yang hilang.</p>
+<p>Untuk mematikannya, hapus centang <b>Preferensi &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, atau atur <code>"syntax_errors": false</code> untuk satu bahasa di <a href="/docs/customize/settings-json/">settings.json</a>. File di atas 16 MB tidak diperiksa.</p>
+
 <h2>Mematikannya</h2>
 <p><b>Tampilan &gt; Syntax Highlighting</b> mematikan dan menyalakan penyorotan untuk semua dokumen. Berkas besar juga disorot: di atas 16 MB hanya bagian di sekitar baris yang tampil di layar yang dibaca, agar tetap cepat.</p>

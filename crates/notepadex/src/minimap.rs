@@ -432,7 +432,7 @@ pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
     }
     // the most severe on top; hints are too many to help
     for severity in (1..=3).rev() {
-        for s in view.lsp.squiggles.iter().filter(|s| s.severity == severity) {
+        for s in view.lsp.underlined().filter(|s| s.severity == severity) {
             let last = doc.len_chars();
             out.push(Mark {
                 first: doc.line_of(s.start.min(last)),
