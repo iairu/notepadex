@@ -8,9 +8,13 @@
 //!
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
+//! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `database` changes the rows of a table in the Database panel.
+//! - `compare` types in both sides of a comparison.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `replace_files` replaces in files, and undoes it.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `update` downloads a new version in the updater's window.
 //!
@@ -23,13 +27,21 @@
 //! reach another. Programs, the browser, the clipboard and the system's
 //! file boxes are kept in ([`outside`], crate `nex-dialogs`).
 
+mod agent;
 mod cases;
+mod cells;
 mod clones;
+mod compare;
+mod completion;
+mod database;
+mod debugger;
 mod dialogs;
 mod driver;
+mod find_files;
 mod large;
 mod menus;
 mod raster;
+mod replace_files;
 mod tabs;
 mod update;
 

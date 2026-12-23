@@ -1,6 +1,7 @@
 //! The projects with tests found in the open folders, their tests and
 //! what the last runs said about them.
 
+use super::place::{Listing, Remote};
 use super::Status;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -84,6 +85,8 @@ pub struct Outcome {
 pub struct Project {
     pub framework: Framework,
     pub dir: PathBuf,
+    /// Where it is, when that is a server.
+    pub remote: Option<Remote>,
     pub name: String,
     /// Cargo: what `--lib` and `--bins` have to run. Go: the module.
     pub lib: bool,
@@ -95,7 +98,7 @@ pub struct Project {
 
 // ---- finding them ----------------------------------------------------------
 
-const SKIPPED: &[&str] = &[
+pub const SKIPPED: &[&str] = &[
     "target",
     "node_modules",
     "dist",
@@ -110,7 +113,7 @@ const SKIPPED: &[&str] = &[
 
 /// Files looked at in one search, so that a folder such as the home
 /// folder does not take forever.
-const MAX_FILES: usize = 100_000;
+pub const MAX_FILES: usize = 100_000;
 
 pub fn grammar(path: &Path) -> Option<&'static str> {
     Some(match path.extension()?.to_str()? {
@@ -125,7 +128,7 @@ pub fn grammar(path: &Path) -> Option<&'static str> {
 }
 
 /// Whether a file's name says it may hold tests.
-fn candidate(path: &Path) -> bool {
+pub fn candidate(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
         return false;
     };
@@ -155,7 +158,7 @@ pub fn slashes(p: &Path) -> String {
 /// The Cargo target a source file of a crate belongs to, as `cargo test`
 /// names it ("src" for the unit tests of the library and the program),
 /// and the file's module path in it. `None` for a file that is in none.
-fn cargo_target(dir: &Path, rel: &str) -> Option<(String, Vec<String>)> {
+fn cargo_target(is_file: impl Fn(&str) -> bool, rel: &str) -> Option<(String, Vec<String>)> {
     let parts: Vec<&str> = rel.trim_end_matches(".rs").split('/').collect();
     let modules = |from: usize| -> Vec<String> {
         let mut m: Vec<String> = parts[from..].iter().map(|s| s.to_string()).collect();
@@ -178,7 +181,7 @@ fn cargo_target(dir: &Path, rel: &str) -> Option<(String, Vec<String>)> {
         }
         [kind @ ("tests" | "examples" | "benches"), name, ..] => {
             let main = format!("{kind}/{name}/main.rs");
-            dir.join(&main).is_file().then(|| (main, root(modules(2))))
+            is_file(&main).then(|| (main, root(modules(2))))
         }
         // a crate whose files are beside its Cargo.toml
         [_] if rel != "build.rs" => Some(("src".into(), root(modules(0)))),
@@ -189,9 +192,18 @@ fn cargo_target(dir: &Path, rel: &str) -> Option<(String, Vec<String>)> {
 /// The container of a file of `project` and the names its tests start
 /// with.
 fn container_of(project: &Project, file: &Path) -> Option<(String, Vec<String>)> {
-    let rel = slashes(file.strip_prefix(&project.dir).ok()?);
+    let rel = match &project.remote {
+        Some(r) => r.relative(file)?,
+        None => slashes(file.strip_prefix(&project.dir).ok()?),
+    };
     match project.framework {
-        Framework::Cargo => cargo_target(&project.dir, &rel),
+        Framework::Cargo => cargo_target(
+            |f| match &project.remote {
+                Some(r) => r.has(f),
+                None => project.dir.join(f).is_file(),
+            },
+            &rel,
+        ),
         Framework::Go => {
             let dir = rel.rsplit_once('/').map_or(".", |(d, _)| d);
             Some((dir.to_string(), Vec::new()))
@@ -230,21 +242,132 @@ pub fn cases_of(project: &Project, file: &Path, text: &str) -> Vec<Case> {
         .collect()
 }
 
-fn read(p: PathBuf) -> Option<String> {
-    std::fs::read_to_string(p).ok()
-}
-
 fn dir_name(dir: &Path) -> String {
+    if let Some((_, path)) = nex_core::ssh::locate(dir) {
+        let name = path.rsplit('/').next().filter(|n| !n.is_empty());
+        return name.unwrap_or("/").to_string();
+    }
     dir.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| dir.display().to_string())
 }
 
+/// The files a search looks at: this computer's, or what was read of a
+/// server's.
+trait Files {
+    /// The folders and files in `dir`, by name; whether each is a folder.
+    fn entries(&self, dir: &Path) -> Vec<(PathBuf, bool)>;
+    fn read(&self, file: &Path) -> Option<String>;
+    fn is_file(&self, path: &Path) -> bool;
+    fn is_dir(&self, path: &Path) -> bool;
+    fn remote(&self, _dir: &Path) -> Option<Remote> {
+        None
+    }
+}
+
+struct Here;
+
+impl Files for Here {
+    fn entries(&self, dir: &Path) -> Vec<(PathBuf, bool)> {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .collect();
+        entries.sort_by_key(|e| e.file_name());
+        entries
+            .into_iter()
+            .filter_map(|e| Some((e.path(), e.file_type().ok()?.is_dir())))
+            .collect()
+    }
+
+    fn read(&self, file: &Path) -> Option<String> {
+        if std::fs::metadata(file).is_ok_and(|m| m.len() > 4_000_000) {
+            return None;
+        }
+        std::fs::read_to_string(file).ok()
+    }
+
+    fn is_file(&self, path: &Path) -> bool {
+        path.is_file()
+    }
+
+    fn is_dir(&self, path: &Path) -> bool {
+        path.is_dir()
+    }
+}
+
+struct There {
+    listing: Listing,
+    /// By stand-in: what is in the folders, and the files' text.
+    dirs: HashMap<PathBuf, BTreeMap<PathBuf, bool>>,
+    texts: HashMap<PathBuf, String>,
+}
+
+impl There {
+    fn new(mut listing: Listing) -> There {
+        let local = |p: &str| nex_core::ssh::local_of(&listing.server, p);
+        let top = local("/");
+        let mut dirs: HashMap<PathBuf, BTreeMap<PathBuf, bool>> = HashMap::new();
+        for f in listing.files.iter() {
+            let mut child = local(f);
+            let mut is_dir = false;
+            while let Some(dir) = child.parent().map(Path::to_path_buf) {
+                if !dir.starts_with(&top) {
+                    break;
+                }
+                let known = dirs.contains_key(&dir);
+                dirs.entry(dir.clone()).or_default().insert(child, is_dir);
+                if known {
+                    break;
+                }
+                (child, is_dir) = (dir, true);
+            }
+        }
+        let texts = std::mem::take(&mut listing.texts);
+        let texts = texts.into_iter().map(|(p, t)| (local(&p), t)).collect();
+        There {
+            listing,
+            dirs,
+            texts,
+        }
+    }
+}
+
+impl Files for There {
+    fn entries(&self, dir: &Path) -> Vec<(PathBuf, bool)> {
+        let of = self.dirs.get(dir).into_iter().flatten();
+        of.map(|(p, d)| (p.clone(), *d)).collect()
+    }
+
+    fn read(&self, file: &Path) -> Option<String> {
+        self.texts.get(file).cloned()
+    }
+
+    fn is_file(&self, path: &Path) -> bool {
+        let dir = path.parent().and_then(|d| self.dirs.get(d));
+        dir.and_then(|d| d.get(path)) == Some(&false)
+    }
+
+    fn is_dir(&self, path: &Path) -> bool {
+        self.dirs.contains_key(path)
+    }
+
+    fn remote(&self, dir: &Path) -> Option<Remote> {
+        Some(Remote {
+            server: self.listing.server.clone(),
+            dir: nex_core::ssh::locate(dir)?.1,
+            files: self.listing.files.clone(),
+        })
+    }
+}
+
 /// The project folder `dir` is the top of, for files of `grammar`.
-fn project_at(dir: &Path, grammar: &str) -> Option<Project> {
+fn project_at(files: &dyn Files, dir: &Path, grammar: &str) -> Option<Project> {
     let new = |framework, name: String| Project {
         framework,
         dir: dir.to_path_buf(),
+        remote: files.remote(dir),
         name,
         lib: false,
         bins: false,
@@ -254,16 +377,17 @@ fn project_at(dir: &Path, grammar: &str) -> Option<Project> {
     };
     match grammar {
         "rust" => {
-            let toml = read(dir.join("Cargo.toml"))?;
+            let toml = files.read(&dir.join("Cargo.toml"))?;
             let mut p = new(Framework::Cargo, crate::tasks::cargo_package(&toml)?);
             let has = |t: &str| toml.lines().any(|l| l.trim() == t);
-            p.lib = has("[lib]") || dir.join("src/lib.rs").is_file();
-            p.bins =
-                has("[[bin]]") || dir.join("src/main.rs").is_file() || dir.join("src/bin").is_dir();
+            p.lib = has("[lib]") || files.is_file(&dir.join("src/lib.rs"));
+            p.bins = has("[[bin]]")
+                || files.is_file(&dir.join("src/main.rs"))
+                || files.is_dir(&dir.join("src/bin"));
             Some(p)
         }
         "go" => {
-            let text = read(dir.join("go.mod"))?;
+            let text = files.read(&dir.join("go.mod"))?;
             let module = text
                 .lines()
                 .find_map(|l| l.trim().strip_prefix("module "))?
@@ -283,14 +407,14 @@ fn project_at(dir: &Path, grammar: &str) -> Option<Project> {
             "setup.py",
         ]
         .iter()
-        .any(|f| dir.join(f).is_file())
+        .any(|f| files.is_file(&dir.join(f)))
         .then(|| new(Framework::Pytest, dir_name(dir))),
         _ => {
-            let text = read(dir.join("package.json"))?;
+            let text = files.read(&dir.join("package.json"))?;
             let config = |stem: &str| {
                 ["js", "ts", "mjs", "mts", "cjs", "cts", "json"]
                     .iter()
-                    .any(|e| dir.join(format!("{stem}.config.{e}")).is_file())
+                    .any(|e| files.is_file(&dir.join(format!("{stem}.config.{e}"))))
             };
             let framework = if text.contains("\"vitest\"") || config("vitest") {
                 Framework::Vitest
@@ -310,6 +434,16 @@ fn project_at(dir: &Path, grammar: &str) -> Option<Project> {
 
 /// Every project with tests in `roots`.
 pub fn scan(roots: &[PathBuf]) -> Vec<Project> {
+    scan_files(&Here, roots)
+}
+
+/// Every project with tests in a folder of a server, whose files were
+/// read.
+pub fn scan_remote(root: &Path, listing: Listing) -> Vec<Project> {
+    scan_files(&There::new(listing), &[root.to_path_buf()])
+}
+
+fn scan_files(files: &dyn Files, roots: &[PathBuf]) -> Vec<Project> {
     let mut projects: Vec<Project> = Vec::new();
     // folder and grammar: the index of the project its files are of
     let mut owners: HashMap<(PathBuf, &'static str), Option<usize>> = HashMap::new();
@@ -321,23 +455,15 @@ pub fn scan(roots: &[PathBuf]) -> Vec<Project> {
             if !seen.insert(dir.clone()) || looked > MAX_FILES {
                 continue;
             }
-            let mut entries: Vec<_> = std::fs::read_dir(&dir)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .collect();
-            entries.sort_by_key(|e| e.file_name());
-            for e in entries {
-                let Ok(kind) = e.file_type() else { continue };
-                let name = e.file_name().to_string_lossy().into_owned();
-                if kind.is_dir() {
-                    if !name.starts_with('.') && !SKIPPED.contains(&name.as_str()) {
-                        dirs.push(e.path());
+            for (path, is_dir) in files.entries(&dir) {
+                if is_dir {
+                    let name = path.file_name().unwrap_or_default().to_string_lossy();
+                    if !name.starts_with('.') && !SKIPPED.contains(&name.as_ref()) {
+                        dirs.push(path);
                     }
                     continue;
                 }
                 looked += 1;
-                let path = e.path();
                 if !candidate(&path) {
                     continue;
                 }
@@ -347,22 +473,23 @@ pub fn scan(roots: &[PathBuf]) -> Vec<Project> {
                     None => continue,
                 };
                 let owner = *owners.entry((dir.clone(), kind)).or_insert_with(|| {
-                    let found =
-                        dir.ancestors()
-                            .find_map(|d| project_at(d, kind))
-                            .or_else(|| {
-                                // pytest needs no settings file: the open folder
-                                (kind == "python").then(|| Project {
-                                    framework: Framework::Pytest,
-                                    dir: root.clone(),
-                                    name: dir_name(root),
-                                    lib: false,
-                                    bins: false,
-                                    module: String::new(),
-                                    cases: Vec::new(),
-                                    results: HashMap::new(),
-                                })
-                            })?;
+                    let found = dir
+                        .ancestors()
+                        .find_map(|d| project_at(files, d, kind))
+                        .or_else(|| {
+                            // pytest needs no settings file: the open folder
+                            (kind == "python").then(|| Project {
+                                framework: Framework::Pytest,
+                                dir: root.clone(),
+                                remote: files.remote(root),
+                                name: dir_name(root),
+                                lib: false,
+                                bins: false,
+                                module: String::new(),
+                                cases: Vec::new(),
+                                results: HashMap::new(),
+                            })
+                        })?;
                     let known = projects
                         .iter()
                         .position(|p| p.framework == found.framework && p.dir == found.dir);
@@ -372,10 +499,7 @@ pub fn scan(roots: &[PathBuf]) -> Vec<Project> {
                     }))
                 });
                 let Some(owner) = owner else { continue };
-                if e.metadata().is_ok_and(|m| m.len() > 4_000_000) {
-                    continue;
-                }
-                let Some(text) = read(path.clone()) else {
+                let Some(text) = files.read(&path) else {
                     continue;
                 };
                 if !text.contains("test") && !text.contains("Test") && !text.contains("it(") {
@@ -877,6 +1001,7 @@ pub mod tests {
         let mut p = Project {
             framework,
             dir: PathBuf::from("/p"),
+            remote: None,
             name: "demo".into(),
             lib: true,
             bins: false,
@@ -901,9 +1026,8 @@ pub mod tests {
 
     #[test]
     fn cargo_targets_and_modules() {
-        let t = |rel: &str| {
-            cargo_target(Path::new("/none"), rel).map(|(c, m)| format!("{c}:{}", m.join("::")))
-        };
+        let t =
+            |rel: &str| cargo_target(|_| false, rel).map(|(c, m)| format!("{c}:{}", m.join("::")));
         assert_eq!(t("src/lib.rs").as_deref(), Some("src:"));
         assert_eq!(t("src/a/b.rs").as_deref(), Some("src:a::b"));
         assert_eq!(t("src/a/mod.rs").as_deref(), Some("src:a"));

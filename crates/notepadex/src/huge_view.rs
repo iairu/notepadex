@@ -942,6 +942,15 @@ fn ensure(app: &mut App, index: usize) {
     app.huge.views.insert(id, view);
 }
 
+/// The file did not reach its server: tab `index` can be saved again.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn mark_unsaved(app: &mut App, index: usize) {
+    let id = app.tabs[index].id;
+    if let Some(Ok(d)) = app.huge.views.get_mut(&id).map(|v| &mut v.doc) {
+        d.mark_unsaved();
+    }
+}
+
 /// The tab's star follows the document.
 fn sync(doc: &mut Document, huge: &HugeDoc) {
     doc.encoding = huge.encoding();

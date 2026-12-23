@@ -15,11 +15,18 @@ description: Search and replace across a folder and its subfolders with Find in 
 <li>Tick <b>In all sub-folders</b> to search below it, and <b>In hidden folders</b> to include folders such as <code>.git</code>.</li>
 <li>Click <b>Find All</b>.</li>
 </ol>
+<p>Matches appear in the panel as they are found, while the search goes on. A line above them counts the files searched. To end a search early, click <b>Stop</b> there or in the dialog, where it takes the place of <b>Find All</b>: the matches found so far stay.</p>
 <p>Match case, whole words and the search mode, including <a href="/docs/search/regular-expressions/">regular expressions</a>, work as in a single document.</p>
 
 <h2>Replace in files</h2>
-<p>Fill <b>Replace with</b> and click <b>Replace in Files</b>. NotepadEX asks for confirmation, then changes and saves every matching file, including files that are not open.</p>
-<div class="callout warn"><p><b>Replace in Files cannot be undone</b> for files that were not open, because they are saved at once. Use <b>Find All</b> first to check the matches, and work in a folder under git, where <a href="/docs/code/git/">Git</a> shows and reverts changes.</p></div>
+<p>Fill <b>Replace with</b> and click <b>Replace in Files</b>. NotepadEX searches in the background and lists every change first, with the line before and after it. Nothing is changed yet.</p>
+<ol class="steps">
+<li>Untick the changes you do not want, or a whole file. Click a line to see it in the editor.</li>
+<li>Click <b>Replace … matches in … files</b>. <b>Stop</b> ends it early, and what was changed so far can be undone.</li>
+<li>To take it back, click <b>Undo</b>, or choose <b>Search &gt; Undo Replace in Files</b> later. It restores all the files at once. Choose it again for the replacement before that.</li>
+</ol>
+<p>Documents that are open are changed in the editor and not saved. Other files are saved at once, and <b>File &gt; Local History</b> keeps what was in them, up to 1 MB per file. Undo works until you close NotepadEX. After that, open a file and restore it from its Local History.</p>
+<p>A file is left out, and the window says why, when it was changed after the search, when it is write-protected, or when its encoding cannot hold the new text.</p>
 
 <h2>Find in Projects</h2>
 <p>The <b>Find in Projects</b> tab searches the files of the <a href="/docs/files/workspace-and-projects/">Project Panels</a> instead of a folder. Tick Project Panel 1, 2 or 3, then <b>Find All</b> or <b>Replace in Projects</b>.</p>

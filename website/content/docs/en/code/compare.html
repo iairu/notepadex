@@ -25,10 +25,19 @@ description: Compare files and whole folders side by side in NotepadEX, copy cha
 <ul>
 <li>The other text is on the left and your document on the right; <b>Swap Sides</b> turns them round.</li>
 <li>Removed lines are red, added lines green, changed lines are on both sides with the changed words picked out, and hatched gaps stand where one side has no line.</li>
+<li>A block that only changed places is violet on both sides instead of red and green, with a label such as <b>Moved to line 27</b>. Click the label to go to its other place.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) and <b>Previous Change</b> (<kbd>Alt+Up</kbd>) step through the changes; the ruler on the right shows them all.</li>
 <li>Click an arrow between the columns to copy a change to the side it points at. When the other side is a file, it opens in a tab with the change, to save or undo.</li>
 <li><b>Ignore Whitespace</b> and <b>Ignore Case</b> change what counts as a change.</li>
-<li>Double-click a line of your document, or press <kbd>Esc</kbd>, to go back to editing it there; <b>Close Compare</b> ends the comparison.</li>
+<li>Press <kbd>Esc</kbd> or choose <b>Close Compare</b> to end the comparison.</li>
+</ul>
+
+<h2>Edit in the comparison</h2>
+<p>Both sides are editors: click into one and type, and the differences follow. Selecting, the clipboard, Undo and Redo work as they do outside the comparison, and with the commands of the Edit menu and <b>Save</b> they go to the side you are in. A star after a name means that side has changes to save.</p>
+<ul>
+<li>When the other side is an open document, you edit that document.</li>
+<li>When it is a file that is not open, it opens in a tab behind the comparison with your first change.</li>
+<li>The saved file, the last commit, the clipboard and versions from the local history cannot be changed. You can select and copy text there.</li>
 </ul>
 
 <h2>Compare folders</h2>

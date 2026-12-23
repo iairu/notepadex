@@ -312,6 +312,8 @@ pub struct App {
     pub cmdline: crate::cmdline::State,
     /// Search > Search by Meaning (crate::semantic).
     pub semantic: crate::semantic::Semantic,
+    /// Replace in Files: its window and what can be undone.
+    pub replace_files: crate::replace_files::ReplaceFiles,
     /// Search > Structural Search and Replace (crate::structural).
     pub structural: crate::structural::Structural,
     /// Edit > Format Document (crate::formatters).
@@ -364,7 +366,7 @@ pub struct App {
     /// Search options of the last Edit > Multi-select command (Skip
     /// Current & Go to Next Multi-select uses them again).
     pub multi_select: nex_core::SearchOptions,
-    editor_menu: Vec<crate::context_menu::Entry>,
+    pub(crate) editor_menu: Vec<crate::context_menu::Entry>,
     tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
     pub theme: Theme,
@@ -934,6 +936,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         }
     }
     for (label, id) in crate::structural::palette_entries()
+        .chain(crate::replace_files::palette_entries())
         .chain(crate::http_client::palette_entries())
         .chain(crate::semantic::palette_entries())
     {
@@ -1372,6 +1375,7 @@ impl App {
             sftp: Default::default(),
             devcontainers: Default::default(),
             semantic: Default::default(),
+            replace_files: Default::default(),
             structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
@@ -1696,7 +1700,8 @@ impl App {
     }
 
     /// Opens `path` and does `then` with the document in front. The web app
-    /// reads files in the background, so there it can happen a little later.
+    /// reads files in the background, and a file of a server has to come
+    /// first, so there it can happen a little later.
     pub fn open_path_then(
         &mut self,
         path: &std::path::Path,
@@ -1706,6 +1711,11 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         if crate::platform::is_waiting(path) {
             crate::platform::web_fs::after(path, then);
+            return;
+        }
+        // a file of a server is still on its way
+        if let Some(waiting) = self.sftp.opening.get_mut(path) {
+            waiting.push(Box::new(then));
             return;
         }
         then(self);
@@ -2487,8 +2497,19 @@ impl App {
                             }
                         }
                         if search_menu {
-                            // Beyond Notepad++: code found by its syntax
+                            // Beyond Notepad++: Replace in Files is undone as
+                            // a whole
                             ui.separator();
+                            let id = crate::replace_files::CMD_UNDO;
+                            let mut button = egui::Button::new(crate::replace_files::UNDO_TITLE);
+                            if let Some(s) = self.shortcut_text.get(&id) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            let can = self.replace_files.can_undo();
+                            if ui.add_enabled(can, button).clicked() {
+                                *clicked = Some(id);
+                            }
+                            // Beyond Notepad++: code found by its syntax
                             let id = crate::structural::CMD_STRUCTURAL;
                             let title = format!("{}...", crate::structural::TITLE);
                             let mut button = egui::Button::new(title);
@@ -3276,7 +3297,19 @@ impl App {
         if let Some(on) = crate::menu_state::enabled(self, id) {
             return on;
         }
-        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        // of a comparison, the side with the keyboard
+        struct Shown<'a> {
+            doc: &'a Document,
+            view: &'a ViewState,
+        }
+        let active = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        let tab = match crate::compare::beside(self, id) {
+            Some((doc, view)) => Shown { doc, view },
+            None => Shown {
+                doc: &active.doc,
+                view: &active.view,
+            },
+        };
         match id {
             // the stand-in of a huge file does not know
             cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO | cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY
@@ -4031,6 +4064,13 @@ impl App {
 }
 
 impl eframe::App for App {
+    /// For [`crate::platform::started`]: the page stores the session when it
+    /// is hidden.
+    #[cfg(target_arch = "wasm32")]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         crate::bench::input(self, raw_input);
@@ -4063,6 +4103,8 @@ impl eframe::App for App {
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
+        // Agent Panel: the threads are there again at the next launch
+        crate::agent::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
         // the dev containers this window started (`shutdownAction`)
@@ -4648,9 +4690,10 @@ impl App {
         }
         // View > Compare: the comparison in place of the editor
         if self.compares.contains_key(&self.tabs[index].id) {
-            crate::compare::show(self, ui, index);
+            crate::compare::show(self, ui, index, commands);
             return;
         }
+        self.tabs[index].view.compare = None;
         // folders compared: the two trees
         if crate::folder_compare::shows(self, index) {
             crate::folder_compare::show(self, ui, index);
@@ -4700,6 +4743,11 @@ impl App {
             crate::pdf_view::show(self, ui, shown_doc);
             return;
         }
+        self.text_editor(ui, index, commands);
+    }
+
+    /// The text of tab `index` in the editor (a side of a comparison too).
+    pub(crate) fn text_editor(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let mut settings = self.settings;
         // Preferences > Editing 2 > Multi-Editing
         let p = self.dialogs.preference_page("Editing 2");
@@ -4768,6 +4816,9 @@ impl App {
         let map_open = self.panels.visible(crate::panels::Panel::DocumentMap);
         settings.minimap &= !bare && !touch && !(map_open && focused);
         settings.scroll_marks &= !bare;
+        if self.tabs[index].view.compare.is_some() {
+            crate::compare::settings(&mut settings);
+        }
         let smart = smart.map(|w| {
             let text: String = w.text.iter().collect();
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
@@ -4842,29 +4893,7 @@ impl App {
         // Ctrl+mouse wheel over the editor: View > Zoom In / Zoom Out
         let editor_rect = ui.available_rect_before_wrap();
         if ui.rect_contains_pointer(editor_rect) {
-            let steps = ui.input(|i| {
-                let mut turned = 0.0;
-                for e in &i.events {
-                    if let egui::Event::MouseWheel {
-                        unit,
-                        delta,
-                        modifiers,
-                        ..
-                    } = e
-                    {
-                        if modifiers.command || modifiers.ctrl {
-                            turned += match unit {
-                                egui::MouseWheelUnit::Point => delta.y / 50.0,
-                                // a notch is a line (a fine wheel turns
-                                // part of one)
-                                egui::MouseWheelUnit::Line => delta.y,
-                                egui::MouseWheelUnit::Page => delta.y.signum(),
-                            };
-                        }
-                    }
-                }
-                turned
-            });
+            let steps = wheel_turned(ui);
             self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
         }
         let spell = &mut self.spell;
@@ -4955,6 +4984,7 @@ impl App {
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
+        part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
@@ -5085,7 +5115,34 @@ fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
 
 /// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
 /// Zoom Out; returns the part of a step left over.
-fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
+/// How far Ctrl+mouse wheel turned in this frame, in lines.
+pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
+    ui.input(|i| {
+        let mut turned = 0.0;
+        for e in &i.events {
+            if let egui::Event::MouseWheel {
+                unit,
+                delta,
+                modifiers,
+                ..
+            } = e
+            {
+                if modifiers.command || modifiers.ctrl {
+                    turned += match unit {
+                        egui::MouseWheelUnit::Point => delta.y / 50.0,
+                        // a notch is a line (a fine wheel turns
+                        // part of one)
+                        egui::MouseWheelUnit::Line => delta.y,
+                        egui::MouseWheelUnit::Page => delta.y.signum(),
+                    };
+                }
+            }
+        }
+        turned
+    })
+}
+
+pub(crate) fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
     use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
     while turned >= 1.0 {
         commands.push(IDM_VIEW_ZOOMIN);
