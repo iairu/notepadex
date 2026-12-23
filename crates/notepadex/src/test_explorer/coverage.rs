@@ -1,9 +1,10 @@
 //! Code coverage: what LCOV files (cargo-llvm-cov, Jest, Vitest), Go's
 //! cover profiles and coverage.py's JSON say about each line.
 
+use super::place::Place;
 use super::LineCoverage;
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub type Lines = BTreeMap<usize, LineCoverage>;
 
@@ -66,20 +67,15 @@ pub fn on_lines(file: &FileCoverage, now: &[u64]) -> Lines {
         .collect()
 }
 
-/// `dir/path`, or `path` when it is absolute.
-fn at(dir: &Path, path: &str) -> PathBuf {
-    dir.join(path)
-}
-
-pub fn parse(format: Format, text: &str, dir: &Path, module: &str) -> HashMap<PathBuf, Lines> {
+pub fn parse(format: Format, text: &str, of: &Place, module: &str) -> HashMap<PathBuf, Lines> {
     match format {
-        Format::Lcov => lcov(text, dir),
-        Format::GoProfile => go_profile(text, dir, module),
-        Format::CoveragePy => coverage_py(text, dir),
+        Format::Lcov => lcov(text, of),
+        Format::GoProfile => go_profile(text, of, module),
+        Format::CoveragePy => coverage_py(text, of),
     }
 }
 
-fn lcov(text: &str, dir: &Path) -> HashMap<PathBuf, Lines> {
+fn lcov(text: &str, of: &Place) -> HashMap<PathBuf, Lines> {
     let mut out: HashMap<PathBuf, Lines> = HashMap::new();
     let mut file: Option<PathBuf> = None;
     // line: branches taken and not taken
@@ -99,7 +95,7 @@ fn lcov(text: &str, dir: &Path) -> HashMap<PathBuf, Lines> {
     };
     for line in text.lines() {
         if let Some(f) = line.strip_prefix("SF:") {
-            let f = at(dir, f);
+            let f = of.file(f);
             out.entry(f.clone()).or_default();
             file = Some(f);
         } else if line == "end_of_record" {
@@ -133,7 +129,7 @@ fn lcov(text: &str, dir: &Path) -> HashMap<PathBuf, Lines> {
 
 /// `example.com/calc/calc.go:4.2,5.1 1 3`: a block from line 4 column 2
 /// up to line 5 column 1, 1 statement, run 3 times.
-fn go_profile(text: &str, dir: &Path, module: &str) -> HashMap<PathBuf, Lines> {
+fn go_profile(text: &str, of: &Place, module: &str) -> HashMap<PathBuf, Lines> {
     // the same block comes from each package that was tested
     let mut blocks: BTreeMap<(String, [usize; 4]), u64> = BTreeMap::new();
     for line in text.lines() {
@@ -161,7 +157,7 @@ fn go_profile(text: &str, dir: &Path, module: &str) -> HashMap<PathBuf, Lines> {
             .strip_prefix(module)
             .map(|r| r.trim_start_matches('/'))
             .unwrap_or(&file);
-        let path = at(dir, rel);
+        let path = of.file(rel);
         let last = if column <= 1 && to > from { to - 1 } else { to };
         let lines = out.entry(path.clone()).or_default();
         for l in from.max(1)..=last {
@@ -183,7 +179,7 @@ fn go_profile(text: &str, dir: &Path, module: &str) -> HashMap<PathBuf, Lines> {
     out
 }
 
-fn coverage_py(text: &str, dir: &Path) -> HashMap<PathBuf, Lines> {
+fn coverage_py(text: &str, of: &Place) -> HashMap<PathBuf, Lines> {
     let mut out = HashMap::new();
     let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else {
         return out;
@@ -205,36 +201,27 @@ fn coverage_py(text: &str, dir: &Path) -> HashMap<PathBuf, Lines> {
                 c.partial = c.hits > 0;
             }
         }
-        out.insert(at(dir, file), lines);
+        out.insert(of.file(file), lines);
     }
     out
 }
 
-/// Reads a coverage file and the files it is about. Files that are gone,
-/// and those outside `dir`'s workspace the tool still lists, are left out.
+/// Reads the text of a coverage file and the files it is about. Files that
+/// are gone are left out.
 pub fn load(
     format: Format,
-    file: &Path,
-    dir: &Path,
+    text: &str,
+    of: &Place,
     module: &str,
 ) -> Result<HashMap<PathBuf, FileCoverage>, String> {
-    let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    // tools follow links (/tmp is /private/tmp on macOS); the editor has
-    // the path as it was opened
-    let real = dir.canonicalize().ok();
-    Ok(parse(format, &text, dir, module)
+    let mut found = parse(format, text, of, module);
+    found.retain(|_, lines| !lines.is_empty());
+    of.read_ahead(found.keys())?;
+    Ok(found
         .into_iter()
         .filter_map(|(path, lines)| {
-            let path = match &real {
-                Some(r) if !path.starts_with(dir) => match path.strip_prefix(r) {
-                    Ok(rel) => dir.join(rel),
-                    Err(_) => path,
-                },
-                _ => path,
-            };
-            let text = std::fs::read_to_string(&path).ok()?;
-            let text = hash_lines(&text);
-            (!lines.is_empty()).then_some((path, FileCoverage { lines, text }))
+            let text = hash_lines(&of.text(&path)?);
+            Some((path, FileCoverage { lines, text }))
         })
         .collect())
 }
@@ -242,6 +229,7 @@ pub fn load(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     fn show(lines: &Lines) -> Vec<String> {
         lines
@@ -253,7 +241,7 @@ mod tests {
     #[test]
     fn lcov_lines_and_branches() {
         let text = "TN:\nSF:src/cart.js\nFNDA:3,sum\nDA:2,3\nDA:8,1\nDA:9,0\nBRDA:8,0,0,0\nBRDA:8,0,1,1\nend_of_record\nSF:/abs/x.rs\nDA:1,2\nDA:1,1\n";
-        let f = parse(Format::Lcov, text, Path::new("/p"), "");
+        let f = parse(Format::Lcov, text, &Place::local(Path::new("/p")), "");
         assert_eq!(
             show(&f[Path::new("/p/src/cart.js")]),
             ["2:3", "8:1~", "9:0"]
@@ -264,7 +252,12 @@ mod tests {
     #[test]
     fn go_cover_profiles() {
         let text = "mode: set\nexample.com/m/a/a.go:4.2,5.1 1 1\nexample.com/m/a/a.go:8.2,8.12 1 0\nexample.com/m/a/a.go:8.12,10.3 1 1\nexample.com/m/a/a.go:4.2,5.1 1 0\n";
-        let f = parse(Format::GoProfile, text, Path::new("/p"), "example.com/m");
+        let f = parse(
+            Format::GoProfile,
+            text,
+            &Place::local(Path::new("/p")),
+            "example.com/m",
+        );
         assert_eq!(
             show(&f[Path::new("/p/a/a.go")]),
             ["4:1", "8:1~", "9:1", "10:1"]
@@ -274,7 +267,7 @@ mod tests {
     #[test]
     fn coverage_py_json() {
         let text = r#"{"files": {"shop.py": {"executed_lines": [1, 2], "missing_lines": [3], "missing_branches": [[2, 3]]}}}"#;
-        let f = parse(Format::CoveragePy, text, Path::new("/p"), "");
+        let f = parse(Format::CoveragePy, text, &Place::local(Path::new("/p")), "");
         assert_eq!(show(&f[Path::new("/p/shop.py")]), ["1:1", "2:1~", "3:0"]);
     }
 

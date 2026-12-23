@@ -15,6 +15,8 @@ use nex_sync::host::{Command, Event, Host};
 use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
 mod sessions;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use sessions::ago;
 mod settings;
 use std::collections::HashMap;
 

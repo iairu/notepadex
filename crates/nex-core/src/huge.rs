@@ -1658,6 +1658,11 @@ impl HugeDoc {
         self.typing_at = None;
     }
 
+    /// The file is not where it belongs yet (its server did not take it).
+    pub fn mark_unsaved(&mut self) {
+        self.saved_state = None;
+    }
+
     /// Which text this is, for [`HugeDoc::mark_saved`].
     pub fn state(&self) -> u64 {
         self.state
