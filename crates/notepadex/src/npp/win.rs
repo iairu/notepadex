@@ -11,7 +11,7 @@
 //! frame runs a native file dialog, say) gets no answer.
 
 use super::msgs::*;
-use super::{NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST};
+use super::{guard, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST};
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use std::cell::Cell;
@@ -145,6 +145,8 @@ pub const DMN_CLOSE: u32 = DMN_FIRST + 1;
 pub struct Plugin {
     /// "NppJSONViewer.dll".
     pub module: String,
+    /// Its number for [`guard`].
+    index: usize,
     /// What getName says: the name of its submenu.
     pub name: String,
     pub path: PathBuf,
@@ -277,9 +279,10 @@ pub fn ui_end() {
     IN_UI.with(|f| f.set(false));
 }
 
-/// Runs `f`, a call into a plugin, with the App reachable by the messages
-/// the plugin sends meanwhile. `f` must not touch `app` itself.
-pub fn call<R>(app: &mut App, f: impl FnOnce() -> R) -> R {
+/// Runs `f`, a call into plugin `index`, with the App reachable by the
+/// messages the plugin sends meanwhile. `f` must not touch `app` itself.
+pub fn call<R>(app: &mut App, index: Option<usize>, f: impl FnOnce() -> R) -> R {
+    let _calling = guard::Calling::new(index);
     let p = app as *mut App;
     let prev = CALLING.with(|c| c.replace(p));
     let r = f();
@@ -366,6 +369,10 @@ fn is_npp_message(msg: u32) -> bool {
 unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if is_npp_message(msg) {
         return with_app(|app| super::host::nppm(app, msg, w, l)).unwrap_or(0);
+    }
+    // Windows shuts down, maybe while a plugin shows a dialog
+    if msg == WM_ENDSESSION && w != 0 {
+        guard::stop();
     }
     // a menu command (lParam 0: not from a control), as plugins send them
     if msg == WM_COMMAND && l == 0 && (w >> 16) & 0xFFFF <= 1 {
@@ -698,7 +705,7 @@ impl Host {
     }
 
     /// Loads one plugin DLL, as `PluginsManager::loadPluginFromPath` does.
-    fn load(data: NppData, path: &Path) -> Result<Plugin, String> {
+    fn load(data: NppData, index: usize, path: &Path) -> Result<Plugin, String> {
         if !is_x64(path) {
             return Err("Cannot load 32-bit plugin.".into());
         }
@@ -754,6 +761,7 @@ impl Host {
             }
             Ok(Plugin {
                 module,
+                index,
                 name,
                 path: path.to_path_buf(),
                 lib,
@@ -1106,6 +1114,14 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
     };
     let t = app.theme;
     let ppp = ui.ctx().pixels_per_point();
+    let numbers: Vec<Option<usize>> = h
+        .panels
+        .iter()
+        .map(|p| {
+            let of = |m: &Plugin| m.module.eq_ignore_ascii_case(&p.module);
+            h.plugins.iter().find(|m| of(m)).map(|m| m.index)
+        })
+        .collect();
     let mut ops = Vec::new();
     let sizes = &mut app.npp.docking.sizes;
     #[allow(clippy::needless_range_loop)] // `side` is the dock, not only an index
@@ -1228,7 +1244,7 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
             let p = &mut h.panels[shown];
             p.visible = false;
             p.placed = None;
-            ops.push(DockOp::Close(client));
+            ops.push((numbers[shown], DockOp::Close(client)));
             continue;
         }
         if let Some(i) = pick {
@@ -1239,7 +1255,7 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
             let p = &mut h.panels[i];
             if i != shown {
                 if p.placed.take().is_some() {
-                    ops.push(DockOp::Hide(p.client));
+                    ops.push((numbers[i], DockOp::Hide(p.client)));
                 }
                 continue;
             }
@@ -1250,7 +1266,7 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
                 (body.height() * ppp).round().max(1.0) as i32,
             );
             if p.placed != Some(at) {
-                ops.push(DockOp::Place(p.client, at, p.placed.is_none()));
+                ops.push((numbers[i], DockOp::Place(p.client, at, p.placed.is_none())));
                 p.placed = Some(at);
             }
         }
@@ -1258,9 +1274,9 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
     // The windows are moved once the panels are no longer borrowed, with
     // the App reachable: a panel answers WM_SIZE by asking the editor
     // (ComparePlus divides by SCI_GETLINECOUNT, which must not be 0).
-    for op in ops {
+    for (index, op) in ops {
         // SAFETY: the panels' windows, children of the main window.
-        call(app, || unsafe {
+        call(app, index, || unsafe {
             match op {
                 DockOp::Hide(w) => {
                     ShowWindow(w, SW_HIDE);
@@ -1321,18 +1337,21 @@ fn load_all(app: &mut App, npp: HWND) {
         return;
     }
     super::list::apply_removals(&super::user_plugin_dir());
-    let paths = super::find_plugins(&super::plugin_dirs());
+    super::leave_out(app);
+    let mut paths = super::installed();
+    paths.retain(|p| super::left_out(p).is_none());
     if paths.is_empty() {
         return;
     }
+    guard::start(&super::user_plugin_dir(), &paths);
     let _ = std::fs::create_dir_all(super::config_dir());
     app.npp.host = Some(Host::new(npp));
-    for path in paths {
+    for (index, path) in paths.into_iter().enumerate() {
         let Some(data) = app.npp.host.as_ref().map(|h| h.data()) else {
             return;
         };
         // setInfo may send messages, which need the App
-        let loaded = call(app, || Host::load(data, &path));
+        let loaded = call(app, Some(index), || Host::load(data, index, &path));
         let Some(host) = app.npp.host.as_mut() else {
             return;
         };
@@ -1383,6 +1402,7 @@ fn load_all(app: &mut App, npp: HWND) {
     if let Some(message) = super::PLUGIN_MESSAGE.get() {
         plugin_message(app, message);
     }
+    guard::ready();
 }
 
 /// `-pluginMessage`: idFrom points at the text (UTF-16), as in Notepad++.
@@ -1393,14 +1413,14 @@ pub fn plugin_message(app: &mut App, message: &str) {
 
 /// Tells every plugin `n` (beNotified).
 pub fn notify(app: &mut App, n: &mut ScNotification) {
-    let fns: Vec<BeNotified> = match &app.npp.host {
-        Some(h) => h.plugins.iter().map(|p| p.be_notified).collect(),
+    let fns: Vec<(usize, BeNotified)> = match &app.npp.host {
+        Some(h) => h.plugins.iter().map(|p| (p.index, p.be_notified)).collect(),
         None => return,
     };
-    for f in fns {
+    for (index, f) in fns {
         // SAFETY: the plugin's beNotified, with a notification that lives
         // for the call.
-        call(app, || unsafe { f(n as *mut ScNotification) });
+        call(app, Some(index), || unsafe { f(n as *mut ScNotification) });
     }
 }
 
@@ -1443,13 +1463,17 @@ pub fn notify_popup(app: &mut App, view: usize, n: &super::popup::Notice) {
 
 /// Calls `messageProc` of every plugin; the first that answers wins.
 pub fn relay(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let fns: Vec<MessageProc> = match &app.npp.host {
-        Some(h) => h.plugins.iter().map(|p| p.message_proc).collect(),
+    let fns: Vec<(usize, MessageProc)> = match &app.npp.host {
+        Some(h) => h
+            .plugins
+            .iter()
+            .map(|p| (p.index, p.message_proc))
+            .collect(),
         None => return 0,
     };
-    for f in fns {
+    for (index, f) in fns {
         // SAFETY: the plugin's messageProc.
-        let r = call(app, || unsafe { f(msg, w, l) });
+        let r = call(app, Some(index), || unsafe { f(msg, w, l) });
         if r != 0 {
             return r;
         }
@@ -1463,12 +1487,12 @@ pub fn message_to(app: &mut App, module: &str, msg: u32, w: WPARAM, l: LPARAM) -
         h.plugins
             .iter()
             .find(|p| p.module.eq_ignore_ascii_case(module))
-            .map(|p| p.message_proc)
+            .map(|p| (p.index, p.message_proc))
     });
     match f {
-        Some(f) => {
+        Some((index, f)) => {
             // SAFETY: the plugin's messageProc.
-            call(app, || unsafe { f(msg, w, l) });
+            call(app, Some(index), || unsafe { f(msg, w, l) });
             true
         }
         None => false,
@@ -1483,11 +1507,12 @@ pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
     }
     let func = app.npp.host.as_ref().and_then(|h| {
         let (_, pi, fi) = h.commands.iter().find(|(c, _, _)| *c == id)?;
-        h.plugins[*pi].funcs().get(*fi)?.func
+        let p = &h.plugins[*pi];
+        Some((p.index, p.funcs().get(*fi)?.func?))
     });
-    if let Some(f) = func {
+    if let Some((index, f)) = func {
         // SAFETY: the plugin's command.
-        call(app, || unsafe { f() });
+        call(app, Some(index), || unsafe { f() });
     }
 }
 
@@ -1503,6 +1528,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
         super::popups_frame(app, &mut super::tell);
         return;
     }
+    guard::alive();
     changes(app);
     super::popups_frame(app, &mut super::tell);
     toolbar_textures(app, ctx);
@@ -1785,6 +1811,7 @@ pub fn shutdown(app: &mut App) {
     }
     notify_npp(app, NPPN_BEFORESHUTDOWN, 0);
     notify_npp(app, NPPN_SHUTDOWN, 0);
+    guard::stop();
     unregister();
 }
 

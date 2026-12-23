@@ -1,0 +1,16 @@
+{
+	"nodes":[
+		{"id":"g1","type":"group","label":"Ideas","x":-60,"y":-140,"width":620,"height":380,"color":"4"},
+		{"id":"t1","type":"text","text":"# Canvas\nA freeform board in the **JSON Canvas** format.\n- cards\n- notes\n- links","x":-20,"y":-80,"width":260,"height":180},
+		{"id":"t2","type":"text","text":"Groups take their cards along when moved","x":280,"y":-80,"width":240,"height":90,"color":"6"},
+		{"id":"f1","type":"file","file":"Notes/Plan.md","x":640,"y":-140,"width":360,"height":260},
+		{"id":"l1","type":"link","url":"https://jsoncanvas.org/spec/1.0/","x":640,"y":200,"width":360,"height":80,"color":"2"},
+		{"id":"t3","type":"text","text":"## Next\n- [ ] Images in cards\n- [x] Arrows with labels","x":-20,"y":320,"width":260,"height":130,"color":"1"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"t1","fromSide":"right","toNode":"t2","toSide":"left"},
+		{"id":"e2","fromNode":"t2","fromSide":"right","toNode":"f1","toSide":"left","label":"plan"},
+		{"id":"e3","fromNode":"f1","fromSide":"bottom","toNode":"l1","toSide":"top","color":"2"},
+		{"id":"e4","fromNode":"t1","fromSide":"bottom","toNode":"t3","toSide":"top","fromEnd":"arrow"}
+	]
+}

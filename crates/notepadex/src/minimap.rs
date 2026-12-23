@@ -106,7 +106,7 @@ pub struct MapState {
     /// The lines with search hits, by colour (set before each frame).
     pub hits: Vec<(Arc<Vec<usize>>, Color32)>,
     searches: Vec<Search>,
-    marked: Option<(u64, Vec<(usize, Color32)>)>,
+    marked: Option<MarkedLines>,
     /// The lines with diagnostics, and what they were found for.
     diagnostics: Option<(DiagnosticsOf, Vec<Mark>)>,
     /// A command picked in the miniature's context menu.
@@ -119,6 +119,10 @@ impl MapState {
         self.cache.key.map(|k| k.1)
     }
 }
+
+/// The lines with marks and their colours, and what they were found for:
+/// the lineage and the revisions of the text and of the marks.
+type MarkedLines = ((u64, u64, u64), Vec<(usize, Color32)>);
 
 /// Every hit of a query in a revision of the document.
 #[derive(Debug, Clone)]
@@ -496,27 +500,15 @@ pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
 
 /// The lines with text marked by Search > Mark, Mark All of a style or
 /// Incremental Search, found again only when the marks changed.
-fn marked_lines<'a>(
-    doc: &Document,
-    kept: &'a mut Option<(u64, Vec<(usize, Color32)>)>,
-) -> &'a [(usize, Color32)] {
-    use std::hash::{Hash, Hasher};
+fn marked_lines<'a>(doc: &Document, kept: &'a mut Option<MarkedLines>) -> &'a [(usize, Color32)] {
     if !doc.has_marks() {
         *kept = None;
         return &[];
     }
-    let all = doc.all_marks();
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    (doc.revision(), &all).hash(&mut h);
-    let key = h.finish();
+    let key = (doc.lineage(), doc.revision(), doc.marks_revision());
     if kept.as_ref().is_none_or(|k| k.0 != key) {
-        let mut lines: Vec<(usize, u8)> = all
-            .iter()
-            .map(|&(style, a, _)| (doc.line_of(a), style))
-            .collect();
-        lines.sort_unstable();
-        lines.dedup();
-        let lines = lines
+        let lines = doc
+            .marked_lines()
             .into_iter()
             .map(|(l, style)| (l, crate::editor::mark_colour(style).to_opaque()))
             .collect();
