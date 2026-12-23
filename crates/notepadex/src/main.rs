@@ -151,6 +151,7 @@ mod profiles;
 mod python_env;
 mod remote;
 mod repl;
+mod replace_files;
 mod resources;
 mod script_fonts;
 mod scripts;
