@@ -1592,6 +1592,7 @@ impl App {
     /// document goes into [`open_path_then`](Self::open_path_then).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn open_path(&mut self, path: &std::path::Path) {
+        let _doing = crate::freeze::doing("opening a file");
         crate::opening::open(self, path, None);
     }
 
@@ -2189,6 +2190,7 @@ impl App {
     }
 
     fn save(&mut self, index: usize, ask: bool, wait: bool) -> bool {
+        let _doing = crate::freeze::doing("saving a file");
         if crate::cmdline::saving_forbidden(self) {
             self.dialogs.message(
                 "Save",
@@ -4093,8 +4095,8 @@ impl eframe::App for App {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        crate::bench::input(self, raw_input);
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::bench::input(self, ctx, raw_input);
     }
 
     /// Runs before every pass, and alone while the window is hidden in the
@@ -4111,6 +4113,7 @@ impl eframe::App for App {
         // the frame; the program goes on
         let ctx = ui.ctx().clone();
         let viewport = ctx.viewport_id();
+        crate::freeze::frame(self, &ctx);
         let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
         crate::crash::after_frame(self, &ctx, whole, viewport);
         crate::npp::ui_end();

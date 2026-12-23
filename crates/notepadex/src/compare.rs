@@ -825,6 +825,7 @@ pub fn of(app: &App, index: usize) -> Option<&Compare> {
 /// ones. That one starts with `wake`, to draw the window again after it;
 /// meanwhile this is the last one, for the lines there are now.
 fn current_diff(app: &mut App, index: usize, wake: Option<&egui::Context>) -> Option<Arc<Diff>> {
+    let _doing = crate::freeze::doing("comparing");
     let tab_id = app.tabs[index].id;
     let c = app.compares.get_mut(&tab_id)?;
     let (options, right) = (c.options, c.right());
@@ -953,6 +954,7 @@ pub fn compare_with_file(app: &mut App, path: PathBuf) {
 /// history version).
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn compare_with_file_titled(app: &mut App, path: PathBuf, title: String) {
+    let _doing = crate::freeze::doing("comparing");
     let index = app.active.min(app.tabs.len() - 1);
     match read_text(&path) {
         Ok(text) => {
