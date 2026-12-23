@@ -13,6 +13,7 @@
 //!   break at `\n`, so a file whose breaks are all lone `\r` (classic Mac)
 //!   is held with `\n` inside and written back with `\r`.
 
+use crate::asleep::{Bed, Bedding, Cell, Packer};
 use crate::encoding::{decode, encode, Encoding, Eol};
 use std::collections::{BTreeSet, HashMap};
 use std::io;
@@ -325,7 +326,11 @@ fn stretch(buffer: &text::BufferSnapshot, version: &clock::Global) -> Option<Cha
 type FoundRanges = std::sync::Arc<[(Anchor, Anchor)]>;
 
 pub struct Document {
-    buffer: Buffer,
+    /// The text and its history, or the packed text (crate::asleep).
+    buffer: Cell,
+    /// The version of the buffer the document began with: while it has it,
+    /// nothing was edited.
+    born: clock::Global,
     /// Set for a password-protected document: see [`Encryption`].
     encryption: Option<Encryption>,
     /// The file's line breaks are lone CRs, held as LFs in the buffer.
@@ -387,6 +392,9 @@ pub struct Document {
     hidden: Vec<(Anchor, Anchor)>,
     /// Counts the changes of `folds` and `hidden`.
     fold_revision: u64,
+    /// The bookmarked lines and the folded ones, while the document sleeps
+    /// (the session is stored with them again and again).
+    asleep_marks: (BTreeSet<usize>, BTreeSet<usize>),
     /// See [`Document::outside`].
     outside: Option<u64>,
     /// See [`Document::lineage`].
@@ -455,7 +463,7 @@ fn breaks_to_lf(text: &str) -> String {
 }
 
 /// A buffer over `text`, which has LFs for CRs when `cr_breaks`.
-fn new_buffer(text: Rope, cr_breaks: bool) -> Buffer {
+pub(crate) fn new_buffer(text: Rope, cr_breaks: bool) -> Buffer {
     let mut buffer = Buffer::new_normalized(
         ReplicaId::LOCAL,
         BufferId::new(1).expect("1 is a valid buffer id"),
@@ -482,8 +490,10 @@ impl Document {
 
     /// A document over `text` (with LFs for CRs when `cr_breaks`).
     fn with_text(text: &str, cr_breaks: bool) -> Self {
+        let buffer = new_buffer(Rope::from(text), cr_breaks);
         Document {
-            buffer: new_buffer(Rope::from(text), cr_breaks),
+            born: buffer.version(),
+            buffer: Cell::new(buffer),
             settled: Default::default(),
             cr_breaks,
             path: None,
@@ -509,6 +519,7 @@ impl Document {
             folds: Vec::new(),
             hidden: Vec::new(),
             fold_revision: 0,
+            asleep_marks: Default::default(),
             outside: None,
             lineage: next_lineage(),
         }
@@ -672,8 +683,12 @@ impl Document {
     }
 
     fn undo_top(&self) -> Option<TransactionId> {
-        let top = self.buffer.peek_undo_stack().map(|e| e.transaction_id());
-        top.or(self.settled.top())
+        // the buffer of a document that sleeps has no steps
+        let own = match self.is_asleep() {
+            true => None,
+            false => self.buffer.peek_undo_stack().map(|e| e.transaction_id()),
+        };
+        own.or(self.settled.top())
     }
 
     fn mark_saved(&mut self) {
@@ -794,6 +809,68 @@ impl Document {
         true
     }
 
+    // ----- sleeping -----------------------------------------------------
+
+    /// Whether the text is packed away ([`Document::sleep`]). It is there
+    /// again as soon as something asks for it.
+    pub fn is_asleep(&self) -> bool {
+        self.buffer.asleep().is_some()
+    }
+
+    /// How many bytes the packed text of a sleeping document takes.
+    pub fn asleep_size(&self) -> Option<usize> {
+        self.buffer.asleep().map(|p| p.size())
+    }
+
+    /// Whether the document may sleep: it has no unsaved changes, and
+    /// nobody else edits it.
+    pub fn can_sleep(&self) -> bool {
+        !self.is_asleep()
+            && !self.is_outside()
+            && !self.is_dirty()
+            && self.open_groups == 0
+            && self.group.is_none()
+            && !self.settled.is_remote()
+    }
+
+    /// Whether the buffer is as it began: made again from its text it is
+    /// the same, down to its anchors.
+    fn is_fresh(&self) -> bool {
+        self.buffer.version() == self.born
+            && self.buffer.peek_undo_stack().is_none()
+            && self.buffer.peek_redo_stack().is_none()
+    }
+
+    /// The text to be packed for [`Document::sleep`], when the document
+    /// [may sleep](Self::can_sleep). The undo steps move out of the buffer,
+    /// and stay.
+    pub fn packer(&mut self) -> Option<Packer> {
+        if !self.can_sleep() {
+            return None;
+        }
+        if !self.is_fresh() {
+            self.settle();
+        }
+        Some(Packer {
+            rope: self.rope().clone(),
+            cr_breaks: self.cr_breaks,
+            state: self.text_state(),
+            packed: self.buffer.packed().cloned(),
+        })
+    }
+
+    /// Puts the packed text in place of the document's buffer. `None` when
+    /// the document was changed since the text was taken. Subscriptions of
+    /// the buffer end.
+    pub fn sleep(&mut self, bed: Bed) -> Option<Bedding> {
+        if !self.can_sleep() || !self.is_fresh() || !self.is_state(&bed.state) {
+            return None;
+        }
+        self.asleep_marks = (self.bookmark_lines(), self.folded_lines());
+        let before = self.settled.before.take();
+        Some(Bedding(self.buffer.sleep(bed.packed), before))
+    }
+
     // ----- the zedex core -----------------------------------------------
 
     /// The zedex buffer under this document: its rope, anchors, versions
@@ -822,7 +899,10 @@ impl Document {
             lineage: self.lineage,
             revision: self.revision,
             epoch: self.settled.epoch,
-            version: self.buffer.version(),
+            version: match self.is_asleep() {
+                true => self.born.clone(),
+                false => self.buffer.version(),
+            },
         }
     }
 
@@ -831,6 +911,9 @@ impl Document {
     /// document (this one was loaded again), or from thousands of edits
     /// ago. See [`Document::is_state`] to tell the two apart.
     pub fn change_since(&self, then: &TextState) -> Option<Change> {
+        if self.is_state(then) {
+            return None;
+        }
         let (first, second) = self.since(then)?;
         match (
             first.and_then(|(b, v)| stretch(b, v)),
@@ -940,7 +1023,7 @@ impl Document {
         };
         op.timestamp = clock::Lamport {
             value: newest + 1,
-            replica_id: ReplicaId::LOCAL_BRANCH,
+            replica_id: text::ReplicaId::LOCAL_BRANCH,
         };
         op.version = version;
         self.buffer.apply_ops([text::Operation::Edit(op)]);
@@ -1087,15 +1170,24 @@ impl Document {
     }
 
     pub fn len_chars(&self) -> usize {
+        if let Some(p) = self.buffer.asleep() {
+            return p.chars;
+        }
         self.rope().summary().chars
     }
 
     /// Length in bytes of the UTF-8 buffer ("length" in the status bar).
     pub fn len_bytes(&self) -> usize {
+        if let Some(p) = self.buffer.asleep() {
+            return p.bytes;
+        }
         self.buffer.len()
     }
 
     pub fn len_lines(&self) -> usize {
+        if let Some(p) = self.buffer.asleep() {
+            return p.lines;
+        }
         self.buffer.max_point().row as usize + 1
     }
 
@@ -1604,6 +1696,9 @@ impl Document {
         &self,
         lines: std::ops::Range<usize>,
     ) -> std::collections::BTreeMap<usize, bool> {
+        if self.changes.is_empty() {
+            return Default::default();
+        }
         let snapshot = self.buffer.snapshot();
         let row = |a: &Anchor| a.summary::<Point>(snapshot).row as usize;
         let mut out = std::collections::BTreeMap::new();
@@ -1930,11 +2025,12 @@ impl Document {
     /// Where the ranges of set `set` are now, in the order they were
     /// given; one whose text was deleted is empty.
     pub fn ranges(&self, set: u64) -> Vec<(usize, usize)> {
+        let Some(ranges) = self.ranges.get(&set) else {
+            return Vec::new();
+        };
         let snapshot = self.buffer.snapshot();
-        self.ranges
-            .get(&set)
-            .into_iter()
-            .flatten()
+        ranges
+            .iter()
             .map(|(a, b)| {
                 let a = self.offset_to_char(a.summary::<usize>(snapshot));
                 let b = self.offset_to_char(b.summary::<usize>(snapshot));
@@ -1947,6 +2043,12 @@ impl Document {
 
     /// The bookmarked lines: for looking up many of them.
     pub fn bookmark_lines(&self) -> BTreeSet<usize> {
+        if self.bookmarks.is_empty() {
+            return BTreeSet::new();
+        }
+        if self.is_asleep() {
+            return self.asleep_marks.0.clone();
+        }
         let snapshot = self.buffer.snapshot();
         self.bookmarks
             .iter()
@@ -2049,6 +2151,9 @@ impl Document {
 
     /// The folded fold headers.
     pub fn folded_lines(&self) -> BTreeSet<usize> {
+        if self.is_asleep() && !self.folds.is_empty() {
+            return self.asleep_marks.1.clone();
+        }
         self.folds.iter().map(|a| self.anchor_line(a)).collect()
     }
 
@@ -2404,11 +2509,11 @@ impl Document {
     }
 
     pub fn can_undo(&self) -> bool {
-        self.buffer.peek_undo_stack().is_some() || self.settled.can_undo()
+        (!self.is_asleep() && self.buffer.peek_undo_stack().is_some()) || self.settled.can_undo()
     }
 
     pub fn can_redo(&self) -> bool {
-        self.buffer.peek_redo_stack().is_some() || self.settled.can_redo()
+        (!self.is_asleep() && self.buffer.peek_redo_stack().is_some()) || self.settled.can_redo()
     }
 
     pub fn undo(&mut self) -> bool {
@@ -2567,6 +2672,116 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Puts it to sleep, as the program does.
+    fn sleep(doc: &mut Document) {
+        let bed = doc.packer().expect("may sleep").pack();
+        assert!(doc.sleep(bed).is_some());
+        assert!(doc.is_asleep());
+    }
+
+    #[test]
+    fn a_sleeping_document_is_the_same_when_it_wakes() {
+        // more than one block, and more than ASCII at its edge
+        let long = "příliš žluťoučký kůň 🐎\r\n\tone line more\r\n".repeat(60_000);
+        let mac = "one\rtwo\rthree";
+        for text in [long.as_str(), mac, "mixed\r\nbreaks\nhere\r", ""] {
+            let mut doc = Document::from_bytes(text.as_bytes());
+            let lines = doc.len_lines();
+            let bookmarked = [0, lines / 2, lines - 1];
+            for l in std::collections::BTreeSet::from(bookmarked) {
+                doc.toggle_bookmark(l);
+            }
+            doc.set_folded(lines / 3, true);
+            let end = doc.len_chars();
+            doc.add_mark(2, end / 2, end);
+            doc.select(end / 4, end / 2);
+            doc.set_ranges(1, &[(end / 5, end / 4)]);
+            let then = doc.text_state();
+            let of = |d: &Document| {
+                let sizes = (d.len_chars(), d.len_bytes(), d.len_lines());
+                let lines = (d.bookmarks().collect::<Vec<_>>(), d.folded_lines());
+                (
+                    sizes,
+                    lines,
+                    d.is_dirty(),
+                    d.revision(),
+                    d.sel,
+                    d.can_undo(),
+                )
+            };
+            let before = of(&doc);
+            let marks = (doc.all_marks(), doc.ranges(1));
+            sleep(&mut doc);
+            assert_eq!(of(&doc), before);
+            assert!(doc.is_state(&then) && doc.change_since(&then).is_none());
+            assert!(!doc.can_redo() && !doc.can_sleep());
+            let asleep = doc.text_state();
+            assert!(doc.is_asleep(), "none of that wakes it");
+            if text.len() > 1000 {
+                assert!(doc.asleep_size().unwrap() * 10 < text.len());
+            }
+
+            assert_eq!(doc.text(), text);
+            assert!(!doc.is_asleep());
+            assert_eq!(of(&doc), before);
+            assert_eq!((doc.all_marks(), doc.ranges(1)), marks);
+            assert_eq!(doc.to_bytes(), text.as_bytes());
+
+            // only read since: it sleeps again, then it is edited
+            sleep(&mut doc);
+            doc.replace_range(0, 0, "new\n");
+            assert!(doc.is_dirty() && !doc.can_sleep());
+            let c = doc.change_since(&then).unwrap();
+            assert_eq!((c.start, c.old_end), (0, 0));
+            assert!(doc.change_since(&asleep).is_some());
+            assert!(doc.has_bookmark(lines / 2 + 1));
+            assert!(doc.undo());
+            assert_eq!(doc.text(), text);
+            assert!(!doc.is_dirty());
+
+            // saved, it sleeps with its undo steps, over and over
+            assert!(doc.redo());
+            doc.type_text("a");
+            doc.type_text("b");
+            doc.mark_clean();
+            let mark = doc.line_mark(lines / 2);
+            for _ in 0..2 {
+                sleep(&mut doc);
+                assert!(doc.can_undo() && !doc.is_dirty());
+                assert!(doc.is_asleep());
+                doc.insert("c");
+                assert!(doc.undo() && !doc.is_dirty());
+                assert_eq!(doc.line_of_mark(&mark), lines / 2);
+                assert!(doc.undo() && doc.is_dirty());
+                assert!(doc.redo() && !doc.is_dirty());
+            }
+            sleep(&mut doc);
+            while doc.undo() {}
+            assert_eq!(doc.text(), text);
+            assert!(doc.can_redo() && doc.is_dirty());
+        }
+    }
+
+    #[test]
+    fn documents_with_unsaved_changes_stay_awake() {
+        let mut doc = Document::from_bytes(b"text");
+        let bed = doc.packer().unwrap().pack();
+        // edited while the text was packed
+        doc.insert("more ");
+        assert!(doc.sleep(bed).is_none());
+        assert_eq!(doc.text(), "more text");
+        assert!(doc.packer().is_none(), "it has unsaved changes");
+        // restored with unsaved changes
+        let mut doc = Document::from_bytes(b"text");
+        doc.mark_dirty();
+        assert!(doc.packer().is_none());
+        // the text of another document
+        let bed = Document::from_bytes(b"other").packer().unwrap().pack();
+        let mut doc = Document::from_bytes(b"text");
+        assert!(doc.sleep(bed).is_none());
+        assert!(Document::outside(Path::new("huge")).packer().is_none());
+    }
 
     #[test]
     fn ranges_follow_the_text() {

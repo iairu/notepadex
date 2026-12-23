@@ -169,6 +169,11 @@ impl Settled {
         self.forget_all();
     }
 
+    /// Others edited the text since the buffer began.
+    pub(super) fn is_remote(&self) -> bool {
+        self.remote
+    }
+
     fn limits(&self) -> (usize, usize) {
         #[cfg(test)]
         if let Some(l) = self.test_limits {
@@ -322,7 +327,8 @@ impl Document {
         self.mergeable = None;
 
         let clock = self.buffer.lamport_clock;
-        self.buffer = new_buffer(now.as_rope().clone(), self.cr_breaks);
+        self.buffer = Cell::new(new_buffer(now.as_rope().clone(), self.cr_breaks));
+        self.born = self.buffer.version();
         // so that the numbers of steps are never used twice
         self.buffer.lamport_clock = clock;
 

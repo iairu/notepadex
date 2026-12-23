@@ -118,6 +118,22 @@ impl MapState {
     pub fn tab_width(&self) -> Option<usize> {
         self.cache.key.map(|k| k.1)
     }
+
+    /// Lets go of what is made from the text and returns it: it is made
+    /// again when the document is drawn (crate::sleep).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn strip(&mut self) -> MapState {
+        let bare = MapState {
+            pos: self.pos,
+            scroll_to: self.scroll_to,
+            drag: self.drag,
+            panel_drag: self.panel_drag,
+            panel_height: self.panel_height,
+            command: self.command,
+            ..Default::default()
+        };
+        std::mem::replace(self, bare)
+    }
 }
 
 /// The lines with marks and their colours, and what they were found for:

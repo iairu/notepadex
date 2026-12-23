@@ -28,6 +28,10 @@ description: Drag a tab out of NotepadEX to open it in a new window or move it t
 </div><!-- /os -->
 <p>To show two documents in the same window, use the second view instead: right-click a tab and choose <b>Move Document &gt; Move to Other View</b> or <b>Clone to Other View</b>. See <a href="/docs/editing/tabs-and-views/">Tabs and views</a>.</p>
 
+<h2 id="sleeping-tabs" data-en>Sleeping tabs</h2>
+<p>In the desktop app, a tab that has been out of sight for 10 minutes goes to sleep: its text is packed in memory, so many large open files take less of it. Click the tab and it is back, with its caret, bookmarks, folds and undo steps. The file isn't read again for that.</p>
+<p>A tab with unsaved changes keeps its text loaded. To change the time, or to turn this off, set <code>sleep_tabs_after</code> in <a href="/docs/customize/settings-json/">settings.json</a>.</p>
+
 <h2 id="panels">Panels</h2>
 <p>The panels of the View menu (Folder as Workspace, Document List, Document Map, Function List, the Project Panels, Clipboard History, the ASCII Codes Insertion Panel) and those NotepadEX adds (Git, Markdown Preview, the terminal, Search results) all dock the same way.</p>
 <figure><img src="/docs-img/panels.webp" alt="NotepadEX with the Folder as Workspace panel on the left, two documents in tabs, and the Document Map and Function List on the right"><figcaption>Panels docked on both sides of the editor.</figcaption></figure>

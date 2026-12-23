@@ -7,6 +7,7 @@
 //! [`text`] for code that wants its anchors, versions or rope directly.
 
 pub mod age;
+mod asleep;
 pub mod container;
 mod document;
 pub mod editorconfig;
@@ -24,6 +25,7 @@ pub mod ssh;
 mod words;
 pub mod wsl;
 
+pub use asleep::{Bed, Bedding, Packer};
 pub use clock;
 pub use document::{
     set_undo_limit, undo_limit, Change, Document, Edit, Encryption, FileContent, FileFormat,

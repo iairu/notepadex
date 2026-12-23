@@ -297,6 +297,13 @@ fn breaks(text: &[u8]) -> isize {
 }
 
 impl DocExtra {
+    /// Stops following `doc`, whose buffer is about to be let go, unless
+    /// there are changes to tell of: the next call follows it anew.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn unwatch(&mut self, doc: &Document) {
+        self.watch.take_if(|w| w.revision == doc.revision());
+    }
+
     /// What changed in `doc` since the last call, in the order Scintilla
     /// tells of it: for each edit, the deletion, then the insertion. The
     /// first call only starts following the document. Markers move with

@@ -29,6 +29,7 @@
 //! - `replace_files` replaces in files, and undoes it.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `session` types in a large document while the session is stored.
+//! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `slow_files` opens files of a drive that does not answer for a while.
 //! - `status_bar` shows a message of several lines in the status bar.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
@@ -75,6 +76,7 @@ mod raster;
 mod replace_files;
 mod saving;
 mod session;
+mod sleep;
 mod slow_files;
 mod status_bar;
 mod syntax_errors;
