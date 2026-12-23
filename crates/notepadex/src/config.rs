@@ -363,6 +363,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Graph View (crate::notes_graph)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "graph",
+        get: |a| a.wiki.graph.opts.value(),
+        set: |a, v| a.wiki.graph.opts = crate::notes_graph::Options::read(v),
+    },
     // View > Git > Inline Blame (crate::git)
     Setting {
         gui_config: "NotepadEXView",

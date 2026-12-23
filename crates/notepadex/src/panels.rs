@@ -105,7 +105,7 @@ impl Panel {
             Panel::GitHub => crate::git::CMD_GITHUB_PANEL,
             Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
-            Panel::Graph => crate::wiki::CMD_GRAPH,
+            Panel::Graph => crate::notes_graph::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::Todo => crate::todo::CMD_TODO,
