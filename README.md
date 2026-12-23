@@ -64,11 +64,11 @@ NotepadEX also has Zed's agent panel and inline assistant, running on the models
 
 ## How it compares
 
-NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 20 December 2026 with everything in v0.6.0. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
+NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 23 December 2026 on `develop`. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is with the typing speed measurements on [notepadex.com/compare](https://www.notepadex.com/compare/).
 
 | Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **87%** | 94% | 97% | 91% | 100% | 58% | 79% | 93% | 100% |
+| **NotepadEX** | **97%** | 94% | 100% | 100% | 100% | 96% | 93% | 93% | 100% |
 | VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
 | Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
 | Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
@@ -79,7 +79,7 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
 | Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX has 62.5 of the 72 features, up from 53 (74%) on 17 December, before v0.5.0. VS Code has 49.5 and Zed 48.5. Zed and VS Code are still ahead on hosted AI models, SSH projects and containers, real-time collaboration and a fuller debugger, and the note apps on a graph view, tags and queries, canvases and images inside the document.
+NotepadEX has 70 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on four: a phone and tablet app of its own, syncing more than the open documents between devices, pen input and audio recordings in notes, and giving screen readers the whole document.
 
 NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 
@@ -151,7 +151,7 @@ cargo test --workspace --all-targets
 
 - [ ] Complete the editor: menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
 - [x] First public release (v0.2.1: Windows, macOS, Linux, web)
-- [x] Ahead of VS Code and Zed in the [feature comparison](https://www.notepadex.com/compare/) (v0.6.0: 87%)
+- [x] Ahead of VS Code and Zed in the [feature comparison](https://www.notepadex.com/compare/) (23 December 2026: 97%)
 - [ ] In the Windows Package Manager catalog (`winget install notepadex`, in review)
 - [ ] New features beyond the classic editor
 - [ ] Ports to other platforms
