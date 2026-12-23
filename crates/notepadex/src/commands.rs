@@ -402,6 +402,15 @@ impl App {
             crate::canvas::run(self, ctx, c);
             return;
         }
+        if crate::umlet::handles(id) {
+            crate::umlet::run(self, ctx, id);
+            return;
+        }
+        // Copy, Cut, Delete, Select All, Find and Zoom on a UMLet diagram
+        if let Some(c) = crate::umlet::translate(self, ctx, id) {
+            crate::umlet::run(self, ctx, c);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;
@@ -1082,6 +1091,7 @@ impl App {
             IDM_ABOUT => self.dialogs.about_open[0] = true,
             crate::resources::IDM_ABOUT_NPP => self.dialogs.about_open[1] = true,
             crate::resources::IDM_ABOUT_ZED => self.dialogs.about_open[2] = true,
+            crate::resources::IDM_ABOUT_UMLET => self.dialogs.about_open[3] = true,
             crate::cloud::CMD_CLOUD_SYNC => {
                 edited = false;
                 self.cloud.window_open = true;

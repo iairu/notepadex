@@ -299,6 +299,8 @@ pub struct App {
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// UMLet diagrams, `.uxf` files (crate::umlet).
+    pub umlet: crate::umlet::Boards,
     /// ? > Help Book (crate::help).
     pub help: crate::help::Help,
     /// View > To-Do (crate::todo).
@@ -857,7 +859,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::canvas::palette_entries() {
+    for (label, id) in crate::canvas::palette_entries().chain(crate::umlet::palette_entries()) {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1362,6 +1364,7 @@ impl App {
             huge: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
+            umlet: Default::default(),
             help: Default::default(),
             todo: Default::default(),
             kanban: Default::default(),
@@ -2365,6 +2368,14 @@ impl App {
                         {
                             *clicked = Some(nc);
                         }
+                        // beyond Notepad++: a diagram as UMLet's
+                        if ui
+                            .button(crate::umlet::NEW_TITLE)
+                            .on_hover_text("UML and other diagrams, as UMLet's .uxf files")
+                            .clicked()
+                        {
+                            *clicked = Some(crate::umlet::CMD_NEW);
+                        }
                         // beyond Notepad++: a board of tasks in columns
                         if ui
                             .button(crate::kanban::NEW_TITLE)
@@ -3285,6 +3296,7 @@ impl App {
             id if crate::huge_view::handles(id) => crate::huge_view::checked(self, id),
             id if crate::log_viewer::handles(id) => crate::log_viewer::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
+            id if crate::umlet::handles(id) => crate::umlet::checked(self, id),
             id if crate::kanban::handles(id) => crate::kanban::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
@@ -4245,6 +4257,7 @@ impl App {
             let viewer = !self.tabs.is_empty()
                 && (crate::pdf_view::active(self)
                     || crate::canvas::active(self)
+                    || crate::umlet::active(self)
                     || crate::kanban::active(self)
                     || crate::hex_view::active(self)
                     || crate::image_view::shows(
@@ -4445,6 +4458,11 @@ impl App {
                 rebuild = true;
             }
         }
+        // the font of UMLet diagrams, once found
+        if let Some(faces) = crate::umlet::paint::fonts::take() {
+            self.umlet.faces = Some(faces);
+            rebuild = true;
+        }
         if rebuild {
             ctx.set_fonts(self.font_definitions());
             ctx.request_repaint();
@@ -4484,6 +4502,9 @@ impl App {
                 egui::FontFamily::Name(crate::dialog::DIALOG_FAMILY.into()),
                 family,
             );
+        }
+        if let Some(faces) = &self.umlet.faces {
+            crate::umlet::paint::add_to(&mut defs, faces);
         }
         self.editor_font.add_to(&mut defs);
         // the web app's fonts of Arabic, Hebrew and the Indic scripts
@@ -4751,6 +4772,11 @@ impl App {
             crate::canvas::show(self, ui, shown_doc);
             return;
         }
+        // a .uxf file: the UMLet diagram
+        if crate::umlet::shows(self, shown_doc) {
+            crate::umlet::show(self, ui, shown_doc);
+            return;
+        }
         // a Markdown file that is a Kanban board: its columns
         if crate::kanban::shows(self, shown_doc) {
             crate::kanban::show(self, ui, shown_doc);
@@ -5009,6 +5035,7 @@ impl App {
         part("log_viewer", || crate::log_viewer::rules_window(self, &ctx));
         part("hex_view", || crate::hex_view::windows(self, &ctx));
         part("canvas", || crate::canvas::frame(self));
+        part("umlet", || crate::umlet::frame(self));
         part("kanban", || crate::kanban::frame(self));
         part("help", || crate::help::frame(self, &ctx));
         part("todo", || crate::todo::frame(self, &ctx));

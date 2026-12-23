@@ -175,6 +175,17 @@ fn rgb(c: egui::Color32) -> u32 {
 /// Prints `job`: with the Print dialog (File > Print...) or on the
 /// default printer (Print Now). Returns what to tell the user.
 pub fn print(job: &Job, ask: bool) -> Result<Option<String>, String> {
+    if job.drawing.is_some() {
+        // a drawing goes through the PDF viewer, which prints it
+        let sheet = crate::print::Sheet::pdf(locale_paper(), false);
+        let bytes = crate::print_ui::pdf(job, &sheet, &Default::default(), false)?;
+        let path = std::env::temp_dir().join(format!("notepadex-{}.pdf", std::process::id()));
+        std::fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        crate::platform::open_with_system(&path.to_string_lossy()).map_err(|e| e.to_string())?;
+        return Ok(Some(
+            "The diagram opened as a PDF: print it from there".into(),
+        ));
+    }
     // SAFETY: plain Win32 calls on a PRINTDLGW this function owns.
     let mut pd: PRINTDLGW = unsafe { std::mem::zeroed() };
     pd.lStructSize = std::mem::size_of::<PRINTDLGW>() as u32;
