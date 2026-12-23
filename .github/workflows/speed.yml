@@ -1,7 +1,8 @@
 name: Editing speed
 
-# Types, erases, pastes and scrolls in large documents, and fails when a frame
-# takes too long (bench/README.md). It is optional and runs only when started
+# Types, erases, pastes and scrolls in large documents, and opens, searches,
+# replaces, saves and compares, on Linux and Windows. Fails when a frame takes
+# too long (bench/README.md). It is optional and runs only when started
 # by hand (Actions > Editing speed > Run workflow): neither the CI (ci.yml)
 # nor a release waits for it, which saves Actions minutes.
 
@@ -23,9 +24,20 @@ env:
 
 jobs:
   speed:
-    name: Editing speed
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    name: Editing speed (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+          - name: Windows
+            os: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -34,8 +46,23 @@ jobs:
           cache-on-failure: true
           key: speed
       - name: Install a display to run on
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
       - name: Build
         run: cargo build --release -p notepadex --locked
-      - name: Measure editing
-        run: python3 bench/run.py --check
+      # The server has no graphics card, and Windows itself draws only OpenGL
+      # 1.1 without one: Mesa's OpenGL, used because it lies beside the
+      # program.
+      - name: Get OpenGL without a graphics card
+        if: runner.os == 'Windows'
+        env:
+          MESA: 26.2.5
+          MESA_SHA256: 997123ef4ce8896204ab912d5b54f19372c487ff9835bcefafa2fca23b8953c2
+        run: |
+          curl -fsSL --retry 5 -o mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$MESA/mesa3d-$MESA-release-msvc.7z"
+          echo "$MESA_SHA256 *mesa.7z" | sha256sum -c
+          7z e -y -otarget/release mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
+      - name: Measure
+        env:
+          GALLIUM_DRIVER: llvmpipe
+        run: python bench/run.py --check
