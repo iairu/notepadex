@@ -85,6 +85,7 @@ mod quick_find;
 mod font_features;
 mod font_prefs;
 mod formatters;
+mod freeze;
 mod front_matter;
 mod function_list;
 mod git;

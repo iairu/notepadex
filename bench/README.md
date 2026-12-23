@@ -13,6 +13,12 @@ tables, notebooks, short and long code files side by side, with the logs being
 written to meanwhile. These also go through the tabs, one a frame
 (`switching`).
 
+Two cases do what can make the window hang: `work` (1 MB of code with 13,000
+matches) and `large` (50 MB of text). They open the file, press Find Next 20
+times, Replace All, undo that and save; `work` also types into a comparison.
+`..._max_ms` is the longest frame, which is how long the window hangs, and
+`..._done_ms` how long the work took.
+
 ```
 cargo build --release -p notepadex
 python3 bench/run.py --exe target/release/notepadex --runs 3 --save before.json
@@ -26,6 +32,7 @@ used or changed. On Linux without a display it needs `xvfb-run` and
 nothing else running.
 
 `python3 bench/run.py --check` fails when a step of editing takes longer than
-`LIMITS` in `run.py`. CI runs it on pull requests from `develop` into `main`
-(the job "Editing speed"). When it fails, make the slow part faster, or move
-it off the frame. Do not raise a limit to get it to pass.
+`LIMITS` in `run.py`, or when the window hangs longer than `WORK_LIMITS`. CI
+runs it on Linux and Windows, on pull requests from `develop` into `main` (the
+jobs "Speed"). When it fails, make the slow part faster, or move it off the
+frame. Do not raise a limit to get it to pass.

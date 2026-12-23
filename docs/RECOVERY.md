@@ -78,7 +78,23 @@ so a report has no text of your documents. The last 20 are kept.
 the version and system filled in, and the folder with the report, which you can attach.
 NotepadEX never sends a report itself.
 
+## When the window hangs
+
+If NotepadEX is busy for more than three seconds and doesn't answer, it writes a freeze report into
+the same folder while it hangs: which part was busy (a command, opening a file, a plugin), for how
+long, the last command numbers, and how many documents are open and how long the active one is. It
+has no names or text of documents, and no call stack.
+
+- If the window answers again, the status bar says so, once in a run.
+- If you end the program while it hangs, the next start shows the report.
+
+Open and Save dialogs, message boxes and the dialogs of plugins don't count, nor does the time the
+computer sleeps. At most three such reports are written in a run, one for each thing that hangs.
+The web app has none.
+
 ## For developers
 
 `NOTEPADEX_PANIC=terminal,command` makes those parts fail each time they run. `editor*` matches
 every part whose name begins with `editor`, and `window@30` fails 30 seconds after the launch.
+
+`NOTEPADEX_FREEZE=command:6` makes that part take six seconds, the first time it runs.

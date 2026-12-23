@@ -1761,6 +1761,7 @@ fn record(app: &mut App, id: &str) {
 
 /// A button of the Find dialog. False when it is not one this module does.
 pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
+    let _doing = crate::freeze::doing(format!("Find dialog, {id}"));
     if app.macros.recording {
         record(app, id);
     }

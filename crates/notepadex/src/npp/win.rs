@@ -402,6 +402,12 @@ pub fn ui_end() {
 /// messages the plugin sends meanwhile. `f` must not touch `app` itself.
 pub fn call<R>(app: &mut App, index: Option<usize>, f: impl FnOnce() -> R) -> R {
     let _calling = guard::Calling::new(index);
+    // for the report, should it hang
+    let plugin = app.npp.host.as_ref().and_then(|h| {
+        let p = h.plugins.iter().find(|p| Some(p.index) == index)?;
+        Some(format!("plugin {}", p.module))
+    });
+    let _doing = crate::freeze::doing(plugin.unwrap_or_else(|| "plugin".to_owned()));
     let p = app as *mut App;
     let prev = CALLING.with(|c| c.replace(p));
     let r = f();
@@ -1415,6 +1421,8 @@ fn load_all(app: &mut App, npp: HWND) {
         let Some(data) = app.npp.host.as_ref().map(|h| h.data()) else {
             return;
         };
+        let file = path.file_name().unwrap_or_default().to_string_lossy();
+        let _doing = crate::freeze::doing(format!("loading {file}"));
         // setInfo may send messages, which need the App
         let loaded = match apart {
             None => call(app, Some(index), || Loaded::new(data, &path))
