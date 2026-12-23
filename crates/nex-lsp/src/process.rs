@@ -23,6 +23,7 @@ impl Tree {
             cmd.process_group(0);
         }
         let child = cmd.spawn()?;
+        yield_to_the_editor(&child);
         #[cfg(windows)]
         let job = job::Job::of(&child);
         Ok(Tree {
@@ -55,6 +56,26 @@ impl Tree {
         drop(self.job.take());
         let _ = self.child.kill();
         let _ = self.child.wait();
+    }
+}
+
+/// Lets the editor go first where a server (which may use every core for
+/// seconds) and the window want the same one. What the server starts later
+/// is treated the same.
+fn yield_to_the_editor(child: &Child) {
+    // SAFETY: plain system calls about a process that was not waited for,
+    // so its number and its handle are its own.
+    #[cfg(unix)]
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS, child.id() as _, 10);
+    }
+    #[cfg(windows)]
+    unsafe {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::System::Threading::{
+            SetPriorityClass, BELOW_NORMAL_PRIORITY_CLASS,
+        };
+        SetPriorityClass(child.as_raw_handle(), BELOW_NORMAL_PRIORITY_CLASS);
     }
 }
 
@@ -119,6 +140,22 @@ mod tests {
     use super::*;
     use std::io::Read;
     use std::process::Stdio;
+
+    #[test]
+    fn the_editor_goes_first() {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "read x; nice"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped());
+        // SAFETY: a plain system call.
+        let own = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+        let mut tree = Tree::spawn(&mut cmd).unwrap();
+        drop(tree.child().stdin.take());
+        let mut out = String::new();
+        let mut pipe = tree.child().stdout.take().unwrap();
+        pipe.read_to_string(&mut out).unwrap();
+        assert!(out.trim().parse::<i32>().unwrap() > own.min(18), "{out}");
+    }
 
     #[test]
     fn kills_what_the_process_started() {

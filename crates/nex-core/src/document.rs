@@ -134,6 +134,29 @@ impl std::fmt::Debug for Encryption {
 #[derive(Clone, Debug)]
 pub struct LineMark(Anchor);
 
+/// See [`Document::places`].
+#[derive(Clone)]
+pub struct Places(Rope);
+
+impl Places {
+    /// As [`Document::utf16_to_pos`].
+    pub fn utf16_to_pos(&self, line: usize, column: usize) -> usize {
+        utf16_to_pos(&self.0, line, column)
+    }
+
+    pub fn len_lines(&self) -> usize {
+        self.0.max_point().row as usize + 1
+    }
+}
+
+fn utf16_to_pos(rope: &Rope, line: usize, column: usize) -> usize {
+    let p = rope.clip_point_utf16(
+        text::Unclipped(PointUtf16::new(line as u32, column as u32)),
+        text::Bias::Left,
+    );
+    rope.offset_to_char(rope.point_utf16_to_offset(p))
+}
+
 /// A state of a document's text, for [`Document::change_since`].
 #[derive(Clone, Debug)]
 pub struct TextState {
@@ -654,6 +677,20 @@ impl Document {
         change
     }
 
+    /// The single edits since `then`, in order: byte ranges of the text
+    /// then and of the text now. `None` when `then` is of another document.
+    pub fn edits_since(
+        &self,
+        then: &TextState,
+    ) -> Option<Vec<(std::ops::Range<usize>, std::ops::Range<usize>)>> {
+        (then.lineage == self.lineage).then(|| {
+            self.buffer
+                .edits_since::<usize>(&then.version)
+                .map(|e| (e.old, e.new))
+                .collect()
+        })
+    }
+
     /// Whether the text is still the one of `then`.
     pub fn is_state(&self, then: &TextState) -> bool {
         then.lineage == self.lineage && then.revision == self.revision
@@ -792,12 +829,13 @@ impl Document {
 
     /// The char index of a line and UTF-16 column, clipped to the text.
     pub fn utf16_to_pos(&self, line: usize, column: usize) -> usize {
-        let rope = self.rope();
-        let p = rope.clip_point_utf16(
-            text::Unclipped(PointUtf16::new(line as u32, column as u32)),
-            text::Bias::Left,
-        );
-        self.offset_to_char(rope.point_utf16_to_offset(p))
+        utf16_to_pos(self.rope(), line, column)
+    }
+
+    /// The places of the text as it is now, for another thread to look up.
+    /// The text is not copied.
+    pub fn places(&self) -> Places {
+        Places(self.rope().clone())
     }
 
     /// Whether the lines end with a lone CR, which the buffer holds as LF:
