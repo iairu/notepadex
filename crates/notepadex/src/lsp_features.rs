@@ -1605,6 +1605,14 @@ pub(crate) fn go_to(app: &mut App, path: &Path, r: Range) {
     if let Some(i) = find_or_open(app, path) {
         app.activate(i);
         select_range(app, i, r);
+    } else if app.sftp.opening.contains_key(path) {
+        // a file of a server comes a moment later
+        let at = path.to_path_buf();
+        app.open_path_then(path, move |app| {
+            if app.tabs.iter().any(|t| t.doc.path.as_ref() == Some(&at)) {
+                go_to(app, &at, r);
+            }
+        });
     }
 }
 

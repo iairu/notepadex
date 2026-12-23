@@ -16,6 +16,13 @@ fn wanted() -> bool {
     std::env::var_os("NOTEPADEX_DEVCONTAINER_TEST").is_some()
 }
 
+/// Writes file `path` in the container of `s`.
+fn put(s: &mut crate::sftp::Session, path: &str, data: &[u8]) {
+    let size = data.len() as u64;
+    let sent = &mut |_| ();
+    s.client.upload(path, size, &mut &*data, sent).unwrap();
+}
+
 struct Project {
     dir: PathBuf,
     made: Vec<Server>,
@@ -193,7 +200,7 @@ fn image_with_a_feature() {
     assert!(s.client.read_file(&file, 2).is_err());
     let odd = "/tmp/it's a $file.bin";
     let big: Vec<u8> = (0..700_000u32).map(|i| (i * 7) as u8).collect();
-    s.client.write_file(odd, &big).unwrap();
+    put(&mut s, odd, &big);
     assert_eq!(s.client.read_file(odd, 1 << 20).unwrap(), big);
     assert_eq!(s.client.stat(odd).unwrap().size, Some(700_000));
     let e = s.client.stat("/no/such").unwrap_err();
@@ -213,7 +220,7 @@ fn image_with_a_feature() {
         if uid != 0 {
             assert_eq!(sh(&server, "id -u"), uid.to_string());
             let new = format!("{folder}/src/new.txt");
-            s.client.write_file(&new, b"made there\n").unwrap();
+            put(&mut s, &new, b"made there\n");
             let made = std::fs::metadata(p.dir.join("src/new.txt")).unwrap();
             assert_eq!(made.uid(), uid);
         }
@@ -328,7 +335,7 @@ fn dockerfile_and_git() {
     names.sort();
     assert_eq!(names, [".devcontainer.json", "Dockerfile", "a b.txt"]);
     let file = format!("{folder}/a b.txt");
-    s.client.write_file(&file, b"changed\n").unwrap();
+    put(&mut s, &file, b"changed\n");
     assert_eq!(std::fs::read(p.dir.join("a b.txt")).unwrap(), b"changed\n");
     terminal_hangs_up(&server);
 }

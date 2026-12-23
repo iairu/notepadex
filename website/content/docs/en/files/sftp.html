@@ -32,7 +32,7 @@ description: Browse a server over SSH, open its files and save them back in plac
 </ul>
 
 <h2>How it works</h2>
-<p>An opened file is a copy on your computer, in NotepadEX's cache folder (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> on Windows, <code>~/Library/Caches/NotepadEX/sftp</code> on macOS, <code>~/.cache/notepadex/sftp</code> on Linux). Everything that works on files works on it: sessions, recent files, local history, syntax highlighting. Saving writes the copy, then sends it to the server. If the cache was cleared, a file of your last session is fetched from the server again. Files up to 256 MB can be opened.</p>
+<p>An opened file is a copy on your computer, in NotepadEX's cache folder (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> on Windows, <code>~/Library/Caches/NotepadEX/sftp</code> on macOS, <code>~/.cache/notepadex/sftp</code> on Linux). Everything that works on files works on it: sessions, recent files, local history, syntax highlighting. Saving writes the copy, then sends it to the server. If the cache was cleared, a file of your last session is fetched from the server again. Files of any size can be opened: while a large one comes, its progress is shown with a Cancel button, and it is not fetched again until it changes on the server.</p>
 
 <h2>In the web app</h2>
 <p>A browser cannot open SSH connections, so the web app shows these commands but cannot reach servers: use the desktop app for files on a server.</p>

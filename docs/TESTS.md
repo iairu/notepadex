@@ -19,4 +19,8 @@ When something is missing, the panel says so and has a button that runs the comm
 
 Tests made while running, such as the parameter sets of pytest, `test.each` and Go subtests, appear under their test after the first run. So do Rust's doc tests, which cannot be debugged and are not measured.
 
+## Remote folders
+
+In a folder opened with **File > Open Remote Folder (SSH)**, and in a dev container, the tests are found, run and measured on the server, with the tools installed there: `cargo`, `go`, `node`, and the Python of the project's `.venv` or the server's own. Stop ends them there too. The debugger does not run on servers, so tests cannot be debugged there. Tests of folders in WSL cannot be run yet.
+
 The web app has no Test Explorer, because it cannot start programs.

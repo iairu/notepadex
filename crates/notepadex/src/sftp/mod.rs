@@ -31,6 +31,8 @@ mod conn;
 #[cfg(not(target_arch = "wasm32"))]
 mod exec;
 pub mod proto;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) use conn::Session;
 #[cfg(not(target_arch = "wasm32"))]
 mod ui;
 
@@ -47,9 +49,6 @@ pub const CMD_OPEN_FOLDER: i32 = 915_152;
 pub const OPEN_TITLE: &str = "Open from Server (SFTP)...";
 pub const OPEN_FOLDER_TITLE: &str = "Open Remote Folder (SSH)...";
 pub const SAVE_TITLE: &str = "Save to Server (SFTP)...";
-
-/// The largest file opened from a server.
-pub const MAX_FILE: u64 = 256 * 1024 * 1024;
 
 pub fn handles(id: i32) -> bool {
     (CMD_OPEN..=CMD_OPEN_FOLDER).contains(&id)
@@ -104,6 +103,9 @@ impl Stamp {
     }
 }
 
+/// Done with the document a file of a server became.
+pub type Then = Box<dyn FnOnce(&mut App)>;
+
 #[derive(Default)]
 pub struct Sftp {
     #[cfg(not(target_arch = "wasm32"))]
@@ -115,6 +117,8 @@ pub struct Sftp {
     pub stamps: std::collections::HashMap<PathBuf, Stamp>,
     /// Copies just fetched to be opened: not fetched again on the way.
     pub fresh: std::collections::HashSet<PathBuf>,
+    /// Files being fetched to be opened, and what to do then.
+    pub opening: std::collections::HashMap<PathBuf, Vec<Then>>,
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
@@ -137,6 +141,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     {
         conn::poll(app, ctx);
         ui::show(app, ctx);
+        ui::transfers(app, ctx);
     }
     #[cfg(target_arch = "wasm32")]
     let _ = (app, ctx);
