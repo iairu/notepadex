@@ -861,6 +861,8 @@ mod tests {
                 let Some(href) = &s.link else { return };
                 if let Target::Page(key, anchor) = target(href, &p.key) {
                     match book.find(&key) {
+                        // made by the program (reference.rs)
+                        None if key.starts_with(REFERENCE) => {}
                         None => wrong.push(format!("{}: no page {key}", p.key)),
                         Some(i) => {
                             if let Some(a) = anchor {

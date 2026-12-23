@@ -157,6 +157,10 @@ fn help_book(manifest: &Path, out_dir: &Path, out: &mut String) {
         // { slug: "search", pages: ["find-and-replace", "find-in-files"] },
         let mut names = line.split('"').skip(1).step_by(2);
         let section = names.next().expect("a section's slug");
+        // the program makes its own (src/help/reference.rs)
+        if section == "reference" {
+            continue;
+        }
         keys.push(section.to_string());
         keys.extend(names.map(|p| format!("{section}/{p}")));
     }

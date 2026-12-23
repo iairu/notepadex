@@ -59,8 +59,19 @@ The pages under `/docs/` are built by `docs.mjs` from `content/docs/`, in the la
 - `<h2>` and `<h3>` get ids and go into the table of contents. Pictures are `/docs-img/<name>.webp` from `static/docs-img/` and need an `alt`; their sizes are filled in.
 - Where the steps differ by platform, `<div class="os"><div data-os="windows" data-label="Windows">...</div><!-- /panel --> ... </div><!-- /os -->` shows tabs that remember the reader's choice. `data-os` takes `windows`, `mac`, `linux` and `web`, several separated by commas.
 - `<ol class="steps" data-howto="...">` is also written as HowTo data, and `<details class="faq">` as FAQPage data. Each page also gets TechArticle and breadcrumb data, and the home a search box for search engines.
+- A section added to an English page before its translations have it is marked `<h2 data-en>`: the translated pages then show it in English, in its place. Without the mark the build fails. Remove the mark when every translation has the section.
 - `{{repo}}`, `{{issues}}`, `{{newissue}}` and `{{version}}` are replaced as on the other pages.
 - The words of the frame (header, search, footer) are in `content/docs/i18n/<lang>.json`. A translation goes into `content/docs/<lang>/` with the same file names, and is published under `/<lang>/docs/` with `hreflang` links between the languages; `LANGS` in `docs.mjs` lists them.
+
+### The Reference section
+
+`en/reference/` is written by the program, from the same lists as the Reference chapter of its Help Book. Do not edit those pages by hand. After a change of a command, a key or a setting, the test `uitest::help::website_reference` fails on Linux; write them again with
+
+```sh
+NOTEPADEX_WRITE_REFERENCE=1 cargo test -p notepadex website_reference
+```
+
+`/help/` leads to `/docs/` (`vercel.json`), so notepadex.com/help/code/git/ works too.
 
 ## Search engines
 

@@ -10,7 +10,7 @@
 //! - [`view`]: draws the book.
 
 pub mod book;
-mod reference;
+pub mod reference;
 pub mod view;
 
 use crate::app::App;
