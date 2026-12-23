@@ -5066,7 +5066,7 @@ impl App {
         part("hex_view", || crate::hex_view::windows(self, &ctx));
         part("canvas", || crate::canvas::frame(self));
         part("umlet", || crate::umlet::frame(self));
-        part("diagram", || crate::diagram::frame(self));
+        part("diagram", || crate::diagram::frame(self, &ctx));
         part("kanban", || crate::kanban::frame(self));
         part("help", || crate::help::frame(self, &ctx));
         part("todo", || crate::todo::frame(self, &ctx));

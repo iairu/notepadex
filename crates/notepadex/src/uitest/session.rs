@@ -20,6 +20,20 @@ fn stored(ui: &mut Ui) -> Option<String> {
     session.tabs.into_iter().next()?.text
 }
 
+/// The text files of the session, by name.
+fn text_files(ui: &mut Ui) -> Vec<(std::ffi::OsString, u64)> {
+    let dir = Store::open_default().unwrap();
+    let dir = dir.dir().join(&ui.app().session.id);
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .map(|e| e.unwrap())
+        .map(|e| (e.file_name(), e.metadata().unwrap().len()))
+        .collect();
+    files.sort_by_key(|(_, size)| *size);
+    files
+}
+
 /// Draws until the session begins (or ends) being written.
 fn until_writing(ui: &mut Ui, writing: bool) {
     let began = Instant::now();
@@ -60,5 +74,37 @@ fn written_aside() {
         let last = ui.text();
         assert!(crate::platform::closing(ui.app(), false));
         assert!(stored(&mut ui) == Some(last));
+    });
+}
+
+#[test]
+fn only_changed_texts_are_written() {
+    super::isolated("session::only_changed_texts_are_written", || {
+        let files = ["short.txt", "long.txt"].map(|n| super::work_dir().join(n));
+        std::fs::write(&files[0], "a").unwrap();
+        std::fs::write(&files[1], "b".repeat(1000)).unwrap();
+        let mut ui = Ui::sized(false, &files, vec2(1000.0, 700.0));
+        keep_session(&mut ui);
+        for tab in &mut ui.app().tabs {
+            tab.doc.insert("x");
+        }
+        until_writing(&mut ui, true);
+        until_writing(&mut ui, false);
+        let before = text_files(&mut ui);
+        assert_eq!(before.iter().map(|f| f.1).collect::<Vec<_>>(), [2, 1001]);
+
+        let short = ui.app().tabs.iter().position(|t| t.doc.len_chars() == 2);
+        ui.app().tabs[short.unwrap()].doc.insert("y");
+        until_writing(&mut ui, true);
+        until_writing(&mut ui, false);
+        let after = text_files(&mut ui);
+        assert_eq!(after.iter().map(|f| f.1).collect::<Vec<_>>(), [3, 1001]);
+        assert_ne!(after[0].0, before[0].0);
+        assert_eq!(after[1].0, before[1].0);
+
+        // closing the window writes no text again
+        assert!(crate::platform::closing(ui.app(), false));
+        assert_eq!(text_files(&mut ui), after);
+        assert!(stored(&mut ui).is_some());
     });
 }

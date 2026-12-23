@@ -23,6 +23,11 @@ large unsaved documents), only the interval from Preferences applies.
 It is written while you go on typing, however large the documents are. Closing the window waits until
 the latest text is stored.
 
+Each unsaved document has a text file of its own, in `sessions/<session id>` of the settings folder.
+Only the texts that changed are written. If one of these files is damaged, the other documents are
+not affected, and NotepadEX says which text it couldn't read. If the session's own file
+(`sessions/<session id>.json`) is damaged, the unsaved texts open as "recovered 1" and so on.
+
 - If the session can't be stored, for example because the disk is full, the status bar says so
   and NotepadEX tries again every few seconds.
 - If another program changed a file while its unsaved text was only in the session, NotepadEX
