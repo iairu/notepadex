@@ -139,6 +139,10 @@ const NOTEPADEX_IDS: &str = concat!(
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
+    // Performance > Undo History (see prefs.rs)
+    "#define IDC_STATIC_PERFORMANCE_UNDO 27306\n",
+    "#define IDC_EDIT_PERFORMANCE_UNDO 27307\n",
+    "#define IDC_STATIC_PERFORMANCE_UNDO_MB 27308\n",
 );
 
 /// NotepadEX's own dialog templates, in the Notepad++ resource script
@@ -285,6 +289,15 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         " Language's own pairs",IDC_CHECK_AUTOC_LANGPAIRS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,238,192,130,10
+END
+
+IDD_PREFERENCE_SUB_PERFORMANCE DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    LTEXT           "Undo memory per document:",IDC_STATIC_PERFORMANCE_UNDO,79,162,118,8
+    EDITTEXT        IDC_EDIT_PERFORMANCE_UNDO,201,160,24,12,ES_RIGHT | ES_NUMBER
+    LTEXT           "MB   (1 - 4096, 0: no limit)",IDC_STATIC_PERFORMANCE_UNDO_MB,228,162,140,8
 END
 
 IDD_PREFERENCE_SUB_MISC DIALOGEX 115, 10, 460, 205

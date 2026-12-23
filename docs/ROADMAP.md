@@ -72,6 +72,8 @@ Principles:
   match (every word, with a few synonyms such as "color"/"colour"), and the
   `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
   flashes it; the page shown marks every matching setting.
+- Preferences > Performance > Undo memory per document: older undo steps are kept
+  compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
   signs of waiting and, on Windows, the system's window effects.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
