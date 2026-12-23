@@ -802,6 +802,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     for (label, id) in crate::canvas::palette_entries()
         .chain(crate::umlet::palette_entries())
         .chain(crate::diagram::palette_entries())
+        .chain(crate::redraw::palette_entries())
     {
         out.push(Entry {
             label,

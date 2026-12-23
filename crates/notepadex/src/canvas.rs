@@ -1650,6 +1650,10 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                 {
                     after.push(After::Command(CMD_CANVAS_AS_TEXT));
                 }
+                if view.board.is_ok() {
+                    let chosen = crate::redraw::button(ui, nex_redraw::Format::Canvas);
+                    after.extend(chosen.map(After::Command));
+                }
                 ui.separator();
                 if ui
                     .button("Fit")
