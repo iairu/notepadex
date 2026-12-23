@@ -532,14 +532,40 @@ pub struct Note {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Index {
     pub roots: Vec<PathBuf>,
+    /// `roots` as the paths of tabs have them ([`tab_path`]).
+    pub real_roots: Vec<PathBuf>,
     pub files: Vec<Target>,
     pub notes: Vec<Note>,
 }
 
-/// Reads the files of `roots` and the links of their notes.
+/// The path a tab opened at `path` gets (`App::open_path`): links are
+/// followed, and on Windows it starts with `\\?\`. Folders keep the path
+/// they were opened with, which may be another one for the same place.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn tab_path(path: &Path) -> PathBuf {
+    // a remote folder is no folder here
+    if nex_core::ssh::locate(path).is_some() {
+        return path.to_path_buf();
+    }
+    let real = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    nex_core::wsl::normalize(&real)
+}
+
+/// Reads the files of `roots` and the links of their notes. The files have
+/// the paths their tabs have, so that an open note is not taken for another.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn scan(roots: &[PathBuf]) -> Index {
-    let files = crate::file_finder::list_files(roots);
+    let real_roots: Vec<PathBuf> = roots.iter().map(|r| tab_path(r)).collect();
+    let mut files = crate::file_finder::list_files(roots);
+    for f in &mut files {
+        let real = roots
+            .iter()
+            .zip(&real_roots)
+            .find_map(|(root, real)| Some(real.join(f.path.strip_prefix(root).ok()?)));
+        if let Some(real) = real {
+            f.path = real;
+        }
+    }
     let mut notes = Vec::new();
     #[cfg(not(target_arch = "wasm32"))]
     let utc_offset = crate::platform::utc_offset_secs();
@@ -564,6 +590,7 @@ pub fn scan(roots: &[PathBuf]) -> Index {
     }
     Index {
         roots: roots.to_vec(),
+        real_roots,
         files: targets(files),
         notes,
     }
@@ -701,8 +728,14 @@ fn tab_is_note(app: &App, i: usize) -> bool {
 /// else the file name.
 pub(crate) fn rel_of(app: &App, path: &Path) -> String {
     let roots = &app.panels.folders;
-    for root in roots {
-        if let Ok(r) = path.strip_prefix(root) {
+    let index = &app.wiki.index;
+    for (i, root) in roots.iter().enumerate() {
+        let real = index.real_roots.get(i).filter(|_| index.roots == *roots);
+        let inside = path
+            .strip_prefix(root)
+            .ok()
+            .or_else(|| path.strip_prefix(real?).ok());
+        if let Some(r) = inside {
             let r = r.to_string_lossy().replace('\\', "/");
             if roots.len() > 1 {
                 let name = root
@@ -912,6 +945,7 @@ fn refresh_in_browser(app: &mut App, ctx: &egui::Context, roots: Vec<PathBuf>) {
             set_index(
                 app,
                 Index {
+                    real_roots: roots.clone(),
                     roots,
                     files,
                     notes,
@@ -1780,6 +1814,14 @@ mod tests {
             .map(|n| n.rel.as_str())
             .collect();
         assert_eq!(back, vec!["notes/Plan.md"]);
+        // a folder opened by another path: the notes have their tabs' paths
+        let real = std::fs::canonicalize(&dir).unwrap();
+        for root in [dir.clone(), dir.join("notes").join("..")] {
+            let index = scan(std::slice::from_ref(&root));
+            assert_eq!((&index.roots[0], &index.real_roots[0]), (&root, &real));
+            let home = index.notes.iter().find(|n| n.rel == "Home.md").unwrap();
+            assert_eq!(home.path, real.join("Home.md"));
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
