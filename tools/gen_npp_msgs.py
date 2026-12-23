@@ -83,6 +83,53 @@ for name, v in msgs + sci:
     if ty == "u32" and v < 0:
         ty = "i32"
     out.append("pub const %s: %s = %d;" % (name, ty, v))
+
+# What the parameters of the Scintilla messages point at, for plugins that
+# run in a process of their own (crate::npp::wire). Messages that are not
+# there take and give plain numbers.
+KINDS = {"textrange": "Range", "textrangefull": "Range", "findtext": "Find",
+         "findtextfull": "Find", "formatrange": "Refused", "formatrangefull": "Refused",
+         "cells": "Counted", "stringresult": "Out", "pointer": "Refused"}
+# opaque numbers of NotepadEX's own
+NUMBERS = {"SetDocPointer", "AddRefDocument", "ReleaseDocument"}
+
+
+def kind(par, first, name):
+    ty = par.split()[0] if par.split() else ""
+    if ty == "string":
+        if name.endswith("SetStyles"):
+            return "Styles"
+        if name.endswith("RGBAImage"):
+            return "Pixels"
+        if name in ("MarkerDefinePixmap", "RegisterImage"):
+            return "Pixmap"
+        return "Counted" if first.split()[-1:] == ["length"] else "Text"
+    return KINDS.get(ty, "Number")
+
+
+out += ["", "/// What a parameter of a Scintilla message is.",
+        "#[derive(Clone, Copy, Debug, PartialEq, Eq)]", "pub enum Param {",
+        "    Number,", "    /// A NUL terminated string.", "    Text,",
+        "    /// As many bytes as wParam says, or a NUL terminated string.", "    Counted,",
+        "    /// A style for each byte of the annotation of line wParam.", "    Styles,",
+        "    /// A picture of the size set before.", "    Pixels,",
+        "    /// An XPM picture: a string, or an array of them.", "    Pixmap,",
+        "    /// A buffer for text.", "    Out,", "    /// `Sci_TextRangeFull`.", "    Range,",
+        "    /// `Sci_TextToFindFull`.", "    Find,",
+        "    /// Something that means nothing in another process.", "    Refused,", "}", "",
+        "/// The Scintilla messages with a parameter that is not a number: wParam",
+        "/// and lParam (Scintilla.iface).", "#[rustfmt::skip]",
+        "pub const SCI_PARAMS: &[(u32, Param, Param)] = &["]
+for line in open(os.path.join(npp, "scintilla/include/Scintilla.iface"), encoding="utf-8"):
+    m = re.match(r"(?:fun|get|set) \S+ (\w+)=(\d+)\(([^,]*),([^)]*)\)", line)
+    if not m or m.group(1) in NUMBERS:
+        continue
+    w, l = kind(m.group(3), "", m.group(1)), kind(m.group(4), m.group(3), m.group(1))
+    if (w, l) != ("Number", "Number"):
+        # Scintilla.h leaves some old ones out
+        n = "SCI_" + m.group(1).upper()
+        out.append("    (%s, Param::%s, Param::%s)," % (n if n in seen else m.group(2), w, l))
+out.append("];")
 dest = os.path.join(root, "crates", "notepadex", "src", "npp", "msgs.rs")
 os.makedirs(os.path.dirname(dest), exist_ok=True)
 open(dest, "w").write("\n".join(out) + "\n")

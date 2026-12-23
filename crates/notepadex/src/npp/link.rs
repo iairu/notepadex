@@ -1,0 +1,478 @@
+//! Notepad++ plugins in processes of their own, seen from NotepadEX.
+//!
+//! Such a plugin runs in a second NotepadEX program without a window
+//! ([`super::apart`]). When it crashes, that program ends and NotepadEX
+//! goes on. The two talk with `WM_COPYDATA`, which carries bytes from one
+//! process to another. Windows delivers it even while the receiver itself
+//! waits for an answer, so a plugin that is being called can ask NotepadEX
+//! something, as it can with the messages of Notepad++.
+//!
+//! * [`call`] has the plugin do something and waits until it is done;
+//! * while it waits, and between frames, the plugin's questions arrive at
+//!   [`proc`] and are answered from the App.
+
+use super::win::{self, wide, ScNotification};
+use super::wire::Writer;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::ffi::c_void;
+use std::os::windows::io::AsRawHandle as _;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+use windows_sys::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
+use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+/// What a `WM_COPYDATA` is: the low byte of `dwData`; the rest is the
+/// number of the call or question it belongs to.
+pub mod kind {
+    // to the plugin
+    pub const LOAD: usize = 1;
+    pub const IDS: usize = 2;
+    pub const NOTIFY: usize = 3;
+    pub const MESSAGE: usize = 4;
+    pub const COMMAND: usize = 5;
+    pub const CLOSED: usize = 6;
+    pub const QUIT: usize = 7;
+    pub const ANSWER: usize = 8;
+    // from the plugin
+    pub const HELLO: usize = 20;
+    pub const ASK: usize = 21;
+    pub const DONE: usize = 22;
+}
+
+/// The argument that makes this program a plugin's process.
+pub const ARGUMENT: &str = "--notepad++-plugin";
+
+/// How long a plugin may do nothing before the user is asked about it.
+const PATIENCE: Duration = Duration::from_secs(10);
+
+/// A plugin's process.
+struct Peer {
+    process: std::process::Child,
+    dll: PathBuf,
+    /// Its windows: where it takes calls, and what the plugin takes for
+    /// Notepad++ and its two editors. Null until it said hello.
+    control: HWND,
+    npp: HWND,
+    sci: [HWND; 2],
+    /// Where they were last put.
+    placed: Vec<[i32; 4]>,
+    /// The App knows that it ended.
+    buried: bool,
+}
+
+thread_local! {
+    static PEERS: RefCell<Vec<Peer>> = const { RefCell::new(Vec::new()) };
+    /// Where plugins send their questions.
+    static CONTROL: Cell<HWND> = const { Cell::new(std::ptr::null_mut()) };
+    /// The results of calls that are done.
+    static DONE: RefCell<HashMap<usize, Vec<u8>>> = RefCell::new(HashMap::new());
+    static NEXT: Cell<usize> = const { Cell::new(1) };
+}
+
+fn peer<R>(pid: u32, f: impl FnOnce(&mut Peer) -> R) -> Option<R> {
+    PEERS.with(|p| {
+        let mut p = p.borrow_mut();
+        p.iter_mut().find(|p| p.process.id() == pid).map(f)
+    })
+}
+
+/// Sends bytes to a window of another process; what its procedure gives.
+/// None when it did not take them in time.
+pub fn send(
+    to: HWND,
+    from: HWND,
+    kind: usize,
+    id: usize,
+    bytes: &[u8],
+    wait: Option<Duration>,
+) -> Option<isize> {
+    let data = COPYDATASTRUCT {
+        dwData: kind | id << 8,
+        cbData: bytes.len() as u32,
+        lpData: bytes.as_ptr() as *mut c_void,
+    };
+    let l = &raw const data as isize;
+    // SAFETY: the data lives until the message is taken; Windows copies it.
+    unsafe {
+        let Some(wait) = wait else {
+            return Some(SendMessageW(to, WM_COPYDATA, from as usize, l));
+        };
+        let mut r = 0usize;
+        let ms = wait.as_millis() as u32;
+        let ok = SendMessageTimeoutW(
+            to,
+            WM_COPYDATA,
+            from as usize,
+            l,
+            SMTO_NORMAL,
+            ms,
+            &raw mut r,
+        );
+        (ok != 0).then_some(r as isize)
+    }
+}
+
+/// The bytes of a `WM_COPYDATA`: kind, number and content.
+///
+/// # Safety
+/// `l` is that of a `WM_COPYDATA`.
+pub unsafe fn received(l: LPARAM) -> Option<(usize, usize, Vec<u8>)> {
+    let d = (l as *const COPYDATASTRUCT).as_ref()?;
+    let bytes = if d.lpData.is_null() {
+        Vec::new()
+    } else {
+        std::slice::from_raw_parts(d.lpData as *const u8, d.cbData as usize).to_vec()
+    };
+    Some((d.dwData & 0xFF, d.dwData >> 8, bytes))
+}
+
+/// A window that only gets messages, with the procedure `f`.
+pub fn message_window(class: &str, f: WNDPROC) -> HWND {
+    let class = wide(class);
+    // SAFETY: a plain window class and a window of it.
+    unsafe {
+        let instance = GetModuleHandleW(std::ptr::null());
+        let mut wc: WNDCLASSW = std::mem::zeroed();
+        wc.lpfnWndProc = f;
+        wc.hInstance = instance;
+        wc.lpszClassName = class.as_ptr();
+        RegisterClassW(&wc);
+        CreateWindowExW(
+            0,
+            class.as_ptr(),
+            std::ptr::null(),
+            0,
+            0,
+            0,
+            0,
+            0,
+            HWND_MESSAGE,
+            std::ptr::null_mut(),
+            instance,
+            std::ptr::null(),
+        )
+    }
+}
+
+fn process_of(window: HWND) -> u32 {
+    let mut pid = 0;
+    // SAFETY: any handle may be asked about.
+    unsafe { GetWindowThreadProcessId(window, &raw mut pid) };
+    pid
+}
+
+/// What plugins send: they are ready, a call is done, or a question.
+unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if msg != WM_COPYDATA {
+        return DefWindowProcW(hwnd, msg, w, l);
+    }
+    let from = w as HWND;
+    let pid = process_of(from);
+    let (Some(control), Some((kind, id, bytes))) = (peer(pid, |p| p.control), received(l)) else {
+        return 0;
+    };
+    match kind {
+        kind::HELLO => {
+            let mut r = super::wire::Reader(&bytes);
+            let mut window = || r.number().unwrap_or(0) as HWND;
+            let (npp, sci) = (window(), [window(), window()]);
+            peer(pid, |p| {
+                p.control = from;
+                p.npp = npp;
+                p.sci = sci;
+            });
+            1
+        }
+        kind::DONE => {
+            DONE.with(|d| d.borrow_mut().insert(id, bytes));
+            1
+        }
+        kind::ASK => {
+            let (r, out) =
+                win::with_app(|app| super::host::asked(app, pid, &bytes)).unwrap_or_default();
+            if !out.is_empty() {
+                send(control, hwnd, kind::ANSWER, id, &out, None);
+            }
+            r
+        }
+        _ => 0,
+    }
+}
+
+/// Starts the process for the plugin `dll`: `hello` waits for it.
+pub fn start(main: HWND, dll: &Path) -> Result<u32, String> {
+    if CONTROL.with(|c| c.get()).is_null() {
+        CONTROL.with(|c| c.set(message_window("NotepadEXPlugins", Some(proc))));
+    }
+    let control = CONTROL.with(|c| c.get());
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let process = std::process::Command::new(exe)
+        .arg(ARGUMENT)
+        .arg((control as usize).to_string())
+        .arg((main as usize).to_string())
+        .arg(dll)
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let pid = process.id();
+    PEERS.with(|p| {
+        p.borrow_mut().push(Peer {
+            process,
+            dll: dll.to_path_buf(),
+            control: std::ptr::null_mut(),
+            npp: std::ptr::null_mut(),
+            sci: [std::ptr::null_mut(); 2],
+            placed: Vec::new(),
+            buried: false,
+        })
+    });
+    Ok(pid)
+}
+
+/// Waits until the process takes calls.
+pub fn hello(pid: u32) -> Result<(), String> {
+    let ready = || peer(pid, |p| !p.control.is_null()) == Some(true);
+    if wait(pid, &ready, Some(Duration::from_secs(20))) {
+        return Ok(());
+    }
+    stop(pid);
+    Err("Its process did not start.".into())
+}
+
+/// Waits until `until` holds, answering the plugin's questions. False when
+/// the process ended first, or after `limit`.
+fn wait(pid: u32, until: &dyn Fn() -> bool, limit: Option<Duration>) -> bool {
+    let Some(process) = peer(pid, |p| p.process.as_raw_handle() as HANDLE) else {
+        return false;
+    };
+    let since = Instant::now();
+    let mut ask_at = PATIENCE;
+    loop {
+        if until() {
+            return true;
+        }
+        let gone = since.elapsed();
+        if limit.is_some_and(|l| gone > l) {
+            return false;
+        }
+        // A plugin that takes its time, maybe because it shows a dialog: the
+        // window goes on as it does while a native dialog is open.
+        let all = gone > Duration::from_millis(300);
+        // SAFETY: the usual message loop of this thread.
+        unsafe {
+            let ended = MsgWaitForMultipleObjectsEx(
+                1,
+                &raw const process,
+                100,
+                if all { QS_ALLINPUT } else { QS_SENDMESSAGE },
+                MWMO_INPUTAVAILABLE,
+            ) == 0;
+            let mut m: MSG = std::mem::zeroed();
+            if all {
+                // Not until none is left: a window that is always being
+                // drawn again would keep the time from being looked at.
+                let turn = Instant::now();
+                while turn.elapsed() < Duration::from_millis(50)
+                    && PeekMessageW(&raw mut m, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0
+                {
+                    if m.message == WM_QUIT {
+                        PostQuitMessage(m.wParam as i32);
+                        return until();
+                    }
+                    TranslateMessage(&raw const m);
+                    DispatchMessageW(&raw const m);
+                    if until() {
+                        return true;
+                    }
+                }
+            } else {
+                // only messages that were sent
+                let sent = PM_NOREMOVE | QS_SENDMESSAGE << 16;
+                PeekMessageW(&raw mut m, std::ptr::null_mut(), 0, 0, sent);
+            }
+            if ended {
+                return until();
+            }
+        }
+        if limit.is_none() && gone > ask_at {
+            if !responds(pid) && !until() && ask_to_stop(pid) {
+                stop(pid);
+                return false;
+            }
+            ask_at = since.elapsed() + PATIENCE * 3;
+        }
+    }
+}
+
+/// Whether the plugin looks at its messages: one that shows a dialog does.
+fn responds(pid: u32) -> bool {
+    let Some(control) = peer(pid, |p| p.control) else {
+        return false;
+    };
+    let mut r = 0usize;
+    // SAFETY: a message without a meaning.
+    unsafe { SendMessageTimeoutW(control, WM_NULL, 0, 0, SMTO_NORMAL, 1000, &raw mut r) != 0 }
+}
+
+fn ask_to_stop(pid: u32) -> bool {
+    let name = peer(pid, |p| name(&p.dll)).unwrap_or_default();
+    let text = wide(&format!(
+        "The plugin {name} is not responding. Stop it?\n\nYour documents are not affected."
+    ));
+    let title = wide("NotepadEX");
+    // SAFETY: a message box, which shows although the window is busy.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND | MB_TASKMODAL,
+        ) == IDYES
+    }
+}
+
+pub fn name(dll: &Path) -> String {
+    dll.file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Ends the process at once.
+pub fn stop(pid: u32) {
+    peer(pid, |p| {
+        let _ = p.process.kill();
+        let _ = p.process.wait();
+    });
+}
+
+fn alive(pid: u32) -> bool {
+    peer(pid, |p| matches!(p.process.try_wait(), Ok(None))) == Some(true)
+}
+
+/// Has the plugin do something, and waits for the result. None when its
+/// process ended. Call it within [`win::call`].
+pub fn call(pid: u32, kind: usize, bytes: &[u8]) -> Option<Vec<u8>> {
+    let control = peer(pid, |p| p.control).filter(|c| !c.is_null())?;
+    if !alive(pid) {
+        return None;
+    }
+    let id = NEXT.with(|n| n.replace(n.get() + 1));
+    if kind == kind::COMMAND {
+        // its dialogs may come to the front
+        // SAFETY: any process may be named.
+        unsafe { AllowSetForegroundWindow(pid) };
+    }
+    let us = CONTROL.with(|c| c.get());
+    send(control, us, kind, id, bytes, Some(PATIENCE));
+    let done = || DONE.with(|d| d.borrow().contains_key(&id));
+    wait(pid, &done, None);
+    DONE.with(|d| d.borrow_mut().remove(&id))
+}
+
+/// `beNotified` of the plugin. `from`: 0 the main window, 1 and 2 the
+/// editors.
+pub fn notify(pid: u32, from: isize, n: &ScNotification) {
+    // SAFETY: a structure without padding that matters, read as bytes; its
+    // text is as long as it says, and that of the other notifications ends
+    // with a NUL.
+    let bytes = unsafe {
+        let raw = std::slice::from_raw_parts(
+            (&raw const *n).cast::<u8>(),
+            std::mem::size_of::<ScNotification>(),
+        );
+        let text = match n.nmhdr.code {
+            super::msgs::NPPN_CMDLINEPLUGINMSG if from == 0 => {
+                win::from_wide(n.nmhdr.id_from as *const u16).into_bytes()
+            }
+            super::msgs::SCN_MODIFIED if !n.text.is_null() => {
+                std::slice::from_raw_parts(n.text, n.length.max(0) as usize).to_vec()
+            }
+            _ => super::sci::c_str(n.text as isize).to_vec(),
+        };
+        Writer::default()
+            .number(from)
+            .bytes(raw)
+            .number(!n.text.is_null() as isize)
+            .bytes(&text)
+    };
+    call(pid, kind::NOTIFY, &bytes.0);
+}
+
+/// The process that window `w` belongs to, if it is a plugin's.
+pub fn owner(w: HWND) -> Option<u32> {
+    let pid = process_of(w);
+    peer(pid, |_| pid)
+}
+
+/// The plugins whose processes ended since the last time.
+pub fn ended() -> Vec<u32> {
+    let mut out = Vec::new();
+    PEERS.with(|p| {
+        for p in p.borrow_mut().iter_mut().filter(|p| !p.buried) {
+            if !matches!(p.process.try_wait(), Ok(None)) {
+                p.buried = true;
+                out.push(p.process.id());
+            }
+        }
+    });
+    out
+}
+
+/// Lays the windows the plugins take for Notepad++ over the real one:
+/// `views` are the places of the editors in it. Dialogs are centred on them
+/// and lists placed by them.
+pub fn place(main: HWND, views: &[[i32; 4]]) {
+    let mut at = POINT { x: 0, y: 0 };
+    // SAFETY: the main window.
+    let window = unsafe {
+        let mut r: RECT = std::mem::zeroed();
+        GetClientRect(main, &raw mut r);
+        ClientToScreen(main, &raw mut at);
+        [at.x, at.y, r.right, r.bottom]
+    };
+    let places: Vec<[i32; 4]> = std::iter::once(window)
+        .chain(views.iter().copied())
+        .collect();
+    PEERS.with(|p| {
+        for p in p.borrow_mut().iter_mut() {
+            if p.buried || p.npp.is_null() || p.placed == places {
+                continue;
+            }
+            for (w, r) in [p.npp, p.sci[0], p.sci[1]].into_iter().zip(&places) {
+                // SAFETY: a window of the plugin's process, moved when that
+                // comes to it.
+                unsafe {
+                    SetWindowPos(
+                        w,
+                        std::ptr::null_mut(),
+                        r[0],
+                        r[1],
+                        r[2],
+                        r[3],
+                        SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+                    );
+                }
+            }
+            p.placed.clone_from(&places);
+        }
+    });
+}
+
+/// NotepadEX ends: the processes have a moment to do so too.
+pub fn quit() {
+    let pids: Vec<u32> = PEERS.with(|p| p.borrow().iter().map(|p| p.process.id()).collect());
+    for &pid in pids.iter().filter(|p| alive(**p)) {
+        call(pid, kind::QUIT, &[]);
+    }
+    let until = Instant::now() + Duration::from_secs(2);
+    for pid in pids {
+        while alive(pid) && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        stop(pid);
+    }
+}

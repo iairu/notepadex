@@ -3,8 +3,10 @@
 
 use super::msgs::*;
 use super::win::{
-    self, from_wide, to_wide, wide, CommunicationInfo, DockData, ShortcutKey, ToolbarIcon,
+    self, from_wide, to_wide, wide, CommunicationInfo, DockData, SessionInfo, ShortcutKey,
+    ToolbarIcon,
 };
+use super::wire::{self, Reader, Writer};
 use super::{buffer_id, tab_of_buffer, StatusText, ID_DYNAMIC_LAST};
 use crate::app::App;
 use crate::resources::cmd;
@@ -604,6 +606,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         } else {
                             std::ptr::null_mut()
                         },
+                        images: [None, None],
                     });
                 }
             }
@@ -725,36 +728,18 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
         }
         NPPM_SAVESESSION => {
-            // Notepad++'s sessionInfo
-            #[repr(C)]
-            struct SessionInfo {
-                path: *const u16,
-                nb_file: i32,
-                files: *const *const u16,
-            }
             let Some(info) = (l as *const SessionInfo).as_ref() else {
                 return 0;
             };
             let path = from_wide(info.path);
-            let xml = if info.files.is_null() || info.nb_file <= 0 {
-                crate::session::to_npp_xml(app)
+            let files: Vec<String> = if info.files.is_null() {
+                Vec::new()
             } else {
-                let tabs = (0..info.nb_file as usize)
+                (0..info.nb_file.max(0) as usize)
                     .map(|n| from_wide(*info.files.add(n)))
-                    .filter(|f| Path::new(f).exists())
-                    .map(|f| nex_session::TabState {
-                        lang: Some(nex_core::lang::detect(Path::new(&f)).short_name.to_owned()),
-                        name: Some(f),
-                        ..Default::default()
-                    })
-                    .collect();
-                let session = nex_session::Session {
-                    tabs,
-                    ..Default::default()
-                };
-                nex_session::npp::to_xml(&session, app.settings.word_wrap)
+                    .collect()
             };
-            if !path.is_empty() && nex_core::safe_write::write(&path, xml).is_ok() {
+            if save_session(app, &path, files) {
                 info.path as isize
             } else {
                 0
@@ -865,6 +850,140 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             *app.npp.unanswered.entry(msg).or_default() += 1;
             0
         }
+    }
+}
+
+/// Writes a session file: of `files`, or of what is open if there are none.
+fn save_session(app: &App, path: &str, files: Vec<String>) -> bool {
+    let xml = if files.is_empty() {
+        crate::session::to_npp_xml(app)
+    } else {
+        let tabs = files
+            .into_iter()
+            .filter(|f| Path::new(f).exists())
+            .map(|f| nex_session::TabState {
+                lang: Some(nex_core::lang::detect(Path::new(&f)).short_name.to_owned()),
+                name: Some(f),
+                ..Default::default()
+            })
+            .collect();
+        let session = nex_session::Session {
+            tabs,
+            ..Default::default()
+        };
+        nex_session::npp::to_xml(&session, app.settings.word_wrap)
+    };
+    !path.is_empty() && nex_core::safe_write::write(path, xml).is_ok()
+}
+
+/// A question of a plugin in the process `pid` ([`super::apart::ask`]): the
+/// result, and the bytes that go with it.
+pub fn asked(app: &mut App, pid: u32, question: &[u8]) -> (isize, Vec<u8>) {
+    let r = answer(app, pid, &mut Reader(question)).unwrap_or_default();
+    repaint(app);
+    r
+}
+
+fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
+    use super::apart::ask;
+    let done = |r: isize| Some((r, Vec::new()));
+    match r.number()? {
+        ask::NPP => {
+            let msg = r.number()? as u32;
+            // SAFETY: `answer` makes the memory the message expects.
+            wire::answer(false, msg, r.bytes()?, &mut |m, w, l| unsafe {
+                nppm_inner(app, m, w, l)
+            })
+        }
+        ask::SCI => {
+            let (view, msg) = (r.number()? as usize, r.number()? as u32);
+            // SAFETY: as above.
+            wire::answer(true, msg, r.bytes()?, &mut |m, w, l| unsafe {
+                super::sci_message(app, view, m, w, l)
+            })
+        }
+        ask::TEXT => {
+            let view = r.number()? as usize;
+            let known = (r.number()?, r.number()?);
+            let doc = match view {
+                0 | 1 => {
+                    let i = crate::views::shown(app, view == 1);
+                    i.map(|i| &app.tabs[crate::views::document_index(app, i)])
+                        .or(app.npp.blank.as_deref())
+                }
+                _ => app.npp.extra.get(view - 2).map(|(t, _)| &**t),
+            };
+            let Some(tab) = doc else {
+                return Some((0, Writer::default().number(-1).number(0).bytes(&[]).0));
+            };
+            let now = (tab.id as isize, tab.doc.revision() as isize);
+            if now == known {
+                return done(1);
+            }
+            let text = tab.doc.text();
+            let out = Writer::default().number(now.0).number(now.1);
+            Some((1, out.text(&text).0))
+        }
+        ask::DOCK => {
+            let client = r.number()? as HWND;
+            // only its own windows
+            if super::link::owner(client) != Some(pid) {
+                return done(FALSE);
+            }
+            let (dlg_id, mask) = (r.number()? as i32, r.number()? as u32);
+            let [name, module, info] = [r.text()?, r.text()?, r.text()?].map(|s| wide(&s));
+            let data = DockData {
+                client,
+                name: name.as_ptr(),
+                dlg_id,
+                mask,
+                icon_tab: std::ptr::null_mut(),
+                add_info: info.as_ptr(),
+                rc_float: Default::default(),
+                prev_cont: 0,
+                module_name: module.as_ptr(),
+            };
+            // SAFETY: the data NPPM_DMMREGASDCKDLG expects.
+            done(unsafe { nppm_inner(app, NPPM_DMMREGASDCKDLG, 0, &raw const data as isize) })
+        }
+        ask::TOOLBAR => {
+            let cmd = r.number()? as i32;
+            let mut images = [None, None];
+            for i in &mut images {
+                let size = [r.number()? as usize, r.number()? as usize];
+                let pixels = r.bytes()?;
+                if !pixels.is_empty() && size.iter().all(|s| (1..=256).contains(s)) {
+                    let fits = pixels.len() == size[0] * size[1] * 4;
+                    *i = fits.then(|| egui::ColorImage::from_rgba_unmultiplied(size, pixels));
+                }
+            }
+            app.npp.host.as_mut()?.toolbar.push(ToolbarIcon {
+                cmd,
+                bitmap: std::ptr::null_mut(),
+                icon: std::ptr::null_mut(),
+                icon_dark: std::ptr::null_mut(),
+                images,
+            });
+            done(TRUE)
+        }
+        ask::NEW_VIEW => done(win::new_view(app) as isize),
+        ask::SESSION_FILES => {
+            let Some(files) = session_files(&r.text()?) else {
+                return done(FALSE);
+            };
+            let out = files.iter().fold(Writer::default(), |w, f| w.text(f));
+            Some((TRUE, out.0))
+        }
+        ask::SAVE_SESSION => {
+            let path = r.text()?;
+            let files = std::iter::from_fn(|| r.text()).collect();
+            done(save_session(app, &path, files) as isize)
+        }
+        ask::COMMAND => {
+            command(app, r.number()? as i32);
+            done(0)
+        }
+        _ => None,
     }
 }
 
