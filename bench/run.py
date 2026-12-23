@@ -43,6 +43,29 @@ pub fn item_{n}(values: &[u32], name: &str) -> Option<String> {{
 """
 
 
+HTML = """\
+<section id="part-{n}" class="part">
+  <style>.part-{n} {{ color: #336699; margin: {n}px; }}</style>
+  <h2 onclick="show({n})">Part {n}</h2>
+  <script>
+    function show{n}(value) {{ if (value > {n}) {{ return [value, "{n}"]; }} return null; }}
+  </script>
+  <p>The <b>quick</b> brown fox &amp; the lazy dog.</p>
+</section>
+"""
+
+PERL = """\
+# item {n}
+sub item_{n} {{
+    my ($self, %args) = @_;
+    my $total = 0;
+    foreach my $v (@{{ $args{{values}} }}) {{ $total += $v * {n}; }}
+    return $total =~ /^\\d+$/ ? "total: $total" : undef;
+}}
+
+"""
+
+
 def documents(folder: Path) -> dict[str, list[str]]:
     """The documents, by the name of their case."""
     small = folder / "small.rs"
@@ -55,17 +78,46 @@ def documents(folder: Path) -> dict[str, list[str]]:
     notes = folder / "notes.md"
     part = "## Part {n}\n\nSome *text* with `code`, a [link](https://example.com) and:\n\n- one\n- [ ] two\n\n"
     notes.write_text("".join(part.format(n=n) for n in range(2_000)))
+    items = [{"id": n, "name": f"item {n}", "tags": ["a", "b"], "on": n % 2 == 0} for n in range(15_000)]
+    data = folder / "data.json"
+    data.write_text(json.dumps(items, indent=2))
+    # all on one line
+    line_json = folder / "line.json"
+    line_json.write_text(json.dumps(items))
+    page = folder / "page.html"
+    page.write_text("".join(HTML.format(n=n) for n in range(2_000)))
+    script = folder / "script.pl"
+    script.write_text("".join(PERL.format(n=n) for n in range(4_000)))
+    # a paragraph a line, with Word wrap on
+    prose = folder / "prose.txt"
+    prose.write_text("".join(line.format(n=n).strip() * 12 + "\n\n" for n in range(1_500)))
     return {
         "empty": [],
         "small.rs": [str(small)],
         "big.rs": [str(big)],
         "text.txt": [str(text)],
         "notes.md": [str(notes)],
+        "data.json": [str(data)],
+        "line.json": [str(line_json)],
+        "page.html": [str(page)],
+        "script.pl": [str(script)],
+        "prose.txt": [str(prose)],
     }
 
 
-def run_once(exe: Path, files: list[str], folder: Path) -> dict[str, float]:
+# Settings of a case that are not the usual ones.
+CONFIG = {
+    "prose.txt": """<NotepadPlus><GUIConfigs>
+<GUIConfig name="ScintillaPrimaryView" Wrap="yes" />
+</GUIConfigs></NotepadPlus>
+""",
+}
+
+
+def run_once(exe: Path, case: str, files: list[str], folder: Path) -> dict[str, float]:
     settings = Path(tempfile.mkdtemp(dir=folder))
+    if case in CONFIG:
+        (settings / "config.xml").write_text(CONFIG[case])
     out = settings / "result.json"
     env = dict(os.environ, NOTEPADEX_CONFIG_DIR=str(settings), NOTEPADEX_BENCH=str(out))
     command = [str(exe), "-multiInst", *files]
@@ -120,7 +172,7 @@ def main() -> None:
             if args.case and case not in args.case:
                 continue
             print(f"{case}...", file=sys.stderr)
-            runs = [run_once(exe, files, folder) for _ in range(args.runs)]
+            runs = [run_once(exe, case, files, folder) for _ in range(args.runs)]
             result[case] = {
                 name: statistics.median(r[name] for r in runs if name in r) for name in runs[0]
             }
