@@ -88,7 +88,9 @@ pub struct Local {
     text: (Vec<(u64, u64)>, f64),
     /// How long the last write of text took, in seconds.
     cost: f64,
-    /// The last write has begun, and its end is not known yet (web app).
+    /// The last write had text that was not stored before.
+    with_text: bool,
+    /// The last write has begun, and its end is not known yet.
     underway: bool,
     /// How it ended: whether it is stored.
     ended: Option<bool>,
@@ -108,11 +110,20 @@ impl Local {
             retry_at: 0.0,
             text: Default::default(),
             cost: 0.0,
+            with_text: false,
             underway: false,
             ended: None,
             #[cfg(not(target_arch = "wasm32"))]
             desktop: Default::default(),
         }
+    }
+}
+
+#[cfg(test)]
+impl Local {
+    /// The session is being written, or its end was not taken note of yet.
+    pub fn is_writing(&self) -> bool {
+        self.underway
     }
 }
 
@@ -708,6 +719,7 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     let now = ctx.input(|i| i.time);
     settle(app, ctx, now);
     if app.session.underway {
+        look_again(ctx);
         return false;
     }
     let print = print(app);
@@ -763,7 +775,18 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     }
     begin(app, print, new_text);
     settle(app, ctx, now);
+    if app.session.underway {
+        look_again(ctx);
+    }
     !app.session.failed && !app.session.underway
+}
+
+/// While the session is being written on another thread: a frame soon, to
+/// see how that went. The browser says so itself.
+fn look_again(ctx: &egui::Context) {
+    if !crate::platform::IS_WEB {
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+    }
 }
 
 /// Writes the session, which is `print` now.
@@ -771,7 +794,8 @@ fn begin(app: &mut App, print: Vec<Print>, new_text: bool) {
     let begun = crate::startup::uptime();
     let end = store_open(app);
     let state = &mut app.session;
-    if new_text || state.stored.is_none() {
+    state.with_text = new_text || state.stored.is_none();
+    if state.with_text {
         state.cost = (crate::startup::uptime() - begun).as_secs_f64();
     }
     state.stored = Some((print, app.active));
@@ -785,6 +809,13 @@ fn settle(app: &mut App, ctx: &egui::Context, now: f64) {
     let state = &mut app.session;
     if !state.underway {
         return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(written) = state.desktop.written() {
+        state.ended = Some(written.ok);
+        if state.with_text {
+            state.cost = written.seconds;
+        }
     }
     #[cfg(target_arch = "wasm32")]
     if let (None, Some(outcome)) = (state.ended, web_store::outcome()) {
@@ -837,34 +868,64 @@ pub fn flush(app: &mut App, ctx: &egui::Context) -> bool {
     !app.session.failed && !app.session.underway
 }
 
-/// Writes the session now. `open` tells whether the window should come
-/// back at the next launch.
+/// Waits for the write that is underway, if any. [`settle`] takes note of it.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn write(app: &App, open: bool) -> bool {
+pub fn finish_writing(app: &mut App) {
+    if let Some(written) = app.session.desktop.finish_writing() {
+        app.session.ended = Some(written.ok);
+    }
+}
+
+/// Writes the session now, and returns when that is done. `open` tells
+/// whether the window should come back at the next launch.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write(app: &mut App, open: bool) -> bool {
     if !app.session.persist {
         return false;
     }
+    finish_writing(app);
     let mut session = snapshot(app);
     session.open = open;
     session.tabs.extend(app.session.waiting.iter().cloned());
-    app.session.desktop.save(&session)
+    let ok = app.session.desktop.save(&session);
+    if ok && app.session.underway {
+        app.session.ended = Some(true);
+    }
+    ok
 }
 
 /// Writes the session now: whether it is stored for certain.
 #[cfg(target_arch = "wasm32")]
-pub fn write(app: &App, _open: bool) -> bool {
+pub fn write(app: &mut App, _open: bool) -> bool {
     app.session.persist && store_open(app) == Some(true)
 }
 
 /// Writes the session of this open window: whether that went well, or none
-/// when only [`settle`] can tell.
+/// when only [`settle`] can tell. The text is put together and written on
+/// another thread, so that typing in a large document never waits for it.
 #[cfg(not(target_arch = "wasm32"))]
-fn store_open(app: &App) -> Option<bool> {
-    Some(write(app, true))
+fn store_open(app: &mut App) -> Option<bool> {
+    let mut texts = Vec::new();
+    let mut session = snapshot_with(app, |doc| {
+        texts.push(doc.frozen_text());
+        String::new()
+    });
+    let waiting = app.session.waiting.clone();
+    let id = session.id.clone();
+    let put_together = move || {
+        let kept = session.tabs.iter_mut().filter_map(|t| t.text.as_mut());
+        for (text, frozen) in kept.zip(texts) {
+            *text = frozen.into_text();
+        }
+        session.tabs.extend(waiting);
+        session
+    };
+    let begun = app.session.desktop.save_aside(&id, put_together);
+    (!begun).then_some(false)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn store_open(app: &App) -> Option<bool> {
+fn store_open(app: &mut App) -> Option<bool> {
     let waiting = &app.session.waiting;
     if !web_store::usable() {
         let mut session = snapshot(app);

@@ -32,6 +32,7 @@ pub fn config_dir() -> Option<PathBuf> {
     }
 }
 
+#[derive(Clone)]
 pub struct Store {
     dir: PathBuf,
 }
