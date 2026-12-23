@@ -122,21 +122,20 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Vitesse de frappe</h2>
-<p>Le temps entre l'appui sur une touche et le changement du pixel à l'écran ; moins, c'est mieux. NotepadEX devance Zed dans trois des quatre tests, et les deux autres éditeurs dans un fichier source avec l'autocomplétion activée. VS Code est le plus rapide dans les trois autres.</p>
+<p>Le temps entre l'appui sur une touche et le changement du pixel à l'écran ; moins, c'est mieux. NotepadEX devance Zed dans les quatre tests, et VS Code est le plus rapide dans les quatre.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">Fichier</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 Ko<small>Autocomplétion activée</small></th><td class="ex w">13 ms</td><td>16 ms</td><td>16 ms</td></tr>
-<tr><th scope="row">Rust, 227 Ko<small>Autocomplétion désactivée</small></th><td class="ex">12 ms</td><td class="w">9 ms</td><td>17 ms</td></tr>
-<tr><th scope="row">JSON, 50 Mo<small>Autocomplétion activée</small></th><td class="ex">46–63 ms</td><td class="w">7 ms</td><td>31 ms</td></tr>
-<tr><th scope="row">JSON, 50 Mo<small>Autocomplétion désactivée</small></th><td class="ex">12–15 ms</td><td class="w">7–8 ms</td><td>36 ms</td></tr>
+<tr><th scope="row">Rust, 227 Ko<small>Autocomplétion activée</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 Ko<small>Autocomplétion désactivée</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 Mo<small>Autocomplétion activée</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 Mo<small>Autocomplétion désactivée</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Médianes mesurées le 23 décembre 2026 ; une plage couvre deux passages. Le plus rapide de chaque ligne est en gras.</li>
+<li>Médianes de 50 touches, un passage par valeur, mesurées le 23 décembre 2026. Le plus rapide de chaque ligne est en gras.</li>
 <li>L'ordinateur avait 4 cœurs et aucune carte graphique. Zed en dépend le plus : il devrait être plus rapide sur un ordinateur qui en a une.</li>
 <li>VS Code affichait le fichier de 50 Mo sans coloration syntaxique.</li>
-<li>Avec l'autocomplétion, NotepadEX parcourt tout le document à chaque touche, ce qui le ralentit dans le fichier de 50 Mo. Dans le fichier Rust, il a aussi eu de rares touches lentes : lors d'un des deux passages, environ 1 touche sur 20 a pris plus de 300 ms.</li>
-<li>NotepadEX <code>e9c7bd7</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 </section>
 
