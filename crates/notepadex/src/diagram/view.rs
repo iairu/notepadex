@@ -2087,6 +2087,7 @@ fn toolbar(
             ui.menu_button("Export", |ui| export_menu(ui, after))
                 .response
                 .on_hover_text("Save the diagram as a drawing or a picture");
+            after.extend(crate::redraw::button(ui, format_of(view)));
             if view.find.is_none()
                 && ui
                     .button("Find")
@@ -2134,6 +2135,7 @@ fn toolbar(
                         ui.add_enabled_ui(read, |ui| {
                             ui.menu_button("Insert", |ui| insert_menu(ui, after));
                             ui.menu_button("Export", |ui| export_menu(ui, after));
+                            after.extend(crate::redraw::button(ui, format_of(view)));
                         });
                         entries.push(("Find", "Find text (Ctrl+F)", CMD_FIND, false));
                     }
@@ -2172,6 +2174,14 @@ fn toolbar(
             }
         });
     });
+}
+
+fn format_of(view: &View) -> nex_redraw::Format {
+    if view.drawio {
+        nex_redraw::Format::Drawio
+    } else {
+        nex_redraw::Format::Excalidraw
+    }
 }
 
 fn find_field(ui: &mut Ui, view: &mut View, id: egui::Id, t: &Theme) {
@@ -2325,6 +2335,7 @@ fn menu(
     }
     ui.separator();
     ui.menu_button("Export", |ui| export_menu(ui, after));
+    after.extend(crate::redraw::button(ui, format_of(view)));
 }
 
 fn undo_key(ui: &Ui) -> Option<bool> {
