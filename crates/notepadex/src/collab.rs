@@ -571,10 +571,10 @@ fn sync(app: &mut App, ctx: &egui::Context) {
             .map(|&v| {
                 let line = app.tabs[v].view.visible_lines.0;
                 let doc = &app.tabs[index].doc;
-                let begin = app.tabs[v].view.begin_select.map(|(pos, column)| {
-                    let at = doc.char_to_offset(pos.min(doc.len_chars()));
-                    (doc.buffer().anchor_before(at), column)
-                });
+                let begin = app.tabs[v]
+                    .view
+                    .begin_select
+                    .map(|(pos, column)| (doc.text_mark(pos), column));
                 (line, doc.line_mark(line.min(doc.len_lines() - 1)), begin)
             })
             .collect();
@@ -587,10 +587,9 @@ fn sync(app: &mut App, ctx: &egui::Context) {
                 for (&v, (line, mark, begin)) in views.iter().zip(&tops) {
                     let doc = &app.tabs[index].doc;
                     let now = doc.line_of_mark(mark);
-                    let begin = begin.map(|(a, column)| {
-                        let at = doc.buffer().offset_for_anchor(&a);
-                        (doc.offset_to_char(at), column)
-                    });
+                    let begin = begin
+                        .as_ref()
+                        .map(|(a, column)| (doc.pos_of_mark(a), *column));
                     let view = &mut app.tabs[v].view;
                     view.begin_select = begin;
                     // the block of a column selection may have come apart;

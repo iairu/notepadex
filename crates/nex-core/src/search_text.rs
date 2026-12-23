@@ -14,12 +14,15 @@ pub struct SearchText {
     snapshot: BufferSnapshot,
     cr_breaks: bool,
     lineage: u64,
+    epoch: u32,
 }
 
 /// Ranges found in a [`SearchText`], for [`Document::put_marks`].
 #[derive(Debug)]
 pub struct FoundMarks {
     pub(crate) lineage: u64,
+    /// Which buffer of the document the anchors are of.
+    pub(crate) epoch: u32,
     pub(crate) ranges: Arc<[(Anchor, Anchor)]>,
     /// The starts of their lines, each once.
     pub(crate) lines: Vec<Anchor>,
@@ -38,6 +41,7 @@ impl SearchText {
             snapshot: doc.buffer().snapshot().clone(),
             cr_breaks: doc.cr_breaks(),
             lineage: doc.lineage(),
+            epoch: doc.epoch(),
         }
     }
 
@@ -94,6 +98,7 @@ impl SearchText {
         }
         FoundMarks {
             lineage: self.lineage,
+            epoch: self.epoch,
             ranges: ranges
                 .iter()
                 .filter(|(a, b)| a < b)
