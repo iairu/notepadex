@@ -130,10 +130,19 @@ fn is_table_line(line: &str) -> bool {
 /// The cells of a row, trimmed.
 pub fn split_row(line: &str) -> Vec<String> {
     let chars: Vec<char> = line.chars().collect();
+    cell_ranges(line)
+        .into_iter()
+        .map(|(a, b)| chars[a..b].iter().collect())
+        .collect()
+}
+
+/// Where the cells of a row are, in chars, without the spaces around them.
+pub fn cell_ranges(line: &str) -> Vec<(usize, usize)> {
+    let chars: Vec<char> = line.chars().collect();
     let p = pipes(line);
     let lead = chars.iter().take_while(|c| c.is_whitespace()).count();
     let trail = chars.len() - chars.iter().rev().take_while(|c| c.is_whitespace()).count();
-    let mut bounds: Vec<usize> = Vec::new();
+    let mut bounds: Vec<(usize, usize)> = Vec::new();
     let starts_with_pipe = p.first() == Some(&lead);
     let ends_with_pipe =
         trail > 0 && p.last() == Some(&(trail - 1)) && (p.len() > 1 || !starts_with_pipe);
@@ -145,21 +154,18 @@ pub fn split_row(line: &str) -> Vec<String> {
         if ends_with_pipe && q == trail - 1 {
             break;
         }
-        bounds.push(start);
-        bounds.push(q);
+        bounds.push((start, q));
         start = q + 1;
     }
     let end = if ends_with_pipe { trail - 1 } else { trail };
-    bounds.push(start);
-    bounds.push(end.max(start));
+    bounds.push((start, end.max(start)));
     bounds
-        .chunks(2)
-        .map(|b| {
-            chars[b[0]..b[1]]
-                .iter()
-                .collect::<String>()
-                .trim()
-                .to_string()
+        .into_iter()
+        .map(|(a, b)| {
+            let cell = &chars[a..b];
+            let lead = cell.iter().take_while(|c| c.is_whitespace()).count();
+            let trail = cell.iter().rev().take_while(|c| c.is_whitespace()).count();
+            (a + lead, (b - trail.min(b - a)).max(a + lead))
         })
         .collect()
 }
@@ -180,7 +186,7 @@ fn delimiter_cell(cell: &str) -> Option<Align> {
     })
 }
 
-fn delimiter_row(line: &str) -> Option<Vec<Align>> {
+pub fn delimiter_row(line: &str) -> Option<Vec<Align>> {
     if !is_table_line(line) {
         return None;
     }
@@ -649,6 +655,46 @@ pub fn tab_key(doc: &mut Document, back: bool) -> bool {
         Cell { row: rows, col: 0 }
     };
     write(doc, &t, &new, next);
+    true
+}
+
+/// The Enter key in a table shown live: to the cell below, in a new row
+/// after the last one. In an empty last row it leaves the table, and the
+/// row goes. False when the caret is not in a table.
+pub fn enter_key(doc: &mut Document) -> bool {
+    if doc.has_multiple() || doc.line_of(doc.sel.start()) != doc.line_of(doc.sel.end()) {
+        return false;
+    }
+    let Some((t, at)) = at_caret(doc) else {
+        return false;
+    };
+    // before the table, or after its end: a line of its own
+    let caret = doc.sel.caret;
+    let line = doc.line_of(caret);
+    if caret == doc.line_start(line)
+        || (caret == doc.line_end(line) && line == t.last && at.row > 0)
+    {
+        return false;
+    }
+    let last = at.row + 1 == t.rows.len();
+    if last && at.row > 0 && t.rows[at.row].iter().all(String::is_empty) {
+        let eol = doc.eol.as_str().to_string();
+        let start = doc.line_start(line);
+        doc.begin_undo_group();
+        doc.replace_range(start, doc.line_end(line), &eol);
+        doc.set_caret(start + eol.chars().count(), false);
+        doc.end_undo_group();
+        return true;
+    }
+    let mut new = t.clone();
+    if last {
+        new.rows.push(vec![String::new(); t.aligns.len()]);
+    }
+    let below = Cell {
+        row: at.row + 1,
+        col: at.col,
+    };
+    write(doc, &t, &new, below);
     true
 }
 

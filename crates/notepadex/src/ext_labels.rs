@@ -84,8 +84,12 @@ pub fn for_completions(
     items: &[nex_lsp::CompletionItem],
     ctx: &egui::Context,
 ) -> Option<LabelSlot> {
+    let servers = servers_of(app, index);
+    if servers.is_empty() {
+        return None;
+    }
     let asked: Vec<_> = items.iter().map(completion).collect();
-    ask(servers_of(app, index), items.len(), ctx, move |ext, s| {
+    ask(servers, items.len(), ctx, move |ext, s| {
         ext.labels_for_completions(s, asked.clone())
     })
 }
@@ -97,8 +101,12 @@ pub fn for_symbols(
     symbols: &[nex_lsp::features::Symbol],
     ctx: &egui::Context,
 ) -> Option<LabelSlot> {
+    let servers = servers_of(app, index);
+    if servers.is_empty() {
+        return None;
+    }
     let asked: Vec<_> = symbols.iter().map(symbol).collect();
-    ask(servers_of(app, index), symbols.len(), ctx, move |ext, s| {
+    ask(servers, symbols.len(), ctx, move |ext, s| {
         ext.labels_for_symbols(s, asked.clone())
     })
 }
@@ -144,7 +152,9 @@ pub fn style(
     let doc = nex_core::Document::from_bytes(code.as_bytes());
     let runs = app
         .syntax
-        .lines(LABEL_TAB, language, &doc, theme, 0, labels.len());
+        .lines(LABEL_TAB, language, &doc, theme, 0, labels.len(), &|_| {
+            0..usize::MAX
+        });
     app.syntax.forget(LABEL_TAB);
     laid.into_iter()
         .enumerate()

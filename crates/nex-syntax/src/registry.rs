@@ -86,7 +86,7 @@ pub struct Registry {
     pending: HashMap<String, std::sync::mpsc::Receiver<(Language, Compiled)>>,
     /// Called from the background thread when a grammar is ready.
     #[cfg(not(target_arch = "wasm32"))]
-    wake: Option<Arc<dyn Fn() + Send + Sync>>,
+    pub(crate) wake: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 type Compiled = (

@@ -72,10 +72,16 @@ Principles:
   match (every word, with a few synonyms such as "color"/"colour"), and the
   `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
   flashes it; the page shown marks every matching setting.
+- Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
+  signs of waiting and, on Windows, the system's window effects.
+- Preferences > Highlighting > Underline incorrect syntax while typing: what the
+  tree-sitter grammar cannot make sense of, in most highlighted languages and those of
+  extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
+  waits for it, and a language server's own error on the same line is shown instead.
 - `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
   `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
-  `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`
-  and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
+  `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`,
+  `syntax_errors` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
 - Search by Meaning (Search > Search by Meaning): questions in plain language over the
@@ -93,6 +99,13 @@ Principles:
   `Connection::apply`). Changing and deleting need a primary key.
   Connections are in `databases.json` without passwords; a password is saved only in the
   system's credential store. Desktop only.
+- Help Book (`Shift+F1`, ? > Help Book): the documentation of notepadex.com/docs inside the
+  program, in English and offline, laid out like Preferences: chapters and a search over
+  all pages on the left, the page on the right. It opens in a window, docks and floats as a
+  panel (View > Help Book) or stays in a tab, and moves between them at the page being read.
+  Its Reference chapter is made from the running program: every shortcut as it is set now,
+  every command, and every setting as a link that opens Preferences there. The pages are
+  `website/content/docs/en`, embedded by `build.rs` (`crates/notepadex/src/help`).
 - Go to File, as in VS Code and Zed: `Ctrl+P` (or File > Go to File...) opens the palette
   on documents and the files of the Folder as Workspace folders, matched by name or path
   (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore
@@ -212,7 +225,9 @@ interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
 history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
-Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions.
+Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions, UMLet diagrams
+(crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
+Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas).
 
 ## Next
 

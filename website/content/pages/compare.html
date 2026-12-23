@@ -1,7 +1,7 @@
 title: Feature comparison
 summary: NotepadEX compared feature by feature with Notepad++, VS Code, Zed, Sublime Text, Windows Notepad, Obsidian, OneNote, Typora and Logseq.
 seotitle: NotepadEX vs VS Code, Zed, Obsidian and OneNote
-updated: 2026-12-20
+updated: 2026-12-23
 wide: yes
 ---
 <style>
@@ -100,17 +100,66 @@ wide: yes
 .cmp .band{padding-inline:clamp(16px,3vw,40px)}
 .cmp a:hover{color:var(--ink)}
 @media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+.cmp .spd{border-collapse:collapse;width:100%;max-width:760px;font-size:15px;margin:14px 0}
+.cmp .spd th,.cmp .spd td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--con);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp .spd thead th{font-size:13px;border-bottom:1.5px solid var(--line)}
+.cmp .spd th:first-child{text-align:left;font-weight:700;padding-left:0;white-space:normal}
+.cmp .spd th small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.cmp .spd .ex{background:var(--yb)}
+.cmp .spd thead .ex{background:var(--y);color:#111}
+.cmp .spd td.w{font-weight:800}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX is first at 87%, ahead of VS Code and Zed, now with AI completions as you type, Vim mode, spell check, wiki links, daily notes, live Markdown and an Explorer side bar</h1>
-<p class="lede">Against Notepad++ and Sublime Text, NotepadEX has nearly everything, plus a web app, a command palette, language servers, a terminal, git with blame, branches and a merge-conflict resolver, a compare view, a debugger for the debug adapters of Zed extensions, WSL and SFTP/SSH, split views in any shape, a Markdown preview with pictures, math and Mermaid, Zed's tasks, a local history of every save, an agent panel and inline assist on local Ollama models, and a built-in MCP server so Claude and other AI agents can work in the open documents. v0.5.0 closes most of the gaps this page listed: completions as you type, built-in spell check, Vim mode and VS Code / Sublime Text keymaps, native printing and Export to PDF, password-protected files, and, from the note apps, Live Markdown Editing, CSV and Markdown tables, <code>[[wiki links]]</code> with backlinks, and daily notes and templates. v0.6.0 turns Folder as Workspace into a VS Code-style Explorer with Open Editors, Outline and Timeline. Zed and VS Code stay ahead on hosted AI models, SSH projects and containers, real-time collaboration and a fuller debugger. The note apps keep a graph view, tags and queries, canvases, web clippers and images inside the document.</p>
+<h1 id="top-title">NotepadEX is first at 97%, ahead of VS Code and Zed, now with SSH projects and dev containers, real-time collaboration, a graph view and a full debugger</h1>
+<p class="lede">Against Notepad++ and Sublime Text, NotepadEX has nearly everything, plus a web app, a command palette, language servers, a terminal, git, a debugger, a Markdown preview and an AI agent panel that runs on local Ollama models or on hosted ones with your own key. Since v0.6.0 it has closed most of the gaps this page listed: folders over SSH and in dev containers, documents edited together in real time, breakpoints with conditions, watches and exceptions, folding for each language, pictures inside Markdown notes, a graph view, tags and note queries, canvases, a web clipper, and text from pictures and speech. Still behind: there is no phone or tablet app of its own, only open documents sync between devices, there is no pen input, and a screen reader gets the lines on screen rather than the whole document. VS Code also types faster in the tests below.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Share of each area built in, by product"></table></div>
 <div class="key"><span>Each cell: share of that area's features built in (partial counts half; plugins count nothing). Click an area to jump to it.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="typing">
+<h2>Typing speed</h2>
+<p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is ahead of Zed in every test on both computers. VS Code was measured on the first one only, and is the fastest there.</p>
+<h3>Linux computer without a graphics card</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td><td>+3.1 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td><td>+3.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td><td>+17.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td><td>+20.6 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Medians of 50 keys, one run for each number, measured on 23 December 2026. The fastest in each row is bold.</li>
+<li>The computer had 4 cores and no graphics card.</li>
+<li>VS Code showed the 50 MB file without syntax colours.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Windows laptop</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">21.7 ms</td><td>31.0 ms</td><td>+9.3 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">21.8 ms</td><td>31.5 ms</td><td>+9.7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">73.2 ms</td><td>409.8 ms</td><td>+336.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">24.6 ms</td><td>549.3 ms</td><td>+524.7 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">25.3 ms</td><td>30.2 ms</td><td>+4.9 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">24.9 ms</td><td>31.5 ms</td><td>+6.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">76.7 ms</td><td>400.9 ms</td><td>+324.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">25.4 ms</td><td>536.8 ms</td><td>+511.4 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Each number is the middle one of three runs of 50 keys, measured on 23 December 2026.</li>
+<li>The 60 Hz screen changes only every 16.7 ms, so the difference in the Rust file is hard to notice.</li>
+<li>In the 50 MB file the Zed runs differed a lot: from 265 to 593 ms.</li>
+<li>This NotepadEX did not have the faster autocomplete for large files yet; the one measured on Linux did.</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+</section>
+
 <section class="sec" id="matrix">
 <h2>The full matrix</h2>
 <div class="key"><span><i class="g y"></i>Built in</span><span><i class="g p"></i>Partial</span><span><i class="g x"></i>Through a plugin or extension</span><span><i class="g n"></i>Not available</span></div>
@@ -144,7 +193,7 @@ wide: yes
 <li><b>VS Code</b> is the editor most people would weigh NotepadEX against; <b>Sublime Text</b> is the closest in spirit: native, fast, and paid. <b>Windows Notepad</b> now has tabs, Markdown formatting, tables and AI text tools.</li>
 <li><b>Obsidian</b> and <b>OneNote</b> are the best-known note apps. <b>Typora</b> is the reference for writing Markdown visually, and <b>Logseq</b> is the open-source outliner with links and a graph.</li>
 <li>Left out: Notion (a web database, not a file editor), Joplin (close to Obsidian here), Cursor and other VS Code forks, JetBrains IDEs, Vim, Helix and Kate.</li>
-<li>NotepadEX's column is read from its source code on 20 December 2026, on <code>develop</code> after PR 222, with everything in v0.5.0 and v0.6.0. The scores on 17 December, before v0.5.0, were 53 of 72 (74%) for NotepadEX, 49.5 for VS Code and 48.5 for Zed. Other columns come from the vendors' release notes and documentation as of December 2026; marks for screen readers and a few plugin-only features are a best judgement, not a test.</li>
+<li>NotepadEX's column is read from its source code on 23 December 2026, on <code>develop</code> after PR 380; the newest of it may not be in a release yet. It has 70 of the 72 features, up from 62.5 (87%) on 20 December and 53 (74%) on 17 December. VS Code has 49.5 and Zed 48.5. Other columns come from the vendors' release notes and documentation as of December 2026; marks for screen readers and a few plugin-only features are a best judgement, not a test.</li>
 <li>Versions: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad for Windows 11, Obsidian 1.14, OneNote for Microsoft 365, Typora 1.14, Logseq 0.10 and the 2.0 database beta where marked.</li>
 <li>Sources: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
@@ -153,7 +202,7 @@ wide: yes
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","20 Dec 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","23 Dec 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -174,12 +223,12 @@ const M=[
 ["Editing","Column (box) selection","yyyyynnnnn",{}],
 ["Editing","Regular expression find and replace","yyyyynpnyn",{ex:"Boost's replace format: \\U \\L \\E case changes and (?1yes:no) conditionals",nt:"Plain find and replace",ob:"Regex in search, no regex replace"}],
 ["Editing","Find in files or across notes","yyyyynyyyy",{}],
-["Editing","Folding","pyyyynypny",{ex:"From braces, tags and indentation; no per-language folding",ob:"Headings and lists",on:"Collapse outline levels",lq:"Collapse blocks"}],
+["Editing","Folding","yyyyynypny",{ex:"By each language's own blocks, comments, #region and indentation",ob:"Headings and lists",on:"Collapse outline levels",lq:"Collapse blocks"}],
 ["Editing","Macro recording","yynxynnnnn",{st:"Record and save macros"}],
-["Editing","Vim keybindings","ynyxynynnn",{ex:"Vim mode: Normal, Insert, Visual and Replace, operators, text objects, registers, macros and the : command line",st:"Vintage mode, built in",ob:"Vim mode in settings"}],
+["Editing","Vim keybindings","ynyxynynnn",{ex:"Vim mode with operators, text objects, registers, macros and the : command line; Helix mode too",st:"Vintage mode, built in",ob:"Vim mode in settings"}],
 ["Editing","Spell check","yxxxyyyyyy",{ex:"Built in as NPP Plug-Ins > DSpellCheck, with Hunspell dictionaries in 70 languages",np:"DSpellCheck plugin, offered by the installer",zd:"Spell-check language server extensions"}],
-["Editing","Encodings and line endings","yypyypnnpn",{ex:"The full Encoding menu; detection of legacy code pages is partial",nt:"ANSI, UTF-8 and UTF-16",ob:"UTF-8 Markdown only"}],
-["Editing","Compare two files","yxyypnnnnn",{ex:"View > Compare: side by side with word-level changes, against another document, the saved file, the clipboard or the last commit",np:"ComparePlus plugin",zd:"Diff view",st:"Git diffs in the gutter; full diff in Sublime Merge"}],
+["Editing","Encodings and line endings","yypyypnnpn",{ex:"The full Encoding menu, with detection of legacy code pages",nt:"ANSI, UTF-8 and UTF-16",ob:"UTF-8 Markdown only"}],
+["Editing","Compare two files","yxyypnnnnn",{ex:"View > Compare: type in both sides, word-level changes and moved blocks, against another document, the saved file, the clipboard or the last commit; folders and three-way merges too",np:"ComparePlus plugin",zd:"Diff view",st:"Git diffs in the gutter; full diff in Sublime Merge"}],
 ["Editing","Minimap or document map","yyyyynnnnn",{}],
 ["Editing","Command palette","ynyyynynny",{ex:"Also finds every Preferences control"}],
 ["Editing","Watch a file as it grows (tail -f)","yynnnnnnnn",{}],
@@ -187,48 +236,48 @@ const M=[
 ["Code tools","Word and function completion","yyyyynnnnn",{}],
 ["Code tools","Language servers: definition, references, rename, hover","yxyyxnnnnn",{ex:"70 known servers, installed like Zed, and a built-in engine for 38 languages that have none; in the web app the engine and five servers",np:"Community LSP plugin",st:"LSP package"}],
 ["Code tools","Diagnostics and quick fixes","yxyyxnnnnn",{ex:"Through language servers and the built-in engine"}],
-["Code tools","Outline or function list","yyyyynynyp",{ex:"Function List, breadcrumbs and the palette's @, from the syntax tree or language servers",ob:"Outline of headings",ty:"Outline panel",lq:"The page is itself an outline"}],
+["Code tools","Outline or function list","yyyyynynyp",{ex:"Notepad++'s Function List parsers, breadcrumbs and the palette's @, from the syntax tree or language servers",ob:"Outline of headings",ty:"Outline panel",lq:"The page is itself an outline"}],
 ["Code tools","Breadcrumbs","ynyynnnnnn",{ex:"Path and the outline items around the caret, above each view"}],
 ["Code tools","Formatting","yxyyxnnnnn",{ex:"Prettier, formatter commands from settings.json, language servers, format on save"}],
 ["Code tools","Run commands and build tasks","ypyyynnnnn",{ex:"tasks.json, ▶ beside tests and main, Run menu",np:"Run menu",st:"Build systems"}],
-["Code tools","Debugger","pnyynnnnnn",{ex:"Debug adapters of Zed extensions: breakpoints, stepping, call stack, variables"}],
-["Code tools","Integrated terminal","yxyyxnnnnn",{ex:"View > Terminal: your shell in a pseudo-terminal (ConPTY on Windows), colours and full-screen programs; desktop only",np:"NppExec console",st:"Terminus package"}],
-["Code tools","Git","ynyypnxnnp",{ex:"Changed lines in the margin, inline blame, a Git panel to stage files or single hunks, commit, pull and push, a branch picker and a merge-conflict resolver",st:"Gutter diffs and status; Sublime Merge for the rest",ob:"Obsidian Git plugin",lq:"Optional auto-commit"}],
-["Code tools","Remote development (SSH, containers)","pnyynnnnnn",{ex:"WSL: git, language servers and shells run inside the distro; single files open and save over SFTP/SSH; no SSH projects or containers"}],
+["Code tools","Debugger","ynyynnnnnn",{ex:"Debug adapters of Zed extensions: conditional breakpoints, logpoints, exceptions, watches, threads, changing values, launch scenarios and several sessions"}],
+["Code tools","Integrated terminal","yxyyxnnnnn",{ex:"View > Terminal: your shell with tabs, split panes, search, clickable paths and pictures; desktop only",np:"NppExec console",st:"Terminus package"}],
+["Code tools","Git","ynyypnxnnp",{ex:"Changed lines in the margin, inline blame, a Git panel to stage files or single hunks, commit graph, stashes, interactive rebase, worktrees, a merge-conflict resolver, and GitHub pull requests and issues",st:"Gutter diffs and status; Sublime Merge for the rest",ob:"Obsidian Git plugin",lq:"Optional auto-commit"}],
+["Code tools","Remote development (SSH, containers)","ynyynnnnnn",{ex:"Folders over SSH, in WSL and in dev containers, with the terminal, tasks, git and language servers running there; the debugger runs on your computer"}],
 
-["AI","Completions as you type","ynyynnxnnn",{ex:"AI Completion with a local Ollama model, fill in the middle",zd:"Edit predictions",vs:"GitHub Copilot",ob:"Community plugins"}],
-["AI","Chat and agents","ynyynnxynx",{ex:"View > Agent Panel, forked from Zed, on local Ollama models: Write, Ask and Minimal profiles and Zed's file tools, with Allow or Deny on every change. A built-in MCP server also lets Claude and other agents work in the open documents. Desktop only",zd:"Agent panel and external agents",vs:"Copilot agent mode",on:"Copilot in OneNote"}],
+["AI","Completions as you type","ynyynnxnnn",{ex:"AI Completion with a local Ollama model, or a hosted Claude, OpenAI or OpenRouter model with your own key",zd:"Edit predictions",vs:"GitHub Copilot",ob:"Community plugins"}],
+["AI","Chat and agents","ynyynnxynx",{ex:"View > Agent Panel, forked from Zed, on Ollama, Claude, OpenAI or OpenRouter models, or with external agents such as Claude Code; Allow or Deny on changes, checkpoints, MCP tools. A built-in MCP server also lets other agents work in the open documents. Desktop only",zd:"Agent panel and external agents",vs:"Copilot agent mode",on:"Copilot in OneNote"}],
 ["AI","Rewrite and summarize text","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) rewrites the selection or writes at the caret, shown as a diff to accept or reject",nt:"Write, Rewrite and Summarize",on:"Copilot"}],
 ["AI","Local models (Ollama)","yxyyxpxnnx",{ex:"The agent panel and inline assist run on Ollama, listing every local model with its size, context window and tool support",np:"Third-party AI plugins",zd:"Ollama and LM Studio as model providers",vs:"Ollama through Manage Models",st:"Third-party packages",nt:"On-device models on Copilot+ PCs; no choice of model",ob:"Community plugins",lq:"Plugins"}],
 ["AI","AI creates new files","ynyynnxnnn",{ex:"The agent panel writes, creates, moves and deletes files after you allow it, and opens them in tabs; MCP agents get a create_file tool",zd:"The agent creates and edits files",vs:"Agent mode creates and edits files",ob:"Community plugins"}],
 
-["Notes and documents","Rich text or live Markdown","ynnnnpyyyy",{ex:"View > Live Markdown Editing renders every line but the one being edited",nt:"Markdown formatting with a toolbar",ob:"Live Preview",ty:"Seamless WYSIWYG Markdown"}],
-["Notes and documents","Markdown preview","yxyyxyynyy",{ex:"Live preview panel, desktop and web app; task boxes can be ticked; no images or math",np:"MarkdownViewer++ plugin",zd:"Preview tab",vs:"Preview tab"}],
+["Notes and documents","Rich text or live Markdown","ynnnnpyyyy",{ex:"View > Live Markdown Editing renders every line but the one being edited, pictures included",nt:"Markdown formatting with a toolbar",ob:"Live Preview",ty:"Seamless WYSIWYG Markdown"}],
+["Notes and documents","Markdown preview","yxyyxyynyy",{ex:"Live preview panel, desktop and web app, with pictures, math and Mermaid; task boxes can be ticked",np:"MarkdownViewer++ plugin",zd:"Preview tab",vs:"Preview tab"}],
 ["Notes and documents","Tables","ynnnnyyyyy",{ex:"CSV Table View with sort, filter and editing; Markdown table tools with Tab between cells",nt:"Insert table, since January 2026",ob:"Table editing in Live Preview",lq:"Table views of tagged blocks in 2.0"}],
-["Notes and documents","Images inside the document","pnpppnyyyy",{ex:"Image viewer tab with zoom, SVG included",zd:"Image viewer tab",vs:"Image viewer tab",st:"Image viewer tab"}],
+["Notes and documents","Images inside the document","ynpppnyyyy",{ex:"Pictures show in the note with Live Markdown Editing; pasted and dropped ones are saved beside it. Image viewer tab too",zd:"Image viewer tab",vs:"Image viewer tab",st:"Image viewer tab"}],
 ["Notes and documents","Math and diagrams","ynppnnypyp",{ex:"LaTeX math and Mermaid in the Markdown preview",zd:"Mermaid in the Markdown preview",vs:"Math in the preview; Mermaid by extension",ob:"LaTeX and Mermaid",on:"Equation editor and ink math",ty:"MathJax 4 and Mermaid 11",lq:"LaTeX; diagrams by plugin"}],
 ["Notes and documents","Links between notes and backlinks","ynnnnnypny",{ex:"[[wiki links]] and a Backlinks panel",on:"[[Page]] links, no backlinks"}],
-["Notes and documents","Graph view","nnnnnnynny",{}],
-["Notes and documents","Tags, properties and queries","nnnnnnypny",{ob:"Properties and Bases (database views)",on:"Note tags and tag summary",lq:"Tags, properties and queries"}],
+["Notes and documents","Graph view","ynnnnnynny",{ex:"View > Graph View of the [[wiki links]], whole or around one note"}],
+["Notes and documents","Tags, properties and queries","ynnnnnypny",{ex:"Tags panel, properties edited as fields, Dataview queries and Obsidian Bases",ob:"Properties and Bases (database views)",on:"Note tags and tag summary",lq:"Tags, properties and queries"}],
 ["Notes and documents","Daily notes and templates","ynnnnnyyny",{ex:"Daily notes, a scratchpad and New from Template",on:"Page templates",lq:"Journals"}],
-["Notes and documents","Canvas or freeform page","nnnnnnyynp",{ob:"Canvas",on:"Every page is freeform",lq:"Whiteboards in the file-based version"}],
-["Notes and documents","Ink, audio recording and OCR","nnnnnnxynn",{on:"Pen and ink replay, audio, text from pictures"}],
-["Notes and documents","Web clipper","nnnnnnyynn",{}],
+["Notes and documents","Canvas or freeform page","ynnnnnyynp",{ex:"Boards in Obsidian's .canvas format, with cards, notes, links, groups and arrows",ob:"Canvas",on:"Every page is freeform",lq:"Whiteboards in the file-based version"}],
+["Notes and documents","Ink, audio recording and OCR","pnnnnnxynn",{ex:"Text from pictures (OCR), and dictation and transcripts of audio files on your computer; no pen, and no recordings kept in notes",on:"Pen and ink replay, audio, text from pictures"}],
+["Notes and documents","Web clipper","ynnnnnyynn",{ex:"Extension for Chrome, Edge and Firefox that saves pages as Markdown; installed by hand, not from the stores yet"}],
 ["Notes and documents","Print or export to PDF","yynxxyyyyy",{ex:"Native print dialog, Print Now and Export to PDF",np:"Native print and NppExport",ty:"PDF, HTML, Word and more"}],
 
 ["Files, sync and history","Folder or project tree","yyyyynyyyp",{ex:"Folder as Workspace and Project panels",on:"Notebooks and sections",lq:"All pages list"}],
-["Files, sync and history","Create, rename and delete in the tree","ynyyynyyyy",{ex:"Folder as Workspace: new file or folder, rename, delete to the Recycle Bin, git colours",np:"Folder as Workspace browses only"}],
+["Files, sync and history","Create, rename and delete in the tree","ynyyynyyyy",{ex:"Folder as Workspace: new file or folder, rename, delete to the Recycle Bin, git colours; on SSH servers too",np:"Folder as Workspace browses only"}],
 ["Files, sync and history","Keeps unsaved work between launches","yyyyyyyypy",{ty:"Auto save is a setting"}],
-["Files, sync and history","Sync documents across devices","pnnnnnyynp",{ex:"Dropbox: the open documents, desktop and web",vs:"Settings Sync only",ob:"Obsidian Sync (paid) or any folder sync",on:"OneDrive",lq:"Sync in the 2.0 beta"}],
-["Files, sync and history","Real-time collaboration","nnyxnnnynp",{zd:"Shared projects and channels",vs:"Live Share extension",on:"Shared notebooks",lq:"In the 2.0 beta"}],
+["Files, sync and history","Sync documents across devices","pnnnnnyynp",{ex:"Dropbox, Google Drive or OneDrive: the open documents only, with edits of different lines merged; desktop and web",vs:"Settings Sync only",ob:"Obsidian Sync (paid) or any folder sync",on:"OneDrive",lq:"Sync in the 2.0 beta"}],
+["Files, sync and history","Real-time collaboration","ynyxnnnynp",{ex:"File > Collaborate: encrypted, with everybody's carets, directly or through a relay you run; the web app can join",zd:"Shared projects and channels",vs:"Live Share extension",on:"Shared notebooks",lq:"In the 2.0 beta"}],
 ["Files, sync and history","Version history","ynpynnyypp",{ex:"Local history of every save (compare, restore), plus git: changes since the last commit, a file's history and blame",zd:"Through git",vs:"Timeline local history",ob:"File recovery; Sync keeps versions",on:"Page versions",ty:"From the operating system",lq:"Through git or sync"}],
 ["Files, sync and history","Encrypted notes","yxnnnnpynp",{ex:"Password-protected files in the age format",np:"NppCrypt plugin",ob:"Sync is end-to-end encrypted",on:"Password-protected sections",lq:"Encrypted sync in 2.0"}],
 
 ["Customizing and access","Themes","yyyyypypyy",{nt:"Light and dark",on:"Light and dark"}],
-["Customizing and access","Plugins or extensions","yyyyynyppy",{ex:"Notepad++ DLL plugins on Windows, with Plugins Admin; Zed extensions: themes, icon themes, languages, snippets, language servers, slash commands, MCP context servers and debug adapters (all 9 kinds)",on:"COM add-ins, Windows desktop only",ty:"Themes and CSS only"}],
-["Customizing and access","Shortcut remapping","yyyyynynpy",{ty:"Through the config file"}],
+["Customizing and access","Plugins or extensions","yyyyynyppy",{ex:"Notepad++ DLL plugins on Windows, with Plugins Admin; NotepadEX's own WebAssembly plugins and Lua scripts; Zed extensions: themes, icon themes, languages, grammars, language servers, slash commands, MCP context servers and debug adapters",on:"COM add-ins, Windows desktop only",ty:"Themes and CSS only"}],
+["Customizing and access","Shortcut remapping","yyyyynynpy",{ex:"Shortcut Mapper, and VS Code, Sublime Text, JetBrains and Emacs keymaps",ty:"Through the config file"}],
 ["Customizing and access","Translated interface","yynynyyyyy",{ex:"About 90 languages, Notepad++'s translations",zd:"English only",st:"English only"}],
-["Customizing and access","Screen readers","pypynypypp",{ex:"The editor exposes the lines on screen"}],
+["Customizing and access","Screen readers","pypynypypp",{ex:"Desktop: the lines on screen, dialogs, menus and the terminal, and the editor takes caret moves and dictation; the web app is more limited"}],
 ["Customizing and access","System tray icon","yynnnnnnnn",{}],
 ["Customizing and access","Command-line options","yyyyynynpn",{ex:"Every Notepad++ switch, plus --diff",ob:"CLI since 1.12"}],
 
@@ -284,8 +333,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 20 December 2026 for v0.5.0 and v0.6.0
-const D=[["np", "Preferences pages", "MISC.: options with nothing to act on", "s", "S", "Saved but with no effect: rendering technology (GDI/DirectWrite), auto-update on exit, and Mute all sounds (NotepadEX plays none). The tray action now works.", ""], ["np", "Search", "Regular expressions like Boost", "p", "M", "fancy-regex instead of Boost. Replace now takes Boost's format (\\U \\L \\E \\u \\l, (?1yes:no) conditionals), but some Boost-only search syntax differs, such as \\Q...\\E and possessive classes.", ""], ["np", "View and panels", "Docking manager", "p", "S", "Panels, the terminal and Search results now dock on any side, float in windows of their own, and move by dragging their caption (or from its ▾ menu); panels docked on the same side share it with tabs. Notepad++ plugin panels still keep their own dock, and two panels cannot sit side by side in one dock.", ""], ["np", "View and panels", "Function List parsers", "p", "L", "The Function List now uses tree-sitter outlines (27 languages), then language server symbols, then a small heuristic. The functionList/*.xml parsers, class trees and per-language rules are not used.", ""], ["np", "View and panels", "Folder as Workspace", "p", "S", "Now the Explorer side bar, as in VS Code: Open Editors, the folder tree with git letters, a filter and keyboard navigation, Outline and Timeline, and the active file revealed. The context menus have Copy Path, Copy File Name, Open Terminal Here and Reveal in File Manager, plus new, rename and delete. Missing Find in Files from a folder.", ""], ["np", "View and panels", "Folding per language", "p", "L", "Folds come from braces, tags, UDL keywords or indentation. No lexer folding: comments, #region, begin/end and end-keyword languages, SQL, folding styles.", ""], ["np", "Encoding", "Encoding detection", "p", "S", "BOM, UTF-8, BOM-less UTF-16 and, with Autodetect on, legacy charsets (Cyrillic, Central European, Greek, Shift-JIS, GBK, Big5 and more, through chardetng) are recognised. Western European text opens as ANSI read as Windows-1252, not the system code page.", ""], ["np", "Languages", "Web app grammars", "p", "M", "The web app has 31 core grammars; Ada, C#, Swift, SQL and the other desktop-only grammars show as plain text there.", ""], ["np", "Plugins", "Notepad++ plugin API", "p", "M", "Plugin DLLs load on Windows: NppData, Plugins menu entries, NPPM_ and SCI_ messages, SCN_MODIFIED and SCN_CHARADDED, plugin indicators and markers, docked plugin panels, toolbar icons, and nppPluginList in Plugins Admin. Tried with real plugins: JSON Viewer, XML Tools and ComparePlus work; NppExec opens its console; the HexEditor DLL shows nothing (it draws over a Scintilla window NotepadEX does not have), so Plugins > HEX-Editor is built in instead. Not yet: annotations are kept but not drawn, marker images are drawn as boxes, menus and tooltips can be hidden under a docked panel, dock sizes are not remembered.", ""], ["np", "Plugins", "NppExport rich clipboard", "p", "S", "Copy RTF, Copy HTML and Copy all formats put the RTF or HTML source on the clipboard as plain text, not as rich text.", ""], ["zed", "Language servers", "Languages with no language server", "m", "L", "40 of the Notepad++ languages still have no known server: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, ini and properties files, and data formats such as Intel HEX, NFO and Diff that no server exists for.", ""], ["zed", "Language servers", "Server downloads untested end to end", "p", "S", "Servers now install like zedex: GitHub release downloads, a private Node.js LTS for npm servers, and toolchain installs (53 need no toolchain). The GitHub release downloads have not yet been tested on a real machine.", ""], ["zed", "Language servers", "Language servers in the web app", "m", "L", "nex-lsp is desktop only, so the web app has none of the language server features.", ""], ["zed", "Extensions", "Extension details beyond the nine kinds", "p", "M", "All nine kinds of extension contribution work, Wasm code included: themes, icon themes, languages, grammars, language servers, snippets, slash commands, MCP context servers and debug adapters. Not yet: completion and symbol labels from extension Wasm, debug adapter schemas and locators, and extensions in the web app.", ""], ["zed", "Editing", "Vim and Helix modes", "p", "M", "Vim mode is in (Preferences > Keymap): Normal, Insert, Visual and Replace modes, operators, text objects, registers, macros and the : command line. No Helix mode.", ""], ["zed", "Editing", "Base keymaps and keymap editor", "p", "M", "Shortcut Mapper edits every shortcut, and Preferences > Keymap has VS Code and Sublime Text presets. No JetBrains or Emacs presets, key contexts or which-key.", ""], ["zed", "Editing", "Edit predictions and Copilot", "p", "L", "Edit > AI Completion shows completions as you type from a local Ollama model, with fill in the middle. No hosted edit predictions or Copilot.", ""], ["zed", "Project and search", "Multibuffers and editable project search", "m", "XL", "Find in Files lists hits in a read-only panel. Zed opens them as editable excerpts in one buffer, and uses multibuffers for references and diagnostics.", ""], ["zed", "Git", "Git integration", "p", "S", "Done: changed lines in the margin, inline blame, a branch picker, a Git panel to stage files or single hunks, commit, pull and push, the diff, blame and history of a file, and a merge-conflict resolver. Missing: permalinks to a line on GitHub and other hosts.", ""], ["zed", "Terminal, tasks, debugging", "Tasks and runnables", "p", "S", "tasks.json (Zed and VS Code), ZED_ variables, language tasks and a ▶ beside tests and main run in terminals of their own. Not yet: tasks from extensions, the task modal's one-off commands, and tasks in the web app.", ""], ["zed", "Terminal, tasks, debugging", "Debugger (DAP)", "p", "M", "Zed Extensions > Debug runs the debug adapters of extensions: breakpoints toggled from the menu and drawn in the margin, continue, pause and stepping, call stack, variables and an evaluate box. No breakpoint clicks in the gutter, conditional breakpoints, watches, debug.json scenarios or several sessions at once.", ""], ["zed", "Terminal, tasks, debugging", "REPL and Jupyter kernels", "m", "L", "No inline code execution.", ""], ["zed", "Terminal, tasks, debugging", "Toolchain selector", "m", "M", "No Python virtual environment or toolchain picker for language servers.", ""], ["zed", "AI and collaboration", "Agent panel and inline assistant", "p", "L", "The agent panel and inline assist are forked from Zed and run on local Ollama models, with Zed's file tools, profiles and tool permissions; desktop only. Missing: hosted model providers, external agents (ACP), MCP context servers as agent tools, rules files and checkpoints. MCP also works the other way: a built-in server lets Claude and other agents work in the open documents.", ""], ["zed", "AI and collaboration", "Real-time collaboration", "m", "XL", "No shared projects, channels, calls or following another person's cursor.", ""], ["zed", "Workspace and UI", "Settings files and settings UI", "p", "L", "The Preferences dialog instead of settings.json with per-language overrides, profiles and a searchable settings editor.", ""], ["zed", "Workspace and UI", "Remote development", "p", "XL", "WSL works: git, language servers and terminals run inside the distro, and notepadex opens from WSL shells. Single files open and save over SFTP/SSH. No SSH projects (language servers, terminals and git on the server) or dev containers.", ""]];
+// gap register, updated on 23 December 2026 on develop after PR 380
+const D=[["np", "Preferences pages", "MISC.: rendering mode", "s", "S", "Greyed out: NotepadEX always draws with OpenGL, not with GDI or DirectWrite.", ""], ["np", "View and panels", "Docking manager", "p", "S", "The panels of Notepad++ plugins have docks of their own and cannot share one with NotepadEX's panels.", ""], ["np", "Plugins", "Notepad++ plugin API", "p", "M", "Most plugins work, but one that draws into Notepad++'s own windows may not, such as the HexEditor DLL. A hex editor is built in instead.", ""], ["zed", "Language servers", "Language servers in the web app", "p", "L", "JSON, CSS, HTML, TOML and YAML servers and the built-in engine only, each document on its own. Other servers need the desktop program.", ""], ["zed", "Extensions", "Extension details", "p", "M", "Snippets of extensions are listed but not used yet, and the web app has no extensions.", ""], ["zed", "Editing", "Keymap contexts", "p", "M", "VS Code, Sublime Text, JetBrains and Emacs keymaps and a which-key popup, but a shortcut cannot be limited to a context as in Zed's keymap.json.", ""], ["zed", "Editing", "Edit predictions and Copilot", "p", "L", "Completions come from Ollama, Claude, OpenAI or OpenRouter models. No GitHub Copilot, and none of Zed's own edit predictions.", ""], ["zed", "Terminal, tasks, debugging", "Toolchain selector", "p", "S", "Python environments only: venv, uv, Poetry and conda.", ""], ["zed", "AI and collaboration", "Real-time collaboration", "p", "XL", "Open documents are shared, with carets and following. No shared projects, channels or calls, and no public relay yet.", ""], ["zed", "Workspace and UI", "Settings files and settings UI", "p", "M", "settings.json, with overrides per language and project, covers the editing settings; the rest is only in Preferences.", ""], ["zed", "Workspace and UI", "Remote development", "p", "M", "The debugger does not run on the server or in the container, and a folder on an SSH server cannot be opened in a dev container there.", ""]];
 const SL={m:"Missing",p:"Partial",s:"Stub"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

@@ -8,7 +8,7 @@ description: A NotepadEX használata Windowson WSL-en belüli fájlokkal: megnyi
 
 <h2>Fájlok megnyitása</h2>
 <ul>
-<li><b>WSL-shellből:</b> írja be: <code>notepadex file.txt</code>, vagy <code>notepadex .</code> egy mappa fájljaihoz. A telepítő a NotepadEX <code>bin</code> mappáját felveszi a windowsos <code>PATH</code> változóba, amelyet a WSL minden disztribúció <code>PATH</code> változójához hozzáad; az ottani <code>notepadex</code> szkript a linuxos útvonalakat windowsossá alakítja, és úgy indítja el a NotepadEX-et, hogy a shell szabad marad. A hordozható .zip esetén a <code>bin</code> mappáját saját magának kell hozzáadnia a <code>PATH</code> változóhoz.</li>
+<li><b>WSL-shellből:</b> írja be: <code>notepadex file.txt</code>, vagy <code>nex .</code> az aktuális mappa projektként való megnyitásához (a <code>nex</code> a <code>notepadex</code> rövid alakja). A telepítő a NotepadEX <code>bin</code> mappáját felveszi a windowsos <code>PATH</code> változóba, amelyet a WSL minden disztribúció <code>PATH</code> változójához hozzáad; az ottani <code>notepadex</code> szkript a linuxos útvonalakat windowsossá alakítja, és úgy indítja el a NotepadEX-et, hogy a shell szabad marad. A hordozható .zip esetén a <code>bin</code> mappáját saját magának kell hozzáadnia a <code>PATH</code> változóhoz.</li>
 <li><b>Windowsból:</b> a Fájl &gt; Megnyitás, a Mappa munkaterületként és a parancssor elfogadja a <code>\\wsl.localhost\&lt;distro&gt;\…</code> és a <code>\\wsl$\&lt;distro&gt;\…</code> útvonalakat. Ezek az Ön számítógépén vannak, ezért nem jelenik meg hozzájuk Network Path Warning.</li>
 </ul>
 <p>A mentés helyben írja a fájlt, így a tulajdonosa és a jogosultságai, például egy szkript futtathatósági bitje, változatlanok maradnak, ahogy a sorvégződései is.</p>

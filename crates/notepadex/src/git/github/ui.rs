@@ -3,6 +3,7 @@
 use super::model::{Item, Label};
 use super::*;
 use crate::git::blame::{now, relative_time};
+use crate::motion::UiExt as _;
 use crate::theme::Theme;
 use egui::{Color32, RichText, Ui};
 
@@ -46,7 +47,7 @@ impl GitHub {
         let ctx = ui.ctx().clone();
         let Some(remotes) = self.remotes.get(root).cloned() else {
             self.ask_remotes(&ctx, root);
-            ui.spinner();
+            ui.busy();
             return;
         };
         if remotes.is_empty() {
@@ -64,7 +65,7 @@ impl GitHub {
             .unwrap_or_else(|| remotes[0].repo.clone());
         if !self.accounts.contains_key(&repo.host) {
             self.ask_account(&ctx, &repo.host);
-            ui.spinner();
+            ui.busy();
             return;
         }
         self.ask_info(&ctx, &repo);
@@ -181,7 +182,7 @@ impl GitHub {
                 });
             }
             if !self.asked.is_empty() {
-                ui.spinner();
+                ui.busy();
             }
         });
     }
@@ -369,7 +370,7 @@ impl GitHub {
                     ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
                     more = ui.button("Try Again").clicked();
                 } else if loading {
-                    ui.spinner();
+                    ui.busy();
                 } else if list.more {
                     more = ui.button("Load More").clicked();
                 } else if list.items.is_empty() {
@@ -411,7 +412,7 @@ impl GitHub {
                         }
                     }
                     None => {
-                        ui.spinner();
+                        ui.busy();
                     }
                 }
                 return;
@@ -534,7 +535,7 @@ impl GitHub {
                 let d = self.details.entry(key.clone()).or_default();
                 match &d.conversation.value {
                     None => {
-                        ui.spinner();
+                        ui.busy();
                     }
                     Some(Err(e)) => {
                         ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
@@ -591,7 +592,7 @@ impl GitHub {
             .show(ui, |ui| {
                 let list = match &d.checks.value {
                     None => {
-                        ui.spinner();
+                        ui.busy();
                         return;
                     }
                     Some(Err(e)) => {
@@ -657,7 +658,7 @@ impl GitHub {
         let ctx = ui.ctx().clone();
         self.form_head(ui, "New Pull Request");
         let Some(status) = app.git.repos.get(root).cloned() else {
-            ui.spinner();
+            ui.busy();
             return;
         };
         if status.branch == "(detached)" {
@@ -670,7 +671,7 @@ impl GitHub {
                     ui.add(egui::Label::new(RichText::new(e).color(app.theme.error)).wrap());
                 }
                 _ => {
-                    ui.spinner();
+                    ui.busy();
                 }
             }
             return;

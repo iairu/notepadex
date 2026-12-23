@@ -483,7 +483,8 @@ impl<R: Read, W: Write> Client<R, W> {
         }
     }
 
-    #[cfg(test)]
+    /// (Its test needs OpenSSH's sftp-server, which is not on Windows.)
+    #[cfg(all(test, unix))]
     pub fn write_file(&mut self, path: &str, data: &[u8]) -> io::Result<()> {
         self.upload(path, &mut &*data, &mut |_| ())
     }

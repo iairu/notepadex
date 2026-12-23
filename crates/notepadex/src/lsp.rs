@@ -325,7 +325,8 @@ pub fn filter_completions<'a>(
     prefix: &str,
     items: impl Iterator<Item = (usize, &'a str, &'a str)>,
 ) -> Vec<usize> {
-    let p: Vec<char> = prefix.to_lowercase().chars().collect();
+    let prefix = prefix.to_lowercase();
+    let p: Vec<char> = prefix.chars().collect();
     let mut hits: Vec<(bool, &str, usize)> = items
         .filter_map(|(i, filter, sort)| {
             let f = filter.to_lowercase();
@@ -337,7 +338,7 @@ pub fn filter_completions<'a>(
             }
             want.peek()
                 .is_none()
-                .then(|| (!f.starts_with(&prefix.to_lowercase()), sort, i))
+                .then(|| (!f.starts_with(&prefix), sort, i))
         })
         .collect();
     hits.sort();
@@ -361,6 +362,8 @@ struct Completion {
     request: u64,
     word_start: usize,
     items: Vec<CompletionItem>,
+    /// What was typed of the word when `shown` was made of `items`.
+    shown_for: Option<String>,
     /// Indices into `items` of what is shown.
     shown: Vec<usize>,
     /// The labels extensions are making for `items`.
@@ -389,6 +392,8 @@ pub(crate) struct Native {
     /// The language servers enabled extensions declare, as last merged
     /// into the configuration.
     extension_servers: ExtensionServers,
+    /// The folders of Folder as Workspace the servers know of.
+    folders: Vec<PathBuf>,
     synced: HashMap<u64, Synced>,
     states: HashMap<u64, ServerState>,
     progress: HashMap<String, String>,
@@ -603,6 +608,7 @@ pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Nativ
             config_path,
             install_asked: false,
             extension_servers: servers,
+            folders: Vec::new(),
             synced: HashMap::new(),
             states: HashMap::new(),
             progress: HashMap::new(),
@@ -710,6 +716,7 @@ fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize, trigger:
         word_start: start,
         items,
         shown: Vec::new(),
+        shown_for: None,
         labels: None,
         styled,
         arrived: false,
@@ -740,6 +747,7 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
         n.extension_servers = servers;
     }
     sync_documents(app, ctx);
+    crate::lsp_features::take_late(app, ctx);
     let events = native(app, ctx).manager.poll();
     for e in events {
         apply_event(app, ctx, e);
@@ -758,8 +766,13 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
             let t = &app.tabs[i];
             (
                 t.id,
-                // not a huge file: its text is not in memory
-                t.doc.path.clone().filter(|_| !t.doc.is_outside()),
+                // not a huge file: its text is not in memory, and not a
+                // diagram, unless it is shown as text
+                t.doc.path.clone().filter(|_| {
+                    !t.doc.is_outside()
+                        && !crate::umlet::shows(app, i)
+                        && !crate::diagram::shows(app, i)
+                }),
                 language_of(app, i),
                 t.doc.revision(),
                 t.doc.len_chars(),
@@ -771,6 +784,16 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
     let python = python_envs(app);
     native(app, ctx);
     let n = app.lsp.native.as_mut().expect("started");
+    // files in an opened folder are checked with their project, others
+    // by themselves
+    if n.folders != app.panels.folders {
+        n.folders = app.panels.folders.clone();
+        n.manager.send(Command::SetFolders(n.folders.clone()));
+    }
+    let changed = app.panels.watch.take_files();
+    if !changed.is_empty() {
+        n.manager.send(Command::FilesChanged(changed));
+    }
     // closed tabs
     let open: Vec<u64> = tabs.iter().map(|t| t.0).collect();
     let gone: Vec<u64> = n
@@ -869,18 +892,34 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
     match e {
         Event::Diagnostics { doc, items } => {
             let Some(i) = find(app, doc) else { return };
-            let tab = &mut app.tabs[i];
-            tab.view.lsp.squiggles = items
-                .into_iter()
-                .map(|d| Squiggle {
-                    start: from_lsp(&tab.doc, d.range.start),
-                    end: from_lsp(&tab.doc, d.range.end),
-                    severity: d.severity as u8,
-                    message: crate::lsp_features::diagnostic_tip(&d),
-                    unnecessary: d.unnecessary,
-                    deprecated: d.deprecated,
-                })
-                .collect();
+            let places = app.tabs[i].doc.places();
+            let at = move |p: Position| places.utf16_to_pos(p.line as usize, p.character as usize);
+            let count = items.len();
+            let squiggles = move || -> Vec<Squiggle> {
+                items
+                    .into_iter()
+                    .map(|d| Squiggle {
+                        start: at(d.range.start),
+                        end: at(d.range.end),
+                        severity: d.severity as u8,
+                        message: crate::lsp_features::diagnostic_tip(&d),
+                        unnecessary: d.unnecessary,
+                        deprecated: d.deprecated,
+                    })
+                    .collect()
+            };
+            // of a text that changed meanwhile the server says it again
+            crate::lsp_features::behind(
+                app,
+                ctx,
+                (doc, "diagnostics"),
+                count,
+                squiggles,
+                |v, s| {
+                    v.squiggles = s;
+                    v.squiggles_made += 1;
+                },
+            );
         }
         Event::Status { doc, state } => {
             if !matches!(state, ServerState::Running { .. }) {
@@ -894,6 +933,7 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                     l.linked = None;
                     l.colors.clear();
                 }
+                crate::lsp_features::drop_late(app, ctx, doc);
             }
             native(app, ctx).states.insert(doc, state);
         }
@@ -957,6 +997,7 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                 c.labels = labels;
                 c.styled = Vec::new();
                 c.items = items;
+                c.shown_for = None;
                 c.arrived = true;
                 c.incomplete = incomplete;
                 c.resolved.clear();
@@ -1164,14 +1205,18 @@ fn refresh_completion(app: &mut App, ctx: &egui::Context) {
         tab.view.lsp.completion = None;
         return;
     }
-    c.shown = filter_completions(
-        &prefix,
-        c.items
-            .iter()
-            .enumerate()
-            .map(|(i, it)| (i, it.filter_text.as_str(), it.sort_text.as_str())),
-    );
-    c.shown.truncate(500);
+    // thousands of entries: only looked through when something changed
+    if c.shown_for.as_ref() != Some(&prefix) {
+        c.shown = filter_completions(
+            &prefix,
+            c.items
+                .iter()
+                .enumerate()
+                .map(|(i, it)| (i, it.filter_text.as_str(), it.sort_text.as_str())),
+        );
+        c.shown.truncate(500);
+        c.shown_for = Some(prefix);
+    }
     if c.shown.is_empty() {
         // nothing fits: it does not come back when letters are deleted
         if c.arrived {

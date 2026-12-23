@@ -1380,11 +1380,15 @@ fn load_all(app: &mut App, npp: HWND) {
     }
     notify_npp(app, NPPN_TBMODIFICATION, 0);
     notify_npp(app, NPPN_READY, 0);
-    // -pluginMessage: idFrom points at the text (UTF-16), as in Notepad++
     if let Some(message) = super::PLUGIN_MESSAGE.get() {
-        let wide: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
-        notify_npp(app, NPPN_CMDLINEPLUGINMSG, wide.as_ptr() as usize);
+        plugin_message(app, message);
     }
+}
+
+/// `-pluginMessage`: idFrom points at the text (UTF-16), as in Notepad++.
+pub fn plugin_message(app: &mut App, message: &str) {
+    let wide: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
+    notify_npp(app, NPPN_CMDLINEPLUGINMSG, wide.as_ptr() as usize);
 }
 
 /// Tells every plugin `n` (beNotified).
@@ -1858,6 +1862,15 @@ pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
         walk(h.plugins_menu, "NPP Plug-Ins", &mut out);
     }
     out
+}
+
+/// The plugin and the name of a command, as the plugin gave them.
+pub fn command_name(app: &App, id: i32) -> Option<String> {
+    let h = app.npp.host.as_ref()?;
+    let (_, pi, fi) = h.commands.iter().find(|(c, ..)| *c == id)?;
+    let p = &h.plugins[*pi];
+    let name = nex_rc::strip_mnemonic(&item_name(&p.funcs()[*fi].name));
+    Some(format!("NPP Plug-Ins: {}: {name}", p.name))
 }
 
 fn menu_items(app: &App, menu: HMENU, ui: &mut egui::Ui, clicked: &mut Option<i32>) {

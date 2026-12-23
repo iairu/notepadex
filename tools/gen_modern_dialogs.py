@@ -499,7 +499,7 @@ page("IDD_PREFERENCE_SUB_GENERAL",
               Gap(10), lbl("IDC_STATIC_DIALOG_FONT_SIZE", 22), cmb("IDC_COMBO_DIALOG_FONT_SIZE", 40))))
 
 page("IDD_PREFERENCE_SUB_TOOLBAR",
-     Card(None, chk("IDC_CHECK_HIDE"), new="Toolbar"),
+     Card(None, Row(chk("IDC_CHECK_HIDE"), btn("IDC_TOOLBAR_CUSTOMIZE_BUTTON", 100)), new="Toolbar"),
      Cols(Card(None,
                chk("IDC_RADIO_SMALLICON"), chk("IDC_RADIO_BIGICON"), chk("IDC_RADIO_SMALLICON2"),
                chk("IDC_RADIO_BIGICON2"), chk("IDC_RADIO_STANDARD"),
@@ -710,7 +710,8 @@ page("IDD_PREFERENCE_SUB_HIGHLIGHTING",
                    chk("IDC_CHECK_SMARTHILITEWHOLEWORDONLY"),
                    chk("IDC_CHECK_SMARTHILITEUSEFINDSETTINGS")),
               gap=8, align="top")),
-     Card("IDC_RAINBOW_GB_STATIC", chk("IDC_CHECK_RAINBOWBRACKETS")))
+     Card("IDC_RAINBOW_GB_STATIC", chk("IDC_CHECK_RAINBOWBRACKETS")),
+     Card("IDC_SYNTAXERRORS_GB_STATIC", chk("IDC_CHECK_SYNTAXERRORS")))
 
 
 def part(label, edit):
@@ -894,7 +895,7 @@ page("IDD_PREFERENCE_SUB_MISC",
           Row(cmb("IDC_COMBO_SC_TECHNOLOGY_CHOICE", 130), txt("IDC_SC_TECHNOLOGY_STATIC")),
           Row(lbl("IDC_AUTOUPDATE_STATIC", 56), cmb("IDC_COMBO_AUTOUPDATE", 130), Gap()),
           Gap(0, 2),
-          chk("IDC_CHECK_MUTE_SOUNDS"), chk("IDC_CHECK_DETECTENCODING"), chk("IDC_CHECK_SHORTTITLE"),
+          chk("IDC_CHECK_MUTE_SOUNDS"), chk("IDC_CHECK_NOANIMATIONS"), chk("IDC_CHECK_DETECTENCODING"), chk("IDC_CHECK_SHORTTITLE"),
           chk("IDC_CHECK_SAVEALLCONFIRM"), chk("IDC_CHECK_ALOOWSIMLINKFAW"),
           new="Application"),
      Card(None,

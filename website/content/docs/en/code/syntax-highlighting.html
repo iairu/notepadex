@@ -31,5 +31,9 @@ description: How NotepadEX highlights code with tree-sitter for every Notepad++ 
 <h2>Your own language</h2>
 <p>For a language that no grammar covers, such as a configuration format of your own, define a <a href="/docs/code/user-defined-languages/">User Defined Language</a> with its keywords, comments and operators.</p>
 
+<h2>Incorrect syntax</h2>
+<p>NotepadEX puts a red wavy underline under incorrect syntax while you type, such as a bracket that is never closed, and a red mark on the scroll bar. Rest the mouse on it to see what is wrong. It works without a language server in most languages, among them JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML and YAML. In C, C++, SQL, Pascal, PowerShell and the languages of extensions, only brackets and quotes without their other half are marked, and in C and C++ some missing semicolons.</p>
+<p>To turn it off, clear <b>Preferences &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, or set <code>"syntax_errors": false</code> for one language in <a href="/docs/customize/settings-json/">settings.json</a>. Files above 16 MB are not checked.</p>
+
 <h2>Turn it off</h2>
 <p><b>View &gt; Syntax Highlighting</b> switches highlighting off and on for every document. Large files are highlighted too: above 16 MB only the part around the lines on screen is read, so they stay fast.</p>

@@ -79,6 +79,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_ENABLTAGSMATCHHILITE", true);
             d.set_checked("IDC_CHECK_ENABLTAGATTRHILITE", true);
             d.set_checked(RAINBOW_BRACKETS, true);
+            d.set_checked(crate::syntax_errors::SETTING, true);
         }
         "Auto-Completion" => d.set_checked(LANGUAGE_PAIRS, true),
         "Delimiter" => {
@@ -915,7 +916,15 @@ fn tag_marks_in(
 
 /// Highlight Matching Tags for the caret of `doc` (XML, HTML, PHP, ASP,
 /// JSP), as char ranges of the document.
-pub fn tag_marks(app: &App, doc: &Document, language: &Language) -> Vec<(u8, usize, usize)> {
+///
+/// `busy`: the document is long and being typed in (crate::pace), so only
+/// tags near the caret are looked for until it rests.
+pub fn tag_marks(
+    app: &App,
+    doc: &Document,
+    language: &Language,
+    busy: bool,
+) -> Vec<(u8, usize, usize)> {
     let page = app.dialogs.preference_page("Highlighting");
     if !page.checked("IDC_CHECK_ENABLTAGSMATCHHILITE") || doc.has_multiple() {
         return Vec::new();
@@ -925,17 +934,33 @@ pub fn tag_marks(app: &App, doc: &Document, language: &Language) -> Vec<(u8, usi
         LangType::HTML | LangType::PHP | LangType::ASP | LangType::JSP => true,
         _ => return Vec::new(),
     };
-    const REACH: usize = 200_000;
+    let reach = if busy { 10_000 } else { 200_000 };
+    let attrs = page.checked("IDC_CHECK_ENABLTAGATTRHILITE");
+    let zones = page.checked("IDC_CHECK_HIGHLITENONEHTMLZONE");
+    // found once, not in every frame drawn
+    type Key = (u64, u64, usize, usize, [bool; 3]);
+    type Found = Option<(Key, Vec<(u8, usize, usize)>)>;
+    thread_local!(static LAST: std::cell::RefCell<Found> = const { std::cell::RefCell::new(None) });
+    let key = (
+        doc.lineage(),
+        doc.revision(),
+        doc.sel.caret,
+        reach,
+        [html, attrs, zones],
+    );
+    let last = LAST.with_borrow(|l| l.as_ref().filter(|l| l.0 == key).map(|l| l.1.clone()));
+    if let Some(marks) = last {
+        return marks;
+    }
     let caret = doc.sel.caret;
-    let base = caret.saturating_sub(REACH);
+    let base = caret.saturating_sub(reach);
     let text: Vec<char> = doc
-        .slice(base, (caret + REACH).min(doc.len_chars()))
+        .slice(base, (caret + reach).min(doc.len_chars()))
         .chars()
         .collect();
     let c = caret - base;
-    let attrs = page.checked("IDC_CHECK_ENABLTAGATTRHILITE");
     let mut marks = tag_marks_in(&text, 0, text.len(), c, html, attrs);
-    if marks.is_none() && page.checked("IDC_CHECK_HIGHLITENONEHTMLZONE") {
+    if marks.is_none() && zones {
         // tags inside a comment or a code zone
         let (_, zones) = scan_tags(&text, 0, text.len(), html);
         if let Some((a, b)) = zones.into_iter().find(|(a, b)| *a < c && c < *b) {
@@ -943,11 +968,13 @@ pub fn tag_marks(app: &App, doc: &Document, language: &Language) -> Vec<(u8, usi
             marks = tag_marks_in(&text, inner, b.saturating_sub(1).max(inner), c, html, attrs);
         }
     }
-    marks
+    let marks: Vec<_> = marks
         .unwrap_or_default()
         .into_iter()
         .map(|(s, a, b)| (s, base + a, base + b))
-        .collect()
+        .collect();
+    LAST.set(Some((key, marks.clone())));
+    marks
 }
 
 #[cfg(test)]

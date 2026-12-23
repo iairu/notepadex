@@ -94,18 +94,6 @@ fn near_tab_bar(tb: &crate::window_prefs::TabBar, bar: Rect, p: egui::Pos2) -> b
     }
 }
 
-enum ToolItem {
-    Separator,
-    Button {
-        command: i32,
-        /// Its name (`IDM_...`), its Fluent icon and disabled icon.
-        source: (&'static str, &'static str, &'static str),
-        tip: String,
-        /// Enabled and disabled, for light mode and for dark mode.
-        icons: [TextureHandle; 4],
-    },
-}
-
 /// The physical pixel size of a logical `size`-point icon at the current DPI.
 fn icon_pixel_size(ctx: &egui::Context, logical: u32) -> u32 {
     (logical as f32 * ctx.pixels_per_point().max(1.0))
@@ -169,6 +157,21 @@ fn toolbar_icons(
         one(path(icon, true), true, true),
         one(path(disabled, true), true, false),
     ]
+}
+
+/// The icons of Notepad++'s toolbar, by command.
+fn all_toolbar_icons(
+    ctx: &egui::Context,
+    style: &crate::window_prefs::Toolbar,
+    px: u32,
+) -> HashMap<i32, crate::toolbar::Icons> {
+    let buttons = tables::TOOLBAR.iter();
+    buttons
+        .filter_map(|source| {
+            let id = resources::command_id(source.0)?;
+            Some((id, toolbar_icons(ctx, *source, style, px)))
+        })
+        .collect()
 }
 
 /// A toolbar bitmap of "Standard icons", its background (the colour of
@@ -242,7 +245,8 @@ pub struct App {
     pub database: crate::database::Database,
     next_tab_id: u64,
     pub settings: EditorSettings,
-    toolbar: Vec<ToolItem>,
+    /// The toolbar and what is on it (crate::toolbar).
+    pub bar: crate::toolbar::Bar,
     /// Preferences > Toolbar as the toolbar icons were last made.
     toolbar_style: crate::window_prefs::Toolbar,
     /// Physical pixel size at which the toolbar icons were last rasterized.
@@ -295,6 +299,12 @@ pub struct App {
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// UMLet diagrams, `.uxf` files (crate::umlet).
+    pub umlet: crate::umlet::Boards,
+    /// Excalidraw drawings and draw.io diagrams (crate::diagram).
+    pub diagram: crate::diagram::Boards,
+    /// ? > Help Book (crate::help).
+    pub help: crate::help::Help,
     /// View > To-Do (crate::todo).
     pub todo: crate::todo::Todo,
     /// Kanban boards, Markdown files shown as columns (crate::kanban).
@@ -384,8 +394,8 @@ pub struct App {
     pub pending_commands: Vec<i32>,
     /// The icon in the system tray (Preferences > MISC., `-systemtray`).
     pub tray: crate::tray::Tray,
-    /// When View > Monitoring next looks at the files.
-    monitor_next: f64,
+    /// View > Monitoring: the documents that follow their file.
+    pub monitor: crate::monitor::Monitor,
     screenshot: Option<(PathBuf, u32)>,
     /// Which documents are being typed in.
     pub pace: crate::pace::Pace,
@@ -675,68 +685,6 @@ pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)
     Some((meta.modified?, meta.len))
 }
 
-impl App {
-    /// View > Monitoring (tail -f): reloads monitored documents whose file
-    /// changed and shows their end. Checked twice a second.
-    fn poll_monitoring(&mut self, ctx: &egui::Context) {
-        if !self.tabs.iter().any(|t| t.view.monitoring) {
-            return;
-        }
-        ctx.request_repaint_after(std::time::Duration::from_millis(500));
-        let now = ctx.input(|i| i.time);
-        if now < self.monitor_next {
-            return;
-        }
-        self.monitor_next = now + 0.5;
-        // a huge file: its new end is read, not all of it
-        for i in 0..self.tabs.len() {
-            if !self.tabs[i].view.monitoring
-                || !self.tabs[i].doc.is_outside()
-                || self.logs.is_on(self.tabs[i].id)
-            {
-                continue;
-            }
-            let stamp = self.tabs[i].doc.path.as_deref().and_then(file_stamp);
-            if stamp.is_some() && stamp != self.tabs[i].view.monitor_stamp {
-                self.tabs[i].view.monitor_stamp = stamp;
-                crate::huge_view::follow(self, i);
-                // read already, should monitoring be turned off
-                if let Some(path) = self.tabs[i].doc.path.clone() {
-                    self.watch.synced(self.tabs[i].id, path);
-                }
-            }
-        }
-        let logs = &self.logs;
-        for tab in self
-            .tabs
-            .iter_mut()
-            .filter(|t| t.view.monitoring && !t.doc.is_outside())
-        {
-            // the log viewer follows the file itself
-            if logs.is_on(tab.id) {
-                continue;
-            }
-            let Some(path) = tab.doc.path.clone() else {
-                continue;
-            };
-            let stamp = file_stamp(&path);
-            if stamp.is_none() || stamp == tab.view.monitor_stamp {
-                continue;
-            }
-            tab.view.monitor_stamp = stamp;
-            self.watch.synced(tab.id, path.clone());
-            if let Ok(fresh) = Document::load(&path) {
-                if tab.doc.set_text(&fresh.text()) {
-                    tab.doc.mark_clean();
-                    let end = tab.doc.len_chars();
-                    tab.doc.set_caret(end, false);
-                    tab.view.reveal_caret = true;
-                }
-            }
-        }
-    }
-}
-
 /// Palette entries beyond the main menu: both context menus, the tray
 /// icon's menu, and every Preferences page and control.
 pub fn palette_extras() -> Vec<crate::palette::Entry> {
@@ -751,6 +699,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
     });
     for (label, id) in crate::profiles::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::toolbar::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -814,10 +768,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    out.push(Entry {
-        label: format!("View: {}", crate::live_markdown::TITLE),
-        action: Action::Command(crate::live_markdown::CMD_LIVE_MARKDOWN),
-    });
+    for (label, id) in crate::live_markdown::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     out.push(Entry {
         label: format!("View: {}", crate::csv_view::TITLE),
         action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
@@ -828,7 +784,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::md_table::palette_entries() {
+    for (label, id) in crate::md_format::palette_entries()
+        .into_iter()
+        .chain(crate::md_table::palette_entries())
+    {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -840,7 +799,16 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::canvas::palette_entries() {
+    for (label, id) in crate::canvas::palette_entries()
+        .chain(crate::umlet::palette_entries())
+        .chain(crate::diagram::palette_entries())
+    {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::help::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1098,7 +1066,7 @@ fn is_plugins_menu(item: &MenuItem) -> bool {
 /// How the menu bar, toolbar and status bar of the web app scroll sideways
 /// when they do not fit: a finger (or the mouse) dragged along the bar, or
 /// the wheel. The scroll bars stay hidden.
-fn bar_scroll_source() -> egui::scroll_area::ScrollSource {
+pub fn bar_scroll_source() -> egui::scroll_area::ScrollSource {
     egui::scroll_area::ScrollSource {
         scroll_bar: false,
         drag: egui::scroll_area::DragScroll::Always,
@@ -1126,6 +1094,7 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
         ctx.add_plugin(crate::a11y::FieldNames);
+        ctx.add_plugin(crate::motion::Wheel);
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -1159,25 +1128,12 @@ impl App {
         });
 
         crate::startup::mark("theme");
-        let mut toolbar = Vec::new();
         let toolbar_style = crate::window_prefs::Toolbar::read(
             dialogs.preference_page(crate::window_prefs::TOOLBAR),
         );
         let toolbar_icon_px = icon_pixel_size(ctx, toolbar_style.set.size());
-        for (command, icon, disabled) in tables::TOOLBAR {
-            if command.is_empty() {
-                toolbar.push(ToolItem::Separator);
-                continue;
-            }
-            // Notepad++ has a second icon set for dark mode
-            let source = (*command, *icon, *disabled);
-            toolbar.push(ToolItem::Button {
-                command: resources::command_id(command).unwrap_or(0),
-                source,
-                tip: String::new(),
-                icons: toolbar_icons(ctx, source, &toolbar_style, toolbar_icon_px),
-            });
-        }
+        let mut bar = crate::toolbar::Bar::default();
+        bar.icons = all_toolbar_icons(ctx, &toolbar_style, toolbar_icon_px);
         // the document state icons of the tabs
         let tab_icon_px = icon_pixel_size(ctx, 16);
         let tab_icons = load_tab_icons(ctx, tab_icon_px);
@@ -1271,15 +1227,6 @@ impl App {
         for (id, title) in crate::extensions::titles() {
             command_titles.insert(id, title.to_string());
         }
-        for item in &mut toolbar {
-            if let ToolItem::Button { command, tip, .. } = item {
-                let mut t = command_titles.get(command).cloned().unwrap_or_default();
-                if let Some(s) = shortcut_text.get(command) {
-                    t = format!("{t} ({s})");
-                }
-                *tip = t;
-            }
-        }
 
         crate::startup::mark("command titles");
         let palette =
@@ -1325,7 +1272,7 @@ impl App {
                 minimap: true,
                 scroll_marks: true,
             },
-            toolbar,
+            bar,
             toolbar_style,
             toolbar_icon_px,
             tab_icons,
@@ -1360,6 +1307,9 @@ impl App {
             huge: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
+            umlet: Default::default(),
+            diagram: Default::default(),
+            help: Default::default(),
             todo: Default::default(),
             kanban: Default::default(),
             pdfs: Default::default(),
@@ -1396,7 +1346,7 @@ impl App {
             title: String::new(),
             pending_commands: Vec::new(),
             tray: crate::tray::Tray::default(),
-            monitor_next: 0.0,
+            monitor: Default::default(),
             watch: Default::default(),
             editorconfig: Default::default(),
             switcher: Default::default(),
@@ -1481,6 +1431,11 @@ impl App {
         let workspace = launch.folders_as_workspace;
         #[cfg(target_arch = "wasm32")]
         let workspace = false;
+        // a folder in a new window leaves the folders of the others alone
+        #[cfg(not(target_arch = "wasm32"))]
+        if launch.new_window && launch.files.iter().any(|f| nex_core::fs::is_dir(f)) {
+            crate::session::keep_own_folders(&mut app);
+        }
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some((old, new)) = &launch.diff {
@@ -1742,6 +1697,7 @@ impl App {
             && !self.tabs[0].doc.is_dirty()
             && self.tabs[0].doc.len_chars() == 0
             && !crate::folder_compare::shows(self, 0)
+            && !crate::help::shows(self, 0)
         {
             self.tabs.clear();
         }
@@ -2088,6 +2044,11 @@ impl App {
         self.shortcut_text.get(&id).cloned()
     }
 
+    /// The name of a command, of those with one.
+    pub fn known_title(&self, id: i32) -> Option<String> {
+        self.command_titles.get(&id).cloned()
+    }
+
     pub fn command_title(&self, id: i32) -> String {
         self.command_titles
             .get(&id)
@@ -2356,6 +2317,32 @@ impl App {
                         {
                             *clicked = Some(nc);
                         }
+                        // beyond Notepad++: a diagram as UMLet's
+                        if ui
+                            .button(crate::umlet::NEW_TITLE)
+                            .on_hover_text("UML and other diagrams, as UMLet's .uxf files")
+                            .clicked()
+                        {
+                            *clicked = Some(crate::umlet::CMD_NEW);
+                        }
+                        // beyond Notepad++: Excalidraw's and draw.io's files
+                        use crate::diagram as d;
+                        for (title, tip, id) in [
+                            (
+                                d::NEW_EXCALIDRAW,
+                                "A hand-drawn sketch, as Excalidraw's .excalidraw files",
+                                d::CMD_NEW_EXCALIDRAW,
+                            ),
+                            (
+                                d::NEW_DRAWIO,
+                                "Flowcharts and other diagrams, as draw.io's .drawio files",
+                                d::CMD_NEW_DRAWIO,
+                            ),
+                        ] {
+                            if ui.button(title).on_hover_text(tip).clicked() {
+                                *clicked = Some(id);
+                            }
+                        }
                         // beyond Notepad++: a board of tasks in columns
                         if ui
                             .button(crate::kanban::NEW_TITLE)
@@ -2480,6 +2467,18 @@ impl App {
                                 *clicked = Some(crate::nexplugins::CMD_MANAGER);
                             }
                         }
+                        if text == "&?" {
+                            // Beyond Notepad++: the documentation, inside
+                            let id = crate::help::CMD_HELP;
+                            let mut button = egui::Button::new(crate::help::TITLE);
+                            if let Some(s) = self.shortcut_text(id) {
+                                button = button.shortcut_text(s);
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
+                            }
+                            ui.separator();
+                        }
                         self.menu_items(ui, items, clicked);
                         crate::nexplugins::main_menu(self, ui, text, clicked);
                         if settings_menu {
@@ -2487,6 +2486,15 @@ impl App {
                             // the open documents.
                             ui.separator();
                             crate::profiles::menu(self, ui, clicked);
+                            let id = crate::toolbar::CMD_CUSTOMIZE;
+                            let title = format!("{}...", crate::toolbar::TITLE);
+                            let mut button = egui::Button::new(title);
+                            if let Some(s) = self.shortcut_text(id) {
+                                button = button.shortcut_text(s);
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
+                            }
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
                             }
@@ -2595,23 +2603,15 @@ impl App {
                             });
                         }
                         if edit_menu {
-                            // Beyond Notepad++: Markdown table tools
+                            // Beyond Notepad++: Markdown formatting and
+                            // table tools
                             ui.separator();
-                            ui.scroll_menu_button(crate::md_table::SUBMENU, |ui| {
-                                for (title, id) in crate::md_table::MENU {
-                                    if *id == 0 {
-                                        ui.separator();
-                                        continue;
-                                    }
-                                    let mut button = egui::Button::new(*title);
-                                    if let Some(s) = self.shortcut_text.get(id) {
-                                        button = button.shortcut_text(s.as_str());
-                                    }
-                                    if ui.add(button).clicked() {
-                                        *clicked = Some(*id);
-                                    }
-                                }
-                            });
+                            let live = crate::md_format::live(self);
+                            let key = |id| {
+                                let mapped = self.shortcut_text.get(&id).cloned();
+                                mapped.or_else(|| crate::md_format::live_key(id).filter(|_| live))
+                            };
+                            *clicked = crate::md_format::submenus(ui, &key).or(*clicked);
                             // Beyond Notepad++: JSON, YAML, TOML and XML
                             ui.scroll_menu_button(crate::data_view::SUBMENU, |ui| {
                                 for (title, id) in crate::data_view::MENU {
@@ -2990,11 +2990,36 @@ impl App {
         {
             *clicked = Some(bl);
         }
+        for (id, title) in crate::notes_graph::PANEL_ENTRIES {
+            let mut button = egui::Button::new(check(self.command_checked(id), title));
+            if let Some(s) = self.shortcut_text(id) {
+                button = button.shortcut_text(s);
+            }
+            if ui.add(button).clicked() {
+                *clicked = Some(id);
+            }
+        }
+        ui.scroll_menu_button(crate::notes_graph::MENU_TITLE, |ui| {
+            for (i, group) in crate::notes_graph::MENU.iter().enumerate() {
+                if i > 0 {
+                    ui.separator();
+                }
+                for &(id, title) in *group {
+                    let mut button = egui::Button::new(check(self.command_checked(id), title));
+                    if let Some(s) = self.shortcut_text(id) {
+                        button = button.shortcut_text(s);
+                    }
+                    if ui.add(button).clicked() {
+                        *clicked = Some(id);
+                    }
+                }
+            }
+        });
         for (id, title) in [
-            (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
             (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
             (crate::note_props::CMD_PROPERTIES, crate::note_props::TITLE),
             (crate::todo::CMD_TODO, crate::todo::TITLE),
+            (crate::help::CMD_PANEL, crate::help::TITLE),
         ] {
             if ui.button(check(self.command_checked(id), title)).clicked() {
                 *clicked = Some(id);
@@ -3010,6 +3035,22 @@ impl App {
         }
         if ui.add(button).clicked() {
             *clicked = Some(live);
+        }
+        if self.command_checked(live) {
+            for (id, title) in [
+                (
+                    crate::live_markdown::CMD_WRAP,
+                    crate::live_markdown::WRAP_TITLE,
+                ),
+                (
+                    crate::live_markdown::CMD_BAR,
+                    crate::live_markdown::BAR_TITLE,
+                ),
+            ] {
+                if ui.button(check(self.command_checked(id), title)).clicked() {
+                    *clicked = Some(id);
+                }
+            }
         }
         let tv = crate::csv_view::CMD_TABLE_VIEW;
         if ui
@@ -3187,29 +3228,34 @@ impl App {
 
     /// Whether a menu entry shows a check mark (and its toolbar button
     /// shows as pressed).
-    fn command_checked(&self, id: i32) -> bool {
+    pub(crate) fn command_checked(&self, id: i32) -> bool {
         if let Some(on) = crate::menu_state::checked(self, id) {
             return on;
         }
         let s = &self.settings;
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
+            id if crate::npp::handles(id) => crate::npp::command_checked(self, id),
+            id if crate::nexplugins::handles(id) => {
+                crate::nexplugins::command_state(self, id).is_some_and(|s| s.1)
+            }
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
-            crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
+            id if crate::notes_graph::handles(id) => crate::notes_graph::checked(self, id),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
             crate::note_props::CMD_PROPERTIES => {
                 self.panels.is_open(crate::panels::Panel::Properties)
             }
             crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
+            crate::help::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Help),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::data_view::CMD_DATA_TREE => self.panels.is_open(crate::panels::Panel::DataTree),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
-            crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
+            id if crate::live_markdown::handles(id) => crate::live_markdown::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
@@ -3217,6 +3263,8 @@ impl App {
             id if crate::huge_view::handles(id) => crate::huge_view::checked(self, id),
             id if crate::log_viewer::handles(id) => crate::log_viewer::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
+            id if crate::umlet::handles(id) => crate::umlet::checked(self, id),
+            id if crate::diagram::handles(id) => crate::diagram::checked(self, id),
             id if crate::kanban::handles(id) => crate::kanban::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
@@ -3315,6 +3363,9 @@ impl App {
                 id == cmd::IDM_EDIT_COPY || !tab.view.read_only
             }
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
+            id if crate::nexplugins::handles(id) => {
+                crate::nexplugins::command_state(self, id).is_none_or(|s| s.0)
+            }
             crate::terminal::CMD_TERMINAL_CLOSE => self.terminal.can_close(),
             id if crate::convert_ui::exports(id) => {
                 !tab.doc.is_outside()
@@ -3360,72 +3411,6 @@ impl App {
         }
     }
 
-    fn tool_bar(&self, ui: &mut Ui, icon: f32) -> Option<i32> {
-        let mut clicked = None;
-        // In the web app the toolbar scrolls sideways when it does not fit.
-        let scroll = egui::ScrollArea::horizontal()
-            .id_salt("tool_bar_scroll")
-            .scroll_source(bar_scroll_source())
-            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
-        let mut row = |ui: &mut Ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            ui.add_space(2.0);
-            for item in &self.toolbar {
-                match item {
-                    ToolItem::Separator => {
-                        let (r, _) = ui.allocate_exact_size(vec2(8.0, icon + 6.0), Sense::hover());
-                        ui.painter().vline(
-                            r.center().x,
-                            r.y_range().shrink(2.0),
-                            Stroke::new(1.0, self.theme.line),
-                        );
-                    }
-                    ToolItem::Button {
-                        command,
-                        tip,
-                        icons,
-                        ..
-                    } => {
-                        let enabled = self.command_enabled(*command);
-                        let set = if self.theme.is_dark() { 2 } else { 0 };
-                        let tex = &icons[set + usize::from(!enabled)];
-                        let image = egui::Image::new((tex.id(), vec2(icon, icon)));
-                        let checked = self.command_checked(*command);
-                        let button = egui::Button::image(image)
-                            .frame_when_inactive(checked)
-                            .selected(checked);
-                        let resp = ui
-                            .add_enabled_ui(enabled, |ui| {
-                                ui.spacing_mut().button_padding = vec2(3.0, 3.0);
-                                ui.add(button)
-                            })
-                            .inner;
-                        let title = self
-                            .command_titles
-                            .get(command)
-                            .map(String::as_str)
-                            .unwrap_or(tip.as_str());
-                        let label = strip_mnemonic(&crate::native_lang::command(*command, title));
-                        let tip_text = match self.shortcut_text.get(command) {
-                            Some(s) => format!("{label} ({s})"),
-                            None => label,
-                        };
-                        if resp.on_hover_text(tip_text).clicked() {
-                            clicked = Some(*command);
-                        }
-                    }
-                }
-            }
-            crate::npp::toolbar_ui(self, ui, icon, &mut clicked);
-        };
-        if crate::platform::IS_WEB {
-            scroll.show(ui, |ui| ui.horizontal(|ui| row(ui)));
-        } else {
-            ui.horizontal(|ui| row(ui));
-        }
-        clicked
-    }
-
     /// The tab bar of view `view`, as Preferences > Tab Bar sets it up:
     /// with more than one view each has its own above it, as in Notepad++.
     fn tab_bar(&mut self, ui: &mut Ui, view: crate::views::ViewId) -> Option<i32> {
@@ -3448,8 +3433,12 @@ impl App {
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
+        // tabs beyond the window are not drawn: of a thousand open files a
+        // few have their tab on screen (a screen reader reads them all)
+        let all = crate::a11y::enabled(ui.ctx());
         let mut tabs_ui = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            let clip = ui.clip_rect();
             for (i, tab) in self
                 .tabs
                 .iter()
@@ -3458,6 +3447,23 @@ impl App {
                 .take(range.len())
             {
                 let active = Some(i) == shown || dragged == Some(tab.id);
+                // past the end of the bar, where a tab's length shows nowhere
+                let at = ui.cursor().min;
+                let past = if tb.vertical {
+                    at.y > clip.bottom()
+                } else {
+                    at.x > clip.right() && !tb.multi_line
+                };
+                if past && !all && dragged != Some(tab.id) {
+                    let length = 100.0;
+                    let size = if tb.vertical {
+                        vec2(height, length)
+                    } else {
+                        vec2(length, height)
+                    };
+                    rects.push(ui.allocate_space(size).1);
+                    continue;
+                }
                 let galley =
                     ui.painter()
                         .layout_no_wrap(tb.label(&tab.name()), font.clone(), t.text);
@@ -3878,6 +3884,12 @@ impl App {
                 }
             }
         }
+        // a field is one line high: a message of several lines (a language
+        // server's error) would be centred as a block and cut off
+        let first = one_line(&message.unwrap_or(language));
+        for (text, _) in &mut fields {
+            *text = one_line(text);
+        }
         let narrow = crate::platform::IS_WEB && ui.available_width() < 900.0;
         let fields = if narrow {
             // On a narrow screen the fields keep their order from the left
@@ -3896,8 +3908,7 @@ impl App {
                         ui.spacing_mut().item_spacing.x = 0.0;
                         let font = FontId::proportional(12.0);
                         let (ink, line) = (self.theme.text, self.theme.line);
-                        let message = message.unwrap_or_else(|| language.clone());
-                        for (text, min) in std::iter::once((message, 0.0)).chain(fields) {
+                        for (text, min) in std::iter::once((first, 0.0)).chain(fields) {
                             let spoken = text.clone();
                             let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
                             let _ = min;
@@ -4035,15 +4046,25 @@ impl App {
                 #[cfg(not(target_arch = "wasm32"))]
                 crate::update::status(self, ui);
                 let rest = ui.available_rect_before_wrap();
-                let first = message.unwrap_or_else(|| language.clone());
-                crate::a11y::label(ui, egui::Id::unique("status-field-first"), rest, &first);
-                ui.painter().with_clip_rect(rest).text(
-                    pos2(rest.left() + 5.0, rest.center().y),
-                    Align2::LEFT_CENTER,
-                    first,
-                    FontId::proportional(12.0),
+                let id = egui::Id::unique("status-field-first");
+                let resp = ui.interact(rest, id, Sense::hover());
+                crate::a11y::text_label(&resp, &first);
+                let font = FontId::proportional(12.0);
+                let mut job =
+                    egui::text::LayoutJob::simple_singleline(first.clone(), font, self.theme.text);
+                job.wrap =
+                    egui::text::TextWrapping::truncate_at_width((rest.width() - 10.0).max(0.0));
+                let galley = ui.painter().layout_job(job);
+                let cut = galley.elided;
+                ui.painter().with_clip_rect(rest).galley(
+                    pos2(rest.left() + 5.0, rest.center().y - galley.size().y / 2.0),
+                    galley,
                     self.theme.text,
                 );
+                // what does not fit is in the tooltip
+                if cut {
+                    resp.on_hover_text(first);
+                }
             });
         });
     }
@@ -4057,6 +4078,15 @@ impl App {
             self.title = title;
         }
     }
+}
+
+/// `text` with its lines joined by spaces, for a place one line high.
+fn one_line(text: &str) -> String {
+    if !text.contains(['\n', '\r']) {
+        return text.to_string();
+    }
+    let lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
+    lines.collect::<Vec<_>>().join(" ")
 }
 
 impl eframe::App for App {
@@ -4116,6 +4146,8 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
+        // Preferences > MISC. > Disable all animations
+        crate::motion::sync(&self.dialogs, &ctx);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
         crate::a11y::live_region(&ctx);
@@ -4193,6 +4225,8 @@ impl App {
         // Preferences' own Ctrl+F, while it is drawn in this window
         if !modal_open && !self.palette.open {
             crate::prefs_window::take_keys(self, &ctx);
+            // and the Help Book's
+            crate::help::take_keys(self, &ctx);
         }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
@@ -4209,6 +4243,8 @@ impl App {
             crate::vim::frame(self, &ctx, &mut commands);
             crate::helix::frame(self, &ctx, &mut commands);
             crate::keymap::chord_frame(self, &ctx, &mut commands);
+            // a Markdown document shown live: Ctrl+B is Bold
+            crate::md_format::take_keys(self, &ctx, &mut commands);
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
             let taken = &self.shortcuts;
@@ -4234,6 +4270,8 @@ impl App {
             let viewer = !self.tabs.is_empty()
                 && (crate::pdf_view::active(self)
                     || crate::canvas::active(self)
+                    || crate::umlet::active(self)
+                    || crate::diagram::active(self)
                     || crate::kanban::active(self)
                     || crate::hex_view::active(self)
                     || crate::image_view::shows(
@@ -4315,7 +4353,7 @@ impl App {
                 commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
-        part("monitoring", || self.poll_monitoring(&ctx));
+        part("monitoring", || crate::monitor::frame(self, &ctx));
         part("prefs", || crate::prefs::frame(self, &ctx));
         part("mcp", || crate::mcp::frame(self, &ctx));
         part("agent", || crate::agent::frame(self, &ctx));
@@ -4348,11 +4386,7 @@ impl App {
         if style != self.toolbar_style || px != self.toolbar_icon_px {
             self.toolbar_style = style;
             self.toolbar_icon_px = px;
-            for item in &mut self.toolbar {
-                if let ToolItem::Button { source, icons, .. } = item {
-                    *icons = toolbar_icons(ctx, *source, &style, px);
-                }
-            }
+            self.bar.icons = all_toolbar_icons(ctx, &style, px);
         }
         let tab_px = icon_pixel_size(ctx, 16);
         if tab_px != self.tab_icon_px {
@@ -4438,6 +4472,16 @@ impl App {
                 rebuild = true;
             }
         }
+        // the font of UMLet diagrams, once found
+        if let Some(faces) = crate::umlet::paint::fonts::take() {
+            self.umlet.faces = Some(faces);
+            rebuild = true;
+        }
+        // the handwriting of Excalidraw drawings, with the first diagram
+        if self.diagram.hand && !self.diagram.hand_added {
+            self.diagram.hand_added = true;
+            rebuild = true;
+        }
         if rebuild {
             ctx.set_fonts(self.font_definitions());
             ctx.request_repaint();
@@ -4477,6 +4521,12 @@ impl App {
                 egui::FontFamily::Name(crate::dialog::DIALOG_FAMILY.into()),
                 family,
             );
+        }
+        if let Some(faces) = &self.umlet.faces {
+            crate::umlet::paint::add_to(&mut defs, faces);
+        }
+        if self.diagram.hand_added {
+            crate::diagram::add_fonts(&mut defs);
         }
         self.editor_font.add_to(&mut defs);
         // the web app's fonts of Arabic, Hebrew and the Indic scripts
@@ -4548,7 +4598,7 @@ impl App {
             egui::Panel::top("tool_bar")
                 .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
                 .show(ui, |ui| {
-                    commands.extend(self.tool_bar(ui, toolbar.set.size() as f32));
+                    commands.extend(crate::toolbar::show(self, ui, toolbar.set.size() as f32));
                 });
         }
         if !general.hide_status {
@@ -4706,6 +4756,10 @@ impl App {
             crate::folder_compare::show(self, ui, index);
             return;
         }
+        if crate::help::shows(self, index) {
+            crate::help::tab_ui(self, ui, index);
+            return;
+        }
         // a three-way merge: its columns, and the result in the editor below
         let mut below;
         let ui = if crate::merge::shows(self, index) {
@@ -4740,6 +4794,16 @@ impl App {
             crate::canvas::show(self, ui, shown_doc);
             return;
         }
+        // a .uxf file: the UMLet diagram
+        if crate::umlet::shows(self, shown_doc) {
+            crate::umlet::show(self, ui, shown_doc);
+            return;
+        }
+        // an Excalidraw drawing or a draw.io diagram
+        if crate::diagram::shows(self, shown_doc) {
+            crate::diagram::show(self, ui, shown_doc);
+            return;
+        }
         // a Markdown file that is a Kanban board: its columns
         if crate::kanban::shows(self, shown_doc) {
             crate::kanban::show(self, ui, shown_doc);
@@ -4772,11 +4836,18 @@ impl App {
         let touch = self.touch;
         // View > Live Markdown Editing
         crate::live_markdown::prepare(self, index, doc_tab);
+        let live = self.tabs[index].view.live_md.is_some();
+        settings.word_wrap |= live && self.live_markdown.wrap;
+        if live && self.live_markdown.bar && !self.modes.bare() {
+            crate::md_bar::show(self, ui, index, commands);
+        }
         // NPP Plug-Ins > DSpellCheck: the misspelt words around the screen
         {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
+            // Preferences > Highlighting > Incorrect Syntax
+            crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
         }
         // a clone shown in the unfocused view draws its twin's document
         let doc_index = crate::views::document_index(self, index);
@@ -4841,6 +4912,8 @@ impl App {
                 self,
                 &self.tabs[doc_index].doc,
                 language,
+                self.pace
+                    .busy(self.tabs[doc_index].id, &self.tabs[doc_index].doc),
             ));
         }
         extra_marks.extend(server_marks);
@@ -4885,10 +4958,15 @@ impl App {
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));
         let semantic = view.lsp.semantic.clone();
-        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| {
+        let mut highlight = |doc: &nex_core::Document,
+                             first: usize,
+                             last: usize,
+                             shown: &crate::syntax::Shown| {
             let mut runs = match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(tab_id, name, doc, first, last),
-                None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+                None => {
+                    syntax.lines_soon(tab_id, language, doc, extension_theme, first, last, shown)
+                }
             };
             if let Some(spans) = &semantic {
                 crate::lsp::overlay_semantic(&mut runs, first, last, spans, |capture| {
@@ -4903,6 +4981,8 @@ impl App {
             let steps = wheel_turned(ui);
             self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
         }
+        // the formatting commands of a Markdown document shown live
+        let live_keys = live.then_some(&self.shortcut_text);
         let spell = &mut self.spell;
         let mut spell_action = None;
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, word| {
@@ -4916,6 +4996,15 @@ impl App {
                     .position(|e| e.id == id)
                     .is_none_or(|i| enabled[i])
             };
+            if let Some(keys) = live_keys {
+                let key = |id| {
+                    keys.get(&id)
+                        .cloned()
+                        .or_else(|| crate::md_format::live_key(id))
+                };
+                commands.extend(crate::md_format::submenus(ui, &key));
+                ui.separator();
+            }
             commands.extend(crate::context_menu::show(ui, entries, &enabled));
             if !plugin_entries.is_empty() {
                 ui.separator();
@@ -4975,7 +5064,10 @@ impl App {
         part("log_viewer", || crate::log_viewer::rules_window(self, &ctx));
         part("hex_view", || crate::hex_view::windows(self, &ctx));
         part("canvas", || crate::canvas::frame(self));
+        part("umlet", || crate::umlet::frame(self));
+        part("diagram", || crate::diagram::frame(self, &ctx));
         part("kanban", || crate::kanban::frame(self));
+        part("help", || crate::help::frame(self, &ctx));
         part("todo", || crate::todo::frame(self, &ctx));
         part("pdf_view", || crate::pdf_view::frame(self));
         part("tasks", || crate::tasks::frame(self, &ctx));
@@ -5020,6 +5112,7 @@ impl App {
         part("debugger", || crate::debugger::frame(self, &ctx));
         part("navigation", || crate::navigation::frame(self, &ctx));
         self.pump_close_queue(&ctx);
+        part("toolbar", || crate::toolbar::show_window(self, &ctx));
         part("crash reports", || crate::crash::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
@@ -5123,6 +5216,8 @@ fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
 /// Zoom Out; returns the part of a step left over.
 /// How far Ctrl+mouse wheel turned in this frame, in lines.
 pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
+    let line = ui.ctx().options(|o| o.input_options.line_scroll_speed);
+    let notch = crate::motion::points_per_notch(line);
     ui.input(|i| {
         let mut turned = 0.0;
         for e in &i.events {
@@ -5135,7 +5230,7 @@ pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
             {
                 if modifiers.command || modifiers.ctrl {
                     turned += match unit {
-                        egui::MouseWheelUnit::Point => delta.y / 50.0,
+                        egui::MouseWheelUnit::Point => delta.y / notch,
                         // a notch is a line (a fine wheel turns
                         // part of one)
                         egui::MouseWheelUnit::Line => delta.y,

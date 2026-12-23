@@ -89,6 +89,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "Auto-Completion",
     ),
     (
+        "syntax_errors",
+        "Underline incorrect syntax while typing",
+        "Highlighting",
+    ),
+    (
         "buffer_font_features",
         "OpenType features of the editor's font: { \"calt\": false, \"ss01\": true }",
         "Fonts",
@@ -154,6 +159,7 @@ pub struct Overrides {
     pub remove_trailing_whitespace_on_save: Option<bool>,
     pub ensure_final_newline_on_save: Option<bool>,
     pub use_autoclose: Option<bool>,
+    pub syntax_errors: Option<bool>,
     pub line_numbers: Option<bool>,
 }
 
@@ -173,6 +179,7 @@ impl Overrides {
             remove_trailing_whitespace_on_save,
             ensure_final_newline_on_save,
             use_autoclose,
+            syntax_errors,
             line_numbers
         );
     }
@@ -328,6 +335,7 @@ fn parse_level(v: &Value) -> Result<Overrides, String> {
     o.remove_trailing_whitespace_on_save = bool_of("remove_trailing_whitespace_on_save")?;
     o.ensure_final_newline_on_save = bool_of("ensure_final_newline_on_save")?;
     o.use_autoclose = bool_of("use_autoclose")?;
+    o.syntax_errors = bool_of("syntax_errors")?;
     o.line_numbers = match v.get("gutter") {
         None | Some(Value::Null) => None,
         Some(Value::Object(g)) => match g.get("line_numbers") {
@@ -651,6 +659,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "remove_trailing_whitespace_on_save": true,
   // "ensure_final_newline_on_save": true,
   // "use_autoclose": true,
+  // "syntax_errors": true,
   // "gutter": { "line_numbers": true },
   // "buffer_font_features": { "calt": true, "ss01": false },
   // "buffer_font_fallbacks": ["Noto Sans Mono", "Noto Sans JP"],

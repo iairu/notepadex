@@ -107,6 +107,8 @@ pub struct MapState {
     pub hits: Vec<(Arc<Vec<usize>>, Color32)>,
     searches: Vec<Search>,
     marked: Option<(u64, Vec<(usize, Color32)>)>,
+    /// The lines with diagnostics, and what they were found for.
+    diagnostics: Option<(DiagnosticsOf, Vec<Mark>)>,
     /// A command picked in the miniature's context menu.
     pub command: Option<i32>,
 }
@@ -223,6 +225,10 @@ impl Cache {
         self.sync(doc, tab);
         self.drawn = true;
         for line in first..last.min(doc.len_lines()) {
+            // only the part of it on screen has colours: `fill` makes it
+            if doc.line_end(line) - doc.line_start(line) > crate::syntax::LONG_LINE {
+                continue;
+            }
             let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
             let new = segments(&doc.line_text(line), runs, tab);
             if self.lines.get(&line).is_some_and(|old| *old != new) {
@@ -249,7 +255,7 @@ impl Cache {
         // neighbours are highlighted together
         for run in missing.chunk_by(|a, b| a + 1 == *b) {
             let (first, last) = (run[0], run[run.len() - 1] + 1);
-            let colored = highlight(doc, first, last);
+            let colored = highlight(doc, first, last, &|_| 0..MAX_COLS);
             for line in first..last {
                 let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
                 let segs = segments(&doc.line_text(line), runs, tab);
@@ -399,6 +405,58 @@ pub fn git_colour(mark: LineMark) -> Color32 {
     }
 }
 
+/// The diagnostics marks are of: how often the server's were made and how
+/// many there are, those of the syntax and how many are hidden, and the
+/// text's revision.
+type DiagnosticsOf = (u64, usize, usize, usize, u64);
+
+/// The marks of the lines with a diagnostic, found again only when those
+/// changed, or the text did and it rests: a file can have thousands.
+fn diagnostic_marks<'a>(
+    doc: &Document,
+    lsp: &crate::lsp_ui::LspView,
+    busy: bool,
+    kept: &'a mut Option<(DiagnosticsOf, Vec<Mark>)>,
+) -> &'a [Mark] {
+    let key = (
+        lsp.squiggles_made,
+        lsp.squiggles.len(),
+        std::sync::Arc::as_ptr(&lsp.syntax.all) as usize,
+        lsp.syntax.hidden.len(),
+        doc.revision(),
+    );
+    let still = |k: &DiagnosticsOf| {
+        (k.0, k.1) == (key.0, key.1) && (busy || (k.2, k.3, k.4) == (key.2, key.3, key.4))
+    };
+    if !kept.as_ref().is_some_and(|(k, _)| still(k)) {
+        let last = doc.len_chars();
+        let mut out: Vec<Mark> = Vec::new();
+        // the most severe on top; hints are too many to help
+        for severity in (1..=3).rev() {
+            let mut lines: Vec<(usize, usize)> = lsp
+                .underlined()
+                .filter(|s| s.severity == severity)
+                .map(|s| (doc.line_of(s.start.min(last)), doc.line_of(s.end.min(last))))
+                .collect();
+            lines.sort_unstable();
+            let from = out.len();
+            for (a, b) in lines {
+                match out[from..].last_mut() {
+                    Some(m) if a <= m.last + 1 => m.last = m.last.max(b),
+                    _ => out.push(Mark {
+                        first: a,
+                        last: b,
+                        lane: Lane::Diagnostic,
+                        color: crate::lsp_ui::severity_color(severity),
+                    }),
+                }
+            }
+        }
+        *kept = Some((key, out));
+    }
+    kept.as_ref().map_or(&[], |k| &k.1)
+}
+
 /// The marks of the document, those drawn on top last.
 pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
     let mut out: Vec<Mark> = Vec::new();
@@ -426,18 +484,13 @@ pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
     for (lines, color) in &view.map.hits {
         out.extend(lines.iter().map(|&l| one(l, Lane::Search, *color)));
     }
-    // the most severe on top; hints are too many to help
-    for severity in (1..=3).rev() {
-        for s in view.lsp.squiggles.iter().filter(|s| s.severity == severity) {
-            let last = doc.len_chars();
-            out.push(Mark {
-                first: doc.line_of(s.start.min(last)),
-                last: doc.line_of(s.end.min(last)),
-                lane: Lane::Diagnostic,
-                color: crate::lsp_ui::severity_color(severity),
-            });
-        }
-    }
+    let kept = &mut view.map.diagnostics;
+    let last = doc.len_lines() - 1;
+    let marks = diagnostic_marks(doc, &view.lsp, view.busy, kept).iter();
+    out.extend(marks.filter(|m| m.first <= last).map(|m| Mark {
+        last: m.last.min(last),
+        ..*m
+    }));
     out
 }
 
@@ -729,7 +782,7 @@ mod tests {
         let lay = Layout::new(&d, None, 4);
         let mut asked = Vec::new();
         let mut cache = Cache::default();
-        let mut highlight = |_: &Document, a: usize, b: usize| {
+        let mut highlight = |_: &Document, a: usize, b: usize, _: &crate::syntax::Shown| {
             asked.push((a, b));
             vec![vec![run(0, 1, Color32::RED)]; b - a]
         };

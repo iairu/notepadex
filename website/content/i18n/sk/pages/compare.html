@@ -1,7 +1,7 @@
 title: Porovnanie funkcií
 summary: NotepadEX porovnaný funkciu po funkcii s Notepad++, VS Code, Zedom, Sublime Text, Poznámkovým blokom, Obsidianom, OneNote, Typorou a Logseqom.
 seotitle: NotepadEX vs. VS Code, Zed, Obsidian a OneNote
-updated: 2026-12-17
+updated: 2026-12-23
 wide: yes
 ---
 <style>
@@ -100,17 +100,66 @@ wide: yes
 .cmp .band{padding-inline:clamp(16px,3vw,40px)}
 .cmp a:hover{color:var(--ink)}
 @media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+.cmp .spd{border-collapse:collapse;width:100%;max-width:760px;font-size:15px;margin:14px 0}
+.cmp .spd th,.cmp .spd td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--con);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp .spd thead th{font-size:13px;border-bottom:1.5px solid var(--line)}
+.cmp .spd th:first-child{text-align:left;font-weight:700;padding-left:0;white-space:normal}
+.cmp .spd th small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.cmp .spd .ex{background:var(--yb)}
+.cmp .spd thead .ex{background:var(--y);color:#111}
+.cmp .spd td.w{font-weight:800}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX je prvý, pred VS Code a Zedom, teraz s ľubovoľne rozdelenými pohľadmi, dialógmi vo vlastných oknách a Git blame, vetvami a konfliktmi</h1>
-<p class="lede">Oproti Notepad++ a Sublime Text má NotepadEX takmer všetko a navyše webovú aplikáciu, paletu príkazov, jazykové servery a synchronizáciu cez Dropbox. Od tohto týždňa má aj terminál, git na okraji a panel Git, porovnanie vedľa seba, navigačnú cestu, debugger pre ladiace adaptéry rozšírení pre Zed, podporu WSL, prehliadač obrázkov, náhľad Markdownu, úlohy Zedu s ▶ vedľa testov a <code>main</code>, Prettier a príkazy formátovačov, lokálnu históriu každého uloženia, každý prepínač príkazového riadka Notepad++ a vstavaný MCP server, vďaka ktorému môžu Claude a ďalší AI agenti pracovať v otvorených dokumentoch. Zed a VS Code zostávajú vpredu v AI chate a dokončovaní, SSH a kontajneroch a v úplnejšom debuggeri a gite. Aplikácie na poznámky (Obsidian, OneNote, Logseq, Typora) sú iný druh nástroja: formátovaný text, odkazy medzi poznámkami a úpravy tabuliek sú funkcie, z ktorých NotepadEX nemá žiadnu. Šesť nových riadkov pokrýva, čo pridáva v0.2.9: online dokumentáciu s vyhľadávaním, dokumentáciu v mnohých jazykoch, nahlásenie problému z aplikácie, prepojenie s inými aplikáciami a službami, lokálne modely cez Ollama a AI, ktorá vytvára nové súbory. Všetky sú už v NotepadEX. Novinky vo v0.4.0: editor sa delí na ľubovoľný počet pohľadov, každý dialóg sa otvára vo vlastnom okne, relácie si pamätajú záložky, zbalenia a pohľady a čítajú <code>session.xml</code> z Notepad++, Ctrl+P prejde na ktorýkoľvek súbor pracovného priečinka, súbory <code>.editorconfig</code> sa uplatňujú a panel Git pridáva inline blame, výber vetvy, pridávanie jednotlivých blokov zmien a riešenie konfliktov zlúčenia.</p>
+<h1 id="top-title">NotepadEX je prvý s 97 %, pred VS Code a Zedom</h1>
+<p class="lede">NotepadEX má vstavaných 70 zo 72 porovnávaných funkcií. Nové sú priečinky cez SSH a vo vývojových kontajneroch, spolupráca v reálnom čase, úplný debugger, zobrazenie grafu, značky a dotazy v poznámkach, plátna a ukladanie z webu. Zaostáva ešte v tomto: nemá vlastnú aplikáciu pre telefón, medzi zariadeniami synchronizuje len otvorené dokumenty, nepodporuje pero a čítačka obrazovky dostane len riadky na obrazovke.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Podiel vstavaných funkcií v každej oblasti podľa produktu"></table></div>
 <div class="key"><span>Každá bunka: podiel funkcií danej oblasti, ktoré sú vstavané (čiastočné sa rátajú do polovice, doplnky sa nerátajú). Kliknutím na oblasť na ňu prejdete.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="typing">
+<h2>Rýchlosť písania</h2>
+<p>Čas od stlačenia klávesu po zmenu pixelu na obrazovke; menej je lepšie. NotepadEX je na oboch počítačoch vo všetkých testoch rýchlejší ako Zed. VS Code bol meraný iba na prvom z nich a je tam najrýchlejší.</p>
+<h3>Počítač s Linuxom bez grafickej karty</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Súbor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie zapnuté</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie vypnuté</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie zapnuté</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie vypnuté</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Mediány z 50 klávesov, po jednom meraní, 23. decembra 2026. Najrýchlejší v riadku je tučným písmom.</li>
+<li>Počítač mal 4 jadrá a žiadnu grafickú kartu.</li>
+<li>VS Code zobrazil 50 MB súbor bez farieb syntaxe.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Notebook s Windows</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Súbor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie zapnuté · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie vypnuté · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie zapnuté · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie vypnuté · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie zapnuté · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončovanie vypnuté · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie zapnuté · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončovanie vypnuté · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Každé číslo je prostredné z troch meraní po 50 klávesov, 23. decembra 2026.</li>
+<li>Obrazovka so 60 Hz sa mení iba každých 16,7 ms, takže rozdiel pri súbore Rust si sotva všimnete.</li>
+<li>Pri 50 MB súbore sa jednotlivé merania Zedu veľmi líšili: od 265 do 593 ms.</li>
+<li>Tento NotepadEX ešte nemal rýchlejšie automatické dokončovanie pre veľké súbory; ten meraný na Linuxe už áno.</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+</section>
+
 <section class="sec" id="matrix">
 <h2>Úplná tabuľka</h2>
 <div class="key"><span><i class="g y"></i>Vstavané</span><span><i class="g p"></i>Čiastočne</span><span><i class="g x"></i>Cez doplnok alebo rozšírenie</span><span><i class="g n"></i>Nie je k dispozícii</span></div>
@@ -144,7 +193,7 @@ wide: yes
 <li><b>VS Code</b> je editor, s ktorým by väčšina ľudí NotepadEX porovnávala; <b>Sublime Text</b> je mu duchom najbližší: natívny, rýchly a platený. <b>Poznámkový blok vo Windowse</b> má teraz karty, formátovanie Markdownu, tabuľky a AI nástroje na text.</li>
 <li><b>Obsidian</b> a <b>OneNote</b> sú najznámejšie aplikácie na poznámky. <b>Typora</b> je meradlom pre vizuálne písanie Markdownu a <b>Logseq</b> je outliner s otvoreným zdrojovým kódom s odkazmi a grafom.</li>
 <li>Vynechané: Notion (webová databáza, nie editor súborov), Joplin (tu blízky Obsidianu), Cursor a ďalšie forky VS Code, IDE od JetBrains, Vim, Helix a Kate.</li>
-<li>Stĺpec NotepadEX je zostavený zo zdrojového kódu 17. decembra 2026, na vetve <code>develop</code> po PR 180. Dokumentácia, integrácie, Submit Feedback a panel agenta pre Ollamu z v0.2.9 sú už hotové. Ostatné stĺpce vychádzajú z poznámok k vydaniam a dokumentácie výrobcov k decembru 2026; označenia pre čítačky obrazovky a niekoľko funkcií dostupných len cez doplnky sú najlepším odhadom, nie testom.</li>
+<li>Stĺpec NotepadEX je zostavený zo zdrojového kódu 23. decembra 2026, na vetve <code>develop</code> po PR 380; najnovšie zmeny ešte nemusia byť vo vydaní. Ostatné stĺpce vychádzajú z poznámok k vydaniam a dokumentácie výrobcov k decembru 2026; označenia pre čítačky obrazovky a niekoľko funkcií dostupných len cez doplnky sú najlepším odhadom, nie testom.</li>
 <li>Verzie: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Poznámkový blok pre Windows 11, Obsidian 1.14, OneNote pre Microsoft 365, Typora 1.14, Logseq 0.10 a beta databázovej verzie 2.0, kde je to uvedené.</li>
 <li>Zdroje: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
@@ -153,7 +202,7 @@ wide: yes
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","17. 12. 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","23. 12. 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -174,61 +223,61 @@ const M=[
 ["Úpravy","Stĺpcový (obdĺžnikový) výber","yyyyynnnnn",{}],
 ["Úpravy","Hľadanie a nahrádzanie s regulárnymi výrazmi","yyyyynpnyn",{ex:"Formát nahrádzania z Boostu: zmena veľkosti písmen \\U \\L \\E a podmienky (?1yes:no)",nt:"Jednoduché hľadanie a nahrádzanie",ob:"Regex pri hľadaní, nie pri nahrádzaní"}],
 ["Úpravy","Hľadanie v súboroch alebo naprieč poznámkami","yyyyynyyyy",{}],
-["Úpravy","Zbaľovanie","pyyyynypny",{ex:"Podľa zátvoriek, značiek a odsadenia; bez zbaľovania podľa jazyka",ob:"Nadpisy a zoznamy",on:"Zbalenie úrovní osnovy",lq:"Zbalenie blokov"}],
+["Úpravy","Zbaľovanie","yyyyynypny",{ob:"Nadpisy a zoznamy",on:"Zbalenie úrovní osnovy",lq:"Zbalenie blokov"}],
 ["Úpravy","Nahrávanie makier","yynxynnnnn",{st:"Nahrávanie a ukladanie makier"}],
-["Úpravy","Klávesy Vimu","nnyxynynnn",{st:"Vstavaný režim Vintage",ob:"Režim Vim v nastaveniach"}],
-["Úpravy","Kontrola pravopisu","xxxxyyyyyy",{ex:"DSpellCheck zo Správy doplnkov, iba Windows; neotestované",np:"Doplnok DSpellCheck, ponúkaný inštalátorom",zd:"Rozšírenia s jazykovými servermi na kontrolu pravopisu"}],
-["Úpravy","Kódovania a konce riadkov","yypyypnnpn",{ex:"Úplná ponuka Kódovanie; rozpoznávanie starších kódových stránok je čiastočné",nt:"ANSI, UTF-8 a UTF-16",ob:"Iba Markdown v UTF-8"}],
-["Úpravy","Porovnanie dvoch súborov","yxyypnnnnn",{ex:"Zobraziť > Compare: vedľa seba so zmenami po slovách, oproti inému dokumentu, uloženému súboru, schránke alebo poslednému commitu",np:"Doplnok ComparePlus",zd:"Zobrazenie rozdielov",st:"Rozdiely z gitu na okraji; úplný diff v Sublime Merge"}],
+["Úpravy","Klávesy Vimu","ynyxynynnn",{st:"Vstavaný režim Vintage",ob:"Režim Vim v nastaveniach"}],
+["Úpravy","Kontrola pravopisu","yxxxyyyyyy",{np:"Doplnok DSpellCheck, ponúkaný inštalátorom",zd:"Rozšírenia s jazykovými servermi na kontrolu pravopisu"}],
+["Úpravy","Kódovania a konce riadkov","yypyypnnpn",{nt:"ANSI, UTF-8 a UTF-16",ob:"Iba Markdown v UTF-8"}],
+["Úpravy","Porovnanie dvoch súborov","yxyypnnnnn",{np:"Doplnok ComparePlus",zd:"Zobrazenie rozdielov",st:"Rozdiely z gitu na okraji; úplný diff v Sublime Merge"}],
 ["Úpravy","Minimapa alebo mapa dokumentu","yyyyynnnnn",{}],
 ["Úpravy","Paleta príkazov","ynyyynynny",{ex:"Nájde aj každý ovládací prvok Predvolieb"}],
 ["Úpravy","Sledovanie rastúceho súboru (tail -f)","yynnnnnnnn",{}],
 
 ["Nástroje na kód","Dokončovanie slov a funkcií","yyyyynnnnn",{}],
-["Nástroje na kód","Jazykové servery: definícia, odkazy, premenovanie, popis","yxyyxnnnnn",{ex:"70 známych serverov, inštalované ako v Zede; iba desktop",np:"Komunitný doplnok LSP",st:"Balík LSP"}],
+["Nástroje na kód","Jazykové servery: definícia, odkazy, premenovanie, popis","yxyyxnnnnn",{np:"Komunitný doplnok LSP",st:"Balík LSP"}],
 ["Nástroje na kód","Diagnostika a rýchle opravy","yxyyxnnnnn",{ex:"Cez jazykové servery"}],
-["Nástroje na kód","Osnova alebo zoznam funkcií","yyyyynynyp",{ex:"Zoznam funkcií, navigačná cesta a @ v palete, zo syntaktického stromu alebo jazykových serverov",ob:"Osnova nadpisov",ty:"Panel osnovy",lq:"Stránka je sama osnovou"}],
+["Nástroje na kód","Osnova alebo zoznam funkcií","yyyyynynyp",{ob:"Osnova nadpisov",ty:"Panel osnovy",lq:"Stránka je sama osnovou"}],
 ["Nástroje na kód","Navigačná cesta","ynyynnnnnn",{ex:"Cesta a položky osnovy okolo kurzora nad každým zobrazením"}],
 ["Nástroje na kód","Formátovanie","yxyyxnnnnn",{ex:"Prettier, príkazy formátovačov zo settings.json, jazykové servery, formátovanie pri uložení"}],
 ["Nástroje na kód","Spúšťanie príkazov a úloh zostavenia","ypyyynnnnn",{ex:"tasks.json, ▶ vedľa testov a main, ponuka Spustiť",np:"Ponuka Spustiť",st:"Systémy zostavenia"}],
-["Nástroje na kód","Debugger","pnyynnnnnn",{ex:"Ladiace adaptéry z rozšírení pre Zed: body prerušenia, krokovanie, zásobník volaní, premenné"}],
-["Nástroje na kód","Integrovaný terminál","yxyyxnnnnn",{ex:"Zobraziť > Terminal: váš shell v pseudoterminále (ConPTY na Windowse), farby a programy na celú obrazovku; iba desktop",np:"Konzola NppExec",st:"Balík Terminus"}],
-["Nástroje na kód","Git","ynyypnxnnp",{ex:"Zmenené riadky na okraji, inline blame, panel Git na pridanie súborov alebo jednotlivých blokov zmien, commit, pull a push, výber vetvy a riešenie konfliktov zlúčenia",st:"Rozdiely na okraji a stav; na zvyšok Sublime Merge",ob:"Doplnok Obsidian Git",lq:"Voliteľný automatický commit"}],
-["Nástroje na kód","Vzdialený vývoj (SSH, kontajnery)","pnyynnnnnn",{ex:"Iba WSL: git, jazykové servery a shelly bežia v distribúcii; bez SSH a kontajnerov"}],
+["Nástroje na kód","Debugger","ynyynnnnnn",{}],
+["Nástroje na kód","Integrovaný terminál","yxyyxnnnnn",{np:"Konzola NppExec",st:"Balík Terminus"}],
+["Nástroje na kód","Git","ynyypnxnnp",{st:"Rozdiely na okraji a stav; na zvyšok Sublime Merge",ob:"Doplnok Obsidian Git",lq:"Voliteľný automatický commit"}],
+["Nástroje na kód","Vzdialený vývoj (SSH, kontajnery)","ynyynnnnnn",{}],
 
-["AI","Dokončovanie počas písania","nnyynnxnnn",{zd:"Predpovede úprav",vs:"GitHub Copilot",ob:"Komunitné doplnky"}],
-["AI","Chat a agenti","ynyynnxynx",{ex:"Panel agenta prevzatý zo Zedu beží na lokálnych modeloch Ollama a každú zmenu nechá povoliť alebo zamietnuť; MCP server navyše pustí Clauda a ďalších agentov k otvoreným dokumentom",zd:"Panel agenta a externí agenti",vs:"Režim agenta v Copilote",on:"Copilot v OneNote"}],
+["AI","Dokončovanie počas písania","ynyynnxnnn",{zd:"Predpovede úprav",vs:"GitHub Copilot",ob:"Komunitné doplnky"}],
+["AI","Chat a agenti","ynyynnxynx",{zd:"Panel agenta a externí agenti",vs:"Režim agenta v Copilote",on:"Copilot v OneNote"}],
 ["AI","Prepisovanie a zhrnutie textu","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) prepíše výber a ukáže zmenu ako diff",nt:"Write, Rewrite a Summarize",on:"Copilot"}],
 ["AI","Lokálne modely (Ollama)","yxyyxpxnnx",{ex:"Panel agenta a Inline Assist bežia na lokálnych modeloch Ollama",np:"AI doplnky tretích strán",zd:"Ollama a LM Studio ako poskytovatelia modelov",vs:"Ollama cez Manage Models",st:"Balíky tretích strán",nt:"Modely v zariadení na počítačoch Copilot+; bez výberu modelu",ob:"Komunitné doplnky",lq:"Doplnky"}],
 ["AI","AI vytvára nové súbory","ynyynnxnnn",{ex:"Panel agenta po vašom povolení vytvára a upravuje súbory; agenti cez MCP majú nástroj create_file",zd:"Agent vytvára a upravuje súbory",vs:"Režim agenta vytvára a upravuje súbory",ob:"Komunitné doplnky"}],
 
-["Poznámky a dokumenty","Formátovaný text alebo živý Markdown","nnnnnpyyyy",{nt:"Formátovanie Markdownu s panelom nástrojov",ob:"Live Preview",ty:"Plynulý WYSIWYG Markdown"}],
-["Poznámky a dokumenty","Náhľad Markdownu","yxyyxyynyy",{ex:"Panel so živým náhľadom, desktop aj webová aplikácia; úlohy sa dajú odškrtávať; bez obrázkov a matematiky",np:"Doplnok MarkdownViewer++",zd:"Karta náhľadu",vs:"Karta náhľadu"}],
-["Poznámky a dokumenty","Tabuľky","nnnnnyyyyy",{nt:"Vloženie tabuľky, od januára 2026",ob:"Úpravy tabuliek v Live Preview",lq:"Tabuľkové zobrazenia označených blokov v 2.0"}],
-["Poznámky a dokumenty","Obrázky v dokumente","pnpppnyyyy",{ex:"Karta prehliadača obrázkov s priblížením, vrátane SVG",zd:"Karta prehliadača obrázkov",vs:"Karta prehliadača obrázkov",st:"Karta prehliadača obrázkov"}],
-["Poznámky a dokumenty","Matematika a diagramy","nnppnnypyp",{zd:"Mermaid v náhľade Markdownu",vs:"Matematika v náhľade; Mermaid cez rozšírenie",ob:"LaTeX a Mermaid",on:"Editor rovníc a ručne písaná matematika",ty:"MathJax 4 a Mermaid 11",lq:"LaTeX; diagramy cez doplnok"}],
-["Poznámky a dokumenty","Odkazy medzi poznámkami a spätné odkazy","nnnnnnypny",{on:"Odkazy [[Page]], bez spätných odkazov"}],
-["Poznámky a dokumenty","Zobrazenie grafu","nnnnnnynny",{}],
-["Poznámky a dokumenty","Značky, vlastnosti a dotazy","nnnnnnypny",{ob:"Properties a Bases (databázové zobrazenia)",on:"Značky poznámok a súhrn značiek",lq:"Značky, vlastnosti a dotazy"}],
-["Poznámky a dokumenty","Denné poznámky a šablóny","nnnnnnyyny",{on:"Šablóny stránok",lq:"Denníky"}],
-["Poznámky a dokumenty","Plátno alebo voľná stránka","nnnnnnyynp",{ob:"Canvas",on:"Každá stránka je voľná",lq:"Tabule vo verzii so súbormi"}],
-["Poznámky a dokumenty","Pero, nahrávanie zvuku a OCR","nnnnnnxynn",{on:"Pero a prehrávanie písania, zvuk, text z obrázkov"}],
-["Poznámky a dokumenty","Ukladanie z webu","nnnnnnyynn",{}],
-["Poznámky a dokumenty","Tlač alebo export do PDF","pynxxyyyyy",{ex:"Tlačová stránka v prehliadači; NppExport do HTML a RTF",np:"Natívna tlač a NppExport",ty:"PDF, HTML, Word a ďalšie"}],
+["Poznámky a dokumenty","Formátovaný text alebo živý Markdown","ynnnnpyyyy",{nt:"Formátovanie Markdownu s panelom nástrojov",ob:"Live Preview",ty:"Plynulý WYSIWYG Markdown"}],
+["Poznámky a dokumenty","Náhľad Markdownu","yxyyxyynyy",{np:"Doplnok MarkdownViewer++",zd:"Karta náhľadu",vs:"Karta náhľadu"}],
+["Poznámky a dokumenty","Tabuľky","ynnnnyyyyy",{nt:"Vloženie tabuľky, od januára 2026",ob:"Úpravy tabuliek v Live Preview",lq:"Tabuľkové zobrazenia označených blokov v 2.0"}],
+["Poznámky a dokumenty","Obrázky v dokumente","ynpppnyyyy",{zd:"Karta prehliadača obrázkov",vs:"Karta prehliadača obrázkov",st:"Karta prehliadača obrázkov"}],
+["Poznámky a dokumenty","Matematika a diagramy","ynppnnypyp",{zd:"Mermaid v náhľade Markdownu",vs:"Matematika v náhľade; Mermaid cez rozšírenie",ob:"LaTeX a Mermaid",on:"Editor rovníc a ručne písaná matematika",ty:"MathJax 4 a Mermaid 11",lq:"LaTeX; diagramy cez doplnok"}],
+["Poznámky a dokumenty","Odkazy medzi poznámkami a spätné odkazy","ynnnnnypny",{on:"Odkazy [[Page]], bez spätných odkazov"}],
+["Poznámky a dokumenty","Zobrazenie grafu","ynnnnnynny",{}],
+["Poznámky a dokumenty","Značky, vlastnosti a dotazy","ynnnnnypny",{ob:"Properties a Bases (databázové zobrazenia)",on:"Značky poznámok a súhrn značiek",lq:"Značky, vlastnosti a dotazy"}],
+["Poznámky a dokumenty","Denné poznámky a šablóny","ynnnnnyyny",{on:"Šablóny stránok",lq:"Denníky"}],
+["Poznámky a dokumenty","Plátno alebo voľná stránka","ynnnnnyynp",{ob:"Canvas",on:"Každá stránka je voľná",lq:"Tabule vo verzii so súbormi"}],
+["Poznámky a dokumenty","Pero, nahrávanie zvuku a OCR","pnnnnnxynn",{on:"Pero a prehrávanie písania, zvuk, text z obrázkov"}],
+["Poznámky a dokumenty","Ukladanie z webu","ynnnnnyynn",{}],
+["Poznámky a dokumenty","Tlač alebo export do PDF","yynxxyyyyy",{np:"Natívna tlač a NppExport",ty:"PDF, HTML, Word a ďalšie"}],
 
 ["Súbory, synchronizácia a história","Strom priečinka alebo projektu","yyyyynyyyp",{ex:"Priečinok ako pracovný priestor a panely projektu",on:"Poznámkové bloky a sekcie",lq:"Zoznam všetkých stránok"}],
-["Súbory, synchronizácia a história","Vytváranie, premenovanie a mazanie v strome","ynyyynyyyy",{ex:"Priečinok ako pracovný priestor: nový súbor či priečinok, premenovanie, mazanie do Koša, farby gitu",np:"Priečinok ako pracovný priestor slúži iba na prezeranie"}],
+["Súbory, synchronizácia a história","Vytváranie, premenovanie a mazanie v strome","ynyyynyyyy",{np:"Priečinok ako pracovný priestor slúži iba na prezeranie"}],
 ["Súbory, synchronizácia a história","Uchováva neuloženú prácu medzi spusteniami","yyyyyyyypy",{ty:"Automatické ukladanie je nastavenie"}],
-["Súbory, synchronizácia a história","Synchronizácia dokumentov medzi zariadeniami","pnnnnnyynp",{ex:"Dropbox: otvorené dokumenty, desktop aj web",vs:"Iba Settings Sync",ob:"Obsidian Sync (platený) alebo akákoľvek synchronizácia priečinka",on:"OneDrive",lq:"Synchronizácia v bete 2.0"}],
-["Súbory, synchronizácia a história","Spolupráca v reálnom čase","nnyxnnnynp",{zd:"Zdieľané projekty a kanály",vs:"Rozšírenie Live Share",on:"Zdieľané poznámkové bloky",lq:"V bete 2.0"}],
+["Súbory, synchronizácia a história","Synchronizácia dokumentov medzi zariadeniami","pnnnnnyynp",{vs:"Iba Settings Sync",ob:"Obsidian Sync (platený) alebo akákoľvek synchronizácia priečinka",on:"OneDrive",lq:"Synchronizácia v bete 2.0"}],
+["Súbory, synchronizácia a história","Spolupráca v reálnom čase","ynyxnnnynp",{zd:"Zdieľané projekty a kanály",vs:"Rozšírenie Live Share",on:"Zdieľané poznámkové bloky",lq:"V bete 2.0"}],
 ["Súbory, synchronizácia a história","História verzií","ynpynnyypp",{ex:"Lokálna história každého uloženia (porovnanie, obnovenie) a git: zmeny od posledného commitu, história súboru a blame",zd:"Cez git",vs:"Lokálna história v Timeline",ob:"Obnova súborov; Sync uchováva verzie",on:"Verzie stránok",ty:"Z operačného systému",lq:"Cez git alebo synchronizáciu"}],
-["Súbory, synchronizácia a história","Šifrované poznámky","nxnnnnpynp",{np:"Doplnok NppCrypt",ob:"Sync je šifrovaný end-to-end",on:"Sekcie chránené heslom",lq:"Šifrovaná synchronizácia v 2.0"}],
+["Súbory, synchronizácia a história","Šifrované poznámky","yxnnnnpynp",{np:"Doplnok NppCrypt",ob:"Sync je šifrovaný end-to-end",on:"Sekcie chránené heslom",lq:"Šifrovaná synchronizácia v 2.0"}],
 
 ["Prispôsobenie a prístupnosť","Motívy","yyyyypypyy",{nt:"Svetlý a tmavý",on:"Svetlý a tmavý"}],
-["Prispôsobenie a prístupnosť","Doplnky alebo rozšírenia","yyyyynyppy",{ex:"DLL doplnky Notepad++ na Windowse so Správou doplnkov; rozšírenia pre Zed: motívy, motívy ikon, jazyky, snippety, jazykové servery, lomkové príkazy, kontextové MCP servery a ladiace adaptéry (všetkých 9 druhov)",on:"Doplnky COM, iba desktop vo Windowse",ty:"Iba motívy a CSS"}],
+["Prispôsobenie a prístupnosť","Doplnky alebo rozšírenia","yyyyynyppy",{on:"Doplnky COM, iba desktop vo Windowse",ty:"Iba motívy a CSS"}],
 ["Prispôsobenie a prístupnosť","Zmena klávesových skratiek","yyyyynynpy",{ty:"Cez konfiguračný súbor"}],
 ["Prispôsobenie a prístupnosť","Preložené rozhranie","yynynyyyyy",{ex:"Asi 90 jazykov, preklady Notepad++",zd:"Iba angličtina",st:"Iba angličtina"}],
-["Prispôsobenie a prístupnosť","Čítačky obrazovky","pypynypypp",{ex:"Editor sprístupňuje riadky na obrazovke"}],
+["Prispôsobenie a prístupnosť","Čítačky obrazovky","pypynypypp",{}],
 ["Prispôsobenie a prístupnosť","Ikona v systémovej lište","yynnnnnnnn",{}],
 ["Prispôsobenie a prístupnosť","Možnosti príkazového riadka","yyyyynynpn",{ex:"Každý prepínač Notepad++ a navyše --diff",ob:"CLI od verzie 1.12"}],
 
@@ -284,8 +333,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, carried over and updated for PRs 72 to 77
-const D=[["np", "Stránky Predvolieb", "Rôzne: možnosti bez účinku", "s", "S", "Ukladajú sa, ale nemajú účinok: technológia vykresľovania (GDI/DirectWrite), automatická aktualizácia pri ukončení a Stlmiť všetky zvuky (NotepadEX žiadne neprehráva). Akcia v systémovej lište už funguje.", ""], ["np", "Súbor", "Tlač", "p", "M", "Otvorí tlačovú stránku v prehliadači, už s farebnými režimami, písmami hlavičky a päty a číslami strán. Bez natívneho tlačového dialógu a výberu tlačiarne; Tlačiť okamžite robí to isté ako Tlačiť.", ""], ["np", "Úpravy a editor", "Písma sprava doľava a zložité písma", "p", "M", "RTL zrkadlí kreslenie celého riadka, takže latinské slová sa čítajú odzadu, a arabský a hebrejský preklad sú rozložené zľava doprava. Arabský a indický text sa netvaruje, pretože egui zložité tvarovanie nerobí.", ""], ["np", "Hľadanie", "Regulárne výrazy ako v Booste", "p", "M", "fancy-regex namiesto Boostu. Nahrádzanie už prijíma formát Boostu (\\U \\L \\E \\u \\l, podmienky (?1yes:no)), ale časť syntaxe hľadania, ktorú má iba Boost, sa líši, napríklad \\Q...\\E a posesívne triedy.", ""], ["np", "Zobrazenie a panely", "Správca ukotvenia", "p", "S", "Panely, terminál a Výsledky hľadania sa už ukotvujú na ktorúkoľvek stranu, plávajú vo vlastných oknách a presúvajú sa ťahaním za titulok (alebo z jeho ponuky ▾); panely ukotvené na tej istej strane sa o ňu delia cez karty. Panely doplnkov Notepad++ si stále držia vlastné ukotvenie a dva panely nemôžu byť v jednom ukotvení vedľa seba.", ""], ["np", "Zobrazenie a panely", "Parsery Zoznamu funkcií", "p", "L", "Zoznam funkcií teraz používa osnovy tree-sitter (27 jazykov), potom symboly jazykového servera a nakoniec jednoduchú heuristiku. Parsery functionList/*.xml, stromy tried a pravidlá pre jednotlivé jazyky sa nepoužívajú.", ""], ["np", "Zobrazenie a panely", "Priečinok ako pracovný priestor", "p", "M", "Kontextové ponuky majú Copy Path, Copy File Name, Open Terminal Here a Reveal in File Manager a navyše vytvorenie, premenovanie a odstránenie. Strom sleduje zmeny urobené inými programami a súbory sa presúvajú presunutím myšou. Chýba Odstrániť všetko, Hľadať v súboroch tu, nájsť aktuálny súbor a zbaliť/rozbaliť všetko.", ""], ["np", "Zobrazenie a panely", "Zbaľovanie podľa jazyka", "p", "L", "Zbaliteľné bloky vychádzajú zo zátvoriek, značiek, kľúčových slov UDL alebo odsadenia. Bez zbaľovania z lexera: komentáre, #region, jazyky s begin/end a kľúčovým slovom end, SQL, štýly zbaľovania.", ""], ["np", "Kódovanie", "Rozpoznávanie kódovania", "p", "M", "Rozpoznáva sa BOM, platné UTF-8 a (so zapnutým automatickým rozpoznávaním) UTF-16 bez BOM; všetko ostatné sa otvorí ako ANSI čítané ako Windows-1252. Bez rozpoznávania znakovej sady pre iné kódové stránky a ANSI nie je systémová kódová stránka.", ""], ["np", "Jazyky", "Gramatiky vo webovej aplikácii", "p", "M", "Webová aplikácia má 31 základných gramatík; Ada, C#, Swift, SQL a ďalšie gramatiky iba pre desktop sa tam zobrazujú ako obyčajný text.", ""], ["np", "Doplnky", "API doplnkov Notepad++", "p", "M", "DLL doplnkov sa na Windowse načítavajú: NppData, položky ponuky Doplnky, správy NPPM_ a SCI_, SCN_MODIFIED a SCN_CHARADDED, indikátory a značky doplnkov, ukotvené panely doplnkov, ikony na paneli nástrojov a nppPluginList v Správe doplnkov. Vyskúšané so skutočnými doplnkami: JSON Viewer, XML Tools a ComparePlus fungujú; NppExec otvorí svoju konzolu; HexEditor nezobrazí nič (kreslí cez okno Scintilla, ktoré NotepadEX nemá). Zatiaľ nie: anotácie sa uchovávajú, ale nekreslia, obrázky značiek sa kreslia ako štvorčeky, ponuky a bublinové popisy môžu byť skryté pod ukotveným panelom, veľkosti ukotvení sa nepamätajú.", ""], ["np", "Doplnky", "Formátovaná schránka v NppExport", "p", "S", "Copy RTF, Copy HTML a Copy all formats vložia zdroj RTF alebo HTML do schránky ako obyčajný text, nie ako formátovaný text.", ""], ["zed", "Jazykové servery", "Jazyky bez jazykového servera", "m", "L", "40 jazykov Notepad++ stále nemá známy server: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, súbory ini a properties a dátové formáty ako Intel HEX, NFO a Diff, pre ktoré žiadny server neexistuje.", ""], ["zed", "Jazykové servery", "Sťahovanie serverov neotestované od začiatku do konca", "p", "S", "Servery sa už inštalujú ako v zedex: sťahovanie vydaní z GitHubu, súkromný Node.js LTS pre servery z npm a inštalácie cez nástroje (53 nepotrebuje žiadne nástroje). Sťahovanie vydaní z GitHubu sa zatiaľ neotestovalo na skutočnom počítači.", ""], ["zed", "Jazykové servery", "Jazykové servery vo webovej aplikácii", "m", "L", "nex-lsp je iba pre desktop, takže webová aplikácia nemá žiadnu z funkcií jazykových serverov.", ""], ["zed", "Rozšírenia", "Podrobnosti rozšírení nad rámec deviatich druhov", "p", "M", "Fungujú všetky druhy príspevkov rozšírení vrátane kódu Wasm: motívy, motívy ikon, jazyky, gramatiky, jazykové servery, snippety, lomkové príkazy, kontextové MCP servery a ladiace adaptéry. Zatiaľ nie: popisy dokončovania a symbolov z Wasm rozšírení, schémy a lokátory ladiacich adaptérov a rozšírenia vo webovej aplikácii.", ""], ["zed", "Úpravy", "Farbenie zátvoriek a automatické dvojice z konfigurácie jazyka", "m", "S", "Bez dúhových zátvoriek; bez pravidiel brackets/autoclose z config.toml jazyka.", ""], ["zed", "Úpravy", "Zalamovanie pri stĺpci a vodiace čiary zalamovania", "p", "S", "Zalamovanie sa riadi iba okrajom okna.", ""], ["zed", "Úpravy", "Režimy Vim a Helix", "m", "L", "Bez modálnych úprav.", ""], ["zed", "Úpravy", "Základné mapy kláves a editor máp kláves", "p", "M", "Nastavenie klávesových skratiek upravuje skratky Notepad++; bez predvolieb máp kláves VS Code, JetBrains, Sublime či Emacs, kontextov kláves a which-key.", ""], ["zed", "Úpravy", "Predpovede úprav a Copilot", "m", "XL", "Bez vloženého AI dokončovania.", ""], ["zed", "Projekt a hľadanie", "Multibuffery a upraviteľné hľadanie v projekte", "m", "XL", "Hľadať v súboroch vypisuje zásahy v paneli iba na čítanie. Zed ich otvára ako upraviteľné úryvky v jednom bufferi a multibuffery používa aj pre odkazy a diagnostiku.", ""], ["zed", "Git", "Integrácia gitu", "p", "S", "Hotové: zmenené riadky na okraji, inline blame, výber vetvy, panel Git na pridanie súborov alebo jednotlivých blokov zmien, commit, pull a push, diff, blame a história súboru a riešenie konfliktov zlúčenia. Chýba: trvalé odkazy na riadok na GitHube a iných hostiteľoch.", ""], ["zed", "Terminál, úlohy, ladenie", "Úlohy a spustiteľné bloky", "p", "S", "tasks.json (Zed a VS Code), premenné ZED_, úlohy jazykov a ▶ vedľa testov a main bežia vo vlastných termináloch. Zatiaľ nie: úlohy z rozšírení, jednorazové príkazy z okna úloh a úlohy vo webovej aplikácii.", ""], ["zed", "Terminál, úlohy, ladenie", "Debugger (DAP)", "p", "M", "Zed Extensions > Debug spúšťa ladiace adaptéry rozšírení: body prerušenia prepínané z ponuky a kreslené na okraji, pokračovanie, pozastavenie a krokovanie, zásobník volaní, premenné a pole na vyhodnotenie. Bez klikania na body prerušenia na okraji, podmienených bodov prerušenia, sledovaných výrazov, scenárov debug.json a viacerých relácií naraz.", ""], ["zed", "Terminál, úlohy, ladenie", "REPL a jadrá Jupyter", "m", "L", "Bez spúšťania kódu priamo v dokumente.", ""], ["zed", "Terminál, úlohy, ladenie", "Výber nástrojov", "m", "M", "Bez výberu virtuálneho prostredia Pythonu či nástrojov pre jazykové servery.", ""], ["zed", "AI a spolupráca", "Panel agenta a vložený asistent", "p", "L", "Panel agenta a Inline Assist zo Zedu bežia na lokálnych modeloch Ollama, so Zedovými nástrojmi pre súbory, profilmi a oprávneniami; len na desktope. Chýbajú hostovaní poskytovatelia modelov, externí agenti (ACP), súbory pravidiel a kontrolné body.", ""], ["zed", "AI a spolupráca", "Spolupráca v reálnom čase", "m", "XL", "Bez zdieľaných projektov, kanálov, hovorov a sledovania kurzora inej osoby.", ""], ["zed", "Pracovný priestor a rozhranie", "Náhľady Markdownu, SVG, obrázkov a CSV", "p", "M", "Zobraziť > Markdown Preview vykresľuje Markdown naživo vedľa editora, ale bez obrázkov, matematiky a Mermaidu. Obrázky a SVG sa otvárajú v karte prehliadača obrázkov. Bez tabuľkového náhľadu CSV.", ""], ["zed", "Pracovný priestor a rozhranie", "Súbory nastavení a rozhranie nastavení", "p", "L", "Dialóg Predvoľby namiesto settings.json s prepísaniami pre jazyky, profilmi a prehľadávateľným editorom nastavení.", ""], ["zed", "Pracovný priestor a rozhranie", "Vzdialený vývoj", "p", "XL", "WSL funguje: git, jazykové servery a terminály bežia v distribúcii a notepadex sa otvára zo shellov WSL. Bez projektov cez SSH a vývojových kontajnerov.", ""]];
+// gap register, updated on 23 December 2026 on develop after PR 380
+const D=[["np", "Stránky Predvolieb", "Rôzne: možnosti bez účinku", "s", "S", "Voľba je sivá: NotepadEX kreslí vždy cez OpenGL, nie cez GDI ani DirectWrite.", ""], ["np", "Zobrazenie a panely", "Správca ukotvenia", "p", "S", "Panely doplnkov Notepad++ majú vlastné doky a nemôžu zdieľať dok s panelmi NotepadEX.", ""], ["np", "Doplnky", "API doplnkov Notepad++", "p", "M", "Väčšina doplnkov funguje, ale tie, ktoré kreslia do vlastných okien Notepad++, nemusia.", ""], ["zed", "Jazykové servery", "Jazykové servery vo webovej aplikácii", "p", "L", "Iba servery pre JSON, CSS, HTML, TOML a YAML a vstavaný engine. Ostatné potrebujú desktopový program.", ""], ["zed", "Rozšírenia", "Podrobnosti rozšírení nad rámec deviatich druhov", "p", "M", "Snippety z rozšírení sa zatiaľ iba vypisujú a webová aplikácia rozšírenia nemá.", ""], ["zed", "Úpravy", "Základné mapy kláves a editor máp kláves", "p", "M", "Sú tu rozloženia VS Code, Sublime Text, JetBrains a Emacs, ale skratku nemožno obmedziť na kontext.", ""], ["zed", "Úpravy", "Predpovede úprav a Copilot", "p", "L", "Dokončovanie z modelov Ollama, Claude, OpenAI alebo OpenRouter. Bez GitHub Copilota a predpovedí Zedu.", ""], ["zed", "Terminál, úlohy, ladenie", "Výber nástrojov", "p", "S", "Iba prostredia Pythonu: venv, uv, Poetry a conda.", ""], ["zed", "AI a spolupráca", "Spolupráca v reálnom čase", "p", "XL", "Zdieľajú sa otvorené dokumenty. Bez zdieľaných projektov, kanálov a hovorov a zatiaľ bez verejného relay servera.", ""], ["zed", "Pracovný priestor a rozhranie", "Súbory nastavení a rozhranie nastavení", "p", "M", "settings.json pokrýva nastavenia úprav; zvyšok je iba v Predvoľbách.", ""], ["zed", "Pracovný priestor a rozhranie", "Vzdialený vývoj", "p", "M", "Debugger nebeží na serveri ani v kontajneri.", ""]];
 const SL={m:"Chýba",p:"Čiastočne",s:"Zástupná"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

@@ -1253,6 +1253,25 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     finish_jobs(app, ctx);
 }
 
+/// View > Monitoring of huge files: their new end is read, not all of it.
+pub fn monitor(app: &mut App) {
+    for i in 0..app.tabs.len() {
+        let tab = &app.tabs[i];
+        if !tab.view.monitoring || !tab.doc.is_outside() || app.logs.is_on(tab.id) {
+            continue;
+        }
+        let stamp = tab.doc.path.as_deref().and_then(crate::app::file_stamp);
+        if stamp.is_some() && stamp != tab.view.monitor_stamp {
+            app.tabs[i].view.monitor_stamp = stamp;
+            follow(app, i);
+            // read already, should monitoring be turned off
+            if let Some(path) = app.tabs[i].doc.path.clone() {
+                app.watch.synced(app.tabs[i].id, path);
+            }
+        }
+    }
+}
+
 /// View > Monitoring: tab `index`'s file changed. Shows its end.
 pub fn follow(app: &mut App, index: usize) {
     let tab = &mut app.tabs[index];

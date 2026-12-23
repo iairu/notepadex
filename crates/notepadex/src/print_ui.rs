@@ -48,6 +48,8 @@ pub struct Job {
     /// The editor's font as it is loaded (regular, bold), and its name.
     pub editor_faces: Option<(FontFile, FontFile)>,
     pub editor_font: String,
+    /// A drawing (SVG) printed instead of the lines: a UMLet diagram.
+    pub drawing: Option<String>,
 }
 
 /// The lines `first..=last` of the active document with their colours;
@@ -66,7 +68,9 @@ fn coloured(app: &mut App, first: usize, last: usize, cut: Option<(usize, usize)
     } else {
         app.syntax.wait(language, &tab.doc);
         app.syntax
-            .lines(tab.id, language, &tab.doc, theme, first, last + 1)
+            .lines(tab.id, language, &tab.doc, theme, first, last + 1, &|_| {
+                0..usize::MAX
+            })
     };
     let plain = style.plain(fg);
     let run = |text: String, p: crate::syntax::Paint| Run {
@@ -237,6 +241,7 @@ pub fn job(app: &mut App) -> Job {
         options,
         editor_faces,
         editor_font: spec.name,
+        drawing: crate::umlet::drawing(app).or_else(|| crate::diagram::drawing(app)),
     }
 }
 
@@ -325,6 +330,9 @@ pub fn pdf(
     ranges: &PageRanges,
     selection: bool,
 ) -> Result<Vec<u8>, String> {
+    if let Some(svg) = &job.drawing {
+        return crate::umlet::pdf(svg, &job.title, Some(sheet));
+    }
     let (choice, fallback) = font_choice(job);
     let mut fonts =
         crate::print_pdf::Fonts::new(choice, fallback).ok_or("no font could be loaded")?;

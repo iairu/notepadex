@@ -1194,8 +1194,12 @@ pub fn client_capabilities() -> Value {
             "semanticTokens": {"refreshSupport": true},
             "codeLens": {"refreshSupport": true},
             "diagnostics": {"refreshSupport": true},
+            // rust-analyzer looks for it under this name
+            "diagnostic": {"refreshSupport": true},
             "fileOperations": {"willRename": true, "didRename": true},
         },
+        // rust-analyzer says when it has loaded a project
+        "experimental": {"serverStatusNotification": true},
         "window": {
             "workDoneProgress": true,
             "showDocument": {"support": true},

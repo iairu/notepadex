@@ -19,9 +19,7 @@ pub fn open_dialog(app: &mut App) {
     if let Some(first) = paths.first() {
         crate::file_prefs::used_path(app, first);
     }
-    for path in paths {
-        app.open_path(&path);
-    }
+    crate::preload::open(app, &paths);
 }
 
 /// File > Open Folder as Workspace: asks for a folder.
@@ -168,8 +166,9 @@ pub struct Launch {
     pub localization: Option<String>,
     /// `-systemtray`: start in the system tray.
     pub system_tray: bool,
-    /// `-openFoldersAsWorkspace`: folders of the command line go to the
-    /// Folder as Workspace panel.
+    /// `-openFoldersAsWorkspace`: folders of the command line join the ones
+    /// in the Folder as Workspace panel. Without it they take their place,
+    /// as the project (`nex .`).
     pub folders_as_workspace: bool,
     /// `--diff <old> <new>` (as Zed's) or `-compare <old> <new>`: opens
     /// `new` compared with `old` (View > Compare).
@@ -183,6 +182,8 @@ pub struct Launch {
     pub wait: bool,
     /// The other Notepad++ switches (crate::cmdline).
     pub cmdline: crate::cmdline::Options,
+    /// Those switches as they were given, for a running NotepadEX.
+    pub switches: Vec<String>,
 }
 
 impl Launch {
@@ -262,7 +263,10 @@ impl Launch {
                 Some(a) if a.starts_with('-') && a.len() > 1 => {
                     let a = a.to_string();
                     let mut next = || args.next().map(|n| n.to_string_lossy().into_owned());
-                    launch.cmdline.take(&a, &mut next);
+                    // -z and its argument end here
+                    if launch.cmdline.take(&a, &mut next) && a != "-z" {
+                        launch.switches.push(a);
+                    }
                 }
                 // a file on a server (crate::sftp), as it is
                 Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
@@ -312,7 +316,14 @@ impl Launch {
             return false;
         };
         let files = self.files.iter().map(|f| f.display().to_string()).collect();
-        nex_session::instance::hand_over(&dir, &nex_session::instance::Request { files })
+        nex_session::instance::hand_over(
+            &dir,
+            &nex_session::instance::Request {
+                files,
+                add_folders: self.folders_as_workspace,
+                switches: self.switches.clone(),
+            },
+        )
     }
 }
 
@@ -323,14 +334,24 @@ pub struct SessionHost {
     store: Option<Store>,
     claim: Option<nex_session::store::Claim>,
     listener: Option<Listener>,
+    /// The session is being written on a thread of its own.
+    writing: Option<std::thread::JoinHandle<Written>>,
     /// Try to become the listener; off with `-multiInst`.
     listen: bool,
     next_listen_try: f64,
 }
 
+/// How a write of the session went.
+#[derive(Clone, Copy)]
+pub struct Written {
+    pub ok: bool,
+    pub seconds: f64,
+}
+
 impl SessionHost {
     /// Lets go of the session, for the window that takes its place.
     pub fn release(&mut self) {
+        self.finish_writing();
         self.claim = None;
         self.listener = None;
     }
@@ -340,6 +361,51 @@ impl SessionHost {
             (Some(store), Some(claim)) if claim.id == session.id => store.save(session).is_ok(),
             _ => false,
         }
+    }
+
+    /// Writes the session that `session` puts together, both on another
+    /// thread: a large unsaved document takes a while, and the window goes
+    /// on meanwhile. False when the session is not this window's to write.
+    pub fn save_aside(
+        &mut self,
+        id: &str,
+        session: impl FnOnce() -> nex_session::Session + Send + 'static,
+    ) -> bool {
+        // two writes at once would share the temporary file
+        self.finish_writing();
+        let store = match (&self.store, &self.claim) {
+            (Some(store), Some(claim)) if claim.id == id => store.clone(),
+            _ => return false,
+        };
+        let thread = std::thread::Builder::new().name("session".into());
+        let begun = thread.spawn(move || {
+            let begun = std::time::Instant::now();
+            let ok = store.save(&session()).is_ok();
+            Written {
+                ok,
+                seconds: begun.elapsed().as_secs_f64(),
+            }
+        });
+        self.writing = begun.ok();
+        self.writing.is_some()
+    }
+
+    /// How the write of [`SessionHost::save_aside`] went, once it ended.
+    pub fn written(&mut self) -> Option<Written> {
+        match &self.writing {
+            Some(w) if w.is_finished() => self.finish_writing(),
+            _ => None,
+        }
+    }
+
+    /// Waits for the write of [`SessionHost::save_aside`], if one is
+    /// underway, and tells how it went.
+    pub fn finish_writing(&mut self) -> Option<Written> {
+        let failed = Written {
+            ok: false,
+            seconds: 0.0,
+        };
+        Some(self.writing.take()?.join().unwrap_or(failed))
     }
 }
 
@@ -369,6 +435,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
         };
         match wanted.and_then(|s| store.claim(&s.id).map(|c| (s, c))) {
             Some((session, claim)) => {
+                crate::session::restore_folders(app, &session);
                 let restored = crate::crash::part("restoring the session", || {
                     crate::session::apply(app, &session);
                 });
@@ -435,9 +502,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         .map(|l| l.take())
         .unwrap_or_default();
     for request in requests {
-        for file in &request.files {
-            app.open_path(std::path::Path::new(file));
-        }
+        crate::cmdline::handed_over(app, request);
         // Bring the window to the front, as Notepad++ does.
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -473,6 +538,8 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
     if !app.session.persist {
         return false;
     }
+    // an older state must not be written over what is decided here
+    crate::session::finish_writing(app);
     let others = match &app.session.desktop.store {
         Some(store) => store.other_window_running(&app.session.id),
         None => return false,

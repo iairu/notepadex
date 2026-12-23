@@ -6,6 +6,8 @@
     ... change something, build again ...
     python3 bench/run.py --compare before.json
 
+    python3 bench/run.py --check    # fails when editing is slow
+
 Every run starts with an empty settings folder and the documents made here,
 so two builds are measured on the same work. Compare numbers of one computer
 only, and leave it alone meanwhile. On Linux without a display it runs under
@@ -13,6 +15,7 @@ Xvfb. What is measured, and how: crates/notepadex/src/bench.rs.
 """
 
 import argparse
+import contextlib
 import gzip
 import json
 import os
@@ -21,6 +24,8 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,29 +48,318 @@ pub fn item_{n}(values: &[u32], name: &str) -> Option<String> {{
 """
 
 
+HTML = """\
+<section id="part-{n}" class="part">
+  <style>.part-{n} {{ color: #336699; margin: {n}px; }}</style>
+  <h2 onclick="show({n})">Part {n}</h2>
+  <script>
+    function show{n}(value) {{ if (value > {n}) {{ return [value, "{n}"]; }} return null; }}
+  </script>
+  <p>The <b>quick</b> brown fox &amp; the lazy dog.</p>
+</section>
+"""
+
+PERL = """\
+# item {n}
+sub item_{n} {{
+    my ($self, %args) = @_;
+    my $total = 0;
+    foreach my $v (@{{ $args{{values}} }}) {{ $total += $v * {n}; }}
+    return $total =~ /^\\d+$/ ? "total: $total" : undef;
+}}
+
+"""
+
+
+NOTE = """\
+## Part {n}
+
+Some *text* with `code`, a [link](https://example.com/{n}) and ==marked== words, in a
+paragraph **long** enough to wrap: the quick brown fox jumps over the lazy dog, again and again, by $x^{n}$.
+
+- one
+- [ ] two
+  - [x] three with a [[Note {n}]]
+
+> [!note] Callout {n}
+> What it says.
+
+| Name | Value |
+| ---- | ----: |
+| a    | **{n}** |
+| b    | `code` |
+
+```rust
+fn part_{n}() {{}}
+```
+
+$$
+\\sum_{{i=0}}^{{{n}}} i
+$$
+
+"""
+
+
+# A diagram of UMLet: one class.
+UMLET = """\
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1"><zoom_level>10</zoom_level>
+<element><id>UMLClass</id><coordinates><x>40</x><y>40</y><w>160</w><h>80</h></coordinates>
+<panel_attributes>Part {n}
+--
++ go(): int</panel_attributes><additional_attributes/></element></diagram>
+"""
+
+
+def log_lines(first: int, count: int) -> str:
+    return "".join(
+        f"2026-12-21 {n // 3600 % 24:02}:{n // 60 % 60:02}:{n % 60:02} "
+        f"{('INFO', 'WARN', 'ERROR', 'DEBUG')[n % 4]} request {n} took {n % 97} ms\n"
+        for n in range(first, first + count)
+    )
+
+
+def png(side: int) -> bytes:
+    """A picture of one colour."""
+
+    def part(kind: bytes, data: bytes) -> bytes:
+        check = zlib.crc32(kind + data).to_bytes(4, "big")
+        return len(data).to_bytes(4, "big") + kind + data + check
+
+    head = side.to_bytes(4, "big") * 2 + bytes([8, 2, 0, 0, 0])
+    rows = (b"\0" + b"\x33\x66\x99" * side) * side
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + part(b"IHDR", head)
+        + part(b"IDAT", zlib.compress(rows))
+        + part(b"IEND", b"")
+    )
+
+
+def mixed(folder: Path) -> list[str]:
+    """156 files of all kinds, one after the other: live logs (in the log
+    viewer, and followed with View > Monitoring), canvases, boards, drawings,
+    pictures, tables, notebooks, short code and long code."""
+    folder.mkdir()
+    log = log_lines(0, 80_000)
+    long = "".join(RUST.format(n=n) for n in range(4_000))
+    canvas = json.dumps(
+        {
+            "nodes": [
+                {"id": f"{n}", "type": "text", "text": f"**Card** {n}", "x": n % 20 * 300,
+                 "y": n // 20 * 200, "width": 250, "height": 120}
+                for n in range(200)
+            ],
+            "edges": [
+                {"id": f"e{n}", "fromNode": f"{n}", "toNode": f"{n + 1}"} for n in range(199)
+            ],
+        }
+    )
+    board = "---\n\nkanban-plugin: board\n\n---\n\n" + "".join(
+        f"## Lane {lane}\n\n" + "".join(f"- [ ] Card {n}\n" for n in range(40)) + "\n"
+        for lane in range(5)
+    )
+    cell = {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": []}
+    notebook = json.dumps(
+        {
+            "cells": [{**cell, "source": [f"x = {n}\n", "print(x)"]} for n in range(100)],
+            "metadata": {"language_info": {"name": "python"}},
+            "nbformat": 4,
+            "nbformat_minor": 5,
+        }
+    )
+    shapes = [
+        {"id": f"s{n}", "type": "rectangle", "x": n % 40 * 150, "y": n // 40 * 100,
+         "width": 120, "height": 60, "seed": n + 1}
+        for n in range(1_000)
+    ]
+    sketch = json.dumps(
+        {"type": "excalidraw", "version": 2, "elements": shapes, "appState": {}, "files": {}}
+    )
+    cells = "".join(
+        f'<mxCell id="c{n}" value="Box {n}" style="rounded=1;" vertex="1" parent="1">'
+        f'<mxGeometry x="{n % 40 * 150}" y="{n // 40 * 100}" width="120" height="60" '
+        'as="geometry"/></mxCell>'
+        for n in range(1_000)
+    )
+    drawio = (
+        '<mxfile><diagram id="p" name="Page-1"><mxGraphModel><root><mxCell id="0"/>'
+        f'<mxCell id="1" parent="0"/>{cells}</root></mxGraphModel></diagram></mxfile>'
+    )
+    kinds = {
+        "server.log": log,
+        "followed.tail": log,
+        "plan.canvas": canvas,
+        "board.md": board,
+        "diagram.uxf": UMLET.format(n=1),
+        "sketch.excalidraw": sketch,
+        "chart.drawio": drawio,
+        "picture.png": png(400),
+        "table.csv": "".join(f"{n},item {n},{n * 7 % 100}\n" for n in range(20_000)),
+        "notebook.ipynb": notebook,
+        "short.pl": "".join(PERL.format(n=n) for n in range(50)),
+        "long.rs": long,
+    }
+    for n in range(156):
+        name, content = list(kinds.items())[n % len(kinds)]
+        file = folder / f"{n:03}-{name}"
+        if isinstance(content, bytes):
+            file.write_bytes(content)
+        else:
+            file.write_text(content)
+    return [str(folder / "*.*")]
+
+
+class Writer:
+    """Goes on writing the logs in the folder of `files`, as programs that
+    run do: 20 lines in each, 5 times a second."""
+
+    def __init__(self, files: list[str]):
+        folder = Path(files[0]).parent
+        self.logs = sorted([*folder.glob("*.log"), *folder.glob("*.tail")])
+        self.over = threading.Event()
+        self.thread = threading.Thread(target=self.write)
+
+    def write(self) -> None:
+        n = 80_000
+        while not self.over.wait(0.2):
+            lines = log_lines(n, 20)
+            n += 20
+            for log in self.logs:
+                with log.open("a") as f:
+                    f.write(lines)
+
+    def __enter__(self) -> None:
+        self.thread.start()
+
+    def __exit__(self, *_) -> None:
+        self.over.set()
+        self.thread.join()
+
+
 def documents(folder: Path) -> dict[str, list[str]]:
     """The documents, by the name of their case."""
     small = folder / "small.rs"
     small.write_text("".join(RUST.format(n=n) for n in range(20)))
     big = folder / "big.rs"
     big.write_text("".join(RUST.format(n=n) for n in range(4_000)))
+    # the same in a git repository, with lines that are not committed
+    repo = folder / "repo"
+    repo.mkdir()
+    in_repo = repo / "repo.rs"
+    in_repo.write_text(big.read_text())
+    git = ["git", "-C", str(repo), "-c", "user.name=bench", "-c", "user.email=bench@localhost"]
+    for command in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "all"]):
+        subprocess.run([*git, *command], check=True)
+    in_repo.write_text(big.read_text().replace("fn item_7", "fn changed_7"))
     text = folder / "text.txt"
     line = "{n:07} the quick brown fox jumps over the lazy dog, again and again\n"
     text.write_text("".join(line.format(n=n) for n in range(150_000)))
     notes = folder / "notes.md"
     part = "## Part {n}\n\nSome *text* with `code`, a [link](https://example.com) and:\n\n- one\n- [ ] two\n\n"
     notes.write_text("".join(part.format(n=n) for n in range(2_000)))
+    # the same with everything rendered while it is edited
+    live = folder / "live.md"
+    live.write_text("".join(NOTE.format(n=n) for n in range(2_000)))
+    items = [{"id": n, "name": f"item {n}", "tags": ["a", "b"], "on": n % 2 == 0} for n in range(15_000)]
+    data = folder / "data.json"
+    data.write_text(json.dumps(items, indent=2))
+    # all on one line
+    line_json = folder / "line.json"
+    line_json.write_text(json.dumps(items))
+    page = folder / "page.html"
+    page.write_text("".join(HTML.format(n=n) for n in range(2_000)))
+    script = folder / "script.pl"
+    script.write_text("".join(PERL.format(n=n) for n in range(4_000)))
+    # a paragraph a line, with Word wrap on
+    prose = folder / "prose.txt"
+    prose.write_text("".join(line.format(n=n).strip() * 12 + "\n\n" for n in range(1_500)))
+    # many files open at once, of several languages and sizes, all in a git
+    # repository: 200, and 1,000
+    many = {}
+    for count in (200, 1_000):
+        files = folder / f"many{count}"
+        files.mkdir()
+        for n in range(count):
+            size = 5 + n * 7 % 60
+            name, part = [
+                (f"code{n:04}.rs", RUST),
+                (f"page{n:04}.html", HTML),
+                (f"script{n:04}.pl", PERL),
+                (f"notes{n:04}.md", NOTE),
+                (f"text{n:04}.txt", line),
+            ][n % 5]
+            (files / name).write_text("".join(part.format(n=i) for i in range(size)))
+        git = ["git", "-C", str(files), "-c", "user.name=bench", "-c", "user.email=bench@localhost"]
+        for command in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "all"]):
+            subprocess.run([*git, *command], check=True)
+        # a wildcard: so many names do not fit on a Windows command line
+        many[f"{count} files"] = [str(files / "*.*")]
     return {
         "empty": [],
         "small.rs": [str(small)],
         "big.rs": [str(big)],
+        "repo.rs": [str(in_repo)],
         "text.txt": [str(text)],
         "notes.md": [str(notes)],
+        "live.md": [str(live)],
+        "data.json": [str(data)],
+        "line.json": [str(line_json)],
+        "page.html": [str(page)],
+        "script.pl": [str(script)],
+        "prose.txt": [str(prose)],
+        **many,
+        "mixed": mixed(folder / "mixed"),
     }
 
 
-def run_once(exe: Path, files: list[str], folder: Path) -> dict[str, float]:
+# Settings of a case that are not the usual ones.
+CONFIG = {
+    "live.md": """<NotepadPlus><GUIConfigs>
+<GUIConfig name="NotepadEXView" liveMarkdown="yes" />
+</GUIConfigs></NotepadPlus>
+""",
+    "prose.txt": """<NotepadPlus><GUIConfigs>
+<GUIConfig name="ScintillaPrimaryView" Wrap="yes" />
+</GUIConfigs></NotepadPlus>
+""",
+}
+
+# --check: the milliseconds a frame may take, by step: the middle one, and the
+# one that 1 in 20 is slower than. Several times what a computer of 2026
+# takes, so that a slow build server passes, and a step that got slower with
+# the size of the document does not.
+LIMITS = {
+    "typing": (40, 100),
+    "rest": (20, 100),
+    "caret": (20, 50),
+    "scrolling": (30, 60),
+    "erasing": (40, 100),
+    "pasting": (50, 150),
+    "carets": (130, 300),
+    "edited": (40, 150),
+}
+# How often a case that is too slow is tried again: the computer may have
+# been busy with something else.
+RETRIES = 2
+
+
+def too_slow(values: dict[str, float]) -> list[str]:
+    """What took longer than LIMITS, a line each."""
+    found = []
+    for step, limits in LIMITS.items():
+        for name, limit in zip((f"{step}_ms", f"{step}_p95_ms"), limits):
+            if name not in values:
+                found.append(f"{name} was not measured")
+            elif values[name] > limit:
+                found.append(f"{name} is {values[name]:.1f}, the limit is {limit}")
+    return found
+
+
+def run_once(exe: Path, case: str, files: list[str], folder: Path) -> dict[str, float]:
     settings = Path(tempfile.mkdtemp(dir=folder))
+    if case in CONFIG:
+        (settings / "config.xml").write_text(CONFIG[case])
     out = settings / "result.json"
     env = dict(os.environ, NOTEPADEX_CONFIG_DIR=str(settings), NOTEPADEX_BENCH=str(out))
     command = [str(exe), "-multiInst", *files]
@@ -73,7 +367,11 @@ def run_once(exe: Path, files: list[str], folder: Path) -> dict[str, float]:
         if not shutil.which("xvfb-run"):
             sys.exit("no display: install xvfb, or run this in a desktop session")
         command = ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *command]
-    subprocess.run(command, env=env, timeout=180, stderr=subprocess.DEVNULL, check=True)
+    if case == "mixed":
+        # .log files open in the log viewer, which follows them
+        (settings / "logviewer.json").write_text('{"openLogFiles": true}')
+    with Writer(files) if case == "mixed" else contextlib.nullcontext():
+        subprocess.run(command, env=env, timeout=180, stderr=subprocess.DEVNULL, check=True)
     return json.loads(out.read_text())
 
 
@@ -105,11 +403,15 @@ def main() -> None:
     parser.add_argument("--case", action="append", help="only this case (may be repeated)")
     parser.add_argument("--save", type=Path, help="write the numbers to this file")
     parser.add_argument("--compare", type=Path, help="show the numbers of this file beside them")
+    parser.add_argument(
+        "--check", action="store_true", help="one run of each case; fail if editing is too slow"
+    )
     args = parser.parse_args()
     exe = args.exe.resolve()
     if not exe.is_file():
         sys.exit(f"{exe} not found: run cargo build --release -p notepadex first")
     result = {"size": size_of(exe)}
+    slow = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         folder = Path(tmp)
         cases = documents(folder)
@@ -120,13 +422,24 @@ def main() -> None:
             if args.case and case not in args.case:
                 continue
             print(f"{case}...", file=sys.stderr)
-            runs = [run_once(exe, files, folder) for _ in range(args.runs)]
+            if args.check:
+                for _ in range(1 + RETRIES):
+                    result[case] = run_once(exe, case, files, folder)
+                    found = too_slow(result[case])
+                    if not found:
+                        break
+                    print(*(f"  {line}" for line in found), sep="\n", file=sys.stderr)
+                slow += [f"{case}: {line}" for line in found]
+                continue
+            runs = [run_once(exe, case, files, folder) for _ in range(args.runs)]
             result[case] = {
                 name: statistics.median(r[name] for r in runs if name in r) for name in runs[0]
             }
     show(result, json.loads(args.compare.read_text()) if args.compare else None)
     if args.save:
         args.save.write_text(json.dumps(result, indent=2) + "\n")
+    if slow:
+        sys.exit("\nEditing is too slow:\n  " + "\n  ".join(slow))
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ use super::drafts::LineDraft;
 use super::model::{Item, Row};
 use super::ui::{comment_box, AMBER, GREEN, RED};
 use super::*;
+use crate::motion::UiExt as _;
 use crate::theme::Theme;
 use egui::{pos2, vec2, Color32, FontId, Rect, RichText, Ui};
 
@@ -70,7 +71,7 @@ impl GitHub {
         let d = self.detail(key.clone());
         let (sha, files) = match &d.files.value {
             None => {
-                ui.spinner();
+                ui.busy();
                 return;
             }
             Some(Err(e)) => {

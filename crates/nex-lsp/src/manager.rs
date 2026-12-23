@@ -5,6 +5,7 @@ use crate::features::{self, Answer, Legend, Query, Triggers, WorkspaceEdit};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::process::Tree;
 use crate::rpc::{Connection, Inbound};
+use crate::scope::{self, Folders, RustLoad, RustProject, Scope};
 use crate::servers::{self, Install};
 use crate::uri::{path_from_uri, path_to_uri};
 use nex_core::Language;
@@ -346,6 +347,12 @@ pub enum Command {
         doc: DocId,
     },
     SetConfig(Config),
+    /// The folders the user opened (Folder as Workspace). Files in them
+    /// are checked as part of their project, all others by themselves.
+    SetFolders(Vec<PathBuf>),
+    /// Files other programs changed in the opened folders, and whether
+    /// each is new.
+    FilesChanged(Vec<(PathBuf, bool)>),
     Shutdown(Sender<()>),
 }
 
@@ -397,6 +404,8 @@ impl LspManager {
             wake: Arc::new(wake),
             servers: HashMap::new(),
             docs: HashMap::new(),
+            folders: Folders::default(),
+            needs_folder: HashSet::new(),
             next_conn: 1,
             groups: HashMap::new(),
             questions: HashMap::new(),
@@ -409,6 +418,8 @@ impl LspManager {
             quit: Default::default(),
             crashes: Default::default(),
             errors: Default::default(),
+            later: Later::default(),
+            progress: HashMap::new(),
         };
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
@@ -471,6 +482,8 @@ impl Drop for LspManager {
 }
 
 enum Pending {
+    /// rust-analyzer is told to load its projects anew.
+    Reload,
     Initialize,
     Completion {
         doc: DocId,
@@ -529,6 +542,14 @@ enum Phase {
 struct Server {
     id: String,
     root: PathBuf,
+    /// It serves files of no opened folder: `root` is only where it runs.
+    single: bool,
+    /// What rust-analyzer was told to load.
+    rust: Option<RustLoad>,
+    /// It has to load that anew once it has read its settings; documents
+    /// are opened after that: it would go on ignoring one that is in a
+    /// folder it was not to read before.
+    reload: bool,
     conn: Connection,
     #[cfg(not(target_arch = "wasm32"))]
     child: Option<Tree>,
@@ -546,7 +567,18 @@ struct Server {
     opened: HashSet<DocId>,
     /// It registered for `workspace/didChangeWatchedFiles`.
     watches_files: bool,
+    /// The names of the files it registered for.
+    watched: Vec<globset::GlobMatcher>,
     stderr: VecDeque<String>,
+}
+
+impl Server {
+    fn scope(&self) -> Scope {
+        Scope {
+            root: self.root.clone(),
+            single: self.single,
+        }
+    }
 }
 
 struct Doc {
@@ -604,6 +636,10 @@ struct Worker {
     wake: Arc<dyn Fn() + Send + Sync>,
     servers: HashMap<u64, Server>,
     docs: HashMap<DocId, Doc>,
+    /// The folders the user opened.
+    folders: Folders,
+    /// Servers that do not start without a folder.
+    needs_folder: HashSet<String>,
     next_conn: u64,
     groups: HashMap<(DocId, u64), Group>,
     /// Questions the user has not answered yet: the server's connection,
@@ -626,75 +662,89 @@ struct Worker {
     crashes: HashMap<(String, PathBuf), Vec<Instant>>,
     /// Why a built-in server's programs did not start, by server.
     errors: HashMap<String, String>,
+    /// What waits for the typing to pause.
+    later: Later,
+    /// When a server's progress was last shown.
+    progress: HashMap<String, Instant>,
 }
 
-/// The project root of `file` for a server: the nearest directory holding
-/// the first marker found, trying markers in order; the file's directory
-/// when none is.
-pub fn find_root(file: &Path, markers: &[String]) -> PathBuf {
-    let dir = file.parent().unwrap_or(Path::new("/")).to_path_buf();
-    let has = |d: &Path, m: &str| -> bool {
-        if let Some(ext) = m.strip_prefix("*.") {
-            std::fs::read_dir(d).is_ok_and(|rd| {
-                rd.flatten().any(|e| {
-                    e.path()
-                        .extension()
-                        .is_some_and(|x| x.eq_ignore_ascii_case(ext))
-                })
-            })
-        } else {
-            d.join(m).exists()
-        }
-    };
-    for m in markers {
-        if let Some(d) = dir.ancestors().find(|d| has(d, m)) {
-            return d.to_path_buf();
-        }
+/// How long the documents and servers rest before servers are asked again.
+#[cfg(not(target_arch = "wasm32"))]
+const QUIET: Duration = Duration::from_millis(200);
+/// Asked again after this long even when they do not rest.
+#[cfg(not(target_arch = "wasm32"))]
+const LONGEST_WAIT: Duration = Duration::from_secs(1);
+/// The progress of a server is shown at most this often.
+const PROGRESS_EVERY: Duration = Duration::from_millis(250);
+
+/// Questions put off until the typing pauses, each asked once then.
+/// rust-analyzer says after every key that all it told is out of date, and
+/// works on answers that the next key makes useless.
+#[derive(Default)]
+struct Later {
+    /// Documents to ask the diagnostics of.
+    pulls: HashSet<DocId>,
+    /// [`Event::Refresh`] is due.
+    refresh: bool,
+    /// When the first and the last of these came.
+    since: Option<(Instant, Instant)>,
+}
+
+impl Later {
+    fn note(&mut self) {
+        let now = Instant::now();
+        self.since = Some((self.since.map_or(now, |s| s.0), now));
     }
-    dir
+
+    fn pull(&mut self, doc: DocId) {
+        self.pulls.insert(doc);
+        self.note();
+    }
+
+    fn refresh(&mut self) {
+        self.refresh = true;
+        self.note();
+    }
+
+    /// How long until they are asked.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn wait(&self) -> Option<Duration> {
+        let (first, last) = self.since?;
+        let at = (last + QUIET).min(first + LONGEST_WAIT);
+        Some(at.saturating_duration_since(Instant::now()))
+    }
+}
+
+/// The nearest folder above `file` holding the first marker found, trying
+/// markers in order; the file's folder when none is. For the servers that
+/// have to be given a folder even when none is open.
+pub fn find_root(file: &Path, markers: &[String]) -> PathBuf {
+    let dir = file.parent().unwrap_or(Path::new("/"));
+    markers
+        .iter()
+        .find_map(|m| dir.ancestors().find(|d| scope::has_marker(d, m)))
+        .unwrap_or(dir)
+        .to_path_buf()
 }
 
 /// The project root of `file`, a file of a remote folder (`remote` on
 /// `server`), for server `r`: found on the server, in one round trip;
-/// else the remote workspace folder holding it, else its folder.
+/// else, or when that is above it, the opened `folder` holding it.
 fn remote_root(
+    folder: &Path,
     server: &nex_core::ssh::Server,
-    file: &Path,
     remote: &str,
     r: &Resolved,
 ) -> Option<PathBuf> {
     let dir = remote.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
     let dir = if dir.is_empty() { "/" } else { dir };
     match nex_core::ssh::find_root(server, dir, &r.root_markers) {
-        Some(found) => Some(nex_core::ssh::local_of(server, &found)),
+        Some(found) => Some(nex_core::ssh::local_of(server, &found))
+            .filter(|root| root.starts_with(folder))
+            .or_else(|| (!r.requires_marker).then(|| folder.to_path_buf())),
         None if r.requires_marker => None,
-        None => nex_core::ssh::root_of(file).or_else(|| file.parent().map(Path::to_path_buf)),
+        None => Some(folder.to_path_buf()),
     }
-}
-
-/// [`find_root`], or `None` when `strict` and no marker is found (servers
-/// that only make sense in a configured project, like ESLint).
-pub fn find_root_strict(file: &Path, markers: &[String], strict: bool) -> Option<PathBuf> {
-    let root = find_root(file, markers);
-    if strict {
-        let found = markers.iter().any(|m| {
-            if let Some(ext) = m.strip_prefix("*.") {
-                std::fs::read_dir(&root).is_ok_and(|rd| {
-                    rd.flatten().any(|e| {
-                        e.path()
-                            .extension()
-                            .is_some_and(|x| x.eq_ignore_ascii_case(ext))
-                    })
-                })
-            } else {
-                root.join(m).exists()
-            }
-        });
-        if !found {
-            return None;
-        }
-    }
-    Some(root)
 }
 
 pub(crate) fn pos_json(p: Position) -> Value {
@@ -906,6 +956,20 @@ pub(crate) fn parse_locations(v: &Value) -> Vec<Location> {
     }
 }
 
+/// The file names a server registered to hear about: the last part of each
+/// pattern (`/project/**/*.rs`); what it gets is in its folder anyway.
+fn watched_names(options: &Value) -> Vec<globset::GlobMatcher> {
+    let watchers = options["watchers"].as_array().into_iter().flatten();
+    watchers
+        .filter_map(|w| {
+            let glob = &w["globPattern"];
+            let glob = glob.as_str().or_else(|| glob["pattern"].as_str())?;
+            let name = glob.rsplit('/').next().unwrap_or(glob);
+            Some(globset::Glob::new(name).ok()?.compile_matcher())
+        })
+        .collect()
+}
+
 /// `settings` at a dotted `section` ("python.analysis").
 fn section(settings: &Value, section: &str) -> Value {
     if section.is_empty() {
@@ -1105,10 +1169,17 @@ impl Worker {
     #[cfg(not(target_arch = "wasm32"))]
     fn run(mut self, rx: Receiver<Msg>) {
         loop {
+            let later = self.later.wait();
+            if later.is_some_and(|w| w.is_zero()) {
+                self.ask_later();
+                continue;
+            }
             // while a server starts, look now and then if it still does
             let starting = self.servers.values().any(|s| s.phase == Phase::Starting);
-            let first = if starting {
-                match rx.recv_timeout(Duration::from_secs(1)) {
+            let starting = starting.then_some(Duration::from_secs(1));
+            let wait = [later, starting].into_iter().flatten().min();
+            let first = if let Some(wait) = wait {
+                match rx.recv_timeout(wait) {
                     Ok(m) => m,
                     Err(RecvTimeoutError::Timeout) => {
                         self.check_starting();
@@ -1188,7 +1259,21 @@ impl Worker {
                 }
             }
         }
+        // the web app's worker has no clock of its own
+        #[cfg(target_arch = "wasm32")]
+        self.ask_later();
         None
+    }
+
+    /// Asks what was put off.
+    fn ask_later(&mut self) {
+        let later = std::mem::take(&mut self.later);
+        for doc in later.pulls {
+            self.pull_diagnostics(doc);
+        }
+        if later.refresh {
+            self.emit(Event::Refresh);
+        }
     }
 
     /// An installer finished: the documents that wanted the server get it.
@@ -1294,7 +1379,7 @@ impl Worker {
                         }),
                     );
                 }
-                self.pull_diagnostics(doc);
+                self.later.pull(doc);
             }
             Command::Saved { doc } => {
                 let Some(d) = self.docs.get(&doc) else { return };
@@ -1314,7 +1399,8 @@ impl Worker {
                 }
                 // servers watching the project hear about the file
                 for s in self.servers.values() {
-                    if s.watches_files && s.phase == Phase::Running && d.path.starts_with(&s.root) {
+                    let has = s.docs.contains(&doc) || (!s.single && d.path.starts_with(&s.root));
+                    if s.watches_files && s.phase == Phase::Running && has {
                         let _ = s.conn.notify(
                             "workspace/didChangeWatchedFiles",
                             json!({"changes": [{"uri": d.uri, "type": 2}]}),
@@ -1466,6 +1552,53 @@ impl Worker {
                 let docs: Vec<DocId> = self.docs.keys().copied().collect();
                 for d in docs {
                     self.attach(d);
+                }
+            }
+            Command::SetFolders(folders) => {
+                let folders = Folders::new(&folders);
+                let old = std::mem::replace(&mut self.folders, folders);
+                // only the files whose folder was opened or closed move
+                let moved: Vec<DocId> = self
+                    .docs
+                    .iter()
+                    .filter(|(_, d)| old.holding(&d.path) != self.folders.holding(&d.path))
+                    .map(|(id, _)| *id)
+                    .collect();
+                for d in &moved {
+                    self.detach(*d);
+                }
+                for d in moved {
+                    self.attach(d);
+                }
+            }
+            Command::FilesChanged(files) => {
+                for s in self.servers.values() {
+                    if s.single || !s.watches_files || s.phase != Phase::Running {
+                        continue;
+                    }
+                    let root = scope::plain(&s.root);
+                    let changes: Vec<Value> = files
+                        .iter()
+                        .filter(|(p, _)| {
+                            let name = p.file_name().unwrap_or_default();
+                            scope::plain(p).starts_with(&root)
+                                && s.watched.iter().any(|w| w.is_match(name))
+                        })
+                        .map(|(p, new)| {
+                            let kind = match (p.exists(), new) {
+                                (false, _) => 3,
+                                (true, true) => 1,
+                                (true, false) => 2,
+                            };
+                            json!({"uri": path_to_uri(p), "type": kind})
+                        })
+                        .collect();
+                    if !changes.is_empty() {
+                        let _ = s.conn.notify(
+                            "workspace/didChangeWatchedFiles",
+                            json!({"changes": changes}),
+                        );
+                    }
                 }
             }
             Command::Shutdown(_) => unreachable!(),
@@ -1652,7 +1785,13 @@ impl Worker {
             .servers
             .iter()
             .filter(|(_, s)| {
-                s.phase == Phase::Running && (path.starts_with(&s.root) || s.root.starts_with(path))
+                let around = if s.single {
+                    let of = |d: &DocId| self.docs.get(d).is_some_and(|d| d.path.starts_with(path));
+                    s.docs.iter().any(of)
+                } else {
+                    path.starts_with(&s.root) || s.root.starts_with(path)
+                };
+                s.phase == Phase::Running && around
             })
             .map(|(id, _)| *id)
             .collect();
@@ -1934,6 +2073,12 @@ impl Worker {
     /// Finds or starts the servers of `doc` and opens the document there.
     fn attach(&mut self, doc: DocId) {
         let Some(d) = self.docs.get(&doc) else { return };
+        if self.config.disabled {
+            // nothing to start, and nothing to download either
+            let state = ServerState::NoServer;
+            self.emit(Event::Status { doc, state });
+            return;
+        }
         let language = d.language();
         let path = d.path.clone();
         let wsl = nex_core::wsl::locate(&path).map(|(distro, _)| distro);
@@ -2012,25 +2157,27 @@ impl Worker {
         if wsl.is_none() && ssh.is_none() {
             self.install_addons(language, &path, &resolved);
         }
+        let folder = self.folders.holding(&path);
+        let library = folder.is_none() && ssh.is_none() && scope::is_library(&path);
         let mut conns = Vec::new();
         let mut failure = None;
         for (i, r) in resolved.iter().enumerate() {
-            let root = match &ssh {
-                // no round trip to the server for what runs here
-                Some(_) if r.launch == Launch::BuiltIn => path.parent().map(Path::to_path_buf),
-                Some((server, remote)) => remote_root(server, &path, remote, r),
-                // the web app's documents are in no folder
-                None if cfg!(target_arch = "wasm32") => Some(PathBuf::from("/")),
-                None => find_root_strict(&path, &r.root_markers, r.requires_marker),
+            // a library's source, reached from a file: its server knows it
+            let host = library.then(|| self.library_host(&r.id)).flatten();
+            let scope = match host {
+                Some(c) => Some(self.servers[&c].scope()),
+                None => self.scope(r, &path, folder.as_deref(), wsl.is_some(), ssh.as_ref()),
             };
-            let Some(root) = root else {
+            let Some(scope) = scope else {
                 continue;
             };
-            let existing = self
-                .servers
-                .iter()
-                .find(|(_, s)| s.id == r.id && s.root == root)
-                .map(|(c, _)| *c);
+            let root = scope.root.clone();
+            let existing = host.or_else(|| {
+                self.servers
+                    .iter()
+                    .find(|(_, s)| s.id == r.id && s.root == root && s.single == scope.single)
+                    .map(|(c, _)| *c)
+            });
             let concrete;
             let r = match &r.launch {
                 Launch::Extension { language } if existing.is_none() => {
@@ -2065,21 +2212,46 @@ impl Worker {
                 }
                 _ => r,
             };
+            let local = wsl.is_none() && ssh.is_none();
+            let mut r = r.clone();
             // a local Python project: the environment chosen for it
-            let with_env;
-            let r = match crate::python::for_root(&self.config.python, &root) {
-                Some(env) if language == "python" && wsl.is_none() && ssh.is_none() => {
-                    let mut c = r.clone();
-                    crate::python::apply(&mut c, env);
-                    with_env = c;
-                    &with_env
-                }
-                _ => r,
+            let project = match path.parent() {
+                Some(dir) if scope.single => dir,
+                _ => root.as_path(),
             };
+            match crate::python::for_root(&self.config.python, project) {
+                Some(env) if language == "python" && local => crate::python::apply(&mut r, env),
+                _ => {}
+            }
+            if scope.single {
+                scope::for_single_files(&mut r);
+            }
+            // rust-analyzer loads what it is told to: this file's project
+            let mut rust = None;
+            if r.id == scope::RUST && host.is_none() && ssh.is_none() {
+                let to = |p: &Path| match &wsl {
+                    Some(d) => nex_core::wsl::linux_path(d, p),
+                    None => Some(scope::plain(p).to_string_lossy().into_owned()),
+                };
+                let project = scope::rust_project(folder.as_deref(), &path);
+                match existing {
+                    Some(c) => self.load_rust(c, project, &to, local),
+                    None => {
+                        let mut load = RustLoad::new(&r, scope.single);
+                        load.add(project, &to, local);
+                        load.apply(&mut r);
+                        rust = Some(load);
+                    }
+                }
+            }
+            let r = &r;
             let conn = match existing {
                 Some(c) => c,
-                None => match self.start(r, &root, wsl.as_ref(), ssh.as_ref().map(|(s, _)| s)) {
-                    Ok(c) => c,
+                None => match self.start(r, &scope, wsl.as_ref(), ssh.as_ref().map(|(s, _)| s)) {
+                    Ok(c) => {
+                        self.servers.get_mut(&c).expect("started").rust = rust;
+                        c
+                    }
                     Err(error) => {
                         if self.pass_over(&r.id.clone(), r.found.clone(), &error) {
                             // the next program or server, if there is one
@@ -2113,12 +2285,124 @@ impl Worker {
         d.servers = conns.clone();
         d.failure = failure;
         for conn in conns {
-            let s = &self.servers[&conn];
-            if s.phase == Phase::Running && !s.opened.contains(&doc) {
-                self.did_open(conn, doc);
+            if self.servers[&conn].phase == Phase::Running {
+                self.open_waiting(conn);
             }
         }
         self.emit_status(doc);
+    }
+
+    /// A running server `id` of this machine that a library's source file
+    /// can go to, rather one of an opened folder.
+    fn library_host(&self, id: &str) -> Option<u64> {
+        self.servers
+            .iter()
+            .filter(|(_, s)| {
+                s.id == id
+                    && nex_core::ssh::locate(&s.root).is_none()
+                    && nex_core::wsl::locate(&s.root).is_none()
+            })
+            .min_by_key(|(c, s)| (s.single, **c))
+            .map(|(c, _)| *c)
+    }
+
+    /// Where server `r` runs for the file `path`, in the opened `folder`
+    /// if one holds it; `None` when the server has no business there.
+    fn scope(
+        &self,
+        r: &Resolved,
+        path: &Path,
+        folder: Option<&Path>,
+        wsl: bool,
+        ssh: Option<&(nex_core::ssh::Server, String)>,
+    ) -> Option<Scope> {
+        let whole = |root| Scope {
+            root,
+            single: false,
+        };
+        // the web app's documents are in no folder
+        if cfg!(target_arch = "wasm32") {
+            return Some(whole(PathBuf::from("/")));
+        }
+        let dir = path.parent().unwrap_or(Path::new("/"));
+        // a program that runs already, with its own project open
+        if matches!(r.launch, Launch::Tcp(_)) {
+            return Some(whole(find_root(path, &r.root_markers)));
+        }
+        let single = |root| Some(Scope { root, single: true });
+        // no round trip to the server for what runs here
+        if ssh.is_some() && r.launch == Launch::BuiltIn {
+            return single(dir.to_path_buf());
+        }
+        // a Rust file in no Cargo project is on its own in a folder too:
+        // rust-analyzer does not take such a file later on in a folder
+        let alone = |f: &Path| {
+            r.id == scope::RUST
+                && ssh.is_none()
+                && matches!(scope::rust_project(Some(f), path), RustProject::Detached(_))
+        };
+        let Some(folder) = folder.filter(|f| !alone(f)) else {
+            if r.requires_marker {
+                return None;
+            }
+            if wsl || ssh.is_some() {
+                return single(dir.to_path_buf());
+            }
+            if self.needs_folder.contains(&r.id) {
+                return Some(whole(find_root(path, &r.root_markers)));
+            }
+            // files with different Python environments get servers of their own
+            let python = crate::python::project_of(&self.config.python, dir)
+                .filter(|_| servers::by_id(&r.id).is_some_and(|s| s.languages.contains(&"python")));
+            return single(match python {
+                Some(project) => project.to_path_buf(),
+                None => scope::empty_dir(self.config.install_dir.as_deref())
+                    .unwrap_or_else(|| dir.to_path_buf()),
+            });
+        };
+        match ssh {
+            Some((server, remote)) => remote_root(folder, server, remote, r),
+            None => scope::root_in(folder, path, &r.id, &r.root_markers, r.requires_marker),
+        }
+        .map(whole)
+    }
+
+    /// Has the rust-analyzer `conn` load `project` too.
+    fn load_rust(
+        &mut self,
+        conn: u64,
+        project: RustProject,
+        to: &dyn Fn(&Path) -> Option<String>,
+        local: bool,
+    ) {
+        let Some(s) = self.servers.get_mut(&conn) else {
+            return;
+        };
+        let Some(load) = s.rust.as_mut() else { return };
+        if !load.add(project, to, local) {
+            return;
+        }
+        let settings = load.settings();
+        // one that is still starting is sent its settings when it is up
+        if s.phase == Phase::Running {
+            let _ = s.conn.notify(
+                "workspace/didChangeConfiguration",
+                json!({"settings": settings}),
+            );
+        }
+        s.settings = Some(settings);
+        s.reload = true;
+    }
+
+    /// Opens the documents that waited for server `conn` to be ready.
+    fn open_waiting(&mut self, conn: u64) {
+        let Some(s) = self.servers.get(&conn).filter(|s| !s.reload) else {
+            return;
+        };
+        let docs: Vec<DocId> = s.docs.difference(&s.opened).copied().collect();
+        for doc in docs {
+            self.did_open(conn, doc);
+        }
     }
 
     /// Notes that `program` of server `id` does not start, so the next one
@@ -2148,7 +2432,12 @@ impl Worker {
                     .servers
                     .get(&id)
                     .is_some_and(|s| s.command.is_some())
-                || find_root_strict(path, &markers, spec.requires_marker).is_none()
+                || match self.folders.holding(path) {
+                    Some(f) => {
+                        scope::root_in(&f, path, &id, &markers, spec.requires_marker).is_none()
+                    }
+                    None => spec.requires_marker,
+                }
             {
                 continue;
             }
@@ -2177,7 +2466,18 @@ impl Worker {
         };
         let (id, found) = (s.id.clone(), s.found.clone());
         let docs: Vec<DocId> = s.docs.iter().copied().collect();
+        // perhaps it cannot do without a folder
+        let retry = s.single
+            && nex_core::ssh::locate(&s.root).is_none()
+            && nex_core::wsl::locate(&s.root).is_none()
+            && self.needs_folder.insert(id.clone());
         self.stop_server(conn);
+        if retry {
+            for doc in docs {
+                self.attach(doc);
+            }
+            return;
+        }
         let next = self.pass_over(&id, found, &error);
         for doc in docs {
             let Some(d) = self.docs.get_mut(&doc) else {
@@ -2409,15 +2709,16 @@ impl Worker {
         })
     }
 
-    /// Starts server `r` for folder `root`; inside `wsl`'s distro when the
-    /// folder is there.
+    /// Starts server `r` for the folder of `scope`, or for single files;
+    /// inside `wsl`'s distro when the folder is there.
     fn start(
         &mut self,
         r: &Resolved,
-        root: &Path,
+        scope: &Scope,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
     ) -> Result<u64, String> {
+        let root = scope.root.as_path();
         let id = self.next_conn;
         self.next_conn += 1;
         let root_uri = path_to_uri(root);
@@ -2431,6 +2732,13 @@ impl Worker {
             self.connect(id, r)?
         };
         let name = vars.fill_str("${rootName}");
+        let mut capabilities = features::client_capabilities();
+        if r.id == scope::RUST {
+            // or it watches the folders itself, the excluded ones too, and
+            // follows every link in them
+            capabilities["workspace"]["didChangeWatchedFiles"] =
+                json!({"dynamicRegistration": true});
+        }
         let params = json!({
             // a browser has no processes, and a server elsewhere would
             // look for this process there, not find it and stop
@@ -2440,11 +2748,15 @@ impl Worker {
                 json!(std::process::id())
             },
             "clientInfo": {"name": "NotepadEX", "version": env!("CARGO_PKG_VERSION")},
-            "rootUri": root_uri,
-            "rootPath": root,
-            "workspaceFolders": [{"uri": root_uri, "name": name}],
+            "rootUri": if scope.single { Value::Null } else { json!(root_uri) },
+            "rootPath": if scope.single { Value::Null } else { json!(root) },
+            "workspaceFolders": if scope.single {
+                Value::Null
+            } else {
+                json!([{"uri": root_uri, "name": name}])
+            },
             "initializationOptions": r.initialization_options.as_ref().map(|v| vars.fill(v)).unwrap_or(Value::Null),
-            "capabilities": features::client_capabilities(),
+            "capabilities": capabilities,
         });
         // When the server is gone already, its connection closes and says
         // so with what it printed.
@@ -2457,6 +2769,9 @@ impl Worker {
             Server {
                 id: r.id.clone(),
                 root: root.to_path_buf(),
+                single: scope.single,
+                rust: None,
+                reload: false,
                 conn,
                 #[cfg(not(target_arch = "wasm32"))]
                 child,
@@ -2470,6 +2785,7 @@ impl Worker {
                 docs: HashSet::new(),
                 opened: HashSet::new(),
                 watches_files: false,
+                watched: Vec::new(),
                 stderr: VecDeque::new(),
             },
         );
@@ -2483,7 +2799,12 @@ impl Worker {
         #[cfg(target_arch = "wasm32")]
         crate::web::forget(&d.uri);
         self.groups.retain(|(g, _), _| *g != doc);
-        for conn in d.servers {
+        self.leave(doc, &d.uri, d.servers);
+    }
+
+    /// Closes `doc` in the servers `conns`.
+    fn leave(&mut self, doc: DocId, uri: &str, conns: Vec<u64>) {
+        for conn in conns {
             let Some(s) = self.servers.get_mut(&conn) else {
                 continue;
             };
@@ -2491,7 +2812,7 @@ impl Worker {
             if s.opened.remove(&doc) {
                 let _ = s.conn.notify(
                     "textDocument/didClose",
-                    json!({"textDocument": {"uri": d.uri}}),
+                    json!({"textDocument": {"uri": uri}}),
                 );
             }
             // the last document of a server takes it down
@@ -2499,6 +2820,20 @@ impl Worker {
                 self.stop_server(conn);
             }
         }
+    }
+
+    /// Takes `doc` from its servers, to give it to others.
+    fn detach(&mut self, doc: DocId) {
+        let Some(d) = self.docs.get_mut(&doc) else {
+            return;
+        };
+        d.failure = None;
+        d.diagnostics.clear();
+        d.raw_diagnostics.clear();
+        let conns = std::mem::take(&mut d.servers);
+        let uri = d.uri.clone();
+        self.leave(doc, &uri, conns);
+        self.emit_diagnostics(doc);
     }
 
     fn stop_server(&mut self, conn: u64) {
@@ -2836,7 +3171,7 @@ impl Worker {
     /// Tells the editor that a request will get no answer.
     fn unanswered(&mut self, p: Pending) {
         match p {
-            Pending::Initialize | Pending::PullDiagnostics { .. } => {}
+            Pending::Initialize | Pending::Reload | Pending::PullDiagnostics { .. } => {}
             Pending::Completion { doc, request } => {
                 self.completions(doc, request, Vec::new(), false);
             }
@@ -2920,6 +3255,7 @@ impl Worker {
                         .collect(),
                 )
             }
+            "workspace/workspaceFolders" if s.single => Value::Null,
             "workspace/workspaceFolders" => {
                 let uri = path_to_uri(&s.root);
                 json!([{"uri": uri, "name": s.root.file_name()
@@ -2930,6 +3266,7 @@ impl Worker {
                     let m = r["method"].as_str().unwrap_or_default();
                     if m == "workspace/didChangeWatchedFiles" {
                         s.watches_files = true;
+                        s.watched.extend(watched_names(&r["registerOptions"]));
                     } else if let Some(key) = registered_capability(m) {
                         let options = match &r["registerOptions"] {
                             Value::Object(o) => Value::Object(o.clone()),
@@ -2966,14 +3303,13 @@ impl Worker {
             | "workspace/codeLens/refresh"
             | "workspace/foldingRange/refresh" => {
                 let _ = s.conn.respond(id, Value::Null);
-                self.emit(Event::Refresh);
+                self.later.refresh();
                 return;
             }
             "workspace/diagnostic/refresh" => {
                 let _ = s.conn.respond(id, Value::Null);
-                let docs: Vec<DocId> = s.docs.iter().copied().collect();
-                for doc in docs {
-                    self.pull_diagnostics(doc);
+                for doc in &s.docs {
+                    self.later.pull(*doc);
                 }
                 return;
             }
@@ -3028,6 +3364,13 @@ impl Worker {
             }
         };
         let _ = s.conn.respond(id, result);
+        if method == "workspace/configuration" && s.reload {
+            // rust-analyzer goes on with the old list of excluded folders
+            // otherwise; it answers at once, with nothing
+            if let Ok(id) = s.conn.request("rust-analyzer/reloadWorkspace", Value::Null) {
+                s.pending.insert(id, Pending::Reload);
+            }
+        }
     }
 
     fn response(&mut self, conn: u64, id: i64, result: Result<Value, String>) {
@@ -3054,8 +3397,8 @@ impl Worker {
                         );
                     }
                     let docs: Vec<DocId> = s.docs.iter().copied().collect();
+                    self.open_waiting(conn);
                     for doc in docs {
-                        self.did_open(conn, doc);
                         self.emit_status(doc);
                     }
                 }
@@ -3158,6 +3501,10 @@ impl Worker {
                 };
                 self.answer(doc, request, answer);
             }
+            Pending::Reload => {
+                s.reload = false;
+                self.open_waiting(conn);
+            }
             Pending::PullDiagnostics { doc } => {
                 let Ok(v) = result else { return };
                 if v["kind"].as_str() != Some("full") {
@@ -3230,11 +3577,26 @@ impl Worker {
                         Some(format!("{title} {msg}{pct}").trim().to_string())
                     }
                 };
-                let done = message.is_none();
-                self.emit(Event::Progress { server, message });
                 // a server that finished indexing knows more now
-                if done {
-                    self.emit(Event::Refresh);
+                if message.is_none() {
+                    self.later.refresh();
+                } else {
+                    let now = Instant::now();
+                    let shown = self.progress.get(&server);
+                    if shown.is_some_and(|t| now.duration_since(*t) < PROGRESS_EVERY) {
+                        return;
+                    }
+                    self.progress.insert(server.clone(), now);
+                }
+                self.emit(Event::Progress { server, message });
+            }
+            // rust-analyzer finds nothing in a file until its project is
+            // loaded, and does not always ask to be asked again
+            "experimental/serverStatus" => {
+                if params["quiescent"].as_bool() == Some(true) {
+                    for doc in &s.docs {
+                        self.later.pull(*doc);
+                    }
                 }
             }
             "window/showMessage" if params["type"].as_u64().is_some_and(|t| t <= 2) => {

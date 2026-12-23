@@ -43,6 +43,8 @@ pub struct TabPayload {
     pub dirty: bool,
     pub anchor: usize,
     pub caret: usize,
+    /// The page of a tab that shows the Help Book (crate::help).
+    pub help: Option<String>,
 }
 
 fn encoding_name(e: Encoding) -> String {
@@ -97,6 +99,7 @@ impl TabPayload {
             dirty: doc.is_dirty(),
             anchor: doc.sel.anchor,
             caret: doc.sel.caret,
+            help: None,
         }
     }
 
@@ -125,6 +128,7 @@ impl TabPayload {
             "dirty": self.dirty,
             "anchor": self.anchor,
             "caret": self.caret,
+            "help": self.help,
         })
     }
 
@@ -139,6 +143,7 @@ impl TabPayload {
             dirty: v.get("dirty").and_then(Value::as_bool).unwrap_or(false),
             anchor: num("anchor"),
             caret: num("caret"),
+            help: v.get("help").and_then(Value::as_str).map(str::to_string),
         })
     }
 }
@@ -198,6 +203,7 @@ pub fn is_untouched(app: &App) -> bool {
         && app.tabs[0].doc.path.is_none()
         && !app.tabs[0].doc.is_dirty()
         && app.tabs[0].doc.len_chars() == 0
+        && !crate::help::shows(app, 0)
 }
 
 /// Where in a window a tab of another one is dropped.
@@ -242,6 +248,7 @@ pub fn receive_tab(app: &mut App, payload: TabPayload, at: Option<Arrival>) {
             app.active = app.active.min(app.tabs.len().saturating_sub(1));
         }
     }
+    let help = payload.help.clone();
     let (doc, mut untitled) = payload.into_document();
     if is_untouched(app) {
         app.tabs.clear();
@@ -262,6 +269,9 @@ pub fn receive_tab(app: &mut App, payload: TabPayload, at: Option<Arrival>) {
         }
     }
     app.push_tab(doc, untitled);
+    if let Some(page) = help {
+        crate::help::arrived(app, &page);
+    }
     match at {
         Some(Arrival::Tab(index)) => {
             let index = index.min(app.tabs.len() - 1);
@@ -350,6 +360,8 @@ mod web {
     pub fn drop_outside(_app: &mut App, _ctx: &egui::Context, _id: u64, _place: super::Dropped) {}
 
     pub fn to_new_window(_app: &mut App, _ctx: &egui::Context, _index: usize, _keep: bool) {}
+
+    pub fn open_folder(_app: &mut App, _ctx: &egui::Context, _dir: &std::path::Path) {}
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -857,7 +869,8 @@ mod native {
         if stays(app, ctx, index) {
             return;
         }
-        let payload = TabPayload::from_tab(&app.tabs[index]);
+        let mut payload = TabPayload::from_tab(&app.tabs[index]);
+        payload.help = crate::help::page_of(app, index);
         // onto another NotepadEX window?
         if let Some(target) = &target {
             let msg = json!({
@@ -913,6 +926,7 @@ mod native {
         let tab = &app.tabs[index];
         let id = tab.id;
         let mut payload = TabPayload::from_tab(tab);
+        payload.help = crate::help::page_of(app, index);
         if keep {
             // a second copy of a file: from the disk, as Notepad++ does
             if let Some(path) = payload.path.clone() {
@@ -924,15 +938,58 @@ mod native {
                 }
             }
         }
-        // cascade from this window
-        app.windows.spawned += 1;
-        let step = 30.0 * app.windows.spawned as f32;
-        let pos = ctx
-            .input(|i| i.viewport().outer_rect)
-            .map(|r| r.min + vec2(step, step));
+        let pos = cascade(app, ctx);
         if spawn(app, &payload, pos, ctx.pixels_per_point()) && !keep {
             let_go(app, ctx, id);
         }
+    }
+
+    /// The place of the next new window: a little further than the last.
+    fn cascade(app: &mut App, ctx: &egui::Context) -> Option<Pos2> {
+        app.windows.spawned += 1;
+        let step = 30.0 * app.windows.spawned as f32;
+        ctx.input(|i| i.viewport().outer_rect)
+            .map(|r| r.min + vec2(step, step))
+    }
+
+    /// Opens `dir` in a new window, as the only folder of its Folder as
+    /// Workspace. This window stays as it is.
+    pub fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
+        if !nex_core::fs::is_dir(dir) {
+            app.notify(ctx, format!("\"{}\" doesn't exist anymore", dir.display()));
+            return;
+        }
+        let pos = cascade(app, ctx);
+        if let Err(e) = start(&[dir.as_os_str()], pos, ctx.pixels_per_point()) {
+            cannot_open(app, e);
+        }
+    }
+
+    /// Starts NotepadEX with a new window that opens `what`, at `pos` (in
+    /// points of `ppp` pixels).
+    fn start(what: &[&std::ffi::OsStr], pos: Option<Pos2>, ppp: f32) -> std::io::Result<()> {
+        let exe = crate::appimage::program()?;
+        let shown: Vec<_> = what.iter().map(|a| a.to_string_lossy()).collect();
+        if crate::outside::kept_in("new window", &shown.join(" ")) {
+            return Ok(());
+        }
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("--new-window").args(what);
+        if let Some(p) = pos {
+            cmd.arg("--pos")
+                .arg(format!("{},{}", p.x.round(), p.y.round()));
+            let px = p * ppp;
+            cmd.arg("--pos-px")
+                .arg(format!("{},{}", px.x.round(), px.y.round()));
+        }
+        cmd.spawn().map(|_| ())
+    }
+
+    fn cannot_open(app: &mut App, e: std::io::Error) {
+        app.dialogs.message(
+            "New window",
+            format!("Cannot open a new NotepadEX window.\n{e}"),
+        );
     }
 
     /// Starts a new window with one tab, at `pos` (in points of `ppp` pixels).
@@ -945,30 +1002,12 @@ mod native {
             random_token()
         ));
         let result = std::fs::write(&file, payload.to_json().to_string())
-            .and_then(|_| crate::appimage::program())
-            .and_then(|exe| {
-                if crate::outside::kept_in("new window", &file.display().to_string()) {
-                    return Ok(());
-                }
-                let mut cmd = std::process::Command::new(exe);
-                cmd.arg("--new-window").arg("--tab-file").arg(&file);
-                if let Some(p) = pos {
-                    cmd.arg("--pos")
-                        .arg(format!("{},{}", p.x.round(), p.y.round()));
-                    let px = p * ppp;
-                    cmd.arg("--pos-px")
-                        .arg(format!("{},{}", px.x.round(), px.y.round()));
-                }
-                cmd.spawn().map(|_| ())
-            });
+            .and_then(|_| start(&["--tab-file".as_ref(), file.as_os_str()], pos, ppp));
         match result {
             Ok(_) => true,
             Err(e) => {
                 let _ = std::fs::remove_file(&file);
-                app.dialogs.message(
-                    "New window",
-                    format!("Cannot open a new NotepadEX window.\n{e}"),
-                );
+                cannot_open(app, e);
                 false
             }
         }
@@ -1029,6 +1068,7 @@ mod native {
                 dirty: true,
                 anchor: 2,
                 caret: 4,
+                help: None,
             };
             let entry = |token: &str| Entry {
                 pid: 1,
@@ -1062,6 +1102,7 @@ mod tests {
             dirty: true,
             anchor: 1,
             caret: 3,
+            help: Some("code/git".into()),
         };
         let back = TabPayload::from_json(&p.to_json()).unwrap();
         assert_eq!(back, p);

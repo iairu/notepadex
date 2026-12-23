@@ -215,6 +215,10 @@ pub struct ColorMark {
 #[derive(Debug, Clone, Default)]
 pub struct LspView {
     pub squiggles: Vec<Squiggle>,
+    /// How often `squiggles` were made: another number, other squiggles.
+    pub squiggles_made: u64,
+    /// The mistakes the grammar found (crate::syntax_errors).
+    pub syntax: SyntaxMarks,
     /// The server's hover text and the char range it is about.
     pub hover: Option<(usize, usize, String)>,
     pub completion: Option<CompletionList>,
@@ -247,7 +251,36 @@ pub struct LspView {
     pub(crate) hover_sent: Option<usize>,
 }
 
+impl LspView {
+    /// Everything to underline: what the server reports, and what the
+    /// grammar found where it reports nothing.
+    pub fn underlined(&self) -> impl Iterator<Item = &Squiggle> {
+        self.squiggles.iter().chain(self.syntax.shown())
+    }
+}
+
+/// The incorrect syntax of a document, as its grammar sees it.
+#[derive(Debug, Clone, Default)]
+pub struct SyntaxMarks {
+    /// In order, and shared with crate::syntax.
+    pub all: std::sync::Arc<Vec<Squiggle>>,
+    /// The indices in `all` of those left out, in order, as a language server reports an error on
+    /// the same line.
+    pub hidden: Vec<usize>,
+}
+
+impl SyntaxMarks {
+    pub fn shown(&self) -> impl Iterator<Item = &Squiggle> {
+        let shown = |(i, _): &(usize, _)| self.hidden.binary_search(i).is_err();
+        self.all.iter().enumerate().filter(shown).map(|(_, s)| s)
+    }
+}
+
 const MAX_ROWS: usize = 10;
+
+/// Underlines drawn at once at most, the worst ones: thousands on the same
+/// lines cannot be told apart, but take long.
+const MOST_WAVES: usize = 300;
 
 pub fn severity_color(severity: u8) -> Color32 {
     match severity {
@@ -284,16 +317,25 @@ pub fn paint_squiggles(
     rows: std::ops::Range<usize>,
     x_at: impl Fn(usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
+    elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
     // the worst diagnostic is drawn last, on top; a hint that something is
     // unused or deprecated shows as that alone
+    let seen = on_rows(doc, lay, &rows);
     let mut order: Vec<&Squiggle> = view
-        .squiggles
-        .iter()
+        .underlined()
+        .filter(|s| seen((s.start, s.end)))
         .filter(|s| !(s.severity == 4 && (s.unnecessary || s.deprecated)))
         .collect();
     order.sort_by_key(|s| std::cmp::Reverse(s.severity));
-    for s in order {
+    let extra = order.len().saturating_sub(MOST_WAVES);
+    for s in order.into_iter().skip(extra) {
+        if let Some(at) = elsewhere((s.start, s.end)) {
+            let color = severity_color(s.severity);
+            at.iter()
+                .for_each(|&(a, b, y)| wave(painter, a, b, y - 1.5, color));
+            continue;
+        }
         wave_range(
             painter,
             doc,
@@ -309,7 +351,8 @@ pub fn paint_squiggles(
 }
 
 /// Wavy underlines of one colour under char ranges `ranges` (the spell
-/// checker's misspelt words).
+/// checker's misspelt words). `elsewhere`: the stretches (left, right,
+/// bottom) of a range that is not on the grid of the rows.
 #[allow(clippy::too_many_arguments)]
 pub fn paint_waves(
     painter: &Painter,
@@ -321,8 +364,15 @@ pub fn paint_waves(
     rows: std::ops::Range<usize>,
     x_at: impl Fn(usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
+    elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
-    for range in ranges {
+    let seen = on_rows(doc, lay, &rows);
+    for range in ranges.filter(|r| seen(*r)) {
+        if let Some(at) = elsewhere(range) {
+            at.iter()
+                .for_each(|&(a, b, y)| wave(painter, a, b, y - 1.5, color));
+            continue;
+        }
         wave_range(
             painter,
             doc,
@@ -351,7 +401,8 @@ pub fn paint_marks(
     row_top: impl Fn(usize) -> f32,
     (bg, fg): (Color32, Color32),
 ) {
-    for s in &view.squiggles {
+    let seen = on_rows(doc, lay, &rows);
+    for s in view.squiggles.iter().filter(|s| seen((s.start, s.end))) {
         if !(s.unnecessary || s.deprecated) {
             continue;
         }
@@ -367,7 +418,7 @@ pub fn paint_marks(
             }
         }
     }
-    for c in &view.colors {
+    for c in view.colors.iter().filter(|c| seen((c.start, c.end))) {
         for (row, from, to) in row_spans(doc, lay, (c.start, c.end), tab, rows.clone()) {
             let bottom = row_top(row + 1);
             let r = egui::Rect::from_min_max(
@@ -384,6 +435,19 @@ pub fn paint_marks(
             );
         }
     }
+}
+
+/// Whether a char range is on one of the lines of `rows`. There may be
+/// thousands in the document, and finding the row of each takes long.
+fn on_rows(
+    doc: &Document,
+    lay: &Layout,
+    rows: &std::ops::Range<usize>,
+) -> impl Fn((usize, usize)) -> bool {
+    let last = rows.end.saturating_sub(1).max(rows.start);
+    let from = doc.line_start(lay.line_of_row(rows.start).0);
+    let to = doc.line_full_end(lay.line_of_row(last).0);
+    move |(start, end)| start <= to && end.max(start) >= from
 }
 
 /// The parts of a char range on the rows shown: row, first and end column.
@@ -453,11 +517,13 @@ pub fn paint_virtual_text(
     font: &FontId,
     color: Color32,
 ) {
-    let lines = doc.len_lines();
-    for (line, text) in &view.virtual_text {
-        if *line >= lines {
-            continue;
-        }
+    // in the order of the lines, of which only few are shown
+    let last = rows.end.saturating_sub(1).max(rows.start);
+    let last = lay.line_of_row(last).0.min(doc.len_lines() - 1);
+    let first = lay.line_of_row(rows.start).0;
+    let from = view.virtual_text.partition_point(|(l, _)| *l < first);
+    let shown = view.virtual_text[from..].iter();
+    for (line, text) in shown.take_while(|(l, _)| *l <= last) {
         let end = doc.line_end(*line);
         let (row, col) = lay.locate(doc, end, tab);
         if !rows.contains(&row) {
@@ -477,8 +543,7 @@ pub fn paint_virtual_text(
 /// The diagnostics and hover text for position `pos`, as tooltip text.
 pub fn tooltip_text(view: &LspView, pos: usize) -> Option<String> {
     let mut parts: Vec<String> = view
-        .squiggles
-        .iter()
+        .underlined()
         .filter(|s| s.start <= pos && pos <= s.end.max(s.start + 1))
         .map(|s| s.message.clone())
         .collect();

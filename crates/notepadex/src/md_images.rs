@@ -35,7 +35,7 @@ pub fn base_uri(path: Option<&Path>) -> String {
 }
 
 /// `%20` and the like, decoded.
-fn percent_decode(s: &str) -> String {
+pub(crate) fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
@@ -125,6 +125,7 @@ fn font_resolver() -> &'static usvg::FontdbResolver {
             for data in egui_fonts.font_data.values() {
                 db.load_font_data((*data.font).as_ref().to_vec());
             }
+            db.load_font_data(nex_diagram::HAND.to_vec());
             for file in [
                 "KaTeX_SansSerif-Regular.ttf",
                 "KaTeX_SansSerif-Bold.ttf",

@@ -30,9 +30,11 @@ if [ ! -f "$release/notepadex.exe" ]; then
   exit 1
 fi
 cp "$release/notepadex.exe" "$stage/"
-# `notepadex` for cmd, PowerShell and WSL shells (bin/ on PATH)
+# `notepadex`, and `nex` for short, for cmd, PowerShell and WSL shells (bin/ on PATH)
 mkdir -p "$stage/bin"
 cp installer/bin/notepadex installer/bin/notepadex.cmd "$stage/bin/"
+cp installer/bin/notepadex "$stage/bin/nex"
+cp installer/bin/notepadex.cmd "$stage/bin/nex.cmd"
 for extra in LICENSE README.md; do
   if [ -f "$extra" ]; then cp "$extra" "$stage/"; fi
 done

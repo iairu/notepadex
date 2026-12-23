@@ -40,6 +40,7 @@ mod data_view;
 mod database;
 mod debugger;
 mod devcontainer;
+mod diagram;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
@@ -88,6 +89,7 @@ mod function_list;
 mod git;
 mod hash;
 mod helix;
+mod help;
 mod hex_view;
 mod hierarchy;
 mod http_client;
@@ -100,6 +102,7 @@ mod kanban;
 mod keymap;
 mod lang_prefs;
 mod links;
+mod live_blocks;
 mod live_images;
 mod live_markdown;
 mod local_history;
@@ -110,6 +113,8 @@ mod lsp_ui;
 mod macros;
 mod markdown;
 mod mcp;
+mod md_bar;
+mod md_format;
 mod md_images;
 mod md_math;
 mod md_mermaid;
@@ -117,6 +122,8 @@ mod md_table;
 mod menu_state;
 mod merge;
 mod minimap;
+mod monitor;
+mod motion;
 mod multibuffer;
 mod multiwindow;
 mod native_lang;
@@ -142,6 +149,7 @@ mod platform;
 mod plugins_admin;
 mod prefs;
 mod prefs_window;
+mod preload;
 mod print;
 mod print_pdf;
 mod print_ui;
@@ -174,6 +182,9 @@ mod structural;
 mod styler;
 mod switcher;
 mod syntax;
+#[cfg(not(target_arch = "wasm32"))]
+mod syntax_behind;
+mod syntax_errors;
 mod syntax_window;
 mod tables;
 mod tasks;
@@ -183,11 +194,13 @@ mod textops;
 mod theme;
 mod todo;
 mod tool_panels;
+mod toolbar;
 mod tray;
 mod typing;
 mod udl;
 #[cfg(test)]
 mod uitest;
+mod umlet;
 mod update;
 mod view_ops;
 mod views;
@@ -195,6 +208,8 @@ mod vim;
 mod which_key;
 mod wiki;
 mod window_prefs;
+#[cfg(not(target_arch = "wasm32"))]
+mod workers;
 mod wrap;
 mod wrap_column;
 mod zed_theme;
@@ -210,6 +225,10 @@ fn main() -> eframe::Result {
         .is_some_and(|a| a == "--mcp-stdio")
     {
         std::process::exit(mcp::bridge::run());
+    }
+    // `-action=convert`: UMLet diagrams to other formats, as UMLet does
+    if let Some(code) = umlet::cli::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
     }
     // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
     if let Some(code) = sftp::askpass() {
@@ -248,12 +267,15 @@ fn main() -> eframe::Result {
         resources::npp();
     });
 
+    let stored = config::read();
+    // Preferences > MISC. > Disable all animations
+    motion::startup(&stored);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
         .with_app_id("notepadex")
         // NotepadEX draws its own title bar (see chrome.rs), unless
         // Preferences > Title Bar > "Use the system's title bar".
-        .with_decorations(window_prefs::stored_native_titlebar(&config::read()))
+        .with_decorations(window_prefs::stored_native_titlebar(&stored))
         .with_resizable(true)
         .with_inner_size([1100.0, 700.0])
         .with_min_inner_size([320.0, 200.0]);

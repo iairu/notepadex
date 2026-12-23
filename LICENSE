@@ -33,6 +33,34 @@ it. Their copyright notices and licence terms are kept below:
      Version 2.0 (sum_tree, collections, gpui, util, ztracing and other
      library crates). Each crate's Cargo.toml in zedex names its licence.
 
+NotepadEX's diagrams are inspired by a third project. No code of it is used:
+
+  UMLet (https://www.umlet.com, https://github.com/umlet/umlet), 2001+, GNU
+  GPL 3.0, developed by M. Auer and A. Fuernweger. Former developers:
+  T. Bretterbauer, J. Thöndel, E. Blümelhuber, J. Poelz, L. Meyer and
+  T. Tschurtschenthaler. UMLet showed that a diagram can be drawn from plain
+  text and a few palettes. NotepadEX reads and writes its .uxf files, and
+  follows its elements and their text properties, with code of its own
+  (crates/nex-umlet and crates/notepadex/src/umlet).
+
+The Excalidraw and draw.io editors (crates/nex-diagram and
+crates/notepadex/src/diagram) contain code ported to Rust from these projects,
+under their own licences, whose full texts are in crates/nex-diagram:
+
+  Excalidraw (https://github.com/excalidraw/excalidraw), Copyright (c) 2020
+  Excalidraw, MIT License (LICENSE-excalidraw.txt).
+  Rough.js (https://github.com/rough-stuff/rough), Copyright (c) 2019 Preet
+  Shihn, MIT License (LICENSE-rough.txt).
+  perfect-freehand (https://github.com/steveruizok/perfect-freehand),
+  Copyright (c) 2021 Stephen Ruiz Ltd, MIT License (LICENSE-freehand.txt).
+  draw.io and mxGraph (https://github.com/jgraph/drawio), Copyright (c)
+  2006-2020 JGraph Ltd and 2020-2025 JGraph Holdings Ltd, Apache License,
+  Version 2.0 (LICENSE-drawio.txt). Its icon libraries, stencils and templates
+  are not included.
+  The Excalifont font, SIL Open Font License 1.1 (fonts/OFL-Excalifont.txt).
+
+NotepadEX is not affiliated with or endorsed by these projects.
+
 Compatibility: the Notepad++ terms and Zed's GPL crates are both GNU GPL
 version 3, and the Apache License, Version 2.0 is compatible with GPL version
 3 (https://www.gnu.org/licenses/license-list.html#apache2). NotepadEX as a

@@ -31,5 +31,9 @@ description: NotepadEX 如何用 tree-sitter 为 Notepad++ 支持的所有语言
 <h2>你自己的语言</h2>
 <p>对于没有任何语法覆盖的语言，例如你自己的配置格式，可以定义一个<a href="/docs/code/user-defined-languages/">用户自定义语言</a>，设置它的关键字、注释和运算符。</p>
 
+<h2>语法错误</h2>
+<p>输入时，NotepadEX 会在错误的语法（例如没有闭合的括号）下画红色波浪线，并在滚动条上标出红色标记。将鼠标停在上面即可查看哪里有错。大多数语言无需语言服务器即可使用，包括 JavaScript、TypeScript、Python、Java、C#、PHP、Go、Rust、Ruby、HTML、CSS、JSON、XML 和 YAML。在 C、C++、SQL、Pascal、PowerShell 以及扩展提供的语言中，只标记不成对的括号和引号，C 和 C++ 还会标记部分缺少的分号。</p>
+<p>要关闭它，请取消勾选 <b>首选项 &gt; Highlighting &gt; Underline incorrect syntax while typing</b>，或在 <a href="/docs/customize/settings-json/">settings.json</a> 中为某种语言设置 <code>"syntax_errors": false</code>。超过 16 MB 的文件不检查。</p>
+
 <h2>关闭语法高亮</h2>
 <p><b>视图 &gt; Syntax Highlighting</b> 可以为所有文档关闭或开启语法高亮。大文件也会高亮：超过 16 MB 时，只读取屏幕上各行附近的部分，以保持流畅。</p>

@@ -31,5 +31,9 @@ description: Ako NotepadEX zvýrazňuje kód cez tree-sitter pre každý jazyk N
 <h2>Vlastný jazyk</h2>
 <p>Pre jazyk, ktorý nepokrýva žiadna gramatika, napríklad vlastný konfiguračný formát, definujte <a href="/docs/code/user-defined-languages/">používateľom definovaný jazyk</a> s jeho kľúčovými slovami, komentármi a operátormi.</p>
 
+<h2>Nesprávna syntax</h2>
+<p>NotepadEX pri písaní podčiarkuje nesprávnu syntax, napríklad neuzavretú zátvorku, červenou vlnovkou a označí ju aj na posúvači. Čo je zle, zistíte, keď na ňu prejdete myšou. Vo väčšine jazykov to funguje bez jazykového servera, okrem iných v JavaScripte, TypeScripte, Pythone, Jave, C#, PHP, Go, Ruste, Ruby, HTML, CSS, JSON, XML a YAML. V C, C++, SQL, Pascale, PowerShelli a v jazykoch z rozšírení sa označujú len zátvorky a úvodzovky bez druhej polovice, v C a C++ aj niektoré chýbajúce bodkočiarky.</p>
+<p>Vypnete to zrušením voľby <b>Predvoľby &gt; Highlighting &gt; Underline incorrect syntax while typing</b>, alebo pre jeden jazyk pomocou <code>"syntax_errors": false</code> v súbore <a href="/docs/customize/settings-json/">settings.json</a>. Súbory nad 16 MB sa nekontrolujú.</p>
+
 <h2>Vypnutie</h2>
 <p><b>Zobraziť &gt; Syntax Highlighting</b> vypína a zapína zvýrazňovanie pre všetky dokumenty. Zvýrazňujú sa aj veľké súbory: nad 16 MB sa číta iba časť okolo zobrazených riadkov, aby zostali rýchle.</p>

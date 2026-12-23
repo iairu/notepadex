@@ -417,6 +417,12 @@ pub struct Rainbow {
 /// lines on screen.
 pub const MAX_CHARS: usize = 8 << 20;
 
+/// Line `line` is too long to be scanned with every edit of it: its
+/// brackets keep the colours of the language.
+fn too_long(doc: &Document, line: usize) -> bool {
+    doc.line_end(line) - doc.line_start(line) > crate::syntax::LONG_LINE
+}
+
 impl Rainbow {
     /// The state line `line` starts in, scanning the lines before it that
     /// were not yet.
@@ -439,9 +445,13 @@ impl Rainbow {
         }
         while self.starts.len() <= line && self.starts.len() <= doc.len_lines() {
             let n = self.starts.len() - 1;
-            let chars: Vec<char> = doc.line_text(n).chars().collect();
             let prev = self.starts[n];
-            let next = scan_line(&chars, prev, lp, |_| {});
+            let next = if too_long(doc, n) {
+                prev
+            } else {
+                let chars: Vec<char> = doc.line_text(n).chars().collect();
+                scan_line(&chars, prev, lp, |_| {})
+            };
             self.starts.push(next);
         }
         self.starts[line.min(self.starts.len() - 1)]
@@ -462,8 +472,12 @@ impl Rainbow {
         let mut state = self.start_of(doc, lp, first);
         let mut out = Vec::with_capacity(last - first);
         for line in first..last {
-            let chars: Vec<char> = doc.line_text(line).chars().collect();
             let mut found = Vec::new();
+            if too_long(doc, line) {
+                out.push(found);
+                continue;
+            }
+            let chars: Vec<char> = doc.line_text(line).chars().collect();
             state = scan_line(&chars, state, lp, |b| found.push(b));
             out.push(found);
         }

@@ -73,6 +73,12 @@ pub struct Local {
     pub id: String,
     /// False with `-nosession`: nothing is read or written.
     pub persist: bool,
+    /// The window has folders of its own in Folder as Workspace (a folder
+    /// opened in a new window): the session keeps them, and `config.xml`
+    /// goes on with these, the ones of the other windows.
+    pub shared_folders: Option<String>,
+    /// Those folders as last written.
+    stored_folders: Option<Vec<String>>,
     stored: Option<(Vec<Print>, usize)>,
     /// Time of the last change that is not stored yet.
     changed_at: Option<f64>,
@@ -88,7 +94,9 @@ pub struct Local {
     text: (Vec<(u64, u64)>, f64),
     /// How long the last write of text took, in seconds.
     cost: f64,
-    /// The last write has begun, and its end is not known yet (web app).
+    /// The last write had text that was not stored before.
+    with_text: bool,
+    /// The last write has begun, and its end is not known yet.
     underway: bool,
     /// How it ended: whether it is stored.
     ended: Option<bool>,
@@ -101,6 +109,8 @@ impl Local {
         Local {
             id,
             persist: true,
+            shared_folders: None,
+            stored_folders: None,
             stored: None,
             changed_at: None,
             waiting: Vec::new(),
@@ -108,11 +118,20 @@ impl Local {
             retry_at: 0.0,
             text: Default::default(),
             cost: 0.0,
+            with_text: false,
             underway: false,
             ended: None,
             #[cfg(not(target_arch = "wasm32"))]
             desktop: Default::default(),
         }
+    }
+}
+
+#[cfg(test)]
+impl Local {
+    /// The session is being written, or its end was not taken note of yet.
+    pub fn is_writing(&self) -> bool {
+        self.underway
     }
 }
 
@@ -215,8 +234,9 @@ fn snapshot_tabs(
     };
     let kept: Vec<usize> = (0..app.tabs.len())
         .filter(|&i| snapshot || app.tabs[i].doc.path.is_some())
-        // two folders compared are no document
+        // two folders compared are no document, nor is the Help Book
         .filter(|&i| !crate::folder_compare::is_view(app, app.tabs[i].id))
+        .filter(|&i| !crate::help::is_view(app, app.tabs[i].id))
         .filter(|&i| !(protected(i) && (crate::platform::IS_WEB || app.tabs[i].doc.path.is_none())))
         .collect();
     let index_of = |i: usize| kept.iter().position(|&k| k == i);
@@ -293,6 +313,35 @@ fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session
         active,
         tabs: tabs.into_iter().map(|(_, t)| t).collect(),
         byte_offsets: false,
+        folders: own_folders(app),
+    }
+}
+
+/// From now on this window's folders are its own.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn keep_own_folders(app: &mut App) {
+    if app.session.shared_folders.is_none() {
+        app.session.shared_folders = Some(crate::config::folders_value(app));
+    }
+}
+
+/// The window's folders, when they are its own.
+fn own_folders(app: &App) -> Option<Vec<String>> {
+    app.session.shared_folders.as_ref()?;
+    let folders = app.panels.folders.iter();
+    Some(folders.map(|p| p.display().to_string()).collect())
+}
+
+/// Brings back the folders of a window that has its own.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn restore_folders(app: &mut App, session: &Session) {
+    if let Some(folders) = &session.folders {
+        keep_own_folders(app);
+        app.panels.folders = folders
+            .iter()
+            .map(std::path::PathBuf::from)
+            .filter(|p| nex_core::fs::is_dir(p))
+            .collect();
     }
 }
 
@@ -357,7 +406,7 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
         }
         (None, Some(name)) => match crate::huge_view::open(app, std::path::Path::new(name))
             .or_else(|| crate::repl::load_notebook(std::path::Path::new(name)))
-            .unwrap_or_else(|| Document::load(std::path::Path::new(name)))
+            .unwrap_or_else(|| crate::preload::load(std::path::Path::new(name)))
         {
             Ok(doc) => doc,
             // Preferences > Backup: "Remember inaccessible files from
@@ -481,6 +530,22 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
 /// be opened. Otherwise next to them: a file already open keeps its tab
 /// and takes the session's state. Returns how many documents are open.
 fn open(app: &mut App, session: &Session, replace: bool) -> usize {
+    // the files are read at once, those there is no question about
+    let files = (session.tabs.iter())
+        .filter(|t| t.text.is_none())
+        .filter_map(|t| t.name.as_deref())
+        .filter(|n| {
+            matches!(
+                crate::netpath::verdict(n, false),
+                crate::netpath::Verdict::Load
+            )
+        })
+        .map(PathBuf::from)
+        .collect();
+    crate::preload::with(files, || open_tabs(app, session, replace))
+}
+
+fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
     let bytes = session.byte_offsets;
     // a tab that can show its twin's document waits for it
     let is_clone = |t: &TabState| {
@@ -707,15 +772,17 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     let now = ctx.input(|i| i.time);
     settle(app, ctx, now);
     if app.session.underway {
+        look_again(ctx);
         return false;
     }
     let print = print(app);
+    let same_folders = own_folders(app) == app.session.stored_folders;
     let state = &mut app.session;
     let text = print.iter().map(|p| (p.id, p.revision));
     if !text.clone().eq(state.text.0.iter().copied()) {
         state.text = (text.clone().collect(), now);
     }
-    if state.stored.as_ref() == Some(&(print.clone(), app.active)) {
+    if same_folders && state.stored.as_ref() == Some(&(print.clone(), app.active)) {
         state.changed_at = None;
         if !state.failed || now < state.retry_at {
             if state.failed {
@@ -726,14 +793,15 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     }
     // Preferences > Backup: unsaved text is stored every N seconds; a tab
     // opened, closed or saved is stored right away
-    let text_only = state.stored.as_ref().is_some_and(|(old, active)| {
-        *active == app.active
-            && old.len() == print.len()
-            && old
-                .iter()
-                .zip(&print)
-                .all(|(a, b)| a.id == b.id && a.meta == b.meta)
-    });
+    let text_only = same_folders
+        && state.stored.as_ref().is_some_and(|(old, active)| {
+            *active == app.active
+                && old.len() == print.len()
+                && old
+                    .iter()
+                    .zip(&print)
+                    .all(|(a, b)| a.id == b.id && a.meta == b.meta)
+        });
     let wait = if text_only && !crate::platform::IS_WEB {
         crate::file_prefs::snapshot_seconds(app).max(QUIET)
     } else if crate::platform::IS_WEB {
@@ -762,15 +830,29 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     }
     begin(app, print, new_text);
     settle(app, ctx, now);
+    if app.session.underway {
+        look_again(ctx);
+    }
     !app.session.failed && !app.session.underway
+}
+
+/// While the session is being written on another thread: a frame soon, to
+/// see how that went. The browser says so itself.
+fn look_again(ctx: &egui::Context) {
+    if !crate::platform::IS_WEB {
+        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+    }
 }
 
 /// Writes the session, which is `print` now.
 fn begin(app: &mut App, print: Vec<Print>, new_text: bool) {
     let begun = crate::startup::uptime();
     let end = store_open(app);
+    let folders = own_folders(app);
     let state = &mut app.session;
-    if new_text || state.stored.is_none() {
+    state.stored_folders = folders;
+    state.with_text = new_text || state.stored.is_none();
+    if state.with_text {
         state.cost = (crate::startup::uptime() - begun).as_secs_f64();
     }
     state.stored = Some((print, app.active));
@@ -784,6 +866,13 @@ fn settle(app: &mut App, ctx: &egui::Context, now: f64) {
     let state = &mut app.session;
     if !state.underway {
         return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(written) = state.desktop.written() {
+        state.ended = Some(written.ok);
+        if state.with_text {
+            state.cost = written.seconds;
+        }
     }
     #[cfg(target_arch = "wasm32")]
     if let (None, Some(outcome)) = (state.ended, web_store::outcome()) {
@@ -836,34 +925,64 @@ pub fn flush(app: &mut App, ctx: &egui::Context) -> bool {
     !app.session.failed && !app.session.underway
 }
 
-/// Writes the session now. `open` tells whether the window should come
-/// back at the next launch.
+/// Waits for the write that is underway, if any. [`settle`] takes note of it.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn write(app: &App, open: bool) -> bool {
+pub fn finish_writing(app: &mut App) {
+    if let Some(written) = app.session.desktop.finish_writing() {
+        app.session.ended = Some(written.ok);
+    }
+}
+
+/// Writes the session now, and returns when that is done. `open` tells
+/// whether the window should come back at the next launch.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write(app: &mut App, open: bool) -> bool {
     if !app.session.persist {
         return false;
     }
+    finish_writing(app);
     let mut session = snapshot(app);
     session.open = open;
     session.tabs.extend(app.session.waiting.iter().cloned());
-    app.session.desktop.save(&session)
+    let ok = app.session.desktop.save(&session);
+    if ok && app.session.underway {
+        app.session.ended = Some(true);
+    }
+    ok
 }
 
 /// Writes the session now: whether it is stored for certain.
 #[cfg(target_arch = "wasm32")]
-pub fn write(app: &App, _open: bool) -> bool {
+pub fn write(app: &mut App, _open: bool) -> bool {
     app.session.persist && store_open(app) == Some(true)
 }
 
 /// Writes the session of this open window: whether that went well, or none
-/// when only [`settle`] can tell.
+/// when only [`settle`] can tell. The text is put together and written on
+/// another thread, so that typing in a large document never waits for it.
 #[cfg(not(target_arch = "wasm32"))]
-fn store_open(app: &App) -> Option<bool> {
-    Some(write(app, true))
+fn store_open(app: &mut App) -> Option<bool> {
+    let mut texts = Vec::new();
+    let mut session = snapshot_with(app, |doc| {
+        texts.push(doc.frozen_text());
+        String::new()
+    });
+    let waiting = app.session.waiting.clone();
+    let id = session.id.clone();
+    let put_together = move || {
+        let kept = session.tabs.iter_mut().filter_map(|t| t.text.as_mut());
+        for (text, frozen) in kept.zip(texts) {
+            *text = frozen.into_text();
+        }
+        session.tabs.extend(waiting);
+        session
+    };
+    let begun = app.session.desktop.save_aside(&id, put_together);
+    (!begun).then_some(false)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn store_open(app: &App) -> Option<bool> {
+fn store_open(app: &mut App) -> Option<bool> {
     let waiting = &app.session.waiting;
     if !web_store::usable() {
         let mut session = snapshot(app);

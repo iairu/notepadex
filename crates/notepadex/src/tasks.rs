@@ -1414,10 +1414,12 @@ fn runnables_of(app: &mut App, index: usize) -> Runnables {
     }
     let lang = crate::lsp::language_of(app, di);
     let tab = &app.tabs[di];
-    let list: Vec<(usize, nex_syntax::Runnable)> = app
-        .syntax
-        .runnables(tab.id, lang, &tab.doc, busy)
-        .map(|items| {
+    let ask = crate::syntax::Ask::drawing(busy);
+    let found = app.syntax.runnables(tab.id, lang, &tab.doc, ask);
+    // those of the text before are asked for again
+    let done = busy || found.as_ref().is_none_or(|(_, new)| *new);
+    let list: Vec<(usize, nex_syntax::Runnable)> = found
+        .map(|(items, _)| {
             items
                 .iter()
                 .map(|r| {
@@ -1428,7 +1430,9 @@ fn runnables_of(app: &mut App, index: usize) -> Runnables {
         })
         .unwrap_or_default();
     let list = std::sync::Arc::new(list);
-    app.tasks.runnables.insert(id, ((rev, busy), list.clone()));
+    if done {
+        app.tasks.runnables.insert(id, ((rev, busy), list.clone()));
+    }
     list
 }
 

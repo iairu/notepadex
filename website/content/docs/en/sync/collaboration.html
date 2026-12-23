@@ -1,0 +1,34 @@
+<!--
+title: Edit together
+seo: Edit a document together in real time
+description: Share open documents from NotepadEX and edit them with others at the same time, end-to-end encrypted, without an account or a server in between.
+-->
+<p>Several people can edit the same documents at once and see each other's carets. One person shares, and the others connect straight to that person's NotepadEX. There is no account. It is in the desktop program, under <b>File &gt; Collaborate</b>. The web app can join a session that uses a <a href="#who-can-connect">relay</a>.</p>
+
+<h2>Share a document</h2>
+<ol class="steps">
+<li>Open the document and choose <b>File &gt; Collaborate &gt; Share This Document…</b>.</li>
+<li>Check the name the others will see, whether they can edit or only watch, and whether people on the internet may join. Press <b>Share</b>.</li>
+<li>Press <b>Copy Invitation</b> and send the line that starts with <code>notepadex-share:</code> to the others.</li>
+</ol>
+<div class="callout"><p>Whoever has the invitation can join. Send it only to people you trust.</p></div>
+<p>The same command on another document adds it to the session. The Collaborate window lists the people and the documents, stops sharing one, removes somebody and ends the session. Password-protected documents, pictures, PDF files and documents over 32 MB cannot be shared.</p>
+
+<h2>Join a session</h2>
+<p>Choose <b>File &gt; Collaborate &gt; Join Session…</b>, paste the invitation and press <b>Join</b>. The shared documents open in tabs. They are in no file on your computer, so save one to keep a copy.</p>
+
+<h2>While you work together</h2>
+<ul>
+<li>Everybody has a colour, and the name shows at a caret after it moves.</li>
+<li><b>Go To</b> shows where somebody is, and <b>Follow</b> keeps showing it until you move your own caret.</li>
+<li>Undo and Redo take back your own changes only.</li>
+<li>When a connection drops, both sides can go on editing. NotepadEX tries to reconnect for about three minutes, and then both get what they missed.</li>
+</ul>
+
+<h2>Who can connect</h2>
+<ul>
+<li><b>In the same network or VPN</b> it works as it is. The system may ask once whether NotepadEX may accept connections.</li>
+<li><b>Over the internet</b>, tick <b>Let people on the internet join</b>. NotepadEX asks your router to open a port and closes it at the end. The window says whether it worked.</li>
+<li><b>Through a relay</b> when no direct connection is possible: a small server both sides connect to, which cannot read what it passes on. There is no public one yet; <a href="{{repo}}/blob/main/docs/COLLABORATION.md">the instructions</a> say how to run your own.</li>
+</ul>
+<p>Connections are encrypted from one participant to the other with a secret that is only in the invitation.</p>

@@ -132,10 +132,103 @@ fn main() {
         writeln!(out, "];").unwrap();
     }
 
+    help_book(&manifest, &out_dir, &mut out);
+
     let dest = out_dir.join("embedded.rs");
     std::fs::write(dest, out).unwrap();
 
     windows_resources(&manifest);
+}
+
+/// The Help Book (src/help): the English pages of the documentation, in the
+/// order of `nav.mjs`, deflated together, and their pictures. Each page is
+/// `\u{1}key\n` and its HTML. The web app gets the names and sizes of the
+/// pictures only, and loads them from the website.
+fn help_book(manifest: &Path, out_dir: &Path, out: &mut String) {
+    let docs = manifest.join("../../website/content/docs");
+    let pictures = manifest.join("../../website/static/docs-img");
+    let nav = docs.join("nav.mjs");
+    for p in [&nav, &docs.join("en"), &pictures] {
+        println!("cargo:rerun-if-changed={}", p.display());
+    }
+    let mut keys = vec!["index".to_string()];
+    let nav = std::fs::read_to_string(&nav).unwrap();
+    for line in nav.lines().filter(|l| l.contains("slug:")) {
+        // { slug: "search", pages: ["find-and-replace", "find-in-files"] },
+        let mut names = line.split('"').skip(1).step_by(2);
+        let section = names.next().expect("a section's slug");
+        // the program makes its own (src/help/reference.rs)
+        if section == "reference" {
+            continue;
+        }
+        keys.push(section.to_string());
+        keys.extend(names.map(|p| format!("{section}/{p}")));
+    }
+    let mut text = String::new();
+    for key in &keys {
+        let file = docs.join(format!("en/{key}.html"));
+        let page = std::fs::read_to_string(&file)
+            .unwrap_or_else(|e| panic!("{}: {e}", file.display()))
+            .replace("\r\n", "\n");
+        text.push_str(&format!("\u{1}{key}\n{page}"));
+    }
+    let used = |name: &str| text.contains(&format!("/docs-img/{name}\""));
+    let web = std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("wasm32");
+    writeln!(
+        out,
+        "/// Name, width, height and bytes (none in the web app).\n\
+         pub const HELP_PICTURES: &[(&str, u32, u32, &[u8])] = &["
+    )
+    .unwrap();
+    let mut files = Vec::new();
+    collect(&pictures, &mut files);
+    for f in files {
+        let name = f.file_name().unwrap().to_string_lossy().to_string();
+        if !used(&name) {
+            continue;
+        }
+        let bytes = std::fs::read(&f).unwrap();
+        let (w, h) = webp_size(&bytes).unwrap_or_else(|| panic!("{name}: not a WebP picture"));
+        let data = if web {
+            "&[]".to_string()
+        } else {
+            format!("include_bytes!({:?})", f.display().to_string())
+        };
+        writeln!(out, "    ({name:?}, {w}, {h}, {data}),").unwrap();
+    }
+    writeln!(out, "];").unwrap();
+    let dest = out_dir.join("help-pages.deflate");
+    std::fs::write(
+        &dest,
+        miniz_oxide::deflate::compress_to_vec(text.as_bytes(), 9),
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "pub const HELP_PAGES: &[u8] = include_bytes!({:?});",
+        dest.display().to_string()
+    )
+    .unwrap();
+}
+
+/// Width and height from the header of a WebP picture.
+fn webp_size(b: &[u8]) -> Option<(u32, u32)> {
+    if b.get(..4)? != b"RIFF" || b.get(8..12)? != b"WEBP" {
+        return None;
+    }
+    let le = |at: usize, n: usize| -> Option<u32> {
+        let bytes = b.get(at..at + n)?;
+        Some(bytes.iter().rev().fold(0, |v, x| v << 8 | *x as u32))
+    };
+    match b.get(12..16)? {
+        b"VP8X" => Some((1 + le(24, 3)?, 1 + le(27, 3)?)),
+        b"VP8L" => {
+            let v = le(21, 4)?;
+            Some((1 + (v & 0x3fff), 1 + (v >> 14 & 0x3fff)))
+        }
+        b"VP8 " => Some((le(26, 2)? & 0x3fff, le(28, 2)? & 0x3fff)),
+        _ => None,
+    }
 }
 
 /// The icon and version information of `notepadex.exe`. Icon 1 is the

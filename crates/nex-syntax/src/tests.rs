@@ -241,3 +241,83 @@ fn web_grammar_modules_match_the_full_grammars() {
         .collect();
     assert_eq!(names, grammars::FULL_NAMES);
 }
+
+/// Documents typed in, long enough to be parsed in the background, have
+/// the tree in the end that parsing them from scratch makes.
+#[test]
+fn a_long_document_ends_up_with_its_own_tree() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let item = "fn item(a: &str) -> u32 { let s = \"é\"; g(a, s) }\n";
+    let mut text = item.repeat(4_000);
+    doc.set_text(text.clone());
+    let middle = item.len() * 2_000;
+    // leaves a string open, then a comment, and closes them again
+    let mut at = middle;
+    let mut waited = false;
+    for typed in ["\"", "x", "\"", ";", "/", "*", "é", "*", "/", "\n"] {
+        let mut new = text.clone();
+        new.insert_str(at, typed);
+        let edit = crate::syntax::diff(&text, &new);
+        let inserted = &new[edit.start_byte..edit.new_end_byte];
+        assert!(doc.edit(&edit, inserted));
+        assert_eq!(doc.text(), new);
+        waited |= doc.pending();
+        // drawn meanwhile, from the tree there is
+        let shown = at - 200..at + 200;
+        let spans = doc.highlights(&mut reg, shown.clone(), &|_| true);
+        assert!(spans.iter().all(|s| shown.contains(&s.start)));
+        (at, text) = (at + typed.len(), new);
+    }
+    assert!(waited, "no edit was parsed in the background");
+    doc.finish();
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(text.clone());
+    let all = |d: &mut DocSyntax, reg: &mut Registry| d.highlights(reg, 0..text.len(), &|_| true);
+    assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
+    assert!(!doc.tree().unwrap().root_node().has_error());
+}
+
+/// A long text is parsed in the background the first time too, and can be
+/// typed in meanwhile.
+#[test]
+fn a_long_document_begins_in_the_background() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let item = "fn item(a: &str) -> u32 { let s = \"é\"; g(a, s) }\n";
+    let text = item.repeat(crate::LONG / item.len() + 1);
+    doc.begin(text.clone());
+    assert!(doc.beginning());
+    let new = format!("struct A;\n{text}");
+    let edit = crate::syntax::diff(&text, &new);
+    assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+    assert_eq!(doc.text(), new);
+    doc.finish();
+    assert!(!doc.beginning());
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(new.clone());
+    let all = |d: &mut DocSyntax, reg: &mut Registry| d.highlights(reg, 0..new.len(), &|_| true);
+    assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
+}
+
+/// What is injected keeps its colours when the text before it is edited.
+#[test]
+fn injected_text_moves_along() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("html").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config);
+    let text = "<p>x</p><script>let a = 1;</script><p>y</p>".to_string();
+    doc.set_text(text.clone());
+    doc.highlights(&mut reg, 0..text.len(), &|_| true);
+    for (from, to) in [("<p>x", "<p>long"), ("a = 1", "bc = 'd'"), ("y", "z")] {
+        let new = doc.text().replacen(from, to, 1);
+        doc.set_text(new.clone());
+        let spans = doc.highlights(&mut reg, 0..new.len(), &|_| true);
+        let config = reg.builtin("html").unwrap();
+        let mut fresh = DocSyntax::new(&mut reg, config);
+        fresh.set_text(new.clone());
+        assert_eq!(spans, fresh.highlights(&mut reg, 0..new.len(), &|_| true));
+    }
+}

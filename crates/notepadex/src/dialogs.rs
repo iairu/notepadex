@@ -427,8 +427,8 @@ pub struct Dialogs {
     pub goto_open: bool,
     goto: DialogState,
     /// The About boxes that are open: NotepadEX, Notepad++ and Zed.
-    pub about_open: [bool; 3],
-    about: [Dialog; 3],
+    pub about_open: [bool; 5],
+    about: [Dialog; 5],
     /// Other dialogs that are open: template name and control values.
     generic: Vec<(String, DialogState)>,
     message: Option<(String, String)>,
@@ -458,7 +458,7 @@ impl Dialogs {
             "Confirm \"Replace All in All Opened Documents\" action",
         );
 
-        let about = [About::NotepadEx, About::NotepadPlusPlus, About::Zed].map(about_dialog);
+        let about = About::ALL.map(about_dialog);
 
         Dialogs {
             preferences_open: false,
@@ -499,7 +499,7 @@ impl Dialogs {
                 s.set_items("IDC_COL_HEXUC_COMBO", &["a-f", "A-F"]);
                 s
             },
-            about_open: [false; 3],
+            about_open: [false; 5],
             about,
             generic: Vec::new(),
             message: None,
@@ -1066,6 +1066,11 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                 crate::window_prefs::set_custom_colours(page_state, tone.colours());
             }
         }
+        crate::window_prefs::TOOLBAR
+            if page_events.clicked.as_deref() == Some("IDC_TOOLBAR_CUSTOMIZE_BUTTON") =>
+        {
+            app.bar.window.open = true;
+        }
         crate::window_prefs::GENERAL
             if page_events.changed.as_deref() == Some("IDC_COMBO_DIALOG_FONT_NAME") =>
         {
@@ -1137,6 +1142,10 @@ fn mark_settings(
             Some(r) => {
                 if r.scroll {
                     ui.scroll_to_rect(rect, Some(Align::Center));
+                }
+                if crate::motion::off() {
+                    crate::prefs_window::mark(ui, rect, 1.0);
+                    continue;
                 }
                 let t = ((now - r.since) / crate::prefs_window::FLASH_SECS).clamp(0.0, 1.0);
                 // two pulses that fade out
@@ -1264,17 +1273,31 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
 
 // ----- About boxes ------------------------------------------------------------
 
-/// The About boxes of the ? menu: NotepadEX itself, and the two projects
-/// it derives from.
+/// The About boxes of the ? menu: NotepadEX itself, the two projects it
+/// derives from, and UMLet, which its diagrams follow.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum About {
     NotepadEx = 0,
     NotepadPlusPlus = 1,
     Zed = 2,
+    Umlet = 3,
+    Diagrams = 4,
+}
+
+impl About {
+    const ALL: [About; 5] = [
+        About::NotepadEx,
+        About::NotepadPlusPlus,
+        About::Zed,
+        About::Umlet,
+        About::Diagrams,
+    ];
 }
 
 pub const NOTEPAD_PLUS_PLUS_HOME: &str = "https://notepad-plus-plus.org/";
 pub const ZED_HOME: &str = "https://zed.dev/";
+pub const UMLET_HOME: &str = "https://www.umlet.com/";
+pub const EXCALIDRAW_HOME: &str = "https://excalidraw.com/";
 
 pub struct AboutPage {
     pub title: &'static str,
@@ -1297,7 +1320,9 @@ pub fn about_page(which: About) -> AboutPage {
             licence: format!(
                 "{app} is a derivative work of Notepad++ (by Don HO and \
                  contributors) and of Zed (by Zed Industries), recreated in Rust. \
-                 See ? > About Notepad++ and ? > About Zed.\r\n\r\n\
+                 See ? > About Notepad++ and ? > About Zed. Its diagrams are \
+                 inspired by UMLet, Excalidraw and draw.io: see ? > About UMLet \
+                 and ? > About Excalidraw and draw.io.\r\n\r\n\
                  This program is free software; you can redistribute it and/or \
                  modify it under the terms of the GNU General Public License as \
                  published by the Free Software Foundation; either version 3 of \
@@ -1357,6 +1382,59 @@ pub fn about_page(which: About) -> AboutPage {
                  https://github.com/iairu/zedex"
             ),
         },
+        About::Umlet => AboutPage {
+            title: "About UMLet",
+            name: "UMLet".into(),
+            home: UMLET_HOME,
+            licence_title: "GNU General Public Licence",
+            licence: format!(
+                "UMLet is the inspiration for {app}'s diagrams: the palettes of \
+                 elements, describing an element in plain text, and the .uxf \
+                 files, which both programs open. The code that reads, draws and \
+                 edits them in {app} is its own; none of UMLet's is in it.\r\n\r\n\
+                 UMLet, 2001+, GNU GPL 3.0.\r\n\
+                 Developed by M. Auer and A. Fuernweger. Former developers: \
+                 T. Bretterbauer, J. Th\u{f6}ndel, E. Bl\u{fc}melhuber, J. Poelz, \
+                 L. Meyer and T. Tschurtschenthaler.\r\n\r\n\
+                 UMLet is free software under the GNU General Public License, \
+                 version 3. It is distributed WITHOUT ANY WARRANTY; without even \
+                 the implied warranty of MERCHANTABILITY or FITNESS FOR A \
+                 PARTICULAR PURPOSE.\r\n\r\n\
+                 Source code: https://github.com/umlet/umlet"
+            ),
+        },
+        About::Diagrams => AboutPage {
+            title: "About Excalidraw and draw.io",
+            name: "Excalidraw, draw.io".into(),
+            home: EXCALIDRAW_HOME,
+            licence_title: "MIT License, Apache License 2.0",
+            licence: format!(
+                "{app} opens, draws and saves the files of Excalidraw and of \
+                 draw.io with code of its own in Rust. The parts that make a \
+                 drawing look as it does there are ported from the projects \
+                 below. {app} is not affiliated with them or endorsed by them.\r\n\r\n\
+                 Excalidraw, Copyright (c) 2020 Excalidraw, MIT License. \
+                 https://github.com/excalidraw/excalidraw\r\n\r\n\
+                 Rough.js, Copyright (c) 2019 Preet Shihn, MIT License. \
+                 https://github.com/rough-stuff/rough\r\n\r\n\
+                 perfect-freehand, Copyright (c) 2021 Stephen Ruiz Ltd, MIT \
+                 License. https://github.com/steveruizok/perfect-freehand\r\n\r\n\
+                 Excalifont, the font of hand-drawn text, by Excalidraw, SIL \
+                 Open Font License 1.1.\r\n\r\n\
+                 draw.io and mxGraph, Copyright (c) 2006-2020 JGraph Ltd and \
+                 2020-2025 JGraph Holdings Ltd, Apache License, Version 2.0. \
+                 https://github.com/jgraph/drawio. Its icon libraries, \
+                 stencils and templates are not part of {app}.\r\n\r\n\
+                 The full licences are in {app}'s source code, in \
+                 crates/nex-diagram: {}\r\n\r\n{}",
+                crate::view_ops::PROJECT_PAGE,
+                // the notice of the three MIT projects
+                include_str!("../../nex-diagram/LICENSE-excalidraw.txt")
+                    .split_once("Permission is")
+                    .map(|(_, l)| format!("MIT License: Permission is{l}"))
+                    .unwrap_or_default()
+            ),
+        },
     }
 }
 
@@ -1384,7 +1462,7 @@ fn about_dialog(which: About) -> Dialog {
 }
 
 fn show_about(app: &mut App, ctx: &egui::Context) {
-    for which in [About::NotepadEx, About::NotepadPlusPlus, About::Zed] {
+    for which in About::ALL {
         let i = which as usize;
         if !app.dialogs.about_open[i] {
             continue;

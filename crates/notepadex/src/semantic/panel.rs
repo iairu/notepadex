@@ -6,6 +6,7 @@ use super::embed::{Embedder, HOSTED, SUGGESTED};
 use super::folder::Hit;
 use crate::agent::providers::Provider;
 use crate::app::App;
+use crate::motion::UiExt as _;
 use crate::resources::cmd;
 use crate::theme::Theme;
 use egui::{FontId, RichText, Sense, Ui};
@@ -99,7 +100,7 @@ fn question_row(ui: &mut Ui, s: &mut Semantic, e: Option<&Embedder>, acts: &mut 
             .response
             .on_hover_text("The model, what is searched, and the index");
         if s.searching() {
-            ui.spinner();
+            ui.busy();
         }
         let r = ui
             .add(
@@ -329,7 +330,7 @@ fn no_model(ui: &mut Ui, s: &Semantic, t: &Theme, acts: &mut Vec<Act>) {
     match &s.models {
         None => {
             ui.horizontal(|ui| {
-                ui.spinner();
+                ui.busy();
                 ui.add(small("Looking for embedding models in Ollama…", t));
             });
         }

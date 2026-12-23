@@ -12,6 +12,7 @@
 
 use crate::app::App;
 use crate::scroll_menu::ResponseExt as _;
+use crate::syntax::Ask;
 use egui::{Color32, Rect, Sense, Ui};
 
 pub const CMD_BREADCRUMBS: i32 = 900_600;
@@ -88,9 +89,13 @@ pub enum Source {
 /// has answered for the text as it is. `None` when neither has one.
 pub fn outline(app: &mut App, index: usize) -> Option<(Source, Vec<Entry>)> {
     let doc_index = crate::views::document_index(app, index);
+    // the text behind a diagram is not read for it
+    if crate::diagram::shows(app, doc_index) {
+        return None;
+    }
     let language = crate::lsp::language_of(app, doc_index);
     let tab = &app.tabs[doc_index];
-    if let Some(items) = app.syntax.outline(tab.id, language, &tab.doc, false) {
+    if let Some(items) = app.syntax.outline(tab.id, language, &tab.doc, Ask::Now) {
         let entries = items.iter().map(|i| entry(&tab.doc, i)).collect();
         return Some((Source::SyntaxTree, entries));
     }
@@ -116,10 +121,17 @@ fn entry(doc: &nex_core::Document, i: &nex_syntax::OutlineItem) -> Entry {
 /// into entries, not the whole outline.
 fn crumbs(app: &mut App, index: usize, caret: usize) -> Vec<Entry> {
     let doc_index = crate::views::document_index(app, index);
+    // the text behind a diagram is not read for it
+    if crate::diagram::shows(app, doc_index) {
+        return Vec::new();
+    }
     let language = crate::lsp::language_of(app, doc_index);
     let tab = &app.tabs[doc_index];
     let busy = app.pace.busy(tab.id, &tab.doc);
-    if let Some(items) = app.syntax.outline(tab.id, language, &tab.doc, busy) {
+    if let Some(items) = app
+        .syntax
+        .outline(tab.id, language, &tab.doc, Ask::drawing(busy))
+    {
         let at = tab.doc.char_to_offset(caret);
         return nex_syntax::outline::symbols_containing(&items, at)
             .into_iter()

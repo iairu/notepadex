@@ -8,7 +8,7 @@ description: Use o NotepadEX no Windows com arquivos do WSL: abra-os de um shell
 
 <h2>Abrir arquivos</h2>
 <ul>
-<li><b>A partir de um shell do WSL:</b> digite <code>notepadex file.txt</code>, ou <code>notepadex .</code> para os arquivos de uma pasta. O instalador coloca a pasta <code>bin</code> do NotepadEX no <code>PATH</code> do Windows, que o WSL adiciona ao <code>PATH</code> de todas as distribuições; o script <code>notepadex</code> dessa pasta converte caminhos Linux em caminhos Windows e inicia o NotepadEX sem prender o shell. Com o .zip portátil, adicione você mesmo a pasta <code>bin</code> dele ao <code>PATH</code>.</li>
+<li><b>A partir de um shell do WSL:</b> digite <code>notepadex file.txt</code>, ou <code>nex .</code> para abrir a pasta atual como projeto (<code>nex</code> é a forma curta de <code>notepadex</code>). O instalador coloca a pasta <code>bin</code> do NotepadEX no <code>PATH</code> do Windows, que o WSL adiciona ao <code>PATH</code> de todas as distribuições; o script <code>notepadex</code> dessa pasta converte caminhos Linux em caminhos Windows e inicia o NotepadEX sem prender o shell. Com o .zip portátil, adicione você mesmo a pasta <code>bin</code> dele ao <code>PATH</code>.</li>
 <li><b>A partir do Windows:</b> Arquivo &gt; Abrir, Pasta como espaço de trabalho e a linha de comando aceitam caminhos <code>\\wsl.localhost\&lt;distro&gt;\…</code> e <code>\\wsl$\&lt;distro&gt;\…</code>. Eles estão no seu computador, então nenhum aviso de caminho de rede é mostrado para eles.</li>
 </ul>
 <p>Salvar grava o arquivo no mesmo lugar, então o dono e as permissões dele, como o bit de execução de um script, continuam como estavam, assim como as quebras de linha.</p>

@@ -1,0 +1,44 @@
+<!--
+title: Links, tags and the graph
+seo: Wiki links, tags and graph view
+description: Link Markdown notes with [[wiki links]], see what links to a note, find notes by tag, and explore them all as a graph with groups and filters.
+-->
+<p>Notes can link to each other, as in Obsidian. NotepadEX lists the links to and from a note, and draws all notes and their links as a <b>graph</b>. The files stay plain Markdown.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="The Graph View enlarged, with notes as dots, arrows for their links, two color groups and the options open on the right"><figcaption>The Graph View, enlarged, with two groups and arrows.</figcaption></figure>
+
+<h2 id="links">Link notes</h2>
+<ul>
+<li><code>[[Name]]</code> links to the note <code>Name.md</code>, wherever it is in the folders open in the <a href="/docs/files/workspace-and-projects/">Explorer</a>. <code>[[folder/Name]]</code> picks one of several, <code>[[Name#Heading]]</code> goes to a heading, and <code>[[Name|text]]</code> shows other text.</li>
+<li>Markdown links to files, such as <code>[text](folder/Name.md)</code>, count as links between notes too. Links inside code do not.</li>
+<li>Double-click a <code>[[link]]</code> to open its note. A note that does not exist yet is created. <b>Notes: Follow Link at Caret</b> in the command palette does the same from the keyboard.</li>
+<li><code>[[diagram.png]]</code> links to a file that is not a note.</li>
+<li><b>View &gt; Backlinks</b> lists the notes that link to the current one, with the line of each link, and the links going out of it.</li>
+</ul>
+
+<h2 id="tags">Tag notes</h2>
+<p>Write <code>#tag</code> in a note's text, or <code>tags: [a, b]</code> in its front matter. Tags with a slash, such as <code>#work/ideas</code>, are nested. <b>View &gt; Tags</b> lists all tags and properties and how many notes have each. Click one to see its notes, or type a search such as <code>#work status:open</code>.</p>
+
+<h2 id="graph">Open the graph</h2>
+<p>Choose <b>View &gt; Graph View</b>, or run <b>View: Graph View</b> from the <a href="/docs/customize/title-bar-and-palette/">command palette</a>. Every note is a dot, larger the more links it has, and the current note has a ring. The button with two arrows, or <b>View &gt; Graph Options &gt; Large Graph</b>, enlarges the panel over the window and puts it back.</p>
+<table>
+<tr><th>To</th><th>Do this</th></tr>
+<tr><td>Open a note</td><td>Click its dot. A hollow dot is a note that does not exist yet: a click creates it.</td></tr>
+<tr><td>See what a note is linked to</td><td>Point at its dot.</td></tr>
+<tr><td>Move around</td><td>Drag the background and turn the wheel. After a click on the background, the arrow keys move the graph and <kbd>+</kbd> and <kbd>-</kbd> zoom.</td></tr>
+<tr><td>Move a dot</td><td>Drag it.</td></tr>
+<tr><td>Copy a link, open the folder and more</td><td>Right-click a dot or the background.</td></tr>
+</table>
+<p><b>View &gt; Local Graph</b> shows only the notes near the current one, and follows you from note to note. Under <b>Options</b>, set how many links away it goes and whether it follows incoming links, outgoing links or both.</p>
+
+<h2 id="options">Filter, color and arrange it</h2>
+<p>The field at the top takes the same searches as the Tags panel, such as <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> or <code>-#done</code>. <b>Options</b> opens the rest:</p>
+<ul>
+<li><b>Filters</b> show or hide tags as dots of their own, attachments, notes not created yet, and notes without links.</li>
+<li><b>Groups</b> give the notes that a search finds a color. The first group that matches wins; the others are colored by their first tag.</li>
+<li><b>Display</b> has arrows, when names appear, the size of dots and links, and <b>Play timelapse</b>, which shows the notes in the order they were created.</li>
+<li><b>Forces</b> set how strongly notes are pulled to the middle, pushed apart and held together by their links.</li>
+</ul>
+<p>The options are kept for the next time. The most used ones are also under <b>View &gt; Graph Options</b> and in the command palette as <b>Graph: ...</b>, along with <b>Save Graph as SVG</b>.</p>
+
+<h2 id="limits">Good to know</h2>
+<p>The graph covers the open folders and the open documents, and picks up changes on disk within about ten seconds. It draws up to 3,000 notes and leaves out the least linked ones beyond that. The timelapse does not play while animations are disabled in <b>Preferences &gt; MISC.</b> In the web app, open a folder to link its notes; without one, links work between the open documents.</p>

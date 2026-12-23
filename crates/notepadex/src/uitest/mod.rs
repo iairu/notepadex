@@ -12,14 +12,29 @@
 //! - `clones` shows a document in two views.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `compare` types in both sides of a comparison.
+//! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
+//! - `graph` looks at linked notes in the Graph View.
+//! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `macros` records searches in the Find dialog and plays them.
+//! - `many` opens many files: git marks, followed and changed files of tabs
+//!   out of sight.
+//! - `motion` turns the animations off, and looks for any left.
+//! - `project` opens folders and files as the command line and a second
+//!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `session` types in a large document while the session is stored.
+//! - `status_bar` shows a message of several lines in the status bar.
+//! - `syntax_errors` types mistakes and puts them right, and turns the
+//!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `toolbar` puts commands on the toolbar and takes them off.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
+//! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
 //! - `update` downloads a new version in the updater's window.
 //!
 //! The tests that go through a whole menu take minutes and are ignored by
@@ -39,17 +54,29 @@ mod compare;
 mod completion;
 mod database;
 mod debugger;
+mod diagram;
 mod dialogs;
 mod driver;
 mod fields;
 mod find_files;
+mod graph;
+mod help;
 mod large;
+mod live_markdown;
 mod macros;
+mod many;
 mod menus;
+mod motion;
 mod plugin_popups;
+mod project;
 mod raster;
 mod replace_files;
+mod session;
+mod status_bar;
+mod syntax_errors;
 mod tabs;
+mod toolbar;
+mod umlet;
 mod update;
 
 use std::cell::RefCell;

@@ -1,7 +1,7 @@
 title: 功能对比
 summary: 将 NotepadEX 与 Notepad++、VS Code、Zed、Sublime Text、Windows 记事本、Obsidian、OneNote、Typora 和 Logseq 逐项进行功能对比。
 seotitle: NotepadEX 对比 VS Code、Zed、Obsidian 和 OneNote
-updated: 2026-12-17
+updated: 2026-12-23
 wide: yes
 ---
 <style>
@@ -100,17 +100,66 @@ wide: yes
 .cmp .band{padding-inline:clamp(16px,3vw,40px)}
 .cmp a:hover{color:var(--ink)}
 @media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+.cmp .spd{border-collapse:collapse;width:100%;max-width:760px;font-size:15px;margin:14px 0}
+.cmp .spd th,.cmp .spd td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--con);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp .spd thead th{font-size:13px;border-bottom:1.5px solid var(--line)}
+.cmp .spd th:first-child{text-align:left;font-weight:700;padding-left:0;white-space:normal}
+.cmp .spd th small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.cmp .spd .ex{background:var(--yb)}
+.cmp .spd thead .ex{background:var(--y);color:#111}
+.cmp .spd td.w{font-weight:800}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX 位居第一，领先 VS Code 和 Zed，现已支持任意拆分视图、独立窗口中的对话框，以及 Git blame、分支和冲突解决</h1>
-<p class="lede">与 Notepad++ 和 Sublime Text 相比，NotepadEX 几乎样样都有，还多了网页版、命令面板、语言服务器和 Dropbox 同步。从本周起，它还有了终端、边距中的 git 标记和 Git 面板、并排比较视图、面包屑导航、支持 Zed 扩展调试适配器的调试器、WSL 支持、图片查看器、Markdown 预览、Zed 的任务（测试和 <code>main</code> 旁边带 ▶）、Prettier 和格式化命令、每次保存的本地历史、Notepad++ 的全部命令行参数，以及内置的 MCP 服务器，让 Claude 和其他 AI 智能体可以处理打开的文档。Zed 和 VS Code 在 AI 聊天和补全、SSH 和容器，以及更完善的调试器和 git 方面仍然领先。笔记应用（Obsidian、OneNote、Logseq、Typora）是另一类工具：富文本、笔记间链接和表格编辑是 NotepadEX 完全没有的功能。六个新行涵盖了 v0.2.9 新增的内容：可搜索的在线文档、多语言文档、从应用内报告问题、连接其他应用和服务、通过 Ollama 使用本地模型，以及由 AI 创建新文件。这些现在都已进入 NotepadEX。v0.4.0 新增：编辑器可拆分为任意数量的视图，每个对话框都在独立窗口中打开，会话会保留书签、折叠和视图，并能读取 Notepad++ 的 <code>session.xml</code>，Ctrl+P 可跳转到工作区中的任意文件，<code>.editorconfig</code> 文件会生效，Git 面板新增行内 blame、分支选择器、按块暂存和合并冲突解决器。</p>
+<h1 id="top-title">NotepadEX 以 97% 位居第一，领先于 VS Code 和 Zed</h1>
+<p class="lede">在比较的 72 项功能中，NotepadEX 内置了 70 项。新增功能包括：通过 SSH 和在开发容器中打开文件夹、实时协作、完整的调试器、关系图视图、笔记标签与查询、画布和网页剪藏。仍然落后的地方：没有自己的手机应用，只同步打开的文档，不支持手写笔，屏幕阅读器只能读取屏幕上的行。</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="各产品在每个领域的内置功能占比"></table></div>
 <div class="key"><span>每个单元格表示该领域中内置功能所占的比例（部分支持按一半计算；插件不计入）。点击某个领域即可跳转到该处。</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="typing">
+<h2>输入速度</h2>
+<p>从按下按键到屏幕像素变化的时间，越短越好。在两台电脑的所有测试中，NotepadEX 都快于 Zed。VS Code 只在第一台上测试，在那里是最快的。</p>
+<h3>没有显卡的 Linux 电脑</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">文件</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>自动完成开启</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td><td>+3.1 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自动完成关闭</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td><td>+3.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成开启</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td><td>+17.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成关闭</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td><td>+20.6 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>数值为 2026 年 12 月 23 日测得的 50 次按键的中位数，每个数值测试一轮。每行最快的以粗体显示。</li>
+<li>测试电脑为 4 核，没有显卡。</li>
+<li>VS Code 显示 50 MB 文件时没有语法颜色。</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Windows 笔记本电脑</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">文件</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>自动完成开启 · Intel UHD</small></th><td class="ex w">21.7 ms</td><td>31.0 ms</td><td>+9.3 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自动完成关闭 · Intel UHD</small></th><td class="ex w">21.8 ms</td><td>31.5 ms</td><td>+9.7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成开启 · Intel UHD</small></th><td class="ex w">73.2 ms</td><td>409.8 ms</td><td>+336.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成关闭 · Intel UHD</small></th><td class="ex w">24.6 ms</td><td>549.3 ms</td><td>+524.7 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自动完成开启 · NVIDIA T1200</small></th><td class="ex w">25.3 ms</td><td>30.2 ms</td><td>+4.9 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>自动完成关闭 · NVIDIA T1200</small></th><td class="ex w">24.9 ms</td><td>31.5 ms</td><td>+6.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成开启 · NVIDIA T1200</small></th><td class="ex w">76.7 ms</td><td>400.9 ms</td><td>+324.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>自动完成关闭 · NVIDIA T1200</small></th><td class="ex w">25.4 ms</td><td>536.8 ms</td><td>+511.4 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>每个数值取三轮测试的中间值，每轮 50 次按键，测于 2026 年 12 月 23 日。</li>
+<li>60 Hz 的屏幕每 16.7 ms 才变化一次，因此 Rust 文件中的差距很难察觉。</li>
+<li>在 50 MB 文件中，Zed 各轮结果相差很大：从 265 到 593 ms。</li>
+<li>这个 NotepadEX 版本还没有针对大文件加速的自动完成；在 Linux 上测试的版本已经有了。</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+</section>
+
 <section class="sec" id="matrix">
 <h2>完整对比表</h2>
 <div class="key"><span><i class="g y"></i>内置</span><span><i class="g p"></i>部分支持</span><span><i class="g x"></i>通过插件或扩展</span><span><i class="g n"></i>不支持</span></div>
@@ -144,7 +193,7 @@ wide: yes
 <li><b>VS Code</b> 是大多数人会拿来与 NotepadEX 比较的编辑器；<b>Sublime Text</b> 在理念上最接近：原生、快速，但需付费。<b>Windows 记事本</b>现在有了标签页、Markdown 格式、表格和 AI 文本工具。</li>
 <li><b>Obsidian</b> 和 <b>OneNote</b> 是最知名的笔记应用。<b>Typora</b> 是可视化编写 Markdown 的标杆，<b>Logseq</b> 则是带链接和关系图的开源大纲笔记工具。</li>
 <li>未纳入：Notion（网页数据库，而非文件编辑器）、Joplin（在这里与 Obsidian 相近）、Cursor 和其他 VS Code 分支、JetBrains IDE、Vim、Helix 和 Kate。</li>
-<li>NotepadEX 这一列依据 2026 年 12 月 17 日 <code>develop</code> 分支（PR 180 之后）的源代码得出。v0.2.9 的文档、集成、Submit Feedback 和 Ollama 智能体面板都已完成。其他列来自各厂商截至 2026 年 12 月的发布说明和文档；屏幕阅读器以及少数仅靠插件实现的功能的标注是尽力判断的结果，并未实际测试。</li>
+<li>NotepadEX 一列依据 2026 年 12 月 23 日 PR 380 之后 <code>develop</code> 分支的源代码；最新的改动可能尚未包含在发布版本中。其他列来自各厂商截至 2026 年 12 月的发布说明和文档；屏幕阅读器以及少数仅靠插件实现的功能的标注是尽力判断的结果，并未实际测试。</li>
 <li>版本：VS Code 1.150、Sublime Text build 4213、Zed 1.x、Windows 11 记事本、Obsidian 1.14、Microsoft 365 版 OneNote、Typora 1.14、Logseq 0.10，以及标注处的 2.0 数据库测试版。</li>
 <li>来源：<a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
 </ul>
@@ -153,7 +202,7 @@ wide: yes
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","2026 年 12 月 17 日","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 测试版","note"]];
+const P=[["ex","NotepadEX","2026 年 12 月 23 日","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 测试版","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -174,61 +223,61 @@ const M=[
 ["编辑","列（矩形）选择","yyyyynnnnn",{}],
 ["编辑","正则表达式查找和替换","yyyyynpnyn",{ex:"Boost 替换格式：\\U \\L \\E 大小写转换和 (?1yes:no) 条件",nt:"普通查找和替换",ob:"搜索支持正则，替换不支持正则"}],
 ["编辑","在文件或所有笔记中查找","yyyyynyyyy",{}],
-["编辑","折叠","pyyyynypny",{ex:"基于括号、标签和缩进；没有按语言的折叠",ob:"标题和列表",on:"折叠大纲层级",lq:"折叠块"}],
+["编辑","折叠","yyyyynypny",{ob:"标题和列表",on:"折叠大纲层级",lq:"折叠块"}],
 ["编辑","宏录制","yynxynnnnn",{st:"录制和保存宏"}],
-["编辑","Vim 键位","nnyxynynnn",{st:"内置 Vintage 模式",ob:"设置中的 Vim 模式"}],
-["编辑","拼写检查","xxxxyyyyyy",{ex:"通过插件管理安装 DSpellCheck，仅限 Windows；未经测试",np:"DSpellCheck 插件，由安装程序提供",zd:"拼写检查语言服务器扩展"}],
-["编辑","编码和换行符","yypyypnnpn",{ex:"完整的编码菜单；旧代码页的检测不完整",nt:"ANSI、UTF-8 和 UTF-16",ob:"仅限 UTF-8 Markdown"}],
-["编辑","比较两个文件","yxyypnnnnn",{ex:"视图 > Compare：并排显示，精确到单词级的差异，可与另一个文档、已保存的文件、剪贴板或最近一次提交比较",np:"ComparePlus 插件",zd:"差异视图",st:"边栏中显示 Git 差异；完整差异在 Sublime Merge 中查看"}],
+["编辑","Vim 键位","ynyxynynnn",{st:"内置 Vintage 模式",ob:"设置中的 Vim 模式"}],
+["编辑","拼写检查","yxxxyyyyyy",{np:"DSpellCheck 插件，由安装程序提供",zd:"拼写检查语言服务器扩展"}],
+["编辑","编码和换行符","yypyypnnpn",{nt:"ANSI、UTF-8 和 UTF-16",ob:"仅限 UTF-8 Markdown"}],
+["编辑","比较两个文件","yxyypnnnnn",{np:"ComparePlus 插件",zd:"差异视图",st:"边栏中显示 Git 差异；完整差异在 Sublime Merge 中查看"}],
 ["编辑","缩略图或文档结构图","yyyyynnnnn",{}],
 ["编辑","命令面板","ynyyynynny",{ex:"还能找到首选项中的每个控件"}],
 ["编辑","跟踪不断增长的文件（tail -f）","yynnnnnnnn",{}],
 
 ["代码工具","单词和函数补全","yyyyynnnnn",{}],
-["代码工具","语言服务器：定义、引用、重命名、悬停提示","yxyyxnnnnn",{ex:"70 个已知服务器，安装方式与 Zed 相同；仅限桌面版",np:"社区 LSP 插件",st:"LSP 包"}],
+["代码工具","语言服务器：定义、引用、重命名、悬停提示","yxyyxnnnnn",{np:"社区 LSP 插件",st:"LSP 包"}],
 ["代码工具","诊断和快速修复","yxyyxnnnnn",{ex:"通过语言服务器"}],
-["代码工具","大纲或函数列表","yyyyynynyp",{ex:"函数列表、面包屑导航和命令面板的 @，来自语法树或语言服务器",ob:"标题大纲",ty:"大纲面板",lq:"页面本身就是大纲"}],
+["代码工具","大纲或函数列表","yyyyynynyp",{ob:"标题大纲",ty:"大纲面板",lq:"页面本身就是大纲"}],
 ["代码工具","面包屑导航","ynyynnnnnn",{ex:"每个视图上方显示路径以及光标所在位置的大纲项"}],
 ["代码工具","格式化","yxyyxnnnnn",{ex:"Prettier、settings.json 中的格式化命令、语言服务器、保存时格式化"}],
 ["代码工具","运行命令和构建任务","ypyyynnnnn",{ex:"tasks.json、测试和 main 旁边的 ▶、运行菜单",np:"运行菜单",st:"构建系统"}],
-["代码工具","调试器","pnyynnnnnn",{ex:"Zed 扩展的调试适配器：断点、单步执行、调用栈、变量"}],
-["代码工具","集成终端","yxyyxnnnnn",{ex:"视图 > Terminal：在伪终端（Windows 上为 ConPTY）中运行你的 shell，支持颜色和全屏程序；仅限桌面版",np:"NppExec 控制台",st:"Terminus 包"}],
-["代码工具","Git","ynyypnxnnp",{ex:"边距中的已更改行、行内 blame、用于暂存文件或单个块、提交、拉取和推送的 Git 面板、分支选择器和合并冲突解决器",st:"边栏差异和状态；其余功能用 Sublime Merge",ob:"Obsidian Git 插件",lq:"可选的自动提交"}],
-["代码工具","远程开发（SSH、容器）","pnyynnnnnn",{ex:"仅限 WSL：git、语言服务器和 shell 在发行版内运行；不支持 SSH 和容器"}],
+["代码工具","调试器","ynyynnnnnn",{}],
+["代码工具","集成终端","yxyyxnnnnn",{np:"NppExec 控制台",st:"Terminus 包"}],
+["代码工具","Git","ynyypnxnnp",{st:"边栏差异和状态；其余功能用 Sublime Merge",ob:"Obsidian Git 插件",lq:"可选的自动提交"}],
+["代码工具","远程开发（SSH、容器）","ynyynnnnnn",{}],
 
-["AI","输入时的 AI 补全","nnyynnxnnn",{zd:"编辑预测",vs:"GitHub Copilot",ob:"社区插件"}],
-["AI","聊天和智能体","ynyynnxynx",{ex:"移植自 Zed 的智能体面板，运行本地 Ollama 模型；每次更改都可允许或拒绝。MCP 服务器还让 Claude 等智能体处理打开的文档",zd:"智能体面板和外部智能体",vs:"Copilot 智能体模式",on:"OneNote 中的 Copilot"}],
+["AI","输入时的 AI 补全","ynyynnxnnn",{zd:"编辑预测",vs:"GitHub Copilot",ob:"社区插件"}],
+["AI","聊天和智能体","ynyynnxynx",{zd:"智能体面板和外部智能体",vs:"Copilot 智能体模式",on:"OneNote 中的 Copilot"}],
 ["AI","改写和总结文本","ynyynyxynx",{ex:"Edit > Inline Assist（Ctrl+Shift+I）改写所选内容，并以 diff 显示更改",nt:"写作、改写和总结",on:"Copilot"}],
 ["AI","本地模型（Ollama）","yxyyxpxnnx",{ex:"智能体面板和 Inline Assist 运行本地 Ollama 模型",np:"第三方 AI 插件",zd:"Ollama 和 LM Studio 作为模型提供方",vs:"通过 Manage Models 使用 Ollama",st:"第三方包",nt:"Copilot+ PC 上的本地模型；无法选择模型",ob:"社区插件",lq:"插件"}],
 ["AI","AI 创建新文件","ynyynnxnnn",{ex:"智能体面板经你允许后创建和编辑文件；MCP 智能体可用 create_file 工具",zd:"智能体可以创建和编辑文件",vs:"智能体模式可以创建和编辑文件",ob:"社区插件"}],
 
-["笔记和文档","富文本或实时 Markdown","nnnnnpyyyy",{nt:"带工具栏的 Markdown 格式",ob:"实时预览",ty:"无缝的所见即所得 Markdown"}],
-["笔记和文档","Markdown 预览","yxyyxyynyy",{ex:"实时预览面板，桌面版和网页版均可使用；任务复选框可以勾选；不支持图片和数学公式",np:"MarkdownViewer++ 插件",zd:"预览标签页",vs:"预览标签页"}],
-["笔记和文档","表格","nnnnnyyyyy",{nt:"插入表格，自 2026 年 1 月起",ob:"在实时预览中编辑表格",lq:"2.0 中带标签块的表格视图"}],
-["笔记和文档","文档中的图片","pnpppnyyyy",{ex:"可缩放的图片查看器标签页，支持 SVG",zd:"图片查看器标签页",vs:"图片查看器标签页",st:"图片查看器标签页"}],
-["笔记和文档","数学公式和图表","nnppnnypyp",{zd:"Markdown 预览中的 Mermaid",vs:"预览中支持数学公式；Mermaid 需要扩展",ob:"LaTeX 和 Mermaid",on:"公式编辑器和手写数学公式",ty:"MathJax 4 和 Mermaid 11",lq:"LaTeX；图表需要插件"}],
-["笔记和文档","笔记间链接和反向链接","nnnnnnypny",{on:"[[Page]] 链接，无反向链接"}],
-["笔记和文档","关系图视图","nnnnnnynny",{}],
-["笔记和文档","标签、属性和查询","nnnnnnypny",{ob:"属性和 Bases（数据库视图）",on:"笔记标签和标签摘要",lq:"标签、属性和查询"}],
-["笔记和文档","日记和模板","nnnnnnyyny",{on:"页面模板",lq:"日志"}],
-["笔记和文档","白板或自由页面","nnnnnnyynp",{ob:"Canvas",on:"每个页面都是自由布局",lq:"基于文件的版本中提供白板"}],
-["笔记和文档","手写、录音和 OCR","nnnnnnxynn",{on:"笔迹和手写回放、音频、从图片提取文字"}],
-["笔记和文档","网页剪藏","nnnnnnyynn",{}],
-["笔记和文档","打印或导出为 PDF","pynxxyyyyy",{ex:"在浏览器中打印页面；用 NppExport 导出为 HTML 和 RTF",np:"原生打印和 NppExport",ty:"PDF、HTML、Word 等"}],
+["笔记和文档","富文本或实时 Markdown","ynnnnpyyyy",{nt:"带工具栏的 Markdown 格式",ob:"实时预览",ty:"无缝的所见即所得 Markdown"}],
+["笔记和文档","Markdown 预览","yxyyxyynyy",{np:"MarkdownViewer++ 插件",zd:"预览标签页",vs:"预览标签页"}],
+["笔记和文档","表格","ynnnnyyyyy",{nt:"插入表格，自 2026 年 1 月起",ob:"在实时预览中编辑表格",lq:"2.0 中带标签块的表格视图"}],
+["笔记和文档","文档中的图片","ynpppnyyyy",{zd:"图片查看器标签页",vs:"图片查看器标签页",st:"图片查看器标签页"}],
+["笔记和文档","数学公式和图表","ynppnnypyp",{zd:"Markdown 预览中的 Mermaid",vs:"预览中支持数学公式；Mermaid 需要扩展",ob:"LaTeX 和 Mermaid",on:"公式编辑器和手写数学公式",ty:"MathJax 4 和 Mermaid 11",lq:"LaTeX；图表需要插件"}],
+["笔记和文档","笔记间链接和反向链接","ynnnnnypny",{on:"[[Page]] 链接，无反向链接"}],
+["笔记和文档","关系图视图","ynnnnnynny",{}],
+["笔记和文档","标签、属性和查询","ynnnnnypny",{ob:"属性和 Bases（数据库视图）",on:"笔记标签和标签摘要",lq:"标签、属性和查询"}],
+["笔记和文档","日记和模板","ynnnnnyyny",{on:"页面模板",lq:"日志"}],
+["笔记和文档","白板或自由页面","ynnnnnyynp",{ob:"Canvas",on:"每个页面都是自由布局",lq:"基于文件的版本中提供白板"}],
+["笔记和文档","手写、录音和 OCR","pnnnnnxynn",{on:"笔迹和手写回放、音频、从图片提取文字"}],
+["笔记和文档","网页剪藏","ynnnnnyynn",{}],
+["笔记和文档","打印或导出为 PDF","yynxxyyyyy",{np:"原生打印和 NppExport",ty:"PDF、HTML、Word 等"}],
 
 ["文件、同步和历史","文件夹或项目树","yyyyynyyyp",{ex:"文件夹工作区和项目面板",on:"笔记本和分区",lq:"所有页面列表"}],
-["文件、同步和历史","在目录树中新建、重命名和删除","ynyyynyyyy",{ex:"文件夹工作区：新建文件或文件夹、重命名、删除到回收站、git 状态着色",np:"文件夹工作区只能浏览"}],
+["文件、同步和历史","在目录树中新建、重命名和删除","ynyyynyyyy",{np:"文件夹工作区只能浏览"}],
 ["文件、同步和历史","在两次启动之间保留未保存的内容","yyyyyyyypy",{ty:"自动保存需在设置中开启"}],
-["文件、同步和历史","在设备之间同步文档","pnnnnnyynp",{ex:"Dropbox：同步打开的文档，桌面版和网页版",vs:"仅同步设置",ob:"Obsidian Sync（付费）或任何文件夹同步工具",on:"OneDrive",lq:"2.0 测试版中提供同步"}],
-["文件、同步和历史","实时协作","nnyxnnnynp",{zd:"共享项目和频道",vs:"Live Share 扩展",on:"共享笔记本",lq:"2.0 测试版中提供"}],
+["文件、同步和历史","在设备之间同步文档","pnnnnnyynp",{vs:"仅同步设置",ob:"Obsidian Sync（付费）或任何文件夹同步工具",on:"OneDrive",lq:"2.0 测试版中提供同步"}],
+["文件、同步和历史","实时协作","ynyxnnnynp",{zd:"共享项目和频道",vs:"Live Share 扩展",on:"共享笔记本",lq:"2.0 测试版中提供"}],
 ["文件、同步和历史","版本历史","ynpynnyypp",{ex:"每次保存的本地历史（比较、恢复），以及 git：自上次提交以来的更改、文件的历史和 blame",zd:"通过 git",vs:"Timeline 本地历史",ob:"文件恢复；Sync 会保留版本",on:"页面版本",ty:"由操作系统提供",lq:"通过 git 或同步"}],
-["文件、同步和历史","加密笔记","nxnnnnpynp",{np:"NppCrypt 插件",ob:"Sync 采用端到端加密",on:"受密码保护的分区",lq:"2.0 中提供加密同步"}],
+["文件、同步和历史","加密笔记","yxnnnnpynp",{np:"NppCrypt 插件",ob:"Sync 采用端到端加密",on:"受密码保护的分区",lq:"2.0 中提供加密同步"}],
 
 ["自定义和无障碍","主题","yyyyypypyy",{nt:"浅色和深色",on:"浅色和深色"}],
-["自定义和无障碍","插件或扩展","yyyyynyppy",{ex:"Windows 上的 Notepad++ DLL 插件及插件管理；Zed 扩展：主题、图标主题、语言、代码片段、语言服务器、斜杠命令、MCP 上下文服务器和调试适配器（全部 9 种）",on:"COM 加载项，仅限 Windows 桌面版",ty:"仅限主题和 CSS"}],
+["自定义和无障碍","插件或扩展","yyyyynyppy",{on:"COM 加载项，仅限 Windows 桌面版",ty:"仅限主题和 CSS"}],
 ["自定义和无障碍","快捷键重新映射","yyyyynynpy",{ty:"通过配置文件"}],
 ["自定义和无障碍","界面翻译","yynynyyyyy",{ex:"约 90 种语言，来自 Notepad++ 的翻译",zd:"仅英文",st:"仅英文"}],
-["自定义和无障碍","屏幕阅读器","pypynypypp",{ex:"编辑器会向屏幕阅读器提供屏幕上的各行"}],
+["自定义和无障碍","屏幕阅读器","pypynypypp",{}],
 ["自定义和无障碍","系统托盘图标","yynnnnnnnn",{}],
 ["自定义和无障碍","命令行选项","yyyyynynpn",{ex:"Notepad++ 的全部参数，外加 --diff",ob:"自 1.12 起提供 CLI"}],
 
@@ -284,8 +333,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, carried over and updated for PRs 72 to 77
-const D=[["np", "首选项页面", "其他：没有实际作用的选项", "s", "S", "会保存但没有效果：渲染技术（GDI/DirectWrite）、退出时自动更新，以及静音所有声音（NotepadEX 不播放任何声音）。托盘操作现在已经可用。", ""], ["np", "文件", "打印", "p", "M", "在浏览器中打开打印页面，现在支持色彩模式、页眉/页脚字体和页码。没有原生打印对话框，也不能选择打印机；立即打印与打印的效果相同。", ""], ["np", "编辑和编辑器", "从右到左和复杂文字", "p", "M", "从右到左模式会镜像绘制整行，导致拉丁文单词反向显示，而阿拉伯语和希伯来语翻译则按从左到右排列。阿拉伯文和印度系文字没有字形整形，因为 egui 不支持复杂文字整形。", ""], ["np", "搜索", "与 Boost 一致的正则表达式", "p", "M", "使用 fancy-regex 而不是 Boost。替换现在支持 Boost 的格式（\\U \\L \\E \\u \\l、(?1yes:no) 条件），但一些 Boost 独有的搜索语法有所不同，例如 \\Q...\\E 和占有型字符类。", ""], ["np", "视图和面板", "停靠管理器", "p", "S", "面板、终端和搜索结果现在可以停靠在任意一边，也可以浮动在单独的窗口中，拖动标题栏（或使用其 ▾ 菜单）即可移动；停靠在同一侧的面板以标签形式共享该侧。Notepad++ 插件面板仍然使用自己的停靠区域，而且同一停靠区域中不能并排放置两个面板。", ""], ["np", "视图和面板", "函数列表解析器", "p", "L", "函数列表现在依次使用 tree-sitter 大纲（27 种语言）、语言服务器符号和一个简单的启发式方法。不使用 functionList/*.xml 解析器、类树和各语言规则。", ""], ["np", "视图和面板", "文件夹工作区", "p", "M", "上下文菜单现有 Copy Path、Copy File Name、Open Terminal Here 和 Reveal in File Manager，以及新建、重命名和删除。目录树会即时反映其他程序所做的更改，文件可通过拖放移动。尚缺全部移除、在此处的文件中查找、定位当前文件以及全部折叠/展开。", ""], ["np", "视图和面板", "按语言折叠", "p", "L", "折叠基于括号、标签、UDL 关键字或缩进。没有词法分析器折叠：注释、#region、begin/end 和以 end 关键字结束的语言、SQL、折叠样式。", ""], ["np", "编码", "编码检测", "p", "M", "可以识别 BOM、有效的 UTF-8 以及（开启自动检测时）不带 BOM 的 UTF-16；其他内容都以 ANSI 打开，按 Windows-1252 读取。不检测其他代码页的字符集，而且 ANSI 不是系统代码页。", ""], ["np", "语言", "网页版语法", "p", "M", "网页版有 31 种核心语法；Ada、C#、Swift、SQL 以及其他仅限桌面版的语法在网页版中显示为纯文本。", ""], ["np", "插件", "Notepad++ 插件 API", "p", "M", "插件 DLL 可以在 Windows 上加载：NppData、插件菜单项、NPPM_ 和 SCI_ 消息、SCN_MODIFIED 和 SCN_CHARADDED、插件指示器和标记、停靠的插件面板、工具栏图标，以及插件管理中的 nppPluginList。已用真实插件测试：JSON Viewer、XML Tools 和 ComparePlus 可以正常工作；NppExec 能打开控制台；HexEditor 不显示任何内容（它在 NotepadEX 所没有的 Scintilla 窗口上绘制）。尚未完成：注释会保留但不绘制，标记图片显示为方框，菜单和工具提示可能被停靠面板遮住，停靠区域的大小不会被记住。", ""], ["np", "插件", "NppExport 富文本剪贴板", "p", "S", "Copy RTF、Copy HTML 和 Copy all formats 会把 RTF 或 HTML 源代码作为纯文本而不是富文本放到剪贴板上。", ""], ["zed", "语言服务器", "没有语言服务器的语言", "m", "L", "Notepad++ 的语言中仍有 40 种没有已知的服务器：Batch、Visual Basic、Tcl、NSIS、AutoIt、Inno Setup、PureBasic、SAS、ini 和 properties 文件，以及 Intel HEX、NFO 和 Diff 等根本没有服务器的数据格式。", ""], ["zed", "语言服务器", "服务器下载尚未完整测试", "p", "S", "服务器现在的安装方式与 zedex 相同：从 GitHub release 下载、为 npm 服务器提供私有的 Node.js LTS，以及通过工具链安装（53 个不需要工具链）。从 GitHub release 下载尚未在真实机器上测试过。", ""], ["zed", "语言服务器", "网页版中的语言服务器", "m", "L", "nex-lsp 仅限桌面版，因此网页版没有任何语言服务器功能。", ""], ["zed", "扩展", "九种类型之外的扩展细节", "p", "M", "全部九种扩展贡献类型都可以使用，包括 Wasm 代码：主题、图标主题、语言、语法、语言服务器、代码片段、斜杠命令、MCP 上下文服务器和调试适配器。尚未完成：来自扩展 Wasm 的补全和符号标签、调试适配器的 schema 和定位器，以及网页版中的扩展。", ""], ["zed", "编辑", "括号着色和来自语言配置的自动配对", "m", "S", "没有彩虹括号；不使用语言 config.toml 中的括号/自动闭合规则。", ""], ["zed", "编辑", "按列软换行和换行参考线", "p", "S", "自动换行只能跟随窗口边缘。", ""], ["zed", "编辑", "Vim 和 Helix 模式", "m", "L", "没有模式编辑。", ""], ["zed", "编辑", "基础键位映射和键位编辑器", "p", "M", "快捷键管理可以编辑 Notepad++ 的快捷键；没有 VS Code、JetBrains、Sublime 或 Emacs 键位预设、按键上下文或 which-key。", ""], ["zed", "编辑", "编辑预测和 Copilot", "m", "XL", "没有行内 AI 补全。", ""], ["zed", "项目和搜索", "多缓冲区和可编辑的项目搜索", "m", "XL", "在文件中查找会在只读面板中列出结果。Zed 则把它们作为可编辑的摘录放在一个缓冲区中打开，并对引用和诊断使用多缓冲区。", ""], ["zed", "Git", "Git 集成", "p", "S", "已完成：边距中的已更改行、行内 blame、分支选择器、用于暂存文件或单个块、提交、拉取和推送的 Git 面板、文件的 diff、blame 和历史，以及合并冲突解决器。尚缺：指向 GitHub 等托管平台上某一行的永久链接。", ""], ["zed", "终端、任务、调试", "任务和可运行项", "p", "S", "tasks.json（Zed 和 VS Code）、ZED_ 变量、语言任务，以及测试和 main 旁边的 ▶，都在各自的终端中运行。尚未完成：来自扩展的任务、任务对话框中的一次性命令，以及网页版中的任务。", ""], ["zed", "终端、任务、调试", "调试器（DAP）", "p", "M", "Zed Extensions > Debug 运行扩展的调试适配器：从菜单切换断点并在边距中显示、继续、暂停和单步执行、调用栈、变量以及求值框。不能在边栏中点击设置断点，没有条件断点、监视、debug.json 场景，也不能同时运行多个会话。", ""], ["zed", "终端、任务、调试", "REPL 和 Jupyter 内核", "m", "L", "不能在行内执行代码。", ""], ["zed", "终端、任务、调试", "工具链选择器", "m", "M", "没有为语言服务器选择 Python 虚拟环境或工具链的选择器。", ""], ["zed", "AI 和协作", "智能体面板和行内助手", "p", "L", "Zed 的智能体面板和 Inline Assist 运行本地 Ollama 模型，带有 Zed 的文件工具、配置档和工具权限；仅限桌面版。尚缺：托管模型提供商、外部智能体（ACP）、规则文件和检查点。", ""], ["zed", "AI 和协作", "实时协作", "m", "XL", "没有共享项目、频道、通话，也不能跟随他人的光标。", ""], ["zed", "工作区和界面", "Markdown、SVG、图片和 CSV 预览", "p", "M", "视图 > Markdown Preview 会在编辑器旁边实时渲染 Markdown，但不支持图片、数学公式和 Mermaid。图片和 SVG 在图片查看器标签页中打开。没有 CSV 表格预览。", ""], ["zed", "工作区和界面", "设置文件和设置界面", "p", "L", "使用首选项对话框，而不是带有按语言覆盖、配置档案和可搜索设置编辑器的 settings.json。", ""], ["zed", "工作区和界面", "远程开发", "p", "XL", "WSL 可以使用：git、语言服务器和终端在发行版内运行，并且可以从 WSL shell 中打开 notepadex。不支持 SSH 项目和开发容器。", ""]];
+// gap register, updated on 23 December 2026 on develop after PR 380
+const D=[["np", "首选项页面", "其他：没有实际作用的选项", "s", "S", "该选项为灰色：NotepadEX 始终使用 OpenGL 绘制，而不是 GDI 或 DirectWrite。", ""], ["np", "视图和面板", "停靠管理器", "p", "S", "Notepad++ 插件的面板有自己的停靠区，不能与 NotepadEX 的面板共用。", ""], ["np", "插件", "Notepad++ 插件 API", "p", "M", "大多数插件可以使用，但在 Notepad++ 自身窗口中绘制的插件可能不行。", ""], ["zed", "语言服务器", "网页版中的语言服务器", "p", "L", "只有 JSON、CSS、HTML、TOML 和 YAML 服务器以及内置引擎，其他服务器需要桌面程序。", ""], ["zed", "扩展", "九种类型之外的扩展细节", "p", "M", "扩展的代码片段目前只会列出，网页应用没有扩展。", ""], ["zed", "编辑", "基础键位映射和键位编辑器", "p", "M", "提供 VS Code、Sublime Text、JetBrains 和 Emacs 键位，但快捷键不能限定到特定上下文。", ""], ["zed", "编辑", "编辑预测和 Copilot", "p", "L", "由 Ollama、Claude、OpenAI 或 OpenRouter 模型补全。没有 GitHub Copilot，也没有 Zed 自己的编辑预测。", ""], ["zed", "终端、任务、调试", "工具链选择器", "p", "S", "仅支持 Python 环境：venv、uv、Poetry 和 conda。", ""], ["zed", "AI 和协作", "实时协作", "p", "XL", "可共享打开的文档。没有共享项目、频道或通话，也还没有公共中继。", ""], ["zed", "工作区和界面", "设置文件和设置界面", "p", "M", "settings.json 涵盖编辑相关设置，其余只在首选项中。", ""], ["zed", "工作区和界面", "远程开发", "p", "M", "调试器不在服务器或容器中运行。", ""]];
 const SL={m:"缺失",p:"部分完成",s:"仅占位"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

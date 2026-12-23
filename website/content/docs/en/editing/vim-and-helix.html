@@ -1,0 +1,58 @@
+<!--
+title: Vim and Helix modes
+seo: Vim mode, Helix mode and keymap presets
+description: Edit with Vim or Helix keys in NotepadEX, see the keys that can follow a prefix, or use the shortcuts of VS Code, Sublime Text, JetBrains IDEs or Emacs.
+-->
+<p>NotepadEX starts with Notepad++'s keys. <b>Settings &gt; Preferences &gt; Keymap</b> has the others: modal editing as in Vim or Helix, and the shortcuts of other editors. They work the same on Windows, macOS, Linux and in the web app.</p>
+
+<h2>Vim mode</h2>
+<p>Turn it on in <b>Preferences &gt; Keymap</b>, or with the Vim command of the <a href="/docs/customize/title-bar-and-palette/">command palette</a>. The status bar shows the mode, and <kbd>Esc</kbd> or <kbd>Ctrl+[</kbd> goes back to Normal mode. It has:</p>
+<ul>
+<li>Normal, Insert, Replace, Visual, Visual Line and Visual Block modes, with counts (<code>3dd</code>) and <code>.</code> to repeat the last change.</li>
+<li>Operators with motions and text objects: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> and <code>&gt;</code>.</li>
+<li>Registers (<code>"a</code> to <code>"z</code>, <code>"0</code>, <code>"+</code> for the clipboard, <code>"_</code>), marks (<code>ma</code>, <code>'a</code>) and macros (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> and <code>?</code> to search, <code>*</code> and <code>#</code> for the word at the caret, and folds with <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> and <code>zM</code>.</li>
+</ul>
+<p>Keys that Vim does not use, such as <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> and <kbd>Alt</kbd> with a letter, keep doing what they do in NotepadEX.</p>
+
+<h3>The command line</h3>
+<table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Saves the document, all documents, or under another name</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Closes the tab, saves and closes it, or quits</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Opens a file, or a new document</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Shows the document in a second view as well</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>The next and the previous tab</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Replaces in the line, or in the document</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Runs a command on the lines that match, or that do not</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Runs Normal mode keys, sorts, deletes, moves, copies and joins lines</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Word wrap, symbols, ignoring case and smart case; with <code>no</code> before the name to turn one off</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Takes the search marks away, lists the registers</td></tr>
+</tbody>
+</table>
+
+<h2>Helix mode</h2>
+<p>Tick <b>Enable Helix mode</b>. In Helix you select first and act second: <code>w</code> selects the next word and <code>x</code> the line, then <code>d</code> deletes, <code>c</code> changes, <code>y</code> copies and <code>p</code> pastes. Several selections are several cursors: <code>C</code> adds one on the line below, and <code>s</code> selects what matches a pattern inside the selections.</p>
+<p>Four keys open a menu of more keys:</p>
+<table>
+<thead><tr><th>Key</th><th>Menu</th><th>Examples</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Commands of the editor</td><td><code>f</code> go to file, <code>b</code> open tabs, <code>s</code> symbols, <code>r</code> rename, <code>a</code> code actions, <code>/</code> find in files, <code>g</code> Git, <code>t</code> terminal, <code>?</code> command palette</td></tr>
+<tr><td><kbd>g</kbd></td><td>Go to</td><td><code>g</code> first line, <code>e</code> last line, <code>d</code> definition, <code>r</code> references, <code>n</code> and <code>p</code> next and previous tab</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> matching bracket, <code>i</code> and <code>a</code> inside and around, <code>s</code>, <code>r</code> and <code>d</code> add, replace and delete the surrounding pair</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> centres the line, <code>t</code> and <code>b</code> put it at the top or the bottom</td></tr>
+</tbody>
+</table>
+
+<h2>Keys that follow a prefix</h2>
+<p>With <b>Show the keys that can follow a prefix</b> ticked, a box at the bottom right lists what can come next when a key waits for another: Vim's <code>g</code>, <code>z</code> and <code>d</code>, the menus of Helix, or <kbd>Ctrl+X</kbd> of the Emacs keymap.</p>
+
+<h2>Other settings</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> gives them <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> and the others. Without it these keep their meaning in NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> makes <code>y</code> and <code>p</code> share the clipboard with other programs.</li>
+</ul>
+
+<h2>Keymap presets</h2>
+<p>Under <b>Keymap Preset</b>, choose <b>VS Code</b>, <b>Sublime Text</b>, <b>JetBrains</b> or <b>Emacs</b> to give the commands the keys you know. <b>Notepad++ (default)</b> puts its keys back. Your macros and Run commands keep their keys. Every key can still be changed one by one in the <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</p>

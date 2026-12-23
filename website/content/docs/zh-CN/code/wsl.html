@@ -8,7 +8,7 @@ description: 在 Windows 上用 NotepadEX 处理 WSL 中的文件：从 Linux sh
 
 <h2>打开文件</h2>
 <ul>
-<li><b>从 WSL shell：</b>输入 <code>notepadex file.txt</code>，或者输入 <code>notepadex .</code> 打开某个文件夹中的文件。安装程序会将 NotepadEX 的 <code>bin</code> 文件夹添加到 Windows 的 <code>PATH</code>，而 WSL 会将其添加到每个发行版的 <code>PATH</code> 中；其中的 <code>notepadex</code> 脚本会将 Linux 路径转换为 Windows 路径，并在不占用 shell 的情况下启动 NotepadEX。如果使用便携版 .zip，请自行将其 <code>bin</code> 文件夹添加到 <code>PATH</code>。</li>
+<li><b>从 WSL shell：</b>输入 <code>notepadex file.txt</code>，或者输入 <code>nex .</code> 将当前文件夹作为项目打开（<code>nex</code> 是 <code>notepadex</code> 的简写）。安装程序会将 NotepadEX 的 <code>bin</code> 文件夹添加到 Windows 的 <code>PATH</code>，而 WSL 会将其添加到每个发行版的 <code>PATH</code> 中；其中的 <code>notepadex</code> 脚本会将 Linux 路径转换为 Windows 路径，并在不占用 shell 的情况下启动 NotepadEX。如果使用便携版 .zip，请自行将其 <code>bin</code> 文件夹添加到 <code>PATH</code>。</li>
 <li><b>从 Windows：</b>文件 &gt; 打开、文件夹工作区和命令行都接受 <code>\\wsl.localhost\&lt;distro&gt;\…</code> 和 <code>\\wsl$\&lt;distro&gt;\…</code> 路径。这些路径就在你的电脑上，因此不会对它们显示 Network Path Warning。</li>
 </ul>
 <p>保存时会原地写入文件，因此文件的所有者和权限（例如脚本的可执行位）以及换行符都会保持不变。</p>

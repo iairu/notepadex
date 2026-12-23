@@ -1,0 +1,366 @@
+//! Excalidraw drawings and draw.io diagrams: made, opened and changed with
+//! the pointer and the keyboard.
+
+use super::driver::{Seen, Ui};
+use egui::accesskit::Role;
+use egui::{vec2, Key, Modifiers, PointerButton, Pos2, Vec2};
+use nex_diagram::drawio::File;
+use nex_diagram::excalidraw::Scene;
+use nex_diagram::geom::p;
+use nex_diagram::model::{End, Id, Kind, Model, Shape};
+use std::sync::Arc;
+
+const SIZE: Vec2 = vec2(1400.0, 860.0);
+
+fn scene(ui: &mut Ui) -> Scene {
+    let text = ui.app().tab().doc.text();
+    Scene::parse(&text, Arc::new(nex_diagram::text::Rough)).expect("a drawing")
+}
+
+fn file(ui: &mut Ui) -> File {
+    let text = ui.app().tab().doc.text();
+    File::parse(&text, Arc::new(nex_diagram::text::Rough)).expect("a diagram")
+}
+
+fn find(ui: &Ui, role: Role, label: &str) -> Seen {
+    let all = ui.seen();
+    let found = all.iter().find(|s| s.role == role && s.label == label);
+    found
+        .cloned()
+        .unwrap_or_else(|| panic!("no {role:?} {label:?}"))
+}
+
+fn press(ui: &mut Ui, label: &str) {
+    let at = find(ui, Role::Button, label).rect.center();
+    ui.click_at(at);
+}
+
+fn command(ui: &mut Ui, label: &str) {
+    ui.app().palette.show(&format!(">{label}"));
+    ui.settle();
+    ui.key(Modifiers::NONE, Key::Enter);
+}
+
+/// Presses at the first point, moves to the others and lets go.
+fn drag(ui: &mut Ui, way: &[Pos2]) {
+    let button = |pos, pressed| egui::Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    ui.hover(way[0]);
+    ui.h.event(button(way[0], true));
+    ui.frame();
+    for w in way.windows(2) {
+        for k in 1..=4 {
+            ui.hover(w[0] + (w[1] - w[0]) * (k as f32 / 4.0));
+        }
+    }
+    ui.h.event(button(way[way.len() - 1], false));
+    ui.settle();
+}
+
+fn double_click(ui: &mut Ui, at: Pos2) {
+    ui.press_at(at, PointerButton::Primary);
+    ui.press_at(at, PointerButton::Primary);
+    ui.settle();
+}
+
+/// Lets the time of a double click pass.
+fn rest(ui: &mut Ui) {
+    for _ in 0..40 {
+        ui.frame();
+    }
+}
+
+fn boxes(m: &dyn Model) -> Vec<Shape> {
+    m.shapes()
+        .iter()
+        .filter(|s| s.kind == Kind::Box && m.owner(&s.id) == s.id)
+        .cloned()
+        .collect()
+}
+
+fn lines(m: &dyn Model) -> Vec<Shape> {
+    let all = m.shapes().iter().filter(|s| s.kind == Kind::Line);
+    all.cloned().collect()
+}
+
+#[test]
+fn draws_in_excalidraw_files() {
+    super::isolated("diagram::draws_in_excalidraw_files", || {
+        let mut ui = Ui::paced(false, &[], SIZE, 1.0 / 60.0);
+        command(&mut ui, "File: New Excalidraw Drawing");
+        assert_eq!(ui.app().tab().name(), "new 1.excalidraw");
+        assert!(crate::diagram::active(ui.app()));
+        assert!(!ui.app().tab().doc.is_dirty());
+        rest(&mut ui);
+        ui.shot("excalidraw-new");
+
+        // two boxes, with keys for the tools, and text in them
+        let to = |ui: &mut Ui, x: f64, y: f64| crate::diagram::place(ui.app())(p(x, y));
+        let (a, b) = (to(&mut ui, -300.0, -120.0), to(&mut ui, -120.0, -30.0));
+        ui.key(Modifiers::NONE, Key::R);
+        drag(&mut ui, &[a, b]);
+        let s = boxes(&scene(&mut ui));
+        assert_eq!(s.len(), 1);
+        assert!((s[0].rect.w - 180.0).abs() < 1.0, "{:?}", s[0].rect);
+        rest(&mut ui);
+        double_click(&mut ui, a + (b - a) / 2.0);
+        ui.type_text("Hello");
+        ui.key(Modifiers::NONE, Key::Escape);
+        let d = scene(&mut ui);
+        assert_eq!(d.words(&s[0].id), "Hello");
+        let first = s[0].id.clone();
+
+        let (c, e) = (to(&mut ui, 80.0, -120.0), to(&mut ui, 260.0, -30.0));
+        ui.key(Modifiers::NONE, Key::O);
+        drag(&mut ui, &[c, e]);
+        let second = boxes(&scene(&mut ui))[1].id.clone();
+
+        // an arrow from one to the other holds on to both
+        ui.key(Modifiers::NONE, Key::A);
+        drag(
+            &mut ui,
+            &[
+                pos(b.x + 3.0, (a.y + b.y) / 2.0),
+                pos(c.x - 3.0, (c.y + e.y) / 2.0),
+            ],
+        );
+        let d = scene(&mut ui);
+        let arrow = lines(&d)[0].clone();
+        assert_eq!(d.attached(&arrow.id, End::Start), Some(first.clone()));
+        assert_eq!(d.attached(&arrow.id, End::Finish), Some(second.clone()));
+
+        // it follows, and one Ctrl+Z takes the move back
+        let before = ui.app().tab().doc.text();
+        rest(&mut ui);
+        let edge = pos((c.x + e.x) / 2.0, c.y);
+        drag(&mut ui, &[edge, edge + vec2(40.0, 160.0)]);
+        let d = scene(&mut ui);
+        let end = *lines(&d)[0].points.last().unwrap();
+        assert!(end.y > arrow.points.last().unwrap().y + 60.0, "{end:?}");
+        ui.shot("excalidraw-moved");
+        ui.key(Modifiers::COMMAND, Key::Z);
+        assert_eq!(ui.app().tab().doc.text(), before, "undone in one step");
+
+        // a colour from the panel
+        rest(&mut ui);
+        ui.click_at(pos(a.x, (a.y + b.y) / 2.0));
+        press(&mut ui, "Background #a5d8ff");
+        assert!(ui.app().tab().doc.text().contains("\"#a5d8ff\""));
+
+        // the pen, copies, groups
+        ui.key(Modifiers::NONE, Key::P);
+        let q = to(&mut ui, -200.0, 60.0);
+        drag(
+            &mut ui,
+            &[
+                q,
+                q + vec2(40.0, 30.0),
+                q + vec2(90.0, -10.0),
+                q + vec2(140.0, 20.0),
+            ],
+        );
+        ui.key(Modifiers::NONE, Key::V);
+        let n = scene(&mut ui).shapes().len();
+        ui.key(Modifiers::COMMAND, Key::A);
+        ui.key(Modifiers::COMMAND, Key::G);
+        let d = scene(&mut ui);
+        let ids: Vec<Id> = d.shapes().iter().map(|s| s.id.clone()).collect();
+        assert!(d.grouped(&ids));
+        ui.key(Modifiers::COMMAND, Key::D);
+        assert_eq!(scene(&mut ui).shapes().len(), 2 * n);
+        ui.key(Modifiers::NONE, Key::Delete);
+        assert_eq!(scene(&mut ui).shapes().len(), n);
+        ui.shot("excalidraw-drawn");
+
+        // a line click by click
+        rest(&mut ui);
+        ui.key(Modifiers::NONE, Key::L);
+        for (x, y) in [(0.0, 60.0), (60.0, 120.0), (120.0, 60.0)] {
+            let s = to(&mut ui, x, y);
+            ui.click_at(s);
+            rest(&mut ui);
+        }
+        ui.key(Modifiers::NONE, Key::Escape);
+        let l = lines(&scene(&mut ui)).pop().unwrap();
+        assert_eq!(l.points.len(), 3, "{:?}", l.points);
+
+        // pasted text is a text
+        ui.h.event(egui::Event::Paste("two\nlines".into()));
+        ui.settle();
+        let d = scene(&mut ui);
+        assert!(d.shapes().iter().any(|s| d.words(&s.id) == "two\nlines"));
+
+        // the eraser
+        let n = scene(&mut ui).shapes().len();
+        ui.key(Modifiers::NONE, Key::E);
+        let s = to(&mut ui, 30.0, 90.0);
+        drag(&mut ui, &[s - vec2(12.0, -8.0), s + vec2(12.0, -8.0)]);
+        assert_eq!(scene(&mut ui).shapes().len(), n - 1);
+
+        // as text and back
+        press(&mut ui, "Open as Text");
+        assert!(!crate::diagram::active(ui.app()));
+        command(&mut ui, "Diagram: Show as Text");
+        assert!(crate::diagram::active(ui.app()));
+    });
+}
+
+fn pos(x: f32, y: f32) -> Pos2 {
+    egui::pos2(x, y)
+}
+
+#[test]
+fn edits_drawio_files() {
+    super::isolated("diagram::edits_drawio_files", || {
+        let path = super::work_dir().join("flow.drawio");
+        let source = include_str!("../../../nex-diagram/tests/sample.drawio");
+        std::fs::write(&path, source).unwrap();
+        let mut ui = Ui::paced(false, &[path], SIZE, 1.0 / 60.0);
+        rest(&mut ui);
+        assert!(crate::diagram::active(ui.app()));
+        assert!(!ui.app().tab().doc.is_dirty());
+        ui.shot("drawio-opened");
+
+        // moved on the grid, the connectors follow
+        let d = file(&mut ui);
+        let start = d.shape("a").unwrap().rect;
+        let end = d.shape("e1").unwrap().points[0];
+        let c = crate::diagram::place(ui.app())(start.center());
+        let zoom = {
+            let at = crate::diagram::place(ui.app());
+            at(p(100.0, 0.0)).x - at(p(0.0, 0.0)).x
+        } / 100.0;
+        drag(&mut ui, &[c, c + vec2(0.0, 100.0) * zoom]);
+        let d = file(&mut ui);
+        let now = d.shape("a").unwrap().rect;
+        assert!((now.y - start.y - 100.0).abs() <= 10.0, "{now:?}");
+        assert_ne!(d.shape("e1").unwrap().points[0], end);
+        // only its place changed in the file
+        let text = ui.app().tab().doc.text();
+        assert_eq!(text.lines().count(), source.lines().count());
+        let other = text.lines().zip(source.lines()).filter(|(a, b)| a != b);
+        assert_eq!(other.count(), 1);
+        ui.key(Modifiers::COMMAND, Key::Z);
+        assert_eq!(ui.app().tab().doc.text(), source);
+        assert!(!ui.app().tab().doc.is_dirty());
+
+        // typed over
+        rest(&mut ui);
+        let c = crate::diagram::place(ui.app())(start.center());
+        double_click(&mut ui, c);
+        ui.type_text("Begin & go");
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert_eq!(file(&mut ui).words("a"), "Begin & go");
+
+        // its corner
+        rest(&mut ui);
+        let b = file(&mut ui).shape("a").unwrap().rect;
+        let at = crate::diagram::place(ui.app());
+        let corner = at(b.max()) + vec2(3.0, 3.0);
+        drag(&mut ui, &[corner, corner + vec2(20.0, 40.0) * zoom]);
+        let r = file(&mut ui).shape("a").unwrap().rect;
+        assert!(r.w > b.w && r.h > b.h, "{r:?}");
+
+        // pages
+        let plus = |s: &&Seen| s.role == Role::Button && s.label == "+" && s.rect.top() > 700.0;
+        let at = ui.seen().iter().find(plus).expect("a page button").rect;
+        ui.click_at(at.center());
+        assert_eq!(file(&mut ui).pages().len(), 2);
+        assert!(find(&ui, Role::Button, "Page-2").rect.top() > 700.0);
+        ui.key(Modifiers::COMMAND, Key::Z);
+        assert_eq!(file(&mut ui).pages().len(), 1);
+    });
+}
+
+#[test]
+fn makes_a_drawio_diagram() {
+    super::isolated("diagram::makes_a_drawio_diagram", || {
+        let mut ui = Ui::paced(true, &[], SIZE, 1.0 / 60.0);
+        command(&mut ui, "File: New draw.io Diagram");
+        assert_eq!(ui.app().tab().name(), "new 1.drawio");
+        rest(&mut ui);
+        ui.shot("drawio-new");
+        // dragged out of the panel
+        let to = |ui: &mut Ui, x: f64, y: f64| crate::diagram::place(ui.app())(p(x, y));
+        for (name, x, y) in [
+            ("Ellipse", -200.0, -150.0),
+            ("Diamond", 0.0, -150.0),
+            ("Cylinder", 200.0, -150.0),
+        ] {
+            let from = find(&ui, Role::Button, name).rect.center();
+            let there = to(&mut ui, x, y);
+            drag(&mut ui, &[from, there]);
+            rest(&mut ui);
+        }
+        let s = boxes(&file(&mut ui));
+        assert_eq!(s.len(), 3);
+        assert!(s[0].rect.center().dist(p(-200.0, -150.0)) < 11.0);
+
+        // a click on the arrow below a shape grows a copy with a connector
+        let below = to(&mut ui, s[2].rect.center().x, s[2].rect.bottom());
+        ui.click_at(below - vec2(0.0, 15.0));
+        rest(&mut ui);
+        ui.click_at(below + vec2(0.0, 20.0));
+        let d = file(&mut ui);
+        assert_eq!(boxes(&d).len(), 4);
+        let line = lines(&d)[0].id.clone();
+        assert_eq!(d.attached(&line, End::Start), Some(s[2].id.clone()));
+
+        // dragged out of its side to another one
+        rest(&mut ui);
+        let middle = to(&mut ui, s[0].rect.center().x, s[0].rect.center().y);
+        ui.click_at(middle);
+        rest(&mut ui);
+        let right = to(&mut ui, s[0].rect.right(), s[0].rect.center().y) + vec2(20.0, 0.0);
+        let there = to(&mut ui, s[1].rect.center().x, s[1].rect.center().y);
+        drag(&mut ui, &[right, there]);
+        let d = file(&mut ui);
+        let line = lines(&d)[1].id.clone();
+        assert_eq!(d.attached(&line, End::Start), Some(s[0].id.clone()));
+        assert_eq!(d.attached(&line, End::Finish), Some(s[1].id.clone()));
+        ui.shot("drawio-drawn");
+    });
+}
+
+#[test]
+fn stays_quick_and_quiet() {
+    super::isolated("diagram::stays_quick_and_quiet", || {
+        // a drawing with 3,000 shapes and as many texts
+        let mut s = scene_of(nex_diagram::excalidraw::EMPTY);
+        let mut els = Vec::new();
+        for i in 0..3000u32 {
+            let (x, y) = (f64::from(i % 60) * 220.0, f64::from(i / 60) * 140.0);
+            let b = nex_diagram::geom::r(x, y, 160.0, 90.0);
+            let id = s.add(nex_diagram::model::New::Shape("rectangle".into(), b));
+            els.extend(id);
+        }
+        for id in &els {
+            s.set_text(id, "A box");
+        }
+        let text = s.write(0.0);
+        let path = super::work_dir().join("large.excalidraw");
+        std::fs::write(&path, &text).unwrap();
+        let other = super::work_dir().join("code.rs");
+        std::fs::write(&other, "fn main() {}\n".repeat(2000)).unwrap();
+        let mut ui = Ui::paced(true, &[path, other], SIZE, 1.0 / 60.0);
+        rest(&mut ui);
+        // hidden, it is not even read
+        assert!(!crate::diagram::active(ui.app()));
+        assert_eq!(crate::diagram::read_so_far(ui.app()), 0);
+        ui.app().activate(0);
+        rest(&mut ui);
+        rest(&mut ui);
+        ui.shot("excalidraw-large");
+        assert_eq!(crate::diagram::read_so_far(ui.app()), 1);
+        assert!(!ui.app().tab().doc.is_dirty());
+        assert!(ui.app().tab().doc.text() == text);
+    });
+}
+
+fn scene_of(text: &str) -> Scene {
+    Scene::parse(text, Arc::new(nex_diagram::text::Rough)).expect("a drawing")
+}

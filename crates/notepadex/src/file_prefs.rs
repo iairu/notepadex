@@ -26,6 +26,12 @@ pub const BACKUP: &str = "Backup";
 /// The menu commands of the recent files: `IDM_FILEMENU_LASTONE + 1 + i`,
 /// as in Notepad++.
 pub const ID_RECENT: i32 = cmd::IDM_FILEMENU_LASTONE + 1;
+
+/// Whether a command opens an entry of the recent files.
+pub fn is_recent(id: i32) -> bool {
+    (ID_RECENT..ID_RECENT + MAX_RECENT as i32).contains(&id)
+}
+
 /// Notepad++'s largest "Max. number of entries".
 pub const MAX_RECENT: usize = 30;
 
@@ -433,13 +439,9 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
             let mut all = Vec::new();
             files_in(f, &mut all);
             all.sort();
-            for f in all {
-                app.open_path(&f);
-            }
+            crate::preload::open(app, &all);
         }
-        for f in &files {
-            app.open_path(f);
-        }
+        crate::preload::open(app, &files);
     } else if !files.is_empty() {
         app.dialogs.message(
             "Invalid action",

@@ -8,7 +8,7 @@ description: Use NotepadEX on Windows with files inside WSL: open them from a Li
 
 <h2>Open files</h2>
 <ul>
-<li><b>From a WSL shell:</b> type <code>notepadex file.txt</code>, or <code>notepadex .</code> for the files of a folder. The installer puts NotepadEX's <code>bin</code> folder on the Windows <code>PATH</code>, which WSL adds to every distro's <code>PATH</code>; the <code>notepadex</code> script there turns Linux paths into Windows ones and starts NotepadEX without holding the shell. With the portable .zip, add its <code>bin</code> folder to <code>PATH</code> yourself.</li>
+<li><b>From a WSL shell:</b> type <code>notepadex file.txt</code>, or <code>nex .</code> to open the current folder as the project (<code>nex</code> is short for <code>notepadex</code>). The installer puts NotepadEX's <code>bin</code> folder on the Windows <code>PATH</code>, which WSL adds to every distro's <code>PATH</code>; the <code>notepadex</code> script there turns Linux paths into Windows ones and starts NotepadEX without holding the shell. With the portable .zip, add its <code>bin</code> folder to <code>PATH</code> yourself.</li>
 <li><b>From Windows:</b> File &gt; Open, Folder as Workspace and the command line accept <code>\\wsl.localhost\&lt;distro&gt;\…</code> and <code>\\wsl$\&lt;distro&gt;\…</code> paths. They are on your computer, so no Network Path Warning is shown for them.</li>
 </ul>
 <p>Saving writes the file in place, so its owner and permissions, such as a script's executable bit, stay as they were, and its line endings too.</p>

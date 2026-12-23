@@ -234,13 +234,10 @@ pub const VIEW: &[Setting] = &[
     Setting {
         gui_config: "NotepadEXView",
         attribute: "explorerFolders",
-        get: |a| {
-            a.panels
-                .folders
-                .iter()
-                .map(|p| p.display().to_string())
-                .collect::<Vec<_>>()
-                .join("|")
+        // a window with folders of its own keeps them in its session
+        get: |a| match &a.session.shared_folders {
+            Some(shared) => shared.clone(),
+            None => folders_value(a),
         },
         set: |a, v| {
             a.panels.folders = v
@@ -301,6 +298,13 @@ pub const VIEW: &[Setting] = &[
             crate::native_lang::set(Some(v));
         },
     },
+    // the page the Help Book was left at (crate::help)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "helpPage",
+        get: |a| crate::help::page(a),
+        set: |a, v| crate::help::set_page(a, v),
+    },
     // File > Local History > Keep Local History (crate::local_history)
     Setting {
         gui_config: "NotepadEXView",
@@ -336,6 +340,37 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.live_markdown.on).into(),
         set: |a, v| a.live_markdown.on = is_true(v),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "liveMarkdownWrap",
+        get: |a| yes_no(a.live_markdown.wrap).into(),
+        set: |a, v| a.live_markdown.wrap = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "liveMarkdownBar",
+        get: |a| yes_no(a.live_markdown.bar).into(),
+        set: |a, v| a.live_markdown.bar = is_true(v),
+    },
+    // Settings > Customize Toolbar (crate::toolbar)
+    Setting {
+        gui_config: "NotepadEXToolbar",
+        attribute: "buttons",
+        get: |a| a.bar.layout.items_value(),
+        set: |a, v| a.bar.layout.read_items(v),
+    },
+    Setting {
+        gui_config: "NotepadEXToolbar",
+        attribute: "hiddenPlugins",
+        get: |a| crate::toolbar::set_value(&a.bar.layout.plugins_off),
+        set: |a, v| a.bar.layout.plugins_off = crate::toolbar::read_set(v),
+    },
+    Setting {
+        gui_config: "NotepadEXToolbar",
+        attribute: "removedPluginButtons",
+        get: |a| crate::toolbar::set_value(&a.bar.layout.removed),
+        set: |a, v| a.bar.layout.removed = crate::toolbar::read_set(v),
+    },
     // View > Breadcrumbs (crate::breadcrumbs)
     Setting {
         gui_config: "NotepadEXView",
@@ -362,6 +397,13 @@ pub const VIEW: &[Setting] = &[
         attribute: "scrollBarMarks",
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
+    },
+    // View > Graph View (crate::notes_graph)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "graph",
+        get: |a| a.wiki.graph.opts.value(),
+        set: |a, v| a.wiki.graph.opts = crate::notes_graph::Options::read(v),
     },
     // View > Git > Inline Blame (crate::git)
     Setting {
@@ -671,6 +713,15 @@ fn without_defaults(values: Values, defaults: &Values) -> Values {
         .into_iter()
         .filter(|(k, v)| defaults.get(k) != Some(v))
         .collect()
+}
+
+/// The Explorer's folders of this window, as `config.xml` has them.
+pub fn folders_value(app: &App) -> String {
+    let folders = app.panels.folders.iter();
+    folders
+        .map(|p| p.display().to_string())
+        .collect::<Vec<_>>()
+        .join("|")
 }
 
 /// The Explorer's folders, in [`Values`].

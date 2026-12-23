@@ -5,6 +5,7 @@ use super::coverage::FileCoverage;
 use super::model::{CaseId, Framework, Node};
 use super::state::{start_all, Detail, Mode, Selection};
 use super::*;
+use crate::motion::UiExt as _;
 use crate::scroll_menu::ResponseExt as _;
 use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Sense, Stroke, Ui};
 use std::path::{Path, PathBuf};
@@ -178,7 +179,7 @@ fn summary(app: &App, ui: &mut Ui) {
     let t = &app.tests;
     ui.horizontal_wrapped(|ui| {
         if let Some(r) = &t.running {
-            ui.spinner();
+            ui.busy();
             let what = match r.mode {
                 Mode::Run => "Running",
                 Mode::Cover => "Running with coverage:",
@@ -186,7 +187,7 @@ fn summary(app: &App, ui: &mut Ui) {
             };
             ui.label(format!("{what} {}", r.name));
         } else if t.searching.is_some() {
-            ui.spinner();
+            ui.busy();
             ui.label("Looking for tests...");
         }
         let n = &t.tree;

@@ -26,6 +26,8 @@
 //     and async decoding. An image without alt stops the build.
 //   <details class="faq"><summary>Q</summary>A</details> is also written as FAQPage data.
 //   <ol class="steps"> numbered steps; with data-howto="Name" also HowTo data.
+//   <h2 data-en>       a section that is not translated yet: translations show it in
+//                      English until they have it too.
 //   {{repo}}, {{issues}}, {{newissue}} and {{version}} are replaced.
 //
 // Translations live in content/docs/<lang>/ with the same files and the same headings,
@@ -105,6 +107,22 @@ const headingIds = (body) => {
   return ids;
 };
 
+// A page's text before the first <h2>, and each <h2> with what follows it.
+const splitSections = (body) => body.split(/(?=<h2[\s>])/);
+const NOT_TRANSLATED = /^<h2(?=[^>]*\sdata-en[\s>])/;
+
+/**
+ * An English section marked <h2 data-en> is not translated yet. Translations
+ * that lack such sections get them in English, in their places.
+ */
+function addEnglishSections(body, english) {
+  const en = splitSections(english);
+  const own = splitSections(body);
+  if (own.length === en.length || own.length !== en.filter((s) => !NOT_TRANSLATED.test(s)).length) return body;
+  let i = 0;
+  return en.map((s) => (NOT_TRANSLATED.test(s) ? `<div lang="en">\n${s.trim()}\n</div>\n\n` : own[i++])).join("");
+}
+
 const ICON_SEARCH = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>`;
 const ICON_LANG = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8M12 3c2.3 2.5 3.5 5.5 3.5 9s-1.2 6.5-3.5 9c-2.3-2.5-3.5-5.5-3.5-9s1.2-6.5 3.5-9z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
 
@@ -176,6 +194,7 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
       let translated = L.code === "en";
       if (!translated && existsSync(file)) {
         pg = readPage(file);
+        pg.body = addEnglishSections(pg.body, en.body);
         translated = true;
       }
       return {
@@ -273,7 +292,7 @@ ${panels.map((p, i) => `<div class="os-tabs__panel" role="tabpanel" id="${id}-p$
         howto.push({ name, steps });
         return m;
       });
-      html = html.replace(/ data-howto="[^"]+"/g, "");
+      html = html.replace(/ data-howto="[^"]+"/g, "").replace(/(<h2[^>]*?) data-en(?=[\s>])/g, "$1");
       return { html, toc, faq, howto };
     }
 
@@ -462,9 +481,10 @@ ${ld.map(ldTag).join("\n")}
       }
       if (faq.length) ld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
       for (const h of howto) ld.push({ "@context": "https://schema.org", "@type": "HowTo", name: h.name, step: h.steps.map((t, k) => ({ "@type": "HowToStep", position: k + 1, text: t })) });
-      const cards = page.isIndex
-        ? `<div class="cards">${s.items
-            .slice(1)
+      // The section's pages, except those the overview has cards for itself.
+      const rest = page.isIndex ? s.items.slice(1).filter((p) => !html.includes(`<a class="card" href="${p.path}"`)) : [];
+      const cards = rest.length
+        ? `<div class="cards">${rest
             .map((p) => `<a class="card" href="${p.path}"><b>${esc(p.title)}${badge(p)}</b><span>${esc(p.description)}</span></a>`)
             .join("")}</div>`
         : "";

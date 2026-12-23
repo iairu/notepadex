@@ -1,0 +1,31 @@
+<!--
+title: Settings profiles
+seo: Settings profiles, and import from VS Code
+description: Switch between sets of preferences, shortcuts, themes and panels in NotepadEX, tie one to a folder, and import settings from VS Code or Notepad++.
+-->
+<p>A profile is a named set of settings: preferences, keyboard shortcuts, theme, extensions and panel layout. Switching changes all of them at once, without a restart. Everything is in <b>Settings &gt; Profiles</b>, and in the status bar once there is a second profile.</p>
+
+<h2>Make a profile</h2>
+<p><b>New Profile...</b> starts from a copy of another profile, from NotepadEX's defaults, or from a template: Writing, Presentation or Code Review. <b>Default</b> is the settings you always had.</p>
+<p>For each part you choose whether the profile has its own or uses Default's:</p>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Preferences</td><td>The Preferences window, the View menu and <code>settings.json</code></td></tr>
+<tr><td>Shortcuts</td><td>The Shortcut Mapper, the keymap, macros and Run commands</td></tr>
+<tr><td>Theme</td><td>Light or dark, the theme and the Style Configurator</td></tr>
+<tr><td>Zed extensions</td><td>Which installed extensions are on</td></tr>
+<tr><td>Panel layout</td><td>Which panels are open, and where</td></tr>
+</tbody>
+</table>
+
+<h2>A profile for a folder</h2>
+<p>Tie a folder to a profile in <b>Settings &gt; Profiles</b>, and a window that opens the folder uses that profile until it leaves. <code>notepadex -profile="Name"</code> starts with a profile.</p>
+
+<h2>Export and import</h2>
+<p><b>Export Profile...</b> writes one <code>.nexprofile</code> file with the parts you tick. Tokens, accounts and folders of this computer are left out. <b>Import Profile...</b> shows what is in a file first, and always makes a new profile.</p>
+<ul>
+<li><b>Import from VS Code...</b> finds VS Code, VSCodium, Cursor and Windsurf by itself and takes the editor settings, the font, the theme when there is the same one here, and your changed shortcuts. What cannot be taken is listed.</li>
+<li><b>Import from Notepad++...</b> takes the preferences, shortcuts, macros, styles, themes and user-defined languages.</li>
+</ul>
+<p>To have your profiles on every device, tick <b>Profiles</b> in <a href="/docs/sync/settings-sync/">settings sync</a>.</p>

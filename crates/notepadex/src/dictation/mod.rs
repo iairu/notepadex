@@ -329,6 +329,8 @@ fn writable(app: &App) -> Option<usize> {
         || crate::hex_view::active(app)
         || crate::pdf_view::active(app)
         || crate::canvas::active(app)
+        || crate::umlet::active(app)
+        || crate::diagram::active(app)
         || crate::kanban::active(app)
         || crate::image_view::shows(app, di);
     (!other && !app.tabs[i].view.read_only && !app.tabs[di].view.read_only).then_some(di)

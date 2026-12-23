@@ -10,6 +10,9 @@
 //! text. When several files match, the one in the linking note's folder
 //! wins, then the one with the shortest path.
 //!
+//! Links written the Markdown way, `[text](folder/Name.md)`, count too: they
+//! go from the linking note's folder. Neither kind counts inside code.
+//!
 //! A double-click on a link (or a Ctrl+click when multi-editing is off, or
 //! Notes: Follow Link at Caret) opens the note, and creates it next to the
 //! linking note when there is none yet. View > Backlinks lists the notes
@@ -31,12 +34,8 @@ use std::sync::Arc;
 
 pub const CMD_BACKLINKS: i32 = 904_600;
 pub const CMD_FOLLOW_LINK: i32 = 904_601;
-/// View > Graph View (crate::notes_graph).
-pub const CMD_GRAPH: i32 = 904_602;
 /// View > Tags (crate::notes_graph).
 pub const CMD_TAGS: i32 = 904_603;
-/// Notes: Open Local Graph: the graph of the current note's neighbours.
-pub const CMD_LOCAL_GRAPH: i32 = 904_604;
 
 pub const TITLE: &str = "Backlinks";
 
@@ -54,39 +53,26 @@ const RESCAN_SECONDS: f64 = 10.0;
 const SNIPPET_CHARS: usize = 120;
 
 pub fn handles(id: i32) -> bool {
-    matches!(
-        id,
-        CMD_BACKLINKS | CMD_FOLLOW_LINK | CMD_GRAPH | CMD_TAGS | CMD_LOCAL_GRAPH
-    )
+    matches!(id, CMD_BACKLINKS | CMD_FOLLOW_LINK | CMD_TAGS) || crate::notes_graph::handles(id)
 }
 
 pub fn palette_entries() -> Vec<(String, i32)> {
-    vec![
+    let mut out = vec![
         (format!("View: {TITLE}"), CMD_BACKLINKS),
         ("Notes: Follow Link at Caret".to_string(), CMD_FOLLOW_LINK),
-        (
-            format!("View: {}", crate::notes_graph::GRAPH_TITLE),
-            CMD_GRAPH,
-        ),
-        ("Notes: Open Local Graph".to_string(), CMD_LOCAL_GRAPH),
         (
             format!("View: {}", crate::notes_graph::TAGS_TITLE),
             CMD_TAGS,
         ),
-    ]
+    ];
+    out.extend(crate::notes_graph::palette_entries());
+    out
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_BACKLINKS => app.panels.toggle(crate::panels::Panel::Backlinks),
-        CMD_GRAPH => app.panels.toggle(crate::panels::Panel::Graph),
         CMD_TAGS => app.panels.toggle(crate::panels::Panel::Tags),
-        CMD_LOCAL_GRAPH => {
-            app.wiki.graph.local = true;
-            if !app.panels.is_open(crate::panels::Panel::Graph) {
-                app.panels.toggle(crate::panels::Panel::Graph);
-            }
-        }
         CMD_FOLLOW_LINK => {
             let tab = app.tab();
             let pos = tab.doc.sel.caret;
@@ -96,7 +82,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.notify(ctx, "There is no [[link]] at the caret");
             }
         }
-        _ => {}
+        _ => crate::notes_graph::run(app, ctx, id),
     }
 }
 
@@ -186,23 +172,162 @@ pub struct Ref {
     pub heading: Option<String>,
     /// The line, trimmed and cut short.
     pub snippet: String,
+    /// A Markdown link, `[text](folder/Name.md)`: `target` is a path from
+    /// the note's folder rather than a name.
+    pub path: bool,
 }
 
-/// The links of a note's text.
+/// Whether a text can have links: most files have none, and are not gone
+/// through line by line.
+fn may_link(text: &str) -> bool {
+    text.contains("[[") || text.contains("](")
+}
+
+/// The links of a note's text, those in code left out.
 pub fn refs(text: &str) -> Vec<Ref> {
     let mut out = Vec::new();
+    if !may_link(text) {
+        return out;
+    }
+    let mut fence: Option<(char, usize)> = None;
     for (line, raw) in text.lines().enumerate() {
-        if !raw.contains("[[") {
+        let t = raw.trim_start();
+        let mark = t.chars().next().filter(|c| matches!(c, '`' | '~'));
+        let run = mark.map_or(0, |m| t.chars().take_while(|c| *c == m).count());
+        if let Some((open, len)) = fence {
+            if mark == Some(open) && run >= len && t[run..].trim().is_empty() {
+                fence = None;
+            }
             continue;
         }
-        let chars: Vec<char> = raw.chars().collect();
-        for l in parse_line(&chars) {
+        // (```code``` on one line opens nothing)
+        if let Some(m) = mark.filter(|m| run >= 3 && !(*m == '`' && t[run..].contains('`'))) {
+            fence = Some((m, run));
+            continue;
+        }
+        if !may_link(raw) {
+            continue;
+        }
+        let mut chars: Vec<char> = raw.chars().collect();
+        blank_code(&mut chars);
+        let wiki = parse_line(&chars).into_iter().map(|l| (l, false));
+        let mut found: Vec<(WikiLink, bool)> = wiki.collect();
+        found.extend(parse_paths(&chars).into_iter().map(|l| (l, true)));
+        found.sort_by_key(|(l, _)| l.start);
+        for (l, path) in found {
             out.push(Ref {
                 line,
                 col: l.start,
                 target: l.target,
                 heading: l.heading,
                 snippet: snippet(raw),
+                path,
+            });
+        }
+    }
+    out
+}
+
+/// Spaces in place of the `code` of a line.
+fn blank_code(chars: &mut [char]) {
+    let run_at = |chars: &[char], i: usize| chars[i..].iter().take_while(|c| **c == '`').count();
+    let mut i = 0;
+    while i < chars.len() {
+        let open = run_at(chars, i);
+        if open == 0 {
+            i += 1;
+            continue;
+        }
+        let mut j = i + open;
+        let close = loop {
+            if j >= chars.len() {
+                break None;
+            }
+            match run_at(chars, j) {
+                0 => j += 1,
+                n if n == open => break Some(j + n),
+                n => j += n,
+            }
+        };
+        i = match close {
+            Some(end) => {
+                chars[i..end].fill(' ');
+                end
+            }
+            None => i + open,
+        };
+    }
+}
+
+/// The Markdown links of a line that go to a file: `[text](dir/a.md)`,
+/// `![](picture.png)`, `[text](<a b.md#Heading> "title")`. Addresses
+/// (`https:`, `mailto:`) and links within the note (`#heading`) are none.
+fn parse_paths(chars: &[char]) -> Vec<WikiLink> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    let mut i = 0;
+    while i + 1 < chars.len() {
+        if chars[i] != ']' || chars[i + 1] != '(' {
+            i += 1;
+            continue;
+        }
+        // the `[` that goes with it: the text can have brackets of its own
+        let mut depth = 0;
+        let start = (from..=i).rev().find(|&k| {
+            match chars[k] {
+                ']' => depth += 1,
+                '[' => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        });
+        let mut j = i + 2;
+        let angle = chars.get(j) == Some(&'<');
+        if angle {
+            j += 1;
+        }
+        let begin = j;
+        let mut parens = 0;
+        while j < chars.len() {
+            match chars[j] {
+                '>' if angle => break,
+                _ if angle => {}
+                '(' => parens += 1,
+                ')' if parens == 0 => break,
+                ')' => parens -= 1,
+                ' ' | '\t' => break,
+                _ => {}
+            }
+            j += 1;
+        }
+        let dest: String = chars[begin..j].iter().collect();
+        let end = (j..chars.len()).find(|&k| chars[k] == ')');
+        let (Some(start), Some(end)) = (start, end) else {
+            i += 2;
+            continue;
+        };
+        i = end + 1;
+        from = i;
+        let scheme = dest.split_once(':').is_some_and(|(s, _)| {
+            s.len() > 1
+                && s.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+        });
+        if scheme || dest.starts_with("//") {
+            continue;
+        }
+        let (path, heading) = match dest.split_once('#') {
+            Some((p, h)) => (p, Some(h)),
+            None => (dest.as_str(), None),
+        };
+        let decode = |s: &str| crate::md_images::percent_decode(s).trim().to_string();
+        let target = decode(path);
+        if !target.is_empty() {
+            out.push(WikiLink {
+                start,
+                end: end + 1,
+                target,
+                heading: heading.map(decode).filter(|h| !h.is_empty()),
             });
         }
     }
@@ -276,7 +401,7 @@ pub struct Target {
 #[derive(Debug, Default)]
 pub struct Resolver {
     pub targets: Vec<Target>,
-    paths: std::collections::HashSet<PathBuf>,
+    paths: HashMap<PathBuf, usize>,
     by_key: HashMap<String, Vec<usize>>,
 }
 
@@ -290,10 +415,11 @@ impl Resolver {
     }
 
     pub fn add(&mut self, t: Target) {
-        if !self.paths.insert(t.path.clone()) {
+        if self.paths.contains_key(&t.path) {
             return;
         }
         let i = self.targets.len();
+        self.paths.insert(t.path.clone(), i);
         for k in keys(&t.rel) {
             let list = self.by_key.entry(k).or_default();
             if !list.contains(&i) {
@@ -301,6 +427,22 @@ impl Resolver {
             }
         }
         self.targets.push(t);
+    }
+
+    /// The file the link `r` of the note at `from` goes to.
+    pub fn resolve_ref(&self, r: &Ref, from: Option<&Path>) -> Option<&Target> {
+        if !r.path {
+            return self.resolve(&r.target, from);
+        }
+        if let Some(dir) = from.and_then(Path::parent) {
+            let path = join(dir, &r.target);
+            if let Some(&i) = self.paths.get(&path) {
+                return Some(&self.targets[i]);
+            }
+        }
+        // as Obsidian does: from the workspace's folder, or by its name
+        let name = r.target.replace('\\', "/");
+        self.resolve(name.trim_start_matches("../"), from)
     }
 
     /// The file `name` links to from the note at `from`.
@@ -315,6 +457,21 @@ impl Resolver {
                 .then(a.rel.cmp(&b.rel))
         })
     }
+}
+
+/// `rel` from the folder `dir`, its `.` and `..` followed.
+fn join(dir: &Path, rel: &str) -> PathBuf {
+    let mut out = dir.to_path_buf();
+    for part in rel.replace('\\', "/").split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                out.pop();
+            }
+            p => out.push(p),
+        }
+    }
+    out
 }
 
 // ----- the index ---------------------------------------------------------------
@@ -375,14 +532,40 @@ pub struct Note {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Index {
     pub roots: Vec<PathBuf>,
+    /// `roots` as the paths of tabs have them ([`tab_path`]).
+    pub real_roots: Vec<PathBuf>,
     pub files: Vec<Target>,
     pub notes: Vec<Note>,
 }
 
-/// Reads the files of `roots` and the links of their notes.
+/// The path a tab opened at `path` gets (`App::open_path`): links are
+/// followed, and on Windows it starts with `\\?\`. Folders keep the path
+/// they were opened with, which may be another one for the same place.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn tab_path(path: &Path) -> PathBuf {
+    // a remote folder is no folder here
+    if nex_core::ssh::locate(path).is_some() {
+        return path.to_path_buf();
+    }
+    let real = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    nex_core::wsl::normalize(&real)
+}
+
+/// Reads the files of `roots` and the links of their notes. The files have
+/// the paths their tabs have, so that an open note is not taken for another.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn scan(roots: &[PathBuf]) -> Index {
-    let files = crate::file_finder::list_files(roots);
+    let real_roots: Vec<PathBuf> = roots.iter().map(|r| tab_path(r)).collect();
+    let mut files = crate::file_finder::list_files(roots);
+    for f in &mut files {
+        let real = roots
+            .iter()
+            .zip(&real_roots)
+            .find_map(|(root, real)| Some(real.join(f.path.strip_prefix(root).ok()?)));
+        if let Some(real) = real {
+            f.path = real;
+        }
+    }
     let mut notes = Vec::new();
     #[cfg(not(target_arch = "wasm32"))]
     let utc_offset = crate::platform::utc_offset_secs();
@@ -407,6 +590,7 @@ pub fn scan(roots: &[PathBuf]) -> Index {
     }
     Index {
         roots: roots.to_vec(),
+        real_roots,
         files: targets(files),
         notes,
     }
@@ -425,11 +609,7 @@ fn targets(files: Vec<crate::palette::FileEntry>) -> Vec<Target> {
 /// The links, tags and properties of the note `bytes`.
 fn note_of(path: PathBuf, rel: String, bytes: &[u8], stat: Stat) -> Note {
     let text = String::from_utf8_lossy(bytes);
-    let refs = if text.contains("[[") {
-        refs(&text)
-    } else {
-        Vec::new()
-    };
+    let refs = refs(&text);
     Note {
         path,
         rel,
@@ -548,8 +728,14 @@ fn tab_is_note(app: &App, i: usize) -> bool {
 /// else the file name.
 pub(crate) fn rel_of(app: &App, path: &Path) -> String {
     let roots = &app.panels.folders;
-    for root in roots {
-        if let Ok(r) = path.strip_prefix(root) {
+    let index = &app.wiki.index;
+    for (i, root) in roots.iter().enumerate() {
+        let real = index.real_roots.get(i).filter(|_| index.roots == *roots);
+        let inside = path
+            .strip_prefix(root)
+            .ok()
+            .or_else(|| path.strip_prefix(real?).ok());
+        if let Some(r) = inside {
             let r = r.to_string_lossy().replace('\\', "/");
             if roots.len() > 1 {
                 let name = root
@@ -608,6 +794,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if let Some(pos) = clicked.or(defn) {
         follow_at(app, ctx, pos);
     }
+    crate::notes_graph::frame(app, ctx);
+    if app.tabs.is_empty() {
+        return;
+    }
     if app.panels.is_open(crate::panels::Panel::Backlinks) {
         refresh_index(app, ctx);
         refresh_shown(app);
@@ -620,6 +810,15 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         refresh_index(app, ctx);
         refresh_vault(app);
     }
+}
+
+/// Whether the notes of the workspace are being read.
+pub(crate) fn reading(app: &App) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    let now = app.wiki.pending.is_some();
+    #[cfg(target_arch = "wasm32")]
+    let now = app.wiki.web.reading.is_some() || nex_core::fs::scanning();
+    now || app.wiki.index.roots != app.panels.folders
 }
 
 fn refresh_index(app: &mut App, ctx: &egui::Context) {
@@ -746,6 +945,7 @@ fn refresh_in_browser(app: &mut App, ctx: &egui::Context, roots: Vec<PathBuf>) {
             set_index(
                 app,
                 Index {
+                    real_roots: roots.clone(),
                     roots,
                     files,
                     notes,
@@ -802,11 +1002,7 @@ fn tab_note(app: &mut App, i: usize) -> (Arc<Vec<Ref>>, Arc<NoteMeta>) {
         }
     }
     let text = app.tabs[i].doc.text();
-    let refs = Arc::new(if text.contains("[[") {
-        refs(&text)
-    } else {
-        Vec::new()
-    });
+    let refs = Arc::new(refs(&text));
     let meta = Arc::new(crate::note_meta::parse(&text));
     app.wiki
         .tab_refs
@@ -880,7 +1076,7 @@ pub fn build_vault(sources: Vec<Source>, resolver: &Resolver, generation: u64) -
     let mut seen = std::collections::HashSet::new();
     for (from, (path, _, refs, _)) in sources.iter().enumerate() {
         for r in refs.iter() {
-            match resolver.resolve(&r.target, Some(path)) {
+            match resolver.resolve_ref(r, Some(path)) {
                 Some(t) => {
                     let to = match by_path.get(&t.path) {
                         Some(&i) => i,
@@ -902,8 +1098,13 @@ pub fn build_vault(sources: Vec<Source>, resolver: &Resolver, generation: u64) -
                         links.push((from, to));
                     }
                 }
+                // a Markdown link to anything but a note next to this one or
+                // below is no note to write yet
+                None if r.path
+                    && (!is_note_path(Path::new(&r.target)) || r.target.contains("..")) => {}
                 None => {
-                    let name = r.target.trim().to_string();
+                    let name = r.target.trim();
+                    let name = name.strip_suffix(".md").unwrap_or(name).to_string();
                     if !missing
                         .iter()
                         .any(|(f, n)| *f == from && n.eq_ignore_ascii_case(&name))
@@ -955,7 +1156,7 @@ fn refresh_vault(app: &mut App) {
             && a.1
                 .iter()
                 .zip(b.1.iter())
-                .all(|(x, y)| x.target == y.target)
+                .all(|(x, y)| x.target == y.target && x.path == y.path)
     };
     let old = &app.wiki.vault_open;
     let unchanged = app.wiki.vault_for.as_ref().is_some_and(|k| k.1 == key.1)
@@ -1041,7 +1242,7 @@ fn refresh_shown(app: &mut App) {
                 .iter()
                 .filter(|x| {
                     resolver
-                        .resolve(&x.target, Some(path))
+                        .resolve_ref(x, Some(path))
                         .is_some_and(|t| t.path == *cur)
                 })
                 .cloned()
@@ -1061,7 +1262,7 @@ fn refresh_shown(app: &mut App) {
             .iter()
             .map(|r| Outgoing {
                 r: r.clone(),
-                to: resolver.resolve(&r.target, current.as_deref()).cloned(),
+                to: resolver.resolve_ref(r, current.as_deref()).cloned(),
             })
             .collect()
     } else {
@@ -1283,7 +1484,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
     let t = app.theme;
     let shown = app.wiki.shown.clone();
     let mut go: Option<(PathBuf, usize, usize)> = None;
-    let mut follow_link: Option<(String, Option<String>)> = None;
+    let mut follow_link: Option<Outgoing> = None;
     let small = egui::FontId::proportional(11.5);
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(6, 4))
@@ -1387,7 +1588,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                         }
                         if resp.clicked() {
-                            follow_link = Some((o.r.target.clone(), o.r.heading.clone()));
+                            follow_link = Some(o.clone());
                         }
                     }
                     if crate::platform::has_folders() && app.panels.folders.is_empty() {
@@ -1408,8 +1609,14 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             go_to_line(app, line, col);
         }
     }
-    if let Some((name, heading)) = follow_link {
-        follow(app, &ctx, &name, heading.as_deref());
+    match follow_link {
+        Some(Outgoing { r, to: Some(to) }) => open_then(app, &to.path, move |app| {
+            if let Some(h) = r.heading {
+                go_to_heading(app, &h);
+            }
+        }),
+        Some(Outgoing { r, to: None }) => follow(app, &ctx, &r.target, r.heading.as_deref()),
+        None => {}
     }
 }
 
@@ -1455,6 +1662,48 @@ mod tests {
         assert_eq!((r[0].line, r[0].col, r[0].target.as_str()), (2, 4, "One"));
         assert_eq!((r[1].line, r[1].heading.as_deref()), (3, Some("H")));
         assert_eq!(r[1].snippet, "and [[Two#H]] too");
+    }
+
+    #[test]
+    fn refs_of_markdown_links() {
+        let r = refs(
+            "[a](x.md) ![p [1]](img/p.png \"t\") [[W]] [u](https://e.x/a.md) [m](mailto:a@b)\n\
+             [s](<a b.md#Top>) [e](../c%20d.md) [h](#here) [n](f(1).md) `[c](c.md) [[c]]`\n\
+             ```\n[no](no.md) [[no]]\n```\n``` one ``` [[yes]]\n~~~~\n~~~\n[[no]]\n~~~~\n[[end]]\n",
+        );
+        let got: Vec<(usize, &str, Option<&str>, bool)> = r
+            .iter()
+            .map(|r| (r.line, r.target.as_str(), r.heading.as_deref(), r.path))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (0, "x.md", None, true),
+                (0, "img/p.png", None, true),
+                (0, "W", None, false),
+                (1, "a b.md", Some("Top"), true),
+                (1, "../c d.md", None, true),
+                (1, "f(1).md", None, true),
+                (5, "yes", None, false),
+                (10, "end", None, false),
+            ]
+        );
+        assert_eq!(r[1].col, 11);
+    }
+
+    #[test]
+    fn markdown_links_go_from_the_notes_folder() {
+        let r = Resolver::new(vec![t("a/One.md"), t("b/One.md"), t("Top.md")]);
+        let to = |text: &str| {
+            let from = Path::new("/w/a/x.md");
+            r.resolve_ref(&refs(text)[0], Some(from))
+                .map(|t| t.rel.clone())
+        };
+        assert_eq!(to("[x](../b/One.md)").as_deref(), Some("b/One.md"));
+        assert_eq!(to("[x](./One.md)").as_deref(), Some("a/One.md"));
+        assert_eq!(to("[x](../Top.md)").as_deref(), Some("Top.md"));
+        assert_eq!(to("[x](Top.md)").as_deref(), Some("Top.md"));
+        assert_eq!(to("[x](Nope.md)"), None);
     }
 
     fn t(path: &str) -> Target {
@@ -1565,6 +1814,14 @@ mod tests {
             .map(|n| n.rel.as_str())
             .collect();
         assert_eq!(back, vec!["notes/Plan.md"]);
+        // a folder opened by another path: the notes have their tabs' paths
+        let real = std::fs::canonicalize(&dir).unwrap();
+        for root in [dir.clone(), dir.join("notes").join("..")] {
+            let index = scan(std::slice::from_ref(&root));
+            assert_eq!((&index.roots[0], &index.real_roots[0]), (&root, &real));
+            let home = index.notes.iter().find(|n| n.rel == "Home.md").unwrap();
+            assert_eq!(home.path, real.join("Home.md"));
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

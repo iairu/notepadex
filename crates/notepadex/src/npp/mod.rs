@@ -47,6 +47,17 @@ static PLUGIN_MESSAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 pub fn set_plugin_message(message: String) {
     let _ = PLUGIN_MESSAGE.set(message);
 }
+
+/// The `-pluginMessage` of a second launch: told to the plugins now, or
+/// once they are ready.
+#[cfg(windows)]
+pub fn send_plugin_message(app: &mut App, message: String) {
+    if app.npp.host.is_some() {
+        win::plugin_message(app, &message);
+    } else {
+        set_plugin_message(message);
+    }
+}
 use std::collections::HashMap;
 
 /// The commands of the plugins' menu entries (`ID_PLUGINS_CMD` of Notepad++
@@ -99,6 +110,10 @@ pub struct NppPlugins {
     /// What plugins were told of lists and call tips.
     #[cfg(test)]
     pub told: Vec<popup::Notice>,
+    /// Entries of plugin menus, for the tests: a plugin itself needs
+    /// Windows.
+    #[cfg(test)]
+    pub commands: Vec<(String, i32)>,
 }
 
 /// The sizes the user gave the docks of plugin panels, and where their
@@ -171,39 +186,6 @@ pub struct ToolbarButton {
     pub command: i32,
     pub tip: String,
     pub icons: [egui::TextureHandle; 2],
-}
-
-/// The plugins' buttons at the end of the toolbar, as Notepad++ adds them.
-pub fn toolbar_ui(app: &App, ui: &mut egui::Ui, icon: f32, clicked: &mut Option<i32>) {
-    if app.npp.toolbar.is_empty() {
-        return;
-    }
-    let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, icon + 6.0), egui::Sense::hover());
-    ui.painter().vline(
-        r.center().x,
-        r.y_range().shrink(2.0),
-        egui::Stroke::new(1.0, app.theme.line),
-    );
-    for b in &app.npp.toolbar {
-        let tex = &b.icons[usize::from(app.theme.is_dark())];
-        let image = egui::Image::new((tex.id(), egui::vec2(icon, icon)));
-        #[cfg(windows)]
-        let checked = win::checked(app, b.command);
-        #[cfg(not(windows))]
-        let checked = false;
-        let button = egui::Button::image(image)
-            .frame_when_inactive(checked)
-            .selected(checked);
-        let resp = ui
-            .scope(|ui| {
-                ui.spacing_mut().button_padding = egui::vec2(3.0, 3.0);
-                ui.add(button)
-            })
-            .inner;
-        if resp.on_hover_text(b.tip.as_str()).clicked() {
-            *clicked = Some(b.command);
-        }
-    }
 }
 
 /// A status bar text a plugin set, and the state it was set in.
@@ -311,12 +293,40 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 
 /// The commands of the plugins' DLLs, for the command palette.
 pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
+    #[cfg(test)]
+    if !app.npp.commands.is_empty() {
+        return app.npp.commands.clone();
+    }
     #[cfg(windows)]
     return win::palette_entries(app);
     #[cfg(not(windows))]
     {
         let _ = app;
         Vec::new()
+    }
+}
+
+/// The name a plugin gave command `id` when it was loaded, after the
+/// plugin's own ("NPP Plug-Ins: Compare: Set as First"): its menu entry can
+/// say something else later.
+pub fn command_name(app: &App, id: i32) -> Option<String> {
+    #[cfg(windows)]
+    return win::command_name(app, id);
+    #[cfg(not(windows))]
+    {
+        let _ = (app, id);
+        None
+    }
+}
+
+/// Whether the entry of a plugin's command is checked in its menu.
+pub fn command_checked(app: &App, id: i32) -> bool {
+    #[cfg(windows)]
+    return win::checked(app, id);
+    #[cfg(not(windows))]
+    {
+        let _ = (app, id);
+        false
     }
 }
 
