@@ -1654,10 +1654,15 @@ fn open_text(app: &mut App, name: &str, text: &str, lang: Option<&str>) {
 
 /// Opens file `path` with the caret on line `line` (from 0).
 fn open_at(app: &mut App, path: &Path, line: Option<usize>) {
-    app.open_path(path);
     let Some(line) = line else {
+        app.open_path(path);
         return;
     };
+    let at = path.to_path_buf();
+    app.open_path_then(path, move |app| caret_at(app, &at, line));
+}
+
+fn caret_at(app: &mut App, path: &Path, line: usize) {
     if app.tab().doc.path.as_deref() == Some(path) {
         let tab = app.tab();
         let l = line.min(tab.doc.len_lines().saturating_sub(1));

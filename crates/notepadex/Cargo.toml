@@ -177,7 +177,7 @@ wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
     "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "Navigator", "Window",
-    "Response",
+    "Response", "console",
 ] }
 
 [features]

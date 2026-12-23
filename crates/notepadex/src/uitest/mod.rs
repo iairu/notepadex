@@ -12,6 +12,7 @@
 //! - `clones` shows a document in two views.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `replace_files` replaces in files, and undoes it.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `update` downloads a new version in the updater's window.
 //!
@@ -24,13 +25,16 @@
 //! reach another. Programs, the browser, the clipboard and the system's
 //! file boxes are kept in ([`outside`], crate `nex-dialogs`).
 
+mod agent;
 mod cases;
 mod cells;
 mod clones;
+mod debugger;
 mod dialogs;
 mod driver;
 mod menus;
 mod raster;
+mod replace_files;
 mod tabs;
 mod update;
 

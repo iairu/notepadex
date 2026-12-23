@@ -561,7 +561,7 @@ fn transfer_native(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn need_tar(server: &Server) -> Result<(), String> {
+pub(crate) fn need_tar(server: &Server) -> Result<(), String> {
     nex_core::ssh::which(server, "tar")
         .map(|_| ())
         .ok_or_else(|| format!("{server}: moving files to or from a server needs tar there."))

@@ -122,6 +122,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             filters(app, ui);
             summary(app, ui);
             problem(app, ui, &mut acts);
+            unread(app, ui);
             let body = ui.available_rect_before_wrap();
             // the bar between the tree and what is below it
             let cut = body.top() + (body.height() * app.tests.split).round();
@@ -224,6 +225,20 @@ fn problem(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
         });
 }
 
+/// Remote folders that could not be searched.
+fn unread(app: &App, ui: &mut Ui) {
+    for e in &app.tests.unread {
+        egui::Frame::group(ui.style())
+            .fill(YELLOW.gamma_multiply(0.15))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(format!(
+                    "A remote folder could not be searched for tests.\n{e}"
+                ));
+            });
+    }
+}
+
 fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
     let t = &app.tests;
     if t.tree.nodes.is_empty() {
@@ -232,7 +247,7 @@ fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
             ui.label("No tests were found.");
             ui.add_space(4.0);
             ui.label(if t.elsewhere {
-                "Tests of folders in WSL or on a server cannot be run here yet."
+                "Tests of folders in WSL cannot be run here yet."
             } else {
                 "Open a folder with a Rust, Python, JavaScript, TypeScript or Go project: \
                  the tests of cargo test, pytest, Jest, Vitest and go test are listed here."
@@ -310,7 +325,10 @@ fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
                 let mut right = r.right() - 2.0;
                 let mut on_button = false;
                 if hot && t.running.is_none() {
-                    let debugs = n.test && n.id.as_ref().is_some_and(|i| i.container != "doc");
+                    // the debugger does not run on servers
+                    let debugs = n.test
+                        && p.remote.is_none()
+                        && n.id.as_ref().is_some_and(|i| i.container != "doc");
                     let buttons = [
                         ("▶", "Run", Mode::Run, true),
                         ("🐞", "Debug", Mode::Debug, debugs),
@@ -407,7 +425,7 @@ fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
         (
             "Debug Test".to_string(),
             Mode::Debug,
-            free && n.test && !doc,
+            free && n.test && !doc && app.tests.projects[n.project].remote.is_none(),
         ),
     ];
     for (label, mode, on) in entries {
@@ -653,14 +671,17 @@ fn shown_path(app: &App, path: &Path) -> String {
         .max_by_key(|p| p.dir.components().count());
     match of {
         Some(p) => {
-            let rel = super::model::slashes(path.strip_prefix(&p.dir).unwrap_or(path));
+            let rel = match p.remote.as_ref().and_then(|r| r.relative(path)) {
+                Some(rel) => rel,
+                None => super::model::slashes(path.strip_prefix(&p.dir).unwrap_or(path)),
+            };
             if app.tests.projects.len() > 1 {
                 format!("{}: {rel}", p.name)
             } else {
                 rel
             }
         }
-        None => path.display().to_string(),
+        None => crate::remote::shown(path),
     }
 }
 
@@ -672,8 +693,20 @@ fn open(app: &mut App, path: &Path, line: usize) {
         .position(|t| t.doc.path.as_deref() == Some(path))
     {
         Some(i) => app.activate(i),
-        None if path.is_file() => app.open_path(path),
+        None if path.is_file() || nex_core::ssh::locate(path).is_some() => {
+            // a file of a server comes a moment later
+            let at = path.to_path_buf();
+            app.open_path_then(path, move |app| show_line(app, &at, line));
+            return;
+        }
         None => return,
+    }
+    show_line(app, path, line);
+}
+
+fn show_line(app: &mut App, path: &Path, line: usize) {
+    if app.tabs.is_empty() {
+        return;
     }
     let tab = &mut app.tabs[app.active];
     if tab.doc.path.as_deref() == Some(path) {

@@ -79,6 +79,14 @@ export function storageSet(key, value) {
   }
 }
 
+export function storageRemove(key) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch (err) {
+    // no storage: nothing to remove
+  }
+}
+
 // Seconds since 1970-01-01 on the user's clock, in local time.
 export function localClockSecs() {
   const now = new Date();
@@ -107,7 +115,7 @@ export function isTouchDevice() {
 }
 
 // Asks before the page is closed while `dirty()` says there is unsaved work
-// that could not be stored.
+// that is not stored. `dirty` begins to store what is left.
 export function guardUnload(dirty) {
   window.addEventListener("beforeunload", (event) => {
     if (dirty()) {
