@@ -1,7 +1,7 @@
 //! The commands of the palette that come and go while the program runs:
 //! the menu entries made from lists (recent files, saved macros and Run
 //! commands, user defined languages, templates, open documents, spell check dictionaries, the themes
-//! of extensions, the plugins' DLLs). Gathered when the palette opens.
+//! of extensions, the plugins, Lua scripts). Gathered when the palette opens.
 
 use crate::app::App;
 use crate::palette::{Action, Entry};
@@ -12,7 +12,7 @@ pub fn update(app: &mut App) {
     app.palette.live = entries(app);
 }
 
-fn entries(app: &App) -> Vec<Entry> {
+pub fn entries(app: &App) -> Vec<Entry> {
     let mut out = Vec::new();
     let mut add = |label: String, id: i32| {
         out.push(Entry {
@@ -38,6 +38,12 @@ fn entries(app: &App) -> Vec<Entry> {
     }
     for (label, id) in crate::npp::palette_entries(app) {
         add(label, id);
+    }
+    for (label, id) in crate::nexplugins::palette_entries(app) {
+        add(label, id);
+    }
+    for (id, name) in app.scripts.entries() {
+        add(format!("Lua Scripts: {name}"), id);
     }
     for (id, path) in (crate::notes::ID_TEMPLATE..).zip(crate::notes::templates()) {
         let name = crate::notes::template_label(&path);

@@ -201,6 +201,10 @@ impl App {
             crate::crash::open_window(self);
             return;
         }
+        if id == crate::toolbar::CMD_CUSTOMIZE {
+            self.bar.window.open = true;
+            return;
+        }
         // Undo, Copy, Save... on the other side of a comparison
         if crate::compare::run_beside(self, ctx, id) {
             return;

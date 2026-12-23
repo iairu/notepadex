@@ -22,7 +22,7 @@
 use crate::app::App;
 use crate::folder_ops::Action;
 use crate::resources::cmd;
-use crate::scroll_menu::ResponseExt as _;
+use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use egui::text::LayoutJob;
 use egui::{pos2, vec2, Align2, Color32, FontId, Id, Key, Painter, Rect, Sense, Stroke, Ui};
 use std::collections::{HashMap, HashSet};
@@ -114,6 +114,9 @@ pub struct Explorer {
     compare: Option<PathBuf>,
     /// Timeline: the versions of a file, and when they were read.
     timeline: Option<(PathBuf, f64, Vec<crate::local_history::Entry>)>,
+    /// Expand Workspace to Parent Folder, to undo: the folders before and
+    /// after, the last one at the end.
+    widened: Vec<(Vec<PathBuf>, Vec<PathBuf>)>,
 }
 
 impl Default for Explorer {
@@ -137,6 +140,7 @@ impl Default for Explorer {
             clip: None,
             compare: None,
             timeline: None,
+            widened: Vec::new(),
         }
     }
 }
@@ -292,6 +296,44 @@ impl Explorer {
         self.scroll_to = Some(path.to_path_buf());
         self.scroll_frames = 10;
         true
+    }
+
+    /// The folders of the workspace once `root` gives way to `to`, a
+    /// folder above it. The other roots inside `to` are in its tree then.
+    /// The tree stays open at the folders it had.
+    fn widen(&mut self, roots: &[PathBuf], root: &Path, to: &Path) -> Vec<PathBuf> {
+        let mut after: Vec<PathBuf> = Vec::new();
+        for r in roots {
+            let new = if r == root { to } else { r.as_path() };
+            let inside = new != to && new.starts_with(to);
+            if !inside && !after.iter().any(|a| a == new) {
+                after.push(new.to_path_buf());
+            }
+        }
+        for r in roots.iter().filter(|r| r.starts_with(to) && *r != to) {
+            let open = self.is_expanded(r, true);
+            self.reveal(&after, r);
+            self.set_expanded(r, false, open);
+        }
+        self.reveal(&after, root);
+        self.widened.push((roots.to_vec(), after.clone()));
+        after
+    }
+
+    /// Whether the last widening can be undone: nothing else changed the
+    /// folders since.
+    fn can_unwiden(&self, roots: &[PathBuf]) -> bool {
+        self.widened.last().is_some_and(|(_, after)| after == roots)
+    }
+
+    /// The folders before the last widening.
+    fn unwiden(&mut self, roots: &[PathBuf]) -> Option<Vec<PathBuf>> {
+        if !self.can_unwiden(roots) {
+            return None;
+        }
+        let (before, _) = self.widened.pop()?;
+        self.selected = None;
+        Some(before)
     }
 
     /// A root folder left the workspace.
@@ -754,6 +796,12 @@ enum Act {
     Paste(PathBuf),
     CopyRelative(PathBuf),
     RemoveRoot(PathBuf),
+    /// Open in New Window.
+    NewWindow(PathBuf),
+    /// Expand Workspace to Parent Folder: this root gives way to a folder
+    /// above it.
+    Widen(PathBuf, PathBuf),
+    Unwiden,
     Dropped(crate::folder_ops::Drop),
     Activate(usize),
     Close(Vec<u64>),
@@ -900,6 +948,16 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             app.panels.folders.retain(|r| *r != root);
             app.panels.explorer.forget_root(&root);
         }
+        Act::NewWindow(dir) => crate::multiwindow::open_folder(app, ctx, &dir),
+        Act::Widen(root, to) => {
+            app.panels.folders = app.panels.explorer.widen(&roots, &root, &to);
+            crate::file_finder::remember(app, &to);
+        }
+        Act::Unwiden => {
+            if let Some(before) = app.panels.explorer.unwiden(&roots) {
+                app.panels.folders = before;
+            }
+        }
         Act::Dropped(d) => crate::folder_ops::drop(app, ctx, d),
         Act::Activate(i) => app.activate(i),
         Act::Close(ids) => app.request_close(ids),
@@ -1000,6 +1058,7 @@ pub fn caption_menu(app: &mut App, ui: &mut Ui, bar: Rect) {
                 acts.push(Act::Command(cmd::IDM_FILE_OPENFOLDERASWORKSPACE));
                 ui.close();
             }
+            widen_menu(ui, &app.panels.explorer, &app.panels.folders, &mut acts);
             if ui.button("Refresh Explorer").clicked() {
                 acts.push(Act::Refresh);
                 ui.close();
@@ -1019,6 +1078,53 @@ pub fn caption_menu(app: &mut App, ui: &mut Ui, bar: Rect) {
     for a in acts {
         apply(app, &ctx, a);
     }
+}
+
+/// The folders above `root`, the nearest first. Those above a remote
+/// folder are on its server.
+fn parents(root: &Path) -> Vec<PathBuf> {
+    // a browser gives no way up from the folder it was allowed to open
+    if crate::platform::IS_WEB {
+        return Vec::new();
+    }
+    let remote = nex_core::ssh::locate(root).is_some();
+    root.ancestors()
+        .skip(1)
+        .filter(|p| !p.as_os_str().is_empty())
+        .take_while(|p| !remote || nex_core::ssh::locate(p).is_some())
+        .map(Path::to_path_buf)
+        .collect()
+}
+
+/// Expand Workspace to Parent Folder, for the only root of `roots`, and
+/// its undo.
+fn widen_menu(ui: &mut Ui, ex: &Explorer, roots: &[PathBuf], acts: &mut Vec<Act>) {
+    if let [root] = roots {
+        widen_submenu(ui, root, acts);
+    }
+    if ex.can_unwiden(roots) && ui.button("Undo Expand Workspace").clicked() {
+        acts.push(Act::Unwiden);
+        ui.close();
+    }
+}
+
+fn widen_submenu(ui: &mut Ui, root: &Path, acts: &mut Vec<Act>) {
+    let parents = parents(root);
+    if parents.is_empty() {
+        return;
+    }
+    ui.scroll_menu_button("Expand Workspace to Parent Folder", |ui| {
+        for p in parents {
+            let name = match nex_core::ssh::locate(&p) {
+                Some((_, path)) => path,
+                None => p.display().to_string(),
+            };
+            if ui.button(name).clicked() {
+                acts.push(Act::Widen(root.to_path_buf(), p));
+                ui.close();
+            }
+        }
+    });
 }
 
 /// Check boxes showing or hiding each section.
@@ -1241,7 +1347,13 @@ impl App {
             let c = &mut self.panels.explorer.collapsed[s.index()];
             *c = !*c;
         }
-        resp.scroll_context_menu(|ui| sections_menu(ui, &mut self.panels.explorer));
+        resp.scroll_context_menu(|ui| {
+            if s == Section::Folders && !self.panels.folders.is_empty() {
+                widen_menu(ui, &self.panels.explorer, &self.panels.folders, acts);
+                ui.separator();
+            }
+            sections_menu(ui, &mut self.panels.explorer)
+        });
         if collapsed {
             return;
         }
@@ -1577,6 +1689,8 @@ impl App {
                     ex.compare.as_deref(),
                     acts,
                 );
+                ui.separator();
+                widen_menu(ui, ex, &roots, acts);
             }
         });
         if focused && ex.inline.is_none() {
@@ -2021,6 +2135,11 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
         );
         if row.root && !single_root {
             ui.separator();
+            widen_submenu(ui, &row.path, acts);
+            if ex.can_unwiden(tree.roots) && ui.button("Undo Expand Workspace").clicked() {
+                acts.push(Act::Unwiden);
+                ui.close();
+            }
             if ui.button("Remove Folder from Workspace").clicked() {
                 acts.push(Act::RemoveRoot(row.path.clone()));
                 ui.close();
@@ -2085,6 +2204,9 @@ fn row_menu(
             "",
             Act::Fs(Action::Terminal(folder.clone())),
         );
+        if dir {
+            pick(ui, "Open in New Window", "", Act::NewWindow(folder.clone()));
+        }
     }
     if dir {
         if !crate::platform::IS_WEB {
@@ -2438,6 +2560,27 @@ mod tests {
         assert!(ex.is_expanded(Path::new("/w/a/b"), false));
         assert_eq!(ex.selected.as_deref(), Some(Path::new("/w/a/b/c.txt")));
         assert!(!ex.reveal(&[root], Path::new("/elsewhere/x")));
+    }
+
+    #[test]
+    fn the_workspace_widens_and_back() {
+        let p = |s: &str| PathBuf::from(s);
+        let mut ex = Explorer::default();
+        let roots = vec![p("/w/app/src"), p("/other"), p("/w/lib")];
+        let after = ex.widen(&roots, Path::new("/w/app/src"), Path::new("/w"));
+        assert_eq!(after, [p("/w"), p("/other")]);
+        // open down to the folders that were roots
+        for d in ["/w/app", "/w/app/src", "/w/lib"] {
+            assert!(ex.is_expanded(Path::new(d), false), "{d}");
+        }
+        assert_eq!(ex.selected, Some(p("/w/app/src")));
+        // step by step back, as long as nothing else changed the folders
+        let top = ex.widen(&after, Path::new("/w"), Path::new("/"));
+        assert_eq!(top, [p("/")]);
+        assert_eq!(ex.unwiden(&[p("/else")]), None);
+        assert_eq!(ex.unwiden(&top), Some(after.clone()));
+        assert_eq!(ex.unwiden(&after), Some(roots.clone()));
+        assert_eq!(ex.unwiden(&roots), None);
     }
 
     #[test]

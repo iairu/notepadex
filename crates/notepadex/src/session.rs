@@ -73,6 +73,12 @@ pub struct Local {
     pub id: String,
     /// False with `-nosession`: nothing is read or written.
     pub persist: bool,
+    /// The window has folders of its own in Folder as Workspace (a folder
+    /// opened in a new window): the session keeps them, and `config.xml`
+    /// goes on with these, the ones of the other windows.
+    pub shared_folders: Option<String>,
+    /// Those folders as last written.
+    stored_folders: Option<Vec<String>>,
     stored: Option<(Vec<Print>, usize)>,
     /// Time of the last change that is not stored yet.
     changed_at: Option<f64>,
@@ -103,6 +109,8 @@ impl Local {
         Local {
             id,
             persist: true,
+            shared_folders: None,
+            stored_folders: None,
             stored: None,
             changed_at: None,
             waiting: Vec::new(),
@@ -305,6 +313,35 @@ fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session
         active,
         tabs: tabs.into_iter().map(|(_, t)| t).collect(),
         byte_offsets: false,
+        folders: own_folders(app),
+    }
+}
+
+/// From now on this window's folders are its own.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn keep_own_folders(app: &mut App) {
+    if app.session.shared_folders.is_none() {
+        app.session.shared_folders = Some(crate::config::folders_value(app));
+    }
+}
+
+/// The window's folders, when they are its own.
+fn own_folders(app: &App) -> Option<Vec<String>> {
+    app.session.shared_folders.as_ref()?;
+    let folders = app.panels.folders.iter();
+    Some(folders.map(|p| p.display().to_string()).collect())
+}
+
+/// Brings back the folders of a window that has its own.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn restore_folders(app: &mut App, session: &Session) {
+    if let Some(folders) = &session.folders {
+        keep_own_folders(app);
+        app.panels.folders = folders
+            .iter()
+            .map(std::path::PathBuf::from)
+            .filter(|p| nex_core::fs::is_dir(p))
+            .collect();
     }
 }
 
@@ -739,12 +776,13 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
         return false;
     }
     let print = print(app);
+    let same_folders = own_folders(app) == app.session.stored_folders;
     let state = &mut app.session;
     let text = print.iter().map(|p| (p.id, p.revision));
     if !text.clone().eq(state.text.0.iter().copied()) {
         state.text = (text.clone().collect(), now);
     }
-    if state.stored.as_ref() == Some(&(print.clone(), app.active)) {
+    if same_folders && state.stored.as_ref() == Some(&(print.clone(), app.active)) {
         state.changed_at = None;
         if !state.failed || now < state.retry_at {
             if state.failed {
@@ -755,14 +793,15 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     }
     // Preferences > Backup: unsaved text is stored every N seconds; a tab
     // opened, closed or saved is stored right away
-    let text_only = state.stored.as_ref().is_some_and(|(old, active)| {
-        *active == app.active
-            && old.len() == print.len()
-            && old
-                .iter()
-                .zip(&print)
-                .all(|(a, b)| a.id == b.id && a.meta == b.meta)
-    });
+    let text_only = same_folders
+        && state.stored.as_ref().is_some_and(|(old, active)| {
+            *active == app.active
+                && old.len() == print.len()
+                && old
+                    .iter()
+                    .zip(&print)
+                    .all(|(a, b)| a.id == b.id && a.meta == b.meta)
+        });
     let wait = if text_only && !crate::platform::IS_WEB {
         crate::file_prefs::snapshot_seconds(app).max(QUIET)
     } else if crate::platform::IS_WEB {
@@ -809,7 +848,9 @@ fn look_again(ctx: &egui::Context) {
 fn begin(app: &mut App, print: Vec<Print>, new_text: bool) {
     let begun = crate::startup::uptime();
     let end = store_open(app);
+    let folders = own_folders(app);
     let state = &mut app.session;
+    state.stored_folders = folders;
     state.with_text = new_text || state.stored.is_none();
     if state.with_text {
         state.cost = (crate::startup::uptime() - begun).as_secs_f64();
