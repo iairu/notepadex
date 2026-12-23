@@ -13,7 +13,7 @@ use std::collections::HashMap;
 /// Seconds without a change after which a document rests.
 const QUIET: f64 = 0.3;
 /// Documents of fewer bytes do not wait.
-const SHORT: usize = 32 << 10;
+const SHORT: usize = 4 << 10;
 
 /// When each tab's document last changed.
 #[derive(Debug, Default)]

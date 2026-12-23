@@ -44,9 +44,82 @@ pub struct Run {
     pub paint: Paint,
 }
 
+/// Lines of more bytes are highlighted only where they are on screen.
+pub const LONG_LINE: usize = 20_000;
+
+/// The chars of a line that are on screen, asked for lines longer than
+/// [`LONG_LINE`] only.
+pub type Shown<'a> = dyn Fn(usize) -> std::ops::Range<usize> + 'a;
+
 /// What the editor asks for the colours of lines `first..last` of a
 /// document: their runs, one list per line.
-pub type Highlighter<'a> = dyn FnMut(&Document, usize, usize) -> Vec<Vec<Run>> + 'a;
+pub type Highlighter<'a> = dyn FnMut(&Document, usize, usize, &Shown) -> Vec<Vec<Run>> + 'a;
+
+/// The stretches (bytes) to highlight for lines `first..last`: all of them
+/// at once, or each line on its own when one of them is very long.
+fn stretches(
+    doc: &Document,
+    first: usize,
+    last: usize,
+    shown: &Shown,
+) -> Vec<std::ops::Range<usize>> {
+    let start = |line| doc.char_to_offset(doc.line_start(line));
+    let end = |line| doc.char_to_offset(doc.line_full_end(line));
+    if end(last - 1) - start(first) <= LONG_LINE {
+        return vec![start(first)..end(last - 1)];
+    }
+    let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+    for line in first..last {
+        let (a, b) = (start(line), end(line));
+        if b - a > LONG_LINE {
+            let (from, len) = (doc.line_start(line), doc.line_end(line));
+            let r = shown(line);
+            let at = |c: usize| doc.char_to_offset(from.saturating_add(c).min(len));
+            out.push(at(r.start)..at(r.end));
+        } else if let Some(o) = out.last_mut().filter(|o| o.end == a) {
+            o.end = b;
+        } else {
+            out.push(a..b);
+        }
+    }
+    out
+}
+
+/// Turns byte offsets of a text into char offsets. Asked in order they
+/// take one pass over the text.
+struct CharIndex<'a> {
+    text: &'a str,
+    ascii: bool,
+    byte: usize,
+    char: usize,
+}
+
+impl<'a> CharIndex<'a> {
+    fn new(text: &'a str) -> Self {
+        CharIndex {
+            text,
+            ascii: text.is_ascii(),
+            byte: 0,
+            char: 0,
+        }
+    }
+
+    /// The char index of byte `byte`; inside a char, that of the next one.
+    fn at(&mut self, byte: usize) -> usize {
+        let byte = byte.min(self.text.len());
+        if self.ascii {
+            return byte;
+        }
+        if byte < self.byte {
+            (self.byte, self.char) = (0, 0);
+        }
+        let starts = |b: &&u8| (**b as i8) >= -0x40;
+        let part = &self.text.as_bytes()[self.byte..byte];
+        self.char += part.iter().filter(starts).count();
+        self.byte = byte;
+        self.char
+    }
+}
 
 struct Tab {
     parser: Parser,
@@ -56,9 +129,77 @@ struct Tab {
     outline: Option<(u64, Arc<Vec<OutlineItem>>)>,
     /// The runnables, and the revision they are of.
     runnables: Option<(u64, Arc<Vec<nex_syntax::Runnable>>)>,
+    /// Both being made in the background, for this revision.
+    #[cfg(not(target_arch = "wasm32"))]
+    making: Option<(u64, std::sync::mpsc::Receiver<nex_syntax::Items>)>,
 }
 
+/// How soon the outline or the runnables of a document are wanted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    /// Those of the text as it is, however long they take.
+    Now,
+    /// Those of a long document are made in the background; until then the
+    /// ones from before the last edits, moved along with the text, will do.
+    Soon,
+    /// The document is being typed in (crate::pace): the ones there will do.
+    Later,
+}
+
+impl Ask {
+    /// What a part that asks in every frame should ask.
+    pub fn drawing(busy: bool) -> Ask {
+        if busy {
+            Ask::Later
+        } else {
+            Ask::Soon
+        }
+    }
+}
+
+/// Shorter documents (bytes) are never waited for.
+#[cfg(not(target_arch = "wasm32"))]
+const QUICK: usize = 32 << 10;
+
 impl Tab {
+    /// The items made in the background, when they have come; those of an
+    /// older text are left alone. When items are wanted that are not there,
+    /// has them made. Whether the ones there will do meanwhile.
+    fn items_can_wait(&mut self, doc: &Document, ask: Ask) -> bool {
+        let Parser::Tree { doc: syntax, .. } = &mut self.parser else {
+            return false;
+        };
+        syntax.poll();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let revision = doc.revision();
+            if let Some((of, done)) = &self.making {
+                match done.try_recv() {
+                    Ok(items) => {
+                        if *of == revision {
+                            self.outline = Some((revision, Arc::new(items.outline)));
+                            self.runnables = Some((revision, Arc::new(items.runnables)));
+                        }
+                        self.making = None;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => self.making = None,
+                    Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                }
+            }
+            if ask == Ask::Soon && doc.len_bytes() >= QUICK {
+                let there = |r: Option<u64>| r == Some(revision);
+                let old = !there(self.outline.as_ref().map(|o| o.0))
+                    || !there(self.runnables.as_ref().map(|o| o.0));
+                if old && self.making.is_none() && !syntax.pending() {
+                    self.making = Some((revision, syntax.items_behind()));
+                }
+                return true;
+            }
+        }
+        // a tree of the text before will not do: it repaints when done
+        ask == Ask::Later || (ask == Ask::Soon && syntax.pending())
+    }
+
     /// Moves the outline and the runnables along with the text. They keep
     /// their revision, so they are made again when that is asked for.
     fn move_items(&mut self, c: &Change) {
@@ -610,6 +751,7 @@ impl Syntax {
         extension_theme: Option<&nex_ext::ThemeDef>,
         first: usize,
         last: usize,
+        shown: &Shown,
     ) -> Vec<Vec<Run>> {
         if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
             return Vec::new();
@@ -622,8 +764,10 @@ impl Syntax {
         let tab = self.tabs.get_mut(&tab_id).expect("just made");
 
         let last = last.min(doc.len_lines());
-        let start = doc.char_to_offset(doc.line_start(first));
-        let end = doc.char_to_offset(doc.line_full_end(last - 1));
+        if first >= last {
+            return Vec::new();
+        }
+        let stretches = stretches(doc, first, last, shown);
         let palette = &self.palette;
         // keys made while highlighting (an injected language) are drawn
         // from the next frame on
@@ -631,7 +775,10 @@ impl Syntax {
             Some(Some(p)) => p.is_some(),
             _ => true,
         };
-        let spans = tab.parser.highlights(&mut self.registry, start..end, &keep);
+        let mut spans = Vec::new();
+        for r in stretches {
+            spans.extend(tab.parser.highlights(&mut self.registry, r, &keep));
+        }
         self.resolve(extension_theme);
 
         let mut out = Vec::with_capacity(last - first);
@@ -640,6 +787,7 @@ impl Syntax {
             let line_start = doc.char_to_offset(doc.line_start(line));
             let line_end = doc.char_to_offset(doc.line_end(line));
             let text = doc.line_text(line);
+            let mut index = CharIndex::new(&text);
             let mut runs = Vec::new();
             while si < spans.len() && spans[si].end <= line_start {
                 si += 1;
@@ -657,8 +805,8 @@ impl Syntax {
                     continue;
                 }
                 runs.push(Run {
-                    start: char_index(&text, a),
-                    end: char_index(&text, b),
+                    start: index.at(a),
+                    end: index.at(b),
                     paint: *paint,
                 });
             }
@@ -682,6 +830,8 @@ impl Syntax {
                         at: None,
                         outline: None,
                         runnables: None,
+                        #[cfg(not(target_arch = "wasm32"))]
+                        making: None,
                     },
                 );
             }
@@ -702,7 +852,8 @@ impl Syntax {
 
     /// The char ranges of lines `first..last` that a highlight name
     /// matching `wanted` covers ("comment", "string"...), one list a line,
-    /// for the spell checker. `None` without highlighting (switched off,
+    /// for the spell checker. Lines longer than [`LONG_LINE`] have none.
+    /// `None` without highlighting (switched off,
     /// a document too large, or the grammar still loading).
     pub fn capture_ranges(
         &mut self,
@@ -725,11 +876,10 @@ impl Syntax {
         if first >= last {
             return Some(Vec::new());
         }
-        let start = doc.char_to_offset(doc.line_start(first));
-        let end = doc.char_to_offset(doc.line_full_end(last - 1));
-        let spans = tab
-            .parser
-            .highlights(&mut self.registry, start..end, &|_| true);
+        let mut spans = Vec::new();
+        for r in stretches(doc, first, last, &|_| 0..0) {
+            spans.extend(tab.parser.highlights(&mut self.registry, r, &|_| true));
+        }
         let mut out = Vec::with_capacity(last - first);
         let mut si = 0;
         for line in first..last {
@@ -739,7 +889,8 @@ impl Syntax {
             while si < spans.len() && spans[si].end <= line_start {
                 si += 1;
             }
-            let mut text = None;
+            let mut text: Option<String> = None;
+            let mut found = Vec::new();
             let mut j = si;
             while j < spans.len() && spans[j].start < line_end {
                 let s = spans[j];
@@ -753,8 +904,12 @@ impl Syntax {
                 if !hit || a >= b {
                     continue;
                 }
-                let text: &String = text.get_or_insert_with(|| doc.line_text(line));
-                ranges.push((char_index(text, a), char_index(text, b)));
+                text.get_or_insert_with(|| doc.line_text(line));
+                found.push((a, b));
+            }
+            if let Some(text) = &text {
+                let mut index = CharIndex::new(text);
+                ranges.extend(found.iter().map(|&(a, b)| (index.at(a), index.at(b))));
             }
             out.push(ranges);
         }
@@ -773,6 +928,8 @@ impl Syntax {
                     at: None,
                     outline: None,
                     runnables: None,
+                    #[cfg(not(target_arch = "wasm32"))]
+                    making: None,
                 },
             );
         }
@@ -810,14 +967,13 @@ impl Syntax {
     /// The outline of a tab's document from its syntax tree (zedex's
     /// `outline.scm` queries): `None` when its language has no grammar
     /// with an outline query, or the grammar is still loading. Ranges are
-    /// bytes of the document's text. `busy`: the document is being typed in
-    /// (crate::pace), and the items there are will do.
+    /// bytes of the document's text.
     pub fn outline(
         &mut self,
         tab_id: u64,
         lang: &Language,
         doc: &Document,
-        busy: bool,
+        ask: Ask,
     ) -> Option<Arc<Vec<OutlineItem>>> {
         if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
             return None;
@@ -830,29 +986,31 @@ impl Syntax {
         self.bring_up_to_date(tab_id, lang, doc);
         let tab = self.tabs.get_mut(&tab_id)?;
         let revision = doc.revision();
+        let can_wait = tab.items_can_wait(doc, ask);
         if let Some((r, items)) = &tab.outline {
-            if *r == revision || busy {
+            if *r == revision || can_wait {
                 return Some(items.clone());
             }
         }
-        let Parser::Tree { doc: syntax, .. } = &tab.parser else {
+        let Parser::Tree { doc: syntax, .. } = &mut tab.parser else {
             return None;
         };
+        syntax.finish();
         let items = Arc::new(syntax.outline());
         tab.outline = Some((revision, items.clone()));
         Some(items)
     }
 
     /// The runnables of a tab's document from its syntax tree (zedex's
-    /// `runnables.scm` queries): tests, `main` functions, scripts. `busy` as
-    /// for [`Syntax::outline`].
+    /// `runnables.scm` queries): tests, `main` functions, scripts; and
+    /// whether they are those of the text as it is.
     pub fn runnables(
         &mut self,
         tab_id: u64,
         lang: &Language,
         doc: &Document,
-        busy: bool,
-    ) -> Option<Arc<Vec<nex_syntax::Runnable>>> {
+        ask: Ask,
+    ) -> Option<(Arc<Vec<nex_syntax::Runnable>>, bool)> {
         if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
             return None;
         }
@@ -864,17 +1022,19 @@ impl Syntax {
         self.bring_up_to_date(tab_id, lang, doc);
         let tab = self.tabs.get_mut(&tab_id)?;
         let revision = doc.revision();
+        let can_wait = tab.items_can_wait(doc, ask);
         if let Some((r, items)) = &tab.runnables {
-            if *r == revision || busy {
-                return Some(items.clone());
+            if *r == revision || can_wait {
+                return Some((items.clone(), *r == revision));
             }
         }
-        let Parser::Tree { doc: syntax, .. } = &tab.parser else {
+        let Parser::Tree { doc: syntax, .. } = &mut tab.parser else {
             return None;
         };
+        syntax.finish();
         let items = Arc::new(syntax.runnables());
         tab.runnables = Some((revision, items.clone()));
-        Some(items)
+        Some((items, true))
     }
 }
 
@@ -892,15 +1052,6 @@ fn doc_file(doc: &Document) -> Option<&str> {
         .as_ref()
         .and_then(|p| p.file_name())
         .and_then(|f| f.to_str())
-}
-
-/// The char index of byte `byte` of `text`.
-fn char_index(text: &str, byte: usize) -> usize {
-    let byte = byte.min(text.len());
-    if text.is_ascii() {
-        return byte;
-    }
-    text.char_indices().take_while(|(i, _)| *i < byte).count()
 }
 
 /// The Notepad++ theme picked earlier.
@@ -1030,8 +1181,11 @@ mod tests {
 
     #[test]
     fn char_index_counts_chars() {
-        assert_eq!(char_index("abc", 2), 2);
-        assert_eq!(char_index("héllo", 3), 2);
-        assert_eq!(char_index("héllo", 99), 5);
+        assert_eq!(CharIndex::new("abc").at(2), 2);
+        let mut i = CharIndex::new("héllo");
+        assert_eq!(i.at(3), 2);
+        assert_eq!(i.at(99), 5);
+        assert_eq!(i.at(1), 1, "back again");
+        assert_eq!(i.at(2), 2, "inside the é");
     }
 }

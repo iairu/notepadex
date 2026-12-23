@@ -179,6 +179,11 @@ pub enum LineMark {
 
 pub type Marks = BTreeMap<usize, LineMark>;
 
+/// Documents of more bytes are compared with their commit in the
+/// background.
+#[cfg(not(target_arch = "wasm32"))]
+const QUICK: usize = 32 << 10;
+
 /// The marks of the lines of `now` against `base` (the committed text).
 /// Line endings do not count, so a CRLF checkout of an LF repository is
 /// not all changed.
@@ -458,6 +463,10 @@ pub struct Git {
     /// The text the marks of each tab fit.
     #[cfg(not(target_arch = "wasm32"))]
     marks_at: HashMap<u64, nex_core::TextState>,
+    /// The marks of long documents that are being made in the background,
+    /// and what from.
+    #[cfg(not(target_arch = "wasm32"))]
+    making: HashMap<u64, ((u64, usize), std::sync::mpsc::Receiver<Marks>)>,
     /// Questions asked and not answered yet.
     asked: std::collections::HashSet<String>,
     /// When each repository's status was last asked for.
@@ -1276,6 +1285,28 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 }
                 continue;
             }
+            // marks of a long document made in the background: they have
+            // come, or they are waited for
+            if let Some((of, done)) = app.git.making.get(&tab.id) {
+                use std::sync::mpsc::TryRecvError;
+                match done.try_recv() {
+                    Ok(marks) => {
+                        let (id, current) = (tab.id, *of == key);
+                        app.git.making.remove(&id);
+                        if current {
+                            app.git.marks_at.insert(id, app.tabs[i].doc.text_state());
+                            app.tabs[i].view.git = Some(Arc::new(marks));
+                            app.git.made.insert(id, key);
+                            continue;
+                        }
+                    }
+                    Err(TryRecvError::Empty) => continue,
+                    Err(TryRecvError::Disconnected) => {
+                        app.git.making.remove(&tab.id);
+                    }
+                }
+            }
+            let tab = &app.tabs[i];
             let small = tab.doc.len_bytes() < 4 << 20;
             let text = if small { tab.doc.text() } else { String::new() };
             // the merge conflicts, when the text changed
@@ -1291,6 +1322,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 tab.view.conflicts = (!found.is_empty()).then(|| Arc::new(found));
             }
             let tab = &app.tabs[i];
+            if let (Base::Text(b), true, true) = (&base, small, text.len() > QUICK) {
+                let (send, done) = std::sync::mpsc::channel();
+                let (base, ctx) = (b.clone(), ctx.clone());
+                std::thread::spawn(move || {
+                    let _ = send.send(line_marks(&base, &text));
+                    ctx.request_repaint();
+                });
+                app.git.making.insert(tab.id, (key, done));
+                continue;
+            }
             // large files are left alone
             let marks = match &base {
                 Base::Text(b) if small => Some(Arc::new(line_marks(b, &text))),

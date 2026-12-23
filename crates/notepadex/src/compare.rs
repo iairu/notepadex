@@ -1440,11 +1440,23 @@ fn pane(app: &mut App, ui: &mut Ui, index: usize, side: Side, commands: &mut Vec
         };
         let extension_theme = app.extensions.store.theme();
         let (syntax, udl) = (&mut app.syntax, &mut app.udl);
-        let mut highlight =
-            |doc: &Document, first: usize, last: usize| match language.name.strip_prefix("udl:") {
+        let mut highlight = |doc: &Document,
+                             first: usize,
+                             last: usize,
+                             shown: &crate::syntax::Shown| {
+            match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(syntax_id, name, doc, first, last),
-                None => syntax.lines(syntax_id, language, doc, extension_theme, first, last),
-            };
+                None => syntax.lines(
+                    syntax_id,
+                    language,
+                    doc,
+                    extension_theme,
+                    first,
+                    last,
+                    shown,
+                ),
+            }
+        };
         let id = editor_id(tab_id, side);
         crate::editor::show(ui, doc, &mut view, &s, id, &mut highlight, |ui, _| {
             let on = |id: i32| {

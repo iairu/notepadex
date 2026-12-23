@@ -4834,6 +4834,8 @@ impl App {
                 self,
                 &self.tabs[doc_index].doc,
                 language,
+                self.pace
+                    .busy(self.tabs[doc_index].id, &self.tabs[doc_index].doc),
             ));
         }
         extra_marks.extend(server_marks);
@@ -4877,10 +4879,13 @@ impl App {
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));
         let semantic = view.lsp.semantic.clone();
-        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| {
+        let mut highlight = |doc: &nex_core::Document,
+                             first: usize,
+                             last: usize,
+                             shown: &crate::syntax::Shown| {
             let mut runs = match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(tab_id, name, doc, first, last),
-                None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+                None => syntax.lines(tab_id, language, doc, extension_theme, first, last, shown),
             };
             if let Some(spans) = &semantic {
                 crate::lsp::overlay_semantic(&mut runs, first, last, spans, |capture| {

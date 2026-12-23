@@ -12,6 +12,9 @@ use tree_sitter::{InputEdit, Node, Parser, Point, QueryCursor, Tree};
 /// regex).
 const MAX_DEPTH: usize = 4;
 
+/// Trees of injected languages that are kept over an edit at most.
+const MAX_INJECTED: usize = 2000;
+
 /// A run of text and the style key it is drawn with
 /// ([`Registry::key`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +24,14 @@ pub struct Span {
     pub key: u32,
 }
 
+/// Texts of fewer bytes are always parsed at once.
+#[cfg(not(target_arch = "wasm32"))]
+const SHORT: usize = 32 << 10;
+/// How long parsing an edit may keep the caller waiting; a parse that
+/// takes longer is made in the background.
+#[cfg(not(target_arch = "wasm32"))]
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(2);
+
 /// An injected language and its tree.
 type Injected = (Arc<HighlightConfig>, Tree);
 
@@ -28,11 +39,34 @@ type Injected = (Arc<HighlightConfig>, Tree);
 pub struct DocSyntax {
     config: Arc<HighlightConfig>,
     parser: Parser,
+    /// While a parse is [`pending`](Self::pending) this is the tree from
+    /// before the edits, moved along with the text.
     tree: Option<Tree>,
-    text: String,
-    /// Trees of injected languages, by language and range; dropped
-    /// whenever the text changes.
+    text: Arc<String>,
+    /// Trees of injected languages, by language and range; those whose
+    /// text an edit touches are dropped.
     injected: HashMap<(String, usize, usize), Option<Injected>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    job: Option<Job>,
+    /// Called when a parse in the background is done.
+    #[cfg(not(target_arch = "wasm32"))]
+    wake: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+/// What [`DocSyntax::items_behind`] makes.
+#[derive(Default)]
+pub struct Items {
+    pub outline: Vec<crate::outline::OutlineItem>,
+    pub runnables: Vec<crate::runnables::Runnable>,
+}
+
+/// A parse in the background.
+#[cfg(not(target_arch = "wasm32"))]
+struct Job {
+    /// The parser comes back with the tree.
+    done: std::sync::mpsc::Receiver<(Parser, Option<Tree>)>,
+    /// The edits made since it began.
+    edits: Vec<InputEdit>,
 }
 
 impl DocSyntax {
@@ -43,8 +77,12 @@ impl DocSyntax {
             config,
             parser,
             tree: None,
-            text: String::new(),
+            text: Arc::default(),
             injected: HashMap::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            job: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            wake: registry.wake.clone(),
         }
     }
 
@@ -58,6 +96,52 @@ impl DocSyntax {
 
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    /// Whether the tree is not that of the text yet: a long parse goes on
+    /// in the background. The highlights are those of the tree before,
+    /// moved along with the text, until [`poll`](Self::poll) finds it done.
+    pub fn pending(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.job.is_some();
+        #[cfg(target_arch = "wasm32")]
+        false
+    }
+
+    /// Takes the tree a parse in the background made, when it is done.
+    pub fn poll(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use std::sync::mpsc::TryRecvError;
+            let Some(job) = &self.job else { return };
+            let (parser, tree) = match job.done.try_recv() {
+                Ok((parser, tree)) => (Some(parser), tree),
+                Err(TryRecvError::Empty) => return,
+                // it panicked: the tree there is will do until the next edit
+                Err(TryRecvError::Disconnected) => (None, None),
+            };
+            let edits = self.job.take().map(|j| j.edits).unwrap_or_default();
+            if let Some(parser) = parser {
+                self.parser = parser;
+            }
+            if let Some(mut tree) = tree {
+                for e in &edits {
+                    tree.edit(e);
+                }
+                self.tree = Some(tree);
+                if !edits.is_empty() {
+                    self.parse();
+                }
+            }
+        }
+    }
+
+    /// Waits for the parse in the background, if there is one.
+    pub fn finish(&mut self) {
+        while self.pending() {
+            self.poll();
+            std::thread::yield_now();
+        }
     }
 
     /// The runnables of the text as last set (see [`crate::runnables`]);
@@ -78,41 +162,168 @@ impl DocSyntax {
         }
     }
 
+    /// The [`outline`](Self::outline) and the [`runnables`](Self::runnables)
+    /// made in the background, for a text too long to wait for them.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn items_behind(&self) -> std::sync::mpsc::Receiver<Items> {
+        let (send, done) = std::sync::mpsc::channel();
+        let config = self.config.clone();
+        let (text, tree) = (self.text.clone(), self.tree.clone());
+        let wake = self.wake.clone();
+        std::thread::spawn(move || {
+            let mut items = Items::default();
+            if let Some(tree) = &tree {
+                if let Some(c) = config.outline() {
+                    items.outline = crate::outline::outline(c, tree, &text, false);
+                }
+                if let Some(c) = config.runnables() {
+                    items.runnables = crate::runnables::runnables(c, tree, &text);
+                }
+            }
+            drop(text);
+            let _ = send.send(items);
+            if let Some(wake) = wake {
+                wake();
+            }
+        });
+        done
+    }
+
     /// Brings the tree up to `text`. The change from the last text is
-    /// found by comparing the two, and only that part is parsed again.
+    /// found by comparing the two, and only that part is parsed again, at
+    /// once.
     pub fn set_text(&mut self, text: String) {
-        if self.tree.is_some() && text == self.text {
+        self.finish();
+        if self.tree.is_some() && text == *self.text {
             return;
         }
-        if let Some(tree) = &mut self.tree {
-            let edit = diff(&self.text, &text);
-            tree.edit(&edit);
+        let edit = self.tree.is_some().then(|| diff(&self.text, &text));
+        self.text = Arc::new(text);
+        if let Some(edit) = edit {
+            self.edited(&edit);
         }
-        self.text = text;
-        self.parse();
+        self.parse_now();
     }
 
     /// Makes one edit of the text, found by the caller: `inserted` takes
-    /// the place of the bytes `edit` tells. Nothing is compared or copied,
-    /// so this is what a long document is typed in with. False when the
-    /// edit does not fit the text; it is unchanged then.
+    /// the place of the bytes `edit` tells. Nothing is compared, so this is
+    /// what a long document is typed in with. False when the edit does not
+    /// fit the text; it is unchanged then.
+    ///
+    /// An edit that takes long to parse (it leaves a string or a bracket
+    /// open, or many places changed) is parsed in the background: see
+    /// [`pending`](Self::pending).
     pub fn edit(&mut self, edit: &InputEdit, inserted: &str) -> bool {
+        self.poll();
         let range = edit.start_byte..edit.old_end_byte;
         let fits = self.text.get(range.clone()).is_some()
             && edit.new_end_byte == edit.start_byte + inserted.len();
-        let Some(tree) = self.tree.as_mut().filter(|_| fits) else {
+        if !fits || self.tree.is_none() {
             return false;
-        };
-        tree.edit(edit);
-        self.text.replace_range(range, inserted);
+        }
+        Arc::make_mut(&mut self.text).replace_range(range, inserted);
+        self.edited(edit);
         self.parse();
         true
     }
 
+    /// Moves the trees along with an edit of the text.
+    fn edited(&mut self, edit: &InputEdit) {
+        if let Some(tree) = &mut self.tree {
+            tree.edit(edit);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(job) = &mut self.job {
+            job.edits.push(*edit);
+        }
+        let injected = std::mem::take(&mut self.injected);
+        if injected.len() > MAX_INJECTED {
+            return;
+        }
+        self.injected = injected
+            .into_iter()
+            .filter_map(|((lang, start, end), tree)| {
+                if end < edit.start_byte {
+                    Some(((lang, start, end), tree))
+                } else if start > edit.old_end_byte {
+                    let now = |at: usize| at - edit.old_end_byte + edit.new_end_byte;
+                    Some(((lang, now(start), now(end)), tree))
+                } else {
+                    None
+                }
+            })
+            .collect();
+    }
+
+    /// Parses the text, starting from the tree there is.
     fn parse(&mut self) {
+        if self.pending() {
+            // the edits are made up for when it is done
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.text.len() >= SHORT && self.tree.is_some() {
+            let _ = self.parser.set_language(&self.config.language);
+            match self.parse_for(PATIENCE) {
+                Some(tree) => self.tree = Some(tree),
+                None => self.parse_behind(),
+            }
+            return;
+        }
+        self.parse_now();
+    }
+
+    /// Parses the text, however long it takes.
+    fn parse_now(&mut self) {
         let _ = self.parser.set_language(&self.config.language);
-        self.tree = self.parser.parse(&self.text, self.tree.as_ref());
-        self.injected.clear();
+        self.tree = self.parser.parse(&*self.text, self.tree.as_ref());
+    }
+
+    /// Parses the text, but gives up after `time`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn parse_for(&mut self, time: std::time::Duration) -> Option<Tree> {
+        let began = std::time::Instant::now();
+        let mut progress = |_: &tree_sitter::ParseState| {
+            if began.elapsed() > time {
+                std::ops::ControlFlow::Break(())
+            } else {
+                std::ops::ControlFlow::Continue(())
+            }
+        };
+        let options = tree_sitter::ParseOptions::new().progress_callback(&mut progress);
+        let text = self.text.as_bytes();
+        let tree = self.parser.parse_with_options(
+            &mut |at, _| text.get(at..).unwrap_or_default(),
+            self.tree.as_ref(),
+            Some(options),
+        );
+        if tree.is_none() {
+            // or it would go on with this text at the next one
+            self.parser.reset();
+        }
+        tree
+    }
+
+    /// Parses the text in the background.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn parse_behind(&mut self) {
+        let (send, done) = std::sync::mpsc::channel();
+        let mut parser = std::mem::replace(&mut self.parser, Parser::new());
+        let (text, tree) = (self.text.clone(), self.tree.clone());
+        let wake = self.wake.clone();
+        std::thread::spawn(move || {
+            let tree = parser.parse(&*text, tree.as_ref());
+            // before the text is handed back: an edit then need not copy it
+            drop(text);
+            let _ = send.send((parser, tree));
+            if let Some(wake) = wake {
+                wake();
+            }
+        });
+        self.job = Some(Job {
+            done,
+            edits: Vec::new(),
+        });
     }
 
     /// The highlights of `range` (bytes), without overlaps and in order.
@@ -124,6 +335,7 @@ impl DocSyntax {
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
     ) -> Vec<Span> {
+        self.poll();
         let range = range.start.min(self.text.len())..range.end.min(self.text.len());
         if range.is_empty() {
             return Vec::new();
@@ -133,7 +345,7 @@ impl DocSyntax {
         };
         let mut paint = vec![u32::MAX; range.len()];
         let config = self.config.clone();
-        let text = std::mem::take(&mut self.text);
+        let text = self.text.clone();
         self.paint(
             registry,
             &config,
@@ -145,7 +357,6 @@ impl DocSyntax {
             keep,
             0,
         );
-        self.text = text;
         let mut out: Vec<Span> = Vec::new();
         for (i, &key) in paint.iter().enumerate() {
             if key == u32::MAX {
@@ -249,9 +460,13 @@ impl DocSyntax {
             }
         }
         for (lang, start, end) in wanted {
+            // the tree of a text that was edited since may cut a character
+            let Some(inner_text) = text.get(start..end) else {
+                continue;
+            };
             let key = (lang.clone(), offset + start, offset + end);
             if !self.injected.contains_key(&key) {
-                let parsed = self.parse_injection(registry, &lang, &text[start..end]);
+                let parsed = self.parse_injection(registry, &lang, inner_text);
                 self.injected.insert(key.clone(), parsed);
             }
             let Some(Some((inner, tree))) = self.injected.get(&key).cloned() else {
@@ -261,7 +476,7 @@ impl DocSyntax {
                 registry,
                 &inner,
                 tree.root_node(),
-                &text[start..end],
+                inner_text,
                 offset + start,
                 range.clone(),
                 paint,

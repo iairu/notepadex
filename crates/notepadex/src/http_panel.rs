@@ -427,9 +427,10 @@ fn text_view(app: &mut App, ui: &mut Ui, shown: &mut Shown) {
     shown.view.fold_levels(&shown.doc, language, None);
     let syntax = &mut app.syntax;
     let theme = app.extensions.store.theme();
-    let mut highlight = |doc: &Document, first: usize, last: usize| {
-        syntax.lines(VIEW_ID, language, doc, theme, first, last)
-    };
+    let mut highlight =
+        |doc: &Document, first: usize, last: usize, shown: &crate::syntax::Shown| {
+            syntax.lines(VIEW_ID, language, doc, theme, first, last, shown)
+        };
     let id = egui::Id::unique("http_response_text");
     let mut copy = None;
     let mut copy_all = false;

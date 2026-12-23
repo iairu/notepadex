@@ -72,6 +72,15 @@ def documents(folder: Path) -> dict[str, list[str]]:
     small.write_text("".join(RUST.format(n=n) for n in range(20)))
     big = folder / "big.rs"
     big.write_text("".join(RUST.format(n=n) for n in range(4_000)))
+    # the same in a git repository, with lines that are not committed
+    repo = folder / "repo"
+    repo.mkdir()
+    in_repo = repo / "repo.rs"
+    in_repo.write_text(big.read_text())
+    git = ["git", "-C", str(repo), "-c", "user.name=bench", "-c", "user.email=bench@localhost"]
+    for command in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "all"]):
+        subprocess.run([*git, *command], check=True)
+    in_repo.write_text(big.read_text().replace("fn item_7", "fn changed_7"))
     text = folder / "text.txt"
     line = "{n:07} the quick brown fox jumps over the lazy dog, again and again\n"
     text.write_text("".join(line.format(n=n) for n in range(150_000)))
@@ -95,6 +104,7 @@ def documents(folder: Path) -> dict[str, list[str]]:
         "empty": [],
         "small.rs": [str(small)],
         "big.rs": [str(big)],
+        "repo.rs": [str(in_repo)],
         "text.txt": [str(text)],
         "notes.md": [str(notes)],
         "data.json": [str(data)],
