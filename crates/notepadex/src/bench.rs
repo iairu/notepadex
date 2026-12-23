@@ -18,6 +18,7 @@
 //! 9. Typing at [`CARETS`] carets at once.
 //! 10. Typing in a document changed in [`EDITS`] places, as after a long
 //!     session or a Replace All.
+//! 11. With several files open: going to the next tab, a tab a frame.
 //!
 //! The time of a frame is that of NotepadEX's own code, from the input it
 //! gets to the shapes it hands to egui. Drawing them is left out: it
@@ -58,6 +59,7 @@ enum Step {
     Pasting,
     Carets,
     Edited,
+    Switching,
 }
 
 impl Step {
@@ -72,7 +74,8 @@ impl Step {
             Step::Erasing => ("erasing", Some(Step::Pasting)),
             Step::Pasting => ("pasting", Some(Step::Carets)),
             Step::Carets => ("carets", Some(Step::Edited)),
-            Step::Edited => ("edited", None),
+            Step::Edited => ("edited", Some(Step::Switching)),
+            Step::Switching => ("switching", None),
         })
     }
 }
@@ -120,6 +123,10 @@ pub fn input(app: &mut App, raw: &mut RawInput) {
     };
     match b.step {
         Step::Settle | Step::Idle | Step::Rest => {}
+        Step::Switching => {
+            let next = (app.active + 1) % app.tabs.len();
+            app.activate(next);
+        }
         Step::Erasing => raw.events.push(key(Key::Backspace)),
         Step::Pasting if b.frames.is_multiple_of(2) => {
             let text = "    let pasted = values.iter().sum::<u32>();\n".repeat(PASTED);
@@ -169,6 +176,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             if b.frames == 0 {
                 let ms = crate::startup::elapsed().unwrap_or(0.0) * 1000.0;
                 b.put("startup_ms", ms);
+                follow(app);
                 b.began.0 = Instant::now();
                 wake(ctx, SETTLE);
             }
@@ -207,6 +215,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             };
             if over {
                 b.frame_times(name);
+                // one document: there is no other tab to go to
+                let next = next.filter(|n| *n != Step::Switching || app.tabs.len() > 1);
                 let Some(next) = next else {
                     b.memory("memory_after_mb");
                     let text = serde_json::Value::Object(b.result).to_string();
@@ -228,6 +238,17 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     app.bench = Some(b);
+}
+
+/// View > Monitoring for the open `.tail` files.
+fn follow(app: &mut App) {
+    for tab in &mut app.tabs {
+        let path = tab.doc.path.as_deref();
+        if path.is_some_and(|p| p.extension().is_some_and(|e| e == "tail")) {
+            tab.view.monitoring = true;
+            tab.view.read_only = true;
+        }
+    }
 }
 
 /// Puts the caret in the middle of the document, in the editor.

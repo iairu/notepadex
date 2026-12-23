@@ -55,8 +55,11 @@ impl Pace {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     let pace = &mut app.pace;
     pace.now = ctx.input(|i| i.time);
-    pace.seen
-        .retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
+    // forget closed tabs
+    if pace.seen.len() > app.tabs.len() {
+        let open: std::collections::HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
+        pace.seen.retain(|id, _| open.contains(id));
+    }
     for t in &app.tabs {
         pace.see(t.id, &t.doc);
         if pace.busy(t.id, &t.doc) {

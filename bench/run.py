@@ -15,6 +15,7 @@ Xvfb. What is measured, and how: crates/notepadex/src/bench.rs.
 """
 
 import argparse
+import contextlib
 import gzip
 import json
 import os
@@ -23,6 +24,8 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import threading
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,6 +100,123 @@ $$
 """
 
 
+# A diagram of UMLet: one class.
+UMLET = """\
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1"><zoom_level>10</zoom_level>
+<element><id>UMLClass</id><coordinates><x>40</x><y>40</y><w>160</w><h>80</h></coordinates>
+<panel_attributes>Part {n}
+--
++ go(): int</panel_attributes><additional_attributes/></element></diagram>
+"""
+
+
+def log_lines(first: int, count: int) -> str:
+    return "".join(
+        f"2026-12-21 {n // 3600 % 24:02}:{n // 60 % 60:02}:{n % 60:02} "
+        f"{('INFO', 'WARN', 'ERROR', 'DEBUG')[n % 4]} request {n} took {n % 97} ms\n"
+        for n in range(first, first + count)
+    )
+
+
+def png(side: int) -> bytes:
+    """A picture of one colour."""
+
+    def part(kind: bytes, data: bytes) -> bytes:
+        check = zlib.crc32(kind + data).to_bytes(4, "big")
+        return len(data).to_bytes(4, "big") + kind + data + check
+
+    head = side.to_bytes(4, "big") * 2 + bytes([8, 2, 0, 0, 0])
+    rows = (b"\0" + b"\x33\x66\x99" * side) * side
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + part(b"IHDR", head)
+        + part(b"IDAT", zlib.compress(rows))
+        + part(b"IEND", b"")
+    )
+
+
+def mixed(folder: Path) -> list[str]:
+    """150 files of all kinds, one after the other: live logs (in the log
+    viewer, and followed with View > Monitoring), canvases, boards, diagrams,
+    pictures, tables, notebooks, short code and long code."""
+    folder.mkdir()
+    log = log_lines(0, 80_000)
+    long = "".join(RUST.format(n=n) for n in range(4_000))
+    canvas = json.dumps(
+        {
+            "nodes": [
+                {"id": f"{n}", "type": "text", "text": f"**Card** {n}", "x": n % 20 * 300,
+                 "y": n // 20 * 200, "width": 250, "height": 120}
+                for n in range(200)
+            ],
+            "edges": [
+                {"id": f"e{n}", "fromNode": f"{n}", "toNode": f"{n + 1}"} for n in range(199)
+            ],
+        }
+    )
+    board = "---\n\nkanban-plugin: board\n\n---\n\n" + "".join(
+        f"## Lane {lane}\n\n" + "".join(f"- [ ] Card {n}\n" for n in range(40)) + "\n"
+        for lane in range(5)
+    )
+    cell = {"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": []}
+    notebook = json.dumps(
+        {
+            "cells": [{**cell, "source": [f"x = {n}\n", "print(x)"]} for n in range(100)],
+            "metadata": {"language_info": {"name": "python"}},
+            "nbformat": 4,
+            "nbformat_minor": 5,
+        }
+    )
+    kinds = {
+        "server.log": log,
+        "followed.tail": log,
+        "plan.canvas": canvas,
+        "board.md": board,
+        "diagram.uxf": UMLET.format(n=1),
+        "picture.png": png(400),
+        "table.csv": "".join(f"{n},item {n},{n * 7 % 100}\n" for n in range(20_000)),
+        "notebook.ipynb": notebook,
+        "short.pl": "".join(PERL.format(n=n) for n in range(50)),
+        "long.rs": long,
+    }
+    for n in range(150):
+        name, content = list(kinds.items())[n % len(kinds)]
+        file = folder / f"{n:03}-{name}"
+        if isinstance(content, bytes):
+            file.write_bytes(content)
+        else:
+            file.write_text(content)
+    return [str(folder / "*.*")]
+
+
+class Writer:
+    """Goes on writing the logs in the folder of `files`, as programs that
+    run do: 20 lines in each, 5 times a second."""
+
+    def __init__(self, files: list[str]):
+        folder = Path(files[0]).parent
+        self.logs = sorted([*folder.glob("*.log"), *folder.glob("*.tail")])
+        self.over = threading.Event()
+        self.thread = threading.Thread(target=self.write)
+
+    def write(self) -> None:
+        n = 80_000
+        while not self.over.wait(0.2):
+            lines = log_lines(n, 20)
+            n += 20
+            for log in self.logs:
+                with log.open("a") as f:
+                    f.write(lines)
+
+    def __enter__(self) -> None:
+        self.thread.start()
+
+    def __exit__(self, *_) -> None:
+        self.over.set()
+        self.thread.join()
+
+
 def documents(folder: Path) -> dict[str, list[str]]:
     """The documents, by the name of their case."""
     small = folder / "small.rs"
@@ -134,6 +254,27 @@ def documents(folder: Path) -> dict[str, list[str]]:
     # a paragraph a line, with Word wrap on
     prose = folder / "prose.txt"
     prose.write_text("".join(line.format(n=n).strip() * 12 + "\n\n" for n in range(1_500)))
+    # many files open at once, of several languages and sizes, all in a git
+    # repository: 200, and 1,000
+    many = {}
+    for count in (200, 1_000):
+        files = folder / f"many{count}"
+        files.mkdir()
+        for n in range(count):
+            size = 5 + n * 7 % 60
+            name, part = [
+                (f"code{n:04}.rs", RUST),
+                (f"page{n:04}.html", HTML),
+                (f"script{n:04}.pl", PERL),
+                (f"notes{n:04}.md", NOTE),
+                (f"text{n:04}.txt", line),
+            ][n % 5]
+            (files / name).write_text("".join(part.format(n=i) for i in range(size)))
+        git = ["git", "-C", str(files), "-c", "user.name=bench", "-c", "user.email=bench@localhost"]
+        for command in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "all"]):
+            subprocess.run([*git, *command], check=True)
+        # a wildcard: so many names do not fit on a Windows command line
+        many[f"{count} files"] = [str(files / "*.*")]
     return {
         "empty": [],
         "small.rs": [str(small)],
@@ -147,6 +288,8 @@ def documents(folder: Path) -> dict[str, list[str]]:
         "page.html": [str(page)],
         "script.pl": [str(script)],
         "prose.txt": [str(prose)],
+        **many,
+        "mixed": mixed(folder / "mixed"),
     }
 
 
@@ -204,7 +347,11 @@ def run_once(exe: Path, case: str, files: list[str], folder: Path) -> dict[str, 
         if not shutil.which("xvfb-run"):
             sys.exit("no display: install xvfb, or run this in a desktop session")
         command = ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *command]
-    subprocess.run(command, env=env, timeout=180, stderr=subprocess.DEVNULL, check=True)
+    if case == "mixed":
+        # .log files open in the log viewer, which follows them
+        (settings / "logviewer.json").write_text('{"openLogFiles": true}')
+    with Writer(files) if case == "mixed" else contextlib.nullcontext():
+        subprocess.run(command, env=env, timeout=180, stderr=subprocess.DEVNULL, check=True)
     return json.loads(out.read_text())
 
 

@@ -406,7 +406,7 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
         }
         (None, Some(name)) => match crate::huge_view::open(app, std::path::Path::new(name))
             .or_else(|| crate::repl::load_notebook(std::path::Path::new(name)))
-            .unwrap_or_else(|| Document::load(std::path::Path::new(name)))
+            .unwrap_or_else(|| crate::preload::load(std::path::Path::new(name)))
         {
             Ok(doc) => doc,
             // Preferences > Backup: "Remember inaccessible files from
@@ -530,6 +530,22 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
 /// be opened. Otherwise next to them: a file already open keeps its tab
 /// and takes the session's state. Returns how many documents are open.
 fn open(app: &mut App, session: &Session, replace: bool) -> usize {
+    // the files are read at once, those there is no question about
+    let files = (session.tabs.iter())
+        .filter(|t| t.text.is_none())
+        .filter_map(|t| t.name.as_deref())
+        .filter(|n| {
+            matches!(
+                crate::netpath::verdict(n, false),
+                crate::netpath::Verdict::Load
+            )
+        })
+        .map(PathBuf::from)
+        .collect();
+    crate::preload::with(files, || open_tabs(app, session, replace))
+}
+
+fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
     let bytes = session.byte_offsets;
     // a tab that can show its twin's document waits for it
     let is_clone = |t: &TabState| {

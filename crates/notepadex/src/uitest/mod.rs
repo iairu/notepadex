@@ -20,6 +20,8 @@
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `macros` records searches in the Find dialog and plays them.
+//! - `many` opens many files: git marks, followed and changed files of tabs
+//!   out of sight.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
@@ -60,6 +62,7 @@ mod help;
 mod large;
 mod live_markdown;
 mod macros;
+mod many;
 mod menus;
 mod motion;
 mod plugin_popups;

@@ -346,8 +346,8 @@ pub fn parse_status(out: &str) -> Status {
 enum Reply {
     /// The repository a folder is in (None: none).
     Root(PathBuf, Option<PathBuf>),
-    /// The committed text of a file.
-    Base(PathBuf, Base),
+    /// The committed texts of files.
+    Bases(Vec<(PathBuf, Base)>),
     Status(PathBuf, Option<Status>),
     /// The blame of a tab's text at a revision.
     Blame(u64, u64, Option<blame::Blame>),
@@ -387,6 +387,28 @@ enum Base {
     New,
     /// Ignored by git (or unreadable): no marks.
     Ignored,
+}
+
+/// What tells the marks of a tab from older ones: the document's revision,
+/// and the base.
+type Key = (u64, usize);
+
+/// The marks of a tab that are being made in the background.
+#[cfg(not(target_arch = "wasm32"))]
+struct Making {
+    of: Key,
+    done: std::sync::mpsc::Receiver<Made>,
+    /// Asked for while the tab was not on screen: it waits in a line with
+    /// those of the other tabs.
+    hidden: bool,
+}
+
+/// What was made: the marks, if the file has any, and the merge conflicts,
+/// if they were looked for as well.
+#[cfg(not(target_arch = "wasm32"))]
+struct Made {
+    marks: Option<Marks>,
+    conflicts: Option<Vec<conflicts::Conflict>>,
 }
 
 /// What to do with a command's output.
@@ -460,14 +482,14 @@ pub struct Git {
     /// The status of each repository.
     pub repos: HashMap<PathBuf, Status>,
     /// What the marks of each tab were made from: revision and base.
-    made: HashMap<u64, (u64, usize)>,
+    made: HashMap<u64, Key>,
     /// The text the marks of each tab fit.
     #[cfg(not(target_arch = "wasm32"))]
     marks_at: HashMap<u64, nex_core::TextState>,
     /// The marks of long documents that are being made in the background,
     /// and what from.
     #[cfg(not(target_arch = "wasm32"))]
-    making: HashMap<u64, ((u64, usize), std::sync::mpsc::Receiver<Marks>)>,
+    making: HashMap<u64, Making>,
     /// Questions asked and not answered yet.
     asked: std::collections::HashSet<String>,
     /// When each repository's status was last asked for.
@@ -667,6 +689,97 @@ fn git_bytes(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>,
             err
         };
         Err(err)
+    }
+}
+
+/// How many files one git reads the committed texts of.
+#[cfg(not(target_arch = "wasm32"))]
+const BATCH: usize = 50;
+
+/// The committed texts of `files`, all of them in the folder `dir`.
+#[cfg(not(target_arch = "wasm32"))]
+fn read_bases(dir: &Path, files: &[PathBuf]) -> Vec<Base> {
+    let names: Vec<String> = files
+        .iter()
+        .map(|f| f.file_name().unwrap_or_default().to_string_lossy().into())
+        .collect();
+    let mut texts = None;
+    // git takes a name a line
+    if names.len() > 1 && !names.iter().any(|n| n.contains('\n')) {
+        let asked: String = names.iter().map(|n| format!("HEAD:./{n}\n")).collect();
+        let out = git_bytes(dir, &["cat-file", "--batch"], Some(asked.as_bytes()));
+        texts = out.ok().and_then(|out| parse_batch(&out, names.len()));
+    }
+    // one by one, should that not work
+    let texts = texts.unwrap_or_else(|| {
+        let show = |n: &String| git(dir, &["show", &format!("HEAD:./{n}")]).ok();
+        names.iter().map(show).collect()
+    });
+    // the others are new, or ignored
+    let missing: Vec<&str> = (names.iter().zip(&texts))
+        .filter(|(_, text)| text.is_none())
+        .map(|(n, _)| n.as_str())
+        .collect();
+    let ignored = if missing.is_empty() {
+        String::new()
+    } else {
+        // (an error when there are none)
+        let asked = missing.join("\0");
+        let args = ["check-ignore", "-z", "--stdin"];
+        git_input(dir, &args, Some(asked.as_bytes())).unwrap_or_default()
+    };
+    let ignored: HashSet<&str> = ignored.split('\0').collect();
+    (names.iter().zip(texts))
+        .map(|(name, text)| match text {
+            Some(text) => Base::Text(Arc::new(text)),
+            None if ignored.contains(name.as_str()) => Base::Ignored,
+            None => Base::New,
+        })
+        .collect()
+}
+
+/// Reads what `git cat-file --batch` wrote about `count` files: the text of
+/// each, none for one that is not there. `None` when it is not that.
+#[cfg(not(target_arch = "wasm32"))]
+fn parse_batch(mut out: &[u8], count: usize) -> Option<Vec<Option<String>>> {
+    let mut texts = Vec::with_capacity(count);
+    for _ in 0..count {
+        // "<object> blob <size>", the text and a line end, or
+        // "<name> missing"
+        let end = out.iter().position(|b| *b == b'\n')?;
+        let head = String::from_utf8_lossy(&out[..end]);
+        out = &out[end + 1..];
+        if head.ends_with(" missing") {
+            texts.push(None);
+            continue;
+        }
+        let mut words = head.rsplit(' ');
+        let size: usize = words.next()?.parse().ok()?;
+        let blob = words.next()? == "blob";
+        let text = out.get(..size)?;
+        texts.push(blob.then(|| String::from_utf8_lossy(text).into_owned()));
+        out = out.get(size + 1..)?;
+    }
+    Some(texts)
+}
+
+/// The marks and the conflicts of `text`, a document of `lines` lines,
+/// against its base.
+#[cfg(not(target_arch = "wasm32"))]
+fn make(base: &Base, text: &str, lines: usize) -> Made {
+    let marks = match base {
+        Base::Text(b) => Some(line_marks(b, text)),
+        Base::New => Some((0..lines).map(|l| (l, LineMark::Added)).collect()),
+        Base::Ignored => None,
+    };
+    let conflicts = if text.contains("<<<<<<<") {
+        conflicts::find(text.split('\n'))
+    } else {
+        Vec::new()
+    };
+    Made {
+        marks,
+        conflicts: Some(conflicts),
     }
 }
 
@@ -884,24 +997,52 @@ impl Git {
         if !self.asked.insert(key) {
             return;
         }
+        std::thread::spawn(self.answering(ctx, job));
+    }
+
+    /// `job`, with its answer sent to [`frame`].
+    fn answering(
+        &mut self,
+        ctx: &egui::Context,
+        job: impl FnOnce() -> Reply + Send + 'static,
+    ) -> impl FnOnce() + Send + 'static {
         let tx = self
             .channel
             .get_or_insert_with(std::sync::mpsc::channel)
             .0
             .clone();
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
+        move || {
             let _ = tx.send(job());
             ctx.request_repaint();
-        });
+        }
     }
 
-    fn ask_root(&mut self, ctx: &egui::Context, dir: &Path) {
-        if self.roots.contains_key(dir) {
+    /// Does `job`, one of perhaps very many, about the folder `dir`: in
+    /// line with the others, unless it is for a document on screen (`now`)
+    /// or a server has to answer. That may take long, and gets a thread of
+    /// its own.
+    fn share(
+        &mut self,
+        ctx: &egui::Context,
+        dir: &Path,
+        now: bool,
+        job: impl FnOnce() -> Reply + Send + 'static,
+    ) {
+        let job = self.answering(ctx, job);
+        if now || nex_core::ssh::locate(dir).is_some() {
+            std::thread::spawn(job);
+        } else {
+            crate::workers::run(job);
+        }
+    }
+
+    fn ask_root(&mut self, ctx: &egui::Context, dir: &Path, now: bool) {
+        if self.roots.contains_key(dir) || !self.asked.insert(format!("root {}", dir.display())) {
             return;
         }
         let dir = dir.to_path_buf();
-        self.spawn(ctx, format!("root {}", dir.display()), move || {
+        self.share(ctx, &dir.clone(), now, move || {
             let root = git(&dir, &["rev-parse", "--show-toplevel"])
                 .ok()
                 .map(|r| r.trim().to_string())
@@ -919,24 +1060,26 @@ impl Git {
         });
     }
 
-    fn ask_base(&mut self, ctx: &egui::Context, file: &Path) {
-        if self.bases.contains_key(file) {
-            return;
+    /// Asks for the committed texts of `files`. One git reads those of a
+    /// folder, [`BATCH`] at a time: a git for each file of a thousand open
+    /// ones would keep the computer busy for a long time.
+    fn ask_bases(&mut self, ctx: &egui::Context, files: Vec<PathBuf>, now: bool) {
+        let mut folders: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
+        for file in files {
+            if self.asked.insert(format!("base {}", file.display())) {
+                let dir = file.parent().unwrap_or(Path::new(".")).to_path_buf();
+                folders.entry(dir).or_default().push(file);
+            }
         }
-        let file = file.to_path_buf();
-        self.spawn(ctx, format!("base {}", file.display()), move || {
-            let dir = file.parent().unwrap_or(Path::new("."));
-            let name = file
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_default();
-            let base = match git(dir, &["show", &format!("HEAD:./{name}")]) {
-                Ok(text) => Base::Text(Arc::new(text)),
-                Err(_) if git(dir, &["check-ignore", "-q", "--", &name]).is_err() => Base::New,
-                Err(_) => Base::Ignored,
-            };
-            Reply::Base(file, base)
-        });
+        for (dir, files) in folders {
+            for files in files.chunks(BATCH) {
+                let (dir, files) = (dir.clone(), files.to_vec());
+                self.share(ctx, &dir.clone(), now, move || {
+                    let bases = read_bases(&dir, &files);
+                    Reply::Bases(files.into_iter().zip(bases).collect())
+                });
+            }
+        }
     }
 
     fn ask_status(&mut self, ctx: &egui::Context, root: &Path) {
@@ -1208,15 +1351,18 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             take_reply(app, ctx, reply);
         }
         github::frame(app, ctx);
-        // the folders of the open documents and of Folder as Workspace
-        let mut dirs: Vec<PathBuf> = app
-            .tabs
-            .iter()
-            .filter_map(|t| t.doc.path.as_deref()?.parent().map(Path::to_path_buf))
+        // the folders of the open documents and of Folder as Workspace:
+        // the active document's first, the others wait in line behind it
+        let active = app.active.min(app.tabs.len() - 1);
+        let dirs: Vec<PathBuf> = std::iter::once(&app.tabs[active])
+            .chain(&app.tabs)
+            .filter_map(|t| t.doc.path.as_deref()?.parent())
+            .chain(app.panels.folders.iter().map(PathBuf::as_path))
+            .filter(|d| !app.git.roots.contains_key(*d))
+            .map(Path::to_path_buf)
             .collect();
-        dirs.extend(app.panels.folders.iter().cloned());
-        for d in &dirs {
-            app.git.ask_root(ctx, d);
+        for (n, d) in dirs.iter().enumerate() {
+            app.git.ask_root(ctx, d, n == 0);
         }
         let active = &app.tabs[app.active.min(app.tabs.len() - 1)];
         if let Some(path) = &active.doc.path {
@@ -1238,7 +1384,26 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             }
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(every));
         }
-        // the marks of the documents in a repository
+        // the committed texts of the documents in a repository: those of the
+        // documents on screen first, the others wait in line behind them
+        let shown: Vec<usize> = (app.views.layout.views().into_iter())
+            .filter_map(|v| crate::views::shown_in(app, v))
+            .map(|i| crate::views::document_index(app, i))
+            .collect();
+        let wanted = |i: &usize| {
+            let doc = &app.tabs[*i].doc;
+            let path = doc.path.as_ref().filter(|_| !doc.is_outside())?;
+            let ask = !app.git.bases.contains_key(path) && app.git.root_of(path).is_some();
+            ask.then(|| path.clone())
+        };
+        let first: Vec<PathBuf> = shown.iter().filter_map(wanted).collect();
+        let others: Vec<PathBuf> = (0..app.tabs.len())
+            .filter(|i| !shown.contains(i))
+            .filter_map(|i| wanted(&i))
+            .collect();
+        app.git.ask_bases(ctx, first, true);
+        app.git.ask_bases(ctx, others, false);
+        // the marks of those documents
         for i in 0..app.tabs.len() {
             // a huge file has none: its text is not in memory
             if app.tabs[i].doc.is_outside() {
@@ -1253,7 +1418,6 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 }
                 continue;
             }
-            app.git.ask_base(ctx, &path);
             let tab = &app.tabs[i];
             let Some(base) = app.git.bases.get(&path).cloned() else {
                 continue;
@@ -1286,29 +1450,58 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 }
                 continue;
             }
-            // marks of a long document made in the background: they have
-            // come, or they are waited for
-            if let Some((of, done)) = app.git.making.get(&tab.id) {
+            // marks made in the background: they have come, or they are
+            // waited for
+            let hidden = !shown.contains(&i);
+            if let Some(making) = app.git.making.get(&tab.id) {
                 use std::sync::mpsc::TryRecvError;
-                match done.try_recv() {
-                    Ok(marks) => {
-                        let (id, current) = (tab.id, *of == key);
+                let id = tab.id;
+                match making.done.try_recv() {
+                    Ok(made) => {
+                        let current = making.of == key;
                         app.git.making.remove(&id);
                         if current {
                             app.git.marks_at.insert(id, app.tabs[i].doc.text_state());
-                            app.tabs[i].view.git = Some(Arc::new(marks));
+                            let view = &mut app.tabs[i].view;
+                            view.git = made.marks.map(Arc::new);
+                            if let Some(found) = made.conflicts {
+                                view.conflicts = (!found.is_empty()).then(|| Arc::new(found));
+                                app.git.conflicts_made.insert(id, key.0);
+                            }
                             app.git.made.insert(id, key);
                             continue;
                         }
                     }
+                    // it is on screen now: not to wait for the others
+                    Err(TryRecvError::Empty) if making.hidden && !hidden => {
+                        app.git.making.remove(&id);
+                    }
                     Err(TryRecvError::Empty) => continue,
                     Err(TryRecvError::Disconnected) => {
-                        app.git.making.remove(&tab.id);
+                        app.git.making.remove(&id);
                     }
                 }
             }
             let tab = &app.tabs[i];
             let small = tab.doc.len_bytes() < 4 << 20;
+            // a document that is not on screen: in line with the others
+            if hidden && small {
+                let (send, done) = std::sync::mpsc::channel();
+                let (text, ctx) = (tab.doc.frozen_text(), ctx.clone());
+                let lines = tab.doc.len_lines();
+                crate::workers::run(move || {
+                    let _ = send.send(make(&base, &text.into_text(), lines));
+                    // nobody waits for it: a frame takes in many
+                    ctx.request_repaint_after(std::time::Duration::from_millis(100));
+                });
+                let making = Making {
+                    of: key,
+                    done,
+                    hidden,
+                };
+                app.git.making.insert(tab.id, making);
+                continue;
+            }
             let text = if small { tab.doc.text() } else { String::new() };
             // the merge conflicts, when the text changed
             if app.git.conflicts_made.get(&tab.id) != Some(&key.0) {
@@ -1327,10 +1520,18 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 let (send, done) = std::sync::mpsc::channel();
                 let (base, ctx) = (b.clone(), ctx.clone());
                 std::thread::spawn(move || {
-                    let _ = send.send(line_marks(&base, &text));
+                    let _ = send.send(Made {
+                        marks: Some(line_marks(&base, &text)),
+                        conflicts: None,
+                    });
                     ctx.request_repaint();
                 });
-                app.git.making.insert(tab.id, (key, done));
+                let making = Making {
+                    of: key,
+                    done,
+                    hidden,
+                };
+                app.git.making.insert(tab.id, making);
                 continue;
             }
             // large files are left alone
@@ -1497,9 +1698,11 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
             app.git.asked.remove(&format!("root {}", dir.display()));
             app.git.roots.insert(dir, root);
         }
-        Reply::Base(file, base) => {
-            app.git.asked.remove(&format!("base {}", file.display()));
-            app.git.bases.insert(file, base);
+        Reply::Bases(bases) => {
+            for (file, base) in bases {
+                app.git.asked.remove(&format!("base {}", file.display()));
+                app.git.bases.insert(file, base);
+            }
         }
         Reply::Status(root, status) => {
             app.git.asked.remove(&format!("status {}", root.display()));
@@ -3337,6 +3540,57 @@ pub(crate) mod tests {
         git(&dir, &["add", "a.txt"]).ok()?;
         git(&dir, &["commit", "-q", "-m", "First"]).ok()?;
         Some(dir)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn committed_texts_of_many_files_at_once() {
+        let Some(dir) = repo("bases", "one\n") else {
+            return; // no git here
+        };
+        let sub = dir.join("a folder");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(sub.join("b c.txt"), "HEAD:./x missing\n\ntwo\n").unwrap();
+        std::fs::write(sub.join("empty.txt"), "").unwrap();
+        std::fs::write(sub.join("latin.txt"), b"caf\xe9\n").unwrap();
+        std::fs::write(dir.join(".gitignore"), "*.tmp\n").unwrap();
+        git(&dir, &["add", "."]).unwrap();
+        git(&dir, &["commit", "-q", "-m", "Second"]).unwrap();
+        // changed since: the committed text counts
+        std::fs::write(sub.join("b c.txt"), "changed\n").unwrap();
+        let names = ["b c.txt", "new.txt", "empty.txt", "x.tmp", "latin.txt"];
+        let files: Vec<PathBuf> = names.iter().map(|n| sub.join(n)).collect();
+        let shown = |bases: Vec<Base>| -> Vec<String> {
+            let show = |b| match b {
+                Base::Text(t) => t.to_string(),
+                Base::New => "(new)".into(),
+                Base::Ignored => "(ignored)".into(),
+            };
+            bases.into_iter().map(show).collect()
+        };
+        let all = shown(read_bases(&sub, &files));
+        let expected = [
+            "HEAD:./x missing\n\ntwo\n",
+            "(new)",
+            "",
+            "(ignored)",
+            "caf\u{fffd}\n",
+        ];
+        assert_eq!(all, expected);
+        // the same as one by one
+        for (file, text) in files.iter().zip(expected) {
+            let one = shown(read_bases(&sub, std::slice::from_ref(file)));
+            assert_eq!(one, [text]);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_batch_cut_short_is_not_read() {
+        assert!(parse_batch(b"abc blob 10\nshort\n", 1).is_none());
+        assert!(parse_batch(b"abc blob 2\nhi\n", 2).is_none());
+        assert!(parse_batch(b"fatal: no\n", 1).is_none());
     }
 
     #[cfg(not(target_arch = "wasm32"))]

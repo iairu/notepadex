@@ -279,6 +279,29 @@ fn a_long_document_ends_up_with_its_own_tree() {
     assert!(!doc.tree().unwrap().root_node().has_error());
 }
 
+/// A long text is parsed in the background the first time too, and can be
+/// typed in meanwhile.
+#[test]
+fn a_long_document_begins_in_the_background() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let item = "fn item(a: &str) -> u32 { let s = \"é\"; g(a, s) }\n";
+    let text = item.repeat(crate::LONG / item.len() + 1);
+    doc.begin(text.clone());
+    assert!(doc.beginning());
+    let new = format!("struct A;\n{text}");
+    let edit = crate::syntax::diff(&text, &new);
+    assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+    assert_eq!(doc.text(), new);
+    doc.finish();
+    assert!(!doc.beginning());
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(new.clone());
+    let all = |d: &mut DocSyntax, reg: &mut Registry| d.highlights(reg, 0..new.len(), &|_| true);
+    assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
+}
+
 /// What is injected keeps its colours when the text before it is edited.
 #[test]
 fn injected_text_moves_along() {

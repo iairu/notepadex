@@ -116,7 +116,7 @@ pub fn load(app: &App, path: &Path) -> std::io::Result<Document> {
     }
     let config = app.editorconfig.get(path);
     if config.is_empty() {
-        return Document::load(path);
+        return crate::preload::load(path);
     }
     let bytes = nex_core::fs::read(path)?;
     let mut doc = Document::from_bytes_as(&bytes, config.charset);

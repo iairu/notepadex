@@ -24,6 +24,10 @@ pub struct Watch {
     /// of None is a file that did not exist.
     known: HashMap<u64, (PathBuf, Stamp)>,
     next: f64,
+    /// The look at the files of the tabs that are not in front, on a thread
+    /// of its own.
+    #[cfg(not(target_arch = "wasm32"))]
+    looking: Option<std::sync::mpsc::Receiver<Vec<Seen>>>,
     /// The question on screen.
     asking: Option<Ask>,
 }
@@ -35,6 +39,11 @@ enum Ask {
     /// Deleted: keep it in the editor?
     Keep(u64),
 }
+
+/// A file as another thread saw it: tab, file, what was known of it when
+/// the thread was asked, and what it found.
+#[cfg(not(target_arch = "wasm32"))]
+type Seen = (u64, PathBuf, Option<Stamp>, Stamp);
 
 /// The File Status Auto-Detection choice.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -89,6 +98,14 @@ impl Watch {
 }
 
 impl Watch {
+    /// The stamp of the file `path` when tab `tab` last read or wrote it, if
+    /// it was looked at.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn known_of(&self, tab: u64, path: &std::path::Path) -> Option<Stamp> {
+        let (known_path, stamp) = self.known.get(&tab)?;
+        (known_path == path).then_some(*stamp)
+    }
+
     /// The file the document of `tab` goes with, for the session.
     pub fn stamp(&self, tab: u64) -> Option<(u64, u64)> {
         let (time, size) = self.known.get(&tab)?.1?;
@@ -115,7 +132,11 @@ enum Change {
 }
 
 fn look(watch: &mut Watch, tab: u64, path: &std::path::Path) -> Change {
-    let now = file_stamp(path);
+    compare(watch, tab, path, file_stamp(path))
+}
+
+/// The same for a file whose stamp is `now`.
+fn compare(watch: &mut Watch, tab: u64, path: &std::path::Path, now: Stamp) -> Change {
     match watch.known.get_mut(&tab) {
         Some((known_path, known)) if known_path == path => {
             if *known == now {
@@ -193,57 +214,115 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     }
     ctx.request_repaint_after(std::time::Duration::from_secs_f64(EVERY));
+    // what a thread saw of the files that are not in front
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(seen) = app.watch.looking.as_ref().map(|l| l.try_recv()) {
+        use std::sync::mpsc::TryRecvError;
+        if !matches!(seen, Err(TryRecvError::Empty)) {
+            app.watch.looking = None;
+        }
+        for (tab, path, known, stamp) in seen.unwrap_or_default() {
+            let Some(i) = app.tabs.iter().position(|t| t.id == tab) else {
+                continue;
+            };
+            // saved or reloaded meanwhile: what was seen is out of date
+            if app.tabs[i].doc.path.as_ref() != Some(&path)
+                || app.watch.known_of(tab, &path) != known
+                || !looks_at(app, i)
+            {
+                continue;
+            }
+            let change = compare(&mut app.watch, tab, &path, stamp);
+            if !react(app, i, change, detect) {
+                return;
+            }
+        }
+    }
     let now = ctx.input(|i| i.time);
     if now < app.watch.next {
         return;
     }
     app.watch.next = now + EVERY;
     let active = app.active.min(app.tabs.len() - 1);
+    // the web app: files opened in place, once they can be looked at
+    #[cfg(target_arch = "wasm32")]
     let indices: Vec<usize> = if detect.all_files {
         (0..app.tabs.len()).collect()
     } else {
         vec![active]
     };
+    #[cfg(target_arch = "wasm32")]
+    let settled = |path: &std::path::Path| {
+        nex_core::fs::with(|f| {
+            // (asks for the size and time)
+            let _ = f.metadata(path);
+            !f.unsettled(path)
+        })
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let (indices, settled) = (vec![active], |_: &std::path::Path| true);
     for i in indices {
-        let tab = &app.tabs[i];
-        // View > Monitoring and the log viewer follow it themselves; the stand-in of a split
-        // view has no document of its own
-        if tab.view.monitoring || tab.split.shadow || app.logs.is_on(tab.id) {
-            continue;
-        }
-        let (id, dirty) = (tab.id, tab.doc.is_dirty());
-        let Some(path) = tab.doc.path.clone() else {
+        let Some(path) = app.tabs[i].doc.path.clone() else {
             continue;
         };
-        // the web app: files opened in place, once they can be looked at
-        #[cfg(target_arch = "wasm32")]
-        {
-            let settled = nex_core::fs::with(|f| {
-                // (asks for the size and time)
-                let _ = f.metadata(&path);
-                !f.unsettled(&path)
-            });
-            if !settled {
-                continue;
-            }
+        if !looks_at(app, i) || !settled(&path) {
+            continue;
         }
-        match look(&mut app.watch, id, &path) {
-            Change::None => {}
-            Change::Modified if detect.silent && !dirty => {
-                reload(app, i, detect.go_to_end);
-            }
-            Change::Modified => {
-                app.activate(i);
-                app.watch.asking = Some(Ask::Reload(id));
-                break;
-            }
-            Change::Deleted => {
-                app.activate(i);
-                app.watch.asking = Some(Ask::Keep(id));
-                break;
-            }
+        let change = look(&mut app.watch, app.tabs[i].id, &path);
+        if !react(app, i, change, detect) {
+            return;
         }
     }
+    // the others may be many, or on a slow drive
+    #[cfg(not(target_arch = "wasm32"))]
+    if detect.all_files && app.watch.looking.is_none() {
+        let files: Vec<(u64, PathBuf, Option<Stamp>)> = (0..app.tabs.len())
+            .filter(|i| *i != active && looks_at(app, *i))
+            .filter_map(|i| {
+                let (id, path) = (app.tabs[i].id, app.tabs[i].doc.path.clone()?);
+                let known = app.watch.known_of(id, &path);
+                Some((id, path, known))
+            })
+            .collect();
+        if !files.is_empty() {
+            let (send, looking) = std::sync::mpsc::channel();
+            app.watch.looking = Some(looking);
+            std::thread::spawn(move || {
+                let see = |(tab, path, known): (u64, PathBuf, Option<Stamp>)| {
+                    let stamp = file_stamp(&path);
+                    // (most did not change)
+                    (known != Some(stamp)).then_some((tab, path, known, stamp))
+                };
+                let _ = send.send(files.into_iter().filter_map(see).collect());
+            });
+        }
+    }
+}
+
+/// Whether the file of tab `i` is looked at here: View > Monitoring and the
+/// log viewer follow it themselves, and the stand-in of a split view has no
+/// document of its own.
+fn looks_at(app: &App, i: usize) -> bool {
+    let tab = &app.tabs[i];
+    !(tab.view.monitoring || tab.split.shadow || app.logs.is_on(tab.id))
+}
+
+/// Does what is to be done about the changed file of tab `i`. False when
+/// that is a question: the other files wait for the answer.
+fn react(app: &mut App, i: usize, change: Change, detect: Detection) -> bool {
+    let (id, dirty) = (app.tabs[i].id, app.tabs[i].doc.is_dirty());
+    let ask = match change {
+        Change::None => return true,
+        Change::Modified if detect.silent && !dirty => {
+            reload(app, i, detect.go_to_end);
+            return true;
+        }
+        Change::Modified => Ask::Reload(id),
+        Change::Deleted => Ask::Keep(id),
+    };
+    app.activate(i);
+    app.watch.asking = Some(ask);
+    false
 }
 
 fn ask(app: &mut App, ctx: &egui::Context) {
