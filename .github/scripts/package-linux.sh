@@ -41,7 +41,8 @@ Run it in place:      ./notepadex
 Install for yourself: packaging/linux/install.sh          (into ~/.local)
 Install for everyone: sudo PREFIX=/usr/local packaging/linux/install.sh
 
-It needs GTK 3 (for the file dialogs) and an X11 or Wayland desktop.
+It needs GTK 3 (for the file dialogs) and an X11 or Wayland desktop, on X11
+also libxkbcommon-x11 (package libxkbcommon-x11-0 on Debian and Ubuntu).
 TXT
 tar -C dist -czf "dist/$name.tar.gz" "$name"
 rm -rf "$stage"
@@ -103,7 +104,7 @@ Version: $version
 Section: editors
 Priority: optional
 Architecture: amd64
-Depends: libgtk-3-0 | libgtk-3-0t64, libxkbcommon0, libgl1
+Depends: libgtk-3-0 | libgtk-3-0t64, libxkbcommon0, libxkbcommon-x11-0, libgl1
 Installed-Size: $size_kb
 Maintainer: NotepadEX <https://github.com/iairu/notepadex>
 Homepage: https://github.com/iairu/notepadex
