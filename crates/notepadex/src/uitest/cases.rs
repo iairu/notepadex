@@ -349,6 +349,19 @@ pub const CASES: &[Case] = &[
         "a\nb",
         Text("a\rb"),
     ),
+    case("Edit > Markdown > Bold", "a «bc» d", Text("a **«bc»** d")),
+    case(
+        "Edit > Markdown > Clear Formatting",
+        "«a **b** `c`»",
+        Text("«a b c»"),
+    ),
+    case("Edit > Markdown > Paragraph", "## ti»tle", Text("ti»tle")),
+    case(
+        "Edit > Markdown > Promote Heading",
+        "## ti»tle",
+        Text("# ti»tle"),
+    ),
+    case("Edit > Markdown > Task List", "on»e", Text("- [ ] on»e")),
     case(
         "Edit > On Selection > Redact Selection █ (Shift: ●)",
         "a «bc» d",

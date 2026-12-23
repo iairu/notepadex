@@ -632,10 +632,11 @@ fn width_of(chars: impl Iterator<Item = char>) -> usize {
 
 type CacheKey = (Kind, Option<usize>, u32, usize, u64);
 
+type Lately = std::collections::HashMap<u64, (CacheKey, String, Arc<Composed>)>;
+
 thread_local! {
     /// Lines composed lately: most are drawn again every frame.
-    static COMPOSED: std::cell::RefCell<std::collections::HashMap<u64, (CacheKey, String, Arc<Composed>)>> =
-        std::cell::RefCell::new(Default::default());
+    static COMPOSED: std::cell::RefCell<Lately> = std::cell::RefCell::new(Default::default());
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -1502,10 +1503,11 @@ fn highlighted(out: &mut LiveLine, first: usize) {
     let found = crate::md_format::highlights(&text, |i| !code[i]);
     let mut gone = vec![false; text.len()];
     for (a, b) in found {
-        for k in a..b {
-            out.chars[first + k].st.mark = true;
-            gone[k] = k < a + 2 || k >= b - 2;
+        for c in &mut out.chars[first + a..first + b] {
+            c.st.mark = true;
         }
+        gone[a..a + 2].fill(true);
+        gone[b - 2..b].fill(true);
     }
     let mut to = Vec::with_capacity(text.len() + 1);
     let mut n = 0;

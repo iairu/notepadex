@@ -260,7 +260,9 @@ pub fn run_on(doc: &mut Document, id: i32) -> Result<(), &'static str> {
             "flowchart LR\n    A[Start] --> B[End]",
         ),
         CMD_CALLOUT => callout(doc),
-        CMD_RULE => insert_block(doc, "---"),
+        CMD_RULE => {
+            place_block(doc, "---");
+        }
         CMD_FOOTNOTE => footnote(doc),
         CMD_CONTENTS => {
             if !contents(doc) {
@@ -1229,15 +1231,15 @@ pub fn surround(doc: &mut Document, typed: &str) -> bool {
         return false;
     };
     let close = match c {
-        '*' | '_' | '`' | '~' | '=' | '$' | '"' => c,
+        '*' | '_' | '`' | '~' | '=' | '$' => c,
         '[' => ']',
-        '(' => ')',
         _ => return false,
     };
     if doc
         .selections()
         .iter()
         .any(|s| s.is_empty() || doc.line_of(s.start()) != doc.line_of(s.end()))
+        || in_code(doc, doc.line_of(doc.sel.caret))
     {
         return false;
     }
@@ -1281,10 +1283,6 @@ pub fn paste(doc: &mut Document, text: &str) -> bool {
 
 /// Puts `text` (lines ended by `\n`) on lines of its own at the caret,
 /// with blank lines around it. The line it starts on.
-fn insert_block(doc: &mut Document, text: &str) {
-    place_block(doc, text);
-}
-
 fn place_block(doc: &mut Document, text: &str) -> usize {
     let eol = doc.eol.as_str().to_string();
     let line = doc.line_of(doc.sel.end());
@@ -1301,9 +1299,7 @@ fn place_block(doc: &mut Document, text: &str) -> usize {
         first += 1;
     }
     new.push_str(text);
-    if line + 1 >= doc.len_lines() {
-        new.push('\n');
-    } else if !blank(doc, line + 1) {
+    if line + 1 >= doc.len_lines() || !blank(doc, line + 1) {
         new.push('\n');
     }
     let (a, b) = if on_blank {

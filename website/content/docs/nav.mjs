@@ -7,7 +7,7 @@ export const sections = [
   { slug: "editing", pages: ["tabs-and-views", "multiple-cursors", "line-operations", "auto-completion", "dictation", "macros", "bookmarks-and-highlighting", "encodings-and-line-endings", "wrap-folding-and-symbols"] },
   { slug: "search", pages: ["find-and-replace", "regular-expressions", "find-in-files", "structural-search", "search-by-meaning", "search-results"] },
   { slug: "code", pages: ["syntax-highlighting", "user-defined-languages", "language-servers", "outline-and-breadcrumbs", "formatting", "tasks", "terminal", "git", "github", "debugger", "databases", "compare", "wsl", "dev-containers"] },
-  { slug: "files", pages: ["workspace-and-projects", "sessions-and-backup", "local-history", "monitoring", "log-viewer", "data-tree", "sftp", "image-and-pdf-viewers", "markdown-preview", "note-properties-and-queries", "tasks-and-kanban", "printing", "word-epub-and-html", "windows-and-tabs"] },
+  { slug: "files", pages: ["workspace-and-projects", "sessions-and-backup", "local-history", "monitoring", "log-viewer", "data-tree", "sftp", "image-and-pdf-viewers", "live-markdown", "markdown-preview", "note-properties-and-queries", "tasks-and-kanban", "printing", "word-epub-and-html", "windows-and-tabs"] },
   { slug: "sync", pages: ["dropbox-sync", "google-drive-onedrive", "synced-sessions", "settings-sync", "own-dropbox-app"] },
   { slug: "integrations", pages: ["claude-mcp", "mcp-clients", "gist-and-webhooks", "context-servers"] },
   { slug: "extensions", pages: ["notepad-plus-plus-plugins", "zed-extensions", "themes-and-icon-themes", "slash-commands", "lua-scripts"] },

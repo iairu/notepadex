@@ -3629,7 +3629,7 @@ fn show_editor(
                     let mut width = |c: char| {
                         *glyph_w
                             .entry(c)
-                            .or_insert_with(|| ui.fonts_mut(|f| f.glyph_width(&font, c)))
+                            .or_insert_with(|| ui.fonts_mut(|f| f.glyph_width(font, c)))
                     };
                     let mut shape = |s: &str, f: &FontId| {
                         *word_w
@@ -3647,7 +3647,7 @@ fn show_editor(
                         grid,
                         &mut width,
                         &mut shape,
-                        &font,
+                        font,
                         None,
                     );
                     let galley = painter.layout_job(job);
@@ -3660,6 +3660,29 @@ fn show_editor(
                         origin.x + text_left + ind + (w0 - c0) as f32 * char_w
                     };
                     painter.galley(pos2(at, y), galley, k.fg);
+                    // Live Markdown Editing, a font without a bold face:
+                    // drawn twice, as the rendered lines are
+                    if live_looks.is_some()
+                        && cells.iter().any(|c| c.paint.bold)
+                        && crate::editor_font::bold_of(font) == *font
+                    {
+                        let mut cells = cells.clone();
+                        for c in cells.iter_mut().filter(|c| !c.paint.bold) {
+                            c.paint.color = Color32::TRANSPARENT;
+                        }
+                        let job = grid_job(
+                            &cells,
+                            (w0, w1),
+                            rtl,
+                            grid,
+                            &mut width,
+                            &mut shape,
+                            font,
+                            None,
+                        );
+                        let again = painter.layout_job(job);
+                        painter.galley(pos2(at + 0.6, y), again, k.fg);
+                    }
                     // Apply custom color to selected text foreground: the
                     // selected text in one colour, drawn over in its place
                     if pf.selected_fg && !selected.is_empty() {
@@ -3670,7 +3693,7 @@ fn show_editor(
                             grid,
                             &mut width,
                             &mut shape,
-                            &font,
+                            font,
                             Some(k.selected_fg),
                         );
                         let galley = painter.layout_job(job);

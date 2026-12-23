@@ -4,7 +4,7 @@ Measures startup, idle CPU, memory, the size of the program and how long
 NotepadEX takes for a frame while a document is edited: typing, resting after
 it, moving the caret, scrolling, erasing, pasting and undoing, typing with 100
 carets, and typing after 4,000 scattered changes. It makes the documents
-itself: code (also in a git repository), text, Markdown, HTML, Perl, JSON, a
+itself: code (also in a git repository), text, Markdown (also edited live), HTML, Perl, JSON, a
 long JSON on one line and prose with Word wrap.
 
 ```
