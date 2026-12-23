@@ -30,7 +30,7 @@ use crate::editor::{AnnotationLook, AnnotationPicture, AnnotationRun, PluginDeco
 use egui::Color32;
 use nex_core::{Document, FileFormat, LineMark};
 use nex_kernel::notebook::{self, Notebook};
-use nex_kernel::output::{self, RowKind};
+use nex_kernel::output::RowKind;
 use nex_kernel::{cells, CellKind, Output};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -1001,6 +1001,7 @@ mod desktop {
     use super::*;
     use nex_kernel::kernel::{Event, Kernel};
     use nex_kernel::kernelspec::{self, KernelSpec};
+    use nex_kernel::output;
 
     /// A document's kernel.
     pub struct Session {
