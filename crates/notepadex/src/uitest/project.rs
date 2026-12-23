@@ -3,6 +3,7 @@
 
 use super::driver::Ui;
 use egui::vec2;
+use std::path::{Path, PathBuf};
 
 #[test]
 fn a_folder_opens_as_the_project() {
@@ -15,8 +16,11 @@ fn a_folder_opens_as_the_project() {
         let file = one.join("a.txt");
         std::fs::write(&file, "text").unwrap();
 
+        // the project's folder is C:\x, not \\?\C:\x
+        let shown = |d: &Path| PathBuf::from(crate::devcontainer::plain_path(d));
+
         let mut ui = Ui::sized(false, std::slice::from_ref(&one), vec2(1000.0, 700.0));
-        assert_eq!(ui.app().panels.folders, std::slice::from_ref(&one));
+        assert_eq!(ui.app().panels.folders, [shown(&one)]);
         assert!(ui
             .app()
             .panels
@@ -27,13 +31,13 @@ fn a_folder_opens_as_the_project() {
         // what a second launch hands over: another project, and a file
         let left = crate::cmdline::open_folders(ui.app(), vec![two.clone(), file.clone()], false);
         assert_eq!(left, std::slice::from_ref(&file));
-        assert_eq!(ui.app().panels.folders, std::slice::from_ref(&two));
+        assert_eq!(ui.app().panels.folders, [shown(&two)]);
         // -openFoldersAsWorkspace joins it
         crate::cmdline::open_folders(ui.app(), vec![three.clone()], true);
-        assert_eq!(ui.app().panels.folders, [two.clone(), three.clone()]);
+        assert_eq!(ui.app().panels.folders, [shown(&two), shown(&three)]);
         // files alone leave the project
         crate::cmdline::open_folders(ui.app(), vec![file], false);
-        assert_eq!(ui.app().panels.folders, [two, three]);
+        assert_eq!(ui.app().panels.folders, [shown(&two), shown(&three)]);
         ui.settle();
     });
 }
