@@ -43,6 +43,8 @@ pub struct TabPayload {
     pub dirty: bool,
     pub anchor: usize,
     pub caret: usize,
+    /// The page of a tab that shows the Help Book (crate::help).
+    pub help: Option<String>,
 }
 
 fn encoding_name(e: Encoding) -> String {
@@ -97,6 +99,7 @@ impl TabPayload {
             dirty: doc.is_dirty(),
             anchor: doc.sel.anchor,
             caret: doc.sel.caret,
+            help: None,
         }
     }
 
@@ -125,6 +128,7 @@ impl TabPayload {
             "dirty": self.dirty,
             "anchor": self.anchor,
             "caret": self.caret,
+            "help": self.help,
         })
     }
 
@@ -139,6 +143,7 @@ impl TabPayload {
             dirty: v.get("dirty").and_then(Value::as_bool).unwrap_or(false),
             anchor: num("anchor"),
             caret: num("caret"),
+            help: v.get("help").and_then(Value::as_str).map(str::to_string),
         })
     }
 }
@@ -198,6 +203,7 @@ pub fn is_untouched(app: &App) -> bool {
         && app.tabs[0].doc.path.is_none()
         && !app.tabs[0].doc.is_dirty()
         && app.tabs[0].doc.len_chars() == 0
+        && !crate::help::shows(app, 0)
 }
 
 /// Where in a window a tab of another one is dropped.
@@ -242,6 +248,7 @@ pub fn receive_tab(app: &mut App, payload: TabPayload, at: Option<Arrival>) {
             app.active = app.active.min(app.tabs.len().saturating_sub(1));
         }
     }
+    let help = payload.help.clone();
     let (doc, mut untitled) = payload.into_document();
     if is_untouched(app) {
         app.tabs.clear();
@@ -262,6 +269,9 @@ pub fn receive_tab(app: &mut App, payload: TabPayload, at: Option<Arrival>) {
         }
     }
     app.push_tab(doc, untitled);
+    if let Some(page) = help {
+        crate::help::arrived(app, &page);
+    }
     match at {
         Some(Arrival::Tab(index)) => {
             let index = index.min(app.tabs.len() - 1);
@@ -857,7 +867,8 @@ mod native {
         if stays(app, ctx, index) {
             return;
         }
-        let payload = TabPayload::from_tab(&app.tabs[index]);
+        let mut payload = TabPayload::from_tab(&app.tabs[index]);
+        payload.help = crate::help::page_of(app, index);
         // onto another NotepadEX window?
         if let Some(target) = &target {
             let msg = json!({
@@ -913,6 +924,7 @@ mod native {
         let tab = &app.tabs[index];
         let id = tab.id;
         let mut payload = TabPayload::from_tab(tab);
+        payload.help = crate::help::page_of(app, index);
         if keep {
             // a second copy of a file: from the disk, as Notepad++ does
             if let Some(path) = payload.path.clone() {
@@ -1029,6 +1041,7 @@ mod native {
                 dirty: true,
                 anchor: 2,
                 caret: 4,
+                help: None,
             };
             let entry = |token: &str| Entry {
                 pid: 1,
@@ -1062,6 +1075,7 @@ mod tests {
             dirty: true,
             anchor: 1,
             caret: 3,
+            help: Some("code/git".into()),
         };
         let back = TabPayload::from_json(&p.to_json()).unwrap();
         assert_eq!(back, p);

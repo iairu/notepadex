@@ -88,6 +88,7 @@ mod function_list;
 mod git;
 mod hash;
 mod helix;
+mod help;
 mod hex_view;
 mod hierarchy;
 mod http_client;

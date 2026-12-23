@@ -772,6 +772,7 @@ pub fn extra_commands() -> Vec<(i32, Option<KeyboardShortcut>, String, String)> 
                 .or(dictation)
                 .or_else(|| crate::navigation::default_key(id))
                 .or_else(|| crate::notes::default_key(id))
+                .or_else(|| crate::help::default_key(id))
                 .or_else(|| crate::todo::default_key(id))
                 .or_else(|| crate::live_markdown::default_key(id))
                 .or_else(|| crate::ai_complete::default_key(id))

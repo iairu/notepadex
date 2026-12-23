@@ -1,0 +1,49 @@
+<!--
+title: settings.json
+seo: settings.json and settings for one language
+description: Set tab size, wrapping, formatting and more for each language or project in NotepadEX with a settings.json file in the form Zed uses.
+-->
+<p><b>Settings &gt; Preferences</b> has the settings of Notepad++. On top of it, NotepadEX reads a <code>settings.json</code> in Zed's form, for settings Preferences has no page for and for settings of one language only.</p>
+<p>Open it with <b>Edit settings.json...</b> at the bottom of the Preferences window. The first time, it is made from a template with comments. A project can have its own <code>.zed/settings.json</code> in its root folder.</p>
+<pre><code>{
+  "tab_size": 4,
+  "show_whitespaces": "none",
+  "languages": {
+    "Python": { "tab_size": 4, "hard_tabs": false, "format_on_save": "on" },
+    "Makefile": { "hard_tabs": true },
+    "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
+  }
+}</code></pre>
+<p>Changes apply as soon as the file is saved. If it has a mistake, the status bar says where, and the file is ignored until it is saved without one. Comments and trailing commas are allowed.</p>
+
+<h2>Keys</h2>
+<table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>tab_size</code></td><td>Tab width and indent size, 1 to 64</td></tr>
+<tr><td><code>hard_tabs</code></td><td><code>true</code> indents with tabs, <code>false</code> with spaces</td></tr>
+<tr><td><code>auto_indent</code></td><td>Turns auto-indent on or off</td></tr>
+<tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> or <code>"bounded"</code></td></tr>
+<tr><td><code>preferred_line_length</code></td><td>The column lines wrap at, 80 without it</td></tr>
+<tr><td><code>show_whitespaces</code></td><td><code>"all"</code> shows spaces and tabs, <code>"none"</code> hides them</td></tr>
+<tr><td><code>remove_trailing_whitespace_on_save</code></td><td>Trims the ends of lines when saving</td></tr>
+<tr><td><code>ensure_final_newline_on_save</code></td><td>Ends the file with a line break when saving</td></tr>
+<tr><td><code>use_autoclose</code></td><td><code>false</code> stops inserting closing brackets and quotes</td></tr>
+<tr><td><code>gutter.line_numbers</code></td><td><code>false</code> hides the line numbers</td></tr>
+<tr><td><code>formatter</code>, <code>format_on_save</code>, <code>prettier</code></td><td>See <a href="/docs/code/formatting/">Formatting</a></td></tr>
+<tr><td><code>buffer_font_features</code>, <code>buffer_font_fallbacks</code></td><td>See <a href="/docs/customize/fonts/">Fonts</a></td></tr>
+<tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> turns off the marks at commands, or bringing back the terminals of the last session</td></tr>
+</tbody>
+</table>
+
+<h2>Which setting wins</h2>
+<p>From the weakest to the strongest:</p>
+<ol>
+<li>Preferences</li>
+<li>Your <code>settings.json</code></li>
+<li>The project's <code>.zed/settings.json</code></li>
+<li>The block for the document's language in your file</li>
+<li>The block for the language in the project's file</li>
+<li>The file's <code>.editorconfig</code></li>
+</ol>
+<p>A language block is found by the language's name in the Language menu or in Zed, such as <code>"C++"</code> or <code>"Shell Script"</code>.</p>

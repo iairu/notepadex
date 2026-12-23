@@ -95,6 +95,13 @@ Principles:
   `Connection::apply`). Changing and deleting need a primary key.
   Connections are in `databases.json` without passwords; a password is saved only in the
   system's credential store. Desktop only.
+- Help Book (`Shift+F1`, ? > Help Book): the documentation of notepadex.com/docs inside the
+  program, in English and offline, laid out like Preferences: chapters and a search over
+  all pages on the left, the page on the right. It opens in a window, docks and floats as a
+  panel (View > Help Book) or stays in a tab, and moves between them at the page being read.
+  Its Reference chapter is made from the running program: every shortcut as it is set now,
+  every command, and every setting as a link that opens Preferences there. The pages are
+  `website/content/docs/en`, embedded by `build.rs` (`crates/notepadex/src/help`).
 - Go to File, as in VS Code and Zed: `Ctrl+P` (or File > Go to File...) opens the palette
   on documents and the files of the Folder as Workspace folders, matched by name or path
   (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore

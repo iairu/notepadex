@@ -119,6 +119,7 @@ fn arrive(ui: &mut Ui, name: &str, at: Pos2) {
         dirty: true,
         anchor: 0,
         caret: 0,
+        help: None,
     };
     let place = ui.app().arrival(at).map(|(place, _)| place);
     crate::multiwindow::receive_tab(ui.app(), payload, place);

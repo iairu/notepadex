@@ -1,0 +1,28 @@
+<!--
+title: Go to File
+seo: Go to File and recent folders with Ctrl+P
+description: Open any file of your workspace by typing a part of its name, switch between open documents, jump to a line and open recent folders again.
+-->
+<p>Press <kbd>Ctrl+P</kbd>, or choose <b>File &gt; Go to File...</b>, and type a part of a file's name. The command palette lists the open documents and the files of the folders in the <a href="/docs/files/workspace-and-projects/">Explorer</a>, best match first. <kbd>Enter</kbd> opens the one selected.</p>
+<ul>
+<li>Type letters from anywhere in the name, or a part of the path, such as <code>src/main</code>.</li>
+<li>The folders <code>.git</code>, <code>node_modules</code> and <code>target</code>, and hidden ones, are left out.</li>
+</ul>
+
+<h2>What the first character does</h2>
+<table>
+<thead><tr><th>Type</th><th>To</th></tr></thead>
+<tbody>
+<tr><td>a name</td><td>open a file or switch to an open document</td></tr>
+<tr><td><code>&gt;</code></td><td>run a command or find a setting, the same as <kbd>Ctrl+Shift+P</kbd></td></tr>
+<tr><td><code>:</code></td><td>go to a line</td></tr>
+<tr><td><code>~</code></td><td>open a recent folder</td></tr>
+<tr><td><code>?</code></td><td>see all of them</td></tr>
+</tbody>
+</table>
+
+<h2>Recent folders</h2>
+<p>NotepadEX remembers the last 15 folders you opened as workspace. <b>File &gt; Recent Folders</b> opens one again in place of the current ones.</p>
+
+<h2>Print with Ctrl+P</h2>
+<p>In Notepad++ <kbd>Ctrl+P</kbd> prints. It does here too when the palette is turned off, in <b>Preferences &gt; Title Bar &gt; Command Palette &gt; Disable</b>. You can also give Print another key in the <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</p>
