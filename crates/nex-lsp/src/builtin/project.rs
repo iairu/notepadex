@@ -150,8 +150,10 @@ impl Project {
         };
         let dir = from.parent().unwrap_or(Path::new(""));
         let with_ext = (!ext.is_empty()).then(|| format!("{name}.{ext}"));
-        [dir, self.root.as_path()]
-            .iter()
+        // (no folder is open: only beside the file)
+        let root = (!self.root.as_os_str().is_empty()).then_some(self.root.as_path());
+        std::iter::once(dir)
+            .chain(root)
             .flat_map(|d| {
                 std::iter::once(d.join(&name)).chain(with_ext.as_ref().map(|n| d.join(n)))
             })
@@ -203,13 +205,12 @@ impl Project {
             .filter(|(_, o)| o.language == language)
             .map(|(p, _)| p.clone())
             .collect();
-        // only a folder that is a project is searched below
-        let depth = if self.root.join(".git").exists() {
-            MAX_DEPTH
-        } else {
-            1
-        };
-        let mut queue = VecDeque::from([(self.root.clone(), 1)]);
+        // links are not followed, so none leads round in circles; without
+        // an opened folder there is nothing to search
+        let mut queue = VecDeque::new();
+        if !self.root.as_os_str().is_empty() {
+            queue.push_back((self.root.clone(), 1));
+        }
         let mut entries = 0;
         while let Some((dir, level)) = queue.pop_front() {
             let Ok(read) = std::fs::read_dir(&dir) else {
@@ -226,7 +227,7 @@ impl Project {
                 let Ok(kind) = e.file_type() else { continue };
                 if kind.is_dir() {
                     let skip = name.starts_with('.') || name == "node_modules" || name == "target";
-                    if level < depth && !skip {
+                    if level < MAX_DEPTH && !skip {
                         queue.push_back((e.path(), level + 1));
                     }
                 } else if nex_core::lang::detect(Path::new(&*name)).name == language {

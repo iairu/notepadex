@@ -27,7 +27,7 @@ Without any command: the Function List panel shows the server's outline, folding
 
 The Hierarchy panel starts at the function or type at the caret. Each branch asks the server when it is opened, so a chain of callers can be followed as far as it goes; a function that calls itself is marked "(recursive)" and not opened again. Two buttons switch between callers and callees, or supertypes and subtypes. A double click or Enter goes to the call (for callers) or to the definition, the arrow keys walk the tree, and the context menu lists every call and starts a new tree at an entry. Not every server knows type hierarchies.
 
-The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project root, and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or how to install one.
+The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project (see [Files and folders](#files-and-folders)), and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or how to install one.
 
 When a file needs a server that is not installed, NotepadEX installs it the way zedex does, once per session, and starts it when it is ready:
 
@@ -40,6 +40,17 @@ When a file needs a server that is not installed, NotepadEX installs it the way 
 A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. If it does not exit, it is ended together with everything it started.
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
+
+### Files and folders
+
+What a server looks at depends on whether the file is in a folder opened with File > Open Folder as Workspace:
+
+- **No folder is open, or the file is outside of it:** the file is checked by itself. The server gets the open files and no folder, so it never searches the folder a file happens to be in, and files share one server per kind. In a Rust file, errors about other files and crates (`mod`, `use`) are left out, since a file on its own always has them; ESLint, Tailwind CSS and Biome do not run.
+- **The file is in the open folder:** the whole project is checked, and nothing above the open folder. The packages of one repository share a server. rust-analyzer runs once for the folder and loads the Cargo workspaces that have a file open, so a folder with hundreds of projects does not load them all; a Rust file in no Cargo project is checked by itself.
+
+Opening or closing a folder moves only the files concerned to other servers. A library's source, reached with Go to Definition, goes to the server that is already running.
+
+Folder links that lead back to themselves or to each other are found first (within 1.5 seconds, also in very large folders) and rust-analyzer is told to leave them out, because it would follow them without end; `node_modules` folders are left out for the same reason. Links that only share a folder still work. Your own `linkedProjects` for rust-analyzer in `lsp.json` turns this choice of projects off.
 
 `lsp.json` in the settings folder (command palette, "Language Server: Settings") turns servers off, changes their command line, passes settings and adds servers for other languages:
 

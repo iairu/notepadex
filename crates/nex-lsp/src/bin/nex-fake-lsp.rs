@@ -7,7 +7,8 @@
 //! Arguments make it misbehave: `--broken` exits at once, `--crash` exits
 //! when asked to hover, `--deaf` ignores `shutdown`, `exit` and the end of
 //! its input, `--strict` exits with 3 when `exit` comes before the answer
-//! to `shutdown` was sent.
+//! to `shutdown` was sent, `--root` says which folder it was given, and
+//! `--needs-folder` exits when that is none.
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -94,6 +95,7 @@ fn main() {
         std::process::exit(1);
     }
     let mut asked_to_stop = false;
+    let mut root = String::new();
     eprintln!("fake server up");
     while let Some(msg) = read(&mut r) {
         let id = msg.get("id").cloned();
@@ -105,29 +107,40 @@ fn main() {
             }
         };
         match method.as_str() {
-            "initialize" => reply(json!({"capabilities": {
-                "textDocumentSync": 2,
-                "completionProvider": {"triggerCharacters": ["."], "resolveProvider": true},
-                "hoverProvider": true,
-                "definitionProvider": true,
-                "referencesProvider": true,
-                "renameProvider": {"prepareProvider": true},
-                "codeActionProvider": {"resolveProvider": true},
-                "executeCommandProvider": {"commands": ["fake.edit"]},
-                "documentFormattingProvider": true,
-                "signatureHelpProvider": {"triggerCharacters": ["("]},
-                "documentSymbolProvider": true,
-                "callHierarchyProvider": true,
-                "typeHierarchyProvider": true,
-                "linkedEditingRangeProvider": true,
-                "colorProvider": true,
-                "codeLensProvider": {"resolveProvider": true},
-                "workspace": {"fileOperations": {"willRename": {"filters": [
-                    {"scheme": "file", "pattern": {"glob": "**/*.tcl", "matches": "file"}}]}}},
-                "semanticTokensProvider": {"legend": {"tokenTypes": ["function"],
-                    "tokenModifiers": []}, "full": true},
-            }})),
+            "initialize" if mode == "--needs-folder" && p["rootUri"].is_null() => {
+                eprintln!("no folder");
+                std::process::exit(1);
+            }
+            "initialize" => {
+                root = p["rootUri"].as_str().unwrap_or("none").to_string();
+                reply(json!({"capabilities": {
+                    "textDocumentSync": 2,
+                    "completionProvider": {"triggerCharacters": ["."], "resolveProvider": true},
+                    "hoverProvider": true,
+                    "definitionProvider": true,
+                    "referencesProvider": true,
+                    "renameProvider": {"prepareProvider": true},
+                    "codeActionProvider": {"resolveProvider": true},
+                    "executeCommandProvider": {"commands": ["fake.edit"]},
+                    "documentFormattingProvider": true,
+                    "signatureHelpProvider": {"triggerCharacters": ["("]},
+                    "documentSymbolProvider": true,
+                    "callHierarchyProvider": true,
+                    "typeHierarchyProvider": true,
+                    "linkedEditingRangeProvider": true,
+                    "colorProvider": true,
+                    "codeLensProvider": {"resolveProvider": true},
+                    "workspace": {"fileOperations": {"willRename": {"filters": [
+                        {"scheme": "file", "pattern": {"glob": "**/*.tcl", "matches": "file"}}]}}},
+                    "semanticTokensProvider": {"legend": {"tokenTypes": ["function"],
+                        "tokenModifiers": []}, "full": true},
+                }}))
+            }
             "initialized" => {
+                if matches!(mode.as_str(), "--root" | "--needs-folder") {
+                    send(json!({"jsonrpc": "2.0", "method": "window/showMessage",
+                        "params": {"type": 1, "message": format!("root {root}")}}));
+                }
                 // ask the client for settings, as many servers do
                 send(
                     json!({"jsonrpc": "2.0", "id": "cfg", "method": "workspace/configuration",

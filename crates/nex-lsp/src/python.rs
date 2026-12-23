@@ -500,6 +500,15 @@ pub fn for_root<'a>(chosen: &'a [(PathBuf, PythonEnv)], root: &Path) -> Option<&
         .map(|(_, e)| e)
 }
 
+/// The project folder among `chosen` that holds `dir`, the nearest one.
+pub fn project_of<'a>(chosen: &'a [(PathBuf, PythonEnv)], dir: &Path) -> Option<&'a Path> {
+    chosen
+        .iter()
+        .map(|(r, _)| r.as_path())
+        .filter(|r| dir.starts_with(r))
+        .max_by_key(|r| r.components().count())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
