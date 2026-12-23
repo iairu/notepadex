@@ -320,14 +320,11 @@ pub fn saving_forbidden(app: &App) -> bool {
     app.cmdline.full_read_only == Some(true)
 }
 
-/// Opens the folders among `paths` as the project (`nex .`), in Folder as
-/// Workspace, and gives back the files. They take the place of the folders
-/// there, as File > Recent Folders does, so that the terminal, tasks and
+/// Opens `folders` as the project (`nex .`), in Folder as Workspace. They
+/// take the place of the folders there, as File > Recent Folders does, so that the terminal, tasks and
 /// searches work in them; with `add` (`-openFoldersAsWorkspace`) they join
 /// them. (Notepad++ opens every file of a folder instead.)
-pub fn open_folders(app: &mut App, paths: Vec<PathBuf>, add: bool) -> Vec<PathBuf> {
-    let (folders, files): (Vec<_>, Vec<_>) =
-        paths.into_iter().partition(|p| nex_core::fs::is_dir(p));
+pub fn open_folders(app: &mut App, folders: Vec<PathBuf>, add: bool) {
     if !add && !folders.is_empty() {
         app.panels.folders.clear();
     }
@@ -337,7 +334,6 @@ pub fn open_folders(app: &mut App, paths: Vec<PathBuf>, add: bool) -> Vec<PathBu
         let f = PathBuf::from(crate::devcontainer::plain_path(&f));
         crate::file_finder::add_folder(app, f);
     }
-    files
 }
 
 /// What another launch hands to this running NotepadEX: its folders and
@@ -346,52 +342,64 @@ pub fn open_folders(app: &mut App, paths: Vec<PathBuf>, add: bool) -> Vec<PathBu
 pub fn handed_over(app: &mut App, request: nex_session::instance::Request) {
     let o = Options::handed_over(&request.switches);
     let files = request.files.into_iter().map(PathBuf::from).collect();
-    open_files(app, &o, files, request.add_folders);
+    open_files(app, &o, files, request.add_folders, |_, _| ());
     #[cfg(windows)]
     if let Some(m) = o.plugin_message {
         crate::npp::send_plugin_message(app, m);
     }
 }
 
-/// Opens folders and files, and applies the switches for the files. Gives
-/// the tabs of the files.
-fn open_files(app: &mut App, o: &Options, paths: Vec<PathBuf>, add_folders: bool) -> Vec<u64> {
-    let files = open_folders(app, paths, add_folders);
-    // read at once
-    let names = if o.open_session { &[][..] } else { &files };
-    crate::preload::with_names(names, || open_each(app, o, &files))
+/// Opens folders and files, and applies the switches for the files. `done`
+/// has the tabs of the files, once all are open.
+fn open_files(
+    app: &mut App,
+    o: &Options,
+    paths: Vec<PathBuf>,
+    add_folders: bool,
+    done: impl FnOnce(&mut App, Vec<u64>) + 'static,
+) {
+    let (o, recursive) = (o.clone(), o.recursive);
+    // (they can be on a slow drive)
+    let look = move || -> (Vec<PathBuf>, Vec<PathBuf>) {
+        let real = |p: PathBuf| match nex_core::fs::canonicalize(&p) {
+            Ok(real) => nex_core::wsl::normalize(&real),
+            Err(_) => p,
+        };
+        let paths = expand(paths, recursive).into_iter().map(real);
+        paths.partition(|p| nex_core::fs::is_dir(p))
+    };
+    crate::opening::aside(app, look, move |app, (folders, files)| {
+        open_folders(app, folders, add_folders);
+        if o.open_session {
+            for f in files {
+                open_session(app, f);
+            }
+            return done(app, Vec::new());
+        }
+        let files = files.into_iter().map(|f| {
+            let o = o.clone();
+            let apply = move |app: &mut App| {
+                let i = app.active;
+                apply_to_tab(app, &o, i);
+            };
+            (f, Some(Box::new(apply) as crate::opening::Then))
+        });
+        crate::opening::open_each(app, files.collect(), done);
+    });
 }
 
-fn open_each(app: &mut App, o: &Options, files: &[PathBuf]) -> Vec<u64> {
-    let mut opened = Vec::new();
-    for f in files {
-        if o.open_session {
-            match std::fs::read_to_string(f) {
-                Ok(xml) => {
-                    crate::file_ops::open_session(app, &xml);
-                }
-                Err(e) => app
-                    .dialogs
-                    .message("Could not load session", format!("{}: {e}", f.display())),
-            }
-            continue;
+/// `-openSession`: opens the documents of a session file.
+fn open_session(app: &mut App, file: PathBuf) {
+    let path = file.clone();
+    let read = move || std::fs::read_to_string(path);
+    crate::opening::aside(app, read, move |app, xml| match xml {
+        Ok(xml) => {
+            crate::file_ops::open_session(app, &xml);
         }
-        app.open_path(f);
-        // a file that could not be opened leaves another tab in front
-        let path = nex_core::fs::canonicalize(f).unwrap_or_else(|_| f.clone());
-        let path = nex_core::wsl::normalize(&path);
-        if let Some(t) = app.tabs.get(app.active) {
-            if t.doc.path.as_deref() == Some(&path) {
-                opened.push(t.id);
-            }
-        }
-    }
-    for id in &opened {
-        if let Some(i) = app.tabs.iter().position(|t| t.id == *id) {
-            apply_to_tab(app, o, i);
-        }
-    }
-    opened
+        Err(e) => app
+            .dialogs
+            .message("Could not load session", format!("{}: {e}", file.display())),
+    });
 }
 
 /// Opens what the command line names and applies its switches: called
@@ -418,8 +426,27 @@ pub fn startup(
             t.view.read_only = true;
         }
     }
-    let files = expand(files.to_vec(), o.recursive);
-    let opened = open_files(app, o, files, folders_as_workspace);
+    let (export, print) = (o.export_function_list, o.quick_print);
+    let context = ctx.clone();
+    let done = move |app: &mut App, opened: Vec<u64>| {
+        #[cfg(not(target_arch = "wasm32"))]
+        if export {
+            // the current document's list, then Notepad++ exits
+            if !opened.is_empty() {
+                let i = app.active.min(app.tabs.len().saturating_sub(1));
+                crate::function_list::export(app, i);
+            }
+            context.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = (export, &context);
+        if print && !opened.is_empty() {
+            app.pending_commands
+                .push(crate::resources::cmd::IDM_FILE_PRINTNOW);
+            app.cmdline.quit_after_print = Some(3);
+        }
+    };
+    open_files(app, o, files.to_vec(), folders_as_workspace, done);
     if o.always_on_top && !app.modes.always_on_top {
         app.pending_commands
             .push(crate::resources::cmd::IDM_VIEW_ALWAYSONTOP);
@@ -466,20 +493,6 @@ pub fn startup(
                 interval,
             });
         }
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    if o.export_function_list {
-        // the current document's list, then Notepad++ exits
-        if !opened.is_empty() {
-            let i = app.active.min(app.tabs.len().saturating_sub(1));
-            crate::function_list::export(app, i);
-        }
-        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-    }
-    if o.quick_print && !opened.is_empty() {
-        app.pending_commands
-            .push(crate::resources::cmd::IDM_FILE_PRINTNOW);
-        app.cmdline.quit_after_print = Some(3);
     }
     #[cfg(windows)]
     if let Some(m) = &o.plugin_message {

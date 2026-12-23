@@ -799,13 +799,7 @@ fn write_file(app: &mut App, p: &Path, content: &str) -> Result<(), String> {
             let id = app.tabs[i].id;
             app.watch.synced(id, p.to_path_buf());
         }
-        None => {
-            let keep = app.active;
-            app.open_path(p);
-            if keep < app.tabs.len() {
-                app.activate(keep);
-            }
-        }
+        None => crate::opening::open_behind(app, p, Box::new(|_| ())),
     }
     Ok(())
 }

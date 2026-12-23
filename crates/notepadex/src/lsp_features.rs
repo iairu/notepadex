@@ -1677,6 +1677,7 @@ pub fn apply_text_edits(doc: &mut Document, edits: &[TextEdit]) {
 /// files are opened and edited (unsaved). Returns the number of files.
 pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
     let active = app.active;
+    let only_edits = (edit.changes.iter()).all(|c| matches!(c, FileChange::Edit { .. }));
     let mut files = 0;
     for change in &edit.changes {
         match change {
@@ -1684,11 +1685,27 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 if edits.is_empty() {
                     continue;
                 }
-                let index = find_or_open(app, path);
-                if let Some(i) = index {
+                if let Some(i) = tab_with(app, path) {
                     apply_text_edits(&mut app.tabs[i].doc, edits);
                     files += 1;
+                    continue;
                 }
+                // a file that is then renamed or deleted is edited first
+                if !only_edits {
+                    crate::opening::open_now(app, path);
+                    if let Some(i) = tab_with(app, path) {
+                        apply_text_edits(&mut app.tabs[i].doc, edits);
+                        files += 1;
+                    }
+                    continue;
+                }
+                let edits = edits.clone();
+                let edit = move |app: &mut App| {
+                    let i = crate::views::document_index(app, app.active);
+                    apply_text_edits(&mut app.tabs[i].doc, &edits);
+                };
+                crate::opening::open_behind(app, path, Box::new(edit));
+                files += 1;
             }
             FileChange::Create { path } => {
                 if !path.exists() {
@@ -1721,7 +1738,8 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
     files
 }
 
-fn find_or_open(app: &mut App, path: &Path) -> Option<usize> {
+/// The tab of `path`.
+fn tab_with(app: &App, path: &Path) -> Option<usize> {
     let find = |app: &App| {
         app.tabs
             .iter()
@@ -1736,10 +1754,6 @@ fn find_or_open(app: &mut App, path: &Path) -> Option<usize> {
     {
         return Some(app.active);
     }
-    if let Some(i) = find(app) {
-        return Some(i);
-    }
-    app.open_path(path);
     find(app)
 }
 
@@ -1753,18 +1767,23 @@ fn select_range(app: &mut App, index: usize, r: Range) {
 }
 
 pub(crate) fn go_to(app: &mut App, path: &Path, r: Range) {
-    if let Some(i) = find_or_open(app, path) {
+    if let Some(i) = tab_with(app, path) {
         app.activate(i);
         select_range(app, i, r);
-    } else if app.sftp.opening.contains_key(path) {
-        // a file of a server comes a moment later
-        let at = path.to_path_buf();
-        app.open_path_then(path, move |app| {
-            if app.tabs.iter().any(|t| t.doc.path.as_ref() == Some(&at)) {
-                go_to(app, &at, r);
-            }
-        });
+        return;
     }
+    // (in the web app it may be another document that is in front)
+    let at = path.to_path_buf();
+    app.open_path_then(path, move |app| {
+        let i = if crate::platform::IS_WEB {
+            tab_with(app, &at)
+        } else {
+            Some(app.active)
+        };
+        if let Some(i) = i {
+            select_range(app, i, r);
+        }
+    });
 }
 
 /// One place: jump there. Several: list them in the Search results panel.
@@ -2421,8 +2440,9 @@ pub fn server_edit(app: &mut App, ctx: &egui::Context, label: Option<String>, ed
 pub fn show_document(app: &mut App, path: PathBuf, selection: Option<Range>) {
     match selection {
         Some(r) => go_to(app, &path, r),
-        None => {
-            find_or_open(app, &path);
-        }
+        None => match tab_with(app, &path) {
+            Some(_) => {}
+            None => app.open_path(&path),
+        },
     }
 }

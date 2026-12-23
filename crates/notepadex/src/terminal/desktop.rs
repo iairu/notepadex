@@ -1182,13 +1182,11 @@ fn open_path(
         }
         return;
     }
-    app.open_path(path);
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let real = nex_core::wsl::normalize(&real);
-    let tab = app.tab();
-    if tab.doc.path.as_deref() != Some(&real) {
-        return;
-    }
+    app.open_path_then(path, move |app| place_caret(app.tab(), line, column));
+}
+
+/// Goes to `line` and `column` (from 1).
+fn place_caret(tab: &mut crate::app::Tab, line: Option<usize>, column: Option<usize>) {
     tab.view.focus = true;
     if let Some(line) = line {
         let line = line

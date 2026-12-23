@@ -9,8 +9,10 @@
 //!   asking; "Scroll to the last line after update" shows its end.
 
 use crate::app::{file_stamp, App};
-use std::collections::HashMap;
+use std::cell::Cell;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::SystemTime;
 
 /// Seconds between two looks at the files.
@@ -23,11 +25,15 @@ pub struct Watch {
     /// Per tab: the file and its stamp when last read or written. A stamp
     /// of None is a file that did not exist.
     known: HashMap<u64, (PathBuf, Stamp)>,
+    /// Tabs whose stamp is that of the last session: their files were not
+    /// looked at yet.
+    restored: HashSet<u64>,
     next: f64,
-    /// The look at the files of the tabs that are not in front, on a thread
-    /// of its own.
+    /// The looks at the file in front and at those of the other tabs, each
+    /// on a thread of its own: a drive that does not answer holds up neither
+    /// the window nor the other look.
     #[cfg(not(target_arch = "wasm32"))]
-    looking: Option<std::sync::mpsc::Receiver<Vec<Seen>>>,
+    looking: [Option<std::sync::mpsc::Receiver<Vec<Seen>>>; 2],
     /// The question on screen.
     asking: Option<Ask>,
 }
@@ -71,6 +77,7 @@ impl Watch {
     pub fn synced(&mut self, tab: u64, path: PathBuf) {
         let stamp = file_stamp(&path);
         self.known.insert(tab, (path, stamp));
+        self.restored.remove(&tab);
     }
 
     /// The document went from tab `from` to its clone `to`.
@@ -82,9 +89,9 @@ impl Watch {
     }
 
     /// The document of `tab` was read from `path` when that had `stamp`.
-    #[cfg(target_arch = "wasm32")]
     pub fn known_as(&mut self, tab: u64, path: PathBuf, stamp: (SystemTime, u64)) {
         self.known.insert(tab, (path, Some(stamp)));
+        self.restored.remove(&tab);
     }
 
     /// The stamp of `path` when its document was last read or written.
@@ -116,10 +123,11 @@ impl Watch {
     /// Unsaved text came back from the session: a file changed since then
     /// is asked about, or saving would undo the change unseen.
     pub fn restored(&mut self, tab: u64, path: PathBuf, (time, size): (u64, u64)) {
-        if file_stamp(&path).is_some() {
-            let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_nanos(time);
-            self.known.insert(tab, (path, Some((time, size))));
-        }
+        let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_nanos(time);
+        self.known.insert(tab, (path, Some((time, size))));
+        // (whether it is there is seen at the first look: it can be on a
+        // slow drive)
+        self.restored.insert(tab);
     }
 }
 
@@ -131,12 +139,18 @@ enum Change {
     Deleted,
 }
 
+#[cfg(any(test, target_arch = "wasm32"))]
 fn look(watch: &mut Watch, tab: u64, path: &std::path::Path) -> Change {
     compare(watch, tab, path, file_stamp(path))
 }
 
 /// The same for a file whose stamp is `now`.
 fn compare(watch: &mut Watch, tab: u64, path: &std::path::Path, now: Stamp) -> Change {
+    if watch.restored.remove(&tab) && now.is_none() {
+        // gone since the last session: nothing to ask about
+        watch.known.insert(tab, (path.to_path_buf(), None));
+        return Change::None;
+    }
     match watch.known.get_mut(&tab) {
         Some((known_path, known)) if known_path == path => {
             if *known == now {
@@ -159,8 +173,9 @@ fn compare(watch: &mut Watch, tab: u64, path: &std::path::Path, now: Stamp) -> C
     }
 }
 
-/// Reloads the document of tab `index` from its file. Returns false when
-/// it could not be read.
+/// Reloads the document of tab `index` from its file: at once, or a little
+/// later when that takes long to read. Returns false when it could not be
+/// read; later, the status bar says so.
 pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
     let Some(path) = app.tabs[index].doc.path.clone() else {
         return false;
@@ -178,10 +193,35 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
             return true;
         }
     }
-    let loaded = crate::huge_view::open(app, &path)
-        .or_else(|| crate::repl::load_notebook(&path))
-        .unwrap_or_else(|| crate::editorconfig::load(app, &path));
-    let Ok(doc) = loaded else {
+    // whether it was read, once that is known; and whether this waits for it
+    let read = Rc::new(Cell::new(None));
+    let waiting = Rc::new(Cell::new(true));
+    let (outcome, still) = (read.clone(), waiting.clone());
+    let then = move |app: &mut App, i: usize, read: crate::opening::Read| {
+        let ok = replace(app, i, &path, read, go_to_end);
+        outcome.set(Some(ok));
+        if let (false, false, Some(ctx)) = (ok, still.get(), app.opening.wake()) {
+            let shown = crate::remote::shown(&path);
+            app.notify(&ctx, format!("Cannot reload \"{shown}\""));
+        }
+    };
+    // typed in since: that is not lost without a question
+    let changed = |app: &mut App, id| app.watch.asking = Some(Ask::Reload(id));
+    crate::opening::reload(app, index, then, changed);
+    waiting.set(false);
+    read.get().unwrap_or(true)
+}
+
+/// Puts what was read of `path` in place of the document of tab `index`.
+fn replace(
+    app: &mut App,
+    index: usize,
+    path: &std::path::Path,
+    read: crate::opening::Read,
+    go_to_end: bool,
+) -> bool {
+    use crate::opening::What;
+    let (What::Text(Ok(doc)) | What::Notebook(Ok(doc))) = read.what else {
         return false;
     };
     let tab = &mut app.tabs[index];
@@ -192,7 +232,11 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
         .set_caret(if go_to_end { end } else { caret.min(end) }, false);
     tab.view.reveal_caret = go_to_end;
     let id = tab.id;
-    app.watch.synced(id, path);
+    match read.stamp {
+        // what was changed since it was read is noticed
+        Some(stamp) => app.watch.known_as(id, path.to_path_buf(), stamp),
+        None => app.watch.synced(id, path.to_path_buf()),
+    }
     true
 }
 
@@ -214,12 +258,15 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     }
     ctx.request_repaint_after(std::time::Duration::from_secs_f64(EVERY));
-    // what a thread saw of the files that are not in front
+    // what the threads saw
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(seen) = app.watch.looking.as_ref().map(|l| l.try_recv()) {
+    for n in 0..2 {
         use std::sync::mpsc::TryRecvError;
+        let Some(seen) = app.watch.looking[n].as_ref().map(|l| l.try_recv()) else {
+            continue;
+        };
         if !matches!(seen, Err(TryRecvError::Empty)) {
-            app.watch.looking = None;
+            app.watch.looking[n] = None;
         }
         for (tab, path, known, stamp) in seen.unwrap_or_default() {
             let Some(i) = app.tabs.iter().position(|t| t.id == tab) else {
@@ -229,6 +276,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             if app.tabs[i].doc.path.as_ref() != Some(&path)
                 || app.watch.known_of(tab, &path) != known
                 || !looks_at(app, i)
+                // the user went on to another document
+                || !(detect.all_files || i == app.active)
             {
                 continue;
             }
@@ -246,26 +295,19 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let active = app.active.min(app.tabs.len() - 1);
     // the web app: files opened in place, once they can be looked at
     #[cfg(target_arch = "wasm32")]
-    let indices: Vec<usize> = if detect.all_files {
-        (0..app.tabs.len()).collect()
-    } else {
-        vec![active]
-    };
-    #[cfg(target_arch = "wasm32")]
-    let settled = |path: &std::path::Path| {
-        nex_core::fs::with(|f| {
-            // (asks for the size and time)
-            let _ = f.metadata(path);
-            !f.unsettled(path)
-        })
-    };
-    #[cfg(not(target_arch = "wasm32"))]
-    let (indices, settled) = (vec![active], |_: &std::path::Path| true);
-    for i in indices {
+    for i in 0..app.tabs.len() {
+        if i != active && !detect.all_files {
+            continue;
+        }
         let Some(path) = app.tabs[i].doc.path.clone() else {
             continue;
         };
-        if !looks_at(app, i) || !settled(&path) {
+        let settled = nex_core::fs::with(|f| {
+            // (asks for the size and time)
+            let _ = f.metadata(&path);
+            !f.unsettled(&path)
+        });
+        if !looks_at(app, i) || !settled {
             continue;
         }
         let change = look(&mut app.watch, app.tabs[i].id, &path);
@@ -273,11 +315,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             return;
         }
     }
-    // the others may be many, or on a slow drive
     #[cfg(not(target_arch = "wasm32"))]
-    if detect.all_files && app.watch.looking.is_none() {
+    for n in 0..2 {
+        // the file in front, then the others: they may be many
+        if app.watch.looking[n].is_some() || (n == 1 && !detect.all_files) {
+            continue;
+        }
         let files: Vec<(u64, PathBuf, Option<Stamp>)> = (0..app.tabs.len())
-            .filter(|i| *i != active && looks_at(app, *i))
+            .filter(|i| (*i == active) == (n == 0) && looks_at(app, *i))
             .filter_map(|i| {
                 let (id, path) = (app.tabs[i].id, app.tabs[i].doc.path.clone()?);
                 let known = app.watch.known_of(id, &path);
@@ -285,18 +330,36 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             })
             .collect();
         if !files.is_empty() {
-            let (send, looking) = std::sync::mpsc::channel();
-            app.watch.looking = Some(looking);
-            std::thread::spawn(move || {
-                let see = |(tab, path, known): (u64, PathBuf, Option<Stamp>)| {
-                    let stamp = file_stamp(&path);
-                    // (most did not change)
-                    (known != Some(stamp)).then_some((tab, path, known, stamp))
-                };
-                let _ = send.send(files.into_iter().filter_map(see).collect());
-            });
+            app.watch.looking[n] = Some(look_aside(files, ctx));
         }
     }
+}
+
+/// Looks at `files` on another thread: those that are not as they are known
+/// are handed back.
+#[cfg(not(target_arch = "wasm32"))]
+fn look_aside(
+    files: Vec<(u64, PathBuf, Option<Stamp>)>,
+    ctx: &egui::Context,
+) -> std::sync::mpsc::Receiver<Vec<Seen>> {
+    let (send, looking) = std::sync::mpsc::channel();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let see = |(tab, path, known): (u64, PathBuf, Option<Stamp>)| {
+            #[cfg(test)]
+            crate::opening::tests::be_slow(&path);
+            let stamp = file_stamp(&path);
+            // (most did not change)
+            (known != Some(stamp)).then_some((tab, path, known, stamp))
+        };
+        let seen: Vec<Seen> = files.into_iter().filter_map(see).collect();
+        let news = !seen.is_empty();
+        let _ = send.send(seen);
+        if news {
+            ctx.request_repaint();
+        }
+    });
+    looking
 }
 
 /// Whether the file of tab `i` is looked at here: View > Monitoring and the

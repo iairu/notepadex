@@ -2039,7 +2039,7 @@ fn open_other(app: &mut App, tab_id: u64) -> Option<usize> {
         Source::Document(id) => id,
         Source::File(path) => {
             let focus = app.tabs[app.active.min(app.tabs.len() - 1)].id;
-            app.open_path(&path);
+            crate::opening::open_now(app, &path);
             let opened = app.tab().id;
             if let Some(i) = place(app, focus) {
                 app.activate(i);

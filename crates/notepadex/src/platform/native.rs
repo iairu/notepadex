@@ -19,7 +19,7 @@ pub fn open_dialog(app: &mut App) {
     if let Some(first) = paths.first() {
         crate::file_prefs::used_path(app, first);
     }
-    crate::preload::open(app, &paths);
+    crate::opening::open_all(app, paths);
 }
 
 /// File > Open Folder as Workspace: asks for a folder.
@@ -54,11 +54,6 @@ pub fn has_folders() -> bool {
 
 /// Closing tab `id` waits for its file to be saved: only in the web app.
 pub fn close_once_saved(_id: u64) {}
-
-/// Whether `path` is being read to be opened: only in the web app.
-pub fn is_waiting(_path: &std::path::Path) -> bool {
-    false
-}
 
 /// Opens the files that were dropped onto the window.
 pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
@@ -272,11 +267,12 @@ impl Launch {
                 Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
                     launch.files.push(std::path::PathBuf::from(a))
                 }
-                _ => launch
-                    .files
-                    .push(nex_core::wsl::normalize(&nex_session::instance::absolute(
-                        std::path::Path::new(&arg),
-                    ))),
+                // (its real name is looked up once there is a window)
+                _ => {
+                    let path = PathBuf::from(&arg);
+                    let path = std::path::absolute(&path).unwrap_or(path);
+                    launch.files.push(nex_core::wsl::normalize(&path));
+                }
             }
         }
         launch.files = crate::cmdline::expand(launch.files, launch.cmdline.recursive);

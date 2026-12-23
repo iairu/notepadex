@@ -256,7 +256,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         NPPM_DOOPEN => {
             let path = from_wide(l as *const u16);
             let before = app.tabs.len();
-            app.open_path(Path::new(&path));
+            crate::opening::open_now(app, Path::new(&path));
             crate::views::normalize(app);
             (app.tabs.len() >= before
                 && app

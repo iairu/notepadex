@@ -289,7 +289,7 @@ pub fn open_or_make(app: &mut App, path: &Path, text: &str) {
     if !store::exists(path) {
         let _ = store::write(path, text);
     }
-    open_note(app, path);
+    open_note(app, path, |_| ());
 }
 
 /// A note's text; none when there is no such note.
@@ -573,30 +573,24 @@ fn show_folder(app: &mut App, ctx: &egui::Context, dir: &Path) {
     app.panels.add_folder(dir.to_path_buf());
 }
 
-/// Opens a note, from disk or (web) from the browser's storage. Returns
-/// false when it can't be read.
-pub(crate) fn open_note(app: &mut App, path: &Path) -> bool {
-    if let Some(i) = app
-        .tabs
-        .iter()
-        .position(|t| t.doc.path.as_deref() == Some(path))
-    {
-        app.activate(i);
-        return true;
-    }
+/// Opens a note, from disk or (web) from the browser's storage, and does
+/// `then` with it in front, which can be a little later. Returns false when
+/// the browser has no such note; a file that can't be read says so itself.
+pub(crate) fn open_note(app: &mut App, path: &Path, then: impl FnOnce(&mut App) + 'static) -> bool {
     if crate::platform::IS_WEB && !nex_core::fs::covers(path) {
         let Some(text) = store::read(path) else {
             return false;
         };
-        app.open_bytes(&path.display().to_string(), text.as_bytes());
-        true
+        let open = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
+        match app.tabs.iter().position(open) {
+            Some(i) => app.activate(i),
+            None => app.open_bytes(&path.display().to_string(), text.as_bytes()),
+        }
+        then(app);
     } else {
-        app.open_path(path);
-        app.tabs
-            .get(app.active)
-            .is_some_and(|t| t.doc.path.as_deref().is_some_and(|p| same_file(p, path)))
-            || crate::platform::is_waiting(path)
+        app.open_path_then(path, then);
     }
+    true
 }
 
 fn same_file(a: &Path, b: &Path) -> bool {
@@ -667,9 +661,7 @@ pub fn open_daily(app: &mut App, ctx: &egui::Context, days: i64) {
             cursor = Some(rendered.text.chars().count());
         }
     }
-    if open_note(app, &path) {
-        place_caret(app, cursor);
-    } else {
+    if !open_note(app, &path, move |app| place_caret(app, cursor)) {
         app.notify(ctx, format!("Can't open \"{}\"", path.display()));
     }
 }
@@ -683,9 +675,7 @@ pub fn open_scratchpad(app: &mut App, ctx: &egui::Context) {
             return;
         }
     }
-    if open_note(app, &path) {
-        place_caret(app, None);
-    } else {
+    if !open_note(app, &path, |app| place_caret(app, None)) {
         app.notify(ctx, "Can't open the scratchpad");
     }
 }
@@ -1014,9 +1004,7 @@ fn templates_window(app: &mut App, ctx: &egui::Context) {
         }
         Some((true, path)) => {
             app.notes.templates_open = false;
-            if open_note(app, &path) {
-                place_caret(app, None);
-            }
+            open_note(app, &path, |app| place_caret(app, None));
         }
         None => {}
     }

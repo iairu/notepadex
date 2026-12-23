@@ -683,8 +683,7 @@ impl App {
                 Action::Document(index) => self.activate(index),
                 Action::File(path) => {
                     self.palette.close();
-                    self.open_path(&path);
-                    self.tab().view.focus = true;
+                    self.open_path_then(&path, |app| app.tab().view.focus = true);
                     return;
                 }
                 Action::Folder(dir) => {

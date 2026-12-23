@@ -87,7 +87,7 @@ pub fn translate(app: &App, id: i32) -> Option<i32> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::{frame, intercept_path, panel_ui, run, Database};
+pub use desktop::{frame, is_database, open_file, panel_ui, run, Database};
 
 #[cfg(target_arch = "wasm32")]
 #[derive(Default)]
@@ -114,9 +114,12 @@ pub fn frame(app: &mut App, _: &egui::Context) {
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn intercept_path(_: &mut App, _: &std::path::Path) -> bool {
+pub fn is_database(_: &std::path::Path) -> bool {
     false
 }
+
+#[cfg(target_arch = "wasm32")]
+pub fn open_file(_: &mut App, _: &std::path::Path) {}
 
 #[cfg(target_arch = "wasm32")]
 pub fn panel_ui(_: &mut App, ui: &mut Ui) {
