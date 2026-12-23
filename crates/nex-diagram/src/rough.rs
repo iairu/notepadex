@@ -360,7 +360,7 @@ fn hachure_lines(parts: &[Vec<P>], gap: f64, angle: f64, step: f64) -> Vec<(P, P
         active.retain(|e| e.ymax > y);
         active.sort_by(|a, b| a.x.total_cmp(&b.x));
         if step != 1.0 || i as f64 % gap == 0.0 {
-            for pair in active.chunks_exact(2) {
+            for pair in active.as_chunks::<2>().0 {
                 // Math.round rounds halves up
                 let (x0, x1) = ((pair[0].x + 0.5).floor(), (pair[1].x + 0.5).floor());
                 lines.push((p(x0, y).rotate(origin, -a), p(x1, y).rotate(origin, -a)));

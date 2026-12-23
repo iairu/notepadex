@@ -569,12 +569,10 @@ impl View {
         Ok(())
     }
 
-    /// Takes in what the threads read and the documents' changes.
-    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
-    #[cfg_attr(target_arch = "wasm32", allow(clippy::ptr_arg))]
-    /// Takes in new lines, until `over` says that the time is up. Returns
-    /// whether some may be left.
+    /// Takes in what the threads read and the documents' changes, until
+    /// `over` says that the time is up. Returns whether some may be left.
     #[cfg_attr(target_arch = "wasm32", allow(unused_mut, unused_variables))]
+    #[cfg_attr(target_arch = "wasm32", allow(clippy::ptr_arg))]
     fn pump(
         &mut self,
         texts: &[(u64, u64, String, i64)],
