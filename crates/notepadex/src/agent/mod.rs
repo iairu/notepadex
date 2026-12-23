@@ -18,9 +18,13 @@
 //!   user's own rules, in every thread.
 //! - Checkpoints ([`checkpoints`]): "Restore Checkpoint" under a message
 //!   undoes every change the agent made since.
+//! - Long jobs: a conversation that nears the model's context window is
+//!   condensed ([`condense`]), a job pauses after many tool rounds or when
+//!   it goes in circles, and threads are kept between runs ([`store`]).
 
 pub mod acp;
 pub mod checkpoints;
+pub(crate) mod condense;
 pub mod context_servers;
 pub mod inline;
 pub mod ollama;
@@ -28,6 +32,7 @@ pub mod providers;
 pub mod rpc;
 pub mod rules;
 pub mod secrets;
+mod store;
 pub mod tools;
 
 use crate::app::App;
@@ -56,8 +61,12 @@ pub const DEFAULT_URL: &str = "http://127.0.0.1:11434";
 /// The context window asked for when the model's own is larger: what a
 /// computer without a large graphics card runs comfortably.
 pub const DEFAULT_CONTEXT: u64 = 16_384;
-/// The most tool rounds one message may take.
-const MAX_ROUNDS: usize = 25;
+/// The tool rounds after which a job pauses, unless the settings say
+/// otherwise.
+const DEFAULT_ROUNDS: u64 = 200;
+/// Pauses when the same calls gave the same results this many times in a
+/// row.
+const MAX_REPEATS: usize = 5;
 /// The most of a tool's result a card shows.
 const MAX_SHOWN: usize = 2000;
 
@@ -195,6 +204,10 @@ pub struct Settings {
     pub servers: Vec<context_servers::ServerConfig>,
     /// Give the built-in agent the rules files.
     pub rules: bool,
+    /// The tool rounds after which a job pauses for Continue.
+    pub max_rounds: u64,
+    /// Keep the threads when NotepadEX closes.
+    pub keep_threads: bool,
 }
 
 impl Default for Settings {
@@ -211,6 +224,8 @@ impl Default for Settings {
             agents: Vec::new(),
             servers: Vec::new(),
             rules: true,
+            max_rounds: DEFAULT_ROUNDS,
+            keep_threads: true,
         }
     }
 }
@@ -261,6 +276,11 @@ impl Settings {
                 })
                 .unwrap_or_default(),
             rules: v["useRules"].as_bool().unwrap_or(d.rules),
+            max_rounds: v["maxToolRounds"]
+                .as_u64()
+                .unwrap_or(d.max_rounds)
+                .clamp(1, 10_000),
+            keep_threads: v["keepThreads"].as_bool().unwrap_or(d.keep_threads),
         }
     }
 
@@ -277,6 +297,8 @@ impl Settings {
             "externalAgents": self.agents.iter().map(acp::AgentSpec::to_json).collect::<Vec<_>>(),
             "contextServers": self.servers.iter().map(context_servers::ServerConfig::to_json).collect::<Vec<_>>(),
             "useRules": self.rules,
+            "maxToolRounds": self.max_rounds,
+            "keepThreads": self.keep_threads,
         })
     }
 
@@ -483,6 +505,8 @@ enum Entry {
     Call(usize),
     Note(String),
     Error(String),
+    /// The conversation was condensed here: the summary.
+    Condensed(String),
 }
 
 /// One conversation.
@@ -496,8 +520,28 @@ struct Thread {
     /// The calls of the answer being handled: `calls[round..]`.
     round: Option<usize>,
     rounds: usize,
+    /// The last round's calls and results, hashed, and how many times in
+    /// a row they were the same.
+    repeated: (u64, usize),
     /// Tokens of the last prompt and answer.
     tokens: u64,
+    /// The messages `tokens` stands for; `None` when it is not known.
+    counted: Option<usize>,
+    /// The summaries of the older messages; the last one is in use.
+    condensed: Vec<condense::Condensed>,
+    /// The profile the system prompt was made for: it stays as it is
+    /// during a job, and is made anew when this is `None`.
+    system_for: Option<Profile>,
+    /// The system prompt and tools last sent, hashed.
+    prefix: u64,
+    /// Claude's thinking in the messages before this one is not sent
+    /// again: it was made after another system prompt, tools or messages.
+    thinking_from: usize,
+    /// The thread's file in [`store::dir`], when it was last saved (ms),
+    /// and what was saved ([`store::stamp`]).
+    file: String,
+    updated: u64,
+    saved: u64,
     /// Tells the thread apart from the others (for answers arriving late).
     serial: u64,
     /// Every message's checkpoint.
@@ -507,6 +551,10 @@ struct Thread {
     external: Option<String>,
     /// Its session.
     session: Option<String>,
+    /// The session it had before the agent or NotepadEX closed, to open
+    /// again, and the folder that was opened in.
+    resume: Option<String>,
+    folder: Option<String>,
     /// The session is being opened.
     creating: bool,
     /// The message waiting for the session to open.
@@ -534,6 +582,70 @@ impl Thread {
     fn running(&self) -> bool {
         self.calls.iter().any(|c| c.state == CallState::Running)
     }
+
+    /// The model has something to answer: the job was paused, stopped or
+    /// interrupted, or the last request failed.
+    fn can_continue(&self) -> bool {
+        self.external.is_none()
+            && self.waiting() == 0
+            && self
+                .messages
+                .last()
+                .is_some_and(|m| m["role"] == "user" || m["role"] == "tool")
+    }
+
+    /// Gives the model the results of the calls from `start` on, all
+    /// decided; each shortened when together they are over `max` bytes.
+    fn push_results(&mut self, start: usize, max: usize) {
+        let calls = &self.calls[start..];
+        let each = (max / calls.len().max(1)).max(2000);
+        for c in calls {
+            let content = match &c.state {
+                CallState::Done(r) => r.clone(),
+                CallState::Failed(e) => format!("Error: {e}"),
+                CallState::Denied => "The user denied this tool call; nothing was changed. Don't try it again unless they ask.".to_string(),
+                CallState::Waiting | CallState::Running => unreachable!("undecided"),
+            };
+            let mut shown = condense::clip(&content, each);
+            if shown.len() != content.len() {
+                shown.push_str("\n[The result was too long for the context window. Ask for the part you need.]");
+            }
+            self.messages.push(
+                json!({ "role": "tool", "content": shown, "tool_name": c.name, "tool_call_id": c.id }),
+            );
+        }
+    }
+
+    /// Ends the round being decided: what is undecided failed with `why`,
+    /// and the model is told every result when it goes on.
+    fn close_round(&mut self, why: &str) {
+        let Some(start) = self.round.take() else {
+            return;
+        };
+        for c in &mut self.calls[start..] {
+            if matches!(c.state, CallState::Waiting | CallState::Running) {
+                c.state = CallState::Failed(why.into());
+            }
+        }
+        self.push_results(start, 200_000);
+    }
+
+    /// Counts how many times in a row a round's calls and results were
+    /// the same.
+    fn repeats(&mut self, start: usize) -> usize {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for c in &self.calls[start..] {
+            (&c.name, c.args.to_string(), format!("{:?}", c.state)).hash(&mut h);
+        }
+        let hash = h.finish();
+        self.repeated = if self.repeated.0 == hash {
+            (hash, self.repeated.1 + 1)
+        } else {
+            (hash, 1)
+        };
+        self.repeated.1
+    }
 }
 
 /// An answer being streamed.
@@ -549,6 +661,28 @@ struct Stream {
     /// the model has none).
     tools: bool,
     think: bool,
+    /// Not an answer but a summary of the thread's older messages.
+    condensing: Option<Condensing>,
+}
+
+/// A summary being written.
+#[derive(Debug, Clone, Copy)]
+struct Condensing {
+    /// The messages before this one are summarised.
+    upto: usize,
+    /// Ask for the next answer when it is done.
+    go_on: bool,
+}
+
+/// Why a conversation is condensed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Why {
+    /// It nears the model's context window.
+    Full,
+    /// The provider refused it as too long.
+    Refused,
+    /// The user asked.
+    Asked,
 }
 
 /// A provider's models, or why they could not be listed.
@@ -573,8 +707,12 @@ pub struct Agent {
     key_inputs: std::collections::HashMap<Provider, String>,
     key_message: Option<(bool, String)>,
     thread: Thread,
-    /// Earlier threads of this session, the latest first.
+    /// Earlier threads, the latest first.
     history: Vec<Thread>,
+    /// The threads of earlier runs, being read.
+    saved_rx: Option<Receiver<Vec<Thread>>>,
+    /// When a thread was last saved.
+    last_save: Option<std::time::Instant>,
     stream: Option<Stream>,
     input: String,
     show_settings: bool,
@@ -645,6 +783,45 @@ impl Agent {
             self.settings = Settings::load();
             self.refresh(ctx);
             self.context.sync(&self.settings.servers, ctx, &[]);
+            let (tx, rx) = std::sync::mpsc::channel();
+            let wake = ctx.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(store::load(&store::dir()));
+                wake.request_repaint();
+            });
+            self.saved_rx = Some(rx);
+        }
+    }
+
+    /// Adds the threads of earlier runs once they are read, and saves the
+    /// ones that changed (at most every two seconds unless `now`).
+    fn keep_threads(&mut self, ctx: Option<&egui::Context>, now: bool) {
+        if let Some(found) = self.saved_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.saved_rx = None;
+            for mut t in found {
+                self.serials += 1;
+                t.serial = self.serials;
+                self.history.push(t);
+            }
+        }
+        if !self.loaded || !self.settings.keep_threads {
+            return;
+        }
+        let changed = |t: &Thread| !t.entries.is_empty() && t.saved != store::stamp(t);
+        if !changed(&self.thread) && !self.history.iter().any(changed) {
+            return;
+        }
+        let pause = std::time::Duration::from_secs(2);
+        if !now && self.last_save.is_some_and(|t| t.elapsed() < pause) {
+            if let Some(ctx) = ctx {
+                ctx.request_repaint_after(pause);
+            }
+            return;
+        }
+        self.last_save = Some(std::time::Instant::now());
+        let dir = store::dir();
+        for t in std::iter::once(&mut self.thread).chain(self.history.iter_mut()) {
+            store::save(&dir, t);
         }
     }
 
@@ -762,7 +939,11 @@ fn new_thread(a: &mut Agent) {
     );
     if !old.entries.is_empty() {
         a.history.insert(0, old);
-        a.history.truncate(50);
+        while a.history.len() > store::MAX_THREADS {
+            if let Some(t) = a.history.pop() {
+                store::delete(&store::dir(), &t);
+            }
+        }
     }
     a.focus_input = true;
     a.show_history = false;
@@ -846,15 +1027,23 @@ fn base_prompt(app: &App, profile: Profile) -> String {
 /// Asks the model for its next answer.
 fn request(app: &mut App, ctx: &egui::Context) {
     let profile = app.agent.settings.profile;
-    let system = json!({ "role": "system", "content": system_prompt(app, profile) });
-    app.agent.rules_found = rules_files(app);
-    app.agent.semantic = crate::semantic::agent_offers(app);
+    // the same prompt all through a job: a changed one makes the provider
+    // read the whole conversation again, and Claude lose its thinking
+    if app.agent.thread.system_for != Some(profile) {
+        let system = json!({ "role": "system", "content": system_prompt(app, profile) });
+        app.agent.rules_found = rules_files(app);
+        app.agent.semantic = crate::semantic::agent_offers(app);
+        let t = &mut app.agent.thread;
+        t.system_for = Some(profile);
+        if t.messages.first().is_some_and(|m| m["role"] == "system") {
+            t.messages[0] = system;
+        } else {
+            t.messages.insert(0, system);
+        }
+    }
     let a = &mut app.agent;
-    let t = &mut a.thread;
-    if t.messages.first().is_some_and(|m| m["role"] == "system") {
-        t.messages[0] = system;
-    } else {
-        t.messages.insert(0, system);
+    if used(a) > a.num_ctx() * 3 / 4 && start_condensing(a, ctx, Why::Full, true) {
+        return;
     }
     let model = a.model().cloned();
     let use_tools =
@@ -864,29 +1053,137 @@ fn request(app: &mut App, ctx: &egui::Context) {
     start_stream(a, ctx, use_tools, think);
 }
 
-fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool) {
-    let tools = if use_tools {
-        let mut t = tools::definitions(a.settings.profile);
-        if a.semantic && a.settings.profile.allows(crate::semantic::TOOL) {
-            t.push(crate::semantic::agent_tool());
+/// The tools the model has.
+fn tool_list(a: &Agent) -> Vec<Value> {
+    let profile = a.settings.profile;
+    let mut t = tools::definitions(profile);
+    if a.semantic && profile.allows(crate::semantic::TOOL) {
+        t.push(crate::semantic::agent_tool());
+    }
+    // the MCP servers' tools: those that only read in the Ask profile
+    t.extend(a.context.definitions().into_iter().filter(|d| {
+        let name = d["function"]["name"].as_str().unwrap_or_default();
+        mcp_allowed(a, profile, name)
+    }));
+    t
+}
+
+/// About how many tokens the next request takes: what the provider said
+/// of the last one and the messages since, else an estimate.
+fn used(a: &Agent) -> u64 {
+    let t = &a.thread;
+    match t.counted {
+        Some(n) if n <= t.messages.len() => t.tokens + condense::estimate(&t.messages[n..]),
+        _ => {
+            let tools = Value::Array(tool_list(a)).to_string();
+            condense::estimate(&condense::outgoing(&t.messages, &t.condensed, 0))
+                + condense::tokens_of(&tools)
         }
-        // the MCP servers' tools: those that only read in the Ask profile
-        let profile = a.settings.profile;
-        t.extend(a.context.definitions().into_iter().filter(|d| {
-            let name = d["function"]["name"].as_str().unwrap_or_default();
-            mcp_allowed(a, profile, name)
-        }));
-        t
-    } else {
-        Vec::new()
+    }
+}
+
+/// Asks the model for a summary of the thread's older messages. False
+/// when there is nothing (worth) summarising.
+fn start_condensing(a: &mut Agent, ctx: &egui::Context, why: Why, go_on: bool) -> bool {
+    if a.busy() || a.settings.model.is_empty() {
+        return false;
+    }
+    let window = a.num_ctx();
+    let t = &a.thread;
+    let from = condense::start(&t.messages, &t.condensed);
+    let keep = if why == Why::Full { window / 4 } else { 0 };
+    let Some(upto) = condense::cut(&t.messages, from, keep) else {
+        return false;
     };
+    let older = &t.messages[from..upto];
+    let size = condense::estimate(older);
+    if why == Why::Full && size < window / 10 {
+        return false;
+    }
+    // in bytes, about 60% of the window; when the provider's limit is not
+    // what we thought, half of what it refused
+    let mut max = (window * 9 / 5).min(600_000);
+    if why == Why::Refused {
+        max = max.min(size * 3 / 2);
+    }
+    let text = condense::transcript(t.condensed.last(), older, max as usize);
+    let messages = vec![
+        json!({ "role": "system", "content": condense::PROMPT }),
+        json!({ "role": "user", "content": format!("The conversation:\n\n{text}\n\nWrite the summary now.") }),
+    ];
+    let think = a
+        .model()
+        .is_some_and(|m| m.supports_thinking())
+        .then_some(false);
+    let mut req = a.chat_request(messages, Vec::new(), think);
+    req.max_tokens = 16_000;
+    stream(a, ctx, req, false, false, Some(Condensing { upto, go_on }));
+    true
+}
+
+/// The summary is written: from now on it stands for the older messages.
+fn finish_condensing(app: &mut App, ctx: &egui::Context, s: &Stream, c: Condensing) {
+    let a = &mut app.agent;
+    let window = a.num_ctx();
+    let t = &mut a.thread;
+    let mut summary = split_thinking(&s.text).1.trim().to_string();
+    if summary.is_empty() {
+        // a model that wrote nothing: the conversation itself, shortened
+        let from = condense::start(&t.messages, &t.condensed);
+        summary = condense::transcript(
+            t.condensed.last(),
+            &t.messages[from..c.upto],
+            (window / 2) as usize,
+        );
+    }
+    t.entries.push(Entry::Condensed(summary.clone()));
+    t.condensed.push(condense::Condensed {
+        upto: c.upto,
+        summary,
+    });
+    t.thinking_from = t.messages.len();
+    t.system_for = None;
+    t.counted = None;
+    a.thread.tokens = used(a);
+    if c.go_on {
+        request(app, ctx);
+    }
+}
+
+fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool) {
+    let tools = if use_tools { tool_list(a) } else { Vec::new() };
     let think_arg = if a.settings.provider.hosted() {
         // a hosted model that can think is told whether to
         think.then_some(a.settings.thinking)
     } else {
         think.then_some(true)
     };
-    let req = a.chat_request(a.thread.messages.clone(), tools, think_arg);
+    let t = &mut a.thread;
+    let prefix = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        t.messages.first().map(Value::to_string).hash(&mut h);
+        tools.iter().for_each(|t| t.to_string().hash(&mut h));
+        h.finish()
+    };
+    if t.prefix != prefix {
+        t.prefix = prefix;
+        t.thinking_from = t.messages.len();
+    }
+    let messages = condense::outgoing(&t.messages, &t.condensed, t.thinking_from);
+    let req = a.chat_request(messages, tools, think_arg);
+    stream(a, ctx, req, use_tools, think, None);
+}
+
+/// Sends a request; its answer comes in [`frame`].
+fn stream(
+    a: &mut Agent,
+    ctx: &egui::Context,
+    req: ChatRequest,
+    tools: bool,
+    think: bool,
+    condensing: Option<Condensing>,
+) {
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let c = cancel.clone();
@@ -901,8 +1198,9 @@ fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool
         text: String::new(),
         tool_calls: Vec::new(),
         anthropic: None,
-        tools: use_tools,
+        tools,
         think,
+        condensing,
     });
 }
 
@@ -965,8 +1263,35 @@ fn send(app: &mut App, ctx: &egui::Context) {
     a.thread
         .messages
         .push(json!({ "role": "user", "content": text }));
-    a.thread.rounds = 0;
+    start_job(app, ctx);
+}
+
+/// Lets the model answer, with a new count of rounds.
+fn start_job(app: &mut App, ctx: &egui::Context) {
+    let t = &mut app.agent.thread;
+    t.rounds = 0;
+    t.repeated = (0, 0);
+    t.system_for = None;
     request(app, ctx);
+}
+
+/// Goes on with a job that paused, was stopped or failed.
+fn go_on(app: &mut App, ctx: &egui::Context) {
+    let a = &mut app.agent;
+    if a.busy() || !a.thread.can_continue() || a.settings.model.is_empty() {
+        return;
+    }
+    if a.thread.checkpoints.is_empty() {
+        // a thread of an earlier run: what changes from here on has a
+        // checkpoint of its own
+        let text = "Continue where you left off.";
+        mark(&mut a.thread);
+        a.thread.entries.push(Entry::User(text.into()));
+        a.thread
+            .messages
+            .push(json!({ "role": "user", "content": text }));
+    }
+    start_job(app, ctx);
 }
 
 /// Starts the checkpoint of the message about to be added.
@@ -1117,6 +1442,9 @@ fn restore_checkpoint(app: &mut App, ctx: &egui::Context, k: usize) {
         };
         t.entries.truncate(m.entry);
         t.messages.truncate(m.messages);
+        t.condensed.retain(|c| c.upto <= m.messages);
+        t.counted = None;
+        t.thinking_from = t.thinking_from.min(m.messages);
         t.calls.truncate(m.calls);
         t.checkpoints.truncate(k);
         t.round = None;
@@ -1190,6 +1518,8 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
         kept["anthropic_content"] = c.clone();
     }
     a.thread.messages.push(kept);
+    // (a server may not say)
+    a.thread.counted = (a.thread.tokens > 0).then_some(a.thread.messages.len());
     if text.trim().is_empty() && thinking.is_empty() {
         // only tool calls: no empty bubble
         if matches!(a.thread.entries.last(), Some(Entry::Assistant { text, thinking }) if text.is_empty() && thinking.is_empty())
@@ -1253,6 +1583,9 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
 
 /// Once every call of the answer is decided: gives the model the results.
 fn continue_round(app: &mut App, ctx: &egui::Context) {
+    // a round's results take at most about a third of the window
+    let max = app.agent.num_ctx().max(8000) as usize;
+    let limit = app.agent.settings.max_rounds as usize;
     let t = &mut app.agent.thread;
     let Some(start) = t.round else {
         return;
@@ -1264,20 +1597,17 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
         return;
     }
     t.round = None;
-    for c in &t.calls[start..] {
-        let content = match &c.state {
-            CallState::Done(r) => r.clone(),
-            CallState::Failed(e) => format!("Error: {e}"),
-            CallState::Denied => "The user denied this tool call; nothing was changed. Don't try it again unless they ask.".to_string(),
-            CallState::Waiting | CallState::Running => unreachable!(),
-        };
-        t.messages
-            .push(json!({ "role": "tool", "content": content, "tool_name": c.name, "tool_call_id": c.id }));
-    }
+    t.push_results(start, max);
     t.rounds += 1;
-    if t.rounds >= MAX_ROUNDS {
-        t.entries.push(Entry::Error(format!(
-            "Stopped after {MAX_ROUNDS} tool rounds. Send a message to go on."
+    if t.repeats(start) >= MAX_REPEATS {
+        t.entries.push(Entry::Note(format!(
+            "Paused: the agent made the same tool calls with the same results {MAX_REPEATS} times in a row. Press Continue to let it go on, or tell it what to do instead."
+        )));
+        return;
+    }
+    if t.rounds >= limit {
+        t.entries.push(Entry::Note(format!(
+            "Paused after {limit} tool rounds. Press Continue to go on; Settings can change the number."
         )));
         return;
     }
@@ -1287,6 +1617,7 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
 /// Every frame: the models found, and the streamed answers.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     let a = &mut app.agent;
+    a.keep_threads(Some(ctx), false);
     if let Some(rx) = &a.models_rx {
         let got: Vec<_> = rx.try_iter().collect();
         for (p, r) in got {
@@ -1382,7 +1713,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     // the answer so far
-    if !s.thinking.is_empty() || !s.text.is_empty() {
+    if s.condensing.is_none() && (!s.thinking.is_empty() || !s.text.is_empty()) {
         let (more, text) = split_thinking(&s.text);
         let thinking = format!("{}{more}", s.thinking);
         match a.thread.entries.last_mut() {
@@ -1398,6 +1729,15 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     if let Some(e) = failed {
         let s = a.stream.take().expect("streaming");
+        if s.condensing.is_some() {
+            a.thread.entries.push(Entry::Error(format!(
+                "The conversation could not be condensed: {e}"
+            )));
+            return;
+        }
+        if condense::too_long(&e) && start_condensing(a, ctx, Why::Refused, true) {
+            return;
+        }
         // asked for what the model does not have: ask again without it
         if s.tools && e.contains("does not support tools") {
             a.thread.entries.push(Entry::Note(format!(
@@ -1414,8 +1754,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     if finished {
         let s = a.stream.take().expect("streaming");
-        finish(app, ctx, s);
+        match s.condensing {
+            Some(c) => finish_condensing(app, ctx, &s, c),
+            None => finish(app, ctx, s),
+        }
     }
+}
+
+/// The window closes: the threads are saved.
+pub fn on_exit(app: &mut App) {
+    app.agent.keep_threads(None, true);
 }
 
 fn shorten(text: &str, max: usize) -> String {
@@ -1670,6 +2018,11 @@ enum Action {
     Stop,
     NewThread,
     OpenThread(usize),
+    DeleteThread(usize),
+    /// Goes on with the job.
+    Continue,
+    /// Condenses the conversation now.
+    Condense,
     Refresh,
     Allow(usize),
     AlwaysAllow(usize),
@@ -1901,6 +2254,25 @@ fn entries_ui(
             }
             Entry::Note(text) => {
                 ui.add(egui::Label::new(RichText::new(text).italics().color(t.dim_text)).wrap());
+            }
+            Entry::Condensed(summary) => {
+                egui::CollapsingHeader::new(
+                    RichText::new(crate::native_lang::ui("Conversation condensed").as_ref())
+                        .small()
+                        .color(t.dim_text),
+                )
+                .id_salt(("agent_condensed", n))
+                .default_open(false)
+                .show(ui, |ui| {
+                    egui_commonmark::CommonMarkViewer::new().show(ui, markdown, summary);
+                })
+                .header_response
+                .on_hover_text(
+                    crate::native_lang::ui(
+                        "The model goes on with this summary instead of the messages above, which stay here for you",
+                    )
+                    .as_ref(),
+                );
             }
             Entry::Error(text) => {
                 egui::Frame::new()
@@ -2183,6 +2555,40 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                     actions.push(Action::SaveSettings);
                 }
             });
+            ui.horizontal(|ui| {
+                ui.label(crate::native_lang::ui("Pause a job after:").as_ref());
+                if ui
+                    .add(
+                        egui::DragValue::new(&mut a.settings.max_rounds)
+                            .range(1..=10_000)
+                            .suffix(crate::native_lang::ui(" tool rounds").as_ref()),
+                    )
+                    .on_hover_text(
+                        crate::native_lang::ui(
+                            "The agent then waits for Continue. Hosted models bill every round.",
+                        )
+                        .as_ref(),
+                    )
+                    .changed()
+                {
+                    actions.push(Action::SaveSettings);
+                }
+            });
+            if ui
+                .checkbox(
+                    &mut a.settings.keep_threads,
+                    crate::native_lang::ui("Keep threads after closing NotepadEX").as_ref(),
+                )
+                .on_hover_text(
+                    crate::native_lang::ui(
+                        "In the agentThreads folder of the settings folder, on this computer only. ✕ in History deletes a thread.",
+                    )
+                    .as_ref(),
+                )
+                .changed()
+            {
+                actions.push(Action::SaveSettings);
+            }
             if ui
                 .checkbox(
                     &mut a.settings.thinking,
@@ -2626,7 +3032,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 }
                 if ui
                     .selectable_label(a.show_history, crate::native_lang::ui("History").as_ref())
-                    .on_hover_text(crate::native_lang::ui("The threads of this session").as_ref())
+                    .on_hover_text(crate::native_lang::ui("The earlier threads").as_ref())
                     .clicked()
                 {
                     a.show_history = !a.show_history;
@@ -2669,22 +3075,39 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                         if a.history.is_empty() {
                             ui.label(
                                 RichText::new(
-                                    crate::native_lang::ui("No earlier threads in this session.")
+                                    crate::native_lang::ui("No earlier threads.")
                                         .as_ref(),
                                 )
                                 .weak(),
                             );
                         }
-                        for (i, h) in a.history.iter().enumerate() {
-                            let title = if h.title.is_empty() {
-                                crate::native_lang::ui("Untitled").into_owned()
-                            } else {
-                                h.title.clone()
-                            };
-                            if ui.selectable_label(false, title).clicked() {
-                                actions.push(Action::OpenThread(i));
-                            }
-                        }
+                        egui::ScrollArea::vertical()
+                            .id_salt("agent_history")
+                            .max_height(240.0)
+                            .show(ui, |ui| {
+                                for (i, h) in a.history.iter().enumerate() {
+                                    let title = if h.title.is_empty() {
+                                        crate::native_lang::ui("Untitled").into_owned()
+                                    } else {
+                                        h.title.clone()
+                                    };
+                                    ui.horizontal_wrapped(|ui| {
+                                        if ui
+                                            .small_button("✕")
+                                            .on_hover_text(crate::native_lang::ui("Delete this thread").as_ref())
+                                            .clicked()
+                                        {
+                                            actions.push(Action::DeleteThread(i));
+                                        }
+                                        if ui.selectable_label(false, title).clicked() {
+                                            actions.push(Action::OpenThread(i));
+                                        }
+                                        if h.updated > 0 {
+                                            ui.label(RichText::new(crate::cloud::ago(h.updated)).small().color(t.dim_text));
+                                        }
+                                    });
+                                }
+                            });
                     });
             }
             // Ollama's trouble matters when it is in use, or nothing else is
@@ -2772,14 +3195,30 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                         auth_ui(ui, &a, &t, &mut actions);
                         ui.add_space(6.0);
                     }
-                    if a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. })) {
+                    let condensing = a.stream.as_ref().is_some_and(|s| s.condensing.is_some());
+                    if condensing
+                        || a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. }))
+                    {
+                        let label = if condensing { "Condensing the conversation…" } else { "Generating…" };
                         ui.horizontal(|ui| {
                             ui.spinner();
                             ui.label(
-                                RichText::new(crate::native_lang::ui("Generating…").as_ref())
+                                RichText::new(crate::native_lang::ui(label).as_ref())
                                     .color(t.dim_text),
                             );
                         });
+                    }
+                    if !a.busy()
+                        && a.thread.can_continue()
+                        && !a.settings.model.is_empty()
+                        && ui
+                            .button(crate::native_lang::ui("Continue").as_ref())
+                            .on_hover_text(
+                                crate::native_lang::ui("Let the agent go on with the job").as_ref(),
+                            )
+                            .clicked()
+                    {
+                        actions.push(Action::Continue);
                     }
                     if a.thread.waiting() > 1
                         && ui
@@ -2879,6 +3318,20 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                         crate::native_lang::ui("The last answer's tokens, of the context window")
                             .as_ref(),
                     );
+                    if a.thread.external.is_none()
+                        && !a.busy()
+                        && ui
+                            .small_button(crate::native_lang::ui("Condense").as_ref())
+                            .on_hover_text(
+                                crate::native_lang::ui(
+                                    "Replace the older messages the model is sent with a summary. This happens by itself when the context window is nearly full.",
+                                )
+                                .as_ref(),
+                            )
+                            .clicked()
+                    {
+                        actions.push(Action::Condense);
+                    }
                 }
             });
         });
@@ -2901,38 +3354,18 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 // the MCP servers' calls still running are given up
                 let serial = app.agent.thread.serial;
                 app.agent.context.forget(serial);
-                for c in &mut app.agent.thread.calls {
-                    if c.state == CallState::Running {
-                        c.state = CallState::Failed("Stopped".into());
-                    }
-                }
-                if app.agent.thread.round.is_some() && app.agent.stream.is_none() {
-                    app.agent.thread.round = None;
-                    // the model is told the results it was waiting for
-                    let t = &mut app.agent.thread;
-                    let answered: std::collections::HashSet<String> = t
-                        .messages
-                        .iter()
-                        .filter_map(|m| m["tool_call_id"].as_str().map(str::to_string))
-                        .collect();
-                    let missing: Vec<(String, String)> = t
-                        .calls
-                        .iter()
-                        .filter(|c| !answered.contains(&c.id))
-                        .map(|c| (c.id.clone(), c.name.clone()))
-                        .collect();
-                    for (id, name) in missing {
-                        t.messages.push(json!({ "role": "tool", "content": "Stopped by the user.", "tool_name": name, "tool_call_id": id }));
-                    }
-                }
+                // the model is told the results it was waiting for
+                app.agent.thread.close_round("Stopped by the user.");
                 if let Some(s) = app.agent.stream.take() {
                     s.cancel.store(true, Ordering::Relaxed);
                     // what came so far stays in the thread
                     let text = split_thinking(&s.text).1;
-                    app.agent
-                        .thread
-                        .messages
-                        .push(json!({ "role": "assistant", "content": text }));
+                    if s.condensing.is_none() && !text.trim().is_empty() {
+                        app.agent
+                            .thread
+                            .messages
+                            .push(json!({ "role": "assistant", "content": text }));
+                    }
                 }
                 app.agent
                     .thread
@@ -2940,12 +3373,29 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     .push(Entry::Note("Stopped.".into()));
             }
             Action::NewThread => new_thread(&mut app.agent),
+            Action::DeleteThread(i) => {
+                if i < app.agent.history.len() {
+                    let t = app.agent.history.remove(i);
+                    store::delete(&store::dir(), &t);
+                }
+            }
+            Action::Continue => go_on(app, &ctx),
+            Action::Condense => {
+                if !start_condensing(&mut app.agent, &ctx, Why::Asked, false) {
+                    app.notify(&ctx, "There is nothing to condense yet");
+                }
+            }
             Action::OpenThread(i) => {
                 let a = &mut app.agent;
-                if a.busy() {
+                if a.busy() || i >= a.history.len() {
                     continue;
                 }
                 let picked = a.history.remove(i);
+                // its agent answers the next message
+                let agent = picked.external.clone().unwrap_or_default();
+                if agent.is_empty() || acp::find(&a.settings.agents, &agent).is_some() {
+                    a.settings.external = agent;
+                }
                 let current = std::mem::replace(&mut a.thread, picked);
                 if !current.entries.is_empty() {
                     a.history.insert(0, current);
@@ -3133,6 +3583,8 @@ mod tests {
                 enabled: true,
             }],
             rules: false,
+            max_rounds: 40,
+            keep_threads: false,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
         assert_eq!(Settings::from_json(&json!({})), Settings::default());
@@ -3152,6 +3604,40 @@ mod tests {
                 DiffLine::Same("e".into()),
             ]
         );
+    }
+
+    #[test]
+    fn a_job_that_goes_in_circles_is_noticed() {
+        let call = |r: &str| Call {
+            name: "grep".into(),
+            state: CallState::Done(r.into()),
+            ..Call::default()
+        };
+        let mut t = Thread::default();
+        for (i, (result, times)) in [("a", 1), ("a", 2), ("b", 1), ("b", 2), ("b", 3)]
+            .into_iter()
+            .enumerate()
+        {
+            t.calls.push(call(result));
+            assert_eq!(t.repeats(i), times);
+        }
+    }
+
+    #[test]
+    fn long_results_are_shortened_before_they_are_sent() {
+        let mut t = Thread::default();
+        for n in [10, 50_000] {
+            t.calls.push(Call {
+                state: CallState::Done("x".repeat(n)),
+                ..Call::default()
+            });
+        }
+        t.push_results(0, 8000);
+        assert_eq!(t.messages[0]["content"], "x".repeat(10));
+        let long = t.messages[1]["content"].as_str().unwrap();
+        assert!(long.len() < 4300 && long.contains("left out"));
+        // the card still has all of it
+        assert_eq!(t.calls[1].state, CallState::Done("x".repeat(50_000)));
     }
 
     #[test]

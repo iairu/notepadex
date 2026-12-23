@@ -48,9 +48,16 @@ The profile next to the model chooses the tools, as in Zed:
 | Ask | Only the ones that read and search |
 | Minimal | None: a plain chat |
 
-Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts over, and **History** goes back to the earlier threads of the session.
+Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts over, and **History** goes back to the earlier threads.
 
 Settings also has the **context window**, the most context an Ollama model is asked for (`num_ctx`, 16,384 tokens by default). A larger window needs more memory.
+
+## Long jobs
+
+- **Pauses.** A job runs for up to 200 tool rounds, then waits for **Continue** (Settings > **Pause a job after**). It also pauses when the agent makes the same tool calls with the same results five times in a row. **Continue** also goes on after Stop, an error, or a restart.
+- **Condensing.** When a conversation takes three quarters of the model's context window, the model first writes a summary of its older part, and goes on with the summary and the recent messages. The thread shows where that happened, with the summary folded, and keeps every message. **Condense**, beside the token count, does it at once. A provider that refuses a conversation as too long is asked again after condensing.
+- **Long results.** The results of one round take at most about a third of the window; the middle of a longer one is left out, and the model is told so.
+- **After closing.** The latest 100 threads are kept in `agentThreads` in the settings folder, on this computer only (Cloud Sync leaves them out). They include what the agent read from your files. **✕** in History deletes a thread, and Settings can turn keeping them off. A tool call that waited or ran when NotepadEX closed is marked as interrupted. **Restore Checkpoint** is there only for messages sent since NotepadEX started. An external agent opens its earlier session again if it can; if not, the thread says that it does not remember the conversation.
 
 ## External agents: Claude Code, Gemini CLI, Codex
 
@@ -91,7 +98,7 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
-The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers` and `useRules` among them).
+The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds` and `keepThreads` among them).
 
 ## Completions as you type
 
