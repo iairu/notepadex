@@ -92,13 +92,13 @@ struct Way {
 }
 
 impl Way {
-    fn send(&self, m: &ToHub) {
+    fn send(&self, m: &ToHub) -> std::io::Result<()> {
         self.sent.set(js_sys::Date::now());
-        let _ = self.sealer.borrow_mut().seal(&wire::encode(m), |frame| {
+        self.sealer.borrow_mut().seal(&wire::encode(m), |frame| {
             self.ws
                 .send_with_u8_array(frame)
                 .map_err(|_| std::io::ErrorKind::ConnectionReset.into())
-        });
+        })
     }
 }
 
@@ -107,8 +107,8 @@ impl Way {
 pub struct Out(Rc<Way>);
 
 impl Out {
-    pub fn send(&self, m: ToHub) {
-        self.0.send(&m);
+    pub fn send(&self, m: ToHub) -> std::io::Result<()> {
+        self.0.send(&m)
     }
 }
 
@@ -216,7 +216,7 @@ pub(crate) fn connect(
         wake();
         while let Some(Arrived::Message(frame)) = next(&mut rx, SILENCE).await {
             if js_sys::Date::now() - way.sent.get() > ANSWER {
-                way.send(&ToHub::Ping);
+                let _ = way.send(&ToHub::Ping);
             }
             let message = match opener.open(&frame) {
                 Ok(Some(bytes)) => wire::decode(&bytes),

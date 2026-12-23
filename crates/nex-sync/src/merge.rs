@@ -37,7 +37,7 @@ fn kind(bytes: &[u8]) -> Option<Kind> {
         _ => None,
     };
     if let Some(kind) = utf16 {
-        let text = bytes.len().is_multiple_of(2) && !bytes.chunks_exact(2).any(|u| u == [0, 0]);
+        let text = bytes.len().is_multiple_of(2) && !bytes.as_chunks::<2>().0.contains(&[0, 0]);
         return text.then_some(kind);
     }
     if bytes.contains(&0) {
