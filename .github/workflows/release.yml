@@ -144,7 +144,7 @@ jobs:
     name: Package (${{ matrix.name }})
     needs: plan
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -207,7 +207,7 @@ jobs:
     name: Package (Linux x64)
     needs: plan
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -248,7 +248,7 @@ jobs:
     name: Package (macOS universal)
     needs: plan
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 80
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
