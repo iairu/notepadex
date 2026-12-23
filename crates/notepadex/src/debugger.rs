@@ -3,8 +3,9 @@
 //! in the margin while the Debugger is open, Alt+click any time), with
 //! conditions, hit counts and log messages (logpoints); a Debugger window
 //! to start sessions, from the project's `debug.json` scenarios or a
-//! configuration of its own, several at once; stepping, the call stack,
-//! variables and output; and a Watch panel.
+//! configuration of its own, several at once; which exceptions to stop on;
+//! stepping, the threads, the call stack, variables that can be changed and
+//! output; and a Watch panel.
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -63,6 +64,9 @@ pub struct Debugger {
     pub current: Option<(PathBuf, usize)>,
     /// The watch expressions.
     pub watches: Vec<String>,
+    /// The kinds of exceptions each adapter can stop on, and those chosen.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub exceptions: desktop::Exceptions,
     /// The breakpoints and watches were read from the settings folder.
     loaded: bool,
     /// Marks on the breakpoint lines of the open documents, by tab id
@@ -309,7 +313,7 @@ fn settings_file() -> PathBuf {
     crate::app::config_dir().join("debugger.json")
 }
 
-/// The breakpoints and watches as `debugger.json` holds them.
+/// The breakpoints, watches and exceptions as `debugger.json` holds them.
 pub fn to_json(dbg: &Debugger) -> serde_json::Value {
     use serde_json::json;
     let mut bps = Vec::new();
@@ -331,7 +335,13 @@ pub fn to_json(dbg: &Debugger) -> serde_json::Value {
             bps.push(v);
         }
     }
-    json!({"breakpoints": bps, "watches": dbg.watches})
+    #[allow(unused_mut)]
+    let mut v = json!({"breakpoints": bps, "watches": dbg.watches});
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        v["exceptions"] = dbg.exceptions.to_json();
+    }
+    v
 }
 
 /// Reads what [`to_json`] wrote.
@@ -358,6 +368,10 @@ pub fn from_json(dbg: &mut Debugger, v: &serde_json::Value) {
         .flatten()
         .filter_map(|w| w.as_str().map(str::to_string))
         .collect();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        dbg.exceptions = desktop::Exceptions::from_json(&v["exceptions"]);
+    }
 }
 
 fn load(app: &mut App) {

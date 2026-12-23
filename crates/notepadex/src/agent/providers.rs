@@ -450,7 +450,7 @@ pub fn anthropic_events(message: &Value) -> Vec<Event> {
             )));
             return out;
         }
-        "max_tokens" if !calls.is_empty() => {
+        "max_tokens" | "model_context_window_exceeded" if !calls.is_empty() => {
             out.push(Event::Error(
                 "The answer reached its length limit in the middle of a tool call; nothing was run. Ask again, or for smaller steps.".into(),
             ));

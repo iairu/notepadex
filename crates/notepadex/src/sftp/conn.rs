@@ -3,15 +3,76 @@
 //! The editor polls the results every frame ([`poll`]).
 
 use super::proto::{self, Client};
-use super::{Server, Stamp, MAX_FILE};
+use super::{Server, Stamp};
 use crate::app::App;
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+/// A file of this size or more has a connection of its own while it is
+/// fetched, so that the others need not wait, and its progress is shown.
+const LARGE: u64 = 16 * 1024 * 1024;
+
+/// A file on its way from or to a server.
+pub struct Transfer {
+    /// `sftp://...`
+    pub name: String,
+    pub upload: bool,
+    size: u64,
+    done: AtomicU64,
+    cancelled: AtomicBool,
+}
+
+impl Transfer {
+    /// How much of how much, in bytes.
+    pub fn progress(&self) -> (u64, u64) {
+        let done = self.done.load(Ordering::Relaxed);
+        (done.min(self.size), self.size)
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Relaxed);
+    }
+}
+
+type Transfers = Arc<Mutex<Vec<Arc<Transfer>>>>;
+
+/// A large file's place in the list of transfers, while it lasts.
+struct Listed(Transfers, Arc<Transfer>);
+
+impl Listed {
+    fn new(list: &Transfers, server: &Server, remote: &str, upload: bool, size: u64) -> Listed {
+        let t = Arc::new(Transfer {
+            name: server.url(remote),
+            upload,
+            size,
+            done: AtomicU64::new(0),
+            cancelled: AtomicBool::new(false),
+        });
+        if size >= LARGE {
+            list.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(t.clone());
+        }
+        Listed(list.clone(), t)
+    }
+
+    fn add(&self, n: usize) {
+        self.1.done.fetch_add(n as u64, Ordering::Relaxed);
+    }
+}
+
+impl Drop for Listed {
+    fn drop(&mut self) {
+        let mut list = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        list.retain(|t| !Arc::ptr_eq(t, &self.1));
+    }
+}
 
 pub enum Job {
     /// Lists a folder; "" is the home folder.
@@ -47,6 +108,8 @@ pub enum Done {
         local: PathBuf,
         stamp: Option<Stamp>,
     },
+    /// The user stopped a download.
+    Cancelled { local: PathBuf },
     /// The file changed on the server since it was opened.
     Conflict { remote: String, local: PathBuf },
     Failed {
@@ -71,6 +134,7 @@ pub struct Pool {
     ctx: Option<egui::Context>,
     /// Jobs sent and not done.
     pub busy: usize,
+    transfers: Transfers,
 }
 
 impl Default for Pool {
@@ -82,6 +146,7 @@ impl Default for Pool {
             rx,
             ctx: None,
             busy: 0,
+            transfers: Default::default(),
         }
     }
 }
@@ -95,16 +160,28 @@ impl Pool {
         self.conns.remove(server);
     }
 
+    /// The large files on their way.
+    pub fn transfers(&self) -> Vec<Arc<Transfer>> {
+        let list = self.transfers.lock().unwrap_or_else(|e| e.into_inner());
+        list.clone()
+    }
+
     pub fn send(&mut self, server: &Server, job: Job) {
         let make = |pool: &mut Pool| {
             let (jobs_tx, jobs_rx) = channel();
             let tx = pool.tx.clone();
             let ctx = pool.ctx.clone();
             let password = nex_core::ssh::password(server);
-            let s = server.clone();
+            let to = Worker {
+                server: server.clone(),
+                password,
+                tx,
+                ctx,
+                transfers: pool.transfers.clone(),
+            };
             std::thread::Builder::new()
-                .name(format!("sftp {s}"))
-                .spawn(move || worker(s, password, jobs_rx, tx, ctx))
+                .name(format!("sftp {server}"))
+                .spawn(move || to.run(jobs_rx))
                 .ok();
             pool.conns.insert(server.clone(), jobs_tx.clone());
             jobs_tx
@@ -138,6 +215,10 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
             app.activate(i);
             return;
         }
+        if app.sftp.opening.contains_key(&local) {
+            return; // on its way already
+        }
+        app.sftp.opening.insert(local.clone(), Vec::new());
     }
     app.sftp
         .ui
@@ -172,6 +253,7 @@ pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, for
 fn mark_unsent(app: &mut App, local: &Path) {
     if let Some(i) = tab_of(app, local) {
         app.tabs[i].doc.mark_dirty();
+        crate::huge_view::mark_unsaved(app, i);
     }
 }
 
@@ -202,6 +284,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 if open {
                     app.sftp.fresh.insert(local.clone());
                     app.open_path(&local);
+                    let then = app.sftp.opening.remove(&local);
+                    for f in then.into_iter().flatten() {
+                        f(app);
+                    }
                     app.sftp.fresh.remove(&local);
                     app.notify(ctx, format!("Opened {}", server.url(&remote)));
                 }
@@ -216,6 +302,11 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     None => app.sftp.stamps.remove(&local),
                 };
                 app.notify(ctx, format!("Saved to {}", server.url(&remote)));
+            }
+            Done::Cancelled { local } => {
+                app.sftp.opening.remove(&local);
+                app.sftp.ui.set_status(String::new(), false);
+                app.notify(ctx, "The file was not opened");
             }
             Done::Conflict { remote, local } => {
                 let overwrite = rfd::MessageDialog::new()
@@ -248,6 +339,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 } else {
                     ""
                 };
+                if let Some(local) = local.as_ref().filter(|_| !upload) {
+                    app.sftp.opening.remove(local);
+                }
                 if upload {
                     if let Some(local) = &local {
                         mark_unsent(app, local);
@@ -323,6 +417,7 @@ impl Files {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn read_file(&mut self, path: &str, limit: u64) -> std::io::Result<Vec<u8>> {
         match self {
             Files::Sftp(c) => c.read_file(path, limit),
@@ -330,10 +425,24 @@ impl Files {
         }
     }
 
-    pub(crate) fn write_file(&mut self, path: &str, data: &[u8]) -> std::io::Result<()> {
+    pub(crate) fn download(&mut self, path: &str, sink: proto::Sink) -> std::io::Result<()> {
         match self {
-            Files::Sftp(c) => c.write_file(path, data),
-            Files::Container(c) => c.write_file(path, data),
+            Files::Sftp(c) => c.download(path, sink),
+            Files::Container(c) => c.download(path, sink),
+        }
+    }
+
+    /// Writes the `size` bytes `from` reads as the whole of file `path`.
+    pub(crate) fn upload(
+        &mut self,
+        path: &str,
+        size: u64,
+        from: &mut dyn Read,
+        sent: &mut dyn FnMut(u64),
+    ) -> std::io::Result<()> {
+        match self {
+            Files::Sftp(c) => c.upload(path, from, sent),
+            Files::Container(c) => c.upload(path, size, from, sent),
         }
     }
 }
@@ -463,7 +572,87 @@ fn stamp(client: &mut Files, path: &str) -> Option<Stamp> {
     client.stat(path).ok().as_ref().and_then(Stamp::of)
 }
 
-fn do_job(s: &mut Session, job: &Job) -> std::io::Result<Done> {
+/// Whether the copy of a large file is what the server has: its time was
+/// set to the server's when it was fetched, and any change here gives it
+/// another.
+fn unchanged(local: &Path, there: &proto::Attrs) -> bool {
+    let (Some(size), Some(mtime)) = (there.size, there.mtime) else {
+        return false;
+    };
+    size >= LARGE
+        && std::fs::metadata(local).is_ok_and(|m| {
+            let time = std::time::UNIX_EPOCH + Duration::from_secs(u64::from(mtime));
+            m.len() == size && m.modified().is_ok_and(|t| t == time)
+        })
+}
+
+/// The part of a file that has come, removed when it is not needed.
+struct Part(PathBuf);
+
+impl Drop for Part {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Reads file `remote` into its copy `local`, which stays as it was until
+/// all of it has come.
+fn fetch(
+    c: &mut Files,
+    remote: &str,
+    local: &Path,
+    mtime: Option<u32>,
+    listed: &Listed,
+) -> std::io::Result<()> {
+    use std::io::{Seek, SeekFrom, Write};
+    if let Some(dir) = local.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    if listed.1.size < LARGE {
+        let mut data = Vec::new();
+        c.download(remote, &mut |offset, part| {
+            let (from, to) = (offset as usize, offset as usize + part.len());
+            if data.len() < to {
+                data.resize(to, 0);
+            }
+            data[from..to].copy_from_slice(part);
+            Ok(())
+        })?;
+        return nex_core::safe_write::write(local, &data);
+    }
+    // removed when it does not get its place; no other file is named so,
+    // as `%` stands before two digits in the copies' names
+    let mut name = local.file_name().unwrap_or_default().to_os_string();
+    name.push("%part");
+    let part = Part(local.with_file_name(name));
+    let mut file = std::fs::File::create(&part.0)?;
+    let mut at = 0;
+    c.download(remote, &mut |offset, data| {
+        if listed.1.cancelled.load(Ordering::Relaxed) {
+            return Err(std::io::ErrorKind::Interrupted.into());
+        }
+        if offset != at {
+            file.seek(SeekFrom::Start(offset))?;
+        }
+        file.write_all(data)?;
+        at = offset + data.len() as u64;
+        listed.add(data.len());
+        Ok(())
+    })?;
+    if let Some(t) = mtime {
+        let _ = file.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(u64::from(t)));
+    }
+    file.sync_all()?;
+    drop(file);
+    std::fs::rename(&part.0, local)
+}
+
+fn do_job(
+    s: &mut Session,
+    server: &Server,
+    transfers: &Transfers,
+    job: &Job,
+) -> std::io::Result<Done> {
     let c = &mut s.client;
     Ok(match job {
         Job::List(dir) => {
@@ -480,11 +669,17 @@ fn do_job(s: &mut Session, job: &Job) -> std::io::Result<Done> {
             if attrs.is_dir() {
                 return Err(std::io::Error::other(format!("{remote} is a folder")));
             }
-            let data = c.read_file(remote, MAX_FILE)?;
-            if let Some(dir) = local.parent() {
-                std::fs::create_dir_all(dir)?;
+            if !unchanged(local, &attrs) {
+                let listed = Listed::new(transfers, server, remote, false, attrs.size.unwrap_or(0));
+                match fetch(c, remote, local, attrs.mtime, &listed) {
+                    Err(_) if listed.1.cancelled.load(Ordering::Relaxed) => {
+                        return Ok(Done::Cancelled {
+                            local: local.clone(),
+                        })
+                    }
+                    r => r?,
+                }
             }
-            nex_core::safe_write::write(local, &data)?;
             Done::Downloaded {
                 remote: remote.clone(),
                 local: local.clone(),
@@ -508,8 +703,10 @@ fn do_job(s: &mut Session, job: &Job) -> std::io::Result<Done> {
                     }
                 }
             }
-            let data = std::fs::read(local)?;
-            c.write_file(remote, &data)?;
+            let mut file = std::fs::File::open(local)?;
+            let size = file.metadata()?.len();
+            let listed = Listed::new(transfers, server, remote, true, size);
+            c.upload(remote, size, &mut file, &mut |n| listed.add(n as usize))?;
             Done::Uploaded {
                 remote: remote.clone(),
                 local: local.clone(),
@@ -533,60 +730,82 @@ fn failed(job: &Job, text: String, auth: bool) -> Done {
     }
 }
 
-fn worker(
+/// What does a server's jobs, on a thread of its own.
+#[derive(Clone)]
+struct Worker {
     server: Server,
     password: Option<String>,
-    jobs: Receiver<Job>,
     tx: Sender<Reply>,
     ctx: Option<egui::Context>,
-) {
-    let mut session: Option<Session> = None;
-    for job in jobs {
-        let mut done = None;
-        // a connection that dropped is made again, once
-        for attempt in 0..2 {
-            if session.is_none() {
-                match connect(&server, password.as_deref()) {
-                    Ok(s) => session = Some(s),
-                    Err((text, auth)) => {
-                        done = Some(failed(&job, text, auth));
-                        break;
-                    }
-                }
-            }
-            match do_job(session.as_mut().unwrap(), &job) {
-                Ok(d) => {
-                    done = Some(d);
-                    break;
-                }
-                Err(e) => {
-                    let dead = matches!(
-                        e.kind(),
-                        std::io::ErrorKind::BrokenPipe
-                            | std::io::ErrorKind::UnexpectedEof
-                            | std::io::ErrorKind::ConnectionReset
-                    ) && session.as_mut().is_some_and(Session::ended);
-                    if dead && attempt == 0 {
-                        session = None;
-                        continue;
-                    }
-                    if dead {
-                        session = None;
-                    }
-                    done = Some(failed(&job, e.to_string(), false));
-                    break;
-                }
+    transfers: Transfers,
+}
+
+impl Worker {
+    fn run(self, jobs: Receiver<Job>) {
+        let mut session: Option<Session> = None;
+        for job in jobs {
+            if self.is_large(&mut session, &job) {
+                let own = self.clone();
+                std::thread::spawn(move || own.answer(&mut None, &job));
+            } else {
+                self.answer(&mut session, &job);
             }
         }
-        if let Some(done) = done {
-            let _ = tx.send(Reply {
-                server: server.clone(),
-                done,
-            });
+    }
+
+    /// Whether `job` fetches a large file.
+    fn is_large(&self, session: &mut Option<Session>, job: &Job) -> bool {
+        let Job::Download { remote, .. } = job else {
+            return false;
+        };
+        if session.is_none() {
+            *session = connect(&self.server, self.password.as_deref()).ok();
         }
-        if let Some(ctx) = &ctx {
+        session
+            .as_mut()
+            .and_then(|s| s.client.stat(remote).ok()?.size)
+            .is_some_and(|size| size >= LARGE)
+    }
+
+    fn answer(&self, session: &mut Option<Session>, job: &Job) {
+        let done = self.work(session, job);
+        let _ = self.tx.send(Reply {
+            server: self.server.clone(),
+            done,
+        });
+        if let Some(ctx) = &self.ctx {
             ctx.request_repaint();
         }
+    }
+
+    fn work(&self, session: &mut Option<Session>, job: &Job) -> Done {
+        // a connection that dropped is made again, once
+        for attempt in 0..2 {
+            let s = match session {
+                Some(s) => s,
+                None => match connect(&self.server, self.password.as_deref()) {
+                    Ok(s) => session.insert(s),
+                    Err((text, auth)) => return failed(job, text, auth),
+                },
+            };
+            let e = match do_job(s, &self.server, &self.transfers, job) {
+                Ok(done) => return done,
+                Err(e) => e,
+            };
+            let dead = matches!(
+                e.kind(),
+                std::io::ErrorKind::BrokenPipe
+                    | std::io::ErrorKind::UnexpectedEof
+                    | std::io::ErrorKind::ConnectionReset
+            ) && s.ended();
+            if dead {
+                *session = None;
+            }
+            if !dead || attempt > 0 {
+                return failed(job, e.to_string(), false);
+            }
+        }
+        failed(job, "The connection was lost".into(), false)
     }
 }
 
@@ -632,7 +851,13 @@ mod tests {
         let mut s = connect(&server, None).map_err(|e| e.0).unwrap();
         let home = s.client.realpath(".").unwrap();
         let file = proto::join(&home, "nex-sftp-test.txt");
-        s.client.write_file(&file, b"hello\n").unwrap();
+        let put = |s: &mut Session, data: &[u8]| {
+            let size = data.len() as u64;
+            s.client
+                .upload(&file, size, &mut &*data, &mut |_| ())
+                .unwrap()
+        };
+        put(&mut s, b"hello\n");
         assert_eq!(s.client.read_file(&file, 1 << 20).unwrap(), b"hello\n");
         drop(s);
         // the jobs of the editor: download, upload, a change on the server
@@ -666,12 +891,67 @@ mod tests {
         };
         // someone else writes the file (a different size)
         let mut other = connect(&server, None).map_err(|e| e.0).unwrap();
-        other.client.write_file(&file, b"theirs, longer\n").unwrap();
+        put(&mut other, b"theirs, longer\n");
         pool.send(&server, upload(after, false));
         assert!(matches!(wait(&mut pool), Done::Conflict { .. }));
         pool.send(&server, upload(after, true));
         assert!(matches!(wait(&mut pool), Done::Uploaded { .. }));
         assert_eq!(other.client.read_file(&file, 1 << 20).unwrap(), b"edited\n");
+        // a large file: shown on its way, kept when it has not changed,
+        // and stopped by Cancel
+        let large = proto::join(&home, "nex-sftp-large.bin");
+        let data: Vec<u8> = (0..LARGE as u32 * 3 / 4 + 5)
+            .flat_map(|i| (i.wrapping_mul(2_654_435_761)).to_le_bytes()[..2].to_vec())
+            .collect();
+        let copy = dir.join("large.bin");
+        std::fs::write(&copy, &data).unwrap();
+        pool.send(
+            &server,
+            Job::Upload {
+                remote: large.clone(),
+                local: copy.clone(),
+                expect: None,
+                force: true,
+            },
+        );
+        assert!(matches!(wait(&mut pool), Done::Uploaded { .. }));
+        std::fs::remove_file(&copy).unwrap();
+        let get = |pool: &mut Pool| {
+            pool.send(
+                &server,
+                Job::Download {
+                    remote: large.clone(),
+                    local: copy.clone(),
+                    open: true,
+                },
+            );
+        };
+        get(&mut pool);
+        let first = loop {
+            if let Some(t) = pool.transfers().pop() {
+                break t;
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        };
+        first.cancel();
+        assert!(matches!(wait(&mut pool), Done::Cancelled { .. }));
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().count(),
+            1,
+            "a part is left"
+        );
+        get(&mut pool);
+        assert!(matches!(wait(&mut pool), Done::Downloaded { .. }));
+        assert!(std::fs::read(&copy).unwrap() == data);
+        let made = |p: &Path| std::fs::metadata(p).unwrap().modified().unwrap();
+        let attrs = other.client.stat(&large).unwrap();
+        assert!(unchanged(&copy, &attrs) && pool.transfers().is_empty());
+        std::fs::write(&copy, &data).unwrap();
+        let edited = made(&copy);
+        assert!(!unchanged(&copy, &attrs));
+        get(&mut pool);
+        assert!(matches!(wait(&mut pool), Done::Downloaded { .. }));
+        assert_ne!(made(&copy), edited);
         let _ = std::fs::remove_dir_all(&dir);
         // a server that refuses the login says so
         let bad = Server {
