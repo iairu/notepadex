@@ -46,17 +46,20 @@ mod gdrive;
 mod hash;
 #[cfg(feature = "host")]
 pub mod host;
+mod merge;
 mod onedrive;
 mod platform;
 mod provider;
 mod quickxor;
 mod store;
 
+pub use dropbox::Watched;
 pub use engine::{
     Action, DocId, Manifest, SessionId, SessionInfo, Status, SyncEngine, SyncReport,
     DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES, MAX_SETTING_BYTES,
 };
 pub use hash::content_hash;
+pub use merge::{merge_text, MAX_MERGE_BYTES};
 pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};
 pub use provider::{Client, Provider};
 pub use quickxor::quick_xor_hash;

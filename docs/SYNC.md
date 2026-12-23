@@ -37,12 +37,36 @@ documents is in Dropbox too, under the same id.
 | --- | --- |
 | Another device opens / edits / renames a document | A tab opens / its text changes (as one undo step, the caret stays on its text) / its name changes |
 | Another device closes a document | The tab closes. If it has changes not saved to a file on this device, the tab stays and is no longer synced until it is edited |
-| The same document is edited on two devices before they sync | Nothing is lost: the device that syncs second keeps its text and gets the other one as a tab "name (conflicted copy)" |
+| The same document is edited on two devices before they sync, in different lines | Both edits are in the text, on both devices |
+| The same, in the same lines (or both insert at the same place) | Nothing is lost: the device that syncs second keeps its text and gets the other one as a tab "name (conflicted copy)" |
 | One device closes a document, another has edits that were not synced yet | The edits win: the document is back in Dropbox |
 | Offline | Work goes on; everything is sent on the next successful sync |
 | A document comes from a file of this device (desktop) | The other devices get it as a document without a file. Their edits arrive in the tab here and are written to the file when it is saved |
 
 Documents larger than 32 MB stay on the device.
+
+### Merging
+
+`merge_text` (`crates/nex-sync/src/merge.rs`) is a three-way merge by lines of the bytes, so
+encodings and line endings stay as they are. It refuses (and the conflicted copy is made)
+when both sides changed the same line or inserted at the same place, when the three versions
+do not have the same encoding, for binary files, and over 4 MB.
+
+It needs the content both sides last agreed on. The engine keeps it in memory, and the
+desktop host also in `sync-base/<document id>` of the configuration folder (readable by the
+user only), so that edits made while NotepadEX was closed merge too. The copy goes when the
+document is closed or the account unlinked. The web app keeps none between visits: edits
+made on both sides that far apart end in a conflicted copy.
+
+An arriving change may find a tab the user went on typing in: `Action::Update` carries the
+content it replaces, and the window merges the typing with what arrived in the same way.
+
+### Noticing changes
+
+Dropbox answers a long poll (`list_folder/longpoll`) as soon as something in the folder
+changes, and a sync follows at once; the check every 8 seconds stays for networks that block
+it. Google Drive and OneDrive have nothing like it for a program without a server: they are
+checked every 3 seconds while the window has the focus, and every 8 seconds otherwise.
 
 ## Layout in Dropbox
 
@@ -68,9 +92,14 @@ the same on every device and keeps two documents of the same name apart.
 | `crates/nex-sync/src/host` | The two hosts (feature `host`): a worker thread with blocking HTTP on the desktop, `fetch` and `localStorage` in the browser |
 | `crates/notepadex/src/cloud.rs` | Mirrors the tabs into the engine, applies what arrives, and draws the window |
 
-The link to the account (a refresh token) is stored in `sync.json` in the configuration
-folder (`%APPDATA%\NotepadEX`, `~/.config/notepadex`, `~/Library/Application
-Support/NotepadEX`), readable by the user only, and in `localStorage` in the browser.
+The link to the account (a refresh token) is stored in the system's credential store on the
+desktop: the Windows Credential Manager, the macOS Keychain or the Secret Service (through
+`secret-tool`) on Linux, under `NotepadEX` / `cloud-sync-<id>`. The id is in `sync.json` of
+the configuration folder (`%APPDATA%\NotepadEX`, `~/.config/notepadex`,
+`~/Library/Application Support/NotepadEX`), with the rest of the state. A token that an older
+version left in `sync.json` moves at the first start. Where there is no credential store, or
+it refuses the token, the token stays in `sync.json`, readable by the user only. The access
+token is only in memory. In the browser the link is in `localStorage`.
 
 ## The Dropbox app
 
@@ -129,8 +158,7 @@ Give each instance its own `XDG_CONFIG_HOME` to play two devices.
 
 ## Not there yet
 
-- Changes of other devices are fetched every 8 seconds; Dropbox's long poll would make
-  that immediate.
-- Two devices typing in the same document at the same moment end in a conflicted copy;
-  there is no merging of the text.
-- On the desktop the refresh token is in a file, not in the system's keychain.
+- Two devices typing in the same line at the same moment end in a conflicted copy.
+- Settings files are not merged: the cloud's copy wins.
+- The web app keeps the refresh token in `localStorage`; browsers have no credential store
+  for it.
