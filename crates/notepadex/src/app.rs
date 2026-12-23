@@ -1700,7 +1700,8 @@ impl App {
     }
 
     /// Opens `path` and does `then` with the document in front. The web app
-    /// reads files in the background, so there it can happen a little later.
+    /// reads files in the background, and a file of a server has to come
+    /// first, so there it can happen a little later.
     pub fn open_path_then(
         &mut self,
         path: &std::path::Path,
@@ -1710,6 +1711,11 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         if crate::platform::is_waiting(path) {
             crate::platform::web_fs::after(path, then);
+            return;
+        }
+        // a file of a server is still on its way
+        if let Some(waiting) = self.sftp.opening.get_mut(path) {
+            waiting.push(Box::new(then));
             return;
         }
         then(self);
