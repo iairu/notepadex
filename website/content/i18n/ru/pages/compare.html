@@ -108,7 +108,7 @@ wide: yes
 .cmp .spd .ex{background:var(--yb)}
 .cmp .spd thead .ex{background:var(--y);color:#111}
 .cmp .spd td.w{font-weight:800}
-@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
@@ -122,20 +122,41 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Скорость набора</h2>
-<p>Время от нажатия клавиши до изменения пикселя на экране; меньше — лучше. NotepadEX быстрее Zed во всех четырёх тестах, а VS Code быстрее всех во всех четырёх.</p>
+<p>Время от нажатия клавиши до изменения пикселя на экране; меньше — лучше. NotepadEX быстрее Zed во всех тестах на обоих компьютерах. VS Code измеряли только на первом, и там он быстрее всех.</p>
+<h3>Компьютер с Linux без видеокарты</h3>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Файл</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
+<thead><tr><th scope="col">Файл</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 КБ<small>Автодополнение включено</small></th><td class="ex">11,3 мс</td><td class="w">7,5 мс</td><td>14,4 мс</td></tr>
-<tr><th scope="row">Rust, 227 КБ<small>Автодополнение выключено</small></th><td class="ex">11,6 мс</td><td class="w">8,3 мс</td><td>14,8 мс</td></tr>
-<tr><th scope="row">JSON, 50 МБ<small>Автодополнение включено</small></th><td class="ex">13,5 мс</td><td class="w">7,3 мс</td><td>31,1 мс</td></tr>
-<tr><th scope="row">JSON, 50 МБ<small>Автодополнение выключено</small></th><td class="ex">13,4 мс</td><td class="w">7,4 мс</td><td>34,0 мс</td></tr>
+<tr><th scope="row">Rust, 227 КБ<small>Автодополнение включено</small></th><td class="ex">11,3 мс</td><td class="w">7,5 мс</td><td>14,4 мс</td><td>+3,1 мс</td></tr>
+<tr><th scope="row">Rust, 227 КБ<small>Автодополнение выключено</small></th><td class="ex">11,6 мс</td><td class="w">8,3 мс</td><td>14,8 мс</td><td>+3,2 мс</td></tr>
+<tr><th scope="row">JSON, 50 МБ<small>Автодополнение включено</small></th><td class="ex">13,5 мс</td><td class="w">7,3 мс</td><td>31,1 мс</td><td>+17,6 мс</td></tr>
+<tr><th scope="row">JSON, 50 МБ<small>Автодополнение выключено</small></th><td class="ex">13,4 мс</td><td class="w">7,4 мс</td><td>34,0 мс</td><td>+20,6 мс</td></tr>
 </tbody></table></div>
 <ul>
 <li>Медианы по 50 нажатиям, один прогон на значение, измерено 23 декабря 2026 года. Самый быстрый результат в строке выделен жирным.</li>
-<li>У компьютера было 4 ядра и не было видеокарты. Zed зависит от неё сильнее всего, поэтому на компьютере с видеокартой он, скорее всего, быстрее.</li>
+<li>У компьютера было 4 ядра и не было видеокарты.</li>
 <li>VS Code показывал файл на 50 МБ без подсветки синтаксиса.</li>
 <li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Ноутбук с Windows</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Файл</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 КБ<small>Автодополнение включено · Intel UHD</small></th><td class="ex w">21,7 мс</td><td>31,0 мс</td><td>+9,3 мс</td></tr>
+<tr><th scope="row">Rust, 227 КБ<small>Автодополнение выключено · Intel UHD</small></th><td class="ex w">21,8 мс</td><td>31,5 мс</td><td>+9,7 мс</td></tr>
+<tr><th scope="row">JSON, 50 МБ<small>Автодополнение включено · Intel UHD</small></th><td class="ex w">73,2 мс</td><td>409,8 мс</td><td>+336,6 мс</td></tr>
+<tr><th scope="row">JSON, 50 МБ<small>Автодополнение выключено · Intel UHD</small></th><td class="ex w">24,6 мс</td><td>549,3 мс</td><td>+524,7 мс</td></tr>
+<tr><th scope="row">Rust, 227 КБ<small>Автодополнение включено · NVIDIA T1200</small></th><td class="ex w">25,3 мс</td><td>30,2 мс</td><td>+4,9 мс</td></tr>
+<tr><th scope="row">Rust, 227 КБ<small>Автодополнение выключено · NVIDIA T1200</small></th><td class="ex w">24,9 мс</td><td>31,5 мс</td><td>+6,6 мс</td></tr>
+<tr><th scope="row">JSON, 50 МБ<small>Автодополнение включено · NVIDIA T1200</small></th><td class="ex w">76,7 мс</td><td>400,9 мс</td><td>+324,2 мс</td></tr>
+<tr><th scope="row">JSON, 50 МБ<small>Автодополнение выключено · NVIDIA T1200</small></th><td class="ex w">25,4 мс</td><td>536,8 мс</td><td>+511,4 мс</td></tr>
+</tbody></table></div>
+<ul>
+<li>Каждое число — среднее по величине из трёх прогонов по 50 нажатий, измерено 23 декабря 2026 года.</li>
+<li>Экран с частотой 60 Гц меняется лишь каждые 16,7 мс, поэтому разницу в файле Rust трудно заметить.</li>
+<li>В файле на 50 МБ прогоны Zed сильно различались: от 265 до 593 мс.</li>
+<li>В этой версии NotepadEX ещё не было ускоренного автодополнения для больших файлов; в той, что измеряли на Linux, оно уже было.</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
 </ul>
 </section>
 

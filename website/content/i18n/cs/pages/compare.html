@@ -108,7 +108,7 @@ wide: yes
 .cmp .spd .ex{background:var(--yb)}
 .cmp .spd thead .ex{background:var(--y);color:#111}
 .cmp .spd td.w{font-weight:800}
-@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
@@ -122,20 +122,41 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Rychlost psaní</h2>
-<p>Doba od stisku klávesy po změnu pixelu na obrazovce; méně je lépe. NotepadEX je ve všech čtyřech testech rychlejší než Zed, VS Code je ve všech čtyřech nejrychlejší.</p>
+<p>Doba od stisku klávesy po změnu pixelu na obrazovce; méně je lépe. NotepadEX je na obou počítačích ve všech testech rychlejší než Zed. VS Code byl měřen jen na prvním z nich a je tam nejrychlejší.</p>
+<h3>Počítač s Linuxem bez grafické karty</h3>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">Soubor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
+<thead><tr><th scope="col">Soubor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td><td>+3,1 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td><td>+3,2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td><td>+17,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td><td>+20,6 ms</td></tr>
 </tbody></table></div>
 <ul>
 <li>Mediány z 50 kláves, po jednom měření, 23. prosince 2026. Nejrychlejší v řádku je tučně.</li>
-<li>Počítač měl 4 jádra a žádnou grafickou kartu. Zed na ni spoléhá nejvíc, takže na počítači s grafickou kartou bude nejspíš rychlejší.</li>
+<li>Počítač měl 4 jádra a žádnou grafickou kartu.</li>
 <li>VS Code zobrazil 50MB soubor bez barev syntaxe.</li>
 <li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Notebook s Windows</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Soubor</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex w">21,7 ms</td><td>31,0 ms</td><td>+9,3 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto · Intel UHD</small></th><td class="ex w">21,8 ms</td><td>31,5 ms</td><td>+9,7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto · Intel UHD</small></th><td class="ex w">73,2 ms</td><td>409,8 ms</td><td>+336,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto · Intel UHD</small></th><td class="ex w">24,6 ms</td><td>549,3 ms</td><td>+524,7 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex w">25,3 ms</td><td>30,2 ms</td><td>+4,9 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Automatické dokončování vypnuto · NVIDIA T1200</small></th><td class="ex w">24,9 ms</td><td>31,5 ms</td><td>+6,6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování zapnuto · NVIDIA T1200</small></th><td class="ex w">76,7 ms</td><td>400,9 ms</td><td>+324,2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Automatické dokončování vypnuto · NVIDIA T1200</small></th><td class="ex w">25,4 ms</td><td>536,8 ms</td><td>+511,4 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Každé číslo je prostřední ze tří měření po 50 klávesách, 23. prosince 2026.</li>
+<li>Obrazovka s 60 Hz se mění jen každých 16,7 ms, takže rozdílu u souboru Rust si sotva všimnete.</li>
+<li>U 50MB souboru se jednotlivá měření Zedu hodně lišila: od 265 do 593 ms.</li>
+<li>Tento NotepadEX ještě neměl rychlejší automatické dokončování pro velké soubory; ten měřený na Linuxu už ano.</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
 </ul>
 </section>
 

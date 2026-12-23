@@ -108,7 +108,7 @@ wide: yes
 .cmp .spd .ex{background:var(--yb)}
 .cmp .spd thead .ex{background:var(--y);color:#111}
 .cmp .spd td.w{font-weight:800}
-@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}.cmp .spd thead th{white-space:normal}.cmp .spd th:first-child{min-width:76px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
@@ -122,20 +122,41 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Typing speed</h2>
-<p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is ahead of Zed in all four tests, and VS Code is the fastest in all four.</p>
+<p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is ahead of Zed in every test on both computers. VS Code was measured on the first one only, and is the fastest there.</p>
+<h3>Linux computer without a graphics card</h3>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
+<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete on</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete off</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete on</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete off</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td><td>+3.1 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td><td>+3.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td><td>+17.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td><td>+20.6 ms</td></tr>
 </tbody></table></div>
 <ul>
 <li>Medians of 50 keys, one run for each number, measured on 23 December 2026. The fastest in each row is bold.</li>
-<li>The computer had 4 cores and no graphics card. Zed relies on the graphics card most, so expect it to be faster on a computer that has one.</li>
+<li>The computer had 4 cores and no graphics card.</li>
 <li>VS Code showed the 50 MB file without syntax colours.</li>
 <li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+<h3>Windows laptop</h3>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">21.7 ms</td><td>31.0 ms</td><td>+9.3 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">21.8 ms</td><td>31.5 ms</td><td>+9.7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">73.2 ms</td><td>409.8 ms</td><td>+336.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">24.6 ms</td><td>549.3 ms</td><td>+524.7 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">25.3 ms</td><td>30.2 ms</td><td>+4.9 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">24.9 ms</td><td>31.5 ms</td><td>+6.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">76.7 ms</td><td>400.9 ms</td><td>+324.2 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">25.4 ms</td><td>536.8 ms</td><td>+511.4 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Each number is the middle one of three runs of 50 keys, measured on 23 December 2026.</li>
+<li>The 60 Hz screen changes only every 16.7 ms, so the difference in the Rust file is hard to notice.</li>
+<li>In the 50 MB file the Zed runs differed a lot: from 265 to 593 ms.</li>
+<li>This NotepadEX did not have the faster autocomplete for large files yet; the one measured on Linux did.</li>
+<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
 </ul>
 </section>
 
