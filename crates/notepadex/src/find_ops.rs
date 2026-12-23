@@ -6,7 +6,7 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::file_search::{Matcher, Progress};
-use crate::find::{find_chars, replace_in, replacement_at, Query};
+use crate::find::{find_chars, replacement_at, replacements, Query};
 use crate::find_macro::{Button, FindStep};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
@@ -888,26 +888,9 @@ fn replace_all_in(
     hi: usize,
 ) -> Result<usize, String> {
     let doc = &mut app.tabs[index].doc;
-    let text = doc.text();
-    let found = find_chars(q, &text, lo, hi)?;
-    if found.is_empty() {
-        return Ok(0);
-    }
-    // each match by itself, from the end, so that marks and bookmarks stay
-    let mut edits = Vec::with_capacity(found.len());
-    for &(a, b) in &found {
-        let (r, _) = replace_in(q, with, &text, a, b)?;
-        // a match on its own may not match the same way (lookarounds): use
-        // the replacement made in place
-        let r = replacement_at(q, with, &text, a, b).unwrap_or(r);
-        edits.push((a, b, r));
-    }
-    doc.begin_undo_group();
-    for (a, b, r) in edits.iter().rev() {
-        doc.replace_range(*a, *b, r);
-    }
-    doc.end_undo_group();
-    Ok(found.len())
+    let edits = replacements(q, with, &doc.text(), lo, hi)?;
+    doc.replace_many(&edits);
+    Ok(edits.len())
 }
 
 pub fn replace_all(app: &mut App, ctx: &egui::Context) {
