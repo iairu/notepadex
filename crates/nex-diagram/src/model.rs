@@ -16,11 +16,20 @@ pub fn fresh() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
+/// More to make random numbers of, where the system gives none (the web):
+/// the time, say.
+pub fn stir(salt: u64) {
+    SALT.fetch_xor(salt, Ordering::Relaxed);
+}
+
+static SALT: AtomicU64 = AtomicU64::new(0);
+
 /// A random number, for ids and the seeds of hand-drawn lines.
 pub fn random() -> u64 {
     use std::hash::{BuildHasher, Hasher};
     let mut h = std::collections::hash_map::RandomState::new().build_hasher();
     h.write_u64(fresh());
+    h.write_u64(SALT.load(Ordering::Relaxed));
     h.finish()
 }
 

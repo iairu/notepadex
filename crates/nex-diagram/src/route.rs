@@ -247,7 +247,7 @@ pub fn orthogonal(e: &Ends) -> Vec<P> {
             turn -= 4;
         }
         let v = VECTORS[turn - 1];
-        let now = if turn % 2 > 0 { 0 } else { 1 };
+        let now = if !turn.is_multiple_of(2) { 0 } else { 1 };
         if now != last {
             at += 1;
             way[at] = way[at - 1];
@@ -333,7 +333,7 @@ pub fn segments(e: &Ends) -> Vec<P> {
             if !(i == 0 && hor && ver) && (hor || ver) {
                 horizontal = hor;
                 if i == 1 {
-                    horizontal = if hints.len() % 2 == 0 { hor } else { ver };
+                    horizontal = if hints.len().is_multiple_of(2) { hor } else { ver };
                 }
                 break;
             }

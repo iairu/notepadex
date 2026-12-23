@@ -1970,7 +1970,7 @@ pub fn marker(kind: &str, tip: P, u: P, size: f64, filled: bool, start: bool, c:
         }
         "diamond" | "diamondThin" => {
             let thin = kind.ends_with("Thin");
-            let off = u * (sw * if thin { 0.9862 } else { 0.7071 });
+            let off = u * (sw * if thin { 0.9862 } else { std::f64::consts::FRAC_1_SQRT_2 });
             let t = tip - off;
             let k = 1.0 / if thin { 3.4 } else { 2.0 };
             go(
@@ -2104,8 +2104,6 @@ pub fn broad(s: &Style, pts: &[P], c: &mut Pen) {
     let sw = c.width;
     let body = if link {
         s.or("width", 4.0)
-    } else if s.get("shape") == Some("arrow") {
-        s.or("width", 30.0 / 3.0)
     } else {
         s.or("width", 10.0)
     } + (sw - 1.0).max(0.0);
@@ -2117,7 +2115,7 @@ pub fn broad(s: &Style, pts: &[P], c: &mut Pen) {
     let mut left = Vec::new();
     let mut right = Vec::new();
     let heads = |key: &str| !link && s.get(key).unwrap_or(if key == "endArrow" { "block" } else { "none" }) != "none";
-    let size = |key: &str| s.or(key, 30.0 / 5.0) * if s.get("shape") == Some("arrow") { 1.0 } else { 1.0 } + sw;
+    let size = |key: &str| s.or(key, 6.0) + sw;
     let mut line = pts.to_vec();
     let (tip0, tip1) = (pts[0], pts[n - 1]);
     let (u0, u1) = ((pts[1] - pts[0]).unit(), (pts[n - 1] - pts[n - 2]).unit());

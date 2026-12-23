@@ -407,6 +407,15 @@ impl App {
             crate::umlet::run(self, ctx, c);
             return;
         }
+        if crate::diagram::handles(id) {
+            crate::diagram::run(self, ctx, id);
+            return;
+        }
+        // the same on an Excalidraw drawing or a draw.io diagram
+        if let Some(c) = crate::diagram::translate(self, ctx, id) {
+            crate::diagram::run(self, ctx, c);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;

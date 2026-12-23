@@ -42,6 +42,7 @@ mod debugger;
 mod devcontainer;
 mod dialog;
 mod dialog_ops;
+mod diagram;
 mod dialogs;
 #[cfg(not(target_arch = "wasm32"))]
 mod dictation;

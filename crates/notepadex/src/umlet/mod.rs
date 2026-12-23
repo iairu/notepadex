@@ -669,14 +669,24 @@ fn pasted(text: &str) -> Vec<Element> {
 
 /// Asks where the export goes, and writes it.
 fn save_as(app: &mut App, ctx: &egui::Context, index: usize, d: &Diagram, f: Format) {
-    let result = export::bytes(d, f);
-    let bytes = match result {
-        Ok(b) => b,
-        Err(e) => return app.dialogs.message("Export", e),
-    };
+    match export::bytes(d, f) {
+        Ok(b) => save_bytes(app, ctx, index, &b, f.name(), f.extension()),
+        Err(e) => app.dialogs.message("Export", e),
+    }
+}
+
+/// Asks where an export of tab `index` goes, and writes `bytes` there.
+pub fn save_bytes(
+    app: &mut App,
+    ctx: &egui::Context,
+    index: usize,
+    bytes: &[u8],
+    kind: &str,
+    extension: &str,
+) {
     let tab = &app.tabs[index];
     let name = std::path::Path::new(&tab.name())
-        .with_extension(f.extension())
+        .with_extension(extension)
         .to_string_lossy()
         .into_owned();
     #[cfg(not(target_arch = "wasm32"))]
@@ -691,14 +701,14 @@ fn save_as(app: &mut App, ctx: &egui::Context, index: usize, d: &Diagram, f: For
         let mut dlg = rfd::FileDialog::new()
             .set_title("Export Diagram")
             .set_file_name(&name)
-            .add_filter(f.name(), &[f.extension()]);
+            .add_filter(kind, &[extension]);
         if let Some(dir) = folder {
             dlg = dlg.set_directory(dir);
         }
         let Some(path) = dlg.save_file() else {
             return;
         };
-        match nex_core::safe_write::write(&path, &bytes) {
+        match nex_core::safe_write::write(&path, bytes) {
             Ok(()) => app.notify(ctx, format!("Exported to {}", path.display())),
             Err(e) => app
                 .dialogs
@@ -707,7 +717,7 @@ fn save_as(app: &mut App, ctx: &egui::Context, index: usize, d: &Diagram, f: For
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::platform::download(&name, &bytes);
+        crate::platform::download(&name, bytes);
         app.notify(ctx, format!("Downloaded {name}"));
     }
 }

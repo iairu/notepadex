@@ -12,6 +12,7 @@
 //! - `clones` shows a document in two views.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `compare` types in both sides of a comparison.
+//! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `fields` edits input fields with the keyboard, the document behind them
@@ -49,6 +50,7 @@ mod compare;
 mod completion;
 mod database;
 mod debugger;
+mod diagram;
 mod dialogs;
 mod driver;
 mod fields;

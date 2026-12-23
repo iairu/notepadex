@@ -70,7 +70,7 @@ fn arrows_follow_their_shapes() {
     let (f, t) = ends(&s);
     assert!((f.x - 105.0).abs() < 0.5 && (t.x - 295.0).abs() < 0.5, "{f:?} {t:?}");
     assert_eq!(s.attached(&l, End::Finish), Some(b.clone()));
-    s.translate(&[b.clone()], p(0.0, 400.0));
+    s.translate(std::slice::from_ref(&b), p(0.0, 400.0));
     let (f, t) = ends(&s);
     // out of the bottom of the one, into the top of the other
     assert!(f.y > 60.0 && f.y < 70.0, "{f:?}");
@@ -100,7 +100,7 @@ fn elbow_arrows_keep_right_angles() {
     s.attach(&l, End::Start, Some((&a, p(105.0, 30.0))));
     s.attach(&l, End::Finish, Some((&b, p(295.0, 230.0))));
     for by in [p(0.0, 0.0), p(-500.0, 0.0), p(200.0, -500.0), p(0.0, 700.0)] {
-        s.translate(&[b.clone()], by);
+        s.translate(std::slice::from_ref(&b), by);
         let v = &s.shape(&l).unwrap().points;
         assert!(v.len() >= 2);
         for w in v.windows(2) {
@@ -125,7 +125,7 @@ fn labels_wrap_and_make_room() {
     assert!(b.h > 100.0, "{b:?}");
     assert!(b.holds(&s.shape(&label).unwrap().rect));
     // it moves, and goes, with its shape
-    s.translate(&[a.clone()], p(500.0, 0.0));
+    s.translate(std::slice::from_ref(&a), p(500.0, 0.0));
     assert!(s.shape(&label).unwrap().rect.x > 500.0);
     s.set_text(&a, "");
     assert_eq!(s.shapes().len(), 1);
@@ -195,7 +195,7 @@ fn frames_carry_what_is_in_them() {
     let f = shape(&mut s, "frame", r(0.0, 0.0, 200.0, 200.0));
     let b = shape(&mut s, "ellipse", r(100.0, 100.0, 50.0, 50.0));
     s.set_text(&f, "Inbox");
-    s.translate(&[f.clone()], p(100.0, 0.0));
+    s.translate(std::slice::from_ref(&f), p(100.0, 0.0));
     assert_eq!(s.shape(&a).unwrap().rect.x, 120.0);
     assert_eq!(s.shape(&b).unwrap().rect.x, 200.0);
     assert_eq!(s.shape(&b).unwrap().clip.unwrap().x, 100.0);
@@ -223,7 +223,7 @@ fn damaged_files_only_fail() {
     );
     let ids: Vec<Id> = s.shapes().iter().map(|x| x.id.clone()).collect();
     for id in &ids {
-        s.translate(&[id.clone()], p(1.0, 1.0));
+        s.translate(std::slice::from_ref(id), p(1.0, 1.0));
         s.set_rect(id, r(0.0, 0.0, 10.0, 10.0), true);
         s.set_angle(id, 1.0);
         s.set_text(id, "t");

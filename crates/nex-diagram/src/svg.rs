@@ -90,9 +90,9 @@ pub fn write<'a>(
             );
             let _ = write!(out, "<g clip-path=\"url(#c{count})\">");
         }
-        let _ = write!(
+        let _ = writeln!(
             out,
-            "<g transform=\"translate({} {})\">{body}</g>\n",
+            "<g transform=\"translate({} {})\">{body}</g>",
             n(s.at.x),
             n(s.at.y)
         );
@@ -105,15 +105,15 @@ pub fn write<'a>(
         n(w), n(h), n(b.x), n(b.y), n(w), n(h)
     );
     if !look.css.is_empty() {
-        let _ = write!(svg, "<style>{}</style>\n", look.css);
+        let _ = writeln!(svg, "<style>{}</style>", look.css);
     }
     if !defs.is_empty() {
-        let _ = write!(svg, "<defs>{defs}</defs>\n");
+        let _ = writeln!(svg, "<defs>{defs}</defs>");
     }
     if let Some(c) = look.background {
-        let _ = write!(
+        let _ = writeln!(
             svg,
-            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{}/>\n",
+            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{}/>",
             n(b.x), n(b.y), n(w), n(h),
             paint("fill", tone(c))
         );

@@ -157,9 +157,9 @@ fn groups_and_holders() {
     f.set_rect(&g, r(40.0, 30.0, 640.0, 160.0), false);
     assert!((f.shape("a").unwrap().rect.w - 240.0).abs() < 0.1);
     check(&mut f);
-    f.translate(&[g.clone()], p(3.0, 3.0));
+    f.translate(std::slice::from_ref(&g), p(3.0, 3.0));
     let at = f.shape("a").unwrap().rect;
-    let mut out = f.ungroup(&[g.clone()]);
+    let mut out = f.ungroup(std::slice::from_ref(&g));
     out.sort();
     assert_eq!(out, ids(&["a", "b", "e1"]));
     assert!(f.shape(&g).is_none());
