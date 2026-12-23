@@ -1,8 +1,8 @@
 # Collaborate: editing a document together
 
-Several people can edit the same open documents at once and see each other's carets and selections. One of them shares; the others connect straight to that person's NotepadEX. There is no account and no server to run.
+Several people can edit the same open documents at once and see each other's carets and selections. One of them shares; the others connect straight to that person's NotepadEX. There is no account. When people cannot connect directly, a [relay](#a-relay) in between helps, which cannot read what it passes on.
 
-It is in the desktop app for Windows, macOS and Linux, under **File > Collaborate** (and in the command palette). The web app does not have it: a browser page cannot listen for others or connect to them directly.
+It is in the desktop app for Windows, macOS and Linux, under **File > Collaborate** (and in the command palette). The web app can join a session that uses a relay, but not share: a browser page cannot listen for others or connect to them directly.
 
 ## Sharing
 
@@ -31,17 +31,54 @@ Choose **File > Collaborate > Join Session…**, paste the invitation and press 
 The person who shares must be reachable for the others:
 
 - **On the same network, or in the same VPN** (Tailscale, WireGuard, a company VPN), it works as it is. Windows and macOS may ask once whether NotepadEX may accept connections: allow it.
-- **Over the internet**, tick "Let people on the internet join". NotepadEX then asks the router to open a port (UPnP) and closes it when the session ends. The window says whether it worked. It does not when the router has UPnP turned off, or when the internet provider shares one address between customers. Then use a VPN such as Tailscale, or let somebody else share.
+- **Over the internet**, tick "Let people on the internet join". NotepadEX then asks the router to open a port (UPnP) and closes it when the session ends. The window says whether it worked. It does not when the router has UPnP turned off, or when the internet provider shares one address between customers. Then use a relay, a VPN such as Tailscale, or let somebody else share.
+- **Through a relay**, from anywhere, and with the web app: see below.
+
+## A relay
+
+A relay is a small server that both sides connect to, so no router has to let anybody in. Tick "Let people on the internet join" and enter its address under "Relay", for example `wss://relay.example.com`. The invitation then names it, and the others need to set nothing. NotepadEX remembers the address.
+
+- The relay is the second choice: whoever can connect directly does. Only when that has not worked for two seconds is the relay tried.
+- The web app always goes through the relay.
+- The Collaborate window tells whether the relay can be used, and somebody who joined through it sees that there.
+- When the relay is gone for a while, both sides go on editing and exchange what they missed once it is back, as with any lost connection.
+- An invitation with a relay needs this version of NotepadEX or a later one. Invitations without one still work with older versions.
+
+### Running a relay
+
+There is no public relay yet, so you run your own: the crate `nex-relay`, one program without files, database or configuration.
+
+```
+cargo build --release -p nex-relay
+target/release/nex-relay --listen 127.0.0.1:47832
+```
+
+Or as a container: `docker build -t nex-relay crates/nex-relay`, then `docker run -p 127.0.0.1:47832:47832 nex-relay`. It listens on the port in the environment variable `PORT` when there is one, as hosting services expect.
+
+It speaks plain HTTP and WebSockets, and browsers only connect with HTTPS, so put a proxy with a certificate in front. With [Caddy](https://caddyserver.com) that is the whole configuration:
+
+```
+relay.example.com {
+    reverse_proxy 127.0.0.1:47832
+}
+```
+
+Start the relay with `--address-header X-Forwarded-For` then: it allows 100 connections from one address, and without that option everybody behind the proxy counts as one. Use the option only behind a proxy that sets the header. Other limits: 1000 sessions, 4000 connections, 40 guests in a session, 4 MB a second for each direction of a connection.
+
+Run one instance only. The two sides of a session have to meet in the same process, so services that start several copies or stop them after a few minutes do not fit.
+
+To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Settings > Secrets and variables > Actions > Variables) to its address: the builds made after that have it filled in.
 
 ## Security
 
 - An invitation holds the addresses of the computer that shares and a random 128-bit secret made for the session. Whoever has it can join, so send it only to people you trust.
 - Connections use the Noise protocol (`Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s`) with that secret: nobody without the invitation can connect, read along or change anything.
+- That holds for a relay, too: the encryption is between the participants, and the secret never goes to the relay. It sees the internet addresses of those who connect, when, and how much they send. It could cut a connection, but not read or change what is sent. It keeps no log.
 - "Only watch" is enforced by the computer that shares.
 - Somebody who joins gets the shared text as it was when it was shared and every edit since, so text deleted during the session does reach them. What was deleted before does not.
 
 ## How it works
 
-Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`), the encrypted connections (`secure.rs`) and the messages (`wire.rs`). `crates/notepadex/src/collab.rs` ties it to the tabs and the window.
+Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app) and the messages (`wire.rs`). `crates/notepadex/src/collab.rs` ties it to the tabs and the window.
 
 `NOTEPADEX_COLLAB_SHARE=file` shares the document opened at the start and writes the invitation to `file`; `NOTEPADEX_COLLAB_JOIN=file` joins with it. Together with `NOTEPADEX_CONFIG_DIR` they run several people on one computer, for tests.

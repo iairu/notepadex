@@ -3,11 +3,12 @@
 //! order and passes everything on.
 
 use crate::link;
-use crate::secure::{self, Secret};
+use crate::relay::{self, Registration, Relay};
+use crate::secure::{self, Secret, Wire};
 use crate::wire::*;
-use crate::Wake;
+use crate::{Through, Wake};
 use std::collections::BTreeMap;
-use std::net::{Ipv4Addr, Ipv6Addr, TcpListener, TcpStream};
+use std::net::{Ipv4Addr, Ipv6Addr, TcpListener};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -19,10 +20,6 @@ const AWAY: Duration = Duration::from_secs(180);
 /// The most people in a session, and connections not greeted yet.
 const MAX_PEOPLE: usize = 32;
 const MAX_WAITING: usize = 16;
-/// The number of the person who shares. Numbers below are the text
-/// buffer's own.
-pub const HOST: PersonId = 8;
-
 type Conn = u64;
 
 /// What the person who shares asks of the hub.
@@ -44,7 +41,8 @@ enum Event {
 pub struct Hub {
     events: mpsc::Sender<Event>,
     door: Arc<Door>,
-    pub port: u16,
+    ids: Arc<AtomicUsize>,
+    port: u16,
 }
 
 /// What the listening threads share with the hub.
@@ -106,7 +104,31 @@ impl Hub {
                 state.run(inbox);
                 shut.closed.store(true, Ordering::Relaxed);
             })?;
-        Ok(Hub { events, door, port })
+        Ok(Hub {
+            events,
+            door,
+            ids,
+            port,
+        })
+    }
+
+    /// Where it listens.
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// Lets people in through a relay too, until what this returns is
+    /// dropped. `tell` gets what comes of it.
+    pub fn register(
+        &self,
+        relay: &Relay,
+        key: [u8; 32],
+        tell: impl Fn(Through) + Send + Sync + 'static,
+    ) -> Registration {
+        let (door, events, ids) = (self.door.clone(), self.events.clone(), self.ids.clone());
+        relay::host(relay, key, tell, move |pipe| {
+            welcome(Wire::Relay(pipe), &door, &events, &ids);
+        })
     }
 
     pub fn secret(&self) -> Secret {
@@ -174,20 +196,8 @@ fn accept(
     while !door.closed.load(Ordering::Relaxed) {
         match listener.accept() {
             Ok((stream, _)) => {
-                if door.waiting.fetch_add(1, Ordering::Relaxed) >= MAX_WAITING {
-                    door.waiting.fetch_sub(1, Ordering::Relaxed);
-                    continue;
-                }
-                let (theirs, events) = (door.clone(), events.clone());
-                let id = ids.fetch_add(1, Ordering::Relaxed) as Conn;
-                let started = std::thread::Builder::new()
-                    .name("collab-greet".into())
-                    .spawn(move || {
-                        let _ = greet(stream, id, &theirs, events);
-                        theirs.waiting.fetch_sub(1, Ordering::Relaxed);
-                    });
-                if started.is_err() {
-                    door.waiting.fetch_sub(1, Ordering::Relaxed);
+                if stream.set_nonblocking(false).is_ok() {
+                    welcome(Wire::Tcp(stream), &door, &events, &ids);
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -198,15 +208,28 @@ fn accept(
     }
 }
 
-fn greet(
-    stream: TcpStream,
-    id: Conn,
-    door: &Door,
-    events: mpsc::Sender<Event>,
-) -> std::io::Result<()> {
-    stream.set_nonblocking(false)?;
+/// Greets somebody on a thread of their own.
+fn welcome(wire: Wire, door: &Arc<Door>, events: &mpsc::Sender<Event>, ids: &AtomicUsize) {
+    if door.waiting.fetch_add(1, Ordering::Relaxed) >= MAX_WAITING {
+        door.waiting.fetch_sub(1, Ordering::Relaxed);
+        return;
+    }
+    let (theirs, events) = (door.clone(), events.clone());
+    let id = ids.fetch_add(1, Ordering::Relaxed) as Conn;
+    let started = std::thread::Builder::new()
+        .name("collab-greet".into())
+        .spawn(move || {
+            let _ = greet(wire, id, &theirs, events);
+            theirs.waiting.fetch_sub(1, Ordering::Relaxed);
+        });
+    if started.is_err() {
+        door.waiting.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+fn greet(wire: Wire, id: Conn, door: &Door, events: mpsc::Sender<Event>) -> std::io::Result<()> {
     let secrets = door.secrets.lock().unwrap().clone();
-    let (which, halves) = secure::accept(stream, &secrets)?;
+    let (which, halves) = secure::accept(wire, &secrets)?;
     // the hub hears of the connection before its first message
     let (ready, go) = mpsc::channel::<()>();
     let go = Mutex::new(Some(go));
