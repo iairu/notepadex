@@ -13,7 +13,11 @@ pub fn parse_points(s: &str) -> Vec<Pt> {
         .filter_map(|v| v.trim().parse::<f64>().ok())
         .filter(|v| v.is_finite())
         .collect();
-    n.chunks_exact(2).map(|c| pt(c[0], c[1])).collect()
+    n.as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| pt(c[0], c[1]))
+        .collect()
 }
 
 pub fn write_points(points: &[Pt], whole: bool) -> String {

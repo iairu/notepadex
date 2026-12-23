@@ -112,7 +112,7 @@ pub struct NppPlugins {
     pub told: Vec<popup::Notice>,
     /// Entries of plugin menus, for the tests: a plugin itself needs
     /// Windows.
-    #[cfg(all(test, not(windows)))]
+    #[cfg(test)]
     pub commands: Vec<(String, i32)>,
 }
 
@@ -293,11 +293,13 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 
 /// The commands of the plugins' DLLs, for the command palette.
 pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
+    #[cfg(test)]
+    if !app.npp.commands.is_empty() {
+        return app.npp.commands.clone();
+    }
     #[cfg(windows)]
     return win::palette_entries(app);
-    #[cfg(all(test, not(windows)))]
-    return app.npp.commands.clone();
-    #[cfg(not(any(windows, test)))]
+    #[cfg(not(windows))]
     {
         let _ = app;
         Vec::new()
