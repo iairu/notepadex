@@ -1,0 +1,25 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: save web pages as Markdown notes
+description: Save a web page, or the part you selected, from Chrome, Edge or Firefox as a Markdown note in a folder on your computer with the Web Clipper.
+-->
+<p>The NotepadEX Web Clipper is a browser extension for Chrome, Edge, Firefox and other Chromium browsers. It saves a web page, or the part of it you selected, as a Markdown note in a folder on your computer.</p>
+
+<h2>Set it up</h2>
+<ol class="steps">
+<li>In NotepadEX, open <b>Tools &gt; Integrations &gt; Web Clipper...</b> and check <b>Receive clips from the browser extension</b>.</li>
+<li>Choose a folder if you do not want <code>Documents/NotepadEX/Clippings</code>. Copy the pairing key and click <b>Save</b>.</li>
+<li>Get the <a href="{{repo}}/tree/main/clipper"><code>clipper</code> folder</a> of the project. In Chrome or Edge, open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and choose that folder. In Firefox, open <code>about:debugging#/runtime/this-firefox</code>, click <b>Load Temporary Add-on...</b> and choose its <code>manifest.json</code>.</li>
+<li>Open the extension's options, paste the pairing key and click <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Clip a page</h2>
+<ul>
+<li>The toolbar button (<kbd>Alt+Shift+K</kbd>) opens a popup where you can change the title, choose <b>Article</b>, <b>Whole page</b> or <b>Selection</b>, and add tags.</li>
+<li>Right-click a page or a selection for the same choices.</li>
+<li><kbd>Alt+Shift+J</kbd> clips at once: the selection if there is one, else the article. The button shows ✓ when the note was saved.</li>
+</ul>
+<p><b>Article</b> keeps the main text and leaves out menus, side bars and the footer. Each clip is a new file named after its title, with the address, the date and the tags at the top. No note is ever overwritten.</p>
+
+<h2>Is it safe?</h2>
+<p>The receiver runs only while the box is checked, and only on your computer: others in the network cannot reach it, and web pages are refused. The extension has to send the pairing key, and <b>New Key</b> replaces it. Notes are written only inside the folder you chose.</p>

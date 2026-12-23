@@ -301,6 +301,13 @@ pub const VIEW: &[Setting] = &[
             crate::native_lang::set(Some(v));
         },
     },
+    // the page the Help Book was left at (crate::help)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "helpPage",
+        get: |a| crate::help::page(a),
+        set: |a, v| crate::help::set_page(a, v),
+    },
     // File > Local History > Keep Local History (crate::local_history)
     Setting {
         gui_config: "NotepadEXView",

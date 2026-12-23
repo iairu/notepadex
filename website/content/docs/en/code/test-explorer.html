@@ -1,0 +1,34 @@
+<!--
+title: Test Explorer
+seo: Run, debug and measure tests
+description: List, run and debug the tests of a project in NotepadEX with cargo test, pytest, Jest, Vitest or go test, and see which lines they cover.
+-->
+<p><b>Run &gt; Tests &gt; Test Explorer</b> lists the tests of the open project and runs them with the project's own tool. Nothing has to be set up.</p>
+<table>
+<thead><tr><th>Tool</th><th>Found by</th><th>Coverage needs</th><th>Debugging needs</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Nothing: CodeLLDB is downloaded on first use</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> and <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> in <code>package.json</code></td><td>Nothing</td><td>Nothing: js-debug is downloaded on first use</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> in <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>The same as Jest</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Nothing</td><td>Delve (<code>dlv</code>)</td></tr>
+</tbody>
+</table>
+<p>When something is missing, the panel says so and has a button that runs the command in the terminal. For Python, the project's <code>.venv</code> is used when there is one.</p>
+
+<h2>Run tests</h2>
+<ul>
+<li><b>Run All</b> runs everything, <b>Failed</b> only the tests that failed, and ▶ one test, a group or a file.</li>
+<li>The ▶ beside a test in the editor does the same, and turns into its result: ✓, ✖ or – for skipped.</li>
+<li>Select a test for its message, its output and a link to the line that failed. That line shows the message in the editor too.</li>
+<li>Tests made while running, such as the parameter sets of pytest, <code>test.each</code> and Go subtests, appear under their test after the first run.</li>
+</ul>
+
+<h2>Debug a test</h2>
+<p>The bug button, or <b>Debug Test</b> in the context menu, starts the test in the <a href="/docs/code/debugger/">debugger</a> with your breakpoints.</p>
+
+<h2>Coverage</h2>
+<p>The <b>Coverage</b> button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, and yellow ones left a branch out. The <b>Coverage</b> tab lists the files. <b>Run &gt; Tests &gt; Show Coverage in Margin</b> hides the strip.</p>
+
+<h2>Remote folders</h2>
+<p>In a folder opened over SSH, and in a <a href="/docs/code/dev-containers/">dev container</a>, the tests run on the server with the tools installed there. They cannot be debugged there. Tests of folders in WSL cannot be run yet, and the web app has no Test Explorer because it cannot start programs.</p>

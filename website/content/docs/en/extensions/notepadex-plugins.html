@@ -1,0 +1,40 @@
+<!--
+title: NotepadEX plugins
+seo: NotepadEX plugins that run on every platform
+description: Install NotepadEX's own plugins, which run in a sandbox on Windows, macOS, Linux and in the web app, decide what each may do, or write one in Rust.
+-->
+<p>A NotepadEX plugin is one <code>.wasm</code> file that runs on Windows, macOS, Linux and in the web app. It can add commands, menu entries, panels, marks in the editor and settings. It runs in a sandbox and can only do what you allow.</p>
+
+<h2>Install a plugin</h2>
+<ol class="steps">
+<li>Choose <b>NPP Plug-Ins &gt; NotepadEX Plugins...</b> and click <b>Install Plugin...</b>.</li>
+<li>Pick the <code>.wasm</code> file. NotepadEX shows what the plugin asks for.</li>
+<li>Untick what you do not want to give, and click <b>Allow and Turn On</b>. Nothing of the plugin runs before that.</li>
+</ol>
+<p><b>Install the Sample</b> installs TODO Lens, which highlights TODO and FIXME and lists them in a panel.</p>
+
+<h2>Permissions</h2>
+<table>
+<thead><tr><th>Permission</th><th>What the plugin may do</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Read the open documents, but never password-protected ones</td></tr>
+<tr><td><code>documents:write</code></td><td>Change open documents and make new ones</td></tr>
+<tr><td><code>workspace:read</code></td><td>List and read the files in the Explorer's folders</td></tr>
+<tr><td><code>workspace:write</code></td><td>Create and overwrite files there</td></tr>
+</tbody>
+</table>
+<p>You can change these later in the same window. An update that asks for more waits for your answer again. The window also has each plugin's settings and log, and turns it off or removes it.</p>
+
+<h2>Write a plugin</h2>
+<p>Plugins are written in Rust with the <code>nex-plugin</code> library. A command that makes the selection louder is this short:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p>The <a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">plugin guide</a> goes through the first plugin step by step and lists everything a plugin can use.</p>
+
+<h2>Other kinds of add-ons</h2>
+<p>NotepadEX also takes <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ plugins</a> on Windows and <a href="/docs/extensions/zed-extensions/">Zed extensions</a> on the desktop.</p>

@@ -1,0 +1,35 @@
+<!--
+title: Notebooks and the REPL
+seo: Jupyter notebooks and running code in cells
+description: Open Jupyter notebooks in NotepadEX and run code cell by cell in a Jupyter kernel, Python or Node.js, with output and plots under the code.
+-->
+<p>Run a piece of code and see its output under it, in the editor. Code runs in a kernel that stays alive between runs, so later cells see the variables of earlier ones.</p>
+
+<h2>Run code</h2>
+<p><b>Run &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) runs:</p>
+<ul>
+<li>the selection, if there is one,</li>
+<li>else the cell at the caret, when the script is split into cells by lines that start with <code># %%</code>,</li>
+<li>else the caret's line.</li>
+</ul>
+<p>The caret then moves to the next cell or line, so you can press the key again to go on. <b>Run All Cells</b> runs the whole document.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2>Kernels</h2>
+<p>NotepadEX uses a Jupyter kernel of the document's language when one is installed: ipykernel, IJulia, IRkernel, evcxr and others. Without Jupyter, Python and Node.js still work with a built-in REPL. <b>Run &gt; Select Kernel…</b> picks another one, and each document has a kernel of its own.</p>
+<p><b>Interrupt Kernel</b> stops code that takes too long, <b>Restart Kernel</b> starts with empty variables, and <b>Shut Down Kernel</b> ends it.</p>
+
+<h2>Output</h2>
+<ul>
+<li>Plots and other pictures show under the cell. <b>Run &gt; Open Pictures of Cell</b> opens them in the image viewer.</li>
+<li>A long output shows its first rows. Click the row that says how many more there are to see all of it.</li>
+<li><b>Clear Outputs</b> takes the outputs away.</li>
+</ul>
+
+<h2>Jupyter notebooks</h2>
+<p>A notebook (<code>.ipynb</code>) opens as a script of cells with its outputs under them. Saving writes a notebook again, with the outputs of the cells you ran. The web app opens notebooks with their outputs, but runs no kernels.</p>
