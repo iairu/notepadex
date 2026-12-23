@@ -4063,6 +4063,8 @@ impl eframe::App for App {
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
+        // Agent Panel: the threads are there again at the next launch
+        crate::agent::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
         // the dev containers this window started (`shutdownAction`)
