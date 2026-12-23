@@ -246,7 +246,6 @@ enum Msg {
     Undone,
     /// Can still be undone: the disk said no, or it was stopped before.
     NotUndone(Vec<Undo>, String),
-    Done,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -752,7 +751,8 @@ fn work<T: Send + 'static>(
         if let Some(msg) = (!left.is_empty()).then(|| stopped(left)).flatten() {
             let _ = tx.send(msg);
         }
-        let _ = tx.send(Msg::Done);
+        // that is how the window learns of the end
+        drop(tx);
         ctx.request_repaint();
     });
 }
@@ -1012,7 +1012,6 @@ fn handle(s: &mut ReplaceFiles, msg: Msg) {
                 step.files.extend(files);
             }
         }
-        Msg::Done => {}
     }
 }
 
@@ -1066,7 +1065,7 @@ fn plural(n: usize, one: &str, many: &str) -> String {
     let digits = n.to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);
@@ -1091,7 +1090,7 @@ fn receive(app: &mut App, ctx: &egui::Context) {
         let s = &mut app.replace_files;
         let Some(work) = &s.work else { return };
         match work.rx.try_recv() {
-            Ok(Msg::Done) | Err(TryRecvError::Disconnected) => {
+            Err(TryRecvError::Disconnected) => {
                 finish(app, ctx);
                 return;
             }
