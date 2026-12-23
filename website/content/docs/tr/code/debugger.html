@@ -24,5 +24,15 @@ description: Zed eklentilerinin hata ayıklama bağdaştırıcılarıyla Notepad
 <li><b>Breakpoints</b>: tüm kesme noktaları; gitmek ya da kaldırmak için.</li>
 <li><b>Output</b>: programın ve bağdaştırıcının yazdıkları; duraklatılmış programda bir ifadeyi değerlendirmek için bir alanla birlikte.</li>
 </ul>
+
+<h2>İstisnalarda durma</h2>
+<p><b>Stop on Exceptions</b> altında, programın hangi tür istisnalarda duracağını işaretleyin; her bağdaştırıcı kendi türlerini sunar. Liste, bağdaştırıcı ilk kez başlatıldıktan sonra görünür ve seçiminiz sonraki oturumlar için saklanır.</p>
+
+<h2>Bir değeri değiştirme</h2>
+<p>Program duraklatılmışken <b>Variables</b> bölümünde veya Watch panelinde bir değere çift tıklayın, yenisini yazıp <kbd>Enter</kbd> tuşuna basın; <kbd>Esc</kbd> vazgeçer.</p>
+
+<h2>Koşullar, günlük noktaları ve izlenen ifadeler</h2>
+<p><b>Edit Breakpoint</b>, bir kesme noktasına koşul, isabet sayısı veya durmak yerine yazılacak bir ileti verir. <b>Zed Extensions &gt; Debug &gt; Watch</b>, her duruşta değerlendirilen ifadelerin panelini açar.</p>
+
 <p>Komutlar palette <b>Debug: …</b> olarak da bulunur ve Kısayol Eşleyici'de tuş atanabilir; örneğin kesme noktaları için <kbd>F9</kbd>, adım adım ilerlemek için <kbd>F10</kbd> ve <kbd>F11</kbd>.</p>
-<div class="callout"><p>Hata ayıklayıcı yenidir ve temel işleri karşılar: satırlarda kesme noktaları, adım adım ilerleme, çağrı yığını ve değişkenler. Koşullu kesme noktaları ve izleme ifadeleri henüz yok. Masaüstü programı gerektirir.</p></div>
+<div class="callout"><p>Hata ayıklayıcı masaüstü programını gerektirir. Bir bağdaştırıcının yapamadığı şeyler, örneğin değer değiştirme, sunulmaz.</p></div>

@@ -24,5 +24,15 @@ description: Debuguj programy w NotepadEX adapterami debugowania z rozszerzeń Z
 <li><b>Breakpoints</b>: wszystkie punkty przerwania, do których można przejść lub które można usunąć.</li>
 <li><b>Output</b>: to, co wypisują program i adapter, z polem do obliczania wyrażeń w zatrzymanym programie.</li>
 </ul>
+
+<h2>Zatrzymywanie na wyjątkach</h2>
+<p>W sekcji <b>Stop on Exceptions</b> zaznacz rodzaje wyjątków, na których program ma się zatrzymać; każdy adapter ma własne. Lista pojawia się po pierwszym uruchomieniu adaptera, a wybór zostaje zachowany na kolejne sesje.</p>
+
+<h2>Zmiana wartości</h2>
+<p>Gdy program jest wstrzymany, kliknij dwukrotnie wartość w sekcji <b>Variables</b> lub w panelu Watch, wpisz nową i naciśnij <kbd>Enter</kbd>; <kbd>Esc</kbd> anuluje.</p>
+
+<h2>Warunki, logpointy i obserwowane wyrażenia</h2>
+<p><b>Edit Breakpoint</b> nadaje punktowi przerwania warunek, liczbę trafień lub komunikat wypisywany zamiast zatrzymania. <b>Zed Extensions &gt; Debug &gt; Watch</b> otwiera panel wyrażeń obliczanych przy każdym zatrzymaniu.</p>
+
 <p>Polecenia są też dostępne w palecie jako <b>Debug: …</b> i można im przypisać klawisze w oknie skrótów klawiszowych, na przykład <kbd>F9</kbd> dla punktów przerwania oraz <kbd>F10</kbd> i <kbd>F11</kbd> dla wykonywania krokowego.</p>
-<div class="callout"><p>Debuger jest nowy i obejmuje podstawy: punkty przerwania w liniach, wykonywanie krokowe, stos wywołań i zmienne. Warunkowych punktów przerwania i obserwowanych wyrażeń jeszcze nie ma. Wymaga programu na komputer.</p></div>
+<div class="callout"><p>Debugger wymaga programu na komputer. To, czego adapter nie potrafi, na przykład zmiana wartości, nie jest oferowane.</p></div>

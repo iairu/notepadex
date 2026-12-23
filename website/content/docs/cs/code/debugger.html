@@ -24,5 +24,15 @@ description: Laďte programy v NotepadEX pomocí debug adaptérů z rozšířen�
 <li><b>Breakpoints</b>: všechny zarážky, na které můžete přejít nebo je odstranit.</li>
 <li><b>Output</b>: co vypisuje program a adaptér, s polem pro vyhodnocení výrazu v pozastaveném programu.</li>
 </ul>
+
+<h2>Zastavení na výjimkách</h2>
+<p>V části <b>Stop on Exceptions</b> zaškrtněte druhy výjimek, na kterých se má program zastavit; každý adaptér nabízí vlastní. Seznam se objeví po prvním spuštění adaptéru a váš výběr zůstane zachován pro další relace.</p>
+
+<h2>Změna hodnoty</h2>
+<p>Když je program pozastavený, poklepejte na hodnotu v části <b>Variables</b> nebo v panelu Watch, napište novou a stiskněte <kbd>Enter</kbd>; <kbd>Esc</kbd> úpravu zruší.</p>
+
+<h2>Podmínky, logpointy a sledované výrazy</h2>
+<p><b>Edit Breakpoint</b> přidá zarážce podmínku, počet průchodů nebo zprávu, která se vypíše místo zastavení. <b>Zed Extensions &gt; Debug &gt; Watch</b> otevře panel s výrazy, které se vyhodnotí při každém zastavení.</p>
+
 <p>Příkazy jsou také v paletě jako <b>Debug: …</b> a v Asociaci klávesových zkratek jim můžete přiřadit klávesy, například <kbd>F9</kbd> pro zarážky a <kbd>F10</kbd> a <kbd>F11</kbd> pro krokování.</p>
-<div class="callout"><p>Debugger je nový a pokrývá základy: zarážky na řádcích, krokování, zásobník volání a proměnné. Podmíněné zarážky a sledované výrazy zatím chybí. Potřebuje desktopový program.</p></div>
+<div class="callout"><p>Ladicí nástroj vyžaduje desktopový program. Co adaptér neumí, například změnit hodnotu, se nenabízí.</p></div>

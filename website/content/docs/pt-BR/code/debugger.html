@@ -24,5 +24,15 @@ description: Depure programas no NotepadEX com os adaptadores das extensões do 
 <li><b>Breakpoints</b>: todos os pontos de interrupção, para ir até eles ou removê-los.</li>
 <li><b>Output</b>: o que o programa e o adaptador imprimem, com um campo para avaliar uma expressão no programa pausado.</li>
 </ul>
+
+<h2>Parar em exceções</h2>
+<p>Em <b>Stop on Exceptions</b>, marque os tipos de exceção em que o programa deve parar; cada adaptador oferece os seus. A lista aparece depois que o adaptador é iniciado pela primeira vez, e sua escolha é mantida nas próximas sessões.</p>
+
+<h2>Alterar um valor</h2>
+<p>Com o programa pausado, clique duas vezes em um valor em <b>Variables</b> ou no painel Watch, digite o novo e pressione <kbd>Enter</kbd>; <kbd>Esc</kbd> cancela.</p>
+
+<h2>Condições, logpoints e expressões observadas</h2>
+<p><b>Edit Breakpoint</b> dá a um ponto de interrupção uma condição, uma contagem de passagens ou uma mensagem a ser escrita em vez de parar. <b>Zed Extensions &gt; Debug &gt; Watch</b> abre um painel de expressões avaliadas a cada parada.</p>
+
 <p>Os comandos também estão na paleta como <b>Debug: …</b> e podem receber teclas no Mapa de atalhos, como <kbd>F9</kbd> para pontos de interrupção e <kbd>F10</kbd> e <kbd>F11</kbd> para avançar.</p>
-<div class="callout"><p>O depurador é novo e cobre o básico: pontos de interrupção em linhas, execução passo a passo, a pilha de chamadas e as variáveis. Pontos de interrupção condicionais e expressões de inspeção ainda não existem. Ele precisa do programa para desktop.</p></div>
+<div class="callout"><p>O depurador precisa do programa para desktop. O que um adaptador não consegue fazer, como alterar um valor, não é oferecido.</p></div>
