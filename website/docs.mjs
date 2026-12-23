@@ -481,9 +481,10 @@ ${ld.map(ldTag).join("\n")}
       }
       if (faq.length) ld.push({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
       for (const h of howto) ld.push({ "@context": "https://schema.org", "@type": "HowTo", name: h.name, step: h.steps.map((t, k) => ({ "@type": "HowToStep", position: k + 1, text: t })) });
-      const cards = page.isIndex
-        ? `<div class="cards">${s.items
-            .slice(1)
+      // The section's pages, except those the overview has cards for itself.
+      const rest = page.isIndex ? s.items.slice(1).filter((p) => !html.includes(`<a class="card" href="${p.path}"`)) : [];
+      const cards = rest.length
+        ? `<div class="cards">${rest
             .map((p) => `<a class="card" href="${p.path}"><b>${esc(p.title)}${badge(p)}</b><span>${esc(p.description)}</span></a>`)
             .join("")}</div>`
         : "";
