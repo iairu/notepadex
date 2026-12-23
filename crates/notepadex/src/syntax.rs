@@ -325,6 +325,35 @@ impl Parser {
         }
     }
 
+    /// [`set_text`](Self::set_text), or the start of it when the text is
+    /// long.
+    fn begin(&mut self, text: String) {
+        match self {
+            Parser::Tree { doc, .. } => doc.begin(text),
+            Parser::Lexer(doc) => doc.set_text(text),
+        }
+    }
+
+    /// Whether the text is still being parsed for the first time.
+    fn beginning(&mut self) -> bool {
+        match self {
+            Parser::Tree { doc, .. } => {
+                doc.poll();
+                doc.beginning()
+            }
+            Parser::Lexer(_) => false,
+        }
+    }
+
+    /// Waits until the text has been parsed once.
+    fn begun(&mut self) {
+        if self.beginning() {
+            if let Parser::Tree { doc, .. } = self {
+                doc.finish();
+            }
+        }
+    }
+
     /// Makes one edit of the text. False when it could not.
     fn edit(&mut self, c: &Change, new: &str) -> bool {
         match self {
@@ -864,6 +893,7 @@ impl Syntax {
             self.bring_up_to_date(tab_id, lang, doc);
         }
         let tab = self.tabs.get_mut(&tab_id).expect("just made");
+        tab.parser.begun();
         let stretches = stretches(doc, first, last, shown);
         let palette = &self.palette;
         // keys made while highlighting (an injected language) are drawn
@@ -908,6 +938,10 @@ impl Syntax {
                 if whole && matches!(tab.parser, Parser::Tree { .. }) {
                     self.resolve(extension_theme);
                     self.bring_up_to_date(tab_id, lang, doc);
+                    let tab = self.tabs.get_mut(&tab_id).expect("just made");
+                    if tab.parser.beginning() {
+                        return self.first_look(tab_id, lang, doc, extension_theme, first, last);
+                    }
                     let palette = &self.palette;
                     let keep = || palette.iter().map(|p| !matches!(p, Some(None))).collect();
                     let look = (self.theme_changes, palette.len());
@@ -924,6 +958,31 @@ impl Syntax {
             }
         }
         self.lines(tab_id, lang, doc, extension_theme, first, last, shown)
+    }
+
+    /// The runs of lines `first..last` of a long document that is parsed for
+    /// the first time: only the part around them is, until that is done.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn first_look(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+        first: usize,
+        last: usize,
+    ) -> Vec<Vec<Run>> {
+        let start = doc.char_to_offset(doc.line_start(first));
+        let end = doc.char_to_offset(doc.line_full_end(last - 1));
+        if !self.part(tab_id, lang, doc, start..end) {
+            return Vec::new();
+        }
+        let palette = &self.palette;
+        let keep = |k: u32| !matches!(palette.get(k as usize), Some(None));
+        let tab = self.tabs.get_mut(&tab_id).expect("just made");
+        let spans = tab.spans(&mut self.registry, true, start..end, &keep);
+        self.resolve(extension_theme);
+        self.runs(doc, &spans, first, last)
     }
 
     /// `spans` as the runs of lines `first..last`.
@@ -1020,13 +1079,14 @@ impl Syntax {
         }
         let start = doc.char_to_offset(doc.line_start(first));
         let end = doc.char_to_offset(doc.line_full_end(last - 1));
-        let large = doc.len_bytes() > self.limit;
-        if large {
-            if !self.part(tab_id, lang, doc, start..end) {
-                return None;
-            }
-        } else {
+        let mut large = doc.len_bytes() > self.limit;
+        if !large {
             self.bring_up_to_date(tab_id, lang, doc);
+            // the part on screen will do until all of it is parsed
+            large = self.tabs.get_mut(&tab_id)?.parser.beginning();
+        }
+        if large && !self.part(tab_id, lang, doc, start..end) {
+            return None;
         }
         let tab = self.tabs.get_mut(&tab_id)?;
         let mut spans = Vec::new();
@@ -1079,8 +1139,8 @@ impl Syntax {
         }
     }
 
-    /// Makes the first part of tab `tab_id`, whose document is large, one
-    /// that has bytes `range` of the text as it is now. False when that is
+    /// Makes the first part of tab `tab_id`, whose document is large (or not
+    /// parsed yet), one that has bytes `range` of the text as it is now. False when that is
     /// too much to parse.
     fn part(&mut self, tab_id: u64, lang: &Language, doc: &Document, range: Range<usize>) -> bool {
         if range.len() > window::LONGEST {
@@ -1090,7 +1150,7 @@ impl Syntax {
         let Some(tab) = self.tabs.get_mut(&tab_id) else {
             return false;
         };
-        if tab.at.is_some() {
+        if tab.at.is_some() && doc.len_bytes() > self.limit {
             // it was small until now
             *tab = Tab::new(tab.parser.again(&mut self.registry));
         }
@@ -1240,13 +1300,16 @@ impl Syntax {
     }
 
     /// Gives the parser of tab `tab_id` the document's text, when it
-    /// changed since.
+    /// changed since. A long text is parsed in the background the first
+    /// time ([`Parser::beginning`]).
     fn bring_up_to_date(&mut self, tab_id: u64, lang: &Language, doc: &Document) {
         let sql = self.sql_backslash && lang.lang_type == nex_core::LangType::SQL;
         let Some(tab) = self.tabs.get_mut(&tab_id) else {
             return;
         };
-        tab.parts.clear();
+        if !tab.parser.beginning() {
+            tab.parts.clear();
+        }
         if tab.at.as_ref().is_some_and(|at| doc.is_state(at)) {
             return;
         }
@@ -1260,7 +1323,7 @@ impl Syntax {
             let text = doc.buffer().text();
             // the escapes keep every byte where it is
             let text = if sql { sql_escapes(text) } else { text };
-            tab.parser.set_text(text);
+            tab.parser.begin(text);
         }
         match change {
             Some(c) => tab.move_items(&c),
@@ -1340,6 +1403,9 @@ impl Syntax {
         let Parser::Tree { doc: syntax, .. } = &mut tab.parser else {
             return None;
         };
+        if can_wait && first_ones_wait(doc) {
+            return Some(Arc::default());
+        }
         syntax.finish();
         let items = Arc::new(syntax.outline());
         tab.outline = Some((revision, items.clone()));
@@ -1377,11 +1443,20 @@ impl Syntax {
         let Parser::Tree { doc: syntax, .. } = &mut tab.parser else {
             return None;
         };
+        if can_wait && first_ones_wait(doc) {
+            return Some((Arc::default(), false));
+        }
         syntax.finish();
         let items = Arc::new(syntax.runnables());
         tab.runnables = Some((revision, items.clone()));
         Some((items, true))
     }
+}
+
+/// Whether `doc` is so long that drawing goes on without its outline and
+/// runnables until the first ones are there.
+fn first_ones_wait(doc: &Document) -> bool {
+    cfg!(not(target_arch = "wasm32")) && doc.len_bytes() >= nex_syntax::LONG
 }
 
 /// The Lexilla lexer port for a Notepad++ language that has no
@@ -1661,5 +1736,35 @@ mod tests {
         // and lines without end are left alone
         doc.insert(&"x ".repeat(window::LONGEST));
         assert!(parsed(&mut s, &doc, 0..9).is_empty());
+    }
+
+    /// The first look at a long file does not wait for all of it.
+    #[test]
+    fn a_long_document_is_shown_before_it_is_parsed() {
+        let text = "fn a() {\n    let s = \"text\";\n}\n".repeat(60_000);
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.path = Some("a.rs".into());
+        let lang = nex_core::lang::detect(std::path::Path::new("a.rs"));
+        let mut s = Syntax::new();
+        s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+        s.wait(lang, &doc);
+        // the first look also makes the palette
+        for _ in 0..2 {
+            s.lines_soon(2, lang, &doc, None, 0, 6, ALL);
+        }
+        let early = s.lines_soon(1, lang, &doc, None, 90_000, 90_006, ALL);
+        assert!(s.tabs.get_mut(&1).unwrap().parser.beginning());
+        let (items, whole) = s.runnables(1, lang, &doc, Ask::Soon).unwrap();
+        assert!(items.is_empty() && !whole);
+        assert!(s
+            .outline(1, lang, &doc, Ask::Soon)
+            .is_some_and(|o| o.is_empty()));
+        // who needs it now gets all of it
+        let outline = s.outline(1, lang, &doc, Ask::Now).unwrap();
+        assert_eq!(outline.len(), 60_000);
+        let late = s.lines_soon(1, lang, &doc, None, 90_000, 90_006, ALL);
+        assert_eq!(early, late);
+        assert!(early.iter().any(|l| !l.is_empty()));
+        assert!(s.tabs[&1].parts.is_empty());
     }
 }

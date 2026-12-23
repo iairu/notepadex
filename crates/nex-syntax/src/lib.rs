@@ -38,7 +38,7 @@ pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};
 pub use runnables::{Runnable, RunnablesConfig};
 pub use syntax::{DocSyntax, Items, Span};
 #[cfg(not(target_arch = "wasm32"))]
-pub use syntax::{Highlights, SHORT};
+pub use syntax::{Highlights, LONG, SHORT};
 pub use tree_sitter::{InputEdit, Point};
 
 #[cfg(test)]
