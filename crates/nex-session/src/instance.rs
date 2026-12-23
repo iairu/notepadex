@@ -32,6 +32,8 @@ pub struct Request {
     /// `-openFoldersAsWorkspace`: the folders among them join the ones of
     /// the workspace instead of taking their place.
     pub add_folders: bool,
+    /// The switches for the files (`-n120`, `-ro`), as they were given.
+    pub switches: Vec<String>,
 }
 
 pub struct Listener {
@@ -152,13 +154,20 @@ fn read_request(stream: TcpStream, token: &str) -> Option<(Request, TcpStream)> 
     if v["token"].as_str() != Some(token) {
         return None;
     }
-    let files = v["files"]
-        .as_array()?
-        .iter()
-        .filter_map(|f| f.as_str().map(str::to_owned))
-        .collect();
+    let strings = |v: &Value| -> Option<Vec<String>> {
+        let list = v.as_array()?.iter();
+        Some(list.filter_map(|s| s.as_str().map(str::to_owned)).collect())
+    };
+    let files = strings(&v["files"])?;
+    // not sent by older versions
+    let switches = strings(&v["switches"]).unwrap_or_default();
     let add_folders = v["add_folders"].as_bool().unwrap_or(false);
-    Some((Request { files, add_folders }, stream))
+    let request = Request {
+        files,
+        add_folders,
+        switches,
+    };
+    Some((request, stream))
 }
 
 /// Hands `request` to the running NotepadEX of `dir`. False when none runs
@@ -189,6 +198,7 @@ pub fn hand_over(dir: &Path, request: &Request) -> bool {
         "token": token,
         "files": request.files,
         "add_folders": request.add_folders,
+        "switches": request.switches,
     })
     .to_string()
         + "\n";
@@ -221,6 +231,7 @@ mod tests {
         let request = Request {
             files: vec!["/a.txt".into(), "/b c.txt".into()],
             add_folders: true,
+            switches: vec!["-n12".into(), "-udl=My UDL".into()],
         };
         assert!(!hand_over(&dir, &request), "nothing runs yet");
 

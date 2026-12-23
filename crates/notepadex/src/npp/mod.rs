@@ -47,6 +47,17 @@ static PLUGIN_MESSAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 pub fn set_plugin_message(message: String) {
     let _ = PLUGIN_MESSAGE.set(message);
 }
+
+/// The `-pluginMessage` of a second launch: told to the plugins now, or
+/// once they are ready.
+#[cfg(windows)]
+pub fn send_plugin_message(app: &mut App, message: String) {
+    if app.npp.host.is_some() {
+        win::plugin_message(app, &message);
+    } else {
+        set_plugin_message(message);
+    }
+}
 use std::collections::HashMap;
 
 /// The commands of the plugins' menu entries (`ID_PLUGINS_CMD` of Notepad++
