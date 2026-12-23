@@ -1,0 +1,41 @@
+name: Editing speed
+
+# Types, erases, pastes and scrolls in large documents, and fails when a frame
+# takes too long (bench/README.md). It is optional and runs only when started
+# by hand (Actions > Editing speed > Run workflow): neither the CI (ci.yml)
+# nor a release waits for it, which saves Actions minutes.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+  RUST_BACKTRACE: 1
+
+jobs:
+  speed:
+    name: Editing speed
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: speed
+      - name: Install a display to run on
+        run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
+      - name: Build
+        run: cargo build --release -p notepadex --locked
+      - name: Measure editing
+        run: python3 bench/run.py --check

@@ -22,7 +22,9 @@ fn open(names: &[&str]) -> (Ui, Vec<PathBuf>) {
             path
         })
         .collect();
-    (Ui::sized(false, &files, vec2(1000.0, 700.0)), files)
+    let mut ui = Ui::sized(false, &files, vec2(1000.0, 700.0));
+    ui.slow_disk = true;
+    (ui, files)
 }
 
 fn run(ui: &mut Ui, id: i32) {

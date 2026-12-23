@@ -32,6 +32,7 @@ used or changed. On Linux without a display it needs `xvfb-run` and
 nothing else running.
 
 `python3 bench/run.py --check` fails when a step of editing takes longer than
-`LIMITS` in `run.py`, or when the window hangs longer than `WORK_LIMITS`. It
-is not part of the normal CI. When it fails, make the slow part faster, or move it off the
-frame. Do not raise a limit to get it to pass.
+`LIMITS` in `run.py`, or when the window hangs longer than `WORK_LIMITS`. On
+GitHub it runs only when started by hand (Actions > Editing speed > Run
+workflow). When it fails, make the slow part faster, or move it off the frame.
+Do not raise a limit to get it to pass.

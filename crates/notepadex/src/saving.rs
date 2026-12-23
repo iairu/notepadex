@@ -67,6 +67,14 @@ mod desktop {
         exit: bool,
     }
 
+    #[cfg(test)]
+    impl Saves {
+        /// Whether a save is not done yet.
+        pub fn any(&self) -> bool {
+            !self.jobs.is_empty()
+        }
+    }
+
     struct Job {
         id: u64,
         content: Arc<FileContent>,
