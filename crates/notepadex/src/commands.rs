@@ -253,6 +253,10 @@ impl App {
             crate::local_history::run(self, ctx, id);
             return;
         }
+        if crate::replace_files::handles(id) {
+            crate::replace_files::run(self, ctx, id);
+            return;
+        }
         if crate::structural::handles(id) {
             crate::structural::run(self);
             return;
