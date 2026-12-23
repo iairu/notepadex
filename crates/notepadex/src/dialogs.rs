@@ -510,6 +510,18 @@ impl Dialogs {
         self.message = Some((title.into(), text.into()));
     }
 
+    /// The same, below what a message of this title says already.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn message_more(&mut self, title: &str, text: String) {
+        match &mut self.message {
+            Some((t, shown)) if t == title => {
+                shown.push_str("\n\n");
+                shown.push_str(&text);
+            }
+            _ => self.message(title, text),
+        }
+    }
+
     /// Edit > Column Editor...
     pub fn open_column_editor(&mut self) {
         self.column_editor_open = true;

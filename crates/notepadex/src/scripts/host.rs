@@ -291,6 +291,7 @@ fn now(app: &mut App, ctx: &egui::Context, op: &str, args: &[Val]) -> Result<Val
             // a macro being recorded has the script, not what it does
             let recording = std::mem::take(&mut app.macros.recording);
             app.run_command(ctx, id);
+            crate::saving::wait_all(app);
             app.macros.recording = recording;
             Val::Bool(true)
         }

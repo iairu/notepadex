@@ -29,7 +29,7 @@ use nex_core::huge::{
 use nex_core::{is_word_char, Document};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Arc, Mutex};
@@ -55,7 +55,7 @@ const CMD_UNFOLD: i32 = 917_014;
 const CMD_UNFOLD_ALL: i32 = 917_015;
 
 /// Files of this size and more are opened on demand.
-const THRESHOLD: u64 = 512 * 1024 * 1024;
+pub const THRESHOLD: u64 = 512 * 1024 * 1024;
 /// The most text Copy puts on the clipboard.
 const MAX_COPY: u64 = 256 * 1024 * 1024;
 /// The most matches Replace All replaces, and the most whose places are
@@ -852,21 +852,15 @@ fn number(n: u64) -> String {
     out
 }
 
-// ----- the tabs ------------------------------------------------------------------------
-
-/// Whether `path` is a file to open on demand rather than load.
-pub fn wants(app: &App, path: &Path) -> bool {
-    if crate::platform::IS_WEB || app.huge.in_editor.contains(path) {
-        return false;
+impl Huge {
+    /// The files the user wants in the editor, and those on demand, however
+    /// large they are.
+    pub fn wanted(&self) -> (HashSet<PathBuf>, HashSet<PathBuf>) {
+        (self.in_editor.clone(), self.on_demand.clone())
     }
-    std::fs::metadata(path)
-        .is_ok_and(|m| m.is_file() && (m.len() >= THRESHOLD || app.huge.on_demand.contains(path)))
 }
 
-/// The stand-in document of `path`, when it is to be opened on demand.
-pub fn open(app: &App, path: &Path) -> Option<std::io::Result<Document>> {
-    wants(app, path).then(|| std::fs::File::open(path).map(|_| Document::outside(path)))
-}
+// ----- the tabs ------------------------------------------------------------------------
 
 /// Whether tab `index` shows a file on demand.
 pub fn shows(app: &App, index: usize) -> bool {
@@ -1077,14 +1071,14 @@ fn start_save(app: &mut App, index: usize, path: PathBuf, becomes: Option<PathBu
     // Preferences > Backup: Backup on save, in the background too
     let backup = becomes
         .as_ref()
-        .and_then(|p| crate::file_prefs::backup_target(app, p));
+        .and_then(|p| crate::file_prefs::backup(app, p));
     let Some(v) = app.huge.views.get_mut(&app.tabs[index].id) else {
         return false;
     };
     let Ok(d) = &v.doc else { return false };
     let (snap, state) = (d.snapshot().clone(), d.state());
     v.job = Some(Job::start(&app.huge.ctx, "Saving", move |p| {
-        let backed_up = match &backup {
+        let backed_up = match backup.as_ref().and_then(|b| b.place()) {
             Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
                 std::io::Error::other(format!(
                     "The previous version could not be backed up to \"{}\": {e}",

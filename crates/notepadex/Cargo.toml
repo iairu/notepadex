@@ -39,6 +39,8 @@ nex-syntax = { path = "../nex-syntax", default-features = false }
 nex-umlet = { path = "../nex-umlet" }
 # Excalidraw drawings and draw.io diagrams
 nex-diagram = { path = "../nex-diagram" }
+# Converts between those, UMLet diagrams and canvases.
+nex-redraw = { path = "../nex-redraw" }
 # Fills shapes that are not convex (diagrams).
 lyon_tessellation = "1"
 # Clocks that work in the web app too.
@@ -158,6 +160,10 @@ notify = "8"
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }
 
 # Notepad++ plugins: the plugin DLLs and the window messages they send.
+# Gives memory back to the system (crate::sleep).
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
@@ -175,6 +181,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Threading",
     "Win32_System_Time",
     "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

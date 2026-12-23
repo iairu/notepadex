@@ -295,6 +295,9 @@ pub struct App {
     pub hex: crate::hex_view::Hex,
     /// Files too large to load, shown from the disk (crate::huge_view).
     pub huge: crate::huge_view::Huge,
+    /// Files being saved.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub saves: crate::saving::Saves,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -399,6 +402,9 @@ pub struct App {
     screenshot: Option<(PathBuf, u32)>,
     /// Which documents are being typed in.
     pub pace: crate::pace::Pace,
+    /// Tabs out of sight for long, whose text is packed away.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub sleep: crate::sleep::Sleep,
     /// The benchmark of this run (`NOTEPADEX_BENCH`).
     #[cfg(not(target_arch = "wasm32"))]
     pub bench: Option<Box<crate::bench::Bench>>,
@@ -460,6 +466,7 @@ pub struct App {
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
     /// Preferences > MISC. > File Status Auto-Detection.
     pub watch: crate::file_watch::Watch,
+    pub opening: crate::opening::Opening,
     /// The `.editorconfig` settings of the open files.
     pub editorconfig: crate::editorconfig::Cache,
     /// Preferences > MISC.: Document Switcher and Peeker.
@@ -802,6 +809,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     for (label, id) in crate::canvas::palette_entries()
         .chain(crate::umlet::palette_entries())
         .chain(crate::diagram::palette_entries())
+        .chain(crate::redraw::palette_entries())
     {
         out.push(Entry {
             label,
@@ -1305,6 +1313,8 @@ impl App {
             ocr: Default::default(),
             hex: Default::default(),
             huge: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            saves: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -1348,6 +1358,7 @@ impl App {
             tray: crate::tray::Tray::default(),
             monitor: Default::default(),
             watch: Default::default(),
+            opening: Default::default(),
             editorconfig: Default::default(),
             switcher: Default::default(),
             prefs_state: Default::default(),
@@ -1370,6 +1381,8 @@ impl App {
             database: Default::default(),
             screenshot: None,
             pace: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            sleep: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             bench: crate::bench::start(),
             cloud,
@@ -1420,6 +1433,7 @@ impl App {
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
         // The session first: files of the command line join it.
+        app.opening.set_wake(ctx);
         crate::platform::startup(&mut app, ctx, &launch);
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -1578,14 +1592,19 @@ impl App {
         }
     }
 
+    /// Opens `path`, or goes to its tab. A file that takes long to read
+    /// opens a little later (crate::opening): what is to be done with the
+    /// document goes into [`open_path_then`](Self::open_path_then).
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open_path(&mut self, path: &std::path::Path) {
-        // sftp://... and copies of remote files that are gone
-        if crate::sftp::intercept_open(self, path) {
-            return;
-        }
+        let _doing = crate::freeze::doing("opening a file");
+        crate::opening::open(self, path, None);
+    }
+
+    /// The web app: opened once its browser has read it.
+    #[cfg(target_arch = "wasm32")]
+    pub fn open_path(&mut self, path: &std::path::Path) {
         let path = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-        // a file inside WSL: \\wsl.localhost\..., not \\?\UNC\wsl.localhost\...
-        let path = nex_core::wsl::normalize(&path);
         if let Some(i) = self
             .tabs
             .iter()
@@ -1594,84 +1613,36 @@ impl App {
             self.activate(i);
             return;
         }
-        // the web app: opened once its browser has read it
-        #[cfg(target_arch = "wasm32")]
-        {
-            let again = path.clone();
-            if crate::platform::web_fs::wait_for(&path, move |app| app.open_path(&again)) {
-                return;
-            }
-        }
-        // Preferences > Performance: a 2 GB+ file asks first, unless it is
-        // read as needed
-        if !crate::huge_view::wants(self, &path) && !crate::prefs::may_open(self, &path) {
-            return;
-        }
-        // Preferences > MISC. > Session / Workspace file ext.
-        match crate::prefs::special_file(self, &path) {
-            Some(crate::prefs::Special::Session) => {
-                if let Ok(xml) = nex_core::fs::read_to_string(&path) {
-                    if crate::file_ops::open_session(self, &xml) > 0 {
-                        return;
-                    }
-                }
-            }
-            Some(crate::prefs::Special::Workspace) => {
-                crate::tool_panels::open_workspace(self, &path);
-                return;
-            }
-            None => {}
-        }
-        // a password-protected file asks for its password first
-        if crate::encryption::intercept_path(self, &path) {
-            return;
-        }
-        // a SQLite database opens in the Database panel
-        if crate::database::intercept_path(self, &path) {
-            return;
-        }
-        // a Jupyter notebook opens as its cells
-        if crate::repl::intercept_path(self, &path) {
-            return;
-        }
-        match crate::editorconfig::load(self, &path) {
-            Ok(mut doc) => {
-                // EditorConfig's charset wins over Preferences > New Document
-                if self.editorconfig.get(&path).charset.is_none() {
-                    crate::file_prefs::opened_encoding(self, &mut doc);
-                }
-                crate::file_prefs::opened(self, &path);
-                self.push_opened(doc);
-                let index = self.active;
-                crate::cmdline::opened(self, index);
-            }
-            Err(e) => self.dialogs.message(
-                "Open file failed",
-                format!("Cannot open file \"{}\".\n{e}", path.display()),
-            ),
+        let again = path.clone();
+        if !crate::platform::web_fs::wait_for(&path, move |app| app.open_path(&again)) {
+            crate::opening::open_here(self, &path);
         }
     }
 
-    /// Opens `path` and does `then` with the document in front. The web app
-    /// reads files in the background, and a file of a server has to come
-    /// first, so there it can happen a little later.
+    /// Opens `path` and does `then` with its document in front, which can be
+    /// a little later. A file that cannot be opened, or opens as something
+    /// else than a document, ends there.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn open_path_then(
+        &mut self,
+        path: &std::path::Path,
+        then: impl FnOnce(&mut App) + 'static,
+    ) {
+        crate::opening::open(self, path, Some(Box::new(then)));
+    }
+
+    #[cfg(target_arch = "wasm32")]
     pub fn open_path_then(
         &mut self,
         path: &std::path::Path,
         then: impl FnOnce(&mut App) + 'static,
     ) {
         self.open_path(path);
-        #[cfg(target_arch = "wasm32")]
         if crate::platform::is_waiting(path) {
             crate::platform::web_fs::after(path, then);
-            return;
+        } else {
+            then(self);
         }
-        // a file of a server is still on its way
-        if let Some(waiting) = self.sftp.opening.get_mut(path) {
-            waiting.push(Box::new(then));
-            return;
-        }
-        then(self);
     }
 
     /// Opens a document from its content, for hosts that hand over files as
@@ -2071,6 +2042,11 @@ impl App {
             if crate::huge_view::saving(self, i) {
                 return;
             }
+            // and what is being saved is closed once it is written
+            if crate::saving::of_tab(self, i) {
+                crate::saving::wait_box(self, ctx);
+                return;
+            }
             if !self.tabs[i].doc.is_dirty()
                 || crate::views::has_twin(self, i)
                 || crate::collab::kept_elsewhere(self, i)
@@ -2137,13 +2113,11 @@ impl App {
                 }
             };
             match answer {
-                Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll))
-                    if crate::huge_view::shows(self, i) =>
-                {
+                Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll)) if !crate::platform::IS_WEB => {
                     if a == SaveOrNot::YesToAll {
                         self.close_all_answer = Some(SaveOrNot::Yes);
                     }
-                    if !crate::huge_view::save(self, i, false) {
+                    if !self.save_in_background(i, false) {
                         self.stop_closing();
                     }
                 }
@@ -2207,7 +2181,21 @@ impl App {
 
     /// Saves a document, asking for a file name when it has none or when
     /// `ask` is set. Returns false when the user cancelled or it failed.
+    /// Waits until the file is written, for callers that need that (but
+    /// for huge files); [`App::save_in_background`] does not.
     pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
+        self.save(index, ask, true)
+    }
+
+    /// Begins to save a document, asking for a file name when it has none
+    /// or when `ask` is set. Returns false when the user cancelled; when
+    /// writing fails later, [`crate::saving`] says so.
+    pub fn save_in_background(&mut self, index: usize, ask: bool) -> bool {
+        self.save(index, ask, false)
+    }
+
+    fn save(&mut self, index: usize, ask: bool, wait: bool) -> bool {
+        let _doing = crate::freeze::doing("saving a file");
         if crate::cmdline::saving_forbidden(self) {
             self.dialogs.message(
                 "Save",
@@ -2227,22 +2215,36 @@ impl App {
             return false;
         };
         crate::npp::saving(self, index, None);
-        let saved = crate::platform::save_tab(self, index, ask);
-        crate::npp::saving(self, index, Some(saved));
-        if saved {
-            self.saved(index);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let started = crate::saving::start(self, index, ask);
+            started.is_some_and(|save| !wait || crate::saving::wait(self, save))
         }
-        saved
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = wait;
+            let saved = crate::platform::save_tab(self, index, ask);
+            crate::npp::saving(self, index, Some(saved));
+            if saved {
+                self.saved(index);
+            }
+            saved
+        }
     }
 
     /// Tab `index` was just written to its file.
+    #[cfg(target_arch = "wasm32")]
     pub fn saved(&mut self, index: usize) {
         // what is on disk now is our own writing
         if let Some(path) = self.tabs[index].doc.path.clone() {
             let id = self.tabs[index].id;
             self.watch.synced(id, path);
         }
-        crate::local_history::saved(self, index);
+        self.after_save(index);
+    }
+
+    /// Tells the parts of the program that tab `index` was written.
+    pub fn after_save(&mut self, index: usize) {
         crate::folder_compare::saved(self, None, index);
         crate::merge::saved(self, index);
         crate::editorconfig::saved(self, index);
@@ -4098,8 +4100,8 @@ impl eframe::App for App {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        crate::bench::input(self, raw_input);
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::bench::input(self, ctx, raw_input);
     }
 
     /// Runs before every pass, and alone while the window is hidden in the
@@ -4116,6 +4118,7 @@ impl eframe::App for App {
         // the frame; the program goes on
         let ctx = ui.ctx().clone();
         let viewport = ctx.viewport_id();
+        crate::freeze::frame(self, &ctx);
         let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
         crate::crash::after_frame(self, &ctx, whole, viewport);
         crate::npp::ui_end();
@@ -4125,6 +4128,7 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::saving::wait_all(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
@@ -4156,9 +4160,13 @@ impl App {
         // Notepad++ plugins: loaded on the first frame, told what changed
         crate::npp::frame(self, &ctx, frame);
 
+        // files that were saved in the background
+        crate::crash::part("saving", || crate::saving::frame(self, &ctx));
+
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
-            && !crate::tray::intercept_close(self, &ctx);
+            && !crate::tray::intercept_close(self, &ctx)
+            && !crate::saving::hold_exit(self, &ctx);
         // Window close button. Unsaved documents stay in the session of the
         // last window; otherwise they are asked about first.
         if close_requested && self.allow_exit {
@@ -4353,6 +4361,8 @@ impl App {
                 commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        part("sleep", || crate::sleep::frame(self, &ctx));
         part("monitoring", || crate::monitor::frame(self, &ctx));
         part("prefs", || crate::prefs::frame(self, &ctx));
         part("mcp", || crate::mcp::frame(self, &ctx));
@@ -4360,6 +4370,7 @@ impl App {
         part("integrations", || crate::integrations::frame(self, &ctx));
         part("clipper", || crate::clipper::frame(self, &ctx));
         part("git", || crate::git::frame(self, &ctx));
+        part("opening", || crate::opening::frame(self, &ctx));
         part("file_watch", || crate::file_watch::frame(self, &ctx));
         part("switcher", || crate::switcher::frame(self, &ctx));
         self.editor_area(ui, &ctx, &mut commands);
@@ -5035,7 +5046,17 @@ impl App {
         use crate::crash::part;
         let ctx = ctx.clone();
         for id in commands {
+            use crate::resources::cmd::*;
+            // picked by a person: a large document is searched meanwhile
+            self.find_results.patient = matches!(
+                id,
+                IDM_SEARCH_FINDNEXT
+                    | IDM_SEARCH_FINDPREV
+                    | IDM_SEARCH_SETANDFINDNEXT
+                    | IDM_SEARCH_SETANDFINDPREV
+            );
             self.run_command(&ctx, id);
+            self.find_results.patient = false;
         }
         part("dialogs", || crate::dialogs::show(self, &ctx));
         part("editing_prefs", || crate::editing_prefs::frame(self, &ctx));

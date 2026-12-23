@@ -79,11 +79,13 @@ mod fold_scan;
 mod folder_compare;
 mod folder_ops;
 mod folder_watch;
+mod quick_find;
 // The browser has no installed fonts to build features into.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod font_features;
 mod font_prefs;
 mod formatters;
+mod freeze;
 mod front_matter;
 mod function_list;
 mod git;
@@ -137,6 +139,7 @@ mod notes;
 mod notes_graph;
 mod npp;
 mod ocr;
+mod opening;
 mod os_window;
 #[cfg(not(target_arch = "wasm32"))]
 mod outside;
@@ -149,7 +152,6 @@ mod platform;
 mod plugins_admin;
 mod prefs;
 mod prefs_window;
-mod preload;
 mod print;
 mod print_pdf;
 mod print_ui;
@@ -158,10 +160,12 @@ mod print_win;
 mod profiles;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
+mod redraw;
 mod remote;
 mod repl;
 mod replace_files;
 mod resources;
+mod saving;
 mod script_fonts;
 mod scripts;
 mod scroll_menu;
@@ -175,6 +179,8 @@ mod shell_menu;
 #[cfg(not(target_arch = "wasm32"))]
 mod shells;
 mod shortcuts;
+#[cfg(not(target_arch = "wasm32"))]
+mod sleep;
 mod spell;
 mod startup;
 mod sticky;
@@ -218,6 +224,9 @@ mod zed_theme;
 fn main() -> eframe::Result {
     #[cfg(target_os = "linux")]
     appimage::start();
+    // a Notepad++ plugin in a process of its own
+    #[cfg(windows)]
+    npp::apart::run_if_asked();
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()

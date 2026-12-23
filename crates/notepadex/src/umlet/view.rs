@@ -686,6 +686,7 @@ fn toolbar(
             ui.menu_button("Export", |ui| export_menu(ui, after))
                 .response
                 .on_hover_text("Save the diagram as a drawing or a picture");
+            after.extend(crate::redraw::button(ui, nex_redraw::Format::Umlet));
             if view.find.is_none()
                 && ui
                     .button("Find")
@@ -865,6 +866,7 @@ fn menu(
     ui.separator();
     entry(ui, true, "Copy as Picture", CMD_COPY_IMAGE);
     ui.menu_button("Export", |ui| export_menu(ui, after));
+    after.extend(crate::redraw::button(ui, nex_redraw::Format::Umlet));
 }
 
 fn undo_key(ui: &Ui) -> Option<bool> {

@@ -16,6 +16,10 @@ use crate::dialog::{DialogEvents, DialogState};
 pub const DIALOG: &str = "IDD_PLUGINSADMIN_DLG";
 const TABS: &str = "#tabs";
 const LIST: &str = "#list";
+/// Beyond Notepad++, for the plugin DLLs: whether one runs in a process of
+/// its own. In the place next to Activate.
+const APART: &str = "#apart";
+const INSIDE: &str = "#inside";
 const TAB_NAMES: [&str; 4] = ["Available", "Updates", "Installed", "Incompatible"];
 const AVAILABLE: usize = 0;
 const UPDATES: usize = 1;
@@ -176,7 +180,7 @@ fn npp_rows(app: &App, tab: usize) -> Vec<Row> {
                 })
                 .map(|(folder, dll)| {
                     let version = list::installed_version(dll).unwrap_or_default();
-                    match entry(folder) {
+                    let mut row = match entry(folder) {
                         Some(e) => Row { version, ..row(e) },
                         None => Row {
                             id: format!("{NPP_PREFIX}{folder}"),
@@ -184,7 +188,11 @@ fn npp_rows(app: &App, tab: usize) -> Vec<Row> {
                             about: format!("{folder}\r\n{}\r\n", dll.display()),
                             version,
                         },
+                    };
+                    if let Some(why) = crate::npp::left_out(dll) {
+                        row.about = format!("{}\r\n\r\n{}", why.text(), row.about);
                     }
+                    row
                 })
                 .collect(),
             _ => failures
@@ -252,6 +260,17 @@ pub fn template() -> &'static nex_rc::Dialog {
             list.2,
             &["LVS_REPORT"],
         ));
+        if let Some(b) = d.control("IDC_PLUGINADM_ACTIVATE").cloned() {
+            for (id, text) in [(APART, "Run Separately"), (INSIDE, "Run Inside")] {
+                d.controls.push(nex_rc::Control {
+                    id_name: id.into(),
+                    id: 0,
+                    text: text.into(),
+                    x: b.x - b.w - 4,
+                    ..b.clone()
+                });
+            }
+        }
         for c in &mut d.controls {
             if c.id_name == "IDC_PLUGINLIST_ADDR" {
                 c.kind = nex_rc::ControlKind::Custom;
@@ -512,8 +531,17 @@ fn fill(app: &mut App) {
     s.set_text("#tab", tab.to_string());
     let enabled = chosen
         .first()
-        .and_then(|&i| app_enabled(&app.extensions.store, &rows[i].id));
+        .and_then(|&i| match rows[i].id.strip_prefix(NPP_PREFIX) {
+            Some(folder) => npp_dll(folder).map(|dll| npp_enabled(&dll)),
+            None => app_enabled(&app.extensions.store, &rows[i].id),
+        });
+    let runs = chosen
+        .first()
+        .and_then(|&i| rows[i].id.strip_prefix(NPP_PREFIX))
+        .and_then(npp_dll)
+        .map_or("", |dll| if npp_apart(&dll) { "apart" } else { "inside" });
     if let Some(s) = app.dialogs.generic_state(DIALOG) {
+        s.set_text("#runs", runs);
         s.set_text(
             "#enabled",
             match enabled {
@@ -523,6 +551,65 @@ fn fill(app: &mut App) {
             },
         );
     }
+}
+
+/// The DLL of the Notepad++ plugin in `folder`.
+fn npp_dll(folder: &str) -> Option<std::path::PathBuf> {
+    npp_installed()
+        .into_iter()
+        .find(|(f, _)| f == folder)
+        .map(|(_, dll)| dll)
+}
+
+/// Whether the next start runs a Notepad++ plugin in a process of its own.
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_apart(dll: &std::path::Path) -> bool {
+    crate::npp::runs_apart(dll)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn npp_apart(_dll: &std::path::Path) -> bool {
+    false
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_set_apart(dll: &std::path::Path, on: bool) -> std::io::Result<()> {
+    let root = crate::npp::user_plugin_dir();
+    let mut apart = crate::npp::guard::apart(&root);
+    apart.set(dll, on);
+    apart.store(&root)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn npp_set_apart(_dll: &std::path::Path, _on: bool) -> std::io::Result<()> {
+    Ok(())
+}
+
+/// Whether the next start loads a Notepad++ plugin.
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_enabled(dll: &std::path::Path) -> bool {
+    crate::npp::left_out(dll).is_none()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn npp_enabled(_dll: &std::path::Path) -> bool {
+    true
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_enable(dll: &std::path::Path, on: bool) -> std::io::Result<()> {
+    use crate::npp::guard;
+    let root = crate::npp::user_plugin_dir();
+    if on {
+        guard::allow(&root, dll)
+    } else {
+        guard::skip(&root, dll, guard::Why::Off)
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn npp_enable(_dll: &std::path::Path, _on: bool) -> std::io::Result<()> {
+    Ok(())
 }
 
 fn app_enabled(store: &nex_ext::Store, id: &str) -> Option<bool> {
@@ -539,6 +626,13 @@ pub fn hidden(s: &DialogState) -> Vec<&'static str> {
         "IDC_PLUGINADM_ACTIVATE",
         "IDC_PLUGINADM_DEACTIVATE",
     ];
+    // a choice for the plugin DLLs only
+    if tab != INSTALLED || s.text("#runs") != "inside" {
+        out.push(APART);
+    }
+    if tab != INSTALLED || s.text("#runs") != "apart" {
+        out.push(INSIDE);
+    }
     let keep: &[&str] = match tab {
         AVAILABLE => &["IDC_PLUGINADM_INSTALL"],
         UPDATES => &["IDC_PLUGINADM_UPDATE"],
@@ -680,6 +774,23 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
                 if let Err(e) = app.extensions.store.set_enabled(id, on) {
                     app.plugins_admin.status = Some(e.to_string());
                 }
+            }
+            // a DLL stays loaded until NotepadEX ends
+            for dll in npp_ids.iter().filter_map(|f| npp_dll(f)) {
+                app.plugins_admin.status = Some(match npp_enable(&dll, on) {
+                    Ok(()) => "Restart NotepadEX for this to take effect.".into(),
+                    Err(e) => e.to_string(),
+                });
+            }
+            refill = true;
+        }
+        Some(b @ (APART | INSIDE)) => {
+            for dll in npp_ids.iter().filter_map(|f| npp_dll(f)) {
+                app.plugins_admin.status = Some(match npp_set_apart(&dll, b == APART) {
+                    Ok(()) if b == APART => "From the next start on, a crash of this plugin does not close NotepadEX. If the plugin then misses something, choose Run Inside again.".into(),
+                    Ok(()) => "Restart NotepadEX for this to take effect.".into(),
+                    Err(e) => e.to_string(),
+                });
             }
             refill = true;
         }

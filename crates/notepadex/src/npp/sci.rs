@@ -258,7 +258,7 @@ pub struct DocExtra {
 
 /// Follows the edits of a document, for `SCN_MODIFIED`.
 pub struct Watch {
-    edits: nex_core::text::Subscription<usize>,
+    at: nex_core::TextState,
     /// The text as the plugins last heard of it, for the deleted text.
     before: nex_core::text::Rope,
     revision: u64,
@@ -297,6 +297,13 @@ fn breaks(text: &[u8]) -> isize {
 }
 
 impl DocExtra {
+    /// Stops following `doc`, whose buffer is about to be let go, unless
+    /// there are changes to tell of: the next call follows it anew.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn unwatch(&mut self, doc: &Document) {
+        self.watch.take_if(|w| w.revision == doc.revision());
+    }
+
     /// What changed in `doc` since the last call, in the order Scintilla
     /// tells of it: for each edit, the deletion, then the insertion. The
     /// first call only starts following the document. Markers move with
@@ -304,7 +311,7 @@ impl DocExtra {
     pub fn modifications(&mut self, doc: &mut Document) -> Vec<Modification> {
         let Some(watch) = &mut self.watch else {
             self.watch = Some(Watch {
-                edits: doc.subscribe(),
+                at: doc.text_state(),
                 before: doc.rope().clone(),
                 revision: doc.revision(),
             });
@@ -313,12 +320,17 @@ impl DocExtra {
         if watch.revision == doc.revision() {
             return Vec::new();
         }
-        let mut edits = watch.edits.consume().into_inner();
         let after = doc.rope().clone();
-        if edits.is_empty() {
-            // maybe a new buffer (the file was reloaded): follow that one,
-            // and tell of all of it if the text is not the same
-            watch.edits = doc.subscribe();
+        let known = doc.edits_since(&watch.at);
+        watch.at = doc.text_state();
+        let reloaded = known.is_none();
+        let mut edits: Vec<_> = known
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(old, new)| nex_core::text::Edit { old, new })
+            .collect();
+        if reloaded {
+            // tell of all of it if the text is not the same
             let same = after.len() == watch.before.len()
                 && after
                     .chunks()
@@ -2491,6 +2503,7 @@ mod tests {
         view: ViewState,
         extra: ViewExtra,
         data: DocExtra,
+        picture: crate::npp::wire::Picture,
     }
 
     impl Fixture {
@@ -2503,10 +2516,33 @@ mod tests {
                 view: ViewState::default(),
                 extra: ViewExtra::default(),
                 data: DocExtra::default(),
+                picture: Default::default(),
             }
         }
 
+        /// Sends a message as a plugin in another process does, but for the
+        /// ones that process answers itself.
         fn send(&mut self, msg: u32, w: usize, l: isize) -> isize {
+            use crate::npp::wire;
+            if !wire::passes(true, msg) {
+                return self.direct(msg, w, l);
+            }
+            self.picture.see(msg, w);
+            let picture = self.picture.bytes();
+            unsafe {
+                let packed = wire::pack(true, msg, w, l, &mut |p, w| match p {
+                    Param::Pixels => picture,
+                    _ => self.direct(SCI_ANNOTATIONGETTEXT, w, 0) as usize,
+                })
+                .unwrap();
+                let (r, out) =
+                    wire::answer(true, msg, &packed, &mut |m, w, l| self.direct(m, w, l)).unwrap();
+                wire::unpack(true, msg, l, &out);
+                r
+            }
+        }
+
+        fn direct(&mut self, msg: u32, w: usize, l: isize) -> isize {
             let mut sci = Sci {
                 doc: &mut self.doc,
                 view: &mut self.view,

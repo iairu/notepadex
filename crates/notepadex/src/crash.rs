@@ -13,6 +13,7 @@
 //!   (quoted text is taken out). Nothing is ever sent. The Crash Reports
 //!   window shows them, and opens a GitHub issue for the user to attach
 //!   one to, when the user asks for it.
+//! * A window that hangs leaves a report there too ([`crate::freeze`]).
 //!
 //! The web app is built without unwinding, so there a panic ends it; the
 //! browser's storage has the session.
@@ -96,8 +97,12 @@ fn guarded<R>(name: &str, f: impl FnOnce() -> R) -> Option<R> {
         x.running.push(name.to_owned());
         x.running.len()
     });
+    // it may take too long, too
+    let _doing = crate::freeze::doing(name.to_owned());
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         fail_on_request(name);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::freeze::on_request(name);
         f()
     }));
     faults(|x| x.running.truncate(depth - 1));
@@ -177,6 +182,10 @@ pub struct State {
     after_crash: bool,
     /// Opened because a part failed in this run.
     failed_now: bool,
+    /// Notepad++ plugins that ended the last run and are not loaded in this
+    /// one, and whether the user wants them back.
+    #[cfg(not(target_arch = "wasm32"))]
+    plugins: Vec<(PathBuf, crate::npp::guard::Why, bool)>,
     reports: Vec<report::Entry>,
     selected: Option<PathBuf>,
     /// Frames of the window that failed, one after the other.
@@ -351,6 +360,14 @@ pub fn open_window(app: &mut App) {
     s.selected = s.reports.first().map(|r| r.path.clone());
 }
 
+/// The last run ended in these Notepad++ plugins; they are left out now.
+#[cfg(windows)]
+pub fn plugins_left_out(app: &mut App, plugins: Vec<(PathBuf, crate::npp::guard::Why)>) {
+    app.crash.plugins = plugins.into_iter().map(|(p, w)| (p, w, false)).collect();
+    app.crash.after_crash = true;
+    open_window(app);
+}
+
 /// The Crash Reports window.
 #[cfg(target_arch = "wasm32")]
 pub fn show(app: &mut App, ctx: &egui::Context) {
@@ -395,6 +412,36 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 ui.label("Unsaved text that is not part of the session was put into a folder.");
                 if ui.button("Open Folder").clicked() {
                     action = Some(Do::Recovered);
+                }
+            });
+        }
+        for (dll, why, back) in &mut s.plugins {
+            let name = dll.file_stem().unwrap_or_default().to_string_lossy();
+            ui.add_space(6.0);
+            ui.strong(format!("Notepad++ plugin: {name}"));
+            ui.horizontal_wrapped(|ui| {
+                if *back {
+                    ui.label("NotepadEX loads it again the next time it starts.");
+                    return;
+                }
+                ui.label(why.text());
+                let root = crate::npp::user_plugin_dir();
+                if ui
+                    .button("Run It Separately")
+                    .on_hover_text("From the next start on, in a process of its own: a crash of the plugin then does not close NotepadEX. A few plugins may miss something there.")
+                    .clicked()
+                {
+                    let mut apart = crate::npp::guard::apart(&root);
+                    apart.set(dll, true);
+                    *back = apart.store(&root).is_ok()
+                        && crate::npp::guard::allow(&root, dll).is_ok();
+                }
+                if ui
+                    .button("Load It Again")
+                    .on_hover_text("From the next start on. Plugins Admin can do this later, too.")
+                    .clicked()
+                {
+                    *back = crate::npp::guard::allow(&root, dll).is_ok();
                 }
             });
         }
@@ -473,6 +520,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         }
         app.crash.open = false;
         app.crash.after_crash = false;
+        app.crash.plugins.clear();
         app.crash.failed_now = false;
     }
 }
@@ -507,11 +555,12 @@ pub fn command(id: i32) {
 pub fn install() {
     nex_core::safe_write::set_recovery_dir(Some(saves_dir()));
     report::install(crate::app::local_config_dir().join("crashes"));
+    crate::freeze::install();
 }
 
 // ----- reports --------------------------------------------------------------
 
-mod report {
+pub mod report {
     use super::*;
     use std::collections::VecDeque;
 
@@ -640,6 +689,84 @@ mod report {
             }
             prune(&w.dir);
         });
+    }
+
+    /// The report of a window that hangs ([`crate::freeze`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub struct Freeze {
+        /// Its path without the end that says whether it is over.
+        path: String,
+        began: String,
+        dir: PathBuf,
+    }
+
+    /// What a [`Freeze`] says besides the usual.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub struct Details {
+        /// What ran most of the time.
+        pub part: String,
+        pub documents: String,
+        /// All that ran, a line each.
+        pub running: String,
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    impl Freeze {
+        /// Number `n` of this run.
+        pub fn new(n: usize) -> Option<Freeze> {
+            let dir = writer(|w| w.dir.clone())?;
+            let name = format!(
+                "crash-{}-{}-freeze{n}",
+                crate::file_prefs::stamp(nex_session::now_ms() as i64 / 1000),
+                std::process::id(),
+            );
+            Some(Freeze {
+                path: dir.join(name).to_string_lossy().into_owned(),
+                began: time(),
+                dir,
+            })
+        }
+
+        /// Writes it (again). Until it is `over`, it counts as one that
+        /// ended the program: the user may be about to do that.
+        pub fn write(&self, error: &str, d: &Details, over: bool) {
+            let commands = writer(|w| {
+                let ids: Vec<String> = w.commands.iter().map(i32::to_string).collect();
+                ids.join(" ")
+            });
+            let text = format!(
+                "NotepadEX freeze report\n\
+                 \n\
+                 Version: {}\n\
+                 System: {} {}\n\
+                 Time: {} UTC\n\
+                 Running for: {} seconds\n\
+                 Part: {}\n\
+                 Error: {error}\n\
+                 Documents: {}\n\
+                 Last commands: {}\n\
+                 \n\
+                 What was running:\n{}",
+                env!("CARGO_PKG_VERSION"),
+                std::env::consts::OS,
+                std::env::consts::ARCH,
+                self.began,
+                crate::startup::uptime().as_secs(),
+                d.part,
+                d.documents,
+                commands.unwrap_or_default(),
+                d.running,
+            );
+            let closed = PathBuf::from(format!("{}{CLOSED}", self.path));
+            let _ = std::fs::create_dir_all(&self.dir);
+            if over {
+                let _ = std::fs::write(format!("{}.txt", self.path), text);
+                let _ = std::fs::remove_file(closed);
+            } else {
+                let _ = std::fs::write(closed, text);
+            }
+            prune(&self.dir);
+        }
     }
 
     /// The time now (UTC), as "2026-12-22 17:11:36".
@@ -866,6 +993,7 @@ mod report {
                 return EXCEPTION_CONTINUE_SEARCH;
             };
             let address = record.ExceptionAddress;
+            crate::npp::guard::crashed_at(address);
             let mut module: HMODULE = std::ptr::null_mut();
             let mut name = [0u16; 260];
             let mut len = 0;

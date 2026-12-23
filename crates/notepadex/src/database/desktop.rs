@@ -803,22 +803,19 @@ pub fn run(app: &mut App, ctx: &Context, id: i32) {
     }
 }
 
-/// File > Open of a SQLite file: it opens in the panel. A file the hex
-/// editor opens by its extension is left to it.
-pub fn intercept_path(app: &mut App, path: &Path) -> bool {
-    if !nex_db::is_sqlite(path) {
-        return false;
-    }
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    if app.hex.options.autostarts(&name) {
-        return false;
-    }
+/// Whether `path` is a SQLite file.
+pub fn is_database(path: &Path) -> bool {
+    nex_db::is_sqlite(path)
+}
+
+/// File > Open of a SQLite file: it opens in the panel. (A file the hex
+/// editor opens by its extension is left to it.)
+pub fn open_file(app: &mut App, path: &Path) {
     let id = file_connection(app, path);
     app.panels.show(Panel::Database);
     app.database.failed.remove(&id);
     app.database.current = Some(id.clone());
     app.database.opened = Some(id);
-    true
 }
 
 /// The connection of a SQLite file, made when there is none.

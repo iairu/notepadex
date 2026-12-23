@@ -29,14 +29,22 @@ fn a_folder_opens_as_the_project() {
         assert!(ui.app().tabs[0].doc.path.is_none());
 
         // what a second launch hands over: another project, and a file
-        let left = crate::cmdline::open_folders(ui.app(), vec![two.clone(), file.clone()], false);
-        assert_eq!(left, std::slice::from_ref(&file));
+        let hand = |ui: &mut Ui, paths: &[&PathBuf], add_folders| {
+            let request = nex_session::instance::Request {
+                files: paths.iter().map(|p| p.display().to_string()).collect(),
+                add_folders,
+                switches: Vec::new(),
+            };
+            crate::cmdline::handed_over(ui.app(), request);
+        };
+        hand(&mut ui, &[&two, &file], false);
+        assert_eq!(ui.app().tabs[0].doc.path.as_ref(), Some(&file));
         assert_eq!(ui.app().panels.folders, [shown(&two)]);
         // -openFoldersAsWorkspace joins it
-        crate::cmdline::open_folders(ui.app(), vec![three.clone()], true);
+        hand(&mut ui, &[&three], true);
         assert_eq!(ui.app().panels.folders, [shown(&two), shown(&three)]);
         // files alone leave the project
-        crate::cmdline::open_folders(ui.app(), vec![file], false);
+        hand(&mut ui, &[&file], false);
         assert_eq!(ui.app().panels.folders, [shown(&two), shown(&three)]);
         ui.settle();
     });

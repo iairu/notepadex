@@ -1,0 +1,239 @@
+//! Files saved in the background while the disk is slow: typing goes on,
+//! and what closes meanwhile loses nothing.
+
+use super::driver::Ui;
+use super::{isolated, work_dir};
+use crate::resources::cmd::*;
+use crate::saving::{of_tab, SLOW_DISK};
+use egui::vec2;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+fn read(p: &Path) -> String {
+    std::fs::read_to_string(p).unwrap()
+}
+
+fn open(names: &[&str]) -> (Ui, Vec<PathBuf>) {
+    let files: Vec<PathBuf> = names
+        .iter()
+        .map(|n| {
+            let path = work_dir().join(n);
+            std::fs::write(&path, "text\n").unwrap();
+            path
+        })
+        .collect();
+    let mut ui = Ui::sized(false, &files, vec2(1000.0, 700.0));
+    ui.slow_disk = true;
+    (ui, files)
+}
+
+fn run(ui: &mut Ui, id: i32) {
+    let ctx = ui.h.ctx.clone();
+    ui.app().run_command(&ctx, id);
+    ui.settle();
+}
+
+fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
+    let began = Instant::now();
+    while !done(ui) {
+        assert!(began.elapsed() < Duration::from_secs(20), "{what}");
+        std::thread::sleep(Duration::from_millis(5));
+        ui.frame();
+    }
+    ui.settle();
+}
+
+fn saved(ui: &mut Ui) {
+    until(ui, "saved", |ui| {
+        let n = ui.app().tabs.len();
+        !(0..n).any(|i| of_tab(ui.app(), i))
+    });
+}
+
+fn shows(ui: &Ui, text: &str) -> bool {
+    let has = |s: &super::driver::Seen| s.label.contains(text) || s.value.contains(text);
+    ui.seen().iter().any(has)
+}
+
+fn press(ui: &mut Ui, label: &str) {
+    let at = ui.seen().into_iter().rfind(|s| s.label == label);
+    ui.click_at(at.unwrap_or_else(|| panic!("no {label}")).rect.center());
+}
+
+#[test]
+fn typing_goes_on() {
+    isolated("saving::typing_goes_on", || {
+        let (mut ui, files) = open(&["a.txt"]);
+        ui.type_text("one ");
+        let slow = SLOW_DISK.lock().unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        ui.type_text("two ");
+        assert_eq!(ui.text(), "one two text\n");
+        assert_eq!(read(&files[0]), "text\n");
+        assert!(ui.app().doc().is_dirty() && of_tab(ui.app(), 0));
+        // it says so when that takes long
+        until(&mut ui, "told", |ui| shows(ui, "Saving \"a.txt\"..."));
+        drop(slow);
+        saved(&mut ui);
+        // the text of the moment Ctrl+S was pressed
+        assert_eq!(read(&files[0]), "one text\n");
+        assert!(ui.app().doc().is_dirty());
+        assert!(shows(&ui, "Saved \"a.txt\""));
+        run(&mut ui, IDM_EDIT_UNDO);
+        assert_eq!(ui.text(), "one text\n");
+        assert!(!ui.app().doc().is_dirty());
+
+        // three times: the first and the last are written, in that order
+        let slow = SLOW_DISK.lock().unwrap();
+        for text in ["2 ", "3 ", "4 "] {
+            ui.type_text(text);
+            run(&mut ui, IDM_FILE_SAVE);
+        }
+        drop(slow);
+        saved(&mut ui);
+        assert_eq!(read(&files[0]), "one 2 3 4 text\n");
+        assert!(!ui.app().doc().is_dirty());
+        // (our own change is no other program's)
+        for _ in 0..10 {
+            ui.frame();
+        }
+        assert!(!shows(&ui, "modified by another program"));
+        let path = ui.app().doc().path.clone().unwrap();
+        let kept = crate::local_history::entries(&crate::local_history::root(), &path);
+        assert_eq!(kept.len(), 1, "saves within 10 seconds are one version");
+
+        // callers that need the file wait for it
+        ui.type_text("5 ");
+        assert!(ui.app().save_tab(0, false));
+        assert_eq!(read(&files[0]), "one 2 3 4 5 text\n");
+        ui.type_text("6 ");
+        run(&mut ui, IDM_FILE_SAVE);
+        crate::saving::wait_all(ui.app());
+        assert_eq!(read(&files[0]), ui.text());
+    });
+}
+
+#[test]
+fn closes_once_saved() {
+    isolated("saving::closes_once_saved", || {
+        let (mut ui, files) = open(&["a.txt", "b.txt"]);
+        // a tab
+        ui.type_text("b ");
+        let slow = SLOW_DISK.lock().unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        run(&mut ui, IDM_FILE_CLOSE);
+        assert_eq!(ui.app().tabs.len(), 2);
+        until(&mut ui, "box", |ui| shows(ui, "It closes as soon as"));
+        // changed one's mind
+        press(&mut ui, "Keep Open");
+        assert!(!shows(&ui, "It closes as soon as"));
+        run(&mut ui, IDM_FILE_CLOSE);
+        drop(slow);
+        until(&mut ui, "closed", |ui| ui.app().tabs.len() == 1);
+        assert_eq!(read(&files[1]), "b text\n");
+
+        // the window
+        ui.type_text("a ");
+        ui.window.clear();
+        let slow = SLOW_DISK.lock().unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        let ctx = ui.h.ctx.clone();
+        assert!(crate::saving::hold_exit(ui.app(), &ctx));
+        ui.settle();
+        assert!(!ui.window.contains(&"Close".to_string()));
+        drop(slow);
+        until(&mut ui, "exit", |ui| ui.window.contains(&"Close".into()));
+        assert_eq!(read(&files[0]), "a text\n");
+        assert!(!crate::saving::hold_exit(ui.app(), &ctx));
+    });
+}
+
+#[test]
+fn a_save_that_fails() {
+    isolated("saving::a_save_that_fails", || {
+        let (mut ui, files) = open(&["a.txt", "b.txt"]);
+        // (File Status Auto-Detection would ask about the folder below)
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
+        // a folder in its place cannot be written
+        let block = |p: &Path| {
+            std::fs::remove_file(p).unwrap();
+            std::fs::create_dir(p).unwrap();
+        };
+        ui.type_text("b ");
+        let slow = SLOW_DISK.lock().unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        run(&mut ui, IDM_FILE_CLOSE);
+        block(&files[1]);
+        drop(slow);
+        until(&mut ui, "message", |ui| shows(ui, "Cannot save file"));
+        assert_eq!(ui.app().tabs.len(), 2);
+        assert_eq!(ui.text(), "b text\n");
+        assert!(ui.app().doc().is_dirty() && ui.app().close_queue.is_empty());
+        press(&mut ui, "OK");
+
+        // the tab is gone all the same: the text comes back
+        ui.app().activate(0);
+        ui.settle();
+        ui.type_text("a ");
+        let slow = SLOW_DISK.lock().unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        let id = ui.app().tabs[0].id;
+        ui.app().remove_tab(id);
+        block(&files[0]);
+        drop(slow);
+        until(&mut ui, "back", |ui| ui.app().tabs.len() == 2);
+        assert_eq!(ui.text(), "a text\n");
+        assert!(ui.app().doc().is_dirty());
+        assert!(ui.app().doc().path.as_ref().unwrap().ends_with("a.txt"));
+    });
+}
+
+#[test]
+fn new_files_and_backups() {
+    isolated("saving::new_files_and_backups", || {
+        let (mut ui, files) = open(&["a.txt"]);
+        // Save As: the name is asked once, and Save goes there too
+        run(&mut ui, IDM_FILE_NEW);
+        ui.type_text("new ");
+        let new = work_dir().join("new.txt");
+        rfd::script::answer_paths([new.clone()]);
+        let slow = SLOW_DISK.lock().unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        ui.type_text("more ");
+        run(&mut ui, IDM_FILE_SAVE);
+        assert!(ui.app().doc().path.is_none());
+        drop(slow);
+        saved(&mut ui);
+        assert_eq!(super::take_outside(), ["save file: Save As"]);
+        assert_eq!(read(&new), "new more ");
+        assert_eq!(ui.app().doc().path.as_ref(), Some(&new));
+        assert!(!ui.app().doc().is_dirty());
+
+        // Backup on save
+        let page = ui.app().dialogs.preference_page_mut("Backup");
+        page.set_text("radio:IDC_RADIO_BKNONE", "IDC_RADIO_BKSIMPLE");
+        let backup = work_dir().join("new.txt.bak");
+        ui.type_text("2 ");
+        run(&mut ui, IDM_FILE_SAVE);
+        saved(&mut ui);
+        assert_eq!(read(&backup), "new more ");
+        // that fails: asked, and not saved
+        std::fs::remove_file(&backup).unwrap();
+        std::fs::create_dir(&backup).unwrap();
+        ui.type_text("3 ");
+        rfd::script::answer_message(rfd::MessageDialogResult::No);
+        run(&mut ui, IDM_FILE_SAVE);
+        saved(&mut ui);
+        assert_eq!(super::take_outside(), ["message: File Backup Failed"]);
+        assert_eq!(read(&new), "new more 2 ");
+        assert!(ui.app().doc().is_dirty());
+        // or saved anyway
+        rfd::script::answer_message(rfd::MessageDialogResult::Yes);
+        run(&mut ui, IDM_FILE_SAVE);
+        saved(&mut ui);
+        assert_eq!(read(&new), "new more 2 3 ");
+        assert!(!ui.app().doc().is_dirty());
+        assert_eq!(read(&files[0]), "text\n");
+    });
+}

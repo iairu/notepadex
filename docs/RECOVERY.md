@@ -23,6 +23,11 @@ large unsaved documents), only the interval from Preferences applies.
 It is written while you go on typing, however large the documents are. Closing the window waits until
 the latest text is stored.
 
+Each unsaved document has a text file of its own, in `sessions/<session id>` of the settings folder.
+Only the texts that changed are written. If one of these files is damaged, the other documents are
+not affected, and NotepadEX says which text it couldn't read. If the session's own file
+(`sessions/<session id>.json`) is damaged, the unsaved texts open as "recovered 1" and so on.
+
 - If the session can't be stored, for example because the disk is full, the status bar says so
   and NotepadEX tries again every few seconds.
 - If another program changed a file while its unsaved text was only in the session, NotepadEX
@@ -40,7 +45,28 @@ NotepadEX stores the session and starts again. Unsaved text the session doesn't 
 `recovered` folder in the settings folder.
 
 A Notepad++ plugin that crashes in its own code still ends NotepadEX, because it runs inside the
-same program. The report then names the plugin's DLL (Windows).
+same program (Windows). The next start leaves that plugin out, so that it can't end NotepadEX again,
+and the Crash Reports window names it. **Load It Again** there, or **Activate** in Plugins Admin >
+Installed, brings it back at the start after that. So does an update of the plugin.
+
+The plugin is recognized by the code that failed or, when nothing else is known, by being the one
+NotepadEX was running when it ended. Ending NotepadEX in the Task Manager while a plugin runs or
+shows its dialog therefore leaves that plugin out too.
+
+### Running a plugin separately
+
+**Run Separately** in Plugins Admin > Installed, or **Run It Separately** in the Crash Reports
+window, gives a Notepad++ plugin a process of its own from the next start on. When it crashes there,
+NotepadEX says so and goes on without it until the next start. When it does nothing for 10 seconds,
+NotepadEX asks whether to stop it. **Run Inside** undoes this.
+
+Plugins run inside NotepadEX unless you choose otherwise, because a separate one has limits:
+
+- Each message to NotepadEX takes longer, which shows in plugins that go through a large document
+  piece by piece.
+- It can't exchange messages with other plugins (`NPPM_MSGTOPLUGIN`).
+- What it draws on the editor or changes in the main window by itself, instead of asking NotepadEX,
+  has no effect.
 
 ## Crash reports
 
@@ -52,7 +78,23 @@ so a report has no text of your documents. The last 20 are kept.
 the version and system filled in, and the folder with the report, which you can attach.
 NotepadEX never sends a report itself.
 
+## When the window hangs
+
+If NotepadEX is busy for more than three seconds and doesn't answer, it writes a freeze report into
+the same folder while it hangs: which part was busy (a command, opening a file, a plugin), for how
+long, the last command numbers, and how many documents are open and how long the active one is. It
+has no names or text of documents, and no call stack.
+
+- If the window answers again, the status bar says so, once in a run.
+- If you end the program while it hangs, the next start shows the report.
+
+Open and Save dialogs, message boxes and the dialogs of plugins don't count, nor does the time the
+computer sleeps. At most three such reports are written in a run, one for each thing that hangs.
+The web app has none.
+
 ## For developers
 
 `NOTEPADEX_PANIC=terminal,command` makes those parts fail each time they run. `editor*` matches
 every part whose name begins with `editor`, and `window@30` fails 30 seconds after the launch.
+
+`NOTEPADEX_FREEZE=command:6` makes that part take six seconds, the first time it runs.

@@ -4340,6 +4340,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lz4_flex"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+
+[[package]]
 name = "lzma-rs"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4827,6 +4833,7 @@ dependencies = [
  "getrandom 0.3.4",
  "hkdf",
  "hmac",
+ "lz4_flex",
  "memchr",
  "regex",
  "scrypt",
@@ -4986,6 +4993,15 @@ dependencies = [
 [[package]]
 name = "nex-rc"
 version = "0.6.0"
+
+[[package]]
+name = "nex-redraw"
+version = "0.6.0"
+dependencies = [
+ "base64 0.22.1",
+ "nex-diagram",
+ "nex-umlet",
+]
 
 [[package]]
 name = "nex-relay"
@@ -5193,6 +5209,7 @@ dependencies = [
  "image",
  "js-sys",
  "krilla",
+ "libc",
  "lyon_tessellation",
  "md-5",
  "memchr",
@@ -5214,6 +5231,7 @@ dependencies = [
  "nex-lsp",
  "nex-plugin-api",
  "nex-rc",
+ "nex-redraw",
  "nex-session",
  "nex-speech",
  "nex-spell",

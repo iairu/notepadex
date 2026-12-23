@@ -175,3 +175,79 @@ fn the_sides_scroll_together() {
         assert_eq!(changed, Some(202));
     });
 }
+
+/// Draws frames until the texts are compared.
+fn compared_again(ui: &mut Ui) {
+    let start = std::time::Instant::now();
+    while of(ui.app(), 1).is_some_and(Compare::is_busy) {
+        assert!(start.elapsed().as_secs() < 60, "still comparing");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        ui.settle();
+    }
+    ui.settle();
+}
+
+/// Long texts are compared on another thread: what is typed is there at
+/// once, the sides stay lined up meanwhile, and lines are only copied by a
+/// comparison of the texts as they are.
+#[test]
+fn long_texts_are_compared_in_the_background() {
+    isolated("compare::long_texts_are_compared_in_the_background", || {
+        let old: String = (0..6000)
+            .map(|i| format!("line {i} of the text\n"))
+            .collect();
+        let new = old.replace("line 5000 ", "line five thousand ");
+        let (mut ui, _) = compared(&old, &new, true);
+        compared_again(&mut ui);
+        assert!(says(&ui, "1 of 1 change  +1 −1"));
+        // it went to the first change
+        assert!(side_of(ui.app(), 1, Side::Other).unwrap().1.scroll_top > 1000.0);
+
+        // a new line above the change, seen before it is compared
+        ui.app().tab().doc.set_caret(0, false);
+        ui.key(Modifiers::NONE, Key::Enter);
+        ui.type_text("top");
+        assert!(ui.text().starts_with("\ntopline 0 of"));
+        let gaps = |ui: &mut Ui| {
+            let (_, view) = side_of(ui.app(), 1, Side::Other).unwrap();
+            let decor = &view.compare.as_ref().unwrap().decor;
+            decor.above + decor.gaps.values().sum::<usize>()
+        };
+        assert_eq!(gaps(&mut ui), 1);
+        compared_again(&mut ui);
+        assert_eq!(gaps(&mut ui), 1);
+        assert!(says(&ui, "2 changes  +3 −2"));
+
+        // the arrow of the change at the top, clicked while the texts are
+        // still compared: it copies once they are
+        ui.type_text("!");
+        let arrow = |ui: &Ui| {
+            let mut all = ui.seen().into_iter();
+            let found = all.find(|s| s.label == "Copy this change to the document");
+            found.unwrap().rect.center()
+        };
+        let at = arrow(&ui);
+        ui.click_at(at);
+        compared_again(&mut ui);
+        assert_eq!(ui.text(), new);
+        compared_again(&mut ui);
+        assert!(says(&ui, "1 change  +1 −1") || says(&ui, "1 of 1 change  +1 −1"));
+
+        // Ignore Case is another comparison
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, CMD_COMPARE_IGNORE_CASE);
+        ui.settle();
+        compared_again(&mut ui);
+        assert!(says(&ui, "+1 −1"));
+
+        // the other document closes: its last text stays
+        ui.app()
+            .compares
+            .values_mut()
+            .for_each(|c| assert!(c.other.is_empty()));
+        ui.app().tabs.remove(0);
+        ui.app().active = 0;
+        ui.settle();
+        assert_eq!(of(ui.app(), 0).unwrap().other, old);
+    });
+}

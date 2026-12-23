@@ -20,11 +20,24 @@
 //!     session or a Replace All.
 //! 11. With several files open: going to the next tab, a tab a frame.
 //!
+//! With `NOTEPADEX_BENCH_WORK=file` it does the things that can make the
+//! window hang instead, on that file (it is changed). Each is started in
+//! one frame, and the frames are timed until it is done and [`AFTER`] more
+//! were drawn: work on another thread is fine, a long frame is not.
+//!
+//! 1. Opening the file.
+//! 2. Find Next, [`FINDS`] times, for the word `needle`.
+//! 3. Replace All of it, and undoing that.
+//! 4. Saving.
+//! 5. With `NOTEPADEX_BENCH_OTHER=file`: comparing with that file, and
+//!    typing meanwhile.
+//!
 //! The time of a frame is that of NotepadEX's own code, from the input it
 //! gets to the shapes it hands to egui. Drawing them is left out: it
 //! measures the graphics card (or the lack of one, on a build server).
 
 use crate::app::App;
+use crate::resources::cmd;
 use egui::{pos2, vec2, Event, Key, Modifiers, RawInput};
 use std::time::{Duration, Instant};
 
@@ -47,6 +60,15 @@ const REST: f64 = 1.0;
 /// What is typed, over and over.
 const TYPED: &str = "let value = compute(index, 42); // note\n";
 
+/// Times Find Next is asked for.
+const FINDS: usize = 20;
+/// Frames timed once a piece of work is done.
+const AFTER: usize = 10;
+/// Seconds a piece of work takes at most; then it counts as not measured.
+const GIVE_UP: f64 = 60.0;
+/// Characters typed into a comparison.
+const COMPARED: usize = 50;
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Step {
     Settle,
@@ -60,13 +82,59 @@ enum Step {
     Carets,
     Edited,
     Switching,
+    Work(Work),
+}
+
+/// What can make the window hang.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Work {
+    Opening,
+    Finding,
+    Replacing,
+    Undoing,
+    Saving,
+    Comparing,
+}
+
+impl Work {
+    fn name(self) -> &'static str {
+        match self {
+            Work::Opening => "opening",
+            Work::Finding => "finding",
+            Work::Replacing => "replacing",
+            Work::Undoing => "undoing",
+            Work::Saving => "saving",
+            Work::Comparing => "comparing",
+        }
+    }
+
+    fn next(self) -> Option<Work> {
+        Some(match self {
+            Work::Opening => Work::Finding,
+            Work::Finding => Work::Replacing,
+            Work::Replacing => Work::Undoing,
+            Work::Undoing => Work::Saving,
+            Work::Saving => Work::Comparing,
+            Work::Comparing => return None,
+        })
+    }
+}
+
+/// The files of `NOTEPADEX_BENCH_WORK`.
+struct Files {
+    work: std::path::PathBuf,
+    other: Option<std::path::PathBuf>,
+    /// Characters before the Replace All.
+    chars: usize,
+    /// Frames when the work was done, and the milliseconds until then.
+    done: Option<(usize, f64)>,
 }
 
 impl Step {
     /// What the times of its frames are called, and the step after it.
     fn timed(self) -> Option<(&'static str, Option<Step>)> {
         Some(match self {
-            Step::Settle | Step::Idle => return None,
+            Step::Settle | Step::Idle | Step::Work(_) => return None,
             Step::Typing => ("typing", Some(Step::Rest)),
             Step::Rest => ("rest", Some(Step::Caret)),
             Step::Caret => ("caret", Some(Step::Scrolling)),
@@ -92,6 +160,7 @@ pub struct Bench {
     /// Milliseconds of the frames of the step.
     times: Vec<f64>,
     result: serde_json::Map<String, serde_json::Value>,
+    files: Option<Files>,
 }
 
 /// The benchmark, when this run is one.
@@ -105,11 +174,17 @@ pub fn start() -> Option<Box<Bench>> {
         frame_began: None,
         times: Vec::new(),
         result: Default::default(),
+        files: std::env::var_os("NOTEPADEX_BENCH_WORK").map(|work| Files {
+            work: work.into(),
+            other: std::env::var_os("NOTEPADEX_BENCH_OTHER").map(Into::into),
+            chars: 0,
+            done: None,
+        }),
     }))
 }
 
 /// Before each frame: the input the step makes.
-pub fn input(app: &mut App, raw: &mut RawInput) {
+pub fn input(app: &mut App, ctx: &egui::Context, raw: &mut RawInput) {
     let Some(b) = app.bench.as_mut() else {
         return;
     };
@@ -123,6 +198,44 @@ pub fn input(app: &mut App, raw: &mut RawInput) {
     };
     match b.step {
         Step::Settle | Step::Idle | Step::Rest => {}
+        Step::Work(work) => {
+            let first = b.frames == 0;
+            let again = b.frames < FINDS;
+            let Some(files) = b.files.as_ref() else {
+                return;
+            };
+            let (path, other) = (files.work.clone(), files.other.clone());
+            match work {
+                Work::Opening if first => app.open_path(&path),
+                Work::Finding if again => {
+                    app.dialogs.find.set_text("IDFINDWHAT", "needle");
+                    app.dialogs.find.set_checked("IDWRAP", true);
+                    crate::find_ops::dialog_button(app, ctx, "IDC_FINDNEXT");
+                }
+                Work::Replacing if first => {
+                    let chars = app.doc().len_chars();
+                    if let Some(files) = app.bench.as_mut().and_then(|b| b.files.as_mut()) {
+                        files.chars = chars;
+                    }
+                    // nothing selected: in the whole document
+                    app.doc().set_caret(0, false);
+                    app.dialogs.find.set_text("IDREPLACEWITH", "needles");
+                    crate::find_ops::dialog_button(app, ctx, "IDREPLACEALL");
+                }
+                Work::Undoing if first => app.pending_commands.push(cmd::IDM_EDIT_UNDO),
+                Work::Saving if first => {
+                    app.doc().replace_range(0, 0, " ");
+                    app.pending_commands.push(cmd::IDM_FILE_SAVE);
+                }
+                Work::Comparing if first => {
+                    if let Some(other) = other {
+                        crate::compare::compare_with_file(app, other);
+                    }
+                }
+                Work::Comparing => raw.events.push(Event::Text("x".into())),
+                _ => {}
+            }
+        }
         Step::Switching => {
             let next = (app.active + 1) % app.tabs.len();
             app.activate(next);
@@ -183,6 +296,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             b.frames += 1;
             if b.frames > 1 && since >= SETTLE {
                 b.put("startup_frames", b.frames as f64);
+                if b.files.is_some() {
+                    b.next(Step::Work(Work::Opening));
+                    app.bench = Some(b);
+                    ctx.request_repaint();
+                    return;
+                }
                 b.memory("memory_mb");
                 b.next(Step::Idle);
                 wake(ctx, IDLE);
@@ -202,6 +321,33 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 return;
             }
         }
+        Step::Work(work) => {
+            b.frames += 1;
+            b.times.extend(took.map(|t| t.as_secs_f64() * 1000.0));
+            let frames = b.frames;
+            let files = b.files.as_mut().expect("it is what the work is on");
+            if files.done.is_none() && is_done(app, work, files, frames) {
+                files.done = Some((frames, since * 1000.0));
+            }
+            let over = files.done.is_some_and(|(at, _)| frames >= at + AFTER);
+            if over || since >= GIVE_UP {
+                let compares = files.other.is_some();
+                if let Some((_, ms)) = files.done.take() {
+                    b.frame_times(work.name());
+                    b.put(&format!("{}_done_ms", work.name()), ms);
+                }
+                match work.next().filter(|w| *w != Work::Comparing || compares) {
+                    Some(next) => {
+                        if next == Work::Comparing {
+                            middle(app);
+                        }
+                        b.next(Step::Work(next));
+                    }
+                    None => b.end(),
+                }
+            }
+            ctx.request_repaint();
+        }
         step => {
             let (name, next) = step.timed().expect("the others are above");
             b.frames += 1;
@@ -218,10 +364,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 // one document: there is no other tab to go to
                 let next = next.filter(|n| *n != Step::Switching || app.tabs.len() > 1);
                 let Some(next) = next else {
-                    b.memory("memory_after_mb");
-                    let text = serde_json::Value::Object(b.result).to_string();
-                    let saved = std::fs::write(&b.out, text);
-                    std::process::exit(if saved.is_ok() { 0 } else { 1 });
+                    b.end();
                 };
                 match next {
                     Step::Erasing => middle(app),
@@ -238,6 +381,25 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     app.bench = Some(b);
+}
+
+/// Whether the document shows that `work` is done, after `frames` frames.
+fn is_done(app: &mut App, work: Work, files: &Files, frames: usize) -> bool {
+    let doc = app.doc();
+    match work {
+        Work::Opening => {
+            // the text is plain ASCII, maybe with other line endings
+            let bytes = std::fs::metadata(&files.work).map_or(0, |m| m.len() as usize);
+            let name = |p: &std::path::Path| p.file_name().map(|n| n.to_owned());
+            doc.path.as_deref().and_then(name) == name(&files.work)
+                && doc.len_chars() > bytes / 10 * 9
+        }
+        Work::Finding => frames >= FINDS && doc.selected_text() == "needle",
+        Work::Replacing => doc.len_chars() > files.chars,
+        Work::Undoing => doc.len_chars() == files.chars,
+        Work::Saving => !doc.is_dirty(),
+        Work::Comparing => frames >= COMPARED,
+    }
 }
 
 /// View > Monitoring for the open `.tail` files.
@@ -291,6 +453,14 @@ fn edit_everywhere(app: &mut App) {
 }
 
 impl Bench {
+    /// Writes the result and quits.
+    fn end(&mut self) -> ! {
+        self.memory("memory_after_mb");
+        let text = serde_json::Value::Object(std::mem::take(&mut self.result)).to_string();
+        let saved = std::fs::write(&self.out, text);
+        std::process::exit(if saved.is_ok() { 0 } else { 1 });
+    }
+
     fn next(&mut self, step: Step) {
         self.step = step;
         self.began = (Instant::now(), processor_seconds());

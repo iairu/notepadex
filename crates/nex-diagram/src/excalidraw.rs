@@ -119,6 +119,8 @@ pub struct Scene {
     source: String,
     /// It is written over several lines.
     pretty: bool,
+    /// Its lines end in `\r\n` (in `source` they do not).
+    crlf: bool,
     /// Where the lists of elements and pictures stand in the file.
     at_elements: Range<usize>,
     at_files: Option<Range<usize>>,
@@ -585,10 +587,11 @@ pub fn percent(s: &str) -> Vec<u8> {
 
 impl Scene {
     pub fn parse(source: &str, fonts: Fonts) -> Result<Scene, String> {
+        let (source, crlf) = crate::unix_lines(source);
         let text = if source.trim().is_empty() {
             EMPTY
         } else {
-            source
+            &source
         };
         let mut els: Vec<El> = Vec::new();
         let mut at_elements = 0..0;
@@ -659,6 +662,7 @@ impl Scene {
             pretty: text[at_elements.start..].starts_with("[\n")
                 || text.starts_with("{\n")
                 || text.starts_with("{\r"),
+            crlf,
             source: text.into(),
             at_elements,
             at_files,
@@ -704,6 +708,12 @@ impl Scene {
 
     /// The look of the next shape, to carry over to another reading of the
     /// file.
+    /// The fields of an element.
+    pub fn element(&self, id: &str) -> Option<&J> {
+        self.index.get(id).map(|i| &self.els[*i].j)
+    }
+
+    /// How the next shape looks.
     pub fn next(&self) -> &J {
         &self.next
     }
@@ -3255,6 +3265,9 @@ impl Model for Scene {
         }
         self.files_changed = false;
         self.state_changed = false;
+        if self.crlf {
+            return out.replace('\n', "\r\n");
+        }
         out
     }
 }

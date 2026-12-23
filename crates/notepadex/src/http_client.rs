@@ -1002,20 +1002,22 @@ pub fn go_to(app: &mut App, ctx: &egui::Context, id: u64) {
     let Some(e) = app.http.entry(id).cloned() else {
         return;
     };
-    let Some(path) = e.file.filter(|p| crate::platform::IS_WEB || p.is_file()) else {
+    let Some(path) = e
+        .file
+        .clone()
+        .filter(|p| crate::platform::IS_WEB || p.is_file())
+    else {
         // written anew from what the history knows
         new_document(app, &format!("{} {}\n", e.method, e.url), "http");
         return;
     };
-    match app
-        .tabs
-        .iter()
-        .position(|t| t.doc.path.as_deref() == Some(&path))
-    {
-        Some(i) => app.activate(i),
-        None => app.open_path(&path),
-    }
-    let Some(di) = active(app).filter(|di| app.tabs[*di].doc.path.as_deref() == Some(&path)) else {
+    let ctx = ctx.clone();
+    app.open_path_then(&path, move |app| show_request(app, &ctx, &e));
+}
+
+/// Puts the caret at the request of `e` in the document in front.
+fn show_request(app: &mut App, ctx: &egui::Context, e: &Entry) {
+    let Some(di) = active(app) else {
         return;
     };
     let file = file_of(app, di);

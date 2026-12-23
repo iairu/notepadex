@@ -217,7 +217,11 @@ impl App {
                 Step::Command(id) if crate::scripts::is_script(*id) => {
                     crate::scripts::run_now(self, ctx, *id)
                 }
-                Step::Command(id) => self.run_command(ctx, *id),
+                Step::Command(id) => {
+                    self.run_command(ctx, *id);
+                    // the next step may need the file
+                    crate::saving::wait_all(self);
+                }
                 Step::Find(step) => {
                     crate::find_ops::play(self, ctx, step);
                 }
