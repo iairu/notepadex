@@ -5,6 +5,7 @@ use super::saved::{self, Saved, Settings};
 use super::windows::{self, Ask, Edit, EditAct, Review, ReviewAct};
 use super::*;
 use crate::agent::secrets;
+use crate::motion::UiExt as _;
 use crate::panels::Panel;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use egui::{pos2, vec2, Align2, Context, FontId, Rect, RichText, Sense};
@@ -1473,7 +1474,7 @@ fn bar(db: &mut Database, ui: &mut Ui, doc: Option<u64>, acts: &mut Vec<Act>) {
             .response
             .on_hover_text("The most rows shown of a statement");
         if running {
-            ui.spinner();
+            ui.busy();
         }
         if let Some(id) = target.filter(|id| db.open.get(id).is_some_and(|o| o.in_transaction)) {
             ui.label(RichText::new("Transaction open").strong());
@@ -2029,7 +2030,7 @@ fn results_ui(db: &mut Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mu
             );
         }
         if tab.busy {
-            ui.spinner();
+            ui.busy();
         } else if !tab.set.columns.is_empty() {
             let mut s = tab.summary();
             if !tab.filter.is_empty() {

@@ -811,7 +811,12 @@ pub fn show_controls(
             state.highlight = None;
         } else if let Some(c) = dlg.controls.iter().find(|c| key(c) == wanted) {
             // fades out over the last half second
-            let alpha = ((until - now) / 0.5).clamp(0.0, 1.0) as f32;
+            let still = crate::motion::off();
+            let alpha = if still {
+                1.0
+            } else {
+                ((until - now) / 0.5).clamp(0.0, 1.0) as f32
+            };
             let mut r = rect_px(origin, c);
             if c.kind == ControlKind::ComboBox {
                 r.set_height((13.0 * DLU_Y).round());
@@ -822,7 +827,12 @@ pub fn show_controls(
                 Stroke::new(2.0, HIGHLIGHT.gamma_multiply(alpha)),
                 StrokeKind::Outside,
             );
-            ui.ctx().request_repaint();
+            if still {
+                let left = std::time::Duration::from_secs_f64(until - now);
+                ui.ctx().request_repaint_after(left);
+            } else {
+                ui.ctx().request_repaint();
+            }
         }
     }
     events

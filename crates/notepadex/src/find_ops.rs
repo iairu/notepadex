@@ -9,6 +9,7 @@ use crate::file_search::{Matcher, Progress};
 use crate::find::{find_chars, replace_in, replacement_at, Query};
 use crate::find_macro::{Button, FindStep};
 use crate::macros::{Step, Times};
+use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
 use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
@@ -2951,7 +2952,7 @@ fn progress_ui(ui: &mut Ui, run: &Running) -> bool {
             .button("Stop")
             .on_hover_text("Stop searching and keep what was found")
             .clicked();
-        ui.spinner();
+        ui.busy();
         ui.label(if total == 0 {
             "Fetching the files from the server...".to_string()
         } else if p.is_listed() {

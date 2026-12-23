@@ -4036,7 +4036,10 @@ fn show_editor(
             // Caret Settings > Blink rate: on for half the period, off for
             // the other half; the slowest end does not blink
             let t = ui.input(|i| i.time);
-            let half = pf.blink_ms as u64;
+            let half = match crate::motion::off() {
+                true => 0,
+                false => pf.blink_ms as u64,
+            };
             let on = half == 0 || (t * 1000.0) as u64 % (2 * half) < half;
             if half > 0 {
                 // drawn again when it turns on or off, not in between: an

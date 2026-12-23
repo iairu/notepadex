@@ -18,6 +18,7 @@
 
 use crate::app::App;
 use crate::find::{to_chars, Query};
+use crate::motion::UiExt as _;
 use egui::{Align2, Color32, FontId, Sense, Ui};
 use fancy_regex::Regex;
 use nex_core::Encoding;
@@ -1651,7 +1652,7 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, history: bool, look: &Look, act: &m
     let found = format!("{} in {}", matches_text(total), files_text(s.files.len()));
     ui.horizontal(|ui| {
         if let Some(w) = &s.work {
-            ui.spinner();
+            ui.busy();
             let done = w.progress.done.load(Ordering::Relaxed);
             let of = match w.progress.total.load(Ordering::Relaxed) {
                 0 => String::new(),

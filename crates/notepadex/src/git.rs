@@ -26,6 +26,7 @@ pub mod stash;
 pub mod undo;
 
 use crate::app::App;
+use crate::motion::UiExt as _;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -2042,7 +2043,7 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             }
         }
         if app.git.busy > 0 {
-            ui.spinner();
+            ui.busy();
         }
     });
     ui.horizontal(|ui| {
@@ -2339,7 +2340,7 @@ fn changes_ui(
             file_section(app, ui, &root, "Staged Changes", &staged, true, act);
             file_section(app, ui, &root, "Changes", &changed, false, act);
             if loading {
-                ui.spinner();
+                ui.busy();
             }
         });
 }
@@ -2503,7 +2504,7 @@ fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs
     let Some(history) = app.git.logs.get(root).cloned() else {
         #[cfg(not(target_arch = "wasm32"))]
         app.git.ask_log(&ui.ctx().clone(), root, current_only);
-        ui.spinner();
+        ui.busy();
         return;
     };
     if history.commits.is_empty() {
@@ -2749,7 +2750,7 @@ fn stashes_ui(
     app.git.stash_tracked_only = !untracked;
     ui.separator();
     let Some(list) = app.git.stashes.get(root).cloned() else {
-        ui.spinner();
+        ui.busy();
         return;
     };
     if list.is_empty() {
@@ -3021,7 +3022,7 @@ fn hunks_ui(
     else {
         ui.horizontal(|ui| {
             ui.add_space(20.0);
-            ui.spinner();
+            ui.busy();
         });
         return;
     };
@@ -3149,7 +3150,7 @@ fn branch_picker(
                 let enter = te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 let typed = app.git.picker_text.trim().to_string();
                 let Some(list) = list else {
-                    ui.spinner();
+                    ui.busy();
                     return;
                 };
                 let shown: Vec<&branches::Branch> = list

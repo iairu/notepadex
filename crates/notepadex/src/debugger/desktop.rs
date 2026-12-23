@@ -5,6 +5,7 @@
 use super::dap_ext::{self, Build};
 use super::*;
 use crate::ext_host;
+use crate::motion::UiExt as _;
 use egui::RichText;
 use nex_ext_host::dap::{
     AdapterStart, Capabilities, Command, ExceptionChoice, ExceptionFilter, ExceptionInfo, Frame,
@@ -1824,7 +1825,7 @@ fn debugger_ui(
             b(ui, CMD_STOP_ALL, "Stop All", true);
         }
         if let Some(busy) = &state.busy {
-            ui.spinner();
+            ui.busy();
             ui.label(busy);
         } else if !state.status.is_empty() {
             ui.label(RichText::new(&state.status).italics());

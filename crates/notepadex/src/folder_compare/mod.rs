@@ -14,6 +14,7 @@ pub mod scan;
 
 use crate::app::App;
 use crate::compare as cmp;
+use crate::motion::UiExt as _;
 use crate::scroll_menu::ResponseExt as _;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui};
 use scan::{Entry, Kind, Meta, Options, Progress, Status};
@@ -550,11 +551,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 }
             }
             if let Some(j) = &f.job {
-                ui.spinner();
+                ui.busy();
                 ui.weak(format!("{} read", j.progress.seen.load(Ordering::Relaxed)));
                 ctx.request_repaint_after(std::time::Duration::from_millis(100));
             } else if f.work.is_some() {
-                ui.spinner();
+                ui.busy();
                 ui.weak("Working…");
             } else if counts[..3].iter().all(|&n| n == 0) {
                 ui.weak("The folders are identical");

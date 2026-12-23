@@ -122,7 +122,13 @@ pub fn show(
     match &reveal {
         Some(r) => {
             ctx.data_mut(|d| d.insert_temp(reveal_id, r.clone()));
-            ctx.request_repaint();
+            if crate::motion::off() && !r.scroll {
+                // only to take the mark away again
+                let left = (r.since + FLASH_SECS - now).max(0.0) + 0.01;
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+            } else {
+                ctx.request_repaint();
+            }
         }
         None => ctx.data_mut(|d| d.remove::<Reveal>(reveal_id)),
     }
@@ -440,6 +446,9 @@ const SYNONYMS: &[(&str, &str)] = &[
     ("restore", "session"),
     ("lsp", "language server"),
     ("ai", "agent"),
+    ("motion", "animation"),
+    ("fade", "animation"),
+    ("transitions", "animation"),
 ];
 
 /// One indented row of the search results; true when clicked.

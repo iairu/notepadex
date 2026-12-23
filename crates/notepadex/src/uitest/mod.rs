@@ -17,6 +17,7 @@
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
 //! - `macros` records searches in the Find dialog and plays them.
+//! - `motion` turns the animations off, and looks for any left.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
@@ -46,6 +47,7 @@ mod find_files;
 mod large;
 mod macros;
 mod menus;
+mod motion;
 mod plugin_popups;
 mod raster;
 mod replace_files;
