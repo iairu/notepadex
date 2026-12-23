@@ -360,6 +360,8 @@ mod web {
     pub fn drop_outside(_app: &mut App, _ctx: &egui::Context, _id: u64, _place: super::Dropped) {}
 
     pub fn to_new_window(_app: &mut App, _ctx: &egui::Context, _index: usize, _keep: bool) {}
+
+    pub fn open_folder(_app: &mut App, _ctx: &egui::Context, _dir: &std::path::Path) {}
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -936,15 +938,58 @@ mod native {
                 }
             }
         }
-        // cascade from this window
-        app.windows.spawned += 1;
-        let step = 30.0 * app.windows.spawned as f32;
-        let pos = ctx
-            .input(|i| i.viewport().outer_rect)
-            .map(|r| r.min + vec2(step, step));
+        let pos = cascade(app, ctx);
         if spawn(app, &payload, pos, ctx.pixels_per_point()) && !keep {
             let_go(app, ctx, id);
         }
+    }
+
+    /// The place of the next new window: a little further than the last.
+    fn cascade(app: &mut App, ctx: &egui::Context) -> Option<Pos2> {
+        app.windows.spawned += 1;
+        let step = 30.0 * app.windows.spawned as f32;
+        ctx.input(|i| i.viewport().outer_rect)
+            .map(|r| r.min + vec2(step, step))
+    }
+
+    /// Opens `dir` in a new window, as the only folder of its Folder as
+    /// Workspace. This window stays as it is.
+    pub fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
+        if !nex_core::fs::is_dir(dir) {
+            app.notify(ctx, format!("\"{}\" doesn't exist anymore", dir.display()));
+            return;
+        }
+        let pos = cascade(app, ctx);
+        if let Err(e) = start(&[dir.as_os_str()], pos, ctx.pixels_per_point()) {
+            cannot_open(app, e);
+        }
+    }
+
+    /// Starts NotepadEX with a new window that opens `what`, at `pos` (in
+    /// points of `ppp` pixels).
+    fn start(what: &[&std::ffi::OsStr], pos: Option<Pos2>, ppp: f32) -> std::io::Result<()> {
+        let exe = crate::appimage::program()?;
+        let shown: Vec<_> = what.iter().map(|a| a.to_string_lossy()).collect();
+        if crate::outside::kept_in("new window", &shown.join(" ")) {
+            return Ok(());
+        }
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("--new-window").args(what);
+        if let Some(p) = pos {
+            cmd.arg("--pos")
+                .arg(format!("{},{}", p.x.round(), p.y.round()));
+            let px = p * ppp;
+            cmd.arg("--pos-px")
+                .arg(format!("{},{}", px.x.round(), px.y.round()));
+        }
+        cmd.spawn().map(|_| ())
+    }
+
+    fn cannot_open(app: &mut App, e: std::io::Error) {
+        app.dialogs.message(
+            "New window",
+            format!("Cannot open a new NotepadEX window.\n{e}"),
+        );
     }
 
     /// Starts a new window with one tab, at `pos` (in points of `ppp` pixels).
@@ -957,30 +1002,12 @@ mod native {
             random_token()
         ));
         let result = std::fs::write(&file, payload.to_json().to_string())
-            .and_then(|_| crate::appimage::program())
-            .and_then(|exe| {
-                if crate::outside::kept_in("new window", &file.display().to_string()) {
-                    return Ok(());
-                }
-                let mut cmd = std::process::Command::new(exe);
-                cmd.arg("--new-window").arg("--tab-file").arg(&file);
-                if let Some(p) = pos {
-                    cmd.arg("--pos")
-                        .arg(format!("{},{}", p.x.round(), p.y.round()));
-                    let px = p * ppp;
-                    cmd.arg("--pos-px")
-                        .arg(format!("{},{}", px.x.round(), px.y.round()));
-                }
-                cmd.spawn().map(|_| ())
-            });
+            .and_then(|_| start(&["--tab-file".as_ref(), file.as_os_str()], pos, ppp));
         match result {
             Ok(_) => true,
             Err(e) => {
                 let _ = std::fs::remove_file(&file);
-                app.dialogs.message(
-                    "New window",
-                    format!("Cannot open a new NotepadEX window.\n{e}"),
-                );
+                cannot_open(app, e);
                 false
             }
         }

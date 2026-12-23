@@ -1493,6 +1493,11 @@ impl App {
         let workspace = launch.folders_as_workspace;
         #[cfg(target_arch = "wasm32")]
         let workspace = false;
+        // a folder in a new window leaves the folders of the others alone
+        #[cfg(not(target_arch = "wasm32"))]
+        if launch.new_window && launch.files.iter().any(|f| nex_core::fs::is_dir(f)) {
+            crate::session::keep_own_folders(&mut app);
+        }
         crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some((old, new)) = &launch.diff {
@@ -3920,6 +3925,12 @@ impl App {
                 }
             }
         }
+        // a field is one line high: a message of several lines (a language
+        // server's error) would be centred as a block and cut off
+        let first = one_line(&message.unwrap_or(language));
+        for (text, _) in &mut fields {
+            *text = one_line(text);
+        }
         let narrow = crate::platform::IS_WEB && ui.available_width() < 900.0;
         let fields = if narrow {
             // On a narrow screen the fields keep their order from the left
@@ -3938,8 +3949,7 @@ impl App {
                         ui.spacing_mut().item_spacing.x = 0.0;
                         let font = FontId::proportional(12.0);
                         let (ink, line) = (self.theme.text, self.theme.line);
-                        let message = message.unwrap_or_else(|| language.clone());
-                        for (text, min) in std::iter::once((message, 0.0)).chain(fields) {
+                        for (text, min) in std::iter::once((first, 0.0)).chain(fields) {
                             let spoken = text.clone();
                             let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
                             let _ = min;
@@ -4077,15 +4087,25 @@ impl App {
                 #[cfg(not(target_arch = "wasm32"))]
                 crate::update::status(self, ui);
                 let rest = ui.available_rect_before_wrap();
-                let first = message.unwrap_or_else(|| language.clone());
-                crate::a11y::label(ui, egui::Id::unique("status-field-first"), rest, &first);
-                ui.painter().with_clip_rect(rest).text(
-                    pos2(rest.left() + 5.0, rest.center().y),
-                    Align2::LEFT_CENTER,
-                    first,
-                    FontId::proportional(12.0),
+                let id = egui::Id::unique("status-field-first");
+                let resp = ui.interact(rest, id, Sense::hover());
+                crate::a11y::text_label(&resp, &first);
+                let font = FontId::proportional(12.0);
+                let mut job =
+                    egui::text::LayoutJob::simple_singleline(first.clone(), font, self.theme.text);
+                job.wrap =
+                    egui::text::TextWrapping::truncate_at_width((rest.width() - 10.0).max(0.0));
+                let galley = ui.painter().layout_job(job);
+                let cut = galley.elided;
+                ui.painter().with_clip_rect(rest).galley(
+                    pos2(rest.left() + 5.0, rest.center().y - galley.size().y / 2.0),
+                    galley,
                     self.theme.text,
                 );
+                // what does not fit is in the tooltip
+                if cut {
+                    resp.on_hover_text(first);
+                }
             });
         });
     }
@@ -4099,6 +4119,15 @@ impl App {
             self.title = title;
         }
     }
+}
+
+/// `text` with its lines joined by spaces, for a place one line high.
+fn one_line(text: &str) -> String {
+    if !text.contains(['\n', '\r']) {
+        return text.to_string();
+    }
+    let lines = text.lines().map(str::trim).filter(|l| !l.is_empty());
+    lines.collect::<Vec<_>>().join(" ")
 }
 
 impl eframe::App for App {
@@ -4976,7 +5005,9 @@ impl App {
                              shown: &crate::syntax::Shown| {
             let mut runs = match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(tab_id, name, doc, first, last),
-                None => syntax.lines(tab_id, language, doc, extension_theme, first, last, shown),
+                None => {
+                    syntax.lines_soon(tab_id, language, doc, extension_theme, first, last, shown)
+                }
             };
             if let Some(spans) = &semantic {
                 crate::lsp::overlay_semantic(&mut runs, first, last, spans, |capture| {

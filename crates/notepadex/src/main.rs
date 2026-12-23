@@ -180,6 +180,8 @@ mod structural;
 mod styler;
 mod switcher;
 mod syntax;
+#[cfg(not(target_arch = "wasm32"))]
+mod syntax_behind;
 mod syntax_errors;
 mod syntax_window;
 mod tables;
