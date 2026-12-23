@@ -297,7 +297,10 @@ impl FindStep {
     /// asks first.
     pub fn asks(&self, app: &App) -> bool {
         match self.button {
-            Button::ReplaceInFiles | Button::ReplaceInProjects => !self.find.is_empty(),
+            // the web app shows the changes first
+            Button::ReplaceInFiles | Button::ReplaceInProjects => {
+                !self.find.is_empty() && !crate::platform::IS_WEB
+            }
             Button::ReplaceAllOpened => {
                 !self.find.is_empty() && crate::find_ops::asks_for_open_documents(app)
             }

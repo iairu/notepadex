@@ -127,7 +127,7 @@ fn now_ms() -> u64 {
     }
 }
 
-fn ago(ms: u64) -> String {
+pub fn ago(ms: u64) -> String {
     let s = now_ms().saturating_sub(ms) / 1000;
     match s {
         0..=59 => "just now".into(),

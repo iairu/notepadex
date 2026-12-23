@@ -134,7 +134,26 @@ fn replacing_in_files_asks_once() {
         command(&mut ui, cmd::IDM_MACRO_STARTRECORDINGMACRO);
         press(&mut ui, "IDD_FINDINFILES_REPLACEINFILES");
         assert!(ui.app().macros.current.is_empty(), "not before the answer");
-        answer(&mut ui, "Yes");
+        // the window that lists the changes, once it has searched
+        for _ in 0..200 {
+            ui.settle();
+            if ui
+                .seen()
+                .iter()
+                .any(|s| s.label.starts_with("Replace 1 match"))
+            {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        answer(&mut ui, "Replace 1 match");
+        for _ in 0..200 {
+            ui.settle();
+            if ui.app().replace_files.can_undo() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
         command(&mut ui, cmd::IDM_MACRO_STOPRECORDINGMACRO);
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "dog");
         assert_eq!(ui.app().macros.current.len(), 1);
@@ -186,7 +205,10 @@ fn scripts_search_as_the_dialog_does() {
 
 fn answer(ui: &mut Ui, name: &str) {
     let seen = ui.seen();
-    let button = seen.iter().find(|s| s.label == name).expect("the question");
+    let button = seen
+        .iter()
+        .find(|s| s.enabled && s.label.starts_with(name))
+        .expect("the question");
     let at = button.rect.center();
     ui.click_at(at);
     ui.settle();
