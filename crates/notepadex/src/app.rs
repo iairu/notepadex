@@ -768,10 +768,32 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in [
+        ("NPP Plug-Ins: Plugins Admin...", cmd::IDM_SETTING_PLUGINADM),
+        (
+            "Macro: Modify Shortcut/Delete Macro...",
+            cmd::IDM_SETTING_SHORTCUT_MAPPER_MACRO,
+        ),
+        (
+            "Run: Modify Shortcut/Delete Command...",
+            cmd::IDM_SETTING_SHORTCUT_MAPPER_RUN,
+        ),
+    ] {
+        out.push(Entry {
+            label: label.to_string(),
+            action: Action::Command(id),
+        });
+    }
     out.push(Entry {
         label: format!("NPP Plug-Ins: {}", crate::nexplugins::MANAGER_TITLE),
         action: Action::Command(crate::nexplugins::CMD_MANAGER),
     });
+    for (label, id) in crate::bundled_plugins::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (id, title) in crate::extensions::titles() {
         out.push(Entry {
             label: format!("{}: {title}", crate::extensions::MENU_TITLE),

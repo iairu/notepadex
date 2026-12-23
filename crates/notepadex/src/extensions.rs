@@ -205,6 +205,36 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
 }
 
 /// The Zed Extensions menu, after Plugins in the menu bar.
+/// The menus Theme and Icon Theme, for the command palette.
+pub fn palette_themes(app: &App) -> Vec<(String, i32)> {
+    let store = &app.extensions.store;
+    let mut out = vec![
+        (
+            format!(
+                "{MENU_TITLE}: Theme: Default ({} / {})",
+                nex_ext::DEFAULT_LIGHT_THEME,
+                nex_ext::DEFAULT_DARK_THEME
+            ),
+            CMD_EXT_THEME_DEFAULT,
+        ),
+        (
+            format!("{MENU_TITLE}: Theme: NotepadEX (Preferences > Dark Mode)"),
+            CMD_EXT_THEME_BUILT_IN,
+        ),
+        (
+            format!("{MENU_TITLE}: Icon Theme: None (document state icons)"),
+            CMD_EXT_ICON_THEME_NONE,
+        ),
+    ];
+    for (id, (_, _, t)) in (CMD_EXT_THEME_FIRST..CMD_EXT_ICON_THEME_FIRST).zip(store.themes()) {
+        out.push((format!("{MENU_TITLE}: Theme: {}", t.name), id));
+    }
+    for (id, (_, t)) in (CMD_EXT_ICON_THEME_FIRST..=CMD_EXT_LAST).zip(store.icon_themes()) {
+        out.push((format!("{MENU_TITLE}: Icon Theme: {}", t.name), id));
+    }
+    out
+}
+
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
     ui.scroll_menu_button(crate::native_lang::ui(MENU_TITLE).as_ref(), |ui| {
         let ext = &app.extensions;

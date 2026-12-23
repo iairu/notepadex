@@ -256,6 +256,7 @@ impl App {
         let opening = self.palette.focus;
         if opening {
             crate::profiles::update_palette(self);
+            crate::palette_live::update(self);
         }
         let documents: Vec<(String, String)> = self
             .tabs

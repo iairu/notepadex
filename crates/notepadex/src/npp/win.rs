@@ -1753,9 +1753,18 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     menu_items(app, h.plugins_menu, ui, clicked);
 }
 
-fn menu_items(app: &App, menu: HMENU, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
+/// An entry of a menu of the host.
+struct HostItem {
+    /// Without its mnemonic and its shortcut; empty for a separator.
+    label: String,
+    keys: Option<String>,
+    info: MENUITEMINFOW,
+}
+
+fn host_items(menu: HMENU) -> Vec<HostItem> {
     // SAFETY: reading a menu of the host (or one a plugin added to it).
     let n = unsafe { GetMenuItemCount(menu) };
+    let mut out = Vec::new();
     for i in 0..n.max(0) as u32 {
         let mut text = [0u16; 256];
         // SAFETY: as above; the text buffer is as long as cch says.
@@ -1768,20 +1777,54 @@ fn menu_items(app: &App, menu: HMENU, ui: &mut egui::Ui, clicked: &mut Option<i3
             if GetMenuItemInfoW(menu, i, 1, &mut info) == 0 {
                 continue;
             }
+            // the buffer ends with this turn of the loop
+            info.dwTypeData = std::ptr::null_mut();
             info
         };
-        if info.fType & MFT_SEPARATOR != 0 {
-            ui.separator();
-            continue;
-        }
         let len = text.iter().position(|c| *c == 0).unwrap_or(text.len());
         let full = String::from_utf16_lossy(&text[..len]);
         // "Name\tCtrl+Alt+K": the shortcut after a tab
         let (label, keys) = match full.split_once('\t') {
-            Some((a, b)) => (a.to_string(), Some(b.to_string())),
-            None => (full, None),
+            Some((a, b)) => (a, Some(b.to_string())),
+            None => (full.as_str(), None),
         };
-        let label = nex_rc::strip_mnemonic(&label);
+        out.push(HostItem {
+            label: nex_rc::strip_mnemonic(label),
+            keys,
+            info,
+        });
+    }
+    out
+}
+
+/// The commands of the plugins, for the command palette.
+pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
+    fn walk(menu: HMENU, path: &str, out: &mut Vec<(String, i32)>) {
+        for item in host_items(menu) {
+            if item.info.fType & MFT_SEPARATOR != 0 {
+                continue;
+            }
+            let label = format!("{path}: {}", item.label);
+            if item.info.hSubMenu.is_null() {
+                out.push((label, item.info.wID as i32));
+            } else {
+                walk(item.info.hSubMenu, &label, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    if let Some(h) = app.npp.host.as_ref().filter(|h| !h.plugins.is_empty()) {
+        walk(h.plugins_menu, "NPP Plug-Ins", &mut out);
+    }
+    out
+}
+
+fn menu_items(app: &App, menu: HMENU, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
+    for HostItem { label, keys, info } in host_items(menu) {
+        if info.fType & MFT_SEPARATOR != 0 {
+            ui.separator();
+            continue;
+        }
         if !info.hSubMenu.is_null() {
             ui.scroll_menu_button(label, |ui| menu_items(app, info.hSubMenu, ui, clicked));
             continue;

@@ -958,6 +958,20 @@ fn check(on: bool, title: &str) -> String {
     }
 }
 
+/// Languages in the menu, and in the command palette.
+const MENU_LANGUAGES: usize = (ID_LANG_LAST - ID_LANG_FIRST + 1) as usize;
+
+/// Change Current Language, for the command palette.
+pub fn palette_languages(state: &State) -> impl Iterator<Item = (String, i32)> + '_ {
+    let path = "NPP Plug-Ins: DSpellCheck: Change Current Language";
+    (ID_LANG_FIRST..=ID_LANG_LAST)
+        .zip(&state.installed)
+        .map(move |(id, inst)| {
+            let name = nex_spell::display_name(&inst.code);
+            (format!("{path}: {name}"), id)
+        })
+}
+
 /// NPP Plug-Ins > DSpellCheck.
 pub fn menu(
     state: &State,
@@ -982,7 +996,7 @@ pub fn menu(
                         *clicked = Some(ID_AUTO);
                     }
                     ui.separator();
-                    for (i, inst) in state.installed.iter().enumerate().take(40) {
+                    for (i, inst) in state.installed.iter().enumerate().take(MENU_LANGUAGES) {
                         let id = ID_LANG_FIRST + i as i32;
                         let name = nex_spell::display_name(&inst.code);
                         if ui.button(check(checked(state, id), &name)).clicked() {
