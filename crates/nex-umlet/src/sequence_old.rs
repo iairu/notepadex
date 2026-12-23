@@ -162,9 +162,7 @@ pub fn draw(text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn, String> {
     }
     for m in &messages {
         let y = y(m.row);
-        let edge = |i: usize, side: f64| {
-            axis(i) + if active(i, m.row) { 10.0 * side } else { 0.0 }
-        };
+        let edge = |i: usize, side: f64| axis(i) + if active(i, m.row) { 10.0 * side } else { 0.0 };
         let dash = if m.arrow.contains('.') {
             Dash::Dashed
         } else {

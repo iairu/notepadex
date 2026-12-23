@@ -95,10 +95,7 @@ fn decimal(key: &str, v: &str, range: std::ops::RangeInclusive<f64>) -> Result<f
 }
 
 fn align(key: &str, v: &str, names: [&str; 3]) -> Result<Align, String> {
-    match names
-        .iter()
-        .position(|n| n.eq_ignore_ascii_case(v.trim()))
-    {
+    match names.iter().position(|n| n.eq_ignore_ascii_case(v.trim())) {
         Some(0) => Ok(Align::Left),
         Some(1) => Ok(Align::Center),
         Some(2) => Ok(Align::Right),
@@ -112,9 +109,8 @@ pub fn color_value(key: &str, v: &str, opacity: f64) -> Result<Rgba, String> {
         "none" | "transparent" => return Ok(CLEAR),
         _ => {}
     }
-    let [r, g, b] = color(v).ok_or_else(|| {
-        format!("{key}={v}\na colour such as red or #3c7a00")
-    })?;
+    let [r, g, b] =
+        color(v).ok_or_else(|| format!("{key}={v}\na colour such as red or #3c7a00"))?;
     Ok([r, g, b, (opacity * 255.0) as u8])
 }
 
@@ -178,8 +174,7 @@ impl Props {
                         true
                     }
                     "lt" => {
-                        p.dash =
-                            Some(dash_value(v).ok_or(format!("lt={v}\nValid are: -, ., .."))?);
+                        p.dash = Some(dash_value(v).ok_or(format!("lt={v}\nValid are: -, ., .."))?);
                         true
                     }
                     "lw" => {
@@ -400,12 +395,7 @@ impl Flow<'_> {
                 y += INNER;
             } else if self.inner && l == "innerclass}" {
                 if let Some((top, outside, under)) = inner.pop() {
-                    let r = Rect::new(
-                        self.area.x + inset,
-                        top,
-                        self.area.w - 2.0 * inset,
-                        y - top,
-                    );
+                    let r = Rect::new(self.area.x + inset, top, self.area.w - 2.0 * inset, y - top);
                     // under its text
                     let text = pen.shapes.split_off(under);
                     pen.rect(r);

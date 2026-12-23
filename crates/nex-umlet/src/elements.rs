@@ -639,14 +639,7 @@ pub(crate) fn corner_symbol(pen: &mut Pen, symbol: &str, w: f64, k: f64) {
 pub(crate) fn special_state(pen: &mut Pen, ty: &str, w: f64, h: f64) {
     let r = Rect::new(0.0, 0.0, w, h);
     let c = r.center();
-    let inside = |f: f64| {
-        Rect::new(
-            c.x - w * f / 2.0,
-            c.y - h * f / 2.0,
-            w * f,
-            h * f,
-        )
-    };
+    let inside = |f: f64| Rect::new(c.x - w * f / 2.0, c.y - h * f / 2.0, w * f, h * f);
     let ink = pen.fg;
     match ty {
         "initial" => pen.path(ellipse(inside(0.94)), Some(ink), None),

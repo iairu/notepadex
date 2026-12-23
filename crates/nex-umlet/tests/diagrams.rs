@@ -111,8 +111,8 @@ fn a_relation_keeps_its_points_and_covers_its_texts() {
 #[test]
 fn every_end_of_a_line_is_read_from_both_sides() {
     for m in [
-        "<", "<<", "<<<", "<<<<", "<<<<<", "()", "(+)", ")", "x", "o", "|", "||", ">", ">o",
-        ">|", "|<", "[a]", "[a]<", "[=]",
+        "<", "<<", "<<<", "<<<<", "<<<<<", "()", "(+)", ")", "x", "o", "|", "||", ">", ">o", ">|",
+        "|<", "[a]", "[a]<", "[=]",
     ] {
         for line in ["-", ".", ".."] {
             let e = Element::relation(&format!("lt={m}{line}"), &[pt(0.0, 0.0), pt(90.0, 0.0)]);
@@ -174,7 +174,10 @@ fn words_wrap() {
 #[test]
 fn a_sequence_diagram_says_what_is_wrong() {
     let ok = "title=T\nobj=A~a|B~b\na->b : hello\nb.>a +1\non=a;off=a\n";
-    assert_eq!(draw(&element("UMLSequenceAllInOne", ok), &Look::PRINT).error, None);
+    assert_eq!(
+        draw(&element("UMLSequenceAllInOne", ok), &Look::PRINT).error,
+        None
+    );
     for bad in [
         "obj=A~a\na->c",
         "obj=A~a\nfoo",
@@ -214,25 +217,65 @@ fn code_draws_and_ends() {
         "drawText('a",
         "((((",
     ] {
-        let drawn = draw(&element("UMLClass", &format!("_umletcode=\n{bad}")), &Look::PRINT);
+        let drawn = draw(
+            &element("UMLClass", &format!("_umletcode=\n{bad}")),
+            &Look::PRINT,
+        );
         assert!(drawn.error.is_some(), "{bad}");
     }
     let deep = "(".repeat(100_000);
-    let drawn = draw(&element("UMLClass", &format!("_umletcode=\n{deep}")), &Look::PRINT);
+    let drawn = draw(
+        &element("UMLClass", &format!("_umletcode=\n{deep}")),
+        &Look::PRINT,
+    );
     assert!(drawn.error.is_some());
 }
 
 #[test]
 fn elements_of_older_versions_draw() {
     for k in [
-        "Class", "TemplateClass", "ActiveClass", "Object", "Note", "Text", "Actor", "UseCase",
-        "AlternativeUseCase", "Package", "Interface", "State", "StateSubDiagram", "SendSignal",
-        "ReceiveSignal", "InitialState", "FinalState", "RegionEndState", "HistoryState",
-        "SeqDestroyMark", "Decision", "EER_Rel_Diamond", "ThreeWayRelation", "SynchBar",
-        "SynchBarVertical", "TimeSignal", "Component", "Artefact", "Node", "Systemborder",
-        "SeqObjectActive", "InteractionFrame", "PackageAggregationHierarchy",
-        "Taxonomy_of_Actors", "Taxonomy_of_Workprocesses", "Database", "SimpleComponent",
-        "Socket", "EER_Entity", "SequenceDiagram", "ActivityDiagramText", "Relation",
+        "Class",
+        "TemplateClass",
+        "ActiveClass",
+        "Object",
+        "Note",
+        "Text",
+        "Actor",
+        "UseCase",
+        "AlternativeUseCase",
+        "Package",
+        "Interface",
+        "State",
+        "StateSubDiagram",
+        "SendSignal",
+        "ReceiveSignal",
+        "InitialState",
+        "FinalState",
+        "RegionEndState",
+        "HistoryState",
+        "SeqDestroyMark",
+        "Decision",
+        "EER_Rel_Diamond",
+        "ThreeWayRelation",
+        "SynchBar",
+        "SynchBarVertical",
+        "TimeSignal",
+        "Component",
+        "Artefact",
+        "Node",
+        "Systemborder",
+        "SeqObjectActive",
+        "InteractionFrame",
+        "PackageAggregationHierarchy",
+        "Taxonomy_of_Actors",
+        "Taxonomy_of_Workprocesses",
+        "Database",
+        "SimpleComponent",
+        "Socket",
+        "EER_Entity",
+        "SequenceDiagram",
+        "ActivityDiagramText",
+        "Relation",
     ] {
         let mut e = element(&format!("com.umlet.element.{k}"), "Name");
         if k == "Relation" {

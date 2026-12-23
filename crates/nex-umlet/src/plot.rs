@@ -40,9 +40,7 @@ impl Table {
                     .collect::<Result<_, _>>()?,
             );
         }
-        if t.columns.first().is_some_and(String::is_empty)
-            && t.rows.iter().any(|r| !r.is_empty())
-        {
+        if t.columns.first().is_some_and(String::is_empty) && t.rows.iter().any(|r| !r.is_empty()) {
             t.columns.remove(0);
         }
         Ok(t)
@@ -150,12 +148,7 @@ pub fn draw(text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn, String> {
     let (cw, ch) = (w / columns as f64, h / rows as f64);
     let mut pen = p.pen(look);
     for (i, s) in plots.iter().enumerate() {
-        let cell = Rect::new(
-            (i % columns) as f64 * cw,
-            (i / columns) as f64 * ch,
-            cw,
-            ch,
-        );
+        let cell = Rect::new((i % columns) as f64 * cw, (i / columns) as f64 * ch, cw, ch);
         let table = match s.get("data") {
             Some(d) => match d.strip_prefix('#').map(|n| n.parse::<usize>()) {
                 Some(Ok(n)) => tables.get(n.wrapping_sub(1)),
@@ -221,7 +214,11 @@ fn plot(pen: &mut Pen, t: &Table, s: &Settings, cell: Rect, all: &[f64]) -> Resu
         let sum: f64 = values.iter().map(|v| v.abs()).sum();
         let mut a = 0.0;
         for (i, v) in values.iter().enumerate() {
-            let part = if sum == 0.0 { 0.0 } else { v.abs() / sum * 360.0 };
+            let part = if sum == 0.0 {
+                0.0
+            } else {
+                v.abs() / sum * 360.0
+            };
             let mut seg = arc(Rect::new(c.x - r, c.y - r, 2.0 * r, 2.0 * r), a, part);
             if part < 359.99 {
                 seg.push(Seg::Line(c));
@@ -364,7 +361,10 @@ fn plot(pen: &mut Pen, t: &Table, s: &Settings, cell: Rect, all: &[f64]) -> Resu
                 let x = a.x + a.w * i as f64 / n as f64 + w * r as f64;
                 let (top, low) = (y(*v).min(zero), y(*v).max(zero));
                 pen.path(
-                    poly(&[pt(x, top), pt(x + w, top), pt(x + w, low), pt(x, low)], true),
+                    poly(
+                        &[pt(x, top), pt(x + w, top), pt(x + w, low), pt(x, low)],
+                        true,
+                    ),
                     Some([c[0], c[1], c[2], HALF]),
                     Some(Stroke {
                         color: pen.paper,
@@ -390,9 +390,17 @@ fn plot(pen: &mut Pen, t: &Table, s: &Settings, cell: Rect, all: &[f64]) -> Resu
         for (r, row) in t.values.iter().enumerate() {
             // one row has one colour
             let c = opaque(color(r));
-            let points: Vec<Pt> = row.iter().enumerate().map(|(i, v)| pt(x(i), y(*v))).collect();
+            let points: Vec<Pt> = row
+                .iter()
+                .enumerate()
+                .map(|(i, v)| pt(x(i), y(*v)))
+                .collect();
             if kind == "line" {
-                pen.path(poly(&points, false), None, Some(Stroke { color: c, ..thin }));
+                pen.path(
+                    poly(&points, false),
+                    None,
+                    Some(Stroke { color: c, ..thin }),
+                );
             } else {
                 for p in &points {
                     pen.dot(*p, 2.5, c);
@@ -424,11 +432,7 @@ fn plot(pen: &mut Pen, t: &Table, s: &Settings, cell: Rect, all: &[f64]) -> Resu
             pen.line(pt(a.x - 5.0, y(*v)), pt(a.x, y(*v)));
         }
         if has(&value, "text") {
-            pen.text(
-                &mark(*v),
-                pt(a.x - 7.0, y(*v) + size * 0.36),
-                Align::Right,
-            );
+            pen.text(&mark(*v), pt(a.x - 7.0, y(*v) + size * 0.36), Align::Right);
         }
     }
     Ok(())

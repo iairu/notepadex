@@ -257,7 +257,8 @@ pub fn parse(source: &str) -> Result<Diagram, String> {
         allow_dtd: true,
         ..Default::default()
     };
-    let doc = roxmltree::Document::parse_with_options(source, options).map_err(|e| e.to_string())?;
+    let doc =
+        roxmltree::Document::parse_with_options(source, options).map_err(|e| e.to_string())?;
     let root = doc.root_element();
     let name = root.tag_name().name();
     if name != "diagram" && name != "umlet_diagram" {
@@ -365,7 +366,12 @@ impl Diagram {
         let k = self.zoom.unwrap_or(10.0) / 10.0;
         for e in &self.elements {
             o.push_str("  <element>\n");
-            leaf(&mut o, "    ", if e.is_old() { "type" } else { "id" }, &e.id);
+            leaf(
+                &mut o,
+                "    ",
+                if e.is_old() { "type" } else { "id" },
+                &e.id,
+            );
             o.push_str("    <coordinates>\n");
             for (name, v) in [
                 ("x", e.rect.x),

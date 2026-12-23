@@ -49,7 +49,9 @@ pub fn draw(kind: &str, text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn
         "PackageAggregationHierarchy" => with("UMLHierarchy", "type=Package\n"),
         "Taxonomy_of_Actors" => with("UMLHierarchy", "type=Actor\n"),
         "Taxonomy_of_Workprocesses" => with("UMLHierarchy", "type=WorkProcess\n"),
-        "Interface" | "Database" | "SimpleComponent" | "Socket" | "EER_Entity" => own(kind, text, w, h, look),
+        "Interface" | "Database" | "SimpleComponent" | "Socket" | "EER_Entity" => {
+            own(kind, text, w, h, look)
+        }
         _ => Err(format!(
             "{kind}\nThis kind of element is not known. It is kept in the file."
         )),
@@ -87,7 +89,11 @@ fn own(kind: &str, text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn, Str
         }
         "Socket" => {
             let stroke = pen.stroke();
-            pen.path(arc(Rect::new(0.0, 0.0, 24.0, 24.0), 90.0, 180.0), None, stroke);
+            pen.path(
+                arc(Rect::new(0.0, 0.0, 24.0, 24.0), 90.0, 180.0),
+                None,
+                stroke,
+            );
             pen.circle(pt(12.0, 12.0), 7.0);
         }
         _ => {
@@ -100,7 +106,10 @@ fn own(kind: &str, text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn, Str
                 pen.text(l, pt(w / 2.0, y), Align::Center);
             }
             if !rest.is_empty() {
-                pen.line(pt(10.0, head), pt(10.0, head + lh * rest.len() as f64 + 4.0));
+                pen.line(
+                    pt(10.0, head),
+                    pt(10.0, head + lh * rest.len() as f64 + 4.0),
+                );
             }
             for (i, l) in rest.iter().enumerate() {
                 let y = head + lh * (i as f64 + 1.0);
@@ -116,7 +125,11 @@ fn own(kind: &str, text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn, Str
     let mut shapes = pen.shapes;
     if kind != "Socket" {
         // the text, without the border of its class
-        let align = if kind == "Interface" { "halign=center\n" } else { "" };
+        let align = if kind == "Interface" {
+            "halign=center\n"
+        } else {
+            ""
+        };
         let inner = element(
             "UMLClass",
             &format!("bg=none\n{align}{}", without_colors(text)),
@@ -127,7 +140,13 @@ fn own(kind: &str, text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn, Str
                 ..*look
             },
         )?;
-        shapes.extend(inner.shapes.into_iter().skip(1).map(|s| moved(s, pt(left, top))));
+        shapes.extend(
+            inner
+                .shapes
+                .into_iter()
+                .skip(1)
+                .map(|s| moved(s, pt(left, top))),
+        );
     }
     Ok(Drawn {
         shapes,
@@ -138,7 +157,11 @@ fn own(kind: &str, text: &str, w: f64, h: f64, look: &Look) -> Result<Drawn, Str
 
 fn without_colors(text: &str) -> String {
     text.lines()
-        .filter(|l| !["bg=", "fg=", "lw=", "transparency="].iter().any(|k| l.starts_with(k)))
+        .filter(|l| {
+            !["bg=", "fg=", "lw=", "transparency="]
+                .iter()
+                .any(|k| l.starts_with(k))
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }

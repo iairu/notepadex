@@ -342,7 +342,14 @@ impl Plan<'_, '_> {
             if !first {
                 let (a, b) = (pt(x, y), pt(x, y + STEP));
                 let parted = matches!(before, Some(Node::End | Node::Jump(_)));
-                if matches!(n, Node::Act { form: Form::Receive, .. }) || parted {
+                if matches!(
+                    n,
+                    Node::Act {
+                        form: Form::Receive,
+                        ..
+                    }
+                ) || parted
+                {
                     // nothing leads to it
                 } else if matches!(n, Node::Guard(_) | Node::Line) {
                     self.pen.line(a, b);
@@ -426,8 +433,7 @@ impl Plan<'_, '_> {
                 if *form == Form::Sub {
                     let y = r.bottom() - 15.0;
                     for x in [x - 30.0, x + 15.0] {
-                        self.pen
-                            .area(round_rect(Rect::new(x, y, 30.0, 10.0), 5.0));
+                        self.pen.area(round_rect(Rect::new(x, y, 30.0, 10.0), 5.0));
                     }
                     self.pen.line(pt(x, y + 5.0), pt(x + 15.0, y + 5.0));
                 }
@@ -615,7 +621,9 @@ pub fn draw(text: &str, look: &Look) -> Result<Drawn, String> {
     plan.seq(&nodes, x, top + 10.0);
     for (from, id) in std::mem::take(&mut plan.jumps) {
         let Some(to) = plan.named.get(&id).copied() else {
-            return Err(format!("->{id}\nNo action is called {id}. Name one with ~{id}."));
+            return Err(format!(
+                "->{id}\nNo action is called {id}. Name one with ~{id}."
+            ));
         };
         let level = to.center().y;
         if (from.right() < to.x || to.right() < from.x) && level > from.y && level < from.bottom() {
@@ -629,7 +637,11 @@ pub fn draw(text: &str, look: &Look) -> Result<Drawn, String> {
         }
         let right = from.center().x >= to.center().x;
         let (a, b, far) = if right {
-            (from.right(), to.right(), from.right().max(to.right()) + 11.0)
+            (
+                from.right(),
+                to.right(),
+                from.right().max(to.right()) + 11.0,
+            )
         } else {
             (from.x, to.x, from.x.min(to.x) - 11.0)
         };

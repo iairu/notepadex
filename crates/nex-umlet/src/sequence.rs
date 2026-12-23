@@ -224,9 +224,8 @@ impl Model {
                             placed = true;
                         }
                         ".." | "--" => {
-                            m.fragment(&mut open, key, v, tick).ok_or_else(|| {
-                                bad("There is no open fragment of this name.")
-                            })?;
+                            m.fragment(&mut open, key, v, tick)
+                                .ok_or_else(|| bad("There is no open fragment of this name."))?;
                             placed = true;
                         }
                         _ => return Err(bad("This is not a part of a sequence diagram.")),
@@ -344,7 +343,9 @@ impl Model {
 
     fn message(&mut self, s: &str, tick: usize) -> Result<(), String> {
         let bad = || {
-            format!("{s}\nA message is a->b : text. Arrows: -> ->> ->>> .> .>> .>>> and to the left")
+            format!(
+                "{s}\nA message is a->b : text. Arrows: -> ->> ->>> .> .>> .>>> and to the left"
+            )
         };
         let (line, text) = match s.split_once(':') {
             Some((l, t)) => (l.trim(), t.trim()),
@@ -364,8 +365,8 @@ impl Model {
                     .chars()
                     .enumerate()
                     .take_while(|(n, c)| {
-                        "<>".contains(*c) || (*n == 0 || !line[*i..].starts_with(['-', '.']))
-                            && "-.".contains(*c)
+                        "<>".contains(*c)
+                            || (*n == 0 || !line[*i..].starts_with(['-', '.'])) && "-.".contains(*c)
                     })
                     .count();
                 arrow = Some((*i, len));
@@ -433,7 +434,9 @@ impl Model {
         let late = if a == b && late == 0 { 1 } else { late };
         let got = tick as i64 + late;
         if got < 0 {
-            return Err(format!("{s}\nThe message would arrive before the diagram starts."));
+            return Err(format!(
+                "{s}\nThe message would arrive before the diagram starts."
+            ));
         }
         let got = got as usize;
         if let (Place::Line(i), Some(_)) = (a, name_a) {
@@ -490,12 +493,7 @@ fn write_up(pen: &mut Pen, text: &[String], x: f64, y: f64, align: Align) {
 /// The name of a frame in its corner, as wide as it needs. Returns its size.
 fn corner(pen: &mut Pen, at: Pt, name: &[String]) -> (f64, f64) {
     let lh = pen.line_height();
-    let w = name
-        .iter()
-        .map(|l| pen.text_width(l))
-        .fold(10.0, f64::max)
-        + 10.0
-        + 10.0;
+    let w = name.iter().map(|l| pen.text_width(l)).fold(10.0, f64::max) + 10.0 + 10.0;
     let h = lh * name.len().max(1) as f64 + 6.0;
     for (i, l) in name.iter().enumerate() {
         pen.text(l, at + pt(4.5, lh * (i as f64 + 1.0) - 0.5), Align::Left);
@@ -636,7 +634,11 @@ pub fn draw(text: &str, look: &Look) -> Result<Drawn, String> {
         .collect();
     for ((kind, _, t, _), text) in m.notes.iter().zip(&notes) {
         let h = text.len().max(1) as f64 * lh;
-        let pad = if matches!(kind, Note::Plain) { 0.0 } else { 5.0 };
+        let pad = if matches!(kind, Note::Plain) {
+            0.0
+        } else {
+            5.0
+        };
         half[*t] = half[*t].max(h / 2.0 + pad + 3.0);
     }
     for (i, l) in m.lifelines.iter().enumerate() {
@@ -770,7 +772,11 @@ pub fn draw(text: &str, look: &Look) -> Result<Drawn, String> {
                 )
             }
         };
-        let pad = if matches!(kind, Note::Plain) { 0.0 } else { 5.0 };
+        let pad = if matches!(kind, Note::Plain) {
+            0.0
+        } else {
+            5.0
+        };
         let r = Rect::new(x, at[*t] - th / 2.0 - pad, w, th + 2.0 * pad);
         match kind {
             Note::Plain => {}
@@ -867,7 +873,10 @@ pub fn draw(text: &str, look: &Look) -> Result<Drawn, String> {
                 );
             }
             pen.area(poly(&[pt(r.x, r.y), pt(r.right(), r.y)], false));
-            pen.area(poly(&[pt(r.x, r.bottom()), pt(r.right(), r.bottom())], false));
+            pen.area(poly(
+                &[pt(r.x, r.bottom()), pt(r.right(), r.bottom())],
+                false,
+            ));
             for x in [r.x, r.right()] {
                 for (a, b) in free(r.y, r.bottom(), x, &holes, &[]) {
                     pen.line(pt(x, a), pt(x, b));

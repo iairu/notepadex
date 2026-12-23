@@ -120,7 +120,14 @@ impl Sheet {
 fn common(s: &mut Sheet) {
     s.e("UMLClass", 0, 0, 110, 30, "Class");
     s.e("UMLClass", 120, 0, 120, 30, "/AbstractClass/");
-    s.e("UMLInterface", 260, 0, 100, 100, "Interface\n--\nOperation1\nOperation2");
+    s.e(
+        "UMLInterface",
+        260,
+        0,
+        100,
+        100,
+        "Interface\n--\nOperation1\nOperation2",
+    );
     s.e(
         "UMLClass",
         0,
@@ -131,14 +138,24 @@ fn common(s: &mut Sheet) {
          #operation(i: int): int\n/+abstractOperation()/\n--\nResponsibilities\n-- one\n*-- two*",
     );
     s.e("UMLNote", 260, 110, 110, 50, "Note\nbg=yellow");
-    s.e("Text", 260, 170, 110, 50, "Text of its own,\nwithout a border");
+    s.e(
+        "Text",
+        260,
+        170,
+        110,
+        50,
+        "Text of its own,\nwithout a border",
+    );
     s.r(&[(10, 240), (170, 240)], "lt=<<-");
     s.r(&[(200, 240), (360, 240)], "lt=<<.");
     s.r(&[(10, 260), (170, 260)], "lt=<-");
     s.r(&[(200, 260), (360, 260)], "lt=<.");
     s.r(&[(10, 280), (170, 280)], "lt=<<<<-");
     s.r(&[(200, 280), (360, 280)], "lt=<<<<<-");
-    s.r(&[(10, 310), (170, 310)], "lt=-\nm1=0..n\nm2=0..1\nteaches to >");
+    s.r(
+        &[(10, 310), (170, 310)],
+        "lt=-\nm1=0..n\nm2=0..1\nteaches to >",
+    );
     s.r(&[(200, 310), (360, 310)], "lt=<.>\n<<stereotype>>");
     s.r(
         &[(10, 370), (360, 370)],
@@ -146,12 +163,33 @@ fn common(s: &mut Sheet) {
          over the line\nand below it",
     );
     s.r(&[(40, 420), (170, 420)], "lt=[key]<-\nm2=1..5,6");
-    s.e("UMLObject", 200, 400, 170, 70, "_object: Class_\n--\nid = 36548\n[waiting]\nhalign=left");
+    s.e(
+        "UMLObject",
+        200,
+        400,
+        170,
+        70,
+        "_object: Class_\n--\nid = 36548\n[waiting]\nhalign=left",
+    );
     s.e("UMLUseCase", 0, 450, 120, 40, "Use case");
-    s.e("UMLUseCase", 0, 550, 120, 40, "Another use case\nbg=light_gray");
+    s.e(
+        "UMLUseCase",
+        0,
+        550,
+        120,
+        40,
+        "Another use case\nbg=light_gray",
+    );
     s.r(&[(60, 550), (60, 490)], "lt=.>\n<<include>>");
     s.e("UMLActor", 140, 480, 60, 110, "Actor");
-    s.e("UMLPackage", 220, 490, 150, 70, "Package\n--\nContent\nbg=light_gray");
+    s.e(
+        "UMLPackage",
+        220,
+        490,
+        150,
+        70,
+        "Package\n--\nContent\nbg=light_gray",
+    );
     s.e("UMLClass", 220, 590, 70, 30, "Rose\nbg=pink");
     s.r(
         &[(290, 610), (330, 610), (330, 580), (260, 580), (260, 590)],
@@ -180,7 +218,14 @@ fn class(s: &mut Sheet) {
         130,
         "Outer\n{innerclass\nInner\n--\nfield\ninnerclass}\n{innerclass\nAnother\ninnerclass}",
     );
-    s.e("UMLClass", 220, 180, 150, 60, "Template\n--\ntemplate=T: Type");
+    s.e(
+        "UMLClass",
+        220,
+        180,
+        150,
+        60,
+        "Template\n--\ntemplate=T: Type",
+    );
     s.e("UMLClass", 0, 220, 110, 40, "Dashed\nborder\nlt=.");
     s.e("UMLInterface", 120, 220, 90, 80, "Interface\n--\nOperation");
     s.e("UMLNote", 220, 250, 150, 50, "Note");
@@ -190,12 +235,18 @@ fn class(s: &mut Sheet) {
     s.r(&[(200, 320), (360, 320)], "lt=<.");
     s.r(&[(10, 340), (170, 340)], "lt=<<<<<-");
     s.r(&[(200, 340), (360, 340)], "lt=<<<<-");
-    s.r(&[(10, 370), (170, 370)], "lt=-\nm1=0..n\nm2=0..1\nteaches to >");
+    s.r(
+        &[(10, 370), (170, 370)],
+        "lt=-\nm1=0..n\nm2=0..1\nteaches to >",
+    );
     s.r(&[(200, 370), (360, 370)], "lt=-\nm1=3\nm2=1\n< taught by");
     s.r(&[(30, 410), (170, 410)], "lt=[key]->\nm1=0..n\nm2=0..1");
     s.r(&[(210, 420), (290, 420)], "lt=()-\nprovide");
     s.r(&[(300, 420), (360, 420)], "lt=)-\nrequire");
-    s.r(&[(20, 440), (20, 570)], "lt=-\nm1=1\nr1=teacher\nm2=1..n\nr2=student\nteaches v");
+    s.r(
+        &[(20, 440), (20, 570)],
+        "lt=-\nm1=1\nr1=teacher\nm2=1..n\nr2=student\nteaches v",
+    );
     s.e("UMLUseCase", 130, 450, 130, 40, "Collaboration\nlt=.");
     s.e("UMLClass", 280, 500, 70, 30, "Rose\nbg=pink");
     s.r(
@@ -212,7 +263,14 @@ fn use_case(s: &mut Sheet) {
     s.r(&[(10, 90), (110, 90)], "lt=.>\n<<extend>>");
     s.r(&[(10, 120), (110, 120)], "lt=->>");
     s.r(&[(10, 140), (110, 140)], "lt=-");
-    s.e("UMLUseCase", 200, 110, 170, 70, "Use case\n--\nextension points");
+    s.e(
+        "UMLUseCase",
+        200,
+        110,
+        170,
+        70,
+        "Use case\n--\nextension points",
+    );
     s.e(
         "UMLGeneric",
         0,
@@ -250,8 +308,22 @@ fn state(s: &mut Sheet) {
     s.e("UMLSpecialState", 190, 0, 40, 40, "type=decision");
     s.r(&[(10, 40), (170, 40)], "lt=->\nevent [guard] / action");
     s.e("UMLState", 0, 60, 100, 40, "State");
-    s.e("UMLState", 120, 60, 150, 100, "Complex state\n--\nentry / start\n-.\nexit / stop");
-    s.e("UMLState", 0, 170, 130, 60, "State with\nstates\nsymbol=substate");
+    s.e(
+        "UMLState",
+        120,
+        60,
+        150,
+        100,
+        "Complex state\n--\nentry / start\n-.\nexit / stop",
+    );
+    s.e(
+        "UMLState",
+        0,
+        170,
+        130,
+        60,
+        "State with\nstates\nsymbol=substate",
+    );
     s.e("UMLState", 180, 180, 90, 40, "State");
     s.r(
         &[(210, 220), (210, 250), (160, 250), (160, 200), (180, 200)],
@@ -276,7 +348,14 @@ fn activity(s: &mut Sheet) {
     s.r(&[(250, 20), (250, 40)], "lt=->");
     s.e("UMLState", 200, 40, 100, 40, "study\nbg=green");
     s.r(&[(250, 80), (250, 100)], "lt=->");
-    s.e("UMLSpecialState", 230, 100, 40, 40, "type=decision\nbg=yellow");
+    s.e(
+        "UMLSpecialState",
+        230,
+        100,
+        40,
+        40,
+        "type=decision\nbg=yellow",
+    );
     s.r(&[(250, 140), (250, 180)], "lt=->\n[passed]");
     s.r(
         &[(230, 120), (170, 120), (170, 60), (200, 60)],
@@ -365,7 +444,14 @@ fn sequence_all(s: &mut Sheet) {
 fn deployment(s: &mut Sheet) {
     s.e("UMLDeployment", 0, 0, 120, 60, "Node");
     s.e("UMLDeployment", 140, 0, 130, 60, "<<device>>\nServer");
-    s.e("UMLDeployment", 0, 70, 270, 90, "<<executionEnvironment>>\nName\nbg=blue");
+    s.e(
+        "UMLDeployment",
+        0,
+        70,
+        270,
+        90,
+        "<<executionEnvironment>>\nName\nbg=blue",
+    );
     s.e("UMLGeneric", 20, 110, 100, 40, "<<artifact>>\nName");
     s.e("UMLGeneric", 0, 170, 140, 70, "Component\nsymbol=component");
     s.e("UMLGeneric", 150, 170, 120, 70, "Artifact\nsymbol=artifact");
@@ -382,7 +468,10 @@ fn composite(s: &mut Sheet) {
     s.r(&[(80, 90), (80, 180)], "lt=[=]-[<]");
     s.r(&[(120, 90), (120, 130)], "lt=[v]-()");
     s.r(&[(120, 180), (120, 130)], "lt=[^]-(");
-    s.r(&[(200, 50), (240, 50), (240, 230), (200, 230)], "lt=[>]-[<]");
+    s.r(
+        &[(200, 50), (240, 50), (240, 230), (200, 230)],
+        "lt=[>]-[<]",
+    );
     s.r(&[(160, 270), (160, 340)], "lt=[]->\n<<delegate>>");
     s.r(&[(20, 310), (110, 310)], "lt=()-");
     s.r(&[(20, 340), (110, 340)], "lt=)-");
@@ -392,8 +481,22 @@ fn composite(s: &mut Sheet) {
 
 fn package(s: &mut Sheet) {
     s.e("UMLPackage", 0, 0, 110, 70, "Package");
-    s.e("UMLPackage", 130, 0, 110, 70, "Package\n--\nContent\nbg=light_gray");
-    s.e("UMLPackage", 0, 80, 110, 70, "Package\n--\nClass 1\nClass 2\nhalign=left");
+    s.e(
+        "UMLPackage",
+        130,
+        0,
+        110,
+        70,
+        "Package\n--\nContent\nbg=light_gray",
+    );
+    s.e(
+        "UMLPackage",
+        0,
+        80,
+        110,
+        70,
+        "Package\n--\nClass 1\nClass 2\nhalign=left",
+    );
     s.e("UMLPackage", 130, 80, 160, 110, "Outer\n--\n\nlayer=-1");
     s.e("UMLPackage", 150, 120, 100, 50, "Inner");
     s.r(&[(10, 180), (110, 180)], "lt=.>\n<<access>>");
@@ -446,11 +549,32 @@ fn timing(s: &mut Sheet) {
 }
 
 fn entities(s: &mut Sheet) {
-    s.e("UMLClass", 0, 0, 120, 100, "Customer\n--\n_id_\nname\ncity\nbg=blue");
-    s.e("UMLClass", 250, 0, 120, 100, "Order\n--\n_id_\ncustomer_id\ndate\nbg=green");
+    s.e(
+        "UMLClass",
+        0,
+        0,
+        120,
+        100,
+        "Customer\n--\n_id_\nname\ncity\nbg=blue",
+    );
+    s.e(
+        "UMLClass",
+        250,
+        0,
+        120,
+        100,
+        "Order\n--\n_id_\ncustomer_id\ndate\nbg=green",
+    );
     s.r(&[(120, 50), (250, 50)], "lt=|-<\nplaces");
     s.e("UMLClass", 0, 140, 100, 40, "Entity");
-    s.e("UMLSpecialState", 140, 120, 90, 80, "type=decision\nrelates");
+    s.e(
+        "UMLSpecialState",
+        140,
+        120,
+        90,
+        80,
+        "type=decision\nrelates",
+    );
     s.e("UMLClass", 270, 140, 100, 40, "Entity");
     s.r(&[(100, 160), (140, 160)], "lt=-\nr1=1");
     s.r(&[(230, 160), (270, 160)], "lt=-\nr2=n");
@@ -526,23 +650,40 @@ fn colors(s: &mut Sheet) {
     s.e("UMLClass", 125, 250, 115, 40, "bg=red\ntransparency=50");
     s.e("UMLClass", 250, 250, 115, 40, "bg=red\ntransparency=90");
     for (i, l) in ["lt=-", "lt=.", "lt=.."].iter().enumerate() {
-        s.e("UMLClass", i as i32 * 125, 300, 115, 40, &format!("{l}\nlw=2"));
+        s.e(
+            "UMLClass",
+            i as i32 * 125,
+            300,
+            115,
+            40,
+            &format!("{l}\nlw=2"),
+        );
     }
     // each says how it is made
     for e in &mut s.0 {
-        let said: Vec<&str> = e
-            .text
-            .lines()
-            .filter(|l| *l != "style=noresize")
-            .collect();
+        let said: Vec<&str> = e.text.lines().filter(|l| *l != "style=noresize").collect();
         let shown: Vec<String> = said.iter().map(|l| l.replacen('=', " = ", 1)).collect();
         e.text = format!("{}\n{}", shown.join("\n"), said.join("\n"));
     }
 }
 
 fn layers(s: &mut Sheet) {
-    s.e("UMLClass", 0, 0, 130, 70, "layer = 2\nhalign=left\nbg=red\ntransparency=0\nlayer=2");
-    s.e("UMLClass", 50, 30, 130, 70, "layer = 1\nhalign=right\nbg=green\ntransparency=0\nlayer=1");
+    s.e(
+        "UMLClass",
+        0,
+        0,
+        130,
+        70,
+        "layer = 2\nhalign=left\nbg=red\ntransparency=0\nlayer=2",
+    );
+    s.e(
+        "UMLClass",
+        50,
+        30,
+        130,
+        70,
+        "layer = 1\nhalign=right\nbg=green\ntransparency=0\nlayer=1",
+    );
     s.e(
         "UMLClass",
         90,
@@ -551,8 +692,22 @@ fn layers(s: &mut Sheet) {
         70,
         "layer = 0\nhalign=right\nvalign=bottom\nbg=yellow\ntransparency=0",
     );
-    s.e("UMLClass", 0, 150, 100, 40, "in one\ngroup=1\nbg=light_gray");
-    s.e("UMLClass", 120, 150, 100, 40, "group\ngroup=1\nbg=light_gray");
+    s.e(
+        "UMLClass",
+        0,
+        150,
+        100,
+        40,
+        "in one\ngroup=1\nbg=light_gray",
+    );
+    s.e(
+        "UMLClass",
+        120,
+        150,
+        100,
+        40,
+        "group\ngroup=1\nbg=light_gray",
+    );
 }
 
 fn alignment(s: &mut Sheet) {
@@ -585,7 +740,14 @@ fn alignment(s: &mut Sheet) {
         60,
         "*As large as its text*\n--\nstyle = autoresize\nstyle=autoresize",
     );
-    s.e("Text", 0, 390, 180, 90, "*bold*\n/italic/\n_underlined_\n*/_all three_/*\n<<stereotype>>");
+    s.e(
+        "Text",
+        0,
+        390,
+        180,
+        90,
+        "*bold*\n/italic/\n_underlined_\n*/_all three_/*\n<<stereotype>>",
+    );
     s.e("Text", 190, 390, 180, 40, "large text\nfontsize=24");
     s.e("Text", 190, 440, 180, 30, "small text\nfontsize=9");
 }

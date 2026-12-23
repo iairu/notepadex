@@ -135,7 +135,10 @@ impl Canvas<'_, '_> {
                 pen.area(s);
             }
             "drawText" => {
-                let v = args.get(1).and_then(Value::num).zip(args.get(2).and_then(Value::num));
+                let v = args
+                    .get(1)
+                    .and_then(Value::num)
+                    .zip(args.get(2).and_then(Value::num));
                 let (x, y) = v.ok_or_else(|| wrong("text, x, y, left | center | right"))?;
                 let align = match args.get(3).map(|v| v.text().to_lowercase()).as_deref() {
                     Some("center") => Align::Center,
@@ -324,7 +327,10 @@ pub fn commands(
             continue;
         }
         let end = end.ok_or_else(|| {
-            format!("{}\nA command is, for example, drawLine(0,0,10,10)", line.trim())
+            format!(
+                "{}\nA command is, for example, drawLine(0,0,10,10)",
+                line.trim()
+            )
         })?;
         c.now = c.first;
         for s in line[end..].split_whitespace() {

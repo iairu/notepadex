@@ -320,11 +320,7 @@ fn draw_end(pen: &mut Pen, end: &End, at: Pt, next: Pt, qualifier: Option<&str>)
         let ink = pen.fg;
         let tri = |a: (f64, f64), b: (f64, f64), c: (f64, f64)| {
             poly(
-                &[
-                    at + pt(a.0, a.1),
-                    at + pt(b.0, b.1),
-                    at + pt(c.0, c.1),
-                ],
+                &[at + pt(a.0, a.1), at + pt(b.0, b.1), at + pt(c.0, c.1)],
                 true,
             )
         };
@@ -339,11 +335,7 @@ fn draw_end(pen: &mut Pen, end: &End, at: Pt, next: Pt, qualifier: Option<&str>)
             let stroke = pen.stroke();
             pen.path(s, Some(ink), stroke);
         } else if text == "=" {
-            pen.lines(&[
-                at + pt(-6.0, -2.0),
-                at + pt(6.0, -2.0),
-                at + pt(1.0, -6.0),
-            ]);
+            pen.lines(&[at + pt(-6.0, -2.0), at + pt(6.0, -2.0), at + pt(1.0, -6.0)]);
             pen.lines(&[at + pt(6.0, 2.0), at + pt(-6.0, 2.0), at + pt(-1.0, 6.0)]);
         } else {
             pen.text(text, at + pt(0.0, 5.0), Align::Center);
@@ -420,7 +412,11 @@ fn draw_end(pen: &mut Pen, end: &End, at: Pt, next: Pt, qualifier: Option<&str>)
         Mark::Socket => {
             let c = k(-15.0, 0.0);
             let angle = (-d.y).atan2(d.x).to_degrees();
-            let s = arc(Rect::new(c.x - 15.0, c.y - 15.0, 30.0, 30.0), angle - 90.0, 180.0);
+            let s = arc(
+                Rect::new(c.x - 15.0, c.y - 15.0, 30.0, 30.0),
+                angle - 90.0,
+                180.0,
+            );
             let stroke = pen.stroke();
             pen.path(s, None, stroke);
         }
@@ -448,7 +444,12 @@ fn flat(d: Pt) -> bool {
 
 /// `teaches to >` points along the line.
 fn direction_signs(l: &str) -> String {
-    for (mark, sign) in [("<", '\u{25c4}'), (">", '\u{25ba}'), ("^", '\u{25b2}'), ("v", '\u{25bc}')] {
+    for (mark, sign) in [
+        ("<", '\u{25c4}'),
+        (">", '\u{25ba}'),
+        ("^", '\u{25b2}'),
+        ("v", '\u{25bc}'),
+    ] {
         if let Some(r) = l.strip_suffix(mark).filter(|r| r.ends_with(' ')) {
             return format!("{r}{sign}");
         }
@@ -466,7 +467,10 @@ fn labels(pen: &mut Pen, p: &Props, points: &[Pt]) {
         .iter()
         .map(|l| direction_signs(l))
         .collect::<Vec<_>>();
-    let used = lines.iter().rposition(|l| !l.is_empty()).map_or(0, |i| i + 1);
+    let used = lines
+        .iter()
+        .rposition(|l| !l.is_empty())
+        .map_or(0, |i| i + 1);
     let (mid, d) = middle(points);
     for (i, l) in lines[..used].iter().enumerate() {
         if flat(d) {

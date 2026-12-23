@@ -78,8 +78,8 @@ enum Token {
 
 const SIGNS: [&str; 43] = [
     "===", "!==", "=>", "==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=",
-    "%=", "+", "-", "*", "/", "%", "=", "<", ">", "!", "?", ":", ";", ",", ".", "(", ")", "[",
-    "]", "{", "}", "&", "|", "^", "~", "@", "#", "$",
+    "%=", "+", "-", "*", "/", "%", "=", "<", ">", "!", "?", ":", ";", ",", ".", "(", ")", "[", "]",
+    "{", "}", "&", "|", "^", "~", "@", "#", "$",
 ];
 
 fn tokens(source: &str) -> Result<Vec<Token>, String> {
@@ -122,8 +122,7 @@ fn tokens(source: &str) -> Result<Vec<Token>, String> {
             }
             i += 1;
             out.push(Token::Str(s));
-        } else if k.is_ascii_digit()
-            || (k == '.' && c.get(i + 1).is_some_and(char::is_ascii_digit))
+        } else if k.is_ascii_digit() || (k == '.' && c.get(i + 1).is_some_and(char::is_ascii_digit))
         {
             let start = i;
             while i < c.len() && (c[i].is_ascii_digit() || c[i] == '.') {
@@ -137,7 +136,8 @@ fn tokens(source: &str) -> Result<Vec<Token>, String> {
                 i += 1;
             }
             out.push(Token::Num(
-                s.parse().map_err(|_| format!("{s}\nThis is not a number."))?,
+                s.parse()
+                    .map_err(|_| format!("{s}\nThis is not a number."))?,
             ));
         } else if k.is_alphabetic() || k == '_' {
             let start = i;
@@ -264,7 +264,10 @@ impl Parser {
         let mut at = self.i + 1;
         if self.sign(at, "<") {
             while !self.sign(at, ">") {
-                if !matches!(self.t.get(at), Some(Token::Word(_) | Token::Sign("<" | ","))) {
+                if !matches!(
+                    self.t.get(at),
+                    Some(Token::Word(_) | Token::Sign("<" | ","))
+                ) {
                     return None;
                 }
                 at += 1;
@@ -723,9 +726,7 @@ impl Run<'_> {
             }
             Stmt::Each(name, list, keys, body) => {
                 let items = match self.eval(list)? {
-                    Value::List(l) if *keys => {
-                        (0..l.len()).map(|i| Value::Num(i as f64)).collect()
-                    }
+                    Value::List(l) if *keys => (0..l.len()).map(|i| Value::Num(i as f64)).collect(),
                     Value::List(l) => l,
                     Value::Object(o) => o.into_keys().map(Value::Str).collect(),
                     Value::Str(s) => s.chars().map(|c| Value::Str(c.into())).collect(),
