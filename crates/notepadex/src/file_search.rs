@@ -52,8 +52,10 @@ impl Matcher {
         // matches come sorted and do not overlap
         let offsets: Vec<usize> = found.iter().flat_map(|(a, b)| [*a, *b]).collect();
         let ranges: Vec<(usize, usize)> = to_chars(text, &offsets)
-            .chunks_exact(2)
-            .map(|c| (c[0], c[1]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&[a, b]| (a, b))
             .collect();
         hits_of(&nex_core::Document::from_bytes(text.as_bytes()), &ranges)
     }
