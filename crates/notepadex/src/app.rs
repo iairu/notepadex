@@ -295,6 +295,8 @@ pub struct App {
     pub hex: crate::hex_view::Hex,
     /// Files too large to load, shown from the disk (crate::huge_view).
     pub huge: crate::huge_view::Huge,
+    /// Files being saved.
+    pub saves: crate::saving::Saves,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -1305,6 +1307,7 @@ impl App {
             ocr: Default::default(),
             hex: Default::default(),
             huge: Default::default(),
+            saves: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -2071,6 +2074,11 @@ impl App {
             if crate::huge_view::saving(self, i) {
                 return;
             }
+            // and what is being saved is closed once it is written
+            if crate::saving::of_tab(self, i) {
+                crate::saving::wait_box(self, ctx);
+                return;
+            }
             if !self.tabs[i].doc.is_dirty()
                 || crate::views::has_twin(self, i)
                 || crate::collab::kept_elsewhere(self, i)
@@ -2137,13 +2145,11 @@ impl App {
                 }
             };
             match answer {
-                Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll))
-                    if crate::huge_view::shows(self, i) =>
-                {
+                Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll)) if !crate::platform::IS_WEB => {
                     if a == SaveOrNot::YesToAll {
                         self.close_all_answer = Some(SaveOrNot::Yes);
                     }
-                    if !crate::huge_view::save(self, i, false) {
+                    if !self.save_in_background(i, false) {
                         self.stop_closing();
                     }
                 }
@@ -2207,7 +2213,20 @@ impl App {
 
     /// Saves a document, asking for a file name when it has none or when
     /// `ask` is set. Returns false when the user cancelled or it failed.
+    /// Waits until the file is written, for callers that need that (but
+    /// for huge files); [`App::save_in_background`] does not.
     pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
+        self.save(index, ask, true)
+    }
+
+    /// Begins to save a document, asking for a file name when it has none
+    /// or when `ask` is set. Returns false when the user cancelled; when
+    /// writing fails later, [`crate::saving`] says so.
+    pub fn save_in_background(&mut self, index: usize, ask: bool) -> bool {
+        self.save(index, ask, false)
+    }
+
+    fn save(&mut self, index: usize, ask: bool, wait: bool) -> bool {
         if crate::cmdline::saving_forbidden(self) {
             self.dialogs.message(
                 "Save",
@@ -2227,22 +2246,36 @@ impl App {
             return false;
         };
         crate::npp::saving(self, index, None);
-        let saved = crate::platform::save_tab(self, index, ask);
-        crate::npp::saving(self, index, Some(saved));
-        if saved {
-            self.saved(index);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let started = crate::saving::start(self, index, ask);
+            started.is_some_and(|save| !wait || crate::saving::wait(self, save))
         }
-        saved
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = wait;
+            let saved = crate::platform::save_tab(self, index, ask);
+            crate::npp::saving(self, index, Some(saved));
+            if saved {
+                self.saved(index);
+            }
+            saved
+        }
     }
 
     /// Tab `index` was just written to its file.
+    #[cfg(target_arch = "wasm32")]
     pub fn saved(&mut self, index: usize) {
         // what is on disk now is our own writing
         if let Some(path) = self.tabs[index].doc.path.clone() {
             let id = self.tabs[index].id;
             self.watch.synced(id, path);
         }
-        crate::local_history::saved(self, index);
+        self.after_save(index);
+    }
+
+    /// Tells the parts of the program that tab `index` was written.
+    pub fn after_save(&mut self, index: usize) {
         crate::folder_compare::saved(self, None, index);
         crate::merge::saved(self, index);
         crate::editorconfig::saved(self, index);
@@ -4125,6 +4158,7 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::saving::wait_all(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
@@ -4156,9 +4190,13 @@ impl App {
         // Notepad++ plugins: loaded on the first frame, told what changed
         crate::npp::frame(self, &ctx, frame);
 
+        // files that were saved in the background
+        crate::crash::part("saving", || crate::saving::frame(self, &ctx));
+
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
-            && !crate::tray::intercept_close(self, &ctx);
+            && !crate::tray::intercept_close(self, &ctx)
+            && !crate::saving::hold_exit(self, &ctx);
         // Window close button. Unsaved documents stay in the session of the
         // last window; otherwise they are asked about first.
         if close_requested && self.allow_exit {

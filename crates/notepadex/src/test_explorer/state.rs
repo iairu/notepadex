@@ -388,6 +388,7 @@ fn start(app: &mut App, ctx: &egui::Context, runs: Vec<(Selection, Mode)>) {
     if !app.panels.is_open(Panel::Tests) {
         app.panels.toggle(Panel::Tests);
     }
+    crate::saving::wait_all(app);
     let t = &mut app.tests;
     t.log.clear();
     t.problem = None;

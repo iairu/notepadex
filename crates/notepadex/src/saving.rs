@@ -1,0 +1,516 @@
+//! Saving in the background: what goes into the file is taken the moment
+//! the save begins, another thread writes it, and typing goes on.
+//!
+//! * The thread makes the copy of Preferences > Backup > Backup on save,
+//!   encodes (and encrypts) the text, writes the file and keeps the version
+//!   for Local History: all that a slow disk or network drive can hold up.
+//! * A document counts as modified until its file is written, and after
+//!   that when it was changed meanwhile ([`Document::finish_save`]).
+//! * Saves of one document, or to one file, are written one after the
+//!   other; of those that wait only the newest is written.
+//! * A tab or the window that closes waits for its saves. When one fails,
+//!   nothing is closed; when the document is gone all the same, its text
+//!   comes back in a new tab.
+//! * What needs the file on the disk (Run, a macro's next step, a plugin
+//!   that saves, Reload, Rename...) waits for it: [`wait_all`].
+//!
+//! Files too large to load have their own way ([`crate::huge_view`]), and
+//! so does the web app ([`crate::platform`]).
+//!
+//! [`Document::finish_save`]: nex_core::Document::finish_save
+
+#[cfg(target_arch = "wasm32")]
+pub use web::*;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use desktop::*;
+
+/// The web app hands its files to the browser, which writes them.
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use crate::app::App;
+
+    #[derive(Default)]
+    pub struct Saves;
+
+    pub fn of_tab(_: &App, _: usize) -> bool {
+        false
+    }
+    pub fn before_command(_: &mut App, _: i32) {}
+    pub fn wait_all(_: &mut App) {}
+    pub fn wait_box(_: &mut App, _: &egui::Context) {}
+    pub fn hold_exit(_: &mut App, _: &egui::Context) -> bool {
+        false
+    }
+    pub fn frame(_: &mut App, _: &egui::Context) {}
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod desktop {
+    use crate::app::App;
+    use crate::file_prefs::Backup;
+    use nex_core::{FileContent, SaveMark};
+    use std::io;
+    use std::path::{Path, PathBuf};
+    use std::sync::mpsc::{channel, Receiver, TryRecvError};
+    use std::sync::{Arc, Condvar, Mutex};
+    use std::time::{Duration, Instant, SystemTime};
+
+    /// A save that takes longer than this is told of.
+    const SLOW: Duration = Duration::from_millis(500);
+
+    #[derive(Default)]
+    pub struct Saves {
+        /// Wakes the window when a file is written.
+        ctx: egui::Context,
+        /// In the order they were asked for.
+        jobs: Vec<Job>,
+        next: u64,
+        /// The window closes once all is written.
+        exit: bool,
+    }
+
+    struct Job {
+        id: u64,
+        content: Arc<FileContent>,
+        mark: SaveMark,
+        path: PathBuf,
+        /// Save As: the document's file from now on.
+        becomes: bool,
+        backup: Option<Backup>,
+        history: bool,
+        asked: Instant,
+        /// The status bar says that it is being saved.
+        told: bool,
+        /// None: waits for an earlier one.
+        done: Option<Receiver<Outcome>>,
+    }
+
+    impl Job {
+        /// Both cannot be written at the same time.
+        fn conflicts(&self, other: &Job) -> bool {
+            self.path == other.path || self.mark.lineage() == other.mark.lineage()
+        }
+    }
+
+    enum Outcome {
+        /// The size and time of the file as it was written.
+        Saved(Option<(SystemTime, u64)>),
+        /// The previous version could not be copied to this place; nothing
+        /// was written.
+        NoBackup(PathBuf),
+        Failed(io::Error),
+    }
+
+    // ----- the thread ------------------------------------------------------------
+
+    /// How many files are being written.
+    static WRITING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
+    /// The interface tests hold this to make the disk slow.
+    #[cfg(test)]
+    pub static SLOW_DISK: Mutex<()> = Mutex::new(());
+
+    struct Writing;
+
+    impl Writing {
+        fn begin() -> Writing {
+            *WRITING.0.lock().unwrap_or_else(|e| e.into_inner()) += 1;
+            Writing
+        }
+    }
+
+    impl Drop for Writing {
+        fn drop(&mut self) {
+            *WRITING.0.lock().unwrap_or_else(|e| e.into_inner()) -= 1;
+            WRITING.1.notify_all();
+        }
+    }
+
+    /// Waits until no file is being written, for work on another thread that
+    /// reads what was saved (git). Not for long: a drive may hang.
+    pub fn settled() {
+        let n = WRITING.0.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = WRITING
+            .1
+            .wait_timeout_while(n, Duration::from_secs(10), |n| *n > 0);
+    }
+
+    fn write(content: &FileContent, path: &Path, backup: Option<Backup>, history: bool) -> Outcome {
+        #[cfg(test)]
+        let _disk = SLOW_DISK.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(Err(target)) = backup.map(|b| b.copy()) {
+            return Outcome::NoBackup(target);
+        }
+        let bytes = match content.to_bytes() {
+            Ok(b) => b,
+            Err(e) => return Outcome::Failed(e),
+        };
+        if let Err(e) = nex_core::safe_write::write(path, &bytes) {
+            return Outcome::Failed(e);
+        }
+        let stamp = crate::app::file_stamp(path);
+        // password-protected files have no readable versions to keep
+        if history && !content.is_encrypted() {
+            let _ = crate::local_history::keep_bytes(path, &bytes, "save");
+        }
+        Outcome::Saved(stamp)
+    }
+
+    /// Starts the saves that wait for no earlier one.
+    fn begin_waiting(app: &mut App) {
+        let saves = &mut app.saves;
+        for k in 0..saves.jobs.len() {
+            let (before, rest) = saves.jobs.split_at_mut(k);
+            let job = &mut rest[0];
+            if job.done.is_some() || before.iter().any(|b| b.conflicts(job)) {
+                continue;
+            }
+            let (tx, rx) = channel();
+            job.done = Some(rx);
+            let content = job.content.clone();
+            let (path, backup, history) = (job.path.clone(), job.backup.clone(), job.history);
+            let (ctx, answer) = (saves.ctx.clone(), tx.clone());
+            let writing = Writing::begin();
+            let started = std::thread::Builder::new()
+                .name("save".into())
+                .spawn(move || {
+                    let outcome = write(&content, &path, backup, history);
+                    drop(writing);
+                    let _ = answer.send(outcome);
+                    // (a panic is an answer too: the channel is closed)
+                    drop(answer);
+                    ctx.request_repaint();
+                });
+            if let Err(e) = started {
+                let _ = tx.send(Outcome::Failed(e));
+            }
+        }
+    }
+
+    // ----- the window ------------------------------------------------------------
+
+    /// Asks for the place of tab `index` with Save As, or the file it has.
+    /// With whether it is a new one.
+    fn target(app: &mut App, index: usize, ask: bool) -> Option<(PathBuf, bool)> {
+        let own = app.tabs[index].doc.path.clone();
+        if !ask {
+            // Save As goes on: that will be its file
+            let lineage = app.tabs[index].doc.lineage();
+            let mut jobs = app.saves.jobs.iter().rev();
+            if let Some(j) = jobs.find(|j| j.becomes && j.mark.lineage() == lineage) {
+                return Some((j.path.clone(), true));
+            }
+            if let Some(path) = own {
+                return Some((path, false));
+            }
+        }
+        let mut dlg = rfd::FileDialog::new()
+            .set_title("Save As")
+            .set_file_name(app.tabs[index].name());
+        // Preferences > Default Directory; a file stays in its folder
+        let own = own.as_ref().and_then(|p| p.parent()).map(PathBuf::from);
+        if let Some(dir) = own.or_else(|| crate::file_prefs::dialog_dir(app)) {
+            dlg = dlg.set_directory(dir);
+        }
+        let path = dlg.save_file()?;
+        crate::file_prefs::used_path(app, &path);
+        Some((path, true))
+    }
+
+    /// Begins to save tab `index`, asking for a file name when it has none
+    /// or when `ask` is set. None when nothing began, else the number of the
+    /// save.
+    pub fn start(app: &mut App, index: usize, ask: bool) -> Option<u64> {
+        let (path, becomes) = target(app, index, ask)?;
+        crate::editorconfig::before_save(app, index, &path);
+        let (content, mark) = match app.tabs[index].doc.begin_save() {
+            Ok(taken) => taken,
+            Err(e) => {
+                failed(app, &path, &e);
+                return None;
+            }
+        };
+        // Ctrl+S pressed twice
+        let same = |j: &&Job| j.path == path && j.mark == mark;
+        if let Some(j) = app.saves.jobs.iter().find(same) {
+            return Some(j.id);
+        }
+        // Preferences > Backup: Backup on save
+        let backup = (!ask && app.tabs[index].doc.path.is_some())
+            .then(|| crate::file_prefs::backup(app, &path))
+            .flatten();
+        let history = !app.local_history.disabled;
+        let saves = &mut app.saves;
+        // an older one that did not begin yet has nothing to add
+        saves
+            .jobs
+            .retain(|j| j.done.is_some() || j.path != path || j.mark.lineage() != mark.lineage());
+        saves.next += 1;
+        let id = saves.next;
+        saves.jobs.push(Job {
+            id,
+            content: Arc::new(content),
+            mark,
+            path,
+            becomes,
+            backup,
+            history,
+            asked: Instant::now(),
+            told: false,
+            done: None,
+        });
+        begin_waiting(app);
+        Some(id)
+    }
+
+    fn failed(app: &mut App, path: &Path, e: &io::Error) {
+        let text = format!("Cannot save file \"{}\".\n{e}", path.display());
+        app.dialogs.message_more("Save failed", text);
+    }
+
+    /// Takes note of how `job` went, the `k`th before it was taken out.
+    /// None: it goes on, without a backup.
+    fn finish(app: &mut App, k: usize, mut job: Job, outcome: Outcome) -> Option<bool> {
+        let lineage = job.mark.lineage();
+        // (a document can move between the two tabs that show it)
+        let index = app.tabs.iter().position(|t| t.doc.lineage() == lineage);
+        let error = match outcome {
+            Outcome::Saved(stamp) => {
+                let Some(i) = index else {
+                    // closed or loaded again meanwhile
+                    crate::sftp::saved_file(app, &job.path);
+                    return Some(true);
+                };
+                let tab = &mut app.tabs[i];
+                if job.becomes {
+                    tab.doc.path = Some(job.path.clone());
+                }
+                tab.doc.finish_save(&job.mark);
+                let id = tab.id;
+                app.watch.wrote(id, job.path.clone(), stamp);
+                if job.told {
+                    let ctx = app.saves.ctx.clone();
+                    app.notify(&ctx, format!("Saved \"{}\"", name(&job.path)));
+                }
+                crate::npp::saving(app, i, Some(true));
+                app.after_save(i);
+                return Some(true);
+            }
+            Outcome::NoBackup(target) => {
+                let go_on = rfd::MessageDialog::new()
+                    .set_title("File Backup Failed")
+                    .set_description(format!(
+                        "The previous version of the file could not be saved into the backup directory at \"{}\".\n\nDo you want to save the current file anyway?",
+                        target.display()
+                    ))
+                    .set_level(rfd::MessageLevel::Error)
+                    .set_buttons(rfd::MessageButtons::YesNo)
+                    .show();
+                if go_on == rfd::MessageDialogResult::Yes {
+                    job.backup = None;
+                    job.done = None;
+                    app.saves.jobs.insert(k, job);
+                    return None;
+                }
+                None
+            }
+            Outcome::Failed(e) => Some(e),
+        };
+        // nothing closes with text that is in no file
+        app.stop_closing();
+        app.saves.exit = false;
+        if index.is_none() {
+            let doc = job.content.to_document(&job.path);
+            app.push_tab(doc, String::new());
+            app.activate(app.tabs.len() - 1);
+        }
+        if let Some(e) = error {
+            failed(app, &job.path, &e);
+        }
+        Some(false)
+    }
+
+    fn name(path: &Path) -> String {
+        path.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    }
+
+    fn cut_short() -> Outcome {
+        Outcome::Failed(io::Error::other("the save was cut short"))
+    }
+
+    /// Waits for save `id`: whether it went well.
+    pub fn wait(app: &mut App, id: u64) -> bool {
+        loop {
+            let jobs = &app.saves.jobs;
+            let Some(mut k) = jobs.iter().position(|j| j.id == id) else {
+                return false;
+            };
+            // the ones it waits for come first
+            while jobs[k].done.is_none() {
+                match jobs[..k].iter().position(|j| j.conflicts(&jobs[k])) {
+                    Some(earlier) => k = earlier,
+                    None => return false,
+                }
+            }
+            if let (this, Some(ok)) = take(app, k) {
+                if this == id {
+                    return ok;
+                }
+            }
+        }
+    }
+
+    /// Waits for the `k`th save, which has begun: its number, and whether
+    /// it went well (None: it goes on without a backup).
+    fn take(app: &mut App, k: usize) -> (u64, Option<bool>) {
+        let job = app.saves.jobs.remove(k);
+        let outcome = match &job.done {
+            Some(done) => done.recv().unwrap_or_else(|_| cut_short()),
+            None => cut_short(),
+        };
+        let id = job.id;
+        let ok = finish(app, k, job, outcome);
+        begin_waiting(app);
+        (id, ok)
+    }
+
+    /// Waits until every save is written, for what reads the files.
+    pub fn wait_all(app: &mut App) {
+        // (one that nothing comes before has begun)
+        while !app.saves.jobs.is_empty() {
+            take(app, 0);
+        }
+    }
+
+    /// Before command `id` runs: waits for the saves unless the command
+    /// has nothing to do with files.
+    pub fn before_command(app: &mut App, id: i32) {
+        use crate::resources::cmd::*;
+        if app.saves.jobs.is_empty() {
+            return;
+        }
+        let harmless = match id {
+            // these wait for the tabs they close, or take the text
+            IDM_FILE_NEW
+            | IDM_FILE_SAVE
+            | IDM_FILE_SAVEAS
+            | IDM_FILE_SAVEALL
+            | IDM_FILE_CLOSE
+            | IDM_FILE_CLOSEALL
+            | IDM_FILE_CLOSEALL_BUT_CURRENT
+            | IDM_FILE_CLOSEALL_TOLEFT
+            | IDM_FILE_CLOSEALL_TORIGHT
+            | IDM_FILE_CLOSEALL_UNCHANGED
+            | IDM_FILE_EXIT => true,
+            IDM_EDIT_TOGGLESYSTEMREADONLY
+            | IDM_VIEW_IN_FIREFOX
+            | IDM_VIEW_IN_CHROME
+            | IDM_VIEW_IN_IE
+            | IDM_VIEW_IN_EDGE => false,
+            id => {
+                (IDM_EDIT..IDM_FORMAT).contains(&id)
+                    || (IDM_LANG..IDM_EXECUTE).contains(&id)
+                    || id >= crate::app::CMD_ACTIVATE_TAB
+            }
+        };
+        if !harmless {
+            wait_all(app);
+        }
+    }
+
+    /// Whether the document of tab `index` is being saved.
+    pub fn of_tab(app: &App, index: usize) -> bool {
+        !app.saves.jobs.is_empty()
+            && app.tabs.get(index).is_some_and(|t| {
+                let lineage = t.doc.lineage();
+                app.saves.jobs.iter().any(|j| j.mark.lineage() == lineage)
+            })
+    }
+
+    /// The window is asked to close: true when it stays until all is saved.
+    pub fn hold_exit(app: &mut App, ctx: &egui::Context) -> bool {
+        if app.saves.jobs.is_empty() {
+            return false;
+        }
+        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        app.saves.exit = true;
+        true
+    }
+
+    /// What closes waits for a save: says so once it takes long.
+    pub fn wait_box(app: &mut App, ctx: &egui::Context) {
+        let Some(job) = app.saves.jobs.first() else {
+            return;
+        };
+        if let Some(left) = SLOW.checked_sub(job.asked.elapsed()) {
+            ctx.request_repaint_after(left);
+            return;
+        }
+        let text = format!("Saving \"{}\"...", name(&job.path));
+        let mut cancel = false;
+        egui::Modal::new(egui::Id::unique("closes_once_saved")).show(ctx, |ui| {
+            ui.set_min_width(300.0);
+            ui.heading("Save");
+            ui.add_space(8.0);
+            ui.label(text);
+            ui.label("It closes as soon as the file is written.");
+            ui.add_space(12.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                cancel = ui
+                    .add_sized([110.0, 22.0], egui::Button::new("Keep Open"))
+                    .clicked();
+            });
+        });
+        if cancel {
+            app.saves.exit = false;
+            app.stop_closing();
+        }
+    }
+
+    /// Every frame: the saves that are done, and those that take long.
+    pub fn frame(app: &mut App, ctx: &egui::Context) {
+        app.saves.ctx = ctx.clone();
+        if app.saves.jobs.is_empty() {
+            return;
+        }
+        let mut k = 0;
+        while let Some(done) = app.saves.jobs.get(k).map(|j| &j.done) {
+            let outcome = match done.as_ref().map(|d| d.try_recv()) {
+                Some(Ok(outcome)) => outcome,
+                Some(Err(TryRecvError::Disconnected)) => cut_short(),
+                Some(Err(TryRecvError::Empty)) | None => {
+                    k += 1;
+                    continue;
+                }
+            };
+            let job = app.saves.jobs.remove(k);
+            finish(app, k, job, outcome);
+            begin_waiting(app);
+            // what a script or plugin did may have changed the list
+            k = 0;
+        }
+        if let Some(j) = app.saves.jobs.iter_mut().find(|j| !j.told) {
+            match SLOW.checked_sub(j.asked.elapsed()) {
+                Some(left) => ctx.request_repaint_after(left),
+                None => {
+                    j.told = true;
+                    let text = format!("Saving \"{}\"...", name(&j.path));
+                    app.notify(ctx, text);
+                }
+            }
+        }
+        if app.saves.exit {
+            if app.saves.jobs.is_empty() {
+                app.saves.exit = false;
+                // not to the system tray: that was decided before
+                app.tray.quitting = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            } else {
+                wait_box(app, ctx);
+            }
+        }
+    }
+}

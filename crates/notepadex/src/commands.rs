@@ -201,6 +201,7 @@ impl App {
             crate::crash::open_window(self);
             return;
         }
+        crate::saving::before_command(self, id);
         if id == crate::toolbar::CMD_CUSTOMIZE {
             self.bar.window.open = true;
             return;
@@ -553,11 +554,11 @@ impl App {
                 // format on save: the save follows the formatting
                 let formatting = crate::formatters::format_before_save(self, ctx, active);
                 if !formatting {
-                    self.save_tab(active, false);
+                    self.save_in_background(active, false);
                 }
             }
             IDM_FILE_SAVEAS => {
-                self.save_tab(active, true);
+                self.save_in_background(active, true);
             }
             IDM_FILE_SAVECOPYAS if crate::huge_view::active(self) => {
                 crate::huge_view::save_copy(self)

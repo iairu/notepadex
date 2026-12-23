@@ -807,6 +807,7 @@ fn autosave_scratchpad(app: &mut App, ctx: &egui::Context) {
                 .as_deref()
                 .is_some_and(|d| d.file_name() == scratch.file_name() && same_file(d, &scratch))
     });
+    let index = index.filter(|i| !crate::saving::of_tab(app, *i));
     let Some(index) = index else {
         app.notes.scratch_dirty_since = None;
         return;

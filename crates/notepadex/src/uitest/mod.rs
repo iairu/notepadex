@@ -27,6 +27,7 @@
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `saving` types, closes and fails while a file is being written.
 //! - `session` types in a large document while the session is stored.
 //! - `status_bar` shows a message of several lines in the status bar.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
@@ -71,6 +72,7 @@ mod plugin_popups;
 mod project;
 mod raster;
 mod replace_files;
+mod saving;
 mod session;
 mod status_bar;
 mod syntax_errors;

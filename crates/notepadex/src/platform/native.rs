@@ -70,62 +70,6 @@ pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::Dropped
     }
 }
 
-/// Saves a document, asking for a file name when it has none or when `ask`
-/// is set. Returns false when the user cancelled or it failed.
-pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
-    let result = if app.tabs[index].doc.path.is_none() || ask {
-        let mut dlg = rfd::FileDialog::new()
-            .set_title("Save As")
-            .set_file_name(app.tabs[index].name());
-        // Preferences > Default Directory; a file stays in its folder
-        let own = app.tabs[index]
-            .doc
-            .path
-            .as_ref()
-            .and_then(|p| p.parent())
-            .map(|p| p.to_path_buf());
-        if let Some(dir) = own.or_else(|| crate::file_prefs::dialog_dir(app)) {
-            dlg = dlg.set_directory(dir);
-        }
-        match dlg.save_file() {
-            Some(path) => {
-                crate::file_prefs::used_path(app, &path);
-                crate::editorconfig::before_save(app, index, &path);
-                app.tabs[index].doc.save_as(&path)
-            }
-            None => return false,
-        }
-    } else {
-        // Preferences > Backup: Backup on save
-        let path = app.tabs[index].doc.path.clone().unwrap_or_default();
-        if let Err(target) = crate::file_prefs::backup_before_save(app, &path) {
-            let go_on = rfd::MessageDialog::new()
-                .set_title("File Backup Failed")
-                .set_description(format!(
-                    "The previous version of the file could not be saved into the backup directory at \"{}\".\n\nDo you want to save the current file anyway?",
-                    target.display()
-                ))
-                .set_level(rfd::MessageLevel::Error)
-                .set_buttons(rfd::MessageButtons::YesNo)
-                .show();
-            if go_on != rfd::MessageDialogResult::Yes {
-                return false;
-            }
-        }
-        crate::editorconfig::before_save(app, index, &path);
-        app.tabs[index].doc.save()
-    };
-    match result {
-        Ok(()) => true,
-        Err(e) => {
-            let name = app.tabs[index].full_name();
-            app.dialogs
-                .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
-            false
-        }
-    }
-}
-
 /// File > Save a Copy As.
 pub fn save_copy(app: &mut App) {
     let name = app.tab().name();

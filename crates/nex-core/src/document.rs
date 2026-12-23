@@ -35,6 +35,82 @@ impl FrozenText {
     }
 }
 
+/// What a save writes, as it was when the save began
+/// ([`Document::begin_save`]): for another thread, while the document is
+/// edited on.
+pub struct FileContent {
+    text: Content,
+    encoding: Encoding,
+    eol: Eol,
+    encryption: Option<Encryption>,
+}
+
+enum Content {
+    /// Shares its text with the document: it costs nothing to take.
+    Text(FrozenText),
+    /// Put together by the document's [`FileFormat`].
+    Bytes(Vec<u8>),
+}
+
+impl FileContent {
+    /// The bytes of the file, as [`Document::file_bytes`] gave at that
+    /// moment. Encoding a long text, and encrypting it, takes a while.
+    pub fn to_bytes(&self) -> io::Result<Vec<u8>> {
+        let plain = self.plain();
+        match &self.encryption {
+            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
+            None => Ok(plain),
+        }
+    }
+
+    fn plain(&self) -> Vec<u8> {
+        match &self.text {
+            Content::Text(t) => encode(&external(t.rope.to_string(), t.cr_breaks), self.encoding),
+            Content::Bytes(b) => b.clone(),
+        }
+    }
+
+    pub fn is_encrypted(&self) -> bool {
+        self.encryption.is_some()
+    }
+
+    /// The text as an unsaved document, when the one it was taken from is
+    /// gone and the file could not be written.
+    pub fn to_document(&self, path: &Path) -> Document {
+        let mut doc = match &self.text {
+            Content::Text(t) => {
+                let mut doc = Document::with_text(&t.rope.to_string(), t.cr_breaks);
+                doc.encoding = self.encoding;
+                doc.eol = self.eol;
+                doc
+            }
+            Content::Bytes(b) => Document::from_bytes(b),
+        };
+        doc.encryption = self.encryption.clone();
+        doc.path = Some(path.to_path_buf());
+        doc.mark_dirty();
+        doc
+    }
+}
+
+/// The state of a document when a save began, for
+/// [`Document::finish_save`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct SaveMark {
+    lineage: u64,
+    revision: u64,
+    version: clock::Global,
+    top: Option<TransactionId>,
+    unsaved_marks: u64,
+}
+
+impl SaveMark {
+    /// The [`Document::lineage`] of the document that is being saved.
+    pub fn lineage(&self) -> u64 {
+        self.lineage
+    }
+}
+
 /// `text` with the CRs of a [classic Mac](Eol::Mac) file back in place.
 fn external(text: String, cr_breaks: bool) -> String {
     if cr_breaks {
@@ -250,6 +326,9 @@ pub struct Document {
     /// Top of the undo stack when the buffer equalled the file on disk;
     /// `None` when no state of the history is saved.
     saved_top: Option<Option<TransactionId>>,
+    /// Counts how often the document was marked as unsaved whatever its
+    /// undo history says: a save that began before does not undo that.
+    unsaved_marks: u64,
     /// Open [`Document::begin_undo_group`] calls and the selection when
     /// the outermost one began.
     open_groups: u32,
@@ -376,6 +455,7 @@ impl Document {
             steps: HashMap::new(),
             mergeable: None,
             saved_top: Some(None),
+            unsaved_marks: 0,
             open_groups: 0,
             group: None,
             revision: 0,
@@ -547,6 +627,7 @@ impl Document {
     /// restored with unsaved changes.
     pub fn mark_dirty(&mut self) {
         self.saved_top = None;
+        self.unsaved_marks += 1;
     }
 
     fn undo_top(&self) -> Option<TransactionId> {
@@ -559,6 +640,65 @@ impl Document {
         }
         self.saved_top = Some(self.undo_top());
         self.mergeable = None;
+    }
+
+    /// Takes what a save has to write, for another thread: the document
+    /// can be edited on meanwhile. It stays modified until
+    /// [`Document::finish_save`].
+    pub fn begin_save(&mut self) -> io::Result<(FileContent, SaveMark)> {
+        let text = match &self.format {
+            _ if self.is_outside() => {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "the text of this huge file is not in memory",
+                ))
+            }
+            Some(f) => Content::Bytes(f.to_file(self)?),
+            None => Content::Text(self.frozen_text()),
+        };
+        // what is typed from now on is an undo step of its own
+        self.mergeable = None;
+        let content = FileContent {
+            text,
+            encoding: self.encoding,
+            eol: self.eol,
+            encryption: self.encryption.clone(),
+        };
+        let mark = SaveMark {
+            lineage: self.lineage,
+            revision: self.revision,
+            version: self.buffer.version(),
+            top: self.undo_top(),
+            unsaved_marks: self.unsaved_marks,
+        };
+        Ok((content, mark))
+    }
+
+    /// What [`Document::begin_save`] gave is in the file: the document is
+    /// unmodified, unless it changed since. False when `mark` is of
+    /// another document (this one was loaded again).
+    pub fn finish_save(&mut self, mark: &SaveMark) -> bool {
+        if mark.lineage != self.lineage {
+            return false;
+        }
+        if mark.revision == self.revision && mark.unsaved_marks == self.unsaved_marks {
+            self.mark_saved();
+            return true;
+        }
+        self.saved_top = (mark.unsaved_marks == self.unsaved_marks).then_some(mark.top);
+        // Change History: all is saved but what changed since
+        for c in &mut self.changes {
+            c.2 = true;
+        }
+        let since: Vec<_> = self
+            .buffer
+            .edits_since::<usize>(&mark.version)
+            .map(|e| e.new)
+            .collect();
+        for r in since {
+            self.note_change(r.start, r.end);
+        }
+        true
     }
 
     /// A number that grows with every change of the text, undo and redo
@@ -747,7 +887,7 @@ impl Document {
         self.revision += 1;
         // the selections of the undo steps are of a text that is gone
         self.steps.clear();
-        self.saved_top = None;
+        self.mark_dirty();
         self.mergeable = merge_at.map(|(id, a)| (id, self.anchor_pos(&a)));
         let mut sels = places.iter().map(|(a, c)| Selection {
             anchor: self.anchor_pos(a),
@@ -1476,6 +1616,8 @@ impl Document {
         self.steps.clear();
         self.mergeable = None;
         self.saved_top = if clean { Some(self.undo_top()) } else { None };
+        // the undo step a save began at may be gone
+        self.unsaved_marks += 1;
     }
 
     // ----- styled text (indicators) -------------------------------------
@@ -2086,7 +2228,7 @@ impl Document {
         if !self.set_text(&out) && switched && text != out {
             // Same buffer, new meaning (LFs now stand for CRs or the other
             // way round): the file changes although the buffer did not.
-            self.saved_top = None;
+            self.mark_dirty();
             self.revision += 1;
         }
         let pos = self.line_start(line);
@@ -2179,6 +2321,83 @@ mod tests {
         assert!(d.ranges(8).is_empty());
         d.set_ranges(7, &[]);
         assert!(d.ranges(7).is_empty());
+    }
+
+    #[test]
+    fn edited_while_it_is_saved() {
+        let unsaved = |d: &Document| -> Vec<usize> {
+            let lines = d.changed_lines_in(0..d.len_lines());
+            lines.into_iter().filter(|l| !l.1).map(|l| l.0).collect()
+        };
+        let mut d = Document::from_bytes(b"one\ntwo\nthree\n");
+        d.set_caret(3, false);
+        d.type_text("a");
+        // nothing happens meanwhile
+        let (content, mark) = d.begin_save().unwrap();
+        assert!(d.is_dirty(), "not in the file yet");
+        assert!(d.finish_save(&mark) && !d.is_dirty() && unsaved(&d).is_empty());
+        assert_eq!(content.to_bytes().unwrap(), b"onea\ntwo\nthree\n");
+
+        // typed on: the save has the text of its moment
+        d.type_text("b");
+        let (content, mark) = d.begin_save().unwrap();
+        d.type_text("c");
+        d.set_caret(9, false);
+        d.type_text("x");
+        assert!(d.finish_save(&mark) && d.is_dirty());
+        assert_eq!(content.to_bytes().unwrap(), b"oneab\ntwo\nthree\n");
+        assert_eq!(d.text(), "oneabc\ntwxo\nthree\n");
+        assert_eq!(unsaved(&d), [0, 1]);
+        // back to what is in the file, and past it
+        assert!(d.undo() && d.is_dirty());
+        assert!(d.undo() && !d.is_dirty());
+        assert_eq!(d.text(), "oneab\ntwo\nthree\n");
+        assert!(d.undo() && d.is_dirty());
+
+        // undone meanwhile
+        assert!(d.redo() && !d.is_dirty());
+        d.type_text("y");
+        let (_, mark) = d.begin_save().unwrap();
+        d.undo();
+        assert!(d.finish_save(&mark) && d.is_dirty());
+        assert!(d.redo() && !d.is_dirty());
+
+        // what makes it modified without an undo step stays
+        let (_, mark) = d.begin_save().unwrap();
+        d.mark_dirty();
+        assert!(d.finish_save(&mark) && d.is_dirty());
+        let (_, mark) = d.begin_save().unwrap();
+        d.type_text("z");
+        d.clear_change_history();
+        assert!(d.finish_save(&mark) && d.is_dirty());
+
+        // another document took its place
+        let mut other = d.clone();
+        assert!(!other.finish_save(&mark) && other.is_dirty());
+    }
+
+    #[test]
+    fn a_save_that_lost_its_document() {
+        let mut d = Document::from_bytes(b"\xff\xfea\0\r\0\n\0");
+        d.set_caret(1, false);
+        d.insert("é");
+        let (content, _) = d.begin_save().unwrap();
+        let bytes = d.file_bytes().unwrap();
+        let back = content.to_document(Path::new("/x/a.txt"));
+        assert_eq!((back.text(), back.is_dirty()), (d.text(), true));
+        assert_eq!(back.file_bytes().unwrap(), bytes);
+        assert_eq!((back.eol, content.to_bytes().unwrap()), (d.eol, bytes));
+        // lone CRs, and a password
+        let mut d = Document::from_bytes(b"a\rb\r");
+        d.set_encryption(Some(Encryption::new("pw", false)));
+        let (content, _) = d.begin_save().unwrap();
+        let back = content.to_document(Path::new("a"));
+        assert_eq!(
+            (back.text().as_str(), back.is_encrypted()),
+            ("a\rb\r", true)
+        );
+        let read = Document::from_encrypted(&content.to_bytes().unwrap(), "pw").unwrap();
+        assert_eq!(read.text(), "a\rb\r");
     }
 
     #[test]

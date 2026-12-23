@@ -505,6 +505,7 @@ fn save_here(app: &mut App, ctx: &egui::Context) {
             return;
         }
     }
+    crate::saving::wait_all(app);
     let local = super::local_path(&super::cache_root(), &server, &remote);
     let index = app.active.min(app.tabs.len() - 1);
     let result = local
