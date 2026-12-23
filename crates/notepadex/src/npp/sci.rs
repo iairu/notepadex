@@ -178,6 +178,12 @@ pub struct ViewExtra {
     pub pattern: String,
     /// `SCI_SEARCHANCHOR`.
     pub search_anchor: usize,
+    /// The settings of completion lists and call tips.
+    pub list: super::popup::Settings,
+    pub tip: super::popup::TipSettings,
+    /// The plugins are being told of a typed character. Notepad++ does so
+    /// before it opens its own completion list.
+    pub char_added: bool,
 }
 
 impl Default for ViewExtra {
@@ -210,6 +216,9 @@ impl Default for ViewExtra {
             line_height: 16,
             pattern: String::new(),
             search_anchor: 0,
+            list: Default::default(),
+            tip: Default::default(),
+            char_added: false,
         }
     }
 }
@@ -416,7 +425,7 @@ pub enum Effect {
     Focus,
     /// Run a NotepadEX command (`SCI_ZOOMIN`...).
     Command(i32),
-    /// Show an autocompletion list or a call tip (not drawn yet).
+    /// A message nothing answers.
     Unsupported(u32),
 }
 
@@ -488,7 +497,7 @@ pub fn annotation_lines(text: &str) -> usize {
 /// # Safety
 /// `p` is null, a NUL terminated string, or an array of them as long as
 /// its header says.
-unsafe fn xpm_at(p: isize) -> Option<MarkerImage> {
+pub(super) unsafe fn xpm_at(p: isize) -> Option<MarkerImage> {
     if p == 0 {
         return None;
     }
@@ -625,13 +634,33 @@ impl Sci<'_> {
         self.doc.len_bytes()
     }
 
+    /// The picture at `p` of the size `SCI_RGBAIMAGESETWIDTH` and
+    /// `SCI_RGBAIMAGESETHEIGHT` gave.
+    ///
+    /// # Safety
+    /// `p` is null or points to `width * height * 4` bytes.
+    pub(super) unsafe fn rgba_image(&self, p: isize) -> Option<std::sync::Arc<MarkerImage>> {
+        let value = |get| self.extra.values.get(&(get, 0)).copied();
+        let size = |get| value(get).filter(|v| (1..=256).contains(v));
+        let width = size(SCI_RGBAIMAGESETWIDTH)? as usize;
+        let height = size(SCI_RGBAIMAGESETHEIGHT)? as usize;
+        (p != 0).then(|| {
+            std::sync::Arc::new(MarkerImage {
+                width,
+                height,
+                rgba: bytes_at(p, width * height * 4).to_vec(),
+                scale: value(SCI_RGBAIMAGESETSCALE).map_or(100, |s| s.clamp(1, 800) as u32),
+            })
+        })
+    }
+
     /// Char index of a Scintilla position.
-    fn pos(&self, byte: isize) -> usize {
+    pub(super) fn pos(&self, byte: isize) -> usize {
         self.doc.byte_to_pos(byte.max(0) as usize)
     }
 
     /// Scintilla position of a char index.
-    fn byte(&self, pos: usize) -> isize {
+    pub(super) fn byte(&self, pos: usize) -> isize {
         self.doc.char_to_offset(pos.min(self.doc.len_chars())) as isize
     }
 
@@ -1016,6 +1045,10 @@ impl Sci<'_> {
         l: isize,
         effects: &mut Vec<Effect>,
     ) -> isize {
+        // completion lists and call tips, and the keys they take
+        if let Some(r) = self.popup_message(msg, w, l) {
+            return r;
+        }
         let wi = w as isize;
         match msg {
             // ----- text ----------------------------------------------------
@@ -1772,23 +1805,7 @@ impl Sci<'_> {
                 0
             }
             SCI_MARKERDEFINERGBAIMAGE => {
-                let width = self.extra.values.get(&(SCI_RGBAIMAGESETWIDTH, 0)).copied();
-                let height = self.extra.values.get(&(SCI_RGBAIMAGESETHEIGHT, 0)).copied();
-                let scale = self.extra.values.get(&(SCI_RGBAIMAGESETSCALE, 0)).copied();
-                let image = match (width, height) {
-                    (Some(wd), Some(ht))
-                        if wd > 0 && ht > 0 && wd <= 256 && ht <= 256 && l != 0 =>
-                    {
-                        let (wd, ht) = (wd as usize, ht as usize);
-                        Some(std::sync::Arc::new(MarkerImage {
-                            width: wd,
-                            height: ht,
-                            rgba: bytes_at(l, wd * ht * 4).to_vec(),
-                            scale: scale.map_or(100, |s| s.clamp(1, 800) as u32),
-                        }))
-                    }
-                    _ => None,
-                };
+                let image = self.rgba_image(l);
                 let m = self.extra.markers.entry(w as u32).or_default();
                 m.symbol = SC_MARK_RGBAIMAGE;
                 m.image = image;
@@ -2232,13 +2249,6 @@ impl Sci<'_> {
                 }
                 0
             }
-            SCI_CANCEL | SCI_AUTOCCANCEL | SCI_CALLTIPCANCEL => 0,
-            SCI_AUTOCACTIVE | SCI_CALLTIPACTIVE => 0,
-            SCI_AUTOCSHOW | SCI_USERLISTSHOW | SCI_CALLTIPSHOW => {
-                effects.push(Effect::Unsupported(msg));
-                0
-            }
-
             // ----- the direct function is answered by the caller ---------------------------
             // ----- settings kept for plugins to read back ---------------------------
             SCI_SETMARGINMASKN | SCI_SETMARGINSENSITIVEN | SCI_SETELEMENTCOLOUR => {
@@ -2318,8 +2328,7 @@ impl Sci<'_> {
             | SCI_STYLESETEOLFILLED
             | SCI_STYLESETFONT
             | SCI_STYLESETSIZE
-            | SCI_COLOURISE
-            | SCI_AUTOCCOMPLETE => 0,
+            | SCI_COLOURISE => 0,
             SCI_SHOWLINES | SCI_HIDELINES => {
                 let (a, b) = (w.min(l.max(0) as usize), w.max(l.max(0) as usize));
                 if msg == SCI_HIDELINES && b < self.doc.len_lines() {

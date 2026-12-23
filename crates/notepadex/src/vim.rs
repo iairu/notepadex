@@ -4595,6 +4595,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
     if fx.dismiss {
         view.lsp.completion = None;
         view.lsp.calltip = None;
+        view.popups.cancel();
     }
     if let Some(t) = fx.copy.take() {
         ctx.copy_text(t);

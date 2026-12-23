@@ -28,6 +28,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub mod list;
 pub mod msgs;
+pub mod popup;
 pub mod sci;
 
 #[cfg(windows)]
@@ -95,6 +96,9 @@ pub struct NppPlugins {
     /// The sizes of the plugin panels' docks and frames, kept in
     /// config.xml.
     pub docking: PluginDocking,
+    /// What plugins were told of lists and call tips.
+    #[cfg(test)]
+    pub told: Vec<popup::Notice>,
 }
 
 /// The sizes the user gave the docks of plugin panels, and where their
@@ -265,7 +269,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     #[cfg(windows)]
     win::frame(app, ctx, frame);
     #[cfg(not(windows))]
-    let _ = frame;
+    {
+        let _ = frame;
+        popups_frame(app, &mut tell);
+    }
     // the debugger's breakpoints are drawn like a plugin's markers
     decorate(app);
 }
@@ -449,9 +456,15 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
             data,
         };
         let mut effects = Vec::new();
-        return sci.message(msg, w, l, &mut effects);
+        let r = sci.message(msg, w, l, &mut effects);
+        // it is not drawn, and neither would its lists be
+        tab.view.popups = Default::default();
+        return r;
     }
     let shown = crate::views::shown(app, view == 1);
+    // the lists and call tips are the view's, not the document's
+    let holder = shown.map(|i| crate::views::document_index(app, i));
+    swap_popups(app, shown, holder);
     let tab_width = crate::lang_prefs::active_tab_width(app);
     let wrap = app.settings.word_wrap;
     let (fore, back) = {
@@ -464,15 +477,9 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
     extra.wrap = wrap;
     extra.default_fore = fore;
     extra.default_back = back;
-    let tab: &mut crate::app::Tab = match shown {
-        Some(i) => {
-            // a clone's document is held by its twin
-            let i = match (app.tabs[i].split.shadow, app.tabs[i].split.twin) {
-                (true, Some(twin)) => app.tabs.iter().position(|t| t.id == twin).unwrap_or(i),
-                _ => i,
-            };
-            &mut app.tabs[i]
-        }
+    let tab: &mut crate::app::Tab = match holder {
+        // a clone's document is held by its twin
+        Some(i) => &mut app.tabs[i],
         None => npp.blank.get_or_insert_with(|| blank_tab(u64::MAX)),
     };
     let data = npp.docs.entry(tab.id).or_default();
@@ -484,6 +491,20 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
     };
     let mut effects = Vec::new();
     let result = sci.message(msg, w, l, &mut effects);
+    swap_popups(app, shown, holder);
+    if let Some(i) = shown {
+        let opened = matches!(
+            msg,
+            msgs::SCI_AUTOCSHOW | msgs::SCI_USERLISTSHOW | msgs::SCI_CALLTIPSHOW
+        );
+        // a menu command opens it: the keys go to the editor again
+        if opened && i == app.active {
+            app.tabs[i].view.focus = true;
+        }
+        if app.tabs[i].view.popups.waiting() {
+            settle(app, view, &mut tell);
+        }
+    }
     for e in effects {
         match e {
             sci::Effect::Copy(text) => {
@@ -509,6 +530,83 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
         ctx.request_repaint();
     }
     result
+}
+
+/// Tab `shown` lends its lists and call tips to `holder`, which has its
+/// document, or takes them back.
+fn swap_popups(app: &mut App, shown: Option<usize>, holder: Option<usize>) {
+    if let (Some(a), Some(b)) = (shown, holder) {
+        if a != b {
+            let popups = std::mem::take(&mut app.tabs[a].view.popups);
+            let other = std::mem::replace(&mut app.tabs[b].view.popups, popups);
+            app.tabs[a].view.popups = other;
+        }
+    }
+}
+
+/// Tells the plugins `n` about view `view`.
+fn tell(app: &mut App, view: usize, n: &popup::Notice) {
+    #[cfg(test)]
+    app.npp.told.push(n.clone());
+    #[cfg(windows)]
+    win::notify_popup(app, view, n);
+    #[cfg(not(windows))]
+    let _ = (app, view, n);
+}
+
+/// Tells the plugins what happened to the lists and call tips of view
+/// `view`, and writes the entry that was chosen. `tell` may send messages
+/// that change any of it.
+fn settle(app: &mut App, view: usize, tell: &mut dyn FnMut(&mut App, usize, &popup::Notice)) {
+    // (a plugin that answers every notice with a new list does not end)
+    for _ in 0..1000 {
+        let Some(i) = crate::views::shown(app, view == 1) else {
+            return;
+        };
+        let holder = crate::views::document_index(app, i);
+        let (state, doc) = crate::vim::view_and_doc(app, i, holder);
+        if let Some(n) = state.popups.notices.pop_front() {
+            tell(app, view, &n);
+            continue;
+        }
+        let Some(accept) = state.popups.accept.take() else {
+            return;
+        };
+        let Some(chosen) = popup::choose(&mut state.popups, doc, accept) else {
+            continue;
+        };
+        tell(app, view, &chosen.notice);
+        // the plugin may have closed the document
+        let still = crate::views::shown(app, view == 1) == Some(i)
+            && crate::views::document_index(app, i) == holder;
+        if still {
+            let (state, doc) = crate::vim::view_and_doc(app, i, holder);
+            popup::complete(state, doc, chosen);
+        }
+    }
+}
+
+/// Once a frame: what the keyboard and the mouse did to the lists and
+/// call tips. Those of documents no longer shown close.
+fn popups_frame(app: &mut App, tell: &mut dyn FnMut(&mut App, usize, &popup::Notice)) {
+    let shown = [false, true].map(|second| crate::views::shown(app, second));
+    for i in 0..app.tabs.len() {
+        let view = app.tabs[i].split.is_sub() as usize;
+        let popups = &mut app.tabs[i].view.popups;
+        if !shown.contains(&Some(i)) && (popups.list.is_some() || popups.tip.is_some()) {
+            popups.cancel();
+            let left = std::mem::take(popups);
+            for n in left.notices {
+                tell(app, view, &n);
+            }
+            return;
+        }
+    }
+    for (view, i) in shown.into_iter().enumerate() {
+        if i.is_some_and(|i| app.tabs[i].view.popups.waiting()) {
+            settle(app, view, tell);
+        }
+    }
 }
 
 /// A document of no tab: the hidden second view, a plugin's own Scintilla.

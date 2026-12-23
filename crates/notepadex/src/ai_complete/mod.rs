@@ -590,6 +590,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         && view.rect.is_none()
         && view.preedit.is_empty()
         && view.lsp.completion.is_none()
+        && view.popups.list.is_none()
         && view.ghost.is_none()
         && fits_at(&line_after);
     if !can || !(focused || forced) {
