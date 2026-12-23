@@ -231,6 +231,9 @@ fn item_svg(
                 let a = laid.area;
                 block(a.x, a.y, a.w, a.h, c, out);
             }
+            for (a, w) in &laid.rules {
+                block(a.x, a.y - 0.5, *w, 1.0, t.color, out);
+            }
             for run in &laid.runs {
                 if let Some(c) = run.background {
                     block(run.at.x, run.line.0, run.width, run.line.1, c, out);
@@ -256,18 +259,10 @@ fn item_svg(
                 if run.italic {
                     out.push_str(" font-style=\"italic\"");
                 }
-                if run.underline || run.strike {
-                    let _ = write!(
-                        out,
-                        " text-decoration=\"{}\"",
-                        match (run.underline, run.strike) {
-                            (true, true) => "underline line-through",
-                            (true, _) => "underline",
-                            _ => "line-through",
-                        }
-                    );
-                }
                 let _ = write!(out, " xml:space=\"preserve\">{}</text>", escape(&run.text));
+                for (a, b, w) in run.marks() {
+                    block(a.x, a.y - w / 2.0, b.x - a.x, w, run.color, out);
+                }
             }
             if clip {
                 out.push_str("</g>");

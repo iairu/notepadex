@@ -62,10 +62,31 @@ pub struct Run {
     pub line: (f64, f64),
 }
 
+impl Run {
+    /// The lines under and through it, with their width.
+    pub fn marks(&self) -> impl Iterator<Item = (P, P, f64)> + '_ {
+        let bare = self.text.trim_end().chars().count() as f64;
+        let all = self.text.chars().count().max(1) as f64;
+        let long = self.width * bare / all;
+        [(self.underline, 0.12), (self.strike, -0.28)]
+            .into_iter()
+            .filter(|m| m.0)
+            .map(move |m| {
+                let a = self.at + p(0.0, m.1 * self.size);
+                (a, a + p(long, 0.0), self.size * 0.06)
+            })
+    }
+}
+
+/// On a line of its own: a line across the text.
+pub const RULE: char = '\u{2}';
+
 #[derive(Clone, Debug, Default)]
 pub struct Laid {
     pub runs: Vec<Run>,
     pub area: R,
+    /// Lines across: where they begin and how long they are.
+    pub rules: Vec<(P, f64)>,
 }
 
 struct Word<'a> {
@@ -145,15 +166,25 @@ pub fn layout(t: &Text, m: &dyn Measure) -> Laid {
         Align::Middle => t.area.y + (t.area.h - high) / 2.0,
         Align::End => t.area.bottom() - high,
     };
-    let place = |w: f64| match t.h {
+    let place = |w: f64, h: Align| match h {
         Align::Start => t.area.x,
         Align::Middle => t.area.x + (t.area.w - w) / 2.0,
         Align::End => t.area.right() - w,
     };
-    let area = r(place(wide), y, wide, high);
+    let mut area = r(place(wide, t.h), y, wide, high);
     let mut runs = Vec::new();
+    let mut rules = Vec::new();
     for (l, (w, h, base)) in lines.into_iter().zip(sized) {
-        let mut x = place(w);
+        let own = l.first().and_then(|x| t.spans[x.1].align).unwrap_or(t.h);
+        if l.iter().any(|x| x.0.contains(RULE)) {
+            rules.push((p(t.area.x, y + h / 2.0), t.area.w));
+            y += h;
+            continue;
+        }
+        let mut x = place(w, own);
+        if own != t.h && w > 0.0 {
+            area = area.union(&r(x, y, w, h));
+        }
         for (text, i, w) in l {
             let s = &t.spans[i];
             if !text.is_empty() {
@@ -176,7 +207,7 @@ pub fn layout(t: &Text, m: &dyn Measure) -> Laid {
         }
         y += h;
     }
-    Laid { runs, area }
+    Laid { runs, area, rules }
 }
 
 fn push(lines: &mut [Vec<(String, usize, f64)>], text: &str, span: usize, width: f64) {

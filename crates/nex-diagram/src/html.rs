@@ -5,8 +5,6 @@ use crate::geom::{Align, Color, Face, Span};
 #[derive(Clone, Debug, Default)]
 pub struct Rich {
     pub spans: Vec<Span>,
-    /// How the first block is aligned, when the HTML says.
-    pub align: Option<Align>,
     /// There is more than plain text and line breaks.
     pub styled: bool,
 }
@@ -238,6 +236,13 @@ pub fn parse(html: &str, base: &Span) -> Rich {
                 continue;
             }
             "hr" => {
+                if any {
+                    push(&mut out, &style, "\n");
+                }
+                let mut rule = style.clone();
+                rule.size = 6.0;
+                push(&mut out, &rule, "\u{2}");
+                any = true;
                 wait = true;
                 space = true;
                 out.styled = true;
@@ -329,7 +334,7 @@ pub fn parse(html: &str, base: &Span) -> Rich {
             _ => None,
         };
         if let Some(a) = attribute(inner, "align") {
-            out.align = out.align.or(align(&a));
+            style.align = align(&a);
         }
         for part in attribute(inner, "style").unwrap_or_default().split(';') {
             let Some((k, v)) = part.split_once(':') else {
@@ -364,7 +369,9 @@ pub fn parse(html: &str, base: &Span) -> Rich {
                     style.underline |= v.contains("underline");
                     style.strike |= v.contains("line-through");
                 }
-                "text-align" => out.align = out.align.or(align(v)),
+                "text-align" => {
+                    style.align = align(v);
+                }
                 _ => {}
             }
         }
@@ -383,7 +390,7 @@ pub fn plain(html: &str) -> String {
     parse(html, &Span::default())
         .spans
         .into_iter()
-        .map(|s| s.text)
+        .map(|s| s.text.replace(crate::text::RULE, ""))
         .collect()
 }
 
@@ -424,7 +431,7 @@ mod tests {
         assert!(r.styled && r.spans[0].bold && !r.spans[1].bold);
         assert_eq!(r.spans[1].size, 20.0);
         assert_eq!(r.spans[1].color, Some(Color([255, 0, 0, 255])));
-        assert_eq!(r.align, Some(Align::Middle));
+        assert_eq!(r.spans.last().unwrap().align, Some(Align::Middle));
         assert!(!parse("a<br/>b<div>c</div>", &base()).styled);
         for odd in ["<", "<b", "</b>", "<a href='", "<!--", "<li>", "ž<ž", "<style>x"] {
             parse(odd, &base());

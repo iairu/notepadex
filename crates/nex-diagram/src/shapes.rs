@@ -397,6 +397,18 @@ fn alias(name: &str) -> &str {
         "mxgraph.bootstrap.rect" | "mxgraph.bootstrap.rrect" | "mxgraph.aws4.group"
         | "mxgraph.aws4.groupCenter" | "mxgraph.gcp2.doubleRect" => return "rectangle",
         "mxgraph.bootstrap.anchor" | "mxgraph.mockup.containers.anchor" => return "transparent",
+        "mxgraph.ios7ui.horLines" => return "horLines",
+        "mxgraph.bpmn.shape" | "mxgraph.bpmn.event" | "mxgraph.bpmn.timer_start" | "mxgraph.bpmn.gateway2" => return "bpmn",
+        "mxgraph.bpmn.task" | "mxgraph.bpmn.task2" => return "rectangle",
+        n if n.starts_with("mxgraph.archimate") => {
+            return if n.ends_with(".actor") {
+                "umlActor"
+            } else if n.contains(".tech") {
+                "cube"
+            } else {
+                "rectangle"
+            }
+        }
         _ => {}
     }
     let Some(n) = name
@@ -850,6 +862,13 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
                 return r(0.0, dy, w, h - 2.0 * dy);
             }
         }
+        "horLines" => {
+            let stroke = c.stroke.take();
+            c.rect(0.0, 0.0, w, h).fill();
+            c.stroke = stroke;
+            c.m(0.0, 0.0).l(w, 0.0).m(0.0, h).l(w, h).stroke();
+        }
+        "bpmn" => bpmn(s, w, h, c),
         "delay" => {
             let d = w.min(h / 2.0);
             c.m(0.0, 0.0)
@@ -1324,6 +1343,14 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
             let stroke = c.stroke.take();
             c.rect(0.0, 0.0, w, h).fill();
             c.stroke = stroke;
+            let start = s.or("startSize", 40.0).max(0.0);
+            if start > 0.0 {
+                return if s.flag("horizontal", true) {
+                    r(0.0, 0.0, w, start.min(h))
+                } else {
+                    r(0.0, 0.0, start.min(w), h)
+                };
+            }
         }
         "swimlane" | "table" => {
             let table = name(s) == "table";
@@ -1545,6 +1572,108 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
         }
     }
     all
+}
+
+/// Events and gateways of BPMN, with the signs that are used most.
+fn bpmn(s: &Style, w: f64, h: f64, c: &mut Pen) {
+    let gate = s.get("background") == Some("gateway")
+        || s.get("shape") == Some("mxgraph.bpmn.gateway2")
+        || s.get("perimeter") == Some("rhombusPerimeter");
+    let whole = r(0.0, 0.0, w, h);
+    let outline = s.get("outline").unwrap_or("none");
+    let width = c.width;
+    if gate {
+        c.poly(
+            &[(w / 2.0, 0.0), (w, h / 2.0), (w / 2.0, h), (0.0, h / 2.0)],
+            0.0,
+            true,
+        )
+        .fill_stroke();
+    }
+    let area = if gate { whole.grow(-w.min(h) * 0.25) } else { whole };
+    let ring = |c: &mut Pen, i: f64| {
+        let b = area.grow(-i);
+        c.ellipse(b.x, b.y, b.w, b.h);
+    };
+    if !gate || !matches!(outline, "none" | "") {
+        c.width = if outline == "end" { width * 3.0 } else { width };
+        if outline.starts_with("eventNonint") || outline.starts_with("boundNonint") {
+            c.dash = vec![3.0, 3.0];
+        }
+        ring(c, 0.0);
+        c.fill_stroke();
+        if matches!(outline, "throwing" | "catching") || outline.starts_with("boundInt") || outline.starts_with("boundNonint") {
+            ring(c, area.w * 0.08);
+            c.stroke();
+        }
+        c.width = width;
+        c.dash = Vec::new();
+    }
+    let m = area.center();
+    let k = area.w.min(area.h) / 2.0;
+    let solid = matches!(outline, "throwing" | "end");
+    let was = c.fill;
+    let sign = if s.get("shape") == Some("mxgraph.bpmn.timer_start") {
+        "timer"
+    } else {
+        s.get("symbol").or(s.get("gwType")).unwrap_or("none")
+    };
+    match sign {
+        "message" => {
+            let (a, b) = (k * 0.55, k * 0.4);
+            if solid {
+                c.fill = c.stroke.map(Fill::from);
+            }
+            c.rect(m.x - a, m.y - b, 2.0 * a, 2.0 * b).fill_stroke();
+            if solid {
+                c.stroke = was.map(|f| f.color).or(Some(Color::WHITE));
+            }
+            c.m(m.x - a, m.y - b).l(m.x, m.y).l(m.x + a, m.y - b).stroke();
+        }
+        "timer" => {
+            c.ellipse(m.x - k * 0.65, m.y - k * 0.65, k * 1.3, k * 1.3).stroke();
+            c.m(m.x + k * 0.1, m.y - k * 0.5)
+                .l(m.x, m.y)
+                .l(m.x + k * 0.4, m.y)
+                .stroke();
+        }
+        "terminate" | "terminate2" => {
+            c.fill = c.stroke.map(Fill::from);
+            c.ellipse(m.x - k * 0.6, m.y - k * 0.6, k * 1.2, k * 1.2).fill();
+        }
+        "exclusiveGw" | "exclusive" => {
+            c.width = width * 3.0;
+            let d = k * 0.45;
+            c.m(m.x - d, m.y - d)
+                .l(m.x + d, m.y + d)
+                .m(m.x + d, m.y - d)
+                .l(m.x - d, m.y + d)
+                .stroke();
+        }
+        "parallelGw" | "parallel" | "parallelMultiple" => {
+            c.width = width * 3.0;
+            let d = k * 0.8;
+            c.m(m.x - d, m.y).l(m.x + d, m.y).m(m.x, m.y - d).l(m.x, m.y + d).stroke();
+        }
+        "inclusiveGw" | "inclusive" => {
+            c.width = width * 2.0;
+            c.ellipse(m.x - k * 0.7, m.y - k * 0.7, k * 1.4, k * 1.4).stroke();
+        }
+        "signal" => {
+            if solid {
+                c.fill = c.stroke.map(Fill::from);
+            }
+            c.poly(
+                &[(m.x, m.y - k * 0.6), (m.x + k * 0.55, m.y + k * 0.4), (m.x - k * 0.55, m.y + k * 0.4)],
+                0.0,
+                true,
+            )
+            .fill_stroke();
+        }
+        _ => {}
+    }
+    c.fill = was;
+    c.width = width;
 }
 
 fn shade(c: &mut Pen, opacity: f64, points: &[(f64, f64)]) {

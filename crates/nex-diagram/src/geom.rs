@@ -677,6 +677,8 @@ pub struct Span {
     pub italic: bool,
     pub underline: bool,
     pub strike: bool,
+    /// How its line is aligned, when not as the whole text.
+    pub align: Option<Align>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

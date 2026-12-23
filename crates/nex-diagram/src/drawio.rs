@@ -832,12 +832,45 @@ impl File {
         at + p(d.y, -d.x) * g.b.y + g.offset
     }
 
+    /// `%name%` in a label stands for an attribute of its object, or of
+    /// those around it.
+    fn fill_in(&self, label: &str, c: &Cell) -> String {
+        let look = |key: &str| -> Option<String> {
+            let mut at = Some(c);
+            for _ in 0..DEEP {
+                let c = at?;
+                if let Some(v) = c.node.get(key).filter(|_| c.wrapped() || key == "id") {
+                    return Some(v.into());
+                }
+                at = self.find(Some(&c.parent)).map(|u| &self.cells()[u]);
+            }
+            None
+        };
+        let mut out = String::new();
+        let mut rest = label;
+        while let Some(i) = rest.find('%') {
+            out.push_str(&rest[..i]);
+            rest = &rest[i + 1..];
+            let value = rest.find('%').filter(|n| *n > 0).and_then(|n| Some((look(&rest[..n])?, n)));
+            match value {
+                Some((v, n)) => {
+                    out.push_str(&v);
+                    rest = &rest[n + 1..];
+                }
+                None => out.push('%'),
+            }
+        }
+        out.push_str(rest);
+        out
+    }
+
     /// The style with what is taken over from the parents.
     fn styled(&self, i: usize) -> Style {
         let c = &self.cells()[i];
         let mut s = c.style.clone();
         for key in ["strokeColor", "fillColor", "fontColor"] {
-            if s.get(key) != Some("inherit") {
+            let lane = s.get(key) == Some("swimlane");
+            if !lane && s.get(key) != Some("inherit") {
                 continue;
             }
             let mut at = i;
@@ -846,7 +879,7 @@ impl File {
                 let Some(u) = self.find(Some(&self.cells()[at].parent)).filter(|u| *u != at) else {
                     break;
                 };
-                if self.cells()[u].vertex {
+                if self.cells()[u].vertex && (!lane || self.cells()[u].style.is("swimlane")) {
                     let v = self.cells()[u].style.get(key);
                     if v != Some("inherit") {
                         found = v.map(str::to_string);
@@ -938,6 +971,10 @@ impl File {
         let angle = s.or("rotation", 0.0).to_radians() % std::f64::consts::TAU;
         let size = r(0.0, 0.0, b.w, b.h);
         if let Some(t) = self.label_text(c, &s, drawn.label, size, false) {
+            // the name of an icon we do not have gives way to the label
+            if size.contains(t.area.center()) {
+                items.retain(|i| !matches!(i, Item::Text(_)));
+            }
             items.push(Item::Text(t));
         }
         let mid = size.center();
@@ -978,7 +1015,7 @@ impl File {
         }
     }
 
-    fn spans(&self, c: &Cell, s: &Style, edge: bool) -> (Vec<Span>, Option<Align>, Color) {
+    fn spans(&self, c: &Cell, s: &Style, edge: bool) -> (Vec<Span>, Color) {
         let bits = s.or("fontStyle", 0.0) as i64;
         let family = s.get("fontFamily").unwrap_or("Helvetica");
         let base = Span {
@@ -993,6 +1030,7 @@ impl File {
             italic: bits & 2 != 0,
             underline: bits & 4 != 0,
             strike: bits & 8 != 0,
+            align: None,
         };
         let faded = s.or("textOpacity", 100.0) / 100.0 * s.or("opacity", 100.0) / 100.0;
         let ink = s
@@ -1002,20 +1040,19 @@ impl File {
             .fade(faded);
         let label = c.label();
         let label = if c.node.get("placeholders") == Some("1") && label.contains('%') {
-            fill_in(label, &c.node)
+            self.fill_in(label, c)
         } else {
             label.to_string()
         };
         if c.is_html() {
-            let rich = html::parse(&label, &base);
-            (rich.spans, rich.align, ink)
+            let rich = html::parse(&breaks(&label), &base);
+            (rich.spans, ink)
         } else {
             (
                 vec![Span {
                     text: label,
                     ..base
                 }],
-                None,
                 ink,
             )
         }
@@ -1028,7 +1065,7 @@ impl File {
             return None;
         }
         let edge = c.edge;
-        let (mut spans, own, color) = self.spans(c, s, edge);
+        let (mut spans, color) = self.spans(c, s, edge);
         spans.retain(|x| !x.text.is_empty());
         if spans.is_empty() || spans.iter().all(|x| x.text.trim().is_empty()) {
             if !empty {
@@ -1095,24 +1132,34 @@ impl File {
             let side = |k: &str| gap + s.or(k, 0.0);
             let (l, t) = (side("spacingLeft"), side("spacingTop"));
             let (r0, b0) = (side("spacingRight"), side("spacingBottom"));
-            // spacing only shifts text in the middle
-            area = r(
-                area.x + l,
-                area.y + t,
-                (area.w - l - r0).max(0.0),
-                (area.h - t - b0).max(0.0),
-            );
+            // draw.io keeps text a little further off the top and bottom
+            let t = if v == Align::Start { t + 5.0 } else { t };
+            let b0 = if v == Align::End { b0 + 1.0 } else { b0 };
+            // where the spacing is more than there is, it only shifts the text
+            let cut = |from: f64, to: f64, al: Align| {
+                if to >= from {
+                    return (from, to - from);
+                }
+                match al {
+                    Align::Start => (from, 0.0),
+                    Align::Middle => ((from + to) / 2.0, 0.0),
+                    Align::End => (to, 0.0),
+                }
+            };
+            let (x, w) = cut(area.x + l, area.right() - r0, h);
+            let (y, high) = cut(area.y + t, area.bottom() - b0, v);
+            area = r(x, y, w, high);
         }
         let wrap = s.get("whiteSpace") == Some("wrap") && !edge && whole.w > 0.0;
-        let align = match own {
-            Some(a) if wrap || fill => a,
-            _ => h,
-        };
+        if !wrap && !fill {
+            // as wide as its text: there is nothing to align in
+            spans.iter_mut().for_each(|x| x.align = None);
+        }
         Some(Text {
             spans,
             color,
             area,
-            h: align,
+            h,
             v: if fill && s.get("overflow") == Some("fill") && !s.has("verticalAlign") {
                 Align::Start
             } else {
@@ -1363,11 +1410,15 @@ impl File {
                 + e.map_or(0.0, |e| self.cells()[e].style.or("perimeterSpacing", 0.0))
         };
         let mean = |e: Option<usize>| area(e).map_or(P::default(), |b| b.center());
+        // some shapes are always left at a right angle
+        let square = |e: usize| {
+            straight || self.cells()[e].style.get("perimeter") == Some("orthogonalPerimeter")
+        };
         let first = match (from, a) {
             (Some(q), _) => q,
             (None, Some(a)) => {
                 let next = mid.first().copied().or(to).unwrap_or(mean(z));
-                self.float(a, next, straight, gap("sourcePerimeterSpacing", Some(a)))
+                self.float(a, next, square(a), gap("sourcePerimeterSpacing", Some(a)))
             }
             _ => P::default(),
         };
@@ -1377,15 +1428,28 @@ impl File {
                 let next = mid
                     .last()
                     .copied()
-                    .or(if straight { Some(first) } else { from })
+                    .or(if square(z) { Some(first) } else { from })
                     .unwrap_or(mean(a));
-                self.float(z, next, straight, gap("targetPerimeterSpacing", Some(z)))
+                self.float(z, next, square(z), gap("targetPerimeterSpacing", Some(z)))
             }
             _ => P::default(),
         };
         let mut out = vec![first];
         out.extend(mid);
         out.push(last);
+        if straight {
+            // not further than it has to go, and back
+            let mut k = 1;
+            while k + 1 < out.len() {
+                let (a, b) = (out[k] - out[k - 1], out[k + 1] - out[k]);
+                if a.cross(b).abs() < 0.01 && a.dot(b) < 0.0 {
+                    out.remove(k);
+                    k = k.saturating_sub(1).max(1);
+                } else {
+                    k += 1;
+                }
+            }
+        }
         if out.len() > 2 {
             // no points on top of each other
             let end = out[out.len() - 1];
@@ -1817,6 +1881,11 @@ impl File {
     }
 }
 
+/// A line break in the text of a label is one on the canvas too.
+fn breaks(label: &str) -> String {
+    label.replace("\r\n", "<br>").replace('\n', "<br>")
+}
+
 fn s_resizes(s: &Style) -> bool {
     s.get("shape") == Some("table") || s.flag("resizeParent", false)
 }
@@ -1825,25 +1894,6 @@ fn seed(id: &str) -> u64 {
     id.bytes()
         .fold(0xcbf2_9ce4_8422_2325, |h: u64, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
         >> 20
-}
-
-/// `%name%` in a label stands for an attribute of its object.
-fn fill_in(label: &str, node: &Node) -> String {
-    let mut out = String::new();
-    let mut rest = label;
-    while let Some(i) = rest.find('%') {
-        out.push_str(&rest[..i]);
-        rest = &rest[i + 1..];
-        match rest.find('%') {
-            Some(n) if n > 0 && node.get(&rest[..n]).is_some() => {
-                out.push_str(node.get(&rest[..n]).unwrap_or(""));
-                rest = &rest[n + 1..];
-            }
-            _ => out.push('%'),
-        }
-    }
-    out.push_str(rest);
-    out
 }
 
 impl Model for File {
@@ -2528,7 +2578,7 @@ impl Model for File {
         let text = if styled {
             label.to_string()
         } else if c.is_html() {
-            html::plain(label)
+            html::plain(&breaks(label))
         } else {
             label.to_string()
         };
@@ -2591,7 +2641,7 @@ impl Model for File {
             return String::new();
         };
         if c.is_html() {
-            html::plain(c.label())
+            html::plain(&breaks(c.label()))
         } else {
             c.label().to_string()
         }
