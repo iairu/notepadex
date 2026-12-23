@@ -178,7 +178,7 @@ fn missing_servers_say_how_to_install() {
         doc: 1,
         path: path.clone(),
         language: nex_core::lang::detect(&path),
-        text: String::new(),
+        text: "".into(),
     });
     let e = next(&m, |e| matches!(e, Event::Status { .. }));
     let Event::Status {
@@ -202,7 +202,7 @@ fn missing_servers_say_how_to_install() {
         doc: 2,
         path: path.clone(),
         language: nex_core::lang::detect(&path),
-        text: String::new(),
+        text: "".into(),
     });
     let e = next(&m, |e| matches!(e, Event::Status { doc: 2, .. }));
     assert_eq!(

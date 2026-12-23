@@ -753,9 +753,30 @@ pub fn control<'a>(dlg_name: &str, id: i32, text: &'a str) -> Cow<'a, str> {
     if id < 0 {
         return Cow::Borrowed(text);
     }
-    match current().and_then(|l| l.item(dlg_name, id).cloned()) {
+    let text = match current().and_then(|l| l.item(dlg_name, id).cloned()) {
         Some(t) => Cow::Owned(t),
         None => ui(text),
+    };
+    if dlg_name == "IDD_PREFERENCE_SUB_PERFORMANCE" && id == LARGE_FILE_RESTRICTION {
+        return Cow::Owned(without_note(&text).to_string());
+    }
+    text
+}
+
+/// IDC_CHECK_PERFORMANCE_ENABLE: "Enable Large File Restriction (no syntax
+/// highlighting)". NotepadEX highlights large files too, so it goes without
+/// what is in parentheses.
+const LARGE_FILE_RESTRICTION: i32 = 7143;
+
+/// `text` without the parentheses at its end, in any language.
+fn without_note(text: &str) -> &str {
+    let trimmed = text.trim_end();
+    if !trimmed.ends_with([')', '）']) {
+        return text;
+    }
+    match trimmed.rfind(['(', '（']) {
+        Some(at) if at > 0 => trimmed[..at].trim_end(),
+        _ => text,
     }
 }
 

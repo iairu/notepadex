@@ -542,8 +542,8 @@ pub struct Large {
 }
 
 /// Some when the document of tab `index` is a large file: the restriction
-/// is on and the document is at least "Define Large File Size". Its
-/// syntax highlighting is off.
+/// is on and the document is at least "Define Large File Size". Unlike
+/// in Notepad++ it is still highlighted ([`crate::syntax_window`]).
 pub fn large_file(app: &App, index: usize) -> Option<Large> {
     let p = app.dialogs.preference_page("Performance");
     if !p.checked("IDC_CHECK_PERFORMANCE_ENABLE") {

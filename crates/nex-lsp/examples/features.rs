@@ -18,7 +18,7 @@ fn main() {
         doc: 1,
         path: path.clone(),
         language,
-        text: std::fs::read_to_string(&path).unwrap(),
+        text: std::fs::read_to_string(&path).unwrap().into(),
     });
     loop {
         match m.wait(Duration::from_secs(60)) {

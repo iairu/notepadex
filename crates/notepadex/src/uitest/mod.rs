@@ -40,6 +40,7 @@ mod debugger;
 mod dialogs;
 mod driver;
 mod find_files;
+mod large;
 mod macros;
 mod menus;
 mod plugin_popups;

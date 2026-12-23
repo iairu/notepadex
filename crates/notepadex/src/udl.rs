@@ -521,6 +521,22 @@ impl Udls {
         let Some(lang) = self.get(name) else {
             return Vec::new();
         };
+        if doc.len_bytes() > LARGE {
+            // the lines asked for, and some before them for the context
+            let from = first.saturating_sub(CONTEXT);
+            let last = last.min(doc.len_lines());
+            if first >= last {
+                return Vec::new();
+            }
+            let text = doc.slice(doc.line_start(from), doc.line_end(last - 1));
+            if text.len() > crate::syntax_window::LONGEST {
+                return Vec::new();
+            }
+            return highlight(lang, &text)
+                .into_iter()
+                .skip(first - from)
+                .collect();
+        }
         let fresh = match self.cache.get(&tab_id) {
             Some((rev, n, _)) => *rev != doc.revision() || n != name,
             None => true,
@@ -541,6 +557,12 @@ impl Udls {
         self.cache.clear();
     }
 }
+
+/// Documents above this size are not coloured as a whole: only what is
+/// around the lines on screen is.
+const LARGE: usize = 4 << 20;
+/// Lines read before those on screen then.
+const CONTEXT: usize = 300;
 
 /// The `Language` of a UDL, made once per name: `udl:<name>`.
 pub fn language(name: &str) -> &'static Language {

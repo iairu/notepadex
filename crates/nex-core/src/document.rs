@@ -778,6 +778,12 @@ impl Document {
         self.offset_to_char(rope.point_utf16_to_offset(p))
     }
 
+    /// Whether the lines end with a lone CR, which the buffer holds as LF:
+    /// [`Document::text`] is then not the text of [`Document::rope`].
+    pub fn cr_breaks(&self) -> bool {
+        self.cr_breaks
+    }
+
     /// Converts text from outside to how the buffer holds it.
     fn to_internal<'a>(&self, text: &'a str) -> std::borrow::Cow<'a, str> {
         if self.cr_breaks && text.contains('\r') {
