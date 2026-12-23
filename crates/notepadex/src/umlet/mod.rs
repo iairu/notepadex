@@ -717,6 +717,8 @@ pub fn save_bytes(
     }
     #[cfg(target_arch = "wasm32")]
     {
+        // the browser asks for no type
+        let _ = kind;
         crate::platform::download(&name, bytes);
         app.notify(ctx, format!("Downloaded {name}"));
     }
