@@ -20,6 +20,9 @@ The session holds the text of unsaved documents. It is stored one second after y
 and at least as often as Preferences > Backup says while you type. If storing takes long (very
 large unsaved documents), only the interval from Preferences applies.
 
+It is written while you go on typing, however large the documents are. Closing the window waits until
+the latest text is stored.
+
 - If the session can't be stored, for example because the disk is full, the status bar says so
   and NotepadEX tries again every few seconds.
 - If another program changed a file while its unsaved text was only in the session, NotepadEX

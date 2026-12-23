@@ -12,7 +12,11 @@ fn open(name: &str, text: &str) -> Ui {
     // no language server, which would have a say
     let config = crate::lsp::config_dir().unwrap();
     std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("lsp.json"), r#"{ "enabled": false }"#).unwrap();
+    std::fs::write(
+        config.join("lsp.json"),
+        r#"{ "enabled": false, "auto_install": false }"#,
+    )
+    .unwrap();
     let file = super::work_dir().join(name);
     std::fs::write(&file, text).unwrap();
     let mut ui = Ui::paced(false, &[file], vec2(1000.0, 700.0), STEP);

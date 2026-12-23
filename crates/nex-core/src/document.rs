@@ -22,6 +22,28 @@ use text::{
     Anchor, Bias, Buffer, BufferId, LineEnding, Point, PointUtf16, ReplicaId, Rope, TransactionId,
 };
 
+/// The text of a document at one moment ([`Document::frozen_text`]).
+pub struct FrozenText {
+    rope: Rope,
+    cr_breaks: bool,
+}
+
+impl FrozenText {
+    /// The same as [`Document::text`] gave at that moment.
+    pub fn into_text(self) -> String {
+        external(self.rope.to_string(), self.cr_breaks)
+    }
+}
+
+/// `text` with the CRs of a [classic Mac](Eol::Mac) file back in place.
+fn external(text: String, cr_breaks: bool) -> String {
+    if cr_breaks {
+        text.replace('\n', "\r")
+    } else {
+        text
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Selection {
     pub anchor: usize,
@@ -795,10 +817,15 @@ impl Document {
 
     /// Converts text of the buffer to how it is outside.
     fn to_external(&self, text: String) -> String {
-        if self.cr_breaks {
-            text.replace('\n', "\r")
-        } else {
-            text
+        external(text, self.cr_breaks)
+    }
+
+    /// The text as it is now, for another thread to put together: this
+    /// costs nothing, however long the document is.
+    pub fn frozen_text(&self) -> FrozenText {
+        FrozenText {
+            rope: self.rope().clone(),
+            cr_breaks: self.cr_breaks,
         }
     }
 

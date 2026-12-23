@@ -375,7 +375,7 @@ fn embedded(tree: &Tree, text: &str, out: &mut Vec<SyntaxError>) {
             "style_element" => Some("css"),
             _ => None,
         };
-        let content = (0..node.child_count() as u32)
+        let content = (0..node.child_count())
             .filter(|_| grammar.is_some())
             .filter_map(|i| node.child(i))
             .find(|c| c.kind() == "raw_text")

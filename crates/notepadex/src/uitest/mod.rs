@@ -24,6 +24,7 @@
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `session` types in a large document while the session is stored.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
@@ -62,6 +63,7 @@ mod plugin_popups;
 mod project;
 mod raster;
 mod replace_files;
+mod session;
 mod syntax_errors;
 mod tabs;
 mod update;
