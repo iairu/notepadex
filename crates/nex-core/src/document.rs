@@ -1428,6 +1428,15 @@ impl Document {
     fn note_change(&mut self, start: usize, end: usize) {
         let snapshot = self.buffer.snapshot();
         let at = |a: &Anchor| a.summary::<usize>(snapshot);
+        // after all others, as each of many changes noted in order is
+        if self.changes.last().is_none_or(|c| at(&c.1) < start) {
+            let (a, b) = (
+                self.buffer.anchor_before(start),
+                self.buffer.anchor_after(end),
+            );
+            self.changes.push((a, b, false));
+            return;
+        }
         let from = self.changes.partition_point(|c| at(&c.1) < start);
         let touched = self.changes[from..].partition_point(|c| at(&c.0) <= end);
         let to = from + touched;
@@ -1460,6 +1469,28 @@ impl Document {
         );
         let new = before.into_iter().chain([new]).chain(after);
         self.changes.splice(from..to, new);
+    }
+
+    /// Notes `edits` that were just made together, given as the ranges they
+    /// replaced, in order.
+    fn note_changes(&mut self, edits: &[(std::ops::Range<usize>, std::borrow::Cow<'_, str>)]) {
+        // The changes further on wait outside the list, so that each new one
+        // goes in at its end and moves none of them.
+        let mut later = std::mem::take(&mut self.changes).into_iter().peekable();
+        let mut grown = 0;
+        let mut shrunk = 0;
+        for (range, text) in edits {
+            let start = range.start + grown - shrunk;
+            let end = start + text.len();
+            grown += text.len();
+            shrunk += range.len();
+            let snapshot = self.buffer.snapshot();
+            while let Some(c) = later.next_if(|c| c.0.summary::<usize>(snapshot) <= end) {
+                self.changes.push(c);
+            }
+            self.note_change(start, end);
+        }
+        self.changes.extend(later);
     }
 
     /// Search > Change History > Clear Change History: forgets the
@@ -1949,6 +1980,33 @@ impl Document {
         }
     }
 
+    /// Replaces many ranges at once, as one undo step: bytes of the text as
+    /// it is now, in order and apart, and what comes there. The text is gone
+    /// through once, however many there are, and marks, bookmarks and folds
+    /// stay on theirs. The caret goes after the first replacement.
+    pub fn replace_many(&mut self, edits: &[(std::ops::Range<usize>, String)]) {
+        if self.is_outside() {
+            return;
+        }
+        let edits: Vec<_> = edits
+            .iter()
+            .filter(|(r, text)| !r.is_empty() || !text.is_empty())
+            .map(|(r, text)| (r.clone(), self.to_internal(text)))
+            .collect();
+        let Some((first, text)) = edits.first() else {
+            return;
+        };
+        let caret = self.offset_to_char(first.start) + text.chars().count();
+
+        self.begin_undo_group();
+        self.buffer
+            .edit(edits.iter().map(|(r, text)| (r.clone(), &**text)));
+        self.revision += 1;
+        self.note_changes(&edits);
+        self.set_caret(caret, false);
+        self.end_undo_group();
+    }
+
     /// Inserts `text` over the current selection.
     pub fn insert(&mut self, text: &str) {
         self.replace_impl(self.sel.start(), self.sel.end(), text, false);
@@ -2376,6 +2434,78 @@ mod tests {
                 }
             }
             assert_eq!(doc.changed_lines(), want, "step {step}");
+        }
+    }
+
+    #[test]
+    fn replacing_many_is_replacing_each() {
+        let mut seed = 5usize;
+        let mut random = |n: usize| {
+            seed = seed.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            (seed >> 8) % n
+        };
+        let breaks: [&[u8]; 3] = [b"a\xc3\xa9 b\r\n", b"a\xc3\xa9 b\n", b"a\xc3\xa9 b\r"];
+        for round in 0..150 {
+            let file = breaks[round % 3].repeat(12);
+            let mut many = Document::from_bytes(&file);
+            let mut each = Document::from_bytes(&file);
+            for step in 0..6 {
+                let len = many.len_chars();
+                // in order, some of them side by side and some of nothing
+                let mut edits: Vec<(usize, usize, String)> = Vec::new();
+                let mut at = random(5);
+                while at <= len {
+                    let end = (at + random(4)).min(len);
+                    let new = ["", "x", "\u{e9}\u{e9}", "\n", "\r\n", "z\nz"][random(6)];
+                    edits.push((at, end, new.into()));
+                    at = end + random(9) + usize::from(end == at);
+                }
+                let (line, a) = (random(many.len_lines()), random(len + 1));
+                let saved = random(3) == 0;
+                for doc in [&mut many, &mut each] {
+                    if saved {
+                        doc.mark_clean();
+                    }
+                    // set anew: what is left of one whose text went earlier
+                    // may be on either side of what comes there
+                    doc.clear_bookmarks();
+                    doc.clear_marks(None);
+                    doc.toggle_bookmark(line);
+                    doc.add_mark(1, a, a + 7);
+                    doc.select(a, 0);
+                }
+                let before = many.text();
+                let bytes: Vec<_> = edits
+                    .iter()
+                    .map(|(a, b, t)| (many.char_to_offset(*a)..many.char_to_offset(*b), t.clone()))
+                    .collect();
+                many.replace_many(&bytes);
+                each.begin_undo_group();
+                for (a, b, t) in edits.iter().rev() {
+                    each.replace_range(*a, *b, t);
+                }
+                each.end_undo_group();
+
+                let same = |many: &Document, each: &Document| {
+                    assert_eq!(many.text(), each.text());
+                    assert_eq!(many.sel, each.sel);
+                    assert_eq!(many.is_dirty(), each.is_dirty());
+                    assert_eq!(many.all_marks(), each.all_marks());
+                    assert!(many.bookmarks().eq(each.bookmarks()));
+                    changes_of(many);
+                };
+                same(&many, &each);
+                assert_eq!(many.changed_lines(), each.changed_lines());
+                let after = many.text();
+                if step == 5 && after != before {
+                    assert!(many.undo() && each.undo());
+                    assert_eq!(many.text(), before);
+                    same(&many, &each);
+                    assert!(many.redo() && each.redo());
+                    assert_eq!(many.text(), after);
+                    same(&many, &each);
+                }
+            }
         }
     }
 

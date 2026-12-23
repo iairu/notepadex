@@ -279,3 +279,26 @@ fn answer(ui: &mut Ui, name: &str) {
     ui.click_at(at);
     ui.settle();
 }
+
+#[test]
+fn replace_all_in_a_long_document() {
+    super::isolated("macros::replace_all_in_a_long_document", || {
+        let line = "let value = one; // the value\r\n";
+        let text = line.repeat(6000);
+        let mut ui = open(&text);
+        ui.app().doc().toggle_bookmark(4000);
+        fill(&mut ui, "value", "a\\nb");
+        ui.app()
+            .dialogs
+            .find
+            .set_text("radio:IDNORMAL", "IDEXTENDED");
+        press(&mut ui, "IDREPLACEALL");
+        assert_eq!(ui.text(), text.replace("value", "a\nb"));
+        // the bookmark went down with its line, and it is one step to undo
+        assert!(ui.app().doc().bookmarks().eq([12000]));
+        assert!(ui.app().doc().undo());
+        assert_eq!(ui.text(), text);
+        assert!(!ui.app().doc().can_undo());
+        assert!(ui.app().doc().bookmarks().eq([4000]));
+    });
+}
