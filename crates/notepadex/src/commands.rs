@@ -201,6 +201,10 @@ impl App {
             crate::crash::open_window(self);
             return;
         }
+        // Undo, Copy, Save... on the other side of a comparison
+        if crate::compare::run_beside(self, ctx, id) {
+            return;
+        }
         // Find, Go To, Undo... in a file too large to load, and the
         // commands that need its whole text
         let id = crate::huge_view::translate(self, id).unwrap_or(id);

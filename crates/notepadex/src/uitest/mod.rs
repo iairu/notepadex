@@ -10,6 +10,7 @@
 //!   commands did with `cases`.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `compare` types in both sides of a comparison.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `replace_files` replaces in files, and undoes it.
@@ -29,6 +30,7 @@ mod agent;
 mod cases;
 mod cells;
 mod clones;
+mod compare;
 mod completion;
 mod debugger;
 mod dialogs;
