@@ -911,6 +911,7 @@ fn ensure(app: &mut App, index: usize) {
 }
 
 /// The file did not reach its server: tab `index` can be saved again.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn mark_unsaved(app: &mut App, index: usize) {
     let id = app.tabs[index].id;
     if let Some(Ok(d)) = app.huge.views.get_mut(&id).map(|v| &mut v.doc) {
