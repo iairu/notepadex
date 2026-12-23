@@ -692,6 +692,12 @@ impl Scene {
 
     /// The look of the next shape, to carry over to another reading of the
     /// file.
+    /// The fields of an element.
+    pub fn element(&self, id: &str) -> Option<&J> {
+        self.index.get(id).map(|i| &self.els[*i].j)
+    }
+
+    /// How the next shape looks.
     pub fn next(&self) -> &J {
         &self.next
     }

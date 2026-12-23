@@ -1,0 +1,12 @@
+[package]
+name = "nex-redraw"
+description = "Converts diagrams between Excalidraw, draw.io, UMLet and JSON Canvas files for NotepadEX, in pure Rust"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+nex-diagram = { path = "../nex-diagram" }
+nex-umlet = { path = "../nex-umlet" }
+base64 = "0.22"

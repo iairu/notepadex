@@ -514,6 +514,19 @@ impl Node {
     }
 }
 
+/// What a cell says of itself, for another format.
+pub struct Details<'a> {
+    /// The label, without the styles of its words.
+    pub text: String,
+    /// With the colours it takes over from its parents.
+    pub style: Style,
+    pub parent: Option<&'a str>,
+    pub source: Option<&'a str>,
+    pub target: Option<&'a str>,
+    pub edge: bool,
+    pub vertex: bool,
+}
+
 pub struct File {
     /// The text around the pages; `None` for a bare mxGraphModel.
     around: Option<(String, String)>,
@@ -656,6 +669,27 @@ impl File {
         };
         file.rebuild();
         Ok(file)
+    }
+
+    /// What cell `id` of the page that shows says.
+    pub fn details(&self, id: &str) -> Option<Details<'_>> {
+        let i = *self.at.get(id)?;
+        let c = &self.cells()[i];
+        let label = self.fill_in(c.label(), c);
+        let known = |id: &'_ Option<Id>| self.find(id.as_ref()).is_some();
+        Some(Details {
+            text: if c.is_html() {
+                html::plain(&label)
+            } else {
+                label
+            },
+            style: self.styled(i),
+            parent: Some(&*c.parent).filter(|p| self.at.contains_key(*p)),
+            source: c.source.as_deref().filter(|_| known(&c.source)),
+            target: c.target.as_deref().filter(|_| known(&c.target)),
+            edge: c.edge,
+            vertex: c.vertex,
+        })
     }
 
     /// The style of what is drawn next.

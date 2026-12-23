@@ -532,6 +532,25 @@ fn kind(app: &App, index: usize) -> Option<bool> {
     }
 }
 
+/// The same for Convert, and the page on view.
+pub fn kind_and_page(app: &App, index: usize) -> Option<(nex_redraw::Format, usize)> {
+    let page = |v: &View| match &v.doc {
+        Ok(Doc::File(f)) => f.page(),
+        _ => 0,
+    };
+    Some(if kind(app, index)? {
+        let view = app.diagram.views.get(&app.tabs[index].id);
+        (nex_redraw::Format::Drawio, view.map_or(0, page))
+    } else {
+        (nex_redraw::Format::Excalidraw, 0)
+    })
+}
+
+/// What text in diagrams is measured with.
+pub fn measure(app: &mut App) -> Fonts {
+    app.diagram.fonts(app.umlet.faces.as_ref()).0
+}
+
 /// Whether tab `index` shows its diagram rather than its text.
 pub fn shows(app: &App, index: usize) -> bool {
     kind(app, index).is_some() && !app.diagram.as_text.contains(&app.tabs[index].id)

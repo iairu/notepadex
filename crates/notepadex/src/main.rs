@@ -158,6 +158,7 @@ mod print_win;
 mod profiles;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
+mod redraw;
 mod remote;
 mod repl;
 mod replace_files;

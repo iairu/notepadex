@@ -68,8 +68,9 @@ pub fn set_points(e: &mut Element, points: &[Pt]) {
     e.additional = write_points(&local, e.is_old());
 }
 
+/// What a relation has at one of its ends.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Mark {
+pub enum Mark {
     Open,
     Triangle(bool),
     Diamond(bool),
@@ -239,7 +240,15 @@ fn read_line(lt: &str, old: bool) -> Result<Line, String> {
     })
 }
 
-const KEYS: [&str; 15] = [
+/// What relation `e` has at its start and its end, and how its line is
+/// drawn.
+pub fn ends(e: &Element) -> Result<(Option<Mark>, Option<Mark>, Dash), String> {
+    let p = Props::parse(&e.text, &KEYS)?;
+    let line = read_line(p.value("lt").unwrap_or("-"), e.is_old())?;
+    Ok((line.start.mark, line.end.mark, line.dash))
+}
+
+pub const KEYS: [&str; 15] = [
     "lt", "m1", "m2", "r1", "r2", "q1", "q2", "m1pos", "m2pos", "r1pos", "r2pos", "p1", "p2",
     "halign", "valign",
 ];
