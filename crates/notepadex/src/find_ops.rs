@@ -1420,7 +1420,7 @@ fn with_step<R>(app: &mut App, step: &FindStep, f: impl FnOnce(&mut App) -> R) -
 
 /// Whether Replace All in All Opened Documents asks first.
 pub fn asks_for_open_documents(app: &App) -> bool {
-    !app.dialogs.find.checked("IDC_CONFIRMREPLACEOPENDOCS")
+    app.dialogs.find.checked("IDC_CONFIRMREPLACEOPENDOCS")
 }
 
 /// Plays a search of a macro. What it asks was asked before the macro ran.
