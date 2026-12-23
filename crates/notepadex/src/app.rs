@@ -343,8 +343,7 @@ pub struct App {
     /// File > Dev Containers (crate::devcontainer; desktop only).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub devcontainers: crate::devcontainer::DevContainers,
-    /// File > Collaborate (crate::collab; desktop only).
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
@@ -890,14 +889,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::collab::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     if !crate::platform::IS_WEB {
-        #[cfg(not(target_arch = "wasm32"))]
-        for (label, id) in crate::collab::palette_entries() {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
         for (label, id) in crate::crash::palette_entries() {
             out.push(Entry {
                 label,
@@ -2554,12 +2552,11 @@ impl App {
                                 }
                             });
                         }
-                        #[cfg(not(target_arch = "wasm32"))]
                         if file_menu {
                             // Beyond Notepad++: editing with others
                             ui.separator();
                             ui.scroll_menu_button(crate::collab::MENU_TITLE, |ui| {
-                                for (title, id) in crate::collab::MENU {
+                                for (title, id) in crate::collab::menu() {
                                     if id == 0 {
                                         ui.separator();
                                         continue;
@@ -4005,7 +4002,6 @@ impl App {
                     });
                 }
                 // who is in the session: a click opens the Collaborate window
-                #[cfg(not(target_arch = "wasm32"))]
                 if let Some((text, short)) = crate::collab::status_text(self) {
                     let layout = |t: String| {
                         let font = FontId::proportional(12.0);
@@ -4986,7 +4982,6 @@ impl App {
         part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));
-        #[cfg(not(target_arch = "wasm32"))]
         part("collab", || crate::collab::frame(self, &ctx));
         part("formatters", || crate::formatters::frame(self, &ctx));
         part("cmdline", || crate::cmdline::frame(self, &ctx));

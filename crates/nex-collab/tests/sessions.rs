@@ -1,7 +1,7 @@
 //! Whole sessions over real connections on this computer.
 
 use nex_collab::wire::DocInfo;
-use nex_collab::{Event, Invite, Options, Session, State};
+use nex_collab::{Event, Invite, Options, Relay, Session, State, Through};
 use nex_core::Document;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -43,10 +43,15 @@ impl Side {
 }
 
 fn host(text: &str, can_edit: bool) -> Side {
+    host_at(None, text, can_edit)
+}
+
+fn host_at(relay: Option<Relay>, text: &str, can_edit: bool) -> Side {
     let options = Options {
         name: "Ann".into(),
         can_edit,
         internet: false,
+        relay,
     };
     let mut session = Session::host(&options, Arc::new(|| {})).unwrap();
     let doc = Document::from_bytes(text.as_bytes());
@@ -186,6 +191,8 @@ fn viewers_only_watch() {
 /// A connection that can be cut.
 struct Wire {
     port: u16,
+    /// What went over it.
+    seen: Arc<Mutex<Vec<u8>>>,
     open: Arc<Mutex<(bool, Vec<TcpStream>)>>,
 }
 
@@ -194,9 +201,11 @@ impl Wire {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let wire = Wire {
             port: l.local_addr().unwrap().port(),
+            seen: Arc::default(),
             open: Arc::new(Mutex::new((true, vec![]))),
         };
         let open = wire.open.clone();
+        let seen = wire.seen.clone();
         std::thread::spawn(move || {
             for near in l.incoming().flatten() {
                 let mut o = open.lock().unwrap();
@@ -207,9 +216,11 @@ impl Wire {
                 for (from, to) in [(&near, &far), (&far, &near)] {
                     let mut from = from.try_clone().unwrap();
                     let mut to = to.try_clone().unwrap();
+                    let seen = seen.clone();
                     std::thread::spawn(move || {
                         let mut buf = [0u8; 4096];
                         while let Ok(n @ 1..) = from.read(&mut buf) {
+                            seen.lock().unwrap().extend(&buf[..n]);
                             if to.write_all(&buf[..n]).is_err() {
                                 break;
                             }
@@ -270,4 +281,146 @@ fn a_lost_connection_comes_back_with_what_was_missed() {
     until(&mut [&mut a, &mut b], "and go on", |s| {
         same(s) && s[0].text().contains('x')
     });
+}
+
+// ----- through a relay ------------------------------------------------------
+
+/// Runs a relay on this computer.
+fn relay() -> (tokio::runtime::Runtime, u16) {
+    relay_at(0)
+}
+
+fn relay_at(port: u16) -> (tokio::runtime::Runtime, u16) {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let start = Instant::now();
+    let listener = loop {
+        match rt.block_on(tokio::net::TcpListener::bind(("127.0.0.1", port))) {
+            Ok(l) => break l,
+            Err(e) => assert!(start.elapsed() < Duration::from_secs(10), "{e}"),
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let port = listener.local_addr().unwrap().port();
+    rt.spawn(nex_relay::serve(listener, nex_relay::Limits::default()));
+    (rt, port)
+}
+
+fn address(port: u16) -> Option<Relay> {
+    Some(Relay::parse(&format!("ws://127.0.0.1:{port}")).unwrap())
+}
+
+/// The invitation for somebody who reaches the relay only: nothing listens
+/// at the address it has.
+fn far(host: &Side) -> Invite {
+    let i = Invite::parse(&host.session.invite().unwrap().to_string()).unwrap();
+    Invite {
+        addresses: vec![("127.0.0.1".parse().unwrap(), 1)],
+        ..i
+    }
+}
+
+fn at_the_relay(host: &mut Side) {
+    until(&mut [host], "the relay takes the session", |s| {
+        s[0].session.through() == Through::Open
+    });
+}
+
+#[test]
+fn people_meet_through_the_relay() {
+    let (_rt, port) = relay();
+    let to_relay = Wire::to(port);
+    let big = "The secret plan. ".repeat(100_000);
+    let mut a = host_at(address(to_relay.port), &big, true);
+    at_the_relay(&mut a);
+    let mut b = guest(far(&a), "Bob");
+    let mut c = guest(invite(&a), "Cleo");
+    until(&mut [&mut a, &mut b, &mut c], "both join", |s| {
+        same(s) && s[0].session.people.len() == 2
+    });
+    assert!(b.session.relay().is_some());
+    // who can connect directly does
+    assert!(c.session.relay().is_none());
+    a.doc().type_text("From Ann. ");
+    b.doc().type_text("From Bob. ");
+    until(&mut [&mut a, &mut b, &mut c], "all have it", |s| {
+        same(s) && s[0].text().contains("From Ann. ") && s[0].text().contains("From Bob. ")
+    });
+    // the relay, and whoever listens there, reads none of it
+    let seen = to_relay.seen.lock().unwrap().clone();
+    assert!(seen.len() > big.len());
+    // (short words would turn up by chance in that much)
+    for word in ["secret plan", "From Bob", "a.txt"] {
+        let there = seen.windows(word.len()).any(|w| w == word.as_bytes());
+        assert!(!there, "{word}");
+    }
+    // somebody who was removed cannot come back
+    let old = far(&a);
+    let bob = b.session.me;
+    a.session.remove(bob);
+    until(&mut [&mut a, &mut b, &mut c], "Bob is out", |s| {
+        s[1].session.is_over()
+    });
+    let mut d = guest(old, "Bob");
+    until(
+        &mut [&mut a, &mut c, &mut d],
+        "and stays out",
+        |s| matches!(&s[2].session.state, State::Ended(w) if w.contains("no longer valid")),
+    );
+    // the goodbye arrives
+    let mut e = guest(far(&a), "Eve");
+    until(&mut [&mut a, &mut c, &mut e], "Eve joins", same);
+    a.session.leave();
+    until(
+        &mut [&mut e],
+        "the session ends",
+        |s| matches!(&s[0].session.state, State::Ended(w) if w.contains("ended")),
+    );
+}
+
+#[test]
+fn the_relay_may_start_again() {
+    let (rt, port) = relay();
+    let mut a = host_at(address(port), "one\n", true);
+    at_the_relay(&mut a);
+    let mut b = guest(far(&a), "Bob");
+    until(&mut [&mut a, &mut b], "Bob joins", same);
+    rt.shutdown_timeout(Duration::from_secs(1));
+    until(&mut [&mut a, &mut b], "it is noticed", |s| {
+        s[1].session.state == State::Reconnecting
+            && matches!(s[0].session.through(), Through::Closed(_))
+    });
+    b.doc().type_text("offline ");
+    let _again = relay_at(port);
+    until(&mut [&mut a, &mut b], "both are back", |s| {
+        s.iter().all(|s| s.text() == "offline one\n")
+    });
+}
+
+#[test]
+fn a_session_that_is_not_there() {
+    let (_rt, port) = relay();
+    let mut a = host_at(address(port), "one\n", true);
+    at_the_relay(&mut a);
+    let old = far(&a);
+    a.session.leave();
+    let mut b = guest(old.clone(), "Bob");
+    until(
+        &mut [&mut b],
+        "nobody is there",
+        |s| matches!(&s[0].session.state, State::Ended(w) if w.contains("Nobody answers")),
+    );
+    // nor the relay
+    let nowhere = Invite {
+        meeting: old.meeting.map(|m| nex_collab::Meeting {
+            relay: address(1).unwrap(),
+            ..m
+        }),
+        ..old
+    };
+    let mut c = guest(nowhere, "Cleo");
+    until(
+        &mut [&mut c],
+        "no relay is there",
+        |s| matches!(&s[0].session.state, State::Ended(w) if w.contains("cannot be used")),
+    );
 }

@@ -15,6 +15,9 @@ nex-convert = { path = "../nex-convert" }
 # Language servers: programs on the desktop, web workers in the web app.
 nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
+# File > Collaborate: several people edit a document at once (the web app
+# joins sessions, through a relay).
+nex-collab = { path = "../nex-collab" }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
 # Plugins > NotepadEX Plugins: what plugins and NotepadEX say to each other.
@@ -91,8 +94,6 @@ nex-db = { path = "../nex-db" }
 # Search > Search by Meaning: a folder's files without those that
 # .gitignore names.
 ignore = "0.4"
-# File > Collaborate: several people edit a document at once.
-nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
