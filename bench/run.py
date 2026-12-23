@@ -137,8 +137,8 @@ def png(side: int) -> bytes:
 
 
 def mixed(folder: Path) -> list[str]:
-    """150 files of all kinds, one after the other: live logs (in the log
-    viewer, and followed with View > Monitoring), canvases, boards, diagrams,
+    """156 files of all kinds, one after the other: live logs (in the log
+    viewer, and followed with View > Monitoring), canvases, boards, drawings,
     pictures, tables, notebooks, short code and long code."""
     folder.mkdir()
     log = log_lines(0, 80_000)
@@ -168,19 +168,39 @@ def mixed(folder: Path) -> list[str]:
             "nbformat_minor": 5,
         }
     )
+    shapes = [
+        {"id": f"s{n}", "type": "rectangle", "x": n % 40 * 150, "y": n // 40 * 100,
+         "width": 120, "height": 60, "seed": n + 1}
+        for n in range(1_000)
+    ]
+    sketch = json.dumps(
+        {"type": "excalidraw", "version": 2, "elements": shapes, "appState": {}, "files": {}}
+    )
+    cells = "".join(
+        f'<mxCell id="c{n}" value="Box {n}" style="rounded=1;" vertex="1" parent="1">'
+        f'<mxGeometry x="{n % 40 * 150}" y="{n // 40 * 100}" width="120" height="60" '
+        'as="geometry"/></mxCell>'
+        for n in range(1_000)
+    )
+    drawio = (
+        '<mxfile><diagram id="p" name="Page-1"><mxGraphModel><root><mxCell id="0"/>'
+        f'<mxCell id="1" parent="0"/>{cells}</root></mxGraphModel></diagram></mxfile>'
+    )
     kinds = {
         "server.log": log,
         "followed.tail": log,
         "plan.canvas": canvas,
         "board.md": board,
         "diagram.uxf": UMLET.format(n=1),
+        "sketch.excalidraw": sketch,
+        "chart.drawio": drawio,
         "picture.png": png(400),
         "table.csv": "".join(f"{n},item {n},{n * 7 % 100}\n" for n in range(20_000)),
         "notebook.ipynb": notebook,
         "short.pl": "".join(PERL.format(n=n) for n in range(50)),
         "long.rs": long,
     }
-    for n in range(150):
+    for n in range(156):
         name, content = list(kinds.items())[n % len(kinds)]
         file = folder / f"{n:03}-{name}"
         if isinstance(content, bytes):
