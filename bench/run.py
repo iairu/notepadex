@@ -68,6 +68,35 @@ sub item_{n} {{
 """
 
 
+NOTE = """\
+## Part {n}
+
+Some *text* with `code`, a [link](https://example.com/{n}) and ==marked== words, in a
+paragraph **long** enough to wrap: the quick brown fox jumps over the lazy dog, again and again, by $x^{n}$.
+
+- one
+- [ ] two
+  - [x] three with a [[Note {n}]]
+
+> [!note] Callout {n}
+> What it says.
+
+| Name | Value |
+| ---- | ----: |
+| a    | **{n}** |
+| b    | `code` |
+
+```rust
+fn part_{n}() {{}}
+```
+
+$$
+\\sum_{{i=0}}^{{{n}}} i
+$$
+
+"""
+
+
 def documents(folder: Path) -> dict[str, list[str]]:
     """The documents, by the name of their case."""
     small = folder / "small.rs"
@@ -89,6 +118,9 @@ def documents(folder: Path) -> dict[str, list[str]]:
     notes = folder / "notes.md"
     part = "## Part {n}\n\nSome *text* with `code`, a [link](https://example.com) and:\n\n- one\n- [ ] two\n\n"
     notes.write_text("".join(part.format(n=n) for n in range(2_000)))
+    # the same with everything rendered while it is edited
+    live = folder / "live.md"
+    live.write_text("".join(NOTE.format(n=n) for n in range(2_000)))
     items = [{"id": n, "name": f"item {n}", "tags": ["a", "b"], "on": n % 2 == 0} for n in range(15_000)]
     data = folder / "data.json"
     data.write_text(json.dumps(items, indent=2))
@@ -109,6 +141,7 @@ def documents(folder: Path) -> dict[str, list[str]]:
         "repo.rs": [str(in_repo)],
         "text.txt": [str(text)],
         "notes.md": [str(notes)],
+        "live.md": [str(live)],
         "data.json": [str(data)],
         "line.json": [str(line_json)],
         "page.html": [str(page)],
@@ -119,6 +152,10 @@ def documents(folder: Path) -> dict[str, list[str]]:
 
 # Settings of a case that are not the usual ones.
 CONFIG = {
+    "live.md": """<NotepadPlus><GUIConfigs>
+<GUIConfig name="NotepadEXView" liveMarkdown="yes" />
+</GUIConfigs></NotepadPlus>
+""",
     "prose.txt": """<NotepadPlus><GUIConfigs>
 <GUIConfig name="ScintillaPrimaryView" Wrap="yes" />
 </GUIConfigs></NotepadPlus>

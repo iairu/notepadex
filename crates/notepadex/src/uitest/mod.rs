@@ -18,6 +18,7 @@
 //!   left alone.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `project` opens folders and files as the command line and a second
@@ -51,6 +52,7 @@ mod find_files;
 mod graph;
 mod help;
 mod large;
+mod live_markdown;
 mod macros;
 mod menus;
 mod motion;
