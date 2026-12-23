@@ -382,7 +382,12 @@ pub fn map_item(item: &mut Item, f: &impl Fn(P) -> P) {
         }
         Item::Text(t) => {
             let c = f(t.area.center());
-            t.area = r(c.x - t.area.w / 2.0, c.y - t.area.h / 2.0, t.area.w, t.area.h);
+            t.area = r(
+                c.x - t.area.w / 2.0,
+                c.y - t.area.h / 2.0,
+                t.area.w,
+                t.area.h,
+            );
         }
         Item::Image { area, .. } => {
             let c = f(area.center());
@@ -394,11 +399,17 @@ pub fn map_item(item: &mut Item, f: &impl Fn(P) -> P) {
 /// The names of draw.io's flowchart library that are shapes we have.
 fn alias(name: &str) -> &str {
     match name {
-        "mxgraph.bootstrap.rect" | "mxgraph.bootstrap.rrect" | "mxgraph.aws4.group"
-        | "mxgraph.aws4.groupCenter" | "mxgraph.gcp2.doubleRect" => return "rectangle",
+        "mxgraph.bootstrap.rect"
+        | "mxgraph.bootstrap.rrect"
+        | "mxgraph.aws4.group"
+        | "mxgraph.aws4.groupCenter"
+        | "mxgraph.gcp2.doubleRect" => return "rectangle",
         "mxgraph.bootstrap.anchor" | "mxgraph.mockup.containers.anchor" => return "transparent",
         "mxgraph.ios7ui.horLines" => return "horLines",
-        "mxgraph.bpmn.shape" | "mxgraph.bpmn.event" | "mxgraph.bpmn.timer_start" | "mxgraph.bpmn.gateway2" => return "bpmn",
+        "mxgraph.bpmn.shape"
+        | "mxgraph.bpmn.event"
+        | "mxgraph.bpmn.timer_start"
+        | "mxgraph.bpmn.gateway2" => return "bpmn",
         "mxgraph.bpmn.task" | "mxgraph.bpmn.task2" => return "rectangle",
         n if n.starts_with("mxgraph.archimate") => {
             return if n.ends_with(".actor") {
@@ -480,7 +491,11 @@ pub fn known(s: &Style) -> bool {
 fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
     let all = r(0.0, 0.0, w, h);
     let round = s.flag("rounded", false);
-    let arc = if round { s.or("arcSize", 20.0) / 2.0 } else { 0.0 };
+    let arc = if round {
+        s.or("arcSize", 20.0) / 2.0
+    } else {
+        0.0
+    };
     let fixed = s.flag("fixedSize", false);
     // a size that is a share of the width, or fixed
     let share = |d: f64, most: f64| {
@@ -535,7 +550,12 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
                 let i = (2.0f64.max(sw + 1.0) * 2.0 + s.or("margin", 0.0)).min(w / 4.0);
                 let k = i * h / w.max(1.0);
                 c.poly(
-                    &[(w / 2.0, k), (w - i, h / 2.0), (w / 2.0, h - k), (i, h / 2.0)],
+                    &[
+                        (w / 2.0, k),
+                        (w - i, h / 2.0),
+                        (w / 2.0, h - k),
+                        (i, h / 2.0),
+                    ],
                     arc,
                     true,
                 )
@@ -559,7 +579,14 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
         "hexagon" => {
             let d = share(0.25, if fixed { 0.5 } else { 1.0 });
             c.poly(
-                &[(d, 0.0), (w - d, 0.0), (w, h / 2.0), (w - d, h), (d, h), (0.0, h / 2.0)],
+                &[
+                    (d, 0.0),
+                    (w - d, 0.0),
+                    (w, h / 2.0),
+                    (w - d, h),
+                    (d, h),
+                    (0.0, h / 2.0),
+                ],
                 arc,
                 true,
             )
@@ -585,7 +612,13 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
         }
         "pentagon" => {
             c.poly(
-                &[(w / 2.0, 0.0), (w, h * 0.38), (w * 0.81, h), (w * 0.19, h), (0.0, h * 0.38)],
+                &[
+                    (w / 2.0, 0.0),
+                    (w, h * 0.38),
+                    (w * 0.81, h),
+                    (w * 0.19, h),
+                    (0.0, h * 0.38),
+                ],
                 arc,
                 true,
             )
@@ -677,7 +710,12 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
                 c.m(x, y)
                     .l(x + bw, y)
                     .l(x + bw, y + bh - dy / 2.0)
-                    .q(x + bw * 0.75, y + bh - dy * 1.4, x + bw / 2.0, y + bh - dy / 2.0)
+                    .q(
+                        x + bw * 0.75,
+                        y + bh - dy * 1.4,
+                        x + bw / 2.0,
+                        y + bh - dy / 2.0,
+                    )
                     .q(x + bw * 0.25, y + bh + dy * 0.4, x, y + bh - dy / 2.0)
                     .z()
                     .fill_stroke();
@@ -702,7 +740,14 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
         "step" => {
             let d = share(0.2, 1.0);
             c.poly(
-                &[(0.0, 0.0), (w - d, 0.0), (w, h / 2.0), (w - d, h), (0.0, h), (d, h / 2.0)],
+                &[
+                    (0.0, 0.0),
+                    (w - d, 0.0),
+                    (w, h / 2.0),
+                    (w - d, h),
+                    (0.0, h),
+                    (d, h / 2.0),
+                ],
                 arc,
                 true,
             )
@@ -724,7 +769,14 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
         "loopLimit" => {
             let d = s.or("size", 20.0).clamp(0.0, (w / 2.0).min(h));
             c.poly(
-                &[(d, 0.0), (w - d, 0.0), (w, d * 0.8), (w, h), (0.0, h), (0.0, d * 0.8)],
+                &[
+                    (d, 0.0),
+                    (w - d, 0.0),
+                    (w, d * 0.8),
+                    (w, h),
+                    (0.0, h),
+                    (0.0, d * 0.8),
+                ],
                 arc,
                 true,
             )
@@ -935,7 +987,11 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
         }
         "orEllipse" => {
             c.ellipse(0.0, 0.0, w, h).fill_stroke();
-            c.m(0.0, h / 2.0).l(w, h / 2.0).m(w / 2.0, 0.0).l(w / 2.0, h).stroke();
+            c.m(0.0, h / 2.0)
+                .l(w, h / 2.0)
+                .m(w / 2.0, 0.0)
+                .l(w / 2.0, h)
+                .stroke();
         }
         "sumEllipse" => {
             let k = 0.145;
@@ -955,7 +1011,11 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
             }
         }
         "collate" => {
-            c.m(0.0, 0.0).l(w, 0.0).l(w / 2.0, h / 2.0).z().fill_stroke();
+            c.m(0.0, 0.0)
+                .l(w, 0.0)
+                .l(w / 2.0, h / 2.0)
+                .z()
+                .fill_stroke();
             c.m(0.0, h).l(w, h).l(w / 2.0, h / 2.0).z().fill_stroke();
             c.hull = None;
         }
@@ -1069,13 +1129,23 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
                 c.rect(0.0, 0.0, w, h).fill_stroke();
             } else {
                 if lid {
-                    c.m(0.0, d)
-                        .arc(w / 2.0, d, false, true, w / 2.0, 0.0)
-                        .arc(w / 2.0, d, false, true, w, d);
+                    c.m(0.0, d).arc(w / 2.0, d, false, true, w / 2.0, 0.0).arc(
+                        w / 2.0,
+                        d,
+                        false,
+                        true,
+                        w,
+                        d,
+                    );
                 } else {
-                    c.m(0.0, 0.0)
-                        .arc(w / 2.0, d, false, false, w / 2.0, d)
-                        .arc(w / 2.0, d, false, false, w, 0.0);
+                    c.m(0.0, 0.0).arc(w / 2.0, d, false, false, w / 2.0, d).arc(
+                        w / 2.0,
+                        d,
+                        false,
+                        false,
+                        w,
+                        0.0,
+                    );
                 }
                 c.l(w, h - d)
                     .arc(w / 2.0, d, false, true, w / 2.0, h)
@@ -1111,13 +1181,28 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
         "cube" => {
             let d = s.or("size", 20.0).clamp(0.0, w.min(h));
             c.poly(
-                &[(0.0, 0.0), (w - d, 0.0), (w, d), (w, h), (d, h), (0.0, h - d)],
+                &[
+                    (0.0, 0.0),
+                    (w - d, 0.0),
+                    (w, d),
+                    (w, h),
+                    (d, h),
+                    (0.0, h - d),
+                ],
                 0.0,
                 true,
             )
             .fill_stroke();
-            shade(c, s.or("darkOpacity", 0.0), &[(0.0, 0.0), (w - d, 0.0), (w, d), (d, d)]);
-            shade(c, s.or("darkOpacity2", 0.0), &[(0.0, 0.0), (d, d), (d, h), (0.0, h - d)]);
+            shade(
+                c,
+                s.or("darkOpacity", 0.0),
+                &[(0.0, 0.0), (w - d, 0.0), (w, d), (d, d)],
+            );
+            shade(
+                c,
+                s.or("darkOpacity2", 0.0),
+                &[(0.0, 0.0), (d, d), (d, h), (0.0, h - d)],
+            );
             c.m(d, h).l(d, d).l(0.0, 0.0).m(d, d).l(w, d).stroke();
             if bounded {
                 return r(d, d, w - d, h - d);
@@ -1127,7 +1212,14 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
             let a = s.or("isoAngle", 15.0).clamp(0.01, 94.0) * PI / 200.0;
             let i = (w * a.tan()).min(h * 0.5);
             c.poly(
-                &[(w / 2.0, 0.0), (w, i), (w, h - i), (w / 2.0, h), (0.0, h - i), (0.0, i)],
+                &[
+                    (w / 2.0, 0.0),
+                    (w, i),
+                    (w, h - i),
+                    (w / 2.0, h),
+                    (0.0, h - i),
+                    (0.0, i),
+                ],
                 0.0,
                 true,
             )
@@ -1140,10 +1232,20 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
                 .stroke();
         }
         "note" | "note2" => {
-            let d = s.or("size", if name(s) == "note" { 30.0 } else { 15.0 }).clamp(0.0, w.min(h));
-            c.poly(&[(0.0, 0.0), (w - d, 0.0), (w, d), (w, h), (0.0, h)], 0.0, true)
-                .fill_stroke();
-            shade(c, s.or("darkOpacity", 0.0), &[(w - d, 0.0), (w - d, d), (w, d)]);
+            let d = s
+                .or("size", if name(s) == "note" { 30.0 } else { 15.0 })
+                .clamp(0.0, w.min(h));
+            c.poly(
+                &[(0.0, 0.0), (w - d, 0.0), (w, d), (w, h), (0.0, h)],
+                0.0,
+                true,
+            )
+            .fill_stroke();
+            shade(
+                c,
+                s.or("darkOpacity", 0.0),
+                &[(w - d, 0.0), (w - d, d), (w, d)],
+            );
             c.m(w - d, 0.0).l(w - d, d).l(w, d).stroke();
             if bounded {
                 return r(0.0, d, w, h - d);
@@ -1179,7 +1281,11 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
             return r(0.0, th, w, h - th);
         }
         n @ ("module" | "component") => {
-            let (dw, dh) = if n == "module" { (20.0, 10.0) } else { (32.0, 12.0) };
+            let (dw, dh) = if n == "module" {
+                (20.0, 10.0)
+            } else {
+                (32.0, 12.0)
+            };
             let dx = s.or("jettyWidth", dw);
             let dy = s.or("jettyHeight", dh);
             let (x0, x1) = (dx / 2.0, dx);
@@ -1265,7 +1371,8 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
                     body(&t, w, d, c);
                 }
                 _ => {
-                    c.put(round_box(r(0.0, 0.0, w, d), corner(s, w, d))).fill_stroke();
+                    c.put(round_box(r(0.0, 0.0, w, d), corner(s, w, d)))
+                        .fill_stroke();
                 }
             }
             if d < h {
@@ -1428,8 +1535,11 @@ fn body(s: &Style, w: f64, h: f64, c: &mut Pen) -> R {
             }
             c.fill = title;
             if s.flag("swimlaneLine", true) {
-                c.put(path(&[('m', 0.0, 0.0, 0.0, start), ('l', 0.0, 0.0, lw, start)]))
-                    .stroke();
+                c.put(path(&[
+                    ('m', 0.0, 0.0, 0.0, start),
+                    ('l', 0.0, 0.0, lw, start),
+                ]))
+                .stroke();
             }
             if let Some(Some(line)) = s.color("separatorColor") {
                 let was = c.stroke.replace(line);
@@ -1590,7 +1700,11 @@ fn bpmn(s: &Style, w: f64, h: f64, c: &mut Pen) {
         )
         .fill_stroke();
     }
-    let area = if gate { whole.grow(-w.min(h) * 0.25) } else { whole };
+    let area = if gate {
+        whole.grow(-w.min(h) * 0.25)
+    } else {
+        whole
+    };
     let ring = |c: &mut Pen, i: f64| {
         let b = area.grow(-i);
         c.ellipse(b.x, b.y, b.w, b.h);
@@ -1602,7 +1716,10 @@ fn bpmn(s: &Style, w: f64, h: f64, c: &mut Pen) {
         }
         ring(c, 0.0);
         c.fill_stroke();
-        if matches!(outline, "throwing" | "catching") || outline.starts_with("boundInt") || outline.starts_with("boundNonint") {
+        if matches!(outline, "throwing" | "catching")
+            || outline.starts_with("boundInt")
+            || outline.starts_with("boundNonint")
+        {
             ring(c, area.w * 0.08);
             c.stroke();
         }
@@ -1628,10 +1745,14 @@ fn bpmn(s: &Style, w: f64, h: f64, c: &mut Pen) {
             if solid {
                 c.stroke = was.map(|f| f.color).or(Some(Color::WHITE));
             }
-            c.m(m.x - a, m.y - b).l(m.x, m.y).l(m.x + a, m.y - b).stroke();
+            c.m(m.x - a, m.y - b)
+                .l(m.x, m.y)
+                .l(m.x + a, m.y - b)
+                .stroke();
         }
         "timer" => {
-            c.ellipse(m.x - k * 0.65, m.y - k * 0.65, k * 1.3, k * 1.3).stroke();
+            c.ellipse(m.x - k * 0.65, m.y - k * 0.65, k * 1.3, k * 1.3)
+                .stroke();
             c.m(m.x + k * 0.1, m.y - k * 0.5)
                 .l(m.x, m.y)
                 .l(m.x + k * 0.4, m.y)
@@ -1639,7 +1760,8 @@ fn bpmn(s: &Style, w: f64, h: f64, c: &mut Pen) {
         }
         "terminate" | "terminate2" => {
             c.fill = c.stroke.map(Fill::from);
-            c.ellipse(m.x - k * 0.6, m.y - k * 0.6, k * 1.2, k * 1.2).fill();
+            c.ellipse(m.x - k * 0.6, m.y - k * 0.6, k * 1.2, k * 1.2)
+                .fill();
         }
         "exclusiveGw" | "exclusive" => {
             c.width = width * 3.0;
@@ -1653,18 +1775,27 @@ fn bpmn(s: &Style, w: f64, h: f64, c: &mut Pen) {
         "parallelGw" | "parallel" | "parallelMultiple" => {
             c.width = width * 3.0;
             let d = k * 0.8;
-            c.m(m.x - d, m.y).l(m.x + d, m.y).m(m.x, m.y - d).l(m.x, m.y + d).stroke();
+            c.m(m.x - d, m.y)
+                .l(m.x + d, m.y)
+                .m(m.x, m.y - d)
+                .l(m.x, m.y + d)
+                .stroke();
         }
         "inclusiveGw" | "inclusive" => {
             c.width = width * 2.0;
-            c.ellipse(m.x - k * 0.7, m.y - k * 0.7, k * 1.4, k * 1.4).stroke();
+            c.ellipse(m.x - k * 0.7, m.y - k * 0.7, k * 1.4, k * 1.4)
+                .stroke();
         }
         "signal" => {
             if solid {
                 c.fill = c.stroke.map(Fill::from);
             }
             c.poly(
-                &[(m.x, m.y - k * 0.6), (m.x + k * 0.55, m.y + k * 0.4), (m.x - k * 0.55, m.y + k * 0.4)],
+                &[
+                    (m.x, m.y - k * 0.6),
+                    (m.x + k * 0.55, m.y + k * 0.4),
+                    (m.x - k * 0.55, m.y + k * 0.4),
+                ],
                 0.0,
                 true,
             )
@@ -1678,7 +1809,11 @@ fn bpmn(s: &Style, w: f64, h: f64, c: &mut Pen) {
 
 fn shade(c: &mut Pen, opacity: f64, points: &[(f64, f64)]) {
     if opacity != 0.0 {
-        let base = if opacity < 0.0 { Color::WHITE } else { Color::BLACK };
+        let base = if opacity < 0.0 {
+            Color::WHITE
+        } else {
+            Color::BLACK
+        };
         let was = c.fill.replace(base.fade(opacity.abs().min(1.0)).into());
         c.poly(points, 0.0, true).fill();
         c.fill = was;
@@ -1751,7 +1886,10 @@ fn stencil(name: &str, s: &Style, w: f64, h: f64, c: &mut Pen) -> bool {
             .unwrap_or(0.0)
     };
     let (w0, h0) = (num(root, "w"), num(root, "h"));
-    let (w0, h0) = (if w0 > 0.0 { w0 } else { 100.0 }, if h0 > 0.0 { h0 } else { 100.0 });
+    let (w0, h0) = (
+        if w0 > 0.0 { w0 } else { 100.0 },
+        if h0 > 0.0 { h0 } else { 100.0 },
+    );
     let (mut kx, mut ky) = (w / w0, h / h0);
     let (mut ox, mut oy) = (0.0, 0.0);
     if root.attribute("aspect") == Some("fixed") {
@@ -1762,7 +1900,10 @@ fn stencil(name: &str, s: &Style, w: f64, h: f64, c: &mut Pen) -> bool {
         ky = k;
     }
     let thin = kx.min(ky);
-    if root.attribute("strokewidth").is_some_and(|v| v != "inherit") {
+    if root
+        .attribute("strokewidth")
+        .is_some_and(|v| v != "inherit")
+    {
         c.width = num(root, "strokewidth") * thin;
     }
     let mut saved = Vec::new();
@@ -1836,7 +1977,11 @@ fn stencil(name: &str, s: &Style, w: f64, h: f64, c: &mut Pen) -> bool {
                 "strokecolor" => c.stroke = own(op.attribute("color"), s),
                 "fillcolor" => c.fill = own(op.attribute("color"), s).map(Fill::from),
                 "strokewidth" => {
-                    let k = if op.attribute("fixed") == Some("1") { 1.0 } else { thin };
+                    let k = if op.attribute("fixed") == Some("1") {
+                        1.0
+                    } else {
+                        thin
+                    };
                     c.width = num(op, "width") * k;
                 }
                 "dashed" => {
@@ -1970,12 +2115,23 @@ pub fn marker(kind: &str, tip: P, u: P, size: f64, filled: bool, start: bool, c:
         }
         "diamond" | "diamondThin" => {
             let thin = kind.ends_with("Thin");
-            let off = u * (sw * if thin { 0.9862 } else { std::f64::consts::FRAC_1_SQRT_2 });
+            let off = u
+                * (sw
+                    * if thin {
+                        0.9862
+                    } else {
+                        std::f64::consts::FRAC_1_SQRT_2
+                    });
             let t = tip - off;
             let k = 1.0 / if thin { 3.4 } else { 2.0 };
             go(
                 c,
-                &[t, t - long * 0.5 + wide * k, t - long, t - long * 0.5 - wide * k],
+                &[
+                    t,
+                    t - long * 0.5 + wide * k,
+                    t - long,
+                    t - long * 0.5 - wide * k,
+                ],
                 true,
             );
             end = tip - long - off;
@@ -2039,11 +2195,18 @@ pub fn marker(kind: &str, tip: P, u: P, size: f64, filled: bool, start: bool, c:
         "ERone" | "ERmandOne" => {
             go(
                 c,
-                &[tip - long1 * 0.5 + wide1 * 0.5, tip - long1 * 0.5 - wide1 * 0.5],
+                &[
+                    tip - long1 * 0.5 + wide1 * 0.5,
+                    tip - long1 * 0.5 - wide1 * 0.5,
+                ],
                 false,
             );
             if kind == "ERmandOne" {
-                go(c, &[tip - long1 + wide1 * 0.5, tip - long1 - wide1 * 0.5], false);
+                go(
+                    c,
+                    &[tip - long1 + wide1 * 0.5, tip - long1 - wide1 * 0.5],
+                    false,
+                );
             }
             c.stroke();
             end = tip;
@@ -2066,14 +2229,25 @@ pub fn marker(kind: &str, tip: P, u: P, size: f64, filled: bool, start: bool, c:
             if kind == "ERzeroToOne" {
                 go(
                     c,
-                    &[tip - long1 * 0.5 + wide1 * 0.5, tip - long1 * 0.5 - wide1 * 0.5],
+                    &[
+                        tip - long1 * 0.5 + wide1 * 0.5,
+                        tip - long1 * 0.5 - wide1 * 0.5,
+                    ],
                     false,
                 );
             } else {
-                go(c, &[tip - wide1 * 0.5, tip - long1, tip + wide1 * 0.5], false);
+                go(
+                    c,
+                    &[tip - wide1 * 0.5, tip - long1, tip + wide1 * 0.5],
+                    false,
+                );
             }
             if kind == "ERoneToMany" {
-                go(c, &[tip - long1 + wide1 * 0.5, tip - long1 - wide1 * 0.5], false);
+                go(
+                    c,
+                    &[tip - long1 + wide1 * 0.5, tip - long1 - wide1 * 0.5],
+                    false,
+                );
             }
             if zero && !filled {
                 go(c, &[tip - long1, tip], false);
@@ -2114,7 +2288,12 @@ pub fn broad(s: &Style, pts: &[P], c: &mut Pen) {
     // the two sides of the line, mitred at the corners
     let mut left = Vec::new();
     let mut right = Vec::new();
-    let heads = |key: &str| !link && s.get(key).unwrap_or(if key == "endArrow" { "block" } else { "none" }) != "none";
+    let heads = |key: &str| {
+        !link
+            && s.get(key)
+                .unwrap_or(if key == "endArrow" { "block" } else { "none" })
+                != "none"
+    };
     let size = |key: &str| s.or(key, 6.0) + sw;
     let mut line = pts.to_vec();
     let (tip0, tip1) = (pts[0], pts[n - 1]);
@@ -2130,8 +2309,16 @@ pub fn broad(s: &Style, pts: &[P], c: &mut Pen) {
         line[n - 1] = tip1 - u1 * l1;
     }
     for i in 0..n {
-        let a = if i > 0 { (line[i] - line[i - 1]).unit() } else { u0 };
-        let b = if i + 1 < n { (line[i + 1] - line[i]).unit() } else { u1 };
+        let a = if i > 0 {
+            (line[i] - line[i - 1]).unit()
+        } else {
+            u0
+        };
+        let b = if i + 1 < n {
+            (line[i + 1] - line[i]).unit()
+        } else {
+            u1
+        };
         let m = (a + b).unit();
         let m = if m.is_zero() { a } else { m };
         let k = (m.dot(a)).abs().max(0.25);

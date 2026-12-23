@@ -121,7 +121,13 @@ fn draws_in_excalidraw_files() {
 
         // an arrow from one to the other holds on to both
         ui.key(Modifiers::NONE, Key::A);
-        drag(&mut ui, &[pos(b.x + 3.0, (a.y + b.y) / 2.0), pos(c.x - 3.0, (c.y + e.y) / 2.0)]);
+        drag(
+            &mut ui,
+            &[
+                pos(b.x + 3.0, (a.y + b.y) / 2.0),
+                pos(c.x - 3.0, (c.y + e.y) / 2.0),
+            ],
+        );
         let d = scene(&mut ui);
         let arrow = lines(&d)[0].clone();
         assert_eq!(d.attached(&arrow.id, End::Start), Some(first.clone()));
@@ -148,7 +154,15 @@ fn draws_in_excalidraw_files() {
         // the pen, copies, groups
         ui.key(Modifiers::NONE, Key::P);
         let q = to(&mut ui, -200.0, 60.0);
-        drag(&mut ui, &[q, q + vec2(40.0, 30.0), q + vec2(90.0, -10.0), q + vec2(140.0, 20.0)]);
+        drag(
+            &mut ui,
+            &[
+                q,
+                q + vec2(40.0, 30.0),
+                q + vec2(90.0, -10.0),
+                q + vec2(140.0, 20.0),
+            ],
+        );
         ui.key(Modifiers::NONE, Key::V);
         let n = scene(&mut ui).shapes().len();
         ui.key(Modifiers::COMMAND, Key::A);

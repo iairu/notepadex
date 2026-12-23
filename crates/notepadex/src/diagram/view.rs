@@ -65,7 +65,11 @@ fn tools(drawio: bool) -> Vec<(Tool, &'static str, &'static [Key])> {
     let mut all: Vec<(Tool, &str, &'static [Key])> = vec![
         (Tool::Hand, "Move Around (H, or hold Space)", &[Key::H]),
         (Tool::Select, "Select (V or 1)", &[Key::V, Key::Num1]),
-        (shape("rectangle"), "Rectangle (R or 2)", &[Key::R, Key::Num2]),
+        (
+            shape("rectangle"),
+            "Rectangle (R or 2)",
+            &[Key::R, Key::Num2],
+        ),
         (shape("diamond"), "Diamond (D or 3)", &[Key::D, Key::Num3]),
         (shape("ellipse"), "Ellipse (O or 4)", &[Key::O, Key::Num4]),
         (line("arrow"), "Arrow (A or 5)", &[Key::A, Key::Num5]),
@@ -615,16 +619,9 @@ fn drag(view: &mut View, now: Option<P>, delta: Vec2, pressure: Option<f32>, mod
                     let new = r(c.x - new.w / 2.0, c.y - new.h / 2.0, new.w, new.h);
                     m.set_rect(&s.id, new, corner);
                 } else {
-                    let k = p(
-                        new.w / frame.w.max(1e-6),
-                        new.h / frame.h.max(1e-6),
-                    );
-                    let map = |q: P| {
-                        p(
-                            new.x + (q.x - frame.x) * k.x,
-                            new.y + (q.y - frame.y) * k.y,
-                        )
-                    };
+                    let k = p(new.w / frame.w.max(1e-6), new.h / frame.h.max(1e-6));
+                    let map =
+                        |q: P| p(new.x + (q.x - frame.x) * k.x, new.y + (q.y - frame.y) * k.y);
                     for s in ids {
                         if s.kind == Kind::Line {
                             m.set_points(&s.id, s.points.iter().map(|q| map(*q)).collect());
@@ -816,7 +813,11 @@ fn pull(
         snap(view, now, mods.alt)
     };
     let mut points = before.to_vec();
-    points.push(if to.dist(last) < 0.1 { last + p(0.1, 0.1) } else { to });
+    points.push(if to.dist(last) < 0.1 {
+        last + p(0.1, 0.1)
+    } else {
+        to
+    });
     let first = points[0];
     let m = view.edit()?;
     m.attach(id, End::Finish, None);
@@ -852,8 +853,14 @@ fn guide(view: &mut View, ids: &[Id], b: R) -> (P, (bool, bool)) {
             .take(400);
         for o in others {
             let lines = [
-                ([o.x, o.center().x, o.right()], [b.x, b.center().x, b.right()]),
-                ([o.y, o.center().y, o.bottom()], [b.y, b.center().y, b.bottom()]),
+                (
+                    [o.x, o.center().x, o.right()],
+                    [b.x, b.center().x, b.right()],
+                ),
+                (
+                    [o.y, o.center().y, o.bottom()],
+                    [b.y, b.center().y, b.bottom()],
+                ),
             ];
             for (k, (theirs, ours)) in lines.into_iter().enumerate() {
                 for t in theirs {
@@ -902,7 +909,8 @@ fn let_go(view: &mut View) {
             // a point pulled onto the line between its neighbours goes
             let n = points.len();
             if !part && k > 0 && k + 1 < n {
-                let d = nex_diagram::geom::segment_distance(points[k], points[k - 1], points[k + 1]);
+                let d =
+                    nex_diagram::geom::segment_distance(points[k], points[k - 1], points[k + 1]);
                 if d * f64::from(view.zoom) < 4.0 {
                     let mut points = points;
                     points.remove(k);
@@ -1212,7 +1220,11 @@ fn draw(
             egui::Align2::CENTER_CENTER,
             format!("This diagram could not be read: {e}\nUse Open as Text to look at the file."),
             egui::FontId::proportional(14.0),
-            if dark { Color32::GRAY } else { Color32::DARK_GRAY },
+            if dark {
+                Color32::GRAY
+            } else {
+                Color32::DARK_GRAY
+            },
         );
         return;
     }
@@ -1236,7 +1248,11 @@ fn draw(
             .filter_map(|id| Some(m?.words(id)))
             .filter(|w| !w.is_empty())
             .collect();
-        let what = if view.drawio { "draw.io diagram" } else { "Excalidraw drawing" };
+        let what = if view.drawio {
+            "draw.io diagram"
+        } else {
+            "Excalidraw drawing"
+        };
         let mut label = format!("{what}, {n} shapes, {} selected", view.selected.len());
         if !words.is_empty() {
             label += &format!(": {}", words.join(", "));
@@ -1409,7 +1425,11 @@ fn draw(
             egui::Align2::CENTER_CENTER,
             tip,
             egui::FontId::proportional(14.0),
-            if dark { Color32::GRAY } else { Color32::DARK_GRAY },
+            if dark {
+                Color32::GRAY
+            } else {
+                Color32::DARK_GRAY
+            },
         );
     }
     typing(ui, view, fonts, area, dark, tab_id);
@@ -1544,7 +1564,11 @@ fn typing(ui: &mut Ui, view: &mut View, fonts: &Fonts, area: Rect, dark: bool, t
     let mut style = t.style.clone();
     let mut span = style.spans.first().cloned().unwrap_or_default();
     // the caret stands where the next letter goes
-    span.text = if t.text.is_empty() { "x".into() } else { t.text.clone() };
+    span.text = if t.text.is_empty() {
+        "x".into()
+    } else {
+        t.text.clone()
+    };
     if t.text.ends_with('\n') {
         span.text.push('x');
     }
@@ -1681,7 +1705,14 @@ fn paint(clip: &Painter, view: &mut View, fonts: &Fonts, dark: bool, t: &Theme) 
             let b = s.rect.grow(f64::from(3.0 / view.zoom));
             let c = s.rect.center();
             let l = b.corners().map(|q| at.pos(q.rotate(c, s.angle)));
-            let line = Stroke::new(1.0, if one { accent } else { accent.gamma_multiply(0.6) });
+            let line = Stroke::new(
+                1.0,
+                if one {
+                    accent
+                } else {
+                    accent.gamma_multiply(0.6)
+                },
+            );
             clip.add(egui::Shape::closed_line(l.to_vec(), line));
         }
         if !one {
@@ -1860,10 +1891,7 @@ fn grid(clip: &Painter, view: &View, dark: bool) {
     while y < area.bottom() {
         let mut x = first(area.left(), origin.x);
         while x < area.right() {
-            mesh.add_colored_rect(
-                Rect::from_center_size(pos2(x, y), Vec2::splat(1.0)),
-                dot,
-            );
+            mesh.add_colored_rect(Rect::from_center_size(pos2(x, y), Vec2::splat(1.0)), dot);
             x += s;
         }
         y += s;
@@ -1891,7 +1919,10 @@ fn icon(painter: &Painter, r: Rect, tool: &Tool, ink: Color32) {
                 let n = v.rot90();
                 let tip = c + v * 7.5;
                 draw(&[c, tip], false);
-                draw(&[tip - v * 3.0 + n * 2.5, tip, tip - v * 3.0 - n * 2.5], false);
+                draw(
+                    &[tip - v * 3.0 + n * 2.5, tip, tip - v * 3.0 - n * 2.5],
+                    false,
+                );
             }
         }
         Tool::Select => draw(
@@ -1911,7 +1942,10 @@ fn icon(painter: &Painter, r: Rect, tool: &Tool, ink: Color32) {
             painter.rect_stroke(b, 2.0, line, egui::StrokeKind::Middle);
         }
         Tool::Shape(k) if k == "diamond" => {
-            draw(&[at(0.0, -7.5), at(7.5, 0.0), at(0.0, 7.5), at(-7.5, 0.0)], true);
+            draw(
+                &[at(0.0, -7.5), at(7.5, 0.0), at(0.0, 7.5), at(-7.5, 0.0)],
+                true,
+            );
         }
         Tool::Shape(k) if k == "ellipse" => {
             painter.circle_stroke(c, 6.8, line);
@@ -1928,16 +1962,37 @@ fn icon(painter: &Painter, r: Rect, tool: &Tool, ink: Color32) {
             draw(&[at(2.5, -4.5), at(7.0, 0.0), at(2.5, 4.5)], false);
         }
         Tool::Pen => {
-            draw(&[at(-6.5, 6.5), at(-5.0, 2.0), at(4.0, -7.0), at(7.0, -4.0), at(-2.0, 5.0)], true);
+            draw(
+                &[
+                    at(-6.5, 6.5),
+                    at(-5.0, 2.0),
+                    at(4.0, -7.0),
+                    at(7.0, -4.0),
+                    at(-2.0, 5.0),
+                ],
+                true,
+            );
             draw(&[at(1.8, -4.8), at(4.8, -1.8)], false);
         }
         Tool::Text => {
-            draw(&[at(-5.5, -4.0), at(-5.5, -6.5), at(5.5, -6.5), at(5.5, -4.0)], false);
+            draw(
+                &[at(-5.5, -4.0), at(-5.5, -6.5), at(5.5, -6.5), at(5.5, -4.0)],
+                false,
+            );
             draw(&[at(0.0, -6.5), at(0.0, 6.5)], false);
             draw(&[at(-2.5, 6.5), at(2.5, 6.5)], false);
         }
         Tool::Eraser => {
-            draw(&[at(-7.0, 1.5), at(1.0, -6.5), at(6.5, -1.0), at(-1.0, 6.5), at(-3.0, 6.5)], true);
+            draw(
+                &[
+                    at(-7.0, 1.5),
+                    at(1.0, -6.5),
+                    at(6.5, -1.0),
+                    at(-1.0, 6.5),
+                    at(-3.0, 6.5),
+                ],
+                true,
+            );
             draw(&[at(-3.2, -2.3), at(2.4, 3.2)], false);
         }
     }
@@ -1956,6 +2011,9 @@ fn toolbar(
     hui.set_clip_rect(header.intersect(ui.clip_rect()));
     let read = view.doc.is_ok();
     let find_id = ui.scope_id().with("diagram_find");
+    // a narrow view has the buttons in menus
+    let width = header.width() - if view.find.is_some() { 230.0 } else { 0.0 };
+    let (short, tiny) = (width < 900.0, width < 640.0);
     hui.horizontal_centered(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         for (tool, tip, _) in tools(view.drawio) {
@@ -1963,9 +2021,7 @@ fn toolbar(
             let looks = matches!(tool, Tool::Hand | Tool::Select);
             let enabled = read && (can_edit || looks);
             let (r, resp) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::click());
-            resp.widget_info(|| {
-                egui::WidgetInfo::selected(egui::Role::Button, enabled, on, tip)
-            });
+            resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, on, tip));
             if on {
                 let fill = ui.visuals().selection.bg_fill;
                 ui.painter().rect_filled(r, 4.0, fill);
@@ -1979,26 +2035,20 @@ fn toolbar(
                 view.tool = tool;
             }
         }
-        if ui
-            .selectable_label(view.keep, "Keep")
-            .on_hover_text("Keep the tool after drawing (Q)")
-            .clicked()
+        if !tiny
+            && ui
+                .selectable_label(view.keep, "Keep")
+                .on_hover_text("Keep the tool after drawing (Q)")
+                .clicked()
         {
             view.keep = !view.keep;
         }
         ui.separator();
-        ui.add_enabled_ui(read, |ui| {
-            ui.menu_button("Insert", |ui| {
-                for (label, id) in [
-                    ("Picture...", CMD_PICTURE),
-                    ("Shape Library...", CMD_LIBRARY),
-                ] {
-                    if ui.button(label).clicked() {
-                        after.push(id);
-                        ui.close();
-                    }
-                }
-            });
+        ui.add_enabled_ui(read && !tiny, |ui| {
+            if tiny {
+                return;
+            }
+            ui.menu_button("Insert", |ui| insert_menu(ui, after));
             ui.menu_button("Export", |ui| export_menu(ui, after))
                 .response
                 .on_hover_text("Save the diagram as a drawing or a picture");
@@ -2043,6 +2093,27 @@ fn toolbar(
                 CMD_ZOOM_FIT,
                 false,
             ));
+            if short {
+                ui.menu_button("More", |ui| {
+                    if tiny {
+                        ui.add_enabled_ui(read, |ui| {
+                            ui.menu_button("Insert", |ui| insert_menu(ui, after));
+                            ui.menu_button("Export", |ui| export_menu(ui, after));
+                        });
+                        entries.push(("Find", "Find text (Ctrl+F)", CMD_FIND, false));
+                    }
+                    entries.push(("Actual Size", "Ctrl+1", CMD_ZOOM_RESET, false));
+                    entries.push(("Zoom In", "Ctrl+Plus", CMD_ZOOM_IN, false));
+                    entries.push(("Zoom Out", "Ctrl+Minus", CMD_ZOOM_OUT, false));
+                    for (label, tip, id, on) in entries {
+                        if ui.selectable_label(on, label).on_hover_text(tip).clicked() {
+                            after.push(id);
+                            ui.close();
+                        }
+                    }
+                });
+                return;
+            }
             for (label, tip, id, on) in entries {
                 if ui.selectable_label(on, label).on_hover_text(tip).clicked() {
                     after.push(id);
@@ -2110,6 +2181,18 @@ fn find_field(ui: &mut Ui, view: &mut View, id: egui::Id, t: &Theme) {
         || (resp.lost_focus() && escape)
     {
         view.find = None;
+    }
+}
+
+fn insert_menu(ui: &mut Ui, after: &mut Vec<i32>) {
+    for (label, id) in [
+        ("Picture...", CMD_PICTURE),
+        ("Shape Library...", CMD_LIBRARY),
+    ] {
+        if ui.button(label).clicked() {
+            after.push(id);
+            ui.close();
+        }
     }
 }
 

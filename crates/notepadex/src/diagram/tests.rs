@@ -55,7 +55,10 @@ fn writes_only_what_differs() {
 fn exports_open_as_what_they_are() {
     let fonts = Arc::new(fonts::Widths::new(None)) as Fonts;
     for (drawio, text) in [
-        (true, include_str!("../../../nex-diagram/tests/sample.drawio")),
+        (
+            true,
+            include_str!("../../../nex-diagram/tests/sample.drawio"),
+        ),
         (
             false,
             include_str!("../../../nex-diagram/tests/sample.excalidraw"),

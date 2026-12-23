@@ -114,7 +114,10 @@ pub fn write<'a>(
         let _ = writeln!(
             svg,
             "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{}/>",
-            n(b.x), n(b.y), n(w), n(h),
+            n(b.x),
+            n(b.y),
+            n(w),
+            n(h),
             paint("fill", tone(c))
         );
     }
@@ -223,7 +226,10 @@ fn item_svg(
                 let _ = write!(
                     out,
                     "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{}/>",
-                    n(x), n(y), n(w), n(h),
+                    n(x),
+                    n(y),
+                    n(w),
+                    n(h),
                     paint("fill", tone(c))
                 );
             };
@@ -283,14 +289,23 @@ fn item_svg(
             let c = area.center();
             let mut turn = String::new();
             if *angle != 0.0 {
-                let _ = write!(turn, "rotate({} {} {}) ", n(angle.to_degrees()), n(c.x), n(c.y));
+                let _ = write!(
+                    turn,
+                    "rotate({} {} {}) ",
+                    n(angle.to_degrees()),
+                    n(c.x),
+                    n(c.y)
+                );
             }
             if flip.0 || flip.1 {
                 let (x, y) = (if flip.0 { -1 } else { 1 }, if flip.1 { -1 } else { 1 });
                 let _ = write!(
                     turn,
                     "translate({} {}) scale({x} {y}) translate({} {})",
-                    n(c.x), n(c.y), n(-c.x), n(-c.y)
+                    n(c.x),
+                    n(c.y),
+                    n(-c.x),
+                    n(-c.y)
                 );
             }
             let whole = *crop == r(0.0, 0.0, 1.0, 1.0);

@@ -324,19 +324,44 @@ impl Path {
         let (rx, ry) = (b.w / 2.0, b.h / 2.0);
         let mut path = Path::new();
         path.m(c.x + rx, c.y)
-            .c(c.x + rx, c.y + ry * K, c.x + rx * K, c.y + ry, c.x, c.y + ry)
-            .c(c.x - rx * K, c.y + ry, c.x - rx, c.y + ry * K, c.x - rx, c.y)
-            .c(c.x - rx, c.y - ry * K, c.x - rx * K, c.y - ry, c.x, c.y - ry)
-            .c(c.x + rx * K, c.y - ry, c.x + rx, c.y - ry * K, c.x + rx, c.y)
+            .c(
+                c.x + rx,
+                c.y + ry * K,
+                c.x + rx * K,
+                c.y + ry,
+                c.x,
+                c.y + ry,
+            )
+            .c(
+                c.x - rx * K,
+                c.y + ry,
+                c.x - rx,
+                c.y + ry * K,
+                c.x - rx,
+                c.y,
+            )
+            .c(
+                c.x - rx,
+                c.y - ry * K,
+                c.x - rx * K,
+                c.y - ry,
+                c.x,
+                c.y - ry,
+            )
+            .c(
+                c.x + rx * K,
+                c.y - ry,
+                c.x + rx,
+                c.y - ry * K,
+                c.x + rx,
+                c.y,
+            )
             .z();
         path
     }
 
     pub fn round_rect(b: R, rx: f64, ry: f64) -> Path {
-        let (rx, ry) = (
-            rx.min(b.w / 2.0).max(0.0),
-            ry.min(b.h / 2.0).max(0.0),
-        );
+        let (rx, ry) = (rx.min(b.w / 2.0).max(0.0), ry.min(b.h / 2.0).max(0.0));
         if rx < 1e-6 || ry < 1e-6 {
             return Path::rect(b);
         }
@@ -383,7 +408,10 @@ impl Path {
                 let t = i as f64 / n as f64;
                 let u = 1.0 - t;
                 cur.push(
-                    a * (u * u * u) + b * (3.0 * u * u * t) + c * (3.0 * u * t * t) + d * (t * t * t),
+                    a * (u * u * u)
+                        + b * (3.0 * u * u * t)
+                        + c * (3.0 * u * t * t)
+                        + d * (t * t * t),
                 );
             }
         };
@@ -822,7 +850,11 @@ pub fn dashes(points: &[P], closed: bool, pattern: &[f64]) -> Vec<Vec<P>> {
     let mut left = pattern[0].max(0.0);
     let mut on = true;
     let mut cur = points.first().map(|q| vec![*q]).unwrap_or_default();
-    let ends = if closed { points.first().copied() } else { None };
+    let ends = if closed {
+        points.first().copied()
+    } else {
+        None
+    };
     let mut last = match points.first() {
         Some(q) => *q,
         None => return out,
@@ -867,7 +899,10 @@ mod tests {
         assert_eq!(Color::parse("#f80"), Some(Color([255, 136, 0, 255])));
         assert_eq!(Color::parse("#11223380"), Some(Color([17, 34, 51, 128])));
         assert_eq!(Color::parse("rgb(1, 2,3)"), Some(Color([1, 2, 3, 255])));
-        assert_eq!(Color::parse("rgba(1 2 3 / 50%)"), Some(Color([1, 2, 3, 128])));
+        assert_eq!(
+            Color::parse("rgba(1 2 3 / 50%)"),
+            Some(Color([1, 2, 3, 128]))
+        );
         assert_eq!(Color::parse("none"), None);
         assert_eq!(Color::parse("#žž"), None);
         // the near-black of Excalidraw is near white on a dark canvas

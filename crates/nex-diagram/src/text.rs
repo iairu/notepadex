@@ -317,8 +317,14 @@ mod tests {
     #[test]
     fn wraps_at_words() {
         // every character is 6 wide
-        assert_eq!(wrapped(&span("one two three"), 45.0, &Rough), "one two\nthree");
-        assert_eq!(wrapped(&span("abcdefghij kl"), 30.0, &Rough), "abcde\nfghij\nkl");
+        assert_eq!(
+            wrapped(&span("one two three"), 45.0, &Rough),
+            "one two\nthree"
+        );
+        assert_eq!(
+            wrapped(&span("abcdefghij kl"), 30.0, &Rough),
+            "abcde\nfghij\nkl"
+        );
         assert_eq!(wrapped(&span("a\n\nb"), 45.0, &Rough), "a\n\nb");
         assert_eq!(measure(&span("ab\nc"), 1.2, None, &Rough), (12.0, 24.0));
     }

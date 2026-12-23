@@ -213,9 +213,7 @@ fn colour(p: &usvg::Paint) -> krilla::paint::Paint {
                 y1: g.y1(),
                 x2: g.x2(),
                 y2: g.y2(),
-                transform: krilla::geom::Transform::from_row(
-                    t.sx, t.ky, t.kx, t.sy, t.tx, t.ty,
-                ),
+                transform: krilla::geom::Transform::from_row(t.sx, t.ky, t.kx, t.sy, t.tx, t.ty),
                 spread_method: krilla::paint::SpreadMethod::Pad,
                 stops: g
                     .stops()

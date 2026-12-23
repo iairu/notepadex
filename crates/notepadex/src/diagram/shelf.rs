@@ -45,12 +45,7 @@ impl Entry {
 }
 
 /// The shapes `make` gives.
-pub fn shapes_of(
-    make: &Make,
-    size: (f64, f64),
-    drawio: bool,
-    fonts: &Fonts,
-) -> Option<Vec<Shape>> {
+pub fn shapes_of(make: &Make, size: (f64, f64), drawio: bool, fonts: &Fonts) -> Option<Vec<Shape>> {
     let text = if drawio {
         drawio::EMPTY
     } else {
@@ -274,32 +269,162 @@ const GENERAL: Set = &[
 ];
 
 const FLOW: Set = &[
-    ("Process", "rounded=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;", 100.0, 60.0),
-    ("Decision", "strokeWidth=2;shape=mxgraph.flowchart.decision;", 100.0, 100.0),
-    ("Terminator", "strokeWidth=2;shape=mxgraph.flowchart.terminator;", 100.0, 60.0),
-    ("Start", "strokeWidth=2;shape=mxgraph.flowchart.start_1;", 100.0, 60.0),
-    ("Data", "shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;strokeWidth=2;", 100.0, 60.0),
-    ("Document", "strokeWidth=2;shape=mxgraph.flowchart.document2;size=0.25;", 100.0, 60.0),
-    ("Multi-Document", "strokeWidth=2;shape=mxgraph.flowchart.multi-document;", 88.0, 60.0),
-    ("Database", "strokeWidth=2;shape=mxgraph.flowchart.database;", 60.0, 60.0),
-    ("Direct Data", "strokeWidth=2;shape=mxgraph.flowchart.direct_data;", 100.0, 60.0),
-    ("Stored Data", "strokeWidth=2;shape=mxgraph.flowchart.stored_data;", 100.0, 60.0),
-    ("Predefined Process", "strokeWidth=2;shape=process;", 100.0, 60.0),
-    ("Preparation", "strokeWidth=2;shape=hexagon;perimeter=hexagonPerimeter2;fixedSize=1;size=20;", 100.0, 60.0),
-    ("Manual Input", "strokeWidth=2;shape=manualInput;", 100.0, 60.0),
-    ("Manual Operation", "strokeWidth=2;shape=trapezoid;perimeter=trapezoidPerimeter;flipV=1;fixedSize=1;", 100.0, 60.0),
-    ("Delay", "strokeWidth=2;shape=mxgraph.flowchart.delay;", 100.0, 60.0),
-    ("Display", "strokeWidth=2;shape=mxgraph.flowchart.display;", 100.0, 60.0),
-    ("Merge", "strokeWidth=2;shape=mxgraph.flowchart.merge_or_storage;", 80.0, 60.0),
-    ("Extract", "strokeWidth=2;shape=mxgraph.flowchart.extract_or_measurement;", 80.0, 60.0),
-    ("Sort", "strokeWidth=2;shape=mxgraph.flowchart.sort;", 80.0, 80.0),
-    ("Collate", "strokeWidth=2;shape=mxgraph.flowchart.collate;", 80.0, 80.0),
-    ("Or", "strokeWidth=2;shape=mxgraph.flowchart.or;", 60.0, 60.0),
-    ("Summing Function", "strokeWidth=2;shape=mxgraph.flowchart.summing_function;", 60.0, 60.0),
-    ("On-page Reference", "strokeWidth=2;shape=mxgraph.flowchart.on-page_reference;", 60.0, 60.0),
-    ("Off-page Reference", "strokeWidth=2;shape=mxgraph.flowchart.off-page_reference;", 60.0, 60.0),
-    ("Loop Limit", "strokeWidth=2;shape=mxgraph.flowchart.loop_limit;", 100.0, 60.0),
-    ("Annotation", "strokeWidth=2;shape=mxgraph.flowchart.annotation_1;align=left;", 50.0, 100.0),
+    (
+        "Process",
+        "rounded=1;absoluteArcSize=1;arcSize=14;strokeWidth=2;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Decision",
+        "strokeWidth=2;shape=mxgraph.flowchart.decision;",
+        100.0,
+        100.0,
+    ),
+    (
+        "Terminator",
+        "strokeWidth=2;shape=mxgraph.flowchart.terminator;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Start",
+        "strokeWidth=2;shape=mxgraph.flowchart.start_1;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Data",
+        "shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;strokeWidth=2;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Document",
+        "strokeWidth=2;shape=mxgraph.flowchart.document2;size=0.25;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Multi-Document",
+        "strokeWidth=2;shape=mxgraph.flowchart.multi-document;",
+        88.0,
+        60.0,
+    ),
+    (
+        "Database",
+        "strokeWidth=2;shape=mxgraph.flowchart.database;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Direct Data",
+        "strokeWidth=2;shape=mxgraph.flowchart.direct_data;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Stored Data",
+        "strokeWidth=2;shape=mxgraph.flowchart.stored_data;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Predefined Process",
+        "strokeWidth=2;shape=process;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Preparation",
+        "strokeWidth=2;shape=hexagon;perimeter=hexagonPerimeter2;fixedSize=1;size=20;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Manual Input",
+        "strokeWidth=2;shape=manualInput;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Manual Operation",
+        "strokeWidth=2;shape=trapezoid;perimeter=trapezoidPerimeter;flipV=1;fixedSize=1;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Delay",
+        "strokeWidth=2;shape=mxgraph.flowchart.delay;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Display",
+        "strokeWidth=2;shape=mxgraph.flowchart.display;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Merge",
+        "strokeWidth=2;shape=mxgraph.flowchart.merge_or_storage;",
+        80.0,
+        60.0,
+    ),
+    (
+        "Extract",
+        "strokeWidth=2;shape=mxgraph.flowchart.extract_or_measurement;",
+        80.0,
+        60.0,
+    ),
+    (
+        "Sort",
+        "strokeWidth=2;shape=mxgraph.flowchart.sort;",
+        80.0,
+        80.0,
+    ),
+    (
+        "Collate",
+        "strokeWidth=2;shape=mxgraph.flowchart.collate;",
+        80.0,
+        80.0,
+    ),
+    (
+        "Or",
+        "strokeWidth=2;shape=mxgraph.flowchart.or;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Summing Function",
+        "strokeWidth=2;shape=mxgraph.flowchart.summing_function;",
+        60.0,
+        60.0,
+    ),
+    (
+        "On-page Reference",
+        "strokeWidth=2;shape=mxgraph.flowchart.on-page_reference;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Off-page Reference",
+        "strokeWidth=2;shape=mxgraph.flowchart.off-page_reference;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Loop Limit",
+        "strokeWidth=2;shape=mxgraph.flowchart.loop_limit;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Annotation",
+        "strokeWidth=2;shape=mxgraph.flowchart.annotation_1;align=left;",
+        50.0,
+        100.0,
+    ),
 ];
 
 const UML: Set = &[
@@ -324,52 +449,188 @@ const UML: Set = &[
 ];
 
 const BPMN: Set = &[
-    ("Task", "shape=mxgraph.bpmn.task2;rectStyle=rounded;size=10;html=1;", 120.0, 80.0),
-    ("Start Event", "shape=mxgraph.bpmn.event;outline=standard;symbol=general;perimeter=ellipsePerimeter;", 50.0, 50.0),
-    ("Message", "shape=mxgraph.bpmn.event;outline=standard;symbol=message;perimeter=ellipsePerimeter;", 50.0, 50.0),
-    ("Timer", "shape=mxgraph.bpmn.event;outline=throwing;symbol=timer;perimeter=ellipsePerimeter;", 50.0, 50.0),
-    ("End Event", "shape=mxgraph.bpmn.event;outline=end;symbol=general;perimeter=ellipsePerimeter;", 50.0, 50.0),
-    ("Terminate", "shape=mxgraph.bpmn.event;outline=end;symbol=terminate;perimeter=ellipsePerimeter;", 50.0, 50.0),
-    ("Gateway", "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;outlineConnect=0;", 50.0, 50.0),
-    ("Exclusive Gateway", "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;gwType=exclusive;", 50.0, 50.0),
-    ("Parallel Gateway", "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;gwType=parallel;", 50.0, 50.0),
+    (
+        "Task",
+        "shape=mxgraph.bpmn.task2;rectStyle=rounded;size=10;html=1;",
+        120.0,
+        80.0,
+    ),
+    (
+        "Start Event",
+        "shape=mxgraph.bpmn.event;outline=standard;symbol=general;perimeter=ellipsePerimeter;",
+        50.0,
+        50.0,
+    ),
+    (
+        "Message",
+        "shape=mxgraph.bpmn.event;outline=standard;symbol=message;perimeter=ellipsePerimeter;",
+        50.0,
+        50.0,
+    ),
+    (
+        "Timer",
+        "shape=mxgraph.bpmn.event;outline=throwing;symbol=timer;perimeter=ellipsePerimeter;",
+        50.0,
+        50.0,
+    ),
+    (
+        "End Event",
+        "shape=mxgraph.bpmn.event;outline=end;symbol=general;perimeter=ellipsePerimeter;",
+        50.0,
+        50.0,
+    ),
+    (
+        "Terminate",
+        "shape=mxgraph.bpmn.event;outline=end;symbol=terminate;perimeter=ellipsePerimeter;",
+        50.0,
+        50.0,
+    ),
+    (
+        "Gateway",
+        "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;outlineConnect=0;",
+        50.0,
+        50.0,
+    ),
+    (
+        "Exclusive Gateway",
+        "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;gwType=exclusive;",
+        50.0,
+        50.0,
+    ),
+    (
+        "Parallel Gateway",
+        "shape=mxgraph.bpmn.gateway2;perimeter=rhombusPerimeter;gwType=parallel;",
+        50.0,
+        50.0,
+    ),
     ("Data Object", "shape=note;size=15;", 40.0, 60.0),
     ("Data Store", "shape=datastore;", 60.0, 60.0),
 ];
 
 const ARROWS: Set = &[
     ("Arrow Right", "shape=singleArrow;", 100.0, 60.0),
-    ("Arrow Left", "shape=singleArrow;direction=west;", 100.0, 60.0),
-    ("Arrow Up", "shape=singleArrow;direction=north;", 60.0, 100.0),
-    ("Arrow Down", "shape=singleArrow;direction=south;", 60.0, 100.0),
+    (
+        "Arrow Left",
+        "shape=singleArrow;direction=west;",
+        100.0,
+        60.0,
+    ),
+    (
+        "Arrow Up",
+        "shape=singleArrow;direction=north;",
+        60.0,
+        100.0,
+    ),
+    (
+        "Arrow Down",
+        "shape=singleArrow;direction=south;",
+        60.0,
+        100.0,
+    ),
     ("Double Arrow", "shape=doubleArrow;", 100.0, 60.0),
-    ("Double Arrow Up and Down", "shape=doubleArrow;direction=south;", 60.0, 100.0),
+    (
+        "Double Arrow Up and Down",
+        "shape=doubleArrow;direction=south;",
+        60.0,
+        100.0,
+    ),
 ];
 
 const LINKS: Set = &[
     ("Line", "endArrow=none;html=1;rounded=0;", 60.0, 60.0),
     ("Dashed Line", "endArrow=none;dashed=1;html=1;", 60.0, 60.0),
-    ("Dotted Line", "endArrow=none;dashed=1;html=1;dashPattern=1 3;strokeWidth=2;", 60.0, 60.0),
+    (
+        "Dotted Line",
+        "endArrow=none;dashed=1;html=1;dashPattern=1 3;strokeWidth=2;",
+        60.0,
+        60.0,
+    ),
     ("Arrow", "endArrow=classic;html=1;rounded=0;", 60.0, 60.0),
-    ("Arrow Both Ways", "endArrow=classic;startArrow=classic;html=1;rounded=0;", 60.0, 60.0),
-    ("Elbow", "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;", 60.0, 60.0),
-    ("Curve", "edgeStyle=orthogonalEdgeStyle;curved=1;html=1;endArrow=classic;", 60.0, 60.0),
+    (
+        "Arrow Both Ways",
+        "endArrow=classic;startArrow=classic;html=1;rounded=0;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Elbow",
+        "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Curve",
+        "edgeStyle=orthogonalEdgeStyle;curved=1;html=1;endArrow=classic;",
+        60.0,
+        60.0,
+    ),
     ("Link", "shape=link;html=1;", 60.0, 60.0),
-    ("Broad Arrow", "shape=flexArrow;endArrow=classic;html=1;", 60.0, 60.0),
-    ("Inheritance", "endArrow=block;endSize=16;endFill=0;html=1;", 60.0, 60.0),
-    ("Implementation", "endArrow=block;dashed=1;endFill=0;endSize=12;html=1;", 60.0, 60.0),
-    ("Dependency", "endArrow=open;endSize=12;dashed=1;html=1;|Use", 60.0, 60.0),
-    ("Aggregation", "endArrow=open;html=1;endSize=12;startArrow=diamondThin;startSize=14;startFill=0;", 60.0, 60.0),
-    ("Composition", "endArrow=open;html=1;endSize=12;startArrow=diamondThin;startSize=14;startFill=1;", 60.0, 60.0),
-    ("One to Many", "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERoneToMany;", 60.0, 60.0),
-    ("Mandatory One", "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERmandOne;", 60.0, 60.0),
-    ("Zero to Many", "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERzeroToMany;endFill=1;", 60.0, 60.0),
-    ("Many to Many", "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERmany;startArrow=ERmany;", 60.0, 60.0),
+    (
+        "Broad Arrow",
+        "shape=flexArrow;endArrow=classic;html=1;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Inheritance",
+        "endArrow=block;endSize=16;endFill=0;html=1;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Implementation",
+        "endArrow=block;dashed=1;endFill=0;endSize=12;html=1;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Dependency",
+        "endArrow=open;endSize=12;dashed=1;html=1;|Use",
+        60.0,
+        60.0,
+    ),
+    (
+        "Aggregation",
+        "endArrow=open;html=1;endSize=12;startArrow=diamondThin;startSize=14;startFill=0;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Composition",
+        "endArrow=open;html=1;endSize=12;startArrow=diamondThin;startSize=14;startFill=1;",
+        60.0,
+        60.0,
+    ),
+    (
+        "One to Many",
+        "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERoneToMany;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Mandatory One",
+        "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERmandOne;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Zero to Many",
+        "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERzeroToMany;endFill=1;",
+        60.0,
+        60.0,
+    ),
+    (
+        "Many to Many",
+        "edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERmany;startArrow=ERmany;",
+        60.0,
+        60.0,
+    ),
 ];
 
 /// A cell of [`CLASS`] and its like: id, text, style, and its box.
 fn cells(list: &[(&str, &str, &str, &str, [i32; 4])]) -> Make {
-    let mut x = String::from("<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/>");
+    let mut x =
+        String::from("<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/>");
     for (id, parent, text, style, [a, b, w, h]) in list {
         x += &format!(
             "<mxCell id=\"{id}\" value=\"{}\" style=\"{style}\" vertex=\"1\" parent=\"{parent}\"><mxGeometry x=\"{a}\" y=\"{b}\" width=\"{w}\" height=\"{h}\" as=\"geometry\"/></mxCell>",
@@ -482,13 +743,23 @@ mod tests {
     fn libraries_round_trip() {
         let fonts: Fonts = std::sync::Arc::new(nex_diagram::text::Rough);
         for drawio in [true, false] {
-            let make = if drawio { list().make } else { Make::Style("rectangle".into()) };
-            let text = if drawio { drawio::EMPTY } else { excalidraw::EMPTY };
+            let make = if drawio {
+                list().make
+            } else {
+                Make::Style("rectangle".into())
+            };
+            let text = if drawio {
+                drawio::EMPTY
+            } else {
+                excalidraw::EMPTY
+            };
             let mut doc = Doc::parse(text, drawio, fonts.clone()).unwrap();
             let m = doc.edit();
             let id = match &make {
                 Make::Snippet(s) => m.paste(s, None).unwrap(),
-                Make::Style(s) => vec![m.add(New::Shape(s.clone(), r(0.0, 0.0, 50.0, 40.0))).unwrap()],
+                Make::Style(s) => vec![m
+                    .add(New::Shape(s.clone(), r(0.0, 0.0, 50.0, 40.0)))
+                    .unwrap()],
                 Make::Line(_) => unreachable!(),
             };
             let what = m.copy(&id);

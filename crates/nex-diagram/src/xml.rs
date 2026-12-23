@@ -23,7 +23,11 @@ impl Node {
                 .attributes()
                 .map(|a| (a.name().to_string(), a.value().to_string()))
                 .collect(),
-            kids: n.children().filter(|c| c.is_element()).map(Node::from).collect(),
+            kids: n
+                .children()
+                .filter(|c| c.is_element())
+                .map(Node::from)
+                .collect(),
             text: if n.children().any(|c| c.is_element()) {
                 String::new()
             } else {
@@ -37,7 +41,11 @@ impl Node {
     }
 
     pub fn num(&self, key: &str) -> Option<f64> {
-        self.get(key)?.trim().parse().ok().filter(|v: &f64| v.is_finite())
+        self.get(key)?
+            .trim()
+            .parse()
+            .ok()
+            .filter(|v: &f64| v.is_finite())
     }
 
     pub fn set(&mut self, key: &str, value: impl Into<String>) {

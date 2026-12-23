@@ -607,7 +607,11 @@ pub fn curve(points: &[P], o: &Options) -> Drawing {
     let mut out = pen.curve_near(points, 1.0 + o.roughness * 0.2);
     if !o.single {
         let second = Options {
-            seed: if o.seed == 0 { 0 } else { o.seed.wrapping_add(1) },
+            seed: if o.seed == 0 {
+                0
+            } else {
+                o.seed.wrapping_add(1)
+            },
             ..o.clone()
         };
         out.extend(Pen::new(&second).curve_near(points, 1.5 * (1.0 + o.roughness * 0.22)));
@@ -658,7 +662,15 @@ pub fn ellipse(c: P, w: f64, h: f64, o: &Options) -> Drawing {
     rx += pen.jitter(rx * fit);
     ry += pen.jitter(ry * fit);
 
-    fn points(pen: &mut Pen, inc: f64, c: P, rx: f64, ry: f64, by: f64, overlap: f64) -> (Vec<P>, Vec<P>) {
+    fn points(
+        pen: &mut Pen,
+        inc: f64,
+        c: P,
+        rx: f64,
+        ry: f64,
+        by: f64,
+        overlap: f64,
+    ) -> (Vec<P>, Vec<P>) {
         let mut core = Vec::new();
         let mut all = Vec::new();
         let on = |a: f64, k: f64| p(c.x + k * rx * a.cos(), c.y + k * ry * a.sin());

@@ -245,7 +245,10 @@ pub fn bounds<'a>(shapes: impl IntoIterator<Item = &'a Shape>) -> Option<R> {
 
 /// The box around the shapes themselves, turned, without line widths.
 pub fn frame<'a>(shapes: impl IntoIterator<Item = &'a Shape>) -> Option<R> {
-    shapes.into_iter().map(Shape::frame).reduce(|a, b| a.union(&b))
+    shapes
+        .into_iter()
+        .map(Shape::frame)
+        .reduce(|a, b| a.union(&b))
 }
 
 impl Shape {

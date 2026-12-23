@@ -715,8 +715,11 @@ fn area(flat: &Flat, c: Color32, mesh: &mut Mesh) {
         mesh.colored_vertex(pos2(q.x, q.y), c);
     }
     let indices = out.indices.iter().map(|i| u32::from(*i));
-    mesh.indices
-        .extend(indices.chain(wide.indices.iter().copied()).map(|i| i + first));
+    mesh.indices.extend(
+        indices
+            .chain(wide.indices.iter().copied())
+            .map(|i| i + first),
+    );
 }
 
 #[cfg(test)]
@@ -735,14 +738,7 @@ mod tests {
 
     #[test]
     fn fills_shapes_with_dents_and_holes() {
-        let square = |a: f32, b: f32| {
-            vec![
-                pos2(a, a),
-                pos2(b, a),
-                pos2(b, b),
-                pos2(a, b),
-            ]
-        };
+        let square = |a: f32, b: f32| vec![pos2(a, a), pos2(b, a), pos2(b, b), pos2(a, b)];
         let mut m = Mesh::default();
         area(&vec![(square(0.0, 40.0), true)], Color32::RED, &mut m);
         assert!((covered(&m) - 1600.0).abs() < 1.0);

@@ -131,8 +131,16 @@ pub fn orthogonal(e: &Ends) -> Vec<P> {
     };
     let mut dir = [0u8; 2];
     let mut share = [
-        if e.source.is_some() { [0.5, 0.5] } else { [0.0; 2] },
-        if e.target.is_some() { [0.5, 0.5] } else { [0.0; 2] },
+        if e.source.is_some() {
+            [0.5, 0.5]
+        } else {
+            [0.0; 2]
+        },
+        if e.target.is_some() {
+            [0.5, 0.5]
+        } else {
+            [0.0; 2]
+        },
     ];
     for i in 0..2 {
         if let Some(q) = ends[i] {
@@ -333,7 +341,11 @@ pub fn segments(e: &Ends) -> Vec<P> {
             if !(i == 0 && hor && ver) && (hor || ver) {
                 horizontal = hor;
                 if i == 1 {
-                    horizontal = if hints.len().is_multiple_of(2) { hor } else { ver };
+                    horizontal = if hints.len().is_multiple_of(2) {
+                        hor
+                    } else {
+                        ver
+                    };
                 }
                 break;
             }
@@ -503,9 +515,7 @@ pub fn elbow(e: &Ends, prefer_vertical: bool) -> Vec<P> {
 /// `lefts`: the sides that are given by where the ends are on their shape.
 pub fn entity(e: &Ends, segment: f64, lefts: (Option<bool>, Option<bool>)) -> Vec<P> {
     let mut left = lefts.0.unwrap_or_else(|| match (e.source, e.target) {
-        (Some(s), Some(t)) => {
-            e.to.map_or(t.right(), |q| q.x) < e.from.map_or(s.x, |q| q.x)
-        }
+        (Some(s), Some(t)) => e.to.map_or(t.right(), |q| q.x) < e.from.map_or(s.x, |q| q.x),
         _ => false,
     });
     let from = e.from.map(|q| q.x).or(e.source.map(|s| s.right()));
@@ -522,10 +532,7 @@ pub fn entity(e: &Ends, segment: f64, lefts: (Option<bool>, Option<bool>)) -> Ve
     let point = |fixed: Option<P>, b: Option<R>, left: bool| {
         fixed.or(b.map(|b| p(if left { b.x } else { b.right() }, b.center().y)))
     };
-    let (Some(a), Some(b)) = (
-        point(e.from, e.source, left),
-        point(e.to, e.target, left2),
-    ) else {
+    let (Some(a), Some(b)) = (point(e.from, e.source, left), point(e.to, e.target, left2)) else {
         return Vec::new();
     };
     let out = p(a.x + if left { -segment } else { segment }, a.y);
@@ -703,7 +710,10 @@ mod tests {
         assert_eq!(orthogonal(&e2), vec![p(150.0, 20.0), p(150.0, 120.0)]);
         assert_eq!(elbow(&e, false), vec![p(150.0, 20.0), p(150.0, 120.0)]);
         assert_eq!(elbow(&e, true), vec![p(50.0, 70.0), p(250.0, 70.0)]);
-        assert_eq!(entity(&e, 30.0, (None, None)), vec![p(130.0, 20.0), p(170.0, 120.0)]);
+        assert_eq!(
+            entity(&e, 30.0, (None, None)),
+            vec![p(130.0, 20.0), p(170.0, 120.0)]
+        );
     }
 
     #[test]

@@ -427,8 +427,8 @@ pub struct Dialogs {
     pub goto_open: bool,
     goto: DialogState,
     /// The About boxes that are open: NotepadEX, Notepad++ and Zed.
-    pub about_open: [bool; 4],
-    about: [Dialog; 4],
+    pub about_open: [bool; 5],
+    about: [Dialog; 5],
     /// Other dialogs that are open: template name and control values.
     generic: Vec<(String, DialogState)>,
     message: Option<(String, String)>,
@@ -499,7 +499,7 @@ impl Dialogs {
                 s.set_items("IDC_COL_HEXUC_COMBO", &["a-f", "A-F"]);
                 s
             },
-            about_open: [false; 4],
+            about_open: [false; 5],
             about,
             generic: Vec::new(),
             message: None,
@@ -1281,20 +1281,23 @@ pub enum About {
     NotepadPlusPlus = 1,
     Zed = 2,
     Umlet = 3,
+    Diagrams = 4,
 }
 
 impl About {
-    const ALL: [About; 4] = [
+    const ALL: [About; 5] = [
         About::NotepadEx,
         About::NotepadPlusPlus,
         About::Zed,
         About::Umlet,
+        About::Diagrams,
     ];
 }
 
 pub const NOTEPAD_PLUS_PLUS_HOME: &str = "https://notepad-plus-plus.org/";
 pub const ZED_HOME: &str = "https://zed.dev/";
 pub const UMLET_HOME: &str = "https://www.umlet.com/";
+pub const EXCALIDRAW_HOME: &str = "https://excalidraw.com/";
 
 pub struct AboutPage {
     pub title: &'static str,
@@ -1318,7 +1321,8 @@ pub fn about_page(which: About) -> AboutPage {
                 "{app} is a derivative work of Notepad++ (by Don HO and \
                  contributors) and of Zed (by Zed Industries), recreated in Rust. \
                  See ? > About Notepad++ and ? > About Zed. Its diagrams are \
-                 inspired by UMLet: see ? > About UMLet.\r\n\r\n\
+                 inspired by UMLet, Excalidraw and draw.io: see ? > About UMLet \
+                 and ? > About Excalidraw and draw.io.\r\n\r\n\
                  This program is free software; you can redistribute it and/or \
                  modify it under the terms of the GNU General Public License as \
                  published by the Free Software Foundation; either version 3 of \
@@ -1397,6 +1401,38 @@ pub fn about_page(which: About) -> AboutPage {
                  the implied warranty of MERCHANTABILITY or FITNESS FOR A \
                  PARTICULAR PURPOSE.\r\n\r\n\
                  Source code: https://github.com/umlet/umlet"
+            ),
+        },
+        About::Diagrams => AboutPage {
+            title: "About Excalidraw and draw.io",
+            name: "Excalidraw, draw.io".into(),
+            home: EXCALIDRAW_HOME,
+            licence_title: "MIT License, Apache License 2.0",
+            licence: format!(
+                "{app} opens, draws and saves the files of Excalidraw and of \
+                 draw.io with code of its own in Rust. The parts that make a \
+                 drawing look as it does there are ported from the projects \
+                 below. {app} is not affiliated with them or endorsed by them.\r\n\r\n\
+                 Excalidraw, Copyright (c) 2020 Excalidraw, MIT License. \
+                 https://github.com/excalidraw/excalidraw\r\n\r\n\
+                 Rough.js, Copyright (c) 2019 Preet Shihn, MIT License. \
+                 https://github.com/rough-stuff/rough\r\n\r\n\
+                 perfect-freehand, Copyright (c) 2021 Stephen Ruiz Ltd, MIT \
+                 License. https://github.com/steveruizok/perfect-freehand\r\n\r\n\
+                 Excalifont, the font of hand-drawn text, by Excalidraw, SIL \
+                 Open Font License 1.1.\r\n\r\n\
+                 draw.io and mxGraph, Copyright (c) 2006-2020 JGraph Ltd and \
+                 2020-2025 JGraph Holdings Ltd, Apache License, Version 2.0. \
+                 https://github.com/jgraph/drawio. Its icon libraries, \
+                 stencils and templates are not part of {app}.\r\n\r\n\
+                 The full licences are in {app}'s source code, in \
+                 crates/nex-diagram: {}\r\n\r\n{}",
+                crate::view_ops::PROJECT_PAGE,
+                // the notice of the three MIT projects
+                include_str!("../../nex-diagram/LICENSE-excalidraw.txt")
+                    .split_once("Permission is")
+                    .map(|(_, l)| format!("MIT License: Permission is{l}"))
+                    .unwrap_or_default()
             ),
         },
     }

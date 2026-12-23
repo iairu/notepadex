@@ -15,12 +15,14 @@ pub struct Npp {
 }
 
 /// NotepadEX's own commands of the ? menu: About Notepad++ and About Zed,
-/// the projects NotepadEX derives from, and About UMLet, the inspiration of
-/// its diagrams. Defined past the last command of
+/// the projects NotepadEX derives from, About UMLet, the inspiration of
+/// its UML diagrams, and About Excalidraw and draw.io, whose files and
+/// drawing it follows. Defined past the last command of
 /// the ? menu (`IDM_ABOUT + 12`), in its range.
 pub const IDM_ABOUT_NPP: i32 = cmd::IDM_ABOUT + 50;
 pub const IDM_ABOUT_ZED: i32 = cmd::IDM_ABOUT + 51;
 pub const IDM_ABOUT_UMLET: i32 = cmd::IDM_ABOUT + 53;
+pub const IDM_ABOUT_DIAGRAMS: i32 = cmd::IDM_ABOUT + 54;
 /// ? > Submit Feedback...: opens a new GitHub issue.
 pub const IDM_SUBMIT_FEEDBACK: i32 = cmd::IDM_ABOUT + 52;
 /// NotepadEX's own Tools > Integrations commands (see integrations.rs),
@@ -37,6 +39,7 @@ pub const IDM_FORMAT_ISO_8859_10: i32 = cmd::IDM_FORMAT_ENCODE + 18;
 const NOTEPADEX_IDS: &str = concat!(
     "#define IDM_FORMAT_ISO_8859_10 (IDM_FORMAT_ENCODE + 18)\n",
     "#define IDM_ABOUT_NPP (IDM_ABOUT + 50)\n#define IDM_ABOUT_ZED (IDM_ABOUT + 51)\n#define IDM_ABOUT_UMLET (IDM_ABOUT + 53)\n",
+    "#define IDM_ABOUT_DIAGRAMS (IDM_ABOUT + 54)\n",
     "#define IDM_SUBMIT_FEEDBACK (IDM_ABOUT + 52)\n",
     "#define IDM_TOOL_INTEG_GIST (IDM_TOOL + 50)\n",
     "#define IDM_TOOL_INTEG_WEBHOOK (IDM_TOOL + 51)\n",
@@ -411,8 +414,8 @@ pub fn rebrand_text(text: &str) -> String {
 }
 
 /// Rebrands the menus and dialogs, points the About box at NotepadEX's
-/// website, adds About Notepad++, About Zed and About UMLet to the ? menu and makes
-/// GitHub issues its support (Support, Submit Feedback...).
+/// website, adds the About pages of the projects it derives from or follows
+/// to the ? menu and makes GitHub issues its support (Support, Submit Feedback...).
 fn rebrand(resources: &mut Resources) {
     fn items(list: &mut [MenuItem]) {
         for item in list.iter_mut() {
@@ -450,6 +453,14 @@ fn rebrand(resources: &mut Resources) {
                 id,
                 flags: Vec::new(),
             };
+            help.insert(
+                at,
+                item(
+                    "About Excalidraw and draw.io",
+                    "IDM_ABOUT_DIAGRAMS",
+                    IDM_ABOUT_DIAGRAMS,
+                ),
+            );
             help.insert(at, item("About UMLet", "IDM_ABOUT_UMLET", IDM_ABOUT_UMLET));
             help.insert(at, item("About Zed", "IDM_ABOUT_ZED", IDM_ABOUT_ZED));
             help.insert(at, item("About Notepad++", "IDM_ABOUT_NPP", IDM_ABOUT_NPP));
@@ -740,6 +751,7 @@ mod tests {
         assert_eq!(find(IDM_ABOUT_NPP), "About Notepad++");
         assert_eq!(find(IDM_ABOUT_ZED), "About Zed");
         assert_eq!(find(IDM_ABOUT_UMLET), "About UMLet");
+        assert_eq!(find(IDM_ABOUT_DIAGRAMS), "About Excalidraw and draw.io");
         assert_eq!(find(cmd::IDM_HOMESWEETHOME), "NotepadEX Home");
         assert_eq!(find(cmd::IDM_FORUM), "NotepadEX Support (GitHub Issues)");
         assert_eq!(find(IDM_SUBMIT_FEEDBACK), "Submit Feedback...");
@@ -758,6 +770,7 @@ mod tests {
             IDM_ABOUT_NPP,
             IDM_ABOUT_ZED,
             IDM_ABOUT_UMLET,
+            IDM_ABOUT_DIAGRAMS,
             IDM_SUBMIT_FEEDBACK,
             IDM_TOOL_INTEG_GIST,
             IDM_TOOL_INTEG_WEBHOOK,

@@ -88,7 +88,12 @@ impl El {
             "line" | "arrow" | "freedraw" => {
                 R::around(self.points().iter().copied()).unwrap_or_default()
             }
-            _ => r(0.0, 0.0, self.n("width").max(0.0), self.n("height").max(0.0)),
+            _ => r(
+                0.0,
+                0.0,
+                self.n("width").max(0.0),
+                self.n("height").max(0.0),
+            ),
         }
     }
     fn rect(&self) -> R {
@@ -229,7 +234,10 @@ fn outline(e: &El, grow: f64) -> Path {
 }
 
 fn flat(path: &Path) -> Vec<P> {
-    path.flatten(0.3).into_iter().next().map_or(Vec::new(), |v| v.0)
+    path.flatten(0.3)
+        .into_iter()
+        .next()
+        .map_or(Vec::new(), |v| v.0)
 }
 
 /// The path of an elbow arrow, with round corners.
@@ -304,8 +312,7 @@ fn options(e: &El, keep: bool) -> Options {
         "rectangle" | "iframe" | "embeddable" | "line" | "arrow" | "diamond" | "image"
     );
     let line = e.is_line();
-    if !((lo >= 20.0 && hi >= 50.0) || (lo >= 15.0 && round && can_round) || (line && hi >= 50.0))
-    {
+    if !((lo >= 20.0 && hi >= 50.0) || (lo >= 15.0 && round && can_round) || (line && hi >= 50.0)) {
         roughness = (roughness / if hi < 10.0 { 3.0 } else { 2.0 }).min(2.5);
     }
     let closed = !line && e.kind() != "freedraw" || looped(e.points());
@@ -349,7 +356,15 @@ fn pen(e: &El) -> Option<Line> {
 }
 
 /// The items of an arrowhead. `way` is the line as drawn.
-fn arrowhead(e: &El, way: &Path, start: bool, head: &str, o: &Options, back: Color, out: &mut Vec<Item>) {
+fn arrowhead(
+    e: &El,
+    way: &Path,
+    start: bool,
+    head: &str,
+    o: &Options,
+    back: Color,
+    out: &mut Vec<Item>,
+) {
     let Some(color) = color(&e.j, "strokeColor") else {
         return;
     };
@@ -401,7 +416,11 @@ fn arrowhead(e: &El, way: &Path, start: bool, head: &str, o: &Options, back: Col
         _ if start => points[0].dist(points[1]),
         _ => points[n - 1].dist(points[n - 2]),
     };
-    let share = if head.starts_with("diamond") { 0.25 } else { 0.5 };
+    let share = if head.starts_with("diamond") {
+        0.25
+    } else {
+        0.5
+    };
     let size = f64::min(size, length * share);
     let base = tip - dir * size;
     let mut pen = Line {
@@ -429,7 +448,11 @@ fn arrowhead(e: &El, way: &Path, start: bool, head: &str, o: &Options, back: Col
             let d = base.dist(tip) + e.stroke() - 2.0;
             o.fill = Some(FillStyle::Solid);
             o.roughness = o.roughness.min(0.5);
-            closed(rough::ellipse(tip, d, d, &o), inner(head == "circle_outline"), &pen);
+            closed(
+                rough::ellipse(tip, d, d, &o),
+                inner(head == "circle_outline"),
+                &pen,
+            );
         }
         "triangle" | "triangle_outline" | "diamond" | "diamond_outline" => {
             let a = 25f64.to_radians();
@@ -513,11 +536,15 @@ pub fn data_url(url: &str) -> Option<Vec<u8>> {
     let rest = url.strip_prefix("data:")?;
     let (head, body) = rest.split_once(',')?;
     // draw.io leaves "base64" out, as its styles cannot hold a semicolon
-    if head.contains("base64") || (head.starts_with("image/") && !body.trim_start().starts_with(['<', '%'])) {
+    if head.contains("base64")
+        || (head.starts_with("image/") && !body.trim_start().starts_with(['<', '%']))
+    {
         let clean: String = body.chars().filter(|c| !c.is_whitespace()).collect();
         base64::engine::general_purpose::STANDARD
             .decode(clean.trim_end_matches('='))
-            .or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(clean.trim_end_matches('=')))
+            .or_else(|_| {
+                base64::engine::general_purpose::STANDARD_NO_PAD.decode(clean.trim_end_matches('='))
+            })
             .ok()
     } else {
         Some(percent(body))
@@ -546,7 +573,11 @@ pub fn percent(s: &str) -> Vec<u8> {
 
 impl Scene {
     pub fn parse(source: &str, fonts: Fonts) -> Result<Scene, String> {
-        let text = if source.trim().is_empty() { EMPTY } else { source };
+        let text = if source.trim().is_empty() {
+            EMPTY
+        } else {
+            source
+        };
         let mut els: Vec<El> = Vec::new();
         let mut at_elements = 0..0;
         let (mut files, mut at_files) = (J::Obj(Vec::new()), None);
@@ -620,10 +651,18 @@ impl Scene {
             at_elements,
             at_files,
             els,
-            files: if matches!(files, J::Obj(_)) { files } else { J::Obj(Vec::new()) },
+            files: if matches!(files, J::Obj(_)) {
+                files
+            } else {
+                J::Obj(Vec::new())
+            },
             files_changed: false,
             pictures: HashMap::new(),
-            state: if matches!(state, J::Obj(_)) { state } else { J::Obj(Vec::new()) },
+            state: if matches!(state, J::Obj(_)) {
+                state
+            } else {
+                J::Obj(Vec::new())
+            },
             at_state,
             state_changed: false,
             shapes: Vec::new(),
@@ -662,11 +701,8 @@ impl Scene {
     }
 
     fn rebuild(&mut self) {
-        let mut old: HashMap<Id, Shape> = self
-            .shapes
-            .drain(..)
-            .map(|s| (s.id.clone(), s))
-            .collect();
+        let mut old: HashMap<Id, Shape> =
+            self.shapes.drain(..).map(|s| (s.id.clone(), s)).collect();
         self.index = self
             .els
             .iter()
@@ -899,12 +935,7 @@ impl Scene {
                     _ => &[],
                 };
                 if let Some(c) = color(j, "strokeColor") {
-                    let edge = crate::freehand::outline(
-                        points,
-                        press,
-                        e.stroke() * 4.25,
-                        true,
-                    );
+                    let edge = crate::freehand::outline(points, press, e.stroke() * 4.25, true);
                     items.push(Item::fill(crate::freehand::smooth(&edge), c));
                 }
             }
@@ -1222,7 +1253,10 @@ impl Scene {
         let b = e.rect();
         let c = b.center();
         let angle = e.angle();
-        if let Some(J::Nums(f)) = binding.get("fixedPoint").filter(|_| binding.num("focus").is_none() || binding.str("mode").is_some()) {
+        if let Some(J::Nums(f)) = binding
+            .get("fixedPoint")
+            .filter(|_| binding.num("focus").is_none() || binding.str("mode").is_some())
+        {
             if f.len() == 2 {
                 let q = b.at(p(f[0], f[1])).rotate(c, angle);
                 if binding.str("mode") != Some("orbit") {
@@ -1248,7 +1282,8 @@ impl Scene {
             .into_iter()
             .map(|q| (q + e.at()).rotate(b.center(), e.angle()))
             .collect();
-        let far = near + (aim - near).unit() * (near.dist(aim) + near.dist(b.center()) + 2.0 * b.w.max(b.h));
+        let far = near
+            + (aim - near).unit() * (near.dist(aim) + near.dist(b.center()) + 2.0 * b.w.max(b.h));
         let n = hull.len();
         (0..n)
             .filter_map(|i| crossing(near, far, hull[i], hull[(i + 1) % n]))
@@ -1278,9 +1313,9 @@ impl Scene {
                     let el = &self.els[*s];
                     let rect = el.rect();
                     let q = match b.get("fixedPoint") {
-                        Some(J::Nums(f)) if f.len() == 2 => rect
-                            .at(p(f[0], f[1]))
-                            .rotate(rect.center(), el.angle()),
+                        Some(J::Nums(f)) if f.len() == 2 => {
+                            rect.at(p(f[0], f[1])).rotate(rect.center(), el.angle())
+                        }
                         _ => q,
                     };
                     // the box that has the end on its side
@@ -1354,7 +1389,9 @@ impl Scene {
     }
 
     fn at_ids(&self, ids: &[Id]) -> Vec<usize> {
-        ids.iter().filter_map(|id| self.index.get(id).copied()).collect()
+        ids.iter()
+            .filter_map(|id| self.index.get(id).copied())
+            .collect()
     }
 
     /// The elements `ids`, their labels, and what is in the frames.
@@ -1399,7 +1436,14 @@ impl Scene {
             ("width", neat(b.w).into()),
             ("height", neat(b.h).into()),
             ("angle", 0.0.into()),
-            ("strokeColor", if kind == "frame" { "#bbb".into() } else { get("strokeColor") }),
+            (
+                "strokeColor",
+                if kind == "frame" {
+                    "#bbb".into()
+                } else {
+                    get("strokeColor")
+                },
+            ),
             (
                 "backgroundColor",
                 if plain || matches!(kind, "text") {
@@ -1410,8 +1454,22 @@ impl Scene {
             ),
             ("fillStyle", get("fillStyle")),
             ("strokeWidth", get("strokeWidth")),
-            ("strokeStyle", if plain { "solid".into() } else { get("strokeStyle") }),
-            ("roughness", if kind == "frame" { 0.0.into() } else { get("roughness") }),
+            (
+                "strokeStyle",
+                if plain {
+                    "solid".into()
+                } else {
+                    get("strokeStyle")
+                },
+            ),
+            (
+                "roughness",
+                if kind == "frame" {
+                    0.0.into()
+                } else {
+                    get("roughness")
+                },
+            ),
             ("opacity", get("opacity")),
             ("groupIds", J::Arr(Vec::new())),
             ("frameId", J::Null),
@@ -1488,10 +1546,16 @@ impl Scene {
                 j.set("textAlign", "center");
                 j.set("verticalAlign", "middle");
                 j.set("containerId", c.id.to_string());
-                j.set("strokeColor", c.j.get("strokeColor").cloned().unwrap_or(J::Null));
+                j.set(
+                    "strokeColor",
+                    c.j.get("strokeColor").cloned().unwrap_or(J::Null),
+                );
                 j.set("groupIds", J::Arr(c.j.list("groupIds").to_vec()));
                 j.set("frameId", c.j.get("frameId").cloned().unwrap_or(J::Null));
-                j.set("opacity", c.j.get("opacity").cloned().unwrap_or(J::Num(100.0)));
+                j.set(
+                    "opacity",
+                    c.j.get("opacity").cloned().unwrap_or(J::Num(100.0)),
+                );
             }
             None => {
                 j.set("textAlign", get("textAlign"));
@@ -1572,7 +1636,10 @@ pub fn turn_items(items: &mut [Item], c: P, angle: f64, fonts: &dyn text::Measur
                 path.bounds().map(|b| b.grow(w))
             }
             Item::Hatch {
-                lines, shape, width, ..
+                lines,
+                shape,
+                width,
+                ..
             } => {
                 turn(lines);
                 turn(shape);
@@ -1585,7 +1652,12 @@ pub fn turn_items(items: &mut [Item], c: P, angle: f64, fonts: &dyn text::Measur
                     } else {
                         // turned already: its middle goes around
                         let m = t.area.center().rotate(t.pivot, t.angle).rotate(c, angle);
-                        t.area = r(m.x - t.area.w / 2.0, m.y - t.area.h / 2.0, t.area.w, t.area.h);
+                        t.area = r(
+                            m.x - t.area.w / 2.0,
+                            m.y - t.area.h / 2.0,
+                            t.area.w,
+                            t.area.h,
+                        );
                         t.pivot = m;
                     }
                     t.angle += angle;
@@ -1597,9 +1669,7 @@ pub fn turn_items(items: &mut [Item], c: P, angle: f64, fonts: &dyn text::Measur
                 };
                 R::around(b.corners().map(|q| q.rotate(t.pivot, t.angle)))
             }
-            Item::Image {
-                area, angle: a, ..
-            } => {
+            Item::Image { area, angle: a, .. } => {
                 let m = area.center().rotate(c, angle);
                 *area = r(m.x - area.w / 2.0, m.y - area.h / 2.0, area.w, area.h);
                 *a += angle;
@@ -1768,11 +1838,12 @@ impl Model for Scene {
                 if let Some(o) = other.filter(|o| !set.contains(o)) {
                     let id = self.els[i].id.clone();
                     self.els[i].j.set(key, J::Null);
-                    let tail = if key == "startBinding" { "endBinding" } else { "startBinding" };
-                    let still = self.els[i]
-                        .j
-                        .some(tail)
-                        .and_then(|b| b.str("elementId"))
+                    let tail = if key == "startBinding" {
+                        "endBinding"
+                    } else {
+                        "startBinding"
+                    };
+                    let still = self.els[i].j.some(tail).and_then(|b| b.str("elementId"))
                         == Some(&*self.els[o].id);
                     if !still {
                         self.untie(o, &id);
@@ -1807,7 +1878,12 @@ impl Model for Scene {
     fn set_rect(&mut self, id: &str, to: R, scale: bool) {
         let Some(i) = self.index(id) else { return };
         let from = self.els[i].rect();
-        let to = r(neat(to.x), neat(to.y), neat(to.w.max(1.0)), neat(to.h.max(1.0)));
+        let to = r(
+            neat(to.x),
+            neat(to.y),
+            neat(to.w.max(1.0)),
+            neat(to.h.max(1.0)),
+        );
         let k = p(
             if from.w > 1e-6 { to.w / from.w } else { 1.0 },
             if from.h > 1e-6 { to.h / from.h } else { 1.0 },
@@ -1824,7 +1900,11 @@ impl Model for Scene {
                 let e = &mut self.els[i];
                 e.j.set(
                     "points",
-                    J::Points(pts.iter().map(|q| p(neat(q.x - first.x), neat(q.y - first.y))).collect()),
+                    J::Points(
+                        pts.iter()
+                            .map(|q| p(neat(q.x - first.x), neat(q.y - first.y)))
+                            .collect(),
+                    ),
                 );
                 e.set_rect(r(neat(to.x + first.x), neat(to.y + first.y), to.w, to.h));
             }
@@ -1932,7 +2012,11 @@ impl Model for Scene {
                 p(area.center().x, area.y - ELBOW_GAP),
                 p(area.center().x, area.bottom() + ELBOW_GAP),
             ];
-            let from = if area.grow(-area.w.min(area.h) * 0.25).contains(at) { near } else { at };
+            let from = if area.grow(-area.w.min(area.h) * 0.25).contains(at) {
+                near
+            } else {
+                at
+            };
             let q = sides
                 .into_iter()
                 .min_by(|a, b| a.dist(from).total_cmp(&b.dist(from)))
@@ -1975,7 +2059,9 @@ impl Model for Scene {
             .filter(|e| e.bindable() && &*e.id != not && !e.j.flag("locked"))
             .find(|e| {
                 let b = e.rect();
-                let reach = 16f64.max((0.25 * b.w.min(b.h)).min(32.0)).min(16.0 / zoom.max(0.1) + 16.0);
+                let reach = 16f64
+                    .max((0.25 * b.w.min(b.h)).min(32.0))
+                    .min(16.0 / zoom.max(0.1) + 16.0);
                 if !b.turned(e.angle()).grow(reach).contains(at) {
                     return false;
                 }
@@ -2018,11 +2104,17 @@ impl Model for Scene {
                 let first = *points.first()?;
                 let size = R::around(points.iter().copied())?;
                 let arrow = kind != "line";
-                let mut j = self.base(if arrow { "arrow" } else { "line" }, r(first.x, first.y, size.w, size.h));
+                let mut j = self.base(
+                    if arrow { "arrow" } else { "line" },
+                    r(first.x, first.y, size.w, size.h),
+                );
                 if let Some(f) = self.frame_at(size) {
                     j.set("frameId", f.to_string());
                 }
-                j.set("points", J::Points(points.iter().map(|q| *q - first).collect()));
+                j.set(
+                    "points",
+                    J::Points(points.iter().map(|q| *q - first).collect()),
+                );
                 j.set("lastCommittedPoint", J::Null);
                 j.set("startBinding", J::Null);
                 j.set("endBinding", J::Null);
@@ -2044,7 +2136,15 @@ impl Model for Scene {
                 if let Some(f) = self.frame_at(size) {
                     j.set("frameId", f.to_string());
                 }
-                j.set("points", J::Points(points.iter().map(|q| p(neat(q.x - first.x), neat(q.y - first.y))).collect()));
+                j.set(
+                    "points",
+                    J::Points(
+                        points
+                            .iter()
+                            .map(|q| p(neat(q.x - first.x), neat(q.y - first.y)))
+                            .collect(),
+                    ),
+                );
                 j.set("simulatePressure", pressures.is_empty());
                 j.set("pressures", J::Nums(pressures));
                 self.insert(end, j)
@@ -2152,7 +2252,10 @@ impl Model for Scene {
                 }
             }
         }
-        let mut old: Vec<Option<El>> = std::mem::take(&mut self.els).into_iter().map(Some).collect();
+        let mut old: Vec<Option<El>> = std::mem::take(&mut self.els)
+            .into_iter()
+            .map(Some)
+            .collect();
         for (k, i) in place.into_iter().enumerate() {
             if let Some(mut e) = old[i].take() {
                 if k != i && chosen.contains(&i) {
@@ -2198,7 +2301,9 @@ impl Model for Scene {
     }
 
     fn grouped(&self, ids: &[Id]) -> bool {
-        self.at_ids(ids).into_iter().any(|i| self.outermost(i).is_some())
+        self.at_ids(ids)
+            .into_iter()
+            .any(|i| self.outermost(i).is_some())
     }
 
     fn lock(&mut self, ids: &[Id], on: bool) {
@@ -2384,7 +2489,11 @@ impl Model for Scene {
                 } else {
                     e.rect().center()
                 };
-                let h = if e.is_line() { 0.0 } else { e.rect().h - 2.0 * PADDING };
+                let h = if e.is_line() {
+                    0.0
+                } else {
+                    e.rect().h - 2.0 * PADDING
+                };
                 let v = match t.j.str("verticalAlign") {
                     Some("top") => Align::Start,
                     Some("bottom") => Align::End,
@@ -2413,7 +2522,11 @@ impl Model for Scene {
     fn set_text(&mut self, id: &str, words: &str) {
         let Some(i) = self.index(id) else { return };
         if self.els[i].is_frame() {
-            let name = if words.is_empty() { J::Null } else { words.into() };
+            let name = if words.is_empty() {
+                J::Null
+            } else {
+                words.into()
+            };
             self.els[i].j.set("name", name);
             self.redraw(i);
             return;
@@ -2501,13 +2614,22 @@ impl Model for Scene {
                 same("strokeColor", &|j| Some(swatch(j, "strokeColor")), &at),
             );
         }
-        let filled = |e: &El| matches!(e.kind(), "rectangle" | "ellipse" | "diamond" | "line" | "freedraw" | "iframe" | "embeddable");
+        let filled = |e: &El| {
+            matches!(
+                e.kind(),
+                "rectangle" | "ellipse" | "diamond" | "line" | "freedraw" | "iframe" | "embeddable"
+            )
+        };
         if any(&filled) {
             push(
                 "backgroundColor",
                 "Background",
                 Field::Color(FILLS),
-                same("backgroundColor", &|j| Some(swatch(j, "backgroundColor")), &at),
+                same(
+                    "backgroundColor",
+                    &|j| Some(swatch(j, "backgroundColor")),
+                    &at,
+                ),
             );
             push(
                 "fillStyle",
@@ -2531,7 +2653,11 @@ impl Model for Scene {
             push(
                 "strokeStyle",
                 "Stroke style",
-                Field::Choice(&[("solid", "Solid"), ("dashed", "Dashed"), ("dotted", "Dotted")]),
+                Field::Choice(&[
+                    ("solid", "Solid"),
+                    ("dashed", "Dashed"),
+                    ("dotted", "Dotted"),
+                ]),
                 same("strokeStyle", &word("strokeStyle"), &at),
             );
             push(
@@ -2704,7 +2830,14 @@ impl Model for Scene {
                         _ => continue,
                     };
                     let on = j == J::from("round");
-                    e.j.set("roundness", if on { obj([("type", round.into())]) } else { J::Null });
+                    e.j.set(
+                        "roundness",
+                        if on {
+                            obj([("type", round.into())])
+                        } else {
+                            J::Null
+                        },
+                    );
                 }
                 "arrow" => {
                     if kind != "arrow" {
@@ -2716,7 +2849,11 @@ impl Model for Scene {
                     e.j.set("elbowed", elbow);
                     e.j.set(
                         "roundness",
-                        if to == J::from("round") { obj([("type", 2.0.into())]) } else { J::Null },
+                        if to == J::from("round") {
+                            obj([("type", 2.0.into())])
+                        } else {
+                            J::Null
+                        },
                     );
                     let points = self.shapes[i].points.clone();
                     if elbow != was && points.len() >= 2 {
@@ -2744,7 +2881,11 @@ impl Model for Scene {
                     continue;
                 }
                 "startArrowhead" | "endArrowhead" if kind != "arrow" => continue,
-                "backgroundColor" | "fillStyle" if matches!(kind.as_str(), "text" | "arrow" | "image") => continue,
+                "backgroundColor" | "fillStyle"
+                    if matches!(kind.as_str(), "text" | "arrow" | "image") =>
+                {
+                    continue
+                }
                 "strokeColor" if matches!(kind.as_str(), "image" | "frame") => continue,
                 _ => e.j.set(key, j.clone()),
             }
@@ -2754,7 +2895,9 @@ impl Model for Scene {
 
     fn link(&self, id: &str) -> Option<String> {
         let e = &self.els[self.index(id)?];
-        e.j.str("link").filter(|l| !l.is_empty()).map(str::to_string)
+        e.j.str("link")
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
     }
 
     fn background(&self) -> Option<Color> {

@@ -156,15 +156,14 @@ impl Style {
     pub fn set(&mut self, key: &str, value: Option<&str>) {
         // the last one wins, so only that one stays
         let at = self.0.iter().position(|(k, v)| k == key && v.is_some());
-        self.0
-            .retain({
-                let mut n = 0;
-                move |(k, v)| {
-                    let same = k == key && v.is_some();
-                    n += same as usize;
-                    !same || n == 1
-                }
-            });
+        self.0.retain({
+            let mut n = 0;
+            move |(k, v)| {
+                let same = k == key && v.is_some();
+                n += same as usize;
+                !same || n == 1
+            }
+        });
         match (at, value) {
             (Some(i), Some(v)) => self.0[i].1 = Some(v.into()),
             (Some(i), None) => {
@@ -194,7 +193,9 @@ mod tests {
 
     #[test]
     fn names_and_values() {
-        let mut s = Style::parse("ellipse;whiteSpace=wrap;fillColor=none;size=0.5px;image=data:image/png,a=b;");
+        let mut s = Style::parse(
+            "ellipse;whiteSpace=wrap;fillColor=none;size=0.5px;image=data:image/png,a=b;",
+        );
         assert_eq!(s.get("shape"), Some("ellipse"));
         assert_eq!(s.num("size"), Some(0.5));
         assert_eq!(s.color("fillColor"), Some(None));

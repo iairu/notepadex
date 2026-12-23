@@ -53,8 +53,18 @@ pub fn deflate(s: &str) -> String {
     let mut out = String::with_capacity(s.len() * 3 / 2);
     for b in s.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'~' | b'*'
-            | b'\'' | b'(' | b')' => out.push(b as char),
+            b'A'..=b'Z'
+            | b'a'..=b'z'
+            | b'0'..=b'9'
+            | b'-'
+            | b'_'
+            | b'.'
+            | b'!'
+            | b'~'
+            | b'*'
+            | b'\''
+            | b'('
+            | b')' => out.push(b as char),
             _ => {
                 use std::fmt::Write;
                 let _ = write!(out, "%{b:02X}");
@@ -301,7 +311,10 @@ impl Cell {
     fn holds(&self) -> bool {
         self.vertex
             && (self.style.flag("container", false)
-                || matches!(self.style.get("shape"), Some("swimlane" | "table" | "tableRow")))
+                || matches!(
+                    self.style.get("shape"),
+                    Some("swimlane" | "table" | "tableRow")
+                ))
     }
 }
 
@@ -335,7 +348,11 @@ struct Page {
 
 /// A cell that is inside itself, in a broken file, is at the top instead.
 fn unloop(cells: &mut [Cell]) {
-    let at: HashMap<Id, usize> = cells.iter().enumerate().map(|(i, c)| (c.id.clone(), i)).collect();
+    let at: HashMap<Id, usize> = cells
+        .iter()
+        .enumerate()
+        .map(|(i, c)| (c.id.clone(), i))
+        .collect();
     // 0: not looked at, 1: on the way up from here, 2: fine
     let mut state = vec![0u8; cells.len()];
     for start in 0..cells.len() {
@@ -362,11 +379,15 @@ fn unloop(cells: &mut [Cell]) {
     }
 }
 
-const BARE: &str = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
+const BARE: &str =
+    "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>";
 
 impl Page {
     fn name(&self) -> &str {
-        self.attrs.iter().find(|a| a.0 == "name").map_or("", |a| &a.1)
+        self.attrs
+            .iter()
+            .find(|a| a.0 == "name")
+            .map_or("", |a| &a.1)
     }
 
     fn set_attr(&mut self, key: &str, v: &str) {
@@ -422,9 +443,7 @@ impl Page {
                 return Ok(());
             }
         };
-        self.lead = lead
-            .filter(|l| l.trim().is_empty())
-            .unwrap_or_default();
+        self.lead = lead.filter(|l| l.trim().is_empty()).unwrap_or_default();
         unloop(&mut cells);
         self.head = head;
         self.tail = tail;
@@ -523,7 +542,9 @@ const FILLS: &[&str] = &[
 const STROKES: &[&str] = &[
     "none", "#000000", "#666666", "#6c8ebf", "#82b366", "#d79b00", "#d6b656", "#b85450", "#9673a6",
 ];
-const INKS: &[&str] = &["#000000", "#ffffff", "#666666", "#1971c2", "#2f9e44", "#e03131"];
+const INKS: &[&str] = &[
+    "#000000", "#ffffff", "#666666", "#1971c2", "#2f9e44", "#e03131",
+];
 const FONTS: &[(&str, &str)] = &[
     ("Helvetica", "Helvetica"),
     ("Arial", "Arial"),
@@ -594,7 +615,9 @@ impl File {
                         pages.push(Page {
                             attrs,
                             raw: Some(source[at].into()),
-                            compressed: model.is_none() && !text.is_empty() && !text.starts_with('<'),
+                            compressed: model.is_none()
+                                && !text.is_empty()
+                                && !text.starts_with('<'),
                             body: match model {
                                 Some(m) => source[m.range()].into(),
                                 None => text.into(),
@@ -743,9 +766,10 @@ impl File {
         // a connector may run to another one: that one first
         let (ties, plain): (Vec<usize>, Vec<usize>) = edges.into_iter().partition(|i| {
             let c = &self.cells()[*i];
-            [&c.source, &c.target]
-                .into_iter()
-                .any(|e| self.find(e.as_ref()).is_some_and(|e| self.cells()[e].edge || self.on_edge(e)))
+            [&c.source, &c.target].into_iter().any(|e| {
+                self.find(e.as_ref())
+                    .is_some_and(|e| self.cells()[e].edge || self.on_edge(e))
+            })
         });
         for i in plain {
             self.draw_one(i, anew);
@@ -851,7 +875,10 @@ impl File {
         while let Some(i) = rest.find('%') {
             out.push_str(&rest[..i]);
             rest = &rest[i + 1..];
-            let value = rest.find('%').filter(|n| *n > 0).and_then(|n| Some((look(&rest[..n])?, n)));
+            let value = rest
+                .find('%')
+                .filter(|n| *n > 0)
+                .and_then(|n| Some((look(&rest[..n])?, n)));
             match value {
                 Some((v, n)) => {
                     out.push_str(&v);
@@ -876,7 +903,10 @@ impl File {
             let mut at = i;
             let mut found = None;
             for _ in 0..DEEP {
-                let Some(u) = self.find(Some(&self.cells()[at].parent)).filter(|u| *u != at) else {
+                let Some(u) = self
+                    .find(Some(&self.cells()[at].parent))
+                    .filter(|u| *u != at)
+                else {
                     break;
                 };
                 if self.cells()[u].vertex && (!lane || self.cells()[u].style.is("swimlane")) {
@@ -916,7 +946,10 @@ impl File {
     fn layer_locked(&self, i: usize) -> bool {
         let mut at = i;
         for _ in 0..DEEP {
-            match self.find(Some(&self.cells()[at].parent)).filter(|u| *u != at) {
+            match self
+                .find(Some(&self.cells()[at].parent))
+                .filter(|u| *u != at)
+            {
                 Some(u) => at = u,
                 None => return false,
             }
@@ -1007,8 +1040,7 @@ impl File {
             items: Arc::new(items),
             rev: fresh(),
             locked: s.flag("locked", false),
-            connectable: c.inner().get("connectable") != Some("0")
-                && s.flag("connectable", true),
+            connectable: c.inner().get("connectable") != Some("0") && s.flag("connectable", true),
             resizable: s.flag("resizable", true) && !c.geo.relative,
             rotatable: s.flag("rotatable", true) && !c.geo.relative,
             clip: None,
@@ -1109,7 +1141,8 @@ impl File {
             _ => {}
         }
         let outside = s.get("labelPosition").is_some_and(|v| v != "center")
-            || s.get("verticalLabelPosition").is_some_and(|v| v != "middle");
+            || s.get("verticalLabelPosition")
+                .is_some_and(|v| v != "middle");
         if let Some(w) = s.num("labelWidth").filter(|_| outside) {
             area.x += (area.w - w) / 2.0;
             area.w = w;
@@ -1185,7 +1218,9 @@ impl File {
             if self.spot[at].is_some() {
                 return Some(at);
             }
-            at = self.find(Some(&self.cells()[at].parent)).filter(|u| *u != at)?;
+            at = self
+                .find(Some(&self.cells()[at].parent))
+                .filter(|u| *u != at)?;
         }
         None
     }
@@ -1236,11 +1271,7 @@ impl File {
                     true,
                 )
             }
-            _ => (
-                shape.hull.iter().map(|q| *q + shape.at).collect(),
-                b,
-                false,
-            ),
+            _ => (shape.hull.iter().map(|q| *q + shape.at).collect(), b, false),
         }
     }
 
@@ -1267,7 +1298,9 @@ impl File {
             own.y = -own.y;
         }
         let mut q = b.at(own + p(0.5, 0.5)).rotate(b.center(), shape.angle);
-        if c.style.flag(per, true) && !matches!(s.get("perimeter"), None | Some("rectanglePerimeter")) {
+        if c.style.flag(per, true)
+            && !matches!(s.get("perimeter"), None | Some("rectanglePerimeter"))
+        {
             let (hull, area, line) = self.edge_hull(at);
             if !line && q.dist(b.center()) > 0.01 {
                 q = route::meet(&hull, area, q, false);
@@ -1372,7 +1405,10 @@ impl File {
                 jetty("sourceJettySize", "startArrow", "startSize", "none"),
                 jetty("targetJettySize", "endArrow", "endSize", "classic"),
             ),
-            ports: (side(a, "sourcePortConstraint"), side(z, "targetPortConstraint")),
+            ports: (
+                side(a, "sourcePortConstraint"),
+                side(z, "targetPortConstraint"),
+            ),
             hints: &hints,
         };
         let segment = s.or("segment", 30.0);
@@ -1393,12 +1429,18 @@ impl File {
             match kind {
                 "orthogonalEdgeStyle" => (route::orthogonal(&ends), true),
                 "segmentEdgeStyle" => (route::segments(&ends), true),
-                "elbowEdgeStyle" => (route::elbow(&ends, s.get("elbow") == Some("vertical")), true),
+                "elbowEdgeStyle" => (
+                    route::elbow(&ends, s.get("elbow") == Some("vertical")),
+                    true,
+                ),
                 "sideToSideEdgeStyle" => (route::elbow(&ends, false), true),
                 "topToBottomEdgeStyle" => (route::elbow(&ends, true), true),
                 "entityRelationEdgeStyle" => {
                     let left = |x: &str| s.num(x).map(|v| v <= 0.5);
-                    (route::entity(&ends, segment, (left("exitX"), left("entryX"))), true)
+                    (
+                        route::entity(&ends, segment, (left("exitX"), left("entryX"))),
+                        true,
+                    )
                 }
                 "isometricEdgeStyle" => (hints.clone(), false),
                 _ => (hints.clone(), false),
@@ -1515,11 +1557,7 @@ impl File {
                     path.q(line[k].x, line[k].y, m.x, m.y);
                 }
                 path.q(line[n - 2].x, line[n - 2].y, line[n - 1].x, line[n - 1].y);
-                hull = path
-                    .flatten(0.3)
-                    .into_iter()
-                    .next()
-                    .map_or(hull, |v| v.0);
+                hull = path.flatten(0.3).into_iter().next().map_or(hull, |v| v.0);
                 pen.put(path);
             } else {
                 let arc = if s.flag("rounded", true) {
@@ -1617,7 +1655,10 @@ impl File {
             .filter(|i| {
                 let mut at = *i;
                 for _ in 0..DEEP {
-                    match self.find(Some(&self.cells()[at].parent)).filter(|u| *u != at) {
+                    match self
+                        .find(Some(&self.cells()[at].parent))
+                        .filter(|u| *u != at)
+                    {
                         Some(u) if set.contains(&u) => return false,
                         Some(u) => at = u,
                         None => break,
@@ -1649,15 +1690,33 @@ impl File {
             Some(i) => self.cells()[i].id.clone(),
             None => {
                 let id: Id = "0".into();
-                let mut c = Cell::make(id.clone(), "".into(), Style::default(), false, Geo::default(), "");
+                let mut c = Cell::make(
+                    id.clone(),
+                    "".into(),
+                    Style::default(),
+                    false,
+                    Geo::default(),
+                    "",
+                );
                 c.node = Node::new("mxCell").with("id", "0");
                 c.vertex = false;
                 self.list().insert(0, c);
                 id
             }
         };
-        let id: Id = if self.at.contains_key("1") { random_id(20).into() } else { "1".into() };
-        let mut c = Cell::make(id.clone(), root.clone(), Style::default(), false, Geo::default(), "");
+        let id: Id = if self.at.contains_key("1") {
+            random_id(20).into()
+        } else {
+            "1".into()
+        };
+        let mut c = Cell::make(
+            id.clone(),
+            root.clone(),
+            Style::default(),
+            false,
+            Geo::default(),
+            "",
+        );
         c.node = Node::new("mxCell").with("id", &*id).with("parent", &*root);
         c.vertex = false;
         self.list().push(c);
@@ -1689,9 +1748,9 @@ impl File {
         let c = &self.cells()[i];
         c.vertex
             && !c.holds()
-            && self.kids[i]
-                .iter()
-                .any(|k| self.cells()[*k].vertex && !self.cells()[*k].geo.relative || self.cells()[*k].edge)
+            && self.kids[i].iter().any(|k| {
+                self.cells()[*k].vertex && !self.cells()[*k].geo.relative || self.cells()[*k].edge
+            })
     }
 
     /// Resizes what is inside a group or a table along with it.
@@ -1764,7 +1823,11 @@ impl File {
                 }
             }
         }
-        if !last && s_resizes(&self.cells()[i].style) && !order.is_empty() && (y - full).abs() > 0.01 {
+        if !last
+            && s_resizes(&self.cells()[i].style)
+            && !order.is_empty()
+            && (y - full).abs() > 0.01
+        {
             let c = self.cell(i);
             c.geo.b.h = y;
             c.put_geo();
@@ -1891,9 +1954,9 @@ fn s_resizes(s: &Style) -> bool {
 }
 
 fn seed(id: &str) -> u64 {
-    id.bytes()
-        .fold(0xcbf2_9ce4_8422_2325, |h: u64, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
-        >> 20
+    id.bytes().fold(0xcbf2_9ce4_8422_2325, |h: u64, b| {
+        (h ^ b as u64).wrapping_mul(0x100_0000_01b3)
+    }) >> 20
 }
 
 impl Model for File {
@@ -1911,7 +1974,10 @@ impl Model for File {
         };
         let mut top = at;
         for _ in 0..DEEP {
-            let Some(u) = self.find(Some(&self.cells()[at].parent)).filter(|u| *u != at) else {
+            let Some(u) = self
+                .find(Some(&self.cells()[at].parent))
+                .filter(|u| *u != at)
+            else {
                 break;
             };
             let c = &self.cells()[u];
@@ -1933,7 +1999,11 @@ impl Model for File {
         let set: HashSet<usize> = moved.iter().copied().collect();
         let mut again: Vec<usize> = Vec::new();
         // connectors between shapes that move go along
-        let mut lines: Vec<usize> = tops.iter().copied().filter(|i| self.cells()[*i].edge).collect();
+        let mut lines: Vec<usize> = tops
+            .iter()
+            .copied()
+            .filter(|i| self.cells()[*i].edge)
+            .collect();
         let mut near: HashSet<usize> = HashSet::new();
         for &i in &moved {
             for &e in &self.ties[i] {
@@ -1942,7 +2012,12 @@ impl Model for File {
                 }
                 let c = &self.cells()[e];
                 let ends = |v: &Option<Id>| self.find(v.as_ref()).is_none_or(|k| set.contains(&k));
-                if !set.contains(&e) && ends(&c.source) && ends(&c.target) && c.source.is_some() && c.target.is_some() {
+                if !set.contains(&e)
+                    && ends(&c.source)
+                    && ends(&c.target)
+                    && c.source.is_some()
+                    && c.target.is_some()
+                {
                     lines.push(e);
                 } else if !(set.contains(&e) && ends(&c.source) && ends(&c.target)) {
                     again.push(e);
@@ -1972,7 +2047,9 @@ impl Model for File {
                     };
                     if self.find(to).is_some_and(|k| !set.contains(&k)) {
                         let zero = self.origin(e);
-                        let points = self.spot[e].map(|s| self.shapes[s].points.clone()).unwrap_or_default();
+                        let points = self.spot[e]
+                            .map(|s| self.shapes[s].points.clone())
+                            .unwrap_or_default();
                         let c = self.cell(e);
                         match end {
                             End::Start => c.geo.source = points.first().map(|q| *q - zero),
@@ -2007,7 +2084,10 @@ impl Model for File {
             let n = self.cells().len();
             let mut ties = vec![Vec::new(); n];
             for (i, c) in self.cells().iter().enumerate() {
-                for e in [&c.source, &c.target].into_iter().filter_map(|e| self.find(e.as_ref())) {
+                for e in [&c.source, &c.target]
+                    .into_iter()
+                    .filter_map(|e| self.find(e.as_ref()))
+                {
                     if ties[e].last() != Some(&i) {
                         ties[e].push(i);
                     }
@@ -2031,7 +2111,14 @@ impl Model for File {
             let inside: HashSet<usize> = self.below(&[i]).into_iter().collect();
             let up = self.find(Some(&c.parent));
             let home = up.is_none_or(|u| !self.cells()[u].vertex || self.cells()[u].holds());
-            if !home || up.is_some_and(|u| matches!(self.cells()[u].style.get("shape"), Some("table" | "tableRow"))) {
+            if !home
+                || up.is_some_and(|u| {
+                    matches!(
+                        self.cells()[u].style.get("shape"),
+                        Some("table" | "tableRow")
+                    )
+                })
+            {
                 continue;
             }
             let into = self.of.iter().rev().copied().find(|k| {
@@ -2071,11 +2158,18 @@ impl Model for File {
     }
 
     fn set_rect(&mut self, id: &str, to: R, _: bool) {
-        let Some(i) = self.at.get(id).copied() else { return };
+        let Some(i) = self.at.get(id).copied() else {
+            return;
+        };
         if !self.cells()[i].vertex {
             return;
         }
-        let to = r(neat(to.x), neat(to.y), neat(to.w.max(1.0)), neat(to.h.max(1.0)));
+        let to = r(
+            neat(to.x),
+            neat(to.y),
+            neat(to.w.max(1.0)),
+            neat(to.h.max(1.0)),
+        );
         let was = self.cells()[i].geo.b;
         let zero = self.origin(i);
         let group = self.plain_group(i) && self.cells()[i].style.flag("recursiveResize", true);
@@ -2092,7 +2186,11 @@ impl Model for File {
         let s = &self.cells()[i].style;
         if s.get("shape") == Some("table") {
             // the rows share the height below the title
-            let start = if s.flag("horizontal", true) { s.or("startSize", 0.0) } else { 0.0 };
+            let start = if s.flag("horizontal", true) {
+                s.or("startSize", 0.0)
+            } else {
+                0.0
+            };
             let k = (to.h - start).max(1.0) / (was.h - start).max(1.0);
             for n in self.kids[i].clone() {
                 let c = self.cell(n);
@@ -2110,7 +2208,9 @@ impl Model for File {
     }
 
     fn set_angle(&mut self, id: &str, angle: f64) {
-        let Some(i) = self.at.get(id).copied() else { return };
+        let Some(i) = self.at.get(id).copied() else {
+            return;
+        };
         if !self.cells()[i].vertex {
             return;
         }
@@ -2120,13 +2220,19 @@ impl Model for File {
     }
 
     fn set_points(&mut self, id: &str, points: Vec<P>) {
-        let Some(i) = self.at.get(id).copied() else { return };
+        let Some(i) = self.at.get(id).copied() else {
+            return;
+        };
         if !self.cells()[i].edge || points.len() < 2 {
             return;
         }
         let zero = self.origin(i);
         let n = points.len();
-        let kind = self.cells()[i].style.get("edgeStyle").unwrap_or("none").to_string();
+        let kind = self.cells()[i]
+            .style
+            .get("edgeStyle")
+            .unwrap_or("none")
+            .to_string();
         let mut mid: Vec<P> = points[1..n - 1].iter().map(|q| *q - zero).collect();
         match kind.as_str() {
             "elbowEdgeStyle" if mid.len() > 1 => {
@@ -2145,7 +2251,9 @@ impl Model for File {
     }
 
     fn attach(&mut self, id: &str, end: End, to: Option<(&str, P)>) {
-        let Some(i) = self.at.get(id).copied() else { return };
+        let Some(i) = self.at.get(id).copied() else {
+            return;
+        };
         if !self.cells()[i].edge {
             return;
         }
@@ -2233,14 +2341,32 @@ impl Model for File {
         let line = |k: &str| {
             matches!(
                 k,
-                "edgeStyle" | "elbow" | "curved" | "startArrow" | "endArrow" | "startFill" | "endFill" | "startSize" | "endSize"
+                "edgeStyle"
+                    | "elbow"
+                    | "curved"
+                    | "startArrow"
+                    | "endArrow"
+                    | "startFill"
+                    | "endFill"
+                    | "startSize"
+                    | "endSize"
             )
         };
         let common = |k: &str| {
             matches!(
                 k,
-                "strokeColor" | "strokeWidth" | "dashed" | "dashPattern" | "opacity" | "sketch" | "fontSize"
-                    | "fontFamily" | "fontColor" | "fontStyle" | "shadow" | "rounded"
+                "strokeColor"
+                    | "strokeWidth"
+                    | "dashed"
+                    | "dashPattern"
+                    | "opacity"
+                    | "sketch"
+                    | "fontSize"
+                    | "fontFamily"
+                    | "fontColor"
+                    | "fontStyle"
+                    | "shadow"
+                    | "rounded"
             )
         };
         let c = match new {
@@ -2271,7 +2397,9 @@ impl Model for File {
                 let base = Style::parse(style);
                 let s = self.chosen(style, |k| {
                     // the shape's own colours stay
-                    !line(k) && k != "rounded" && !(base.has(k) && matches!(k, "fillColor" | "strokeColor"))
+                    !line(k)
+                        && k != "rounded"
+                        && !(base.has(k) && matches!(k, "fillColor" | "strokeColor"))
                         || k == "rounded" && base.has(k)
                 });
                 let geo = Geo {
@@ -2289,7 +2417,9 @@ impl Model for File {
                     s => s,
                 };
                 let plain = kind == "line";
-                let s = self.chosen(style, |k| common(k) || line(k) && !(plain && k.ends_with("Arrow")));
+                let s = self.chosen(style, |k| {
+                    common(k) || line(k) && !(plain && k.ends_with("Arrow"))
+                });
                 let geo = Geo {
                     relative: true,
                     b: r(0.0, 0.0, 50.0, 50.0),
@@ -2330,8 +2460,13 @@ impl Model for File {
                     };
                 }
                 x.push_str("</path><stroke/></foreground></shape>");
-                let mut s = self.chosen("", |k| common(k) && k != "sketch" && k != "rounded" && !k.starts_with("font"));
-                let look = format!("shape=stencil({});whiteSpace=wrap;html=1;fillColor=none;{s}", deflate(&x));
+                let mut s = self.chosen("", |k| {
+                    common(k) && k != "sketch" && k != "rounded" && !k.starts_with("font")
+                });
+                let look = format!(
+                    "shape=stencil({});whiteSpace=wrap;html=1;fillColor=none;{s}",
+                    deflate(&x)
+                );
                 s = Style::parse(&look);
                 let geo = Geo {
                     b,
@@ -2422,7 +2557,10 @@ impl Model for File {
     fn order(&mut self, ids: &[Id], to: Order) {
         let chosen: HashSet<usize> = self.tops(ids).into_iter().collect();
         let mut place: Vec<usize> = (0..self.cells().len()).collect();
-        let parents: HashSet<Id> = chosen.iter().map(|i| self.cells()[*i].parent.clone()).collect();
+        let parents: HashSet<Id> = chosen
+            .iter()
+            .map(|i| self.cells()[*i].parent.clone())
+            .collect();
         for u in parents {
             let slots: Vec<usize> = (0..place.len())
                 .filter(|i| self.cells()[*i].parent == u)
@@ -2503,7 +2641,9 @@ impl Model for File {
             }
             let c = &self.cells()[i];
             let bare = c.style.is("group")
-                || c.style.color("strokeColor") == Some(None) && c.style.color("fillColor") == Some(None) && c.label().is_empty();
+                || c.style.color("strokeColor") == Some(None)
+                    && c.style.color("fillColor") == Some(None)
+                    && c.label().is_empty();
             if bare {
                 gone.push(c.id.clone());
             } else {
@@ -2520,7 +2660,11 @@ impl Model for File {
     }
 
     fn lock(&mut self, ids: &[Id], on: bool) {
-        for i in ids.iter().filter_map(|i| self.at.get(i).copied()).collect::<Vec<_>>() {
+        for i in ids
+            .iter()
+            .filter_map(|i| self.at.get(i).copied())
+            .collect::<Vec<_>>()
+        {
             for k in ["movable", "resizable", "rotatable", "deletable", "editable"] {
                 self.change(i, k, on.then_some("0"));
             }
@@ -2531,12 +2675,15 @@ impl Model for File {
 
     fn copy(&self, ids: &[Id]) -> String {
         let tops = self.tops(ids);
-        let mut out = String::from("<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/>");
+        let mut out =
+            String::from("<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/>");
         for i in self.below(&tops) {
             let mut c = self.cells()[i].clone();
             if tops.contains(&i) {
                 let zero = self.origin(i);
-                let points = self.spot[i].map(|s| self.shapes[s].points.clone()).unwrap_or_default();
+                let points = self.spot[i]
+                    .map(|s| self.shapes[s].points.clone())
+                    .unwrap_or_default();
                 c.put_parent("1".into());
                 if c.edge {
                     c.geo.points.iter_mut().for_each(|q| *q = *q + zero);
@@ -2616,7 +2763,9 @@ impl Model for File {
     }
 
     fn set_text(&mut self, id: &str, words: &str) {
-        let Some(i) = self.at.get(id).copied() else { return };
+        let Some(i) = self.at.get(id).copied() else {
+            return;
+        };
         let was = self.editing(id);
         let c = &self.cells()[i];
         if words.trim().is_empty() && c.is_text() && self.kids[i].is_empty() {
@@ -2671,19 +2820,27 @@ impl Model for File {
         };
         let num = |key: &'static str, default: f64| {
             same(&move |s: &Style, edge: bool| {
-                let d = if edge && key == "fontSize" { 11.0 } else { default };
+                let d = if edge && key == "fontSize" {
+                    11.0
+                } else {
+                    default
+                };
                 Some(Value::Num(s.or(key, d)))
             })
         };
         let flag = |key: &'static str, default: bool| {
             same(&move |s: &Style, edge: bool| {
-                Some(Value::Flag(s.flag(key, default || edge && key == "rounded")))
+                Some(Value::Flag(
+                    s.flag(key, default || edge && key == "rounded"),
+                ))
             })
         };
         let word = |key: &'static str, default: &'static str| {
             same(&move |s: &Style, _| Some(Value::Text(s.get(key).unwrap_or(default).into())))
         };
-        let bit = |n: i64| same(&move |s: &Style, _| Some(Value::Flag(s.or("fontStyle", 0.0) as i64 & n != 0)));
+        let bit = |n: i64| {
+            same(&move |s: &Style, _| Some(Value::Flag(s.or("fontStyle", 0.0) as i64 & n != 0)))
+        };
         let mut out = Vec::new();
         let mut push = |key, label, field, value| {
             out.push(Prop {
@@ -2695,15 +2852,39 @@ impl Model for File {
         };
         let (boxes, lines) = (any(false), any(true));
         if boxes {
-            push("fillColor", "Fill", Field::Color(FILLS), color("fillColor", Some(Color::WHITE)));
-            push("gradientColor", "Gradient", Field::Color(FILLS), color("gradientColor", None));
+            push(
+                "fillColor",
+                "Fill",
+                Field::Color(FILLS),
+                color("fillColor", Some(Color::WHITE)),
+            );
+            push(
+                "gradientColor",
+                "Gradient",
+                Field::Color(FILLS),
+                color("gradientColor", None),
+            );
         }
-        push("strokeColor", "Stroke", Field::Color(STROKES), color("strokeColor", Some(Color::BLACK)));
-        push("strokeWidth", "Stroke width", Field::Num(0.0, 50.0, 0.5), num("strokeWidth", 1.0));
+        push(
+            "strokeColor",
+            "Stroke",
+            Field::Color(STROKES),
+            color("strokeColor", Some(Color::BLACK)),
+        );
+        push(
+            "strokeWidth",
+            "Stroke width",
+            Field::Num(0.0, 50.0, 0.5),
+            num("strokeWidth", 1.0),
+        );
         push(
             "dash",
             "Stroke style",
-            Field::Choice(&[("solid", "Solid"), ("dashed", "Dashed"), ("dotted", "Dotted")]),
+            Field::Choice(&[
+                ("solid", "Solid"),
+                ("dashed", "Dashed"),
+                ("dotted", "Dotted"),
+            ]),
             same(&|s: &Style, _| {
                 Some(Value::Text(
                     match (s.flag("dashed", false), s.get("dashPattern")) {
@@ -2715,7 +2896,12 @@ impl Model for File {
                 ))
             }),
         );
-        push("opacity", "Opacity", Field::Num(0.0, 100.0, 5.0), num("opacity", 100.0));
+        push(
+            "opacity",
+            "Opacity",
+            Field::Num(0.0, 100.0, 5.0),
+            num("opacity", 100.0),
+        );
         push("rounded", "Rounded", Field::Flag, flag("rounded", false));
         push("shadow", "Shadow", Field::Flag, flag("shadow", false));
         push("sketch", "Sketch", Field::Flag, flag("sketch", false));
@@ -2758,10 +2944,30 @@ impl Model for File {
                 }),
             );
             push("curved", "Curved", Field::Flag, flag("curved", false));
-            push("startArrow", "Line start", Field::Choice(shapes::MARKERS), word("startArrow", "none"));
-            push("endArrow", "Line end", Field::Choice(shapes::MARKERS), word("endArrow", "classic"));
-            push("startFill", "Fill line start", Field::Flag, flag("startFill", true));
-            push("endFill", "Fill line end", Field::Flag, flag("endFill", true));
+            push(
+                "startArrow",
+                "Line start",
+                Field::Choice(shapes::MARKERS),
+                word("startArrow", "none"),
+            );
+            push(
+                "endArrow",
+                "Line end",
+                Field::Choice(shapes::MARKERS),
+                word("endArrow", "classic"),
+            );
+            push(
+                "startFill",
+                "Fill line start",
+                Field::Flag,
+                flag("startFill", true),
+            );
+            push(
+                "endFill",
+                "Fill line end",
+                Field::Flag,
+                flag("endFill", true),
+            );
         }
         push(
             "fontFamily",
@@ -2769,8 +2975,18 @@ impl Model for File {
             Field::Choice(FONTS),
             word("fontFamily", "Helvetica"),
         );
-        push("fontSize", "Font size", Field::Num(1.0, 200.0, 1.0), num("fontSize", 12.0));
-        push("fontColor", "Text color", Field::Color(INKS), color("fontColor", Some(Color::BLACK)));
+        push(
+            "fontSize",
+            "Font size",
+            Field::Num(1.0, 200.0, 1.0),
+            num("fontSize", 12.0),
+        );
+        push(
+            "fontColor",
+            "Text color",
+            Field::Color(INKS),
+            color("fontColor", Some(Color::BLACK)),
+        );
         push("bold", "Bold", Field::Flag, bit(1));
         push("italic", "Italic", Field::Flag, bit(2));
         push("underline", "Underline", Field::Flag, bit(4));
@@ -2887,7 +3103,10 @@ impl Model for File {
 
     fn link(&self, id: &str) -> Option<String> {
         let c = &self.cells()[*self.at.get(id)?];
-        c.node.get("link").filter(|l| !l.is_empty()).map(str::to_string)
+        c.node
+            .get("link")
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
     }
 
     fn background(&self) -> Option<Color> {
@@ -2924,7 +3143,10 @@ impl Model for File {
     fn add_page(&mut self, copy: bool) {
         if self.around.is_none() {
             // a bare drawing has room for one page only
-            self.around = Some(("<mxfile host=\"NotepadEX\">\n  ".into(), "\n</mxfile>\n".into()));
+            self.around = Some((
+                "<mxfile host=\"NotepadEX\">\n  ".into(),
+                "\n</mxfile>\n".into(),
+            ));
         }
         let names = self.pages();
         let mut n = self.pages.len() + 1;
@@ -2939,7 +3161,11 @@ impl Model for File {
             page.raw = was;
         }
         let from = if copy { text.as_str() } else { EMPTY };
-        let wrapped = if copy { format!("<mxfile>{from}</mxfile>") } else { from.into() };
+        let wrapped = if copy {
+            format!("<mxfile>{from}</mxfile>")
+        } else {
+            from.into()
+        };
         let Ok(made) = File::parse(&wrapped, self.fonts.clone()) else {
             return;
         };
@@ -2962,7 +3188,11 @@ impl Model for File {
         if self.pages.len() < 2 || i >= self.pages.len() {
             return;
         }
-        let next = if i + 1 < self.pages.len() { i + 1 } else { i - 1 };
+        let next = if i + 1 < self.pages.len() {
+            i + 1
+        } else {
+            i - 1
+        };
         if self.page == i {
             self.show_page(next);
             if self.page == i {

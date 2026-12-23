@@ -213,7 +213,10 @@ impl Boards {
         if let Some(f) = self.fonts.as_ref().filter(|f| f.1 == faces.is_some()) {
             return f.clone();
         }
-        let f = (Arc::new(fonts::Widths::new(faces)) as Fonts, faces.is_some());
+        let f = (
+            Arc::new(fonts::Widths::new(faces)) as Fonts,
+            faces.is_some(),
+        );
         self.fonts = Some(f.clone());
         f
     }
@@ -267,7 +270,10 @@ enum Drag {
         over: Option<Id>,
     },
     /// A shape being drawn.
-    Shape { id: Id, from: P },
+    Shape {
+        id: Id,
+        from: P,
+    },
     /// A connector being drawn, and what it began at.
     Line {
         id: Id,
@@ -275,9 +281,19 @@ enum Drag {
         start: Option<Id>,
         over: Option<Id>,
     },
-    Pen { points: Vec<P>, pressures: Vec<f64> },
-    Lasso { from: P, to: P, keep: Vec<Id> },
-    Erase { ids: Vec<Id>, last: P },
+    Pen {
+        points: Vec<P>,
+        pressures: Vec<f64>,
+    },
+    Lasso {
+        from: P,
+        to: P,
+        keep: Vec<Id>,
+    },
+    Erase {
+        ids: Vec<Id>,
+        last: P,
+    },
 }
 
 /// A line made click by click.
@@ -644,7 +660,9 @@ fn commit(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View) {
     let Ok(d) = &mut view.doc else {
         return;
     };
-    let new = d.edit().write(crate::platform::clock_secs() as f64 * 1000.0);
+    let new = d
+        .edit()
+        .write(crate::platform::clock_secs() as f64 * 1000.0);
     replace(&mut tab.doc, &new);
     view.revision = tab.doc.revision();
 }
@@ -943,7 +961,9 @@ fn picture(m: &dyn Model, fonts: &Fonts, ids: &[Id]) -> Result<String, String> {
         let nex_diagram::geom::Item::Text(t) = i else {
             return false;
         };
-        t.spans.iter().any(|s| s.face == nex_diagram::geom::Face::Hand)
+        t.spans
+            .iter()
+            .any(|s| s.face == nex_diagram::geom::Face::Hand)
     });
     // the handwriting goes along: nobody has it installed
     let css = if hand {

@@ -40,9 +40,9 @@ mod data_view;
 mod database;
 mod debugger;
 mod devcontainer;
+mod diagram;
 mod dialog;
 mod dialog_ops;
-mod diagram;
 mod dialogs;
 #[cfg(not(target_arch = "wasm32"))]
 mod dictation;

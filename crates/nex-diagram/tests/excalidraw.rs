@@ -49,7 +49,12 @@ fn only_the_changed_shape_is_written_anew() {
         .map(|(_, b)| b.trim().split(':').next().unwrap())
         .collect();
     // the shape and its label
-    let one = ["\"opacity\"", "\"version\"", "\"versionNonce\"", "\"updated\""];
+    let one = [
+        "\"opacity\"",
+        "\"version\"",
+        "\"versionNonce\"",
+        "\"updated\"",
+    ];
     assert_eq!(changed, [one, one].concat());
 }
 
@@ -59,7 +64,10 @@ fn arrows_follow_their_shapes() {
     let a = shape(&mut s, "rectangle", r(0.0, 0.0, 100.0, 60.0));
     let b = shape(&mut s, "ellipse", r(300.0, 0.0, 100.0, 60.0));
     let l = s
-        .add(New::Line("arrow".into(), vec![p(105.0, 30.0), p(295.0, 30.0)]))
+        .add(New::Line(
+            "arrow".into(),
+            vec![p(105.0, 30.0), p(295.0, 30.0)],
+        ))
         .unwrap();
     s.attach(&l, End::Start, Some((&a, p(105.0, 30.0))));
     s.attach(&l, End::Finish, Some((&b, p(295.0, 30.0))));
@@ -68,7 +76,10 @@ fn arrows_follow_their_shapes() {
         (v[0], v[v.len() - 1])
     };
     let (f, t) = ends(&s);
-    assert!((f.x - 105.0).abs() < 0.5 && (t.x - 295.0).abs() < 0.5, "{f:?} {t:?}");
+    assert!(
+        (f.x - 105.0).abs() < 0.5 && (t.x - 295.0).abs() < 0.5,
+        "{f:?} {t:?}"
+    );
     assert_eq!(s.attached(&l, End::Finish), Some(b.clone()));
     s.translate(std::slice::from_ref(&b), p(0.0, 400.0));
     let (f, t) = ends(&s);
@@ -95,7 +106,10 @@ fn elbow_arrows_keep_right_angles() {
     let b = shape(&mut s, "rectangle", r(300.0, 200.0, 100.0, 60.0));
     s.set_prop(&[], "arrow", Value::Text("elbow".into()));
     let l = s
-        .add(New::Line("arrow".into(), vec![p(105.0, 30.0), p(295.0, 230.0)]))
+        .add(New::Line(
+            "arrow".into(),
+            vec![p(105.0, 30.0), p(295.0, 230.0)],
+        ))
         .unwrap();
     s.attach(&l, End::Start, Some((&a, p(105.0, 30.0))));
     s.attach(&l, End::Finish, Some((&b, p(295.0, 230.0))));
@@ -141,7 +155,10 @@ fn copies_are_new_shapes() {
     let b = shape(&mut s, "diamond", r(200.0, 0.0, 100.0, 60.0));
     s.set_text(&a, "x");
     let l = s
-        .add(New::Line("arrow".into(), vec![p(105.0, 30.0), p(195.0, 30.0)]))
+        .add(New::Line(
+            "arrow".into(),
+            vec![p(105.0, 30.0), p(195.0, 30.0)],
+        ))
         .unwrap();
     s.attach(&l, End::Start, Some((&a, p(105.0, 30.0))));
     s.attach(&l, End::Finish, Some((&b, p(195.0, 30.0))));
@@ -153,7 +170,10 @@ fn copies_are_new_shapes() {
     assert_eq!(s.shapes().len(), 8);
     assert!(s.grouped(&new));
     // the copy of the arrow is tied to the copies
-    let l2 = new.iter().find(|i| s.shape(i).unwrap().kind == Kind::Line).unwrap();
+    let l2 = new
+        .iter()
+        .find(|i| s.shape(i).unwrap().kind == Kind::Line)
+        .unwrap();
     let t = s.attached(l2, End::Start).unwrap();
     assert!(new.contains(&t) && t != a);
     assert_eq!(s.group_of(&new[0]).len(), 3);
@@ -233,9 +253,17 @@ fn damaged_files_only_fail() {
 
 #[test]
 fn dropped_into_a_frame() {
-    let mut s = Scene::parse(nex_diagram::excalidraw::EMPTY, Arc::new(nex_diagram::text::Rough)).unwrap();
-    let frame = s.add(New::Shape("frame".into(), r(0.0, 0.0, 300.0, 300.0))).unwrap();
-    let a = s.add(New::Shape("rectangle".into(), r(500.0, 0.0, 50.0, 50.0))).unwrap();
+    let mut s = Scene::parse(
+        nex_diagram::excalidraw::EMPTY,
+        Arc::new(nex_diagram::text::Rough),
+    )
+    .unwrap();
+    let frame = s
+        .add(New::Shape("frame".into(), r(0.0, 0.0, 300.0, 300.0)))
+        .unwrap();
+    let a = s
+        .add(New::Shape("rectangle".into(), r(500.0, 0.0, 50.0, 50.0)))
+        .unwrap();
     s.translate(std::slice::from_ref(&a), p(-400.0, 50.0));
     s.dropped(std::slice::from_ref(&a));
     s.translate(&[frame], p(10.0, 0.0));

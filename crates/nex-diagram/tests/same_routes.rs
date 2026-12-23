@@ -26,7 +26,12 @@ fn as_mxgraph() {
     let cases: Vec<Value> = serde_json::from_str(include_str!("routes.json")).unwrap();
     let mut wrong = Vec::new();
     for (i, c) in cases.iter().enumerate() {
-        let hints: Vec<P> = c["h"].as_array().unwrap().iter().filter_map(point).collect();
+        let hints: Vec<P> = c["h"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(point)
+            .collect();
         let e = Ends {
             from: point(&c["a"]),
             to: point(&c["b"]),
@@ -43,9 +48,13 @@ fn as_mxgraph() {
             "ElbowConnector" => route::elbow(&e, c["v"] == true),
             _ => route::entity(&e, 30.0, (None, None)),
         };
-        let want: Vec<P> = c["way"].as_array().unwrap().iter().filter_map(point).collect();
-        let same = way.len() == want.len()
-            && way.iter().zip(&want).all(|(a, b)| a.dist(*b) < 0.11);
+        let want: Vec<P> = c["way"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(point)
+            .collect();
+        let same = way.len() == want.len() && way.iter().zip(&want).all(|(a, b)| a.dist(*b) < 0.11);
         if !same {
             wrong.push(format!("{i} {c}\n   ours {way:?}"));
         }

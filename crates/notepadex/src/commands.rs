@@ -1101,6 +1101,7 @@ impl App {
             crate::resources::IDM_ABOUT_NPP => self.dialogs.about_open[1] = true,
             crate::resources::IDM_ABOUT_ZED => self.dialogs.about_open[2] = true,
             crate::resources::IDM_ABOUT_UMLET => self.dialogs.about_open[3] = true,
+            crate::resources::IDM_ABOUT_DIAGRAMS => self.dialogs.about_open[4] = true,
             crate::cloud::CMD_CLOUD_SYNC => {
                 edited = false;
                 self.cloud.window_open = true;

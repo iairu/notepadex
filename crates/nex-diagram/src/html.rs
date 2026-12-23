@@ -19,8 +19,23 @@ struct Open {
 }
 
 const BLOCKS: &[&str] = &[
-    "div", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "table", "tr", "tbody",
-    "blockquote", "pre", "section",
+    "div",
+    "p",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "li",
+    "table",
+    "tr",
+    "tbody",
+    "blockquote",
+    "pre",
+    "section",
 ];
 
 /// The character an entity stands for.
@@ -113,11 +128,22 @@ pub fn face(family: &str) -> Face {
     let has = |v: &[&str]| v.iter().any(|x| f.contains(x));
     if has(&["courier", "mono", "consol", "code", "menlo"]) {
         Face::Mono
-    } else if has(&["excali", "virgil", "comic", "patrick", "caveat", "indie", "architects", "cursive"]) {
+    } else if has(&[
+        "excali",
+        "virgil",
+        "comic",
+        "patrick",
+        "caveat",
+        "indie",
+        "architects",
+        "cursive",
+    ]) {
         Face::Hand
     } else if has(&["sans"]) {
         Face::Sans
-    } else if has(&["times", "georgia", "serif", "garamond", "palatino", "cambria"]) {
+    } else if has(&[
+        "times", "georgia", "serif", "garamond", "palatino", "cambria",
+    ]) {
         Face::Serif
     } else {
         Face::Sans
@@ -347,7 +373,8 @@ pub fn parse(html: &str, base: &Span) -> Rich {
                     style.background = Color::parse(v);
                 }
                 "font-weight" => {
-                    style.bold = matches!(v, "bold" | "bolder") || v.parse::<f64>().is_ok_and(|n| n >= 600.0)
+                    style.bold =
+                        matches!(v, "bold" | "bolder") || v.parse::<f64>().is_ok_and(|n| n >= 600.0)
                 }
                 "font-style" => style.italic = v == "italic",
                 "font-family" => style.face = face(v),
@@ -418,7 +445,10 @@ mod tests {
         assert_eq!(plain("a<br>b<div>c</div><div>d</div>"), "a\nb\nc\nd");
         assert_eq!(plain("<div>a</div><div><br></div><div>b</div>"), "a\n\nb");
         assert_eq!(plain("<ul><li>x</li><li>y</li></ul>"), "   • x\n   • y");
-        assert_eq!(plain("  a \n b&nbsp;&amp;&lt;3 &no; 1 < 2"), "a b &<3 &no; 1 < 2");
+        assert_eq!(
+            plain("  a \n b&nbsp;&amp;&lt;3 &no; 1 < 2"),
+            "a b &<3 &no; 1 < 2"
+        );
         assert_eq!(plain(&escape("a < b\n&amp;")), "a < b\n&amp;");
     }
 
@@ -433,7 +463,16 @@ mod tests {
         assert_eq!(r.spans[1].color, Some(Color([255, 0, 0, 255])));
         assert_eq!(r.spans.last().unwrap().align, Some(Align::Middle));
         assert!(!parse("a<br/>b<div>c</div>", &base()).styled);
-        for odd in ["<", "<b", "</b>", "<a href='", "<!--", "<li>", "ž<ž", "<style>x"] {
+        for odd in [
+            "<",
+            "<b",
+            "</b>",
+            "<a href='",
+            "<!--",
+            "<li>",
+            "ž<ž",
+            "<style>x",
+        ] {
             parse(odd, &base());
         }
     }

@@ -15,7 +15,11 @@ fn check(name: &str, kind: &str, path: &Path, want: &serde_json::Value) {
         }
     }
     assert_eq!(want[1], kind, "{name}");
-    assert_eq!(path.0.len() as u64, want[2].as_u64().unwrap(), "{name} {kind}");
+    assert_eq!(
+        path.0.len() as u64,
+        want[2].as_u64().unwrap(),
+        "{name} {kind}"
+    );
     numbers(name, all, want);
 }
 

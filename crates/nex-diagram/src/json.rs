@@ -433,8 +433,7 @@ impl<'a> Parser<'a> {
             }
             Some(b'-' | b'0'..=b'9') => {
                 let from = self.at;
-                while let Some(b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9') =
-                    self.s.get(self.at)
+                while let Some(b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9') = self.s.get(self.at)
                 {
                     self.at += 1;
                 }
@@ -539,7 +538,19 @@ mod tests {
 
     #[test]
     fn wrong_files_only_fail() {
-        for s in ["", "{", "[1,", "{\"a\"", "\"\\u12", "\"\\", "nul", "1 2", "-", "[}", "\"\\u12ž4\""] {
+        for s in [
+            "",
+            "{",
+            "[1,",
+            "{\"a\"",
+            "\"\\u12",
+            "\"\\",
+            "nul",
+            "1 2",
+            "-",
+            "[}",
+            "\"\\u12ž4\"",
+        ] {
             assert!(parse(s).is_err(), "{s}");
         }
         assert!(parse(&"[".repeat(100_000)).is_err());

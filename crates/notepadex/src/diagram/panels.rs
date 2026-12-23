@@ -52,9 +52,8 @@ impl Side {
             .unwrap_or_default();
         self.hidden = v["hidden"].as_bool().unwrap_or(false);
         self.light = v["light"].as_bool().unwrap_or(false);
-        let width = |key: &str, default: f64| {
-            v[key].as_f64().unwrap_or(default).clamp(140.0, 600.0) as f32
-        };
+        let width =
+            |key: &str, default: f64| v[key].as_f64().unwrap_or(default).clamp(140.0, 600.0) as f32;
         self.widths = [width("left", 188.0), width("right", 232.0)];
         self.shelves[1].sections = shelf::built_in();
         for (drawio, name, text) in library_files() {
@@ -172,10 +171,13 @@ fn library_files() -> Vec<(bool, String, String)> {
 
 #[cfg(target_arch = "wasm32")]
 fn library_files() -> Vec<(bool, String, String)> {
-    [(false, "diagram-own.excalidrawlib"), (true, "diagram-own.xml")]
-        .into_iter()
-        .filter_map(|(k, f)| Some((k, shelf::OWN.to_string(), read_config(f)?)))
-        .collect()
+    [
+        (false, "diagram-own.excalidrawlib"),
+        (true, "diagram-own.xml"),
+    ]
+    .into_iter()
+    .filter_map(|(k, f)| Some((k, shelf::OWN.to_string(), read_config(f)?)))
+    .collect()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -188,7 +190,9 @@ fn write_library(name: &str, drawio: bool, text: &str) -> Result<(), String> {
     let dir = library_dir();
     let ending = if drawio { "xml" } else { "excalidrawlib" };
     std::fs::create_dir_all(&dir)
-        .and_then(|()| nex_core::safe_write::write(&dir.join(format!("{name}.{ending}")), text.as_bytes()))
+        .and_then(|()| {
+            nex_core::safe_write::write(dir.join(format!("{name}.{ending}")), text.as_bytes())
+        })
         .map_err(|e| e.to_string())
 }
 
@@ -206,7 +210,11 @@ fn panel(ui: &mut Ui, side: &mut Side, r: Rect, which: usize, t: &Theme) -> Ui {
     ui.painter()
         .line_segment([pos2(x, r.top()), pos2(x, r.bottom())], line);
     let grip = Rect::from_center_size(pos2(x, r.center().y), vec2(6.0, r.height()));
-    let resp = ui.interact(grip, ui.scope_id().with(("diagram_grip", which)), Sense::drag());
+    let resp = ui.interact(
+        grip,
+        ui.scope_id().with(("diagram_grip", which)),
+        Sense::drag(),
+    );
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
     }
@@ -227,7 +235,13 @@ fn panel(ui: &mut Ui, side: &mut Side, r: Rect, which: usize, t: &Theme) -> Ui {
 }
 
 /// The shapes. A click adds one, a drag puts it where it is dropped.
-pub fn shapes(ui: &mut Ui, side: &mut Side, drawio: bool, r: Rect, look: &Looks) -> Option<Placing> {
+pub fn shapes(
+    ui: &mut Ui,
+    side: &mut Side,
+    drawio: bool,
+    r: Rect,
+    look: &Looks,
+) -> Option<Placing> {
     let t = look.theme;
     let mut ui = panel(ui, side, r, 0, t);
     let ui = &mut ui;
@@ -261,9 +275,20 @@ pub fn shapes(ui: &mut Ui, side: &mut Side, drawio: bool, r: Rect, look: &Looks)
                 }
                 none = false;
                 let searching = !needle.is_empty();
-                let mark = if *open || searching { "▼" } else { "▶" };
-                let head = egui::Button::new(format!("{mark} {name}")).frame(false);
-                if ui.add(head).clicked() && !searching {
+                let head = ui.add(egui::Button::new(format!("     {name}")).frame(false));
+                // the triangle, drawn: not every font has it
+                let c = pos2(head.rect.left() + 8.0, head.rect.center().y);
+                let tip = if *open || searching {
+                    [vec2(-4.0, -2.0), vec2(4.0, -2.0), vec2(0.0, 3.0)]
+                } else {
+                    [vec2(-2.0, -4.0), vec2(3.0, 0.0), vec2(-2.0, 4.0)]
+                };
+                ui.painter().add(egui::Shape::convex_polygon(
+                    tip.map(|v| c + v).to_vec(),
+                    ui.visuals().text_color(),
+                    egui::Stroke::NONE,
+                ));
+                if head.clicked() && !searching {
                     *open = !*open;
                 }
                 if !*open && !searching {
@@ -288,11 +313,7 @@ pub fn shapes(ui: &mut Ui, side: &mut Side, drawio: bool, r: Rect, look: &Looks)
                             .interact(spot, id, Sense::click_and_drag())
                             .on_hover_text(&e.name);
                         resp.widget_info(|| {
-                            egui::WidgetInfo::labeled(
-                                egui::Role::Button,
-                                look.can_edit,
-                                &e.name,
-                            )
+                            egui::WidgetInfo::labeled(egui::Role::Button, look.can_edit, &e.name)
                         });
                         if resp.hovered() {
                             ui.painter().rect_filled(spot, 3.0, t.hot_bg);
@@ -391,7 +412,10 @@ fn arrange(ui: &mut Ui, n: usize, after: &mut Vec<i32>) {
                 ("Send Backward", "Ctrl+[", CMD_BACKWARD),
                 ("Send to Back", "Ctrl+Shift+[", CMD_BACK),
             ] {
-                if ui.add(egui::Button::new(label).shortcut_text(keys)).clicked() {
+                if ui
+                    .add(egui::Button::new(label).shortcut_text(keys))
+                    .clicked()
+                {
                     after.push(id);
                     ui.close();
                 }
@@ -399,7 +423,11 @@ fn arrange(ui: &mut Ui, n: usize, after: &mut Vec<i32>) {
         });
         ui.menu_button("Align", |ui| {
             for (i, (name, how)) in LINES.iter().enumerate() {
-                let few = if matches!(how, LineUp::Across | LineUp::Down) { 3 } else { 2 };
+                let few = if matches!(how, LineUp::Across | LineUp::Down) {
+                    3
+                } else {
+                    2
+                };
                 if ui.add_enabled(n >= few, egui::Button::new(*name)).clicked() {
                     after.push(CMD_LINE_UP + i as i32);
                     ui.close();
@@ -488,7 +516,9 @@ fn field(ui: &mut Ui, prop: &Prop, tab: u64) -> Option<Value> {
                     }
                 }
                 ui.spacing_mut().interact_size = vec2(20.0, 20.0);
-                let mut c = now.flatten().map_or(Color32::GRAY, |c| draw::color(c, false));
+                let mut c = now
+                    .flatten()
+                    .map_or(Color32::GRAY, |c| draw::color(c, false));
                 let more = egui::color_picker::color_edit_button_srgba(
                     ui,
                     &mut c,

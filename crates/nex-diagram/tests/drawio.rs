@@ -24,8 +24,19 @@ fn check(f: &mut File) -> File {
     for (a, b) in f.shapes().iter().zip(again.shapes()) {
         assert_eq!(a.id, b.id);
         assert!(a.at.dist(b.at) < 0.05, "{}: {:?} {:?}", a.id, a.at, b.at);
-        assert!((a.rect.w - b.rect.w).abs() < 0.05 && (a.rect.h - b.rect.h).abs() < 0.05, "{}", a.id);
-        assert_eq!(a.points.len(), b.points.len(), "{}: {:?} {:?}", a.id, a.points, b.points);
+        assert!(
+            (a.rect.w - b.rect.w).abs() < 0.05 && (a.rect.h - b.rect.h).abs() < 0.05,
+            "{}",
+            a.id
+        );
+        assert_eq!(
+            a.points.len(),
+            b.points.len(),
+            "{}: {:?} {:?}",
+            a.id,
+            a.points,
+            b.points
+        );
         for (p, q) in a.points.iter().zip(&b.points) {
             assert!(p.dist(*q) < 0.05, "{}: {:?} {:?}", a.id, a.points, b.points);
         }
@@ -85,7 +96,9 @@ fn packed_pages() {
 #[test]
 fn a_bare_model_stays_bare() {
     let mut f = open("<mxGraphModel grid=\"1\"><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/></root></mxGraphModel>");
-    let id = f.add(New::Shape("rectangle".into(), r(10.0, 10.0, 100.0, 50.0))).unwrap();
+    let id = f
+        .add(New::Shape("rectangle".into(), r(10.0, 10.0, 100.0, 50.0)))
+        .unwrap();
     f.set_text(&id, "a < b\n\"c\"");
     let out = f.write(0.0);
     assert!(out.starts_with("<mxGraphModel grid=\"1\"><root>"), "{out}");
@@ -99,7 +112,11 @@ fn connectors_follow() {
     let was = end(&f, "e1");
     let rev = f.shape("b").unwrap().rev;
     f.translate(&ids(&["b"]), p(30.0, 0.0));
-    assert_eq!(f.shape("b").unwrap().rev, rev, "a moved shape is not drawn again");
+    assert_eq!(
+        f.shape("b").unwrap().rev,
+        rev,
+        "a moved shape is not drawn again"
+    );
     assert!((end(&f, "e1").x - was.x - 30.0).abs() < 0.1);
     check(&mut f);
     f.set_rect("a", r(0.0, 0.0, 200.0, 100.0), false);
@@ -126,13 +143,19 @@ fn labels_on_connectors_move() {
 fn tying_and_letting_go() {
     let mut f = open(SAMPLE);
     let id = f
-        .add(New::Line("arrow".into(), vec![p(0.0, 0.0), p(300.0, 300.0)]))
+        .add(New::Line(
+            "arrow".into(),
+            vec![p(0.0, 0.0), p(300.0, 300.0)],
+        ))
         .unwrap();
     f.attach(&id, End::Start, Some(("dog", p(120.0, 395.0))));
     f.attach(&id, End::Finish, Some(("cloud", p(320.0, 210.0))));
     assert_eq!(f.attached(&id, End::Finish).as_deref(), Some("cloud"));
     let out = f.write(0.0);
-    assert!(out.contains("entryX=0.5;entryY=0;") && !out.contains("exitX=0.5"), "{out}");
+    assert!(
+        out.contains("entryX=0.5;entryY=0;") && !out.contains("exitX=0.5"),
+        "{out}"
+    );
     check(&mut f);
     f.remove(&ids(&["cloud"]));
     assert_eq!(f.attached(&id, End::Finish), None);
@@ -196,7 +219,10 @@ fn copies() {
     assert_eq!(new.len(), 5);
     check(&mut f);
     // the connector is tied to the copies
-    let e = new.iter().find(|i| f.attached(i, End::Start).is_some()).unwrap();
+    let e = new
+        .iter()
+        .find(|i| f.attached(i, End::Start).is_some())
+        .unwrap();
     assert!(new.contains(&f.attached(e, End::Start).unwrap()));
     assert!(f.paste("some text", None).is_none());
 }
@@ -205,11 +231,18 @@ fn copies() {
 fn text_and_properties() {
     let mut f = open(SAMPLE);
     assert_eq!(f.words("b"), "Is it ready?");
-    assert!(f.editing("b").unwrap().html, "bold inside is edited as HTML");
+    assert!(
+        f.editing("b").unwrap().html,
+        "bold inside is edited as HTML"
+    );
     assert!(!f.editing("a").unwrap().html);
     assert_eq!(f.link("u1").as_deref(), Some("https://example.com"));
     f.set_text("u1", "x & y");
-    f.set_prop(&ids(&["a", "u1"]), "fillColor", Value::Color(Some(Color([1, 2, 3, 255]))));
+    f.set_prop(
+        &ids(&["a", "u1"]),
+        "fillColor",
+        Value::Color(Some(Color([1, 2, 3, 255]))),
+    );
     f.set_prop(&ids(&["a"]), "bold", Value::Flag(true));
     f.set_prop(&ids(&["a"]), "link", Value::Text("https://a.b".into()));
     f.set_prop(&ids(&["e1"]), "route", Value::Text("straight".into()));
@@ -217,13 +250,24 @@ fn text_and_properties() {
     assert_eq!(g.words("u1"), "x & y");
     assert_eq!(g.link("a").as_deref(), Some("https://a.b"));
     let fill = |f: &File, id: &str| {
-        f.props(&ids(&[id])).into_iter().find(|p| p.key == "fillColor").unwrap().value
+        f.props(&ids(&[id]))
+            .into_iter()
+            .find(|p| p.key == "fillColor")
+            .unwrap()
+            .value
     };
-    assert_eq!(fill(&g, "u1"), Some(Value::Color(Some(Color([1, 2, 3, 255])))));
+    assert_eq!(
+        fill(&g, "u1"),
+        Some(Value::Color(Some(Color([1, 2, 3, 255]))))
+    );
     assert_eq!(fill(&g, "a"), fill(&g, "u1"));
     // two that differ
     assert_eq!(
-        g.props(&ids(&["a", "b"])).into_iter().find(|p| p.key == "fillColor").unwrap().value,
+        g.props(&ids(&["a", "b"]))
+            .into_iter()
+            .find(|p| p.key == "fillColor")
+            .unwrap()
+            .value,
         None
     );
 }
@@ -231,18 +275,40 @@ fn text_and_properties() {
 #[test]
 fn every_kind_of_new_shape() {
     let mut f = open(EMPTY);
-    for kind in ["rectangle", "ellipse", "diamond", "frame", "shape=cube;html=1;|Cube"] {
-        assert!(f.add(New::Shape(kind.into(), r(10.0, 10.0, 80.0, 80.0))).is_some());
+    for kind in [
+        "rectangle",
+        "ellipse",
+        "diamond",
+        "frame",
+        "shape=cube;html=1;|Cube",
+    ] {
+        assert!(f
+            .add(New::Shape(kind.into(), r(10.0, 10.0, 80.0, 80.0)))
+            .is_some());
     }
-    f.add(New::Line("line".into(), vec![p(0.0, 0.0), p(10.0, 50.0)])).unwrap();
-    f.add(New::Pen((0..50).map(|i| p(i as f64 * 3.0, (i as f64 / 5.0).sin() * 20.0)).collect(), Vec::new()))
+    f.add(New::Line("line".into(), vec![p(0.0, 0.0), p(10.0, 50.0)]))
         .unwrap();
+    f.add(New::Pen(
+        (0..50)
+            .map(|i| p(i as f64 * 3.0, (i as f64 / 5.0).sin() * 20.0))
+            .collect(),
+        Vec::new(),
+    ))
+    .unwrap();
     let t = f.add(New::Text(p(200.0, 200.0))).unwrap();
     f.set_text(&t, "Hello");
-    let i = f.add(New::Image(Arc::new(vec![1, 2, 3]), "image/png", r(0.0, 0.0, 9.0, 9.0))).unwrap();
+    let i = f
+        .add(New::Image(
+            Arc::new(vec![1, 2, 3]),
+            "image/png",
+            r(0.0, 0.0, 9.0, 9.0),
+        ))
+        .unwrap();
     let g = check(&mut f);
     assert_eq!(g.words(&t), "Hello");
-    assert!(matches!(&g.shape(&i).unwrap().items[0], Item::Image { data, .. } if **data == [1, 2, 3]));
+    assert!(
+        matches!(&g.shape(&i).unwrap().items[0], Item::Image { data, .. } if **data == [1, 2, 3])
+    );
     f.set_text(&t, "");
     assert!(f.shape(&t).is_none());
 }
