@@ -532,6 +532,8 @@ pub struct File {
     /// The text around the pages; `None` for a bare mxGraphModel.
     around: Option<(String, String)>,
     between: String,
+    /// Its lines end in `\r\n` (in what is kept here they do not).
+    crlf: bool,
     pages: Vec<Page>,
     page: usize,
     fonts: Fonts,
@@ -582,8 +584,18 @@ const FONTS: &[(&str, &str)] = &[
 const PLACES: &[f64] = &[0.0, 0.25, 0.5, 0.75, 1.0];
 
 impl File {
+    /// `text` with the line ends of the file.
+    fn ends(&self, text: String) -> String {
+        if self.crlf {
+            text.replace('\n', "\r\n")
+        } else {
+            text
+        }
+    }
+
     pub fn parse(source: &str, fonts: Fonts) -> Result<File, String> {
-        let source = source.trim_start_matches('\u{feff}');
+        let (source, crlf) = crate::unix_lines(source.trim_start_matches('\u{feff}'));
+        let source = &*source;
         let mut around = None;
         let mut between = "\n  ".to_string();
         let mut pages = Vec::new();
@@ -665,6 +677,7 @@ impl File {
         let mut file = File {
             around,
             between,
+            crlf,
             pages,
             page: 0,
             fonts,
@@ -3679,7 +3692,7 @@ impl Model for File {
             let to = text.rfind("</diagram>").unwrap_or(text.len());
             out.push_str(text[from..to].trim_end());
             out.push('\n');
-            return out;
+            return self.ends(out);
         };
         out.push_str(before);
         for (i, page) in self.pages.iter().enumerate() {
@@ -3689,6 +3702,6 @@ impl Model for File {
             page.write(&mut out);
         }
         out.push_str(after);
-        out
+        self.ends(out)
     }
 }
