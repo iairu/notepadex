@@ -329,13 +329,17 @@ fn main() {
             .and_then(|d| d.get_element_by_id("notepadex"))
             .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
             .expect("the page has no <canvas id=\"notepadex\">");
-        let result = eframe::WebRunner::new()
+        // the documents of the last visit
+        platform::web_store::load().await;
+        let runner = eframe::WebRunner::new();
+        let result = runner
             .start(
                 canvas,
                 eframe::WebOptions::default(),
                 Box::new(|cc| Ok(Box::new(app::App::new(cc, Default::default())))),
             )
             .await;
+        platform::started(runner);
         // The page shows a loading note until the app is up, and the error
         // when it could not start.
         let event = match &result {

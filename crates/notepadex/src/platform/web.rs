@@ -4,8 +4,8 @@
 //! In the others there is no file system to save into: opening reads the
 //! chosen files into memory and saving hands the file back as a download
 //! (or through the share sheet in an app on an iPhone home screen). The
-//! open documents are kept in the browser's storage between visits (see
-//! `session.rs`).
+//! open documents are kept in the browser's IndexedDB between visits (see
+//! `session.rs` and `web_store.rs`).
 
 use crate::app::App;
 use crate::session;
@@ -33,6 +33,8 @@ extern "C" {
     pub fn storage_get(key: &str) -> Option<String>;
     #[wasm_bindgen(js_name = storageSet)]
     pub fn storage_set(key: &str, value: &str) -> bool;
+    #[wasm_bindgen(js_name = storageRemove)]
+    pub fn storage_remove(key: &str);
     #[wasm_bindgen(js_name = localClockSecs)]
     fn local_clock_secs() -> f64;
     #[wasm_bindgen(js_name = setTitle)]
@@ -134,6 +136,47 @@ thread_local! {
     static FONTS_ASKED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
     static FONTS_READY: RefCell<Vec<(&'static str, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
     pub(super) static REPAINT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
+    /// The running app, for when the page is hidden or closed.
+    static RUNNER: RefCell<Option<eframe::WebRunner>> = const { RefCell::new(None) };
+}
+
+/// Draws the app again: something it waited for has arrived.
+pub(super) fn repaint() {
+    REPAINT.with(|c| {
+        if let Some(ctx) = c.borrow().as_ref() {
+            ctx.request_repaint();
+        }
+    });
+}
+
+/// Hands over the app that has started.
+pub fn started(runner: eframe::WebRunner) {
+    RUNNER.with(|r| *r.borrow_mut() = Some(runner));
+}
+
+/// The page is hidden or may be closed: stores what is not stored yet.
+/// Returns whether unsaved work would be lost now.
+fn leaving() -> bool {
+    let ctx = REPAINT.with(|c| c.borrow().clone());
+    let runner = RUNNER.with(|r| r.borrow().clone());
+    if let (Some(ctx), Some(runner)) = (ctx, runner) {
+        if let Some(mut app) = runner.app_mut::<App>() {
+            let stored = session::flush(&mut app, &ctx);
+            note_risk(&app, stored);
+        }
+    }
+    AT_RISK.with(|r| r.get())
+}
+
+/// Keeps for [`leaving`] whether unsaved work would be lost; `stored` tells
+/// that the session is in the browser's storage as it is.
+fn note_risk(app: &App, stored: bool) {
+    // the session never keeps the text of a password-protected document
+    let at_risk = app
+        .tabs
+        .iter()
+        .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
+    AT_RISK.with(|r| r.set(at_risk || web_fs::writing()));
 }
 
 /// Fetches the font of the script of `c` the first time a character of it
@@ -351,7 +394,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, _launch: &Launch) {
         OPENED.with(|o| o.borrow_mut().push((name, bytes)));
     });
     let done = Closure::<dyn FnMut()>::new(move || repaint.request_repaint());
-    let at_risk = Closure::<dyn FnMut() -> bool>::new(|| AT_RISK.with(|r| r.get()));
+    let at_risk = Closure::<dyn FnMut() -> bool>::new(leaving);
     guard_unload(at_risk.as_ref());
     CALLBACKS.with(|c| {
         *c.borrow_mut() = vec![
@@ -392,12 +435,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     }
     web_fs::poll(app, ctx);
     let stored = session::autosave(app, ctx);
-    // the session never keeps the text of a password-protected document
-    let at_risk = app
-        .tabs
-        .iter()
-        .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
-    AT_RISK.with(|r| r.set(at_risk || web_fs::writing()));
+    note_risk(app, stored);
 }
 
 /// The alert sound: a short tone through Web Audio.
