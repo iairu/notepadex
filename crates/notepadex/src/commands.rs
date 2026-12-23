@@ -334,7 +334,7 @@ impl App {
         // a file too large to load: what its view does, and what it cannot
         if crate::huge_view::handles(id) {
             crate::huge_view::run(self, ctx, id);
-            self.macros.record_command(asked);
+            self.macros.record_huge(asked);
             return;
         }
         if crate::huge_view::encode(self, ctx, id) {

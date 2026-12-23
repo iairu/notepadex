@@ -571,6 +571,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(clippy::single_range_in_vec_init)]
     fn folds_nest_and_follow_edits() {
         let mut f = Folds(vec![20..30, 10..40]);
         assert_eq!((f.after(9), f.after(10), f.after(25)), (9, 40, 40));

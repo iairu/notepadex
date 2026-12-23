@@ -110,6 +110,14 @@ impl Macros {
         }
     }
 
+    /// Records a command run in a huge file, which has a search of its own
+    /// ([`crate::huge_view`]).
+    pub fn record_huge(&mut self, id: i32) {
+        if self.recording && recordable(id) {
+            self.current.push(Step::Command(id));
+        }
+    }
+
     pub fn record_command(&mut self, id: i32, dialog: &crate::dialog::DialogState) {
         // Search > Find Next / Previous: with the text they look for
         if matches!(id, cmd::IDM_SEARCH_FINDNEXT | cmd::IDM_SEARCH_FINDPREV)
