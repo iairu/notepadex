@@ -333,6 +333,48 @@ impl<'a> Parser<'a> {
         Ok((v, from..self.at))
     }
 
+    /// Passes over a value of a file that has been read before.
+    pub fn skip(&mut self) -> Result<(), String> {
+        let mut depth = 0usize;
+        loop {
+            match self.s.get(self.at) {
+                None => return self.fail("Expected a value"),
+                Some(b'"') => {
+                    self.at += 1;
+                    loop {
+                        match self.s.get(self.at) {
+                            None => return self.fail("The string does not end"),
+                            Some(b'\\') => self.at += 2,
+                            Some(b'"') => break,
+                            _ => self.at += 1,
+                        }
+                    }
+                    self.at += 1;
+                }
+                Some(b'{' | b'[') => {
+                    depth += 1;
+                    self.at += 1;
+                }
+                Some(b'}' | b']') => {
+                    depth = depth.saturating_sub(1);
+                    self.at += 1;
+                }
+                Some(b',') if depth > 0 => self.at += 1,
+                _ => {
+                    while !matches!(
+                        self.s.get(self.at),
+                        None | Some(b',' | b'}' | b']' | b'"' | b'{' | b'[')
+                    ) {
+                        self.at += 1;
+                    }
+                }
+            }
+            if depth == 0 {
+                return Ok(());
+            }
+        }
+    }
+
     pub fn value(&mut self, depth: usize) -> Result<J, String> {
         if depth > DEPTH {
             return self.fail("Too deeply nested");

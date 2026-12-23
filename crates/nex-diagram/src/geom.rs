@@ -632,6 +632,8 @@ pub struct Line {
     pub width: f64,
     /// Lengths of dashes and gaps in turn; none for a solid line.
     pub dash: Vec<f64>,
+    /// The ends are round, those of the dashes too.
+    pub round: bool,
 }
 
 impl Line {
@@ -640,6 +642,7 @@ impl Line {
             color,
             width,
             dash: Vec::new(),
+            round: false,
         }
     }
 }

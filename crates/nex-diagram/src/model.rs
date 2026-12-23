@@ -165,10 +165,6 @@ pub trait Model: Send {
 
     /// All that a click on `id` selects: its group.
     fn group_of(&self, id: &str) -> Vec<Id>;
-    /// The group `id` within the group that was clicked into, or itself.
-    fn within(&self, id: &str) -> Vec<Id> {
-        vec![id.into()]
-    }
 
     /// The shape a label belongs to, or itself: what a click selects.
     fn owner(&self, id: &str) -> Id {
