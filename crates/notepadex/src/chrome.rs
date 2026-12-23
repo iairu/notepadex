@@ -405,7 +405,7 @@ impl App {
                 let mut child =
                     ui.new_child(UiBuilder::new().max_rect(input.shrink2(vec2(6.0, 3.0))));
                 child.visuals_mut().override_text_color = Some(t.text);
-                child.visuals_mut().selection.bg_fill = t.selection;
+                child.visuals_mut().selection.bg_fill = t.text_selection();
                 child.visuals_mut().selection.stroke = Stroke::new(1.0, t.text);
                 child.visuals_mut().text_cursor.stroke = Stroke::new(1.5, t.accent);
                 let edit_id = Id::unique("command-palette-input");
