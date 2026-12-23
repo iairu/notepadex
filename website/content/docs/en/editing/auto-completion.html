@@ -11,6 +11,7 @@ description: Turn on word and function completion in NotepadEX, see parameter hi
 
 <h2>Complete as you type</h2>
 <p>In <b>Preferences &gt; Auto-Completion</b>, tick <b>Enable auto-completion on each input</b> and choose <b>Function completion</b>, <b>Word completion</b> or <b>Function and word completion</b>, and from which character the list appears. <b>Ignore numbers</b> keeps numbers out of the word list.</p>
+<p><b>Function completion</b> offers the functions and keywords of the language, from the lists Notepad++ ships for 34 languages, among them C, C++, C#, Java, PHP, Python, Lua, Perl, SQL and PowerShell. For a language of your own, put a list in Notepad++'s format in the <code>autoCompletion</code> folder of the settings folder, named after the language (<code>My language.xml</code>); a file named like a shipped one (<code>python.xml</code>) replaces it. NotepadEX reads them once, so restart it after a change.</p>
 <p>In the list, <kbd>Enter</kbd> or <kbd>Tab</kbd> inserts the selected item (the page sets which keys do), and <kbd>Esc</kbd> closes it.</p>
 
 <h2>Complete on request</h2>
@@ -24,6 +25,7 @@ description: Turn on word and function completion in NotepadEX, see parameter hi
 <tr><td>Path Completion</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>The parameter hint shows how a function is called, for the functions of the language's list that have parameters there and for those defined in the document. It marks the parameter the caret is in, moves on as you type <code>,</code>, and shows the function around it when you leave a nested call.</p>
 <p>With a language server, <kbd>Ctrl+Space</kbd> shows the server's completions, and the parameter hint opens by itself when you type <code>(</code> or <code>,</code>, with the current parameter in bold.</p>
 
 <h2>Pairs and tags</h2>

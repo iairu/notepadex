@@ -96,6 +96,18 @@ pub struct CallTip {
     /// The parameter the caret is in, as a char range of the current
     /// signature (from a language server's signature help).
     pub param: Option<(usize, usize)>,
+    /// Made by NotepadEX's own auto-completion (crate::autocomplete),
+    /// which follows the caret from parameter to parameter.
+    pub local: Option<LocalTip>,
+}
+
+/// What crate::autocomplete keeps of its hint.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct LocalTip {
+    /// The number of the parameter the caret is in.
+    pub arg: usize,
+    /// The parameters of each signature, as char ranges.
+    pub params: Vec<Vec<(usize, usize)>>,
 }
 
 /// Folding ranges from a server (first and last line) for a document
