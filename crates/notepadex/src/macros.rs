@@ -2,10 +2,12 @@
 //! save it under a name and shortcut, and run it many times.
 //!
 //! A macro is a list of steps: text typed, keys pressed in the editor,
-//! clipboard operations and menu commands. Playing a macro replays the
+//! clipboard operations, menu commands and searches (the buttons of the
+//! Find dialog, with their text and options). Playing a macro replays the
 //! steps on the current document as the editor would have done.
 
 use crate::app::App;
+use crate::find_macro::{Button, FindStep};
 use crate::resources::cmd;
 use egui::{Event, Key, Modifiers};
 
@@ -20,6 +22,8 @@ pub enum Step {
     Paste(String),
     Cut,
     Command(i32),
+    /// A button of the Find dialog.
+    Find(FindStep),
 }
 
 #[derive(Debug, Default)]
@@ -29,6 +33,10 @@ pub struct Macros {
     pub current: Vec<Step>,
     /// Macros saved with Save Current Recorded Macro: name and steps.
     pub saved: Vec<(String, Vec<Step>)>,
+    /// A macro runs until the end of the file: searches do not wrap
+    /// around, and one that finds nothing more ends it.
+    pub to_end: bool,
+    pub ended: bool,
 }
 
 /// Whether a command is replayed as part of a macro. The Macro menu's own
@@ -44,6 +52,11 @@ fn recordable(id: i32) -> bool {
             | cmd::IDM_MACRO_SAVECURRENTMACRO
             | cmd::IDM_MACRO_RUNMULTIMACRODLG
             | cmd::IDM_SETTING_PREFERENCE
+            // the search made in the dialog is recorded, not its opening
+            | cmd::IDM_SEARCH_FIND
+            | cmd::IDM_SEARCH_REPLACE
+            | cmd::IDM_SEARCH_FINDINFILES
+            | cmd::IDM_SEARCH_MARK
             | cmd::IDM_ABOUT
             | crate::resources::IDM_ABOUT_NPP
             | crate::resources::IDM_ABOUT_ZED
@@ -97,10 +110,53 @@ impl Macros {
         }
     }
 
-    pub fn record_command(&mut self, id: i32) {
+    /// Records a command run in a huge file, which has a search of its own
+    /// ([`crate::huge_view`]).
+    pub fn record_huge(&mut self, id: i32) {
         if self.recording && recordable(id) {
             self.current.push(Step::Command(id));
         }
+    }
+
+    pub fn record_command(&mut self, id: i32, dialog: &crate::dialog::DialogState) {
+        // Search > Find Next / Previous: with the text they look for
+        if matches!(id, cmd::IDM_SEARCH_FINDNEXT | cmd::IDM_SEARCH_FINDPREV)
+            && !dialog.text("IDFINDWHAT").is_empty()
+            && !self.searches_selection()
+        {
+            self.record_find(FindStep::next(dialog, id == cmd::IDM_SEARCH_FINDPREV));
+            return;
+        }
+        if self.recording && recordable(id) {
+            self.current.push(Step::Command(id));
+        }
+    }
+
+    /// Typed text, as the editor gets it.
+    #[cfg(test)]
+    pub fn push_typed(&mut self, t: &str) {
+        self.push_text(t);
+    }
+
+    /// Records a button of the Find dialog.
+    pub fn record_find(&mut self, step: FindStep) {
+        if self.recording && (!step.find.is_empty() || step.button == Button::ClearMarks) {
+            self.current.push(Step::Find(step));
+        }
+    }
+
+    /// Whether Find Next looks for the word taken by Select and Find Next,
+    /// which is another one each time the macro runs.
+    fn searches_selection(&self) -> bool {
+        let last = self.current.iter().rev().find(|s| {
+            matches!(
+                s,
+                Step::Find(_)
+                    | Step::Command(cmd::IDM_SEARCH_SETANDFINDNEXT)
+                    | Step::Command(cmd::IDM_SEARCH_SETANDFINDPREV)
+            )
+        });
+        matches!(last, Some(Step::Command(_)))
     }
 
     /// The steps of macro `index`: 0 is the current recorded macro, then
@@ -125,8 +181,8 @@ impl Macros {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Times {
     Count(usize),
-    /// Until the caret reaches the end of the document, or a run changes
-    /// nothing.
+    /// Until the caret reaches the end of the document, a search finds
+    /// nothing more, or a run gets no further.
     UntilEnd,
 }
 
@@ -145,14 +201,24 @@ pub fn type_text(tab: &mut crate::app::Tab, text: &str) {
 impl App {
     /// Plays `steps` on the current document.
     pub fn play_steps(&mut self, ctx: &egui::Context, steps: &[Step]) {
+        if crate::huge_view::active(self) {
+            crate::huge_view::play(self, ctx, steps);
+            return;
+        }
         let settings = self.settings;
         for step in steps {
+            if self.macros.ended {
+                break;
+            }
             match step {
                 // the next step waits for what the script does
                 Step::Command(id) if crate::scripts::is_script(*id) => {
                     crate::scripts::run_now(self, ctx, *id)
                 }
                 Step::Command(id) => self.run_command(ctx, *id),
+                Step::Find(step) => {
+                    crate::find_ops::play(self, ctx, step);
+                }
                 Step::Text(t) => type_text(self.tab(), t),
                 Step::Paste(t) => self.tab().doc.insert(t),
                 Step::Cut => {
@@ -184,26 +250,54 @@ impl App {
         let Some(steps) = self.macros.steps(index) else {
             return;
         };
+        let replaces: Vec<String> = steps
+            .iter()
+            .filter_map(|s| match s {
+                Step::Find(f) if f.asks(self) => Some(f.describe()),
+                _ => None,
+            })
+            .collect();
+        if replaces.is_empty() {
+            self.run_steps(ctx, &steps, times);
+        } else {
+            // once, before the first step, however often it runs
+            crate::find_ops::confirm_macro(self, steps, times, &replaces);
+        }
+    }
+
+    pub fn run_steps(&mut self, ctx: &egui::Context, steps: &[Step], times: Times) {
+        if crate::huge_view::active(self) {
+            crate::huge_view::run_macro(self, ctx, steps, times);
+            return;
+        }
         self.tab().doc.begin_undo_group();
         match times {
             Times::Count(n) => {
                 for _ in 0..n {
-                    self.play_steps(ctx, &steps);
+                    self.play_steps(ctx, steps);
                 }
             }
             Times::UntilEnd => {
+                self.macros.to_end = true;
                 // a guard against macros that never reach the end
                 for _ in 0..100_000 {
-                    let before = {
-                        let d = &self.tab().doc;
-                        (d.revision(), d.sel.caret)
+                    let place = |app: &mut App| {
+                        let tab = app.tab();
+                        let caret = tab.doc.sel.caret;
+                        (tab.id, caret, tab.doc.len_chars() - caret)
                     };
-                    self.play_steps(ctx, &steps);
-                    let d = &self.tab().doc;
-                    if d.sel.caret >= d.len_chars() || (d.revision(), d.sel.caret) == before {
+                    let (tab, caret, rest) = place(self);
+                    self.play_steps(ctx, steps);
+                    let (new_tab, new_caret, new_rest) = place(self);
+                    // nearer to the end, or going up; Replace All, say,
+                    // could change the text for ever
+                    let further = new_tab != tab || new_rest < rest || new_caret < caret;
+                    if self.macros.ended || new_rest == 0 || !further {
                         break;
                     }
                 }
+                self.macros.to_end = false;
+                self.macros.ended = false;
             }
         }
         self.tab().doc.end_undo_group();
@@ -238,10 +332,10 @@ mod tests {
                 modifiers: Modifiers::NONE,
             },
         ]);
-        m.record_command(cmd::IDM_EDIT_UPPERCASE);
-        m.record_command(cmd::IDM_MACRO_STOPRECORDINGMACRO);
+        m.record_command(cmd::IDM_EDIT_UPPERCASE, &Default::default());
+        m.record_command(cmd::IDM_MACRO_STOPRECORDINGMACRO, &Default::default());
         m.stop();
-        m.record_command(cmd::IDM_EDIT_LOWERCASE);
+        m.record_command(cmd::IDM_EDIT_LOWERCASE, &Default::default());
         assert_eq!(
             m.current,
             vec![

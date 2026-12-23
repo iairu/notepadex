@@ -58,6 +58,10 @@ pub struct ViewState {
     pub folds: Option<(u64, &'static str, std::sync::Arc<crate::fold::Levels>)>,
     /// The text `folds` fit, and the one `layout` is of.
     pub folds_at: Option<nex_core::TextState>,
+    /// The fold levels being made in the background, for a large document.
+    pub fold_job: Option<crate::fold::Job>,
+    /// Wakes the window when they are. Without it they are made at once.
+    pub fold_wake: Option<egui::Context>,
     pub layout_at: Option<nex_core::TextState>,
     /// The document is long and being typed in: what comes from all of it
     /// moves along with the text until it rests (crate::pace).
@@ -100,6 +104,14 @@ pub struct ViewState {
     /// What Notepad++ plugins drew on the view (crate::npp, set before
     /// each frame): indicator looks and line markers.
     pub plugin: Option<std::sync::Arc<PluginDecor>>,
+    /// The completion list and the call tip a Notepad++ plugin opened.
+    pub popups: crate::npp::popup::Popups,
+    /// The room the rows under lines have (set every frame): pictures in
+    /// annotations take rows by it.
+    pub note_room: NoteRoom,
+    /// The click-to-expand row under this line was clicked (crate::repl
+    /// shows the rest of the output, or cuts it again).
+    pub note_clicked: Option<usize>,
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
@@ -161,6 +173,9 @@ pub struct ViewState {
     pub shift_lines: isize,
     /// How far the text was scrolled in the last frame, in points.
     pub scroll_top: f32,
+    /// A side of View > Compare: its gaps and colours, and how far it is
+    /// scrolled (crate::compare, set before each frame).
+    pub compare: Option<crate::compare::SideView>,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
 }
@@ -197,6 +212,7 @@ impl Ghost {
             && view.rect.is_none()
             && view.preedit.is_empty()
             && view.lsp.completion.is_none()
+            && view.popups.list.is_none()
             && !self.text.is_empty()
     }
 
@@ -277,10 +293,10 @@ impl PluginDecor {
     }
 
     /// The rows each annotated line has under it.
-    pub fn annotation_rows(&self) -> std::collections::BTreeMap<usize, usize> {
+    pub fn annotation_rows(&self, room: NoteRoom) -> std::collections::BTreeMap<usize, usize> {
         self.annotations
             .iter()
-            .map(|(&l, a)| (l, a.rows.len()))
+            .map(|(&l, a)| (l, a.height(room)))
             .collect()
     }
 }
@@ -297,7 +313,7 @@ pub struct RangeLook {
 }
 
 /// A piece of an annotation in one style.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnnotationRun {
     pub text: String,
     pub fore: Color32,
@@ -308,10 +324,75 @@ pub struct AnnotationRun {
 /// An annotation as drawn: its rows, and how it shows
 /// (`SCI_ANNOTATIONSETVISIBLE`: 1 standard, 2 boxed, 3 indented;
 /// `SCI_EOLANNOTATIONSETVISIBLE`: 1 standard, 2 and up boxed).
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct AnnotationLook {
-    pub rows: Vec<Vec<AnnotationRun>>,
+    /// Shared: the output of a cell can be long, and is handed over every
+    /// frame.
+    pub rows: std::sync::Arc<Vec<Vec<AnnotationRun>>>,
     pub visible: u32,
+    /// Pictures between the rows, in the order they show.
+    pub pictures: Vec<AnnotationPicture>,
+    /// The row that is clicked to see more (or less) of the annotation.
+    pub toggle: Option<usize>,
+}
+
+/// A picture in an annotation (a cell's plot), on rows of its own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnnotationPicture {
+    /// The text row it is above (the number of rows: under them all).
+    pub before: usize,
+    /// Its own size, in points; it is scaled down to the room there is.
+    pub size: egui::Vec2,
+    /// None: not decoded yet, its place is kept.
+    pub texture: Option<egui::TextureId>,
+    /// Drawn on white: a see-through picture made for a light page.
+    pub on_white: bool,
+}
+
+/// The height of a row and the width of the text area, in points.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct NoteRoom {
+    pub row_h: f32,
+    pub width: f32,
+}
+
+impl AnnotationPicture {
+    /// The room above and below it.
+    const GAP: f32 = 4.0;
+
+    fn fitted(&self, room: NoteRoom) -> egui::Vec2 {
+        crate::live_images::fit(self.size, room.width)
+    }
+
+    fn rows(&self, room: NoteRoom) -> usize {
+        ((self.fitted(room).y + 2.0 * Self::GAP) / room.row_h.max(1.0)).ceil() as usize
+    }
+}
+
+impl AnnotationLook {
+    /// The rows it takes, pictures included.
+    pub fn height(&self, room: NoteRoom) -> usize {
+        self.rows.len() + self.pictures.iter().map(|p| p.rows(room)).sum::<usize>()
+    }
+
+    /// Where text row `i` is, counted from the annotation's top.
+    pub fn row_at(&self, i: usize, room: NoteRoom) -> usize {
+        i + self
+            .pictures
+            .iter()
+            .filter(|p| p.before <= i)
+            .map(|p| p.rows(room))
+            .sum::<usize>()
+    }
+
+    /// Where picture `n` starts, counted from the annotation's top.
+    pub fn picture_at(&self, n: usize, room: NoteRoom) -> usize {
+        self.pictures[n].before
+            + self.pictures[..n]
+                .iter()
+                .map(|p| p.rows(room))
+                .sum::<usize>()
+    }
 }
 
 /// How an indicator is drawn (`SCI_INDICSETSTYLE`, `SCI_INDICSETFORE`).
@@ -444,7 +525,7 @@ impl ViewState {
         let mut notes = self
             .plugin
             .as_ref()
-            .map(|p| p.annotation_rows())
+            .map(|p| p.annotation_rows(self.note_room))
             .unwrap_or_default();
         // Live Markdown Editing: the rows of the pictures under their lines
         if let Some(l) = &self.live_md {
@@ -452,10 +533,17 @@ impl ViewState {
                 *notes.entry(line).or_default() += rows;
             }
         }
+        // View > Compare: the gaps where only the other side has lines
+        if let Some(c) = &self.compare {
+            for (&line, &rows) in &c.decor.gaps {
+                *notes.entry(line).or_default() += rows;
+            }
+        }
         let notes_key = {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
             notes.hash(&mut h);
+            self.compare.is_some().hash(&mut h);
             h.finish()
         };
         let key = (
@@ -521,6 +609,10 @@ impl ViewState {
 
     /// The lines folds and View > Hide Lines leave out.
     pub fn hidden_lines(&self, doc: &Document) -> Vec<bool> {
+        // a comparison lines up every line
+        if self.compare.is_some() {
+            return Vec::new();
+        }
         let lines = doc.len_lines();
         let folded = doc.folded_lines();
         let mut hidden = match &self.folds {
@@ -561,7 +653,11 @@ impl ViewState {
         };
         match &self.folds {
             Some((rev, name, levels)) if *rev == doc.revision() && *name == key => levels.clone(),
+            _ if server.is_none() && self.fold_wake.is_some() && crate::fold::waits(doc) => {
+                self.fold_later(doc, language, udl)
+            }
             _ => {
+                self.fold_job = None;
                 let levels = std::sync::Arc::new(match server {
                     Some(r) => crate::fold::from_ranges(doc.len_lines(), &r),
                     None => crate::fold::levels(doc, language, udl),
@@ -571,6 +667,41 @@ impl ViewState {
                 levels
             }
         }
+    }
+
+    /// The fold levels of a large document: those there are, moved along
+    /// with the text, until new ones are made in the background.
+    fn fold_later(
+        &mut self,
+        doc: &Document,
+        language: &'static nex_core::Language,
+        udl: Option<&crate::udl::UserLang>,
+    ) -> std::sync::Arc<crate::fold::Levels> {
+        if let Some(job) = self
+            .fold_job
+            .take_if(|j| j.of(doc, language.name).is_none())
+        {
+            // of another document or language: its thread ends by itself
+            drop(job);
+        }
+        match self.fold_job.as_ref().and_then(|j| j.done()) {
+            Some(levels) => {
+                let at = self.fold_job.take().expect("done").at;
+                let revision = at.revision();
+                self.folds = Some((revision, language.name, std::sync::Arc::new(levels)));
+                self.folds_at = Some(at);
+            }
+            None if self.fold_job.is_none() => {
+                let wake = self.fold_wake.clone().expect("checked");
+                self.fold_job = Some(crate::fold::Job::start(doc, language, udl, wake));
+            }
+            None => {}
+        }
+        if self.folds.as_ref().is_some_and(|f| f.1 != language.name) || !self.move_folds(doc) {
+            self.folds = None;
+            self.folds_at = None;
+        }
+        self.folds.as_ref().map(|f| f.2.clone()).unwrap_or_default()
     }
 
     /// Moves the fold levels along with the text. False when they are of
@@ -1920,6 +2051,7 @@ fn show_editor(
     // View > Word Wrap Column: at a set column, bounded by the window
     view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
     view.wrap_indent = pf.wrap_indent;
+    view.note_room = NoteRoom { row_h, width: room };
     // Live Markdown Editing: the pictures, sized to the text's width
     if let Some(l) = view.live_md.as_mut() {
         crate::live_images::size(ui.ctx(), l, row_h, room);
@@ -1929,6 +2061,17 @@ fn show_editor(
 
     // ---- keyboard --------------------------------------------------------
     let had_focus = ui.memory(|m| m.has_focus(id));
+    // a plugin's list and call tip stand in for NotepadEX's own
+    if view.popups.list.is_some() {
+        view.lsp.completion = None;
+    }
+    if view.popups.tip.is_some() {
+        view.lsp.calltip = None;
+    }
+    let (in_front, pointer) = ui.input(|i| (i.focused, i.pointer.interact_pos()));
+    if view.popups.focus(had_focus && in_front, pointer) && in_front {
+        view.focus = true;
+    }
     // Edit > Paste clicked in the menu or the toolbar: the click took the
     // keyboard from the editor, and the clipboard comes with the frame that
     // gives it back
@@ -1958,7 +2101,11 @@ fn show_editor(
             );
         });
         let mut events = ui.input(|i| i.events.clone());
-        if pasted {
+        if view.popups.accept.is_none() && !view.popups.held.is_empty() {
+            let new = std::mem::take(&mut events);
+            events = std::mem::take(&mut view.popups.held);
+            events.extend(new);
+        } else if pasted {
             events.retain(|e| matches!(e, Event::Paste(_) | Event::PasteImage(_)));
         }
         let before = (
@@ -1971,6 +2118,18 @@ fn show_editor(
         // Esc that closed the list or the tip: no one else sees it
         let mut dismissed = false;
         for ev in events {
+            // an entry of a plugin's list was chosen: it is written first
+            // (crate::npp, before the next frame)
+            if view.popups.accept.is_some() {
+                let input = matches!(
+                    ev,
+                    Event::Text(_) | Event::Key { .. } | Event::Ime(_) | Event::Paste(_)
+                );
+                if input || matches!(ev, Event::Cut | Event::Copy) {
+                    view.popups.held.push(ev);
+                }
+                continue;
+            }
             if view.read_only {
                 // only reading: moving, selecting and copying
                 match &ev {
@@ -1997,12 +2156,17 @@ fn show_editor(
                         t
                     };
                     if (!(m.ctrl || m.command) || m.alt) && !t.is_empty() {
+                        if view.popups.fills_up(&t) {
+                            view.popups.held.push(Event::Text(t));
+                            continue;
+                        }
                         fill_virtual(doc, view);
                         let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         after_typing(doc, view, &t, s);
                         crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
+                        view.popups.typed(doc, &t);
                     }
                 }
                 Event::Copy => {
@@ -2025,6 +2189,7 @@ fn show_editor(
                         after_typing(doc, view, &t, s);
                         crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
+                        view.popups.typed(doc, &t);
                     }
                 }
                 // an empty preedit: the input method was dismissed
@@ -2081,6 +2246,11 @@ fn show_editor(
                     ..
                 } => {
                     let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
+                    let popup_use = view.popups.key(doc, key, modifiers);
+                    if popup_use == crate::npp::popup::KeyUse::Used {
+                        dismissed |= key == Key::Escape;
+                        continue;
+                    }
                     let ghost = view.ghost.as_ref().filter(|g| g.live(doc, view));
                     if let Some(g) = ghost {
                         // an AI completion at the caret
@@ -2121,6 +2291,9 @@ fn show_editor(
                         let revision = doc.revision();
                         handle_key_multi(doc, view, key, modifiers, page_rows, s);
                         crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
+                        if popup_use == crate::npp::popup::KeyUse::Deletes {
+                            view.popups.deleted(doc);
+                        }
                         // servers may format the line that ended
                         if key == Key::Enter && plain && doc.revision() != revision {
                             view.lsp.typed = Some('\n');
@@ -2162,7 +2335,10 @@ fn show_editor(
     } else {
         0.0
     };
-    let content_h = rows as f32 * row_h + beyond;
+    // View > Compare: the gap above the first line
+    let compared = view.compare.as_ref().map(|c| c.decor.clone());
+    let above = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    let content_h = above + rows as f32 * row_h + beyond;
     let reveal = if view.reveal_caret {
         Some(screen_locate(
             &lay,
@@ -2209,12 +2385,25 @@ fn show_editor(
     } else if shift != 0 && scroll_to.is_none() {
         area = area.vertical_scroll_offset((view.scroll_top + shift as f32 * row_h).max(0.0));
     }
-    area.show_viewport(ui, |ui, viewport| {
+    // the two sides of a comparison scroll together
+    if let Some(c) = &mut view.compare {
+        let to = c.scroll_to.take();
+        c.followed = to.is_some();
+        if let Some(to) = to {
+            area = area.scroll_offset(to);
+        }
+    }
+    let shown = area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
             content_w.max(viewport.width()),
             content_h.max(viewport.height()),
         ));
-        let origin = ui.min_rect().min;
+        view.scroll_top = viewport.top();
+        if let Some(c) = &mut view.compare {
+            c.drawn = viewport.min.to_vec2();
+        }
+        let origin = ui.min_rect().min + vec2(0.0, above);
+        let viewport = viewport.translate(vec2(0.0, -above));
         let mut clip = ui.clip_rect();
         clip.max.x = clip.max.x.min(outer.right() - side_w);
         let painter = ui.painter().with_clip_rect(clip);
@@ -2251,7 +2440,6 @@ fn show_editor(
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
 
-        view.scroll_top = viewport.top();
         let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
         let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
         view.visible_lines = (
@@ -2320,6 +2508,9 @@ fn show_editor(
             Sense::click_and_drag()
         };
         let resp = ui.interact(clip, id, sense);
+        if resp.is_pointer_button_down_on() && ui.input(|i| i.pointer.any_pressed()) {
+            view.popups.cancel();
+        }
         // View > Live Markdown Editing: the lines drawn rendered last frame
         let live_hits = view.live_md.as_ref().map(|l| l.hits.clone());
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
@@ -2347,11 +2538,25 @@ fn show_editor(
         if let Some(c) = covered {
             resp.clone().on_hover_text_at_pointer(c.describe());
         }
+        // the row under a cell's output that shows the rest of it
+        let note_room = view.note_room;
+        let notes = view.plugin.clone();
+        let toggle_at = |p: egui::Pos2| -> Option<usize> {
+            let row = row_at(p);
+            if rtl || in_margin(p) || row >= rows || !lay.is_note_row(row) {
+                return None;
+            }
+            let line = lay.line_of_row(row).0;
+            let a = notes.as_ref()?.annotations.get(&line)?;
+            let at = lay.row_of_line(line) + lay.row_count(line) + a.row_at(a.toggle?, note_room);
+            (at == row).then_some(line)
+        };
+        let note_toggle = resp.interact_pointer_pos().map(flip).and_then(toggle_at);
         if hover.is_some_and(|p| !in_margin(p)) {
             let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
             let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
                 crate::live_markdown::hover_clickable(h, doc, p - origin.to_vec2(), ctrl)
-            });
+            }) || hover.and_then(toggle_at).is_some();
             ui.ctx().set_cursor_icon(if clickable {
                 egui::CursorIcon::PointingHand
             } else {
@@ -2374,7 +2579,12 @@ fn show_editor(
             .interact_pointer_pos()
             .map(flip)
             .filter(|p| in_margin(*p));
-        if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
+        if note_toggle.is_some() {
+            // the caret stays where it is
+            if resp.clicked() {
+                view.note_clicked = note_toggle;
+            }
+        } else if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
             match *click {
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
@@ -2702,6 +2912,13 @@ fn show_editor(
         let mut caret_rows: Option<Rect> = None;
         let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
+        if above > 0.0 {
+            let gap = Rect::from_min_max(
+                pos2(clip.left(), origin.y - above),
+                pos2(clip.right(), origin.y),
+            );
+            crate::compare::hatch(&painter, gap, row_h, k.margin_fg.gamma_multiply(0.3));
+        }
         // advances of the glyphs not in ASCII, asked of the font once a frame
         let mut glyph_w: std::collections::HashMap<char, f32> = Default::default();
         // widths of the words the font shapes (Arabic, Indic), a frame long
@@ -2876,6 +3093,35 @@ fn show_editor(
                             caret_rows = Some(caret_rows.map_or(band, |r| r.union(band)));
                         }
                         LineIndicator::None => {}
+                    }
+                }
+                // View > Compare: the line's change, its changed words and
+                // the gap under it
+                if let Some(c) = &compared {
+                    let row =
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h));
+                    if let Some(look) = c.lines.get(&line) {
+                        let (tint, strong) = c.colours(look.kind);
+                        painter.rect_filled(row, 0.0, tint);
+                        for m in &look.marks {
+                            for (x0, x1) in spans(m.start.min(len), m.end.min(len)) {
+                                let r = Rect::from_min_max(
+                                    pos2(x0, y),
+                                    pos2(x1.max(x0 + 2.0), y + row_h),
+                                );
+                                painter.rect_filled(r, 1.0, strong);
+                            }
+                        }
+                    }
+                    if let Some(&n) = c.gaps.get(&line) {
+                        let gap = row.translate(vec2(0.0, row_h));
+                        let gap = gap.with_max_y(gap.top() + n as f32 * row_h);
+                        crate::compare::hatch(
+                            &painter,
+                            gap,
+                            row_h,
+                            k.margin_fg.gamma_multiply(0.3),
+                        );
                     }
                 }
                 // Vertical edge in Background mode: the text past the
@@ -3372,9 +3618,43 @@ fn show_editor(
                 };
                 let x0 = origin.x + text_left + ind;
                 let y0 = origin.y + top as f32 * row_h;
+                for (n, pic) in a.pictures.iter().enumerate() {
+                    let at = a.picture_at(n, note_room);
+                    if top + at >= last || top + at + pic.rows(note_room) < first {
+                        continue;
+                    }
+                    let r = Rect::from_min_size(
+                        pos2(x0, y0 + at as f32 * row_h + AnnotationPicture::GAP),
+                        pic.fitted(note_room),
+                    );
+                    if pic.on_white {
+                        painter.rect_filled(r, 0.0, Color32::WHITE);
+                    }
+                    match pic.texture {
+                        Some(t) => {
+                            let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                            painter.image(t, r, uv, Color32::WHITE);
+                        }
+                        None => {
+                            painter.rect_filled(r, 0.0, tint);
+                        }
+                    }
+                }
                 let mut widest = x0;
-                for (i, runs) in a.rows.iter().enumerate().take(rows) {
-                    let y = y0 + i as f32 * row_h;
+                // a long output: only its rows on screen (a box is as wide
+                // as the widest of all)
+                let seen = if a.visible == 1 {
+                    let taken = a.pictures.iter().map(|p| p.rows(note_room)).sum::<usize>();
+                    first.saturating_sub(top + taken)..last.saturating_sub(top)
+                } else {
+                    0..rows
+                };
+                for (i, runs) in a.rows.iter().enumerate().take(seen.end).skip(seen.start) {
+                    let at = a.row_at(i, note_room);
+                    if at >= rows {
+                        break;
+                    }
+                    let y = y0 + at as f32 * row_h;
                     if a.visible == 1 {
                         // ANNOTATION_STANDARD: the row in the style's background
                         let fill = runs.iter().find_map(|r| r.back).unwrap_or(tint);
@@ -3982,6 +4262,26 @@ fn show_editor(
             }
         }
 
+        // ---- what a Notepad++ plugin opened -------------------------------
+        let place = |pos: usize| {
+            let (row, col) = screen_locate(&lay, doc, pos.min(doc.len_chars()), tab, rtl, false);
+            let x = origin.x + text_left + col as f32 * char_w;
+            let y = origin.y + row as f32 * row_h;
+            (first..last)
+                .contains(&row)
+                .then_some((x, egui::Rangef::new(y, y + row_h)))
+        };
+        let popups = &mut view.popups;
+        if let Some((x, row)) = popups.list.as_ref().and_then(|l| place(l.word_start)) {
+            crate::npp::popup::draw_list(ui, popups, doc, x, row, &font, char_w, id);
+        }
+        if let Some((x, row)) = popups.tip.as_ref().and_then(|t| place(t.at)) {
+            crate::npp::popup::draw_tip(ui, popups, x, row, &font, char_w, id);
+        }
+        if popups.waiting() {
+            ui.ctx().request_repaint();
+        }
+
         // ---- function parameters hint -------------------------------------
         if let Some(tip) = view.lsp.calltip.as_ref() {
             let (row, col) =
@@ -4381,6 +4681,9 @@ fn show_editor(
             }
         }
     });
+    if let Some(c) = &mut view.compare {
+        c.scrolled = shown.state.clamped_offset();
+    }
 }
 
 /// Scintilla's mnemonics of the C0 and C1 control characters and of the
@@ -4972,6 +5275,17 @@ fn paint_indicator(painter: &egui::Painter, r: Rect, look: IndicatorLook) {
 /// centred in the margin cell `r`, at its size (its scale for RGBA
 /// images), made smaller only when the row is too short for it.
 fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::MarkerImage) {
+    let scale = img.scale.max(1) as f32 / 100.0;
+    let mut size = vec2(img.width as f32, img.height as f32) / scale;
+    let fit = (r.height() / size.y)
+        .min(r.width().max(16.0) / size.x)
+        .min(1.0);
+    size *= fit;
+    paint_picture(painter, Rect::from_center_size(r.center(), size), img);
+}
+
+/// Draws a plugin's picture over `rect`.
+pub fn paint_picture(painter: &egui::Painter, rect: Rect, img: &crate::npp::sci::MarkerImage) {
     let ctx = painter.ctx();
     let id = egui::Id::unique(("npp_marker_image", img.key()));
     let tex = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
@@ -4988,13 +5302,6 @@ fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::M
             t
         }
     };
-    let scale = img.scale.max(1) as f32 / 100.0;
-    let mut size = vec2(img.width as f32, img.height as f32) / scale;
-    let fit = (r.height() / size.y)
-        .min(r.width().max(16.0) / size.x)
-        .min(1.0);
-    size *= fit;
-    let rect = Rect::from_center_size(r.center(), size);
     painter.image(
         tex.id(),
         rect,

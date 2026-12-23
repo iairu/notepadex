@@ -21,7 +21,7 @@ description: Record keystrokes and commands as a macro in NotepadEX, play it bac
 <figure><img src="/docs-img/macro-run.webp" alt="A list of fruits where a recorded macro added a bullet to every line after running until the end of the file"><figcaption>A macro that adds a bullet, run to the end of the file.</figcaption></figure>
 
 <h2>Save a macro</h2>
-<p><b>Macro &gt; Save Current Recorded Macro</b> asks for a name and, if you want, a shortcut. Saved macros are listed at the bottom of the Macro menu and in the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, and they are kept in <code>shortcuts.xml</code> in the settings folder, in the same format as Notepad++'s, so macros copied from Notepad++ work too.</p>
+<p><b>Macro &gt; Save Current Recorded Macro</b> asks for a name and, if you want, a shortcut. Saved macros are listed at the bottom of the Macro menu and in the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, and they are kept in <code>shortcuts.xml</code> in the settings folder, in the same format as Notepad++'s, so macros copied from Notepad++ work too, their searches included.</p>
 <p>To rename a macro, change its shortcut or delete it, open <b>Settings &gt; Shortcut Mapper</b> and its <b>Macros</b> tab, or choose <b>Modify Shortcut/Delete Macro</b> at the bottom of the Macro menu.</p>
 
 <h2>What a macro can record</h2>
@@ -29,6 +29,8 @@ description: Record keystrokes and commands as a macro in NotepadEX, play it bac
 <li>Typing, deleting, moving the caret and selecting, with the keyboard.</li>
 <li>Cut, copy and paste.</li>
 <li>Menu commands, such as a line operation or a case conversion.</li>
+<li>Searches in the Find dialog: Find Next, Count, Find All, Replace, Replace All, Find in Files, Mark and the others, each with its text and options. <b>Search &gt; Find Next</b> (<kbd>F3</kbd>) keeps the text it looked for, except after <b>Select and Find Next</b>, which takes the word at the caret each time.</li>
 </ul>
-<p>Mouse clicks in the text and the options typed into dialogs, such as Find and Replace, are not recorded: move with the keyboard while recording, and use <b>Search &gt; Find Next</b> (<kbd>F3</kbd>) to repeat a search you set up before recording.</p>
-<p><b>Macro &gt; Convert Macro to Script</b> (in the desktop program) opens a recorded or saved macro as a <a href="/docs/extensions/lua-scripts/">Lua script</a>. A script can do what a macro can't: decide, count, ask you something and search with options.</p>
+<p>Playing a macro leaves what you have in the Find dialog alone. A macro that replaces in files, in projects or in all open documents asks once before it runs. Run until the end of file, a search does not wrap around, and the macro ends when a search finds nothing more.</p>
+<p>Mouse clicks in the text and the options typed into other dialogs are not recorded: move with the keyboard while recording.</p>
+<p><b>Macro &gt; Convert Macro to Script</b> (in the desktop program) opens a recorded or saved macro as a <a href="/docs/extensions/lua-scripts/">Lua script</a>. A script can do what a macro can't: decide, count and ask you something.</p>

@@ -24,5 +24,15 @@ description: 使用 Zed 扩展提供的调试适配器在 NotepadEX 中调试程
 <li><b>Breakpoints</b>：所有断点，可以跳转或删除。</li>
 <li><b>Output</b>：程序和适配器打印的内容，还有一个输入框，可以在暂停的程序中对表达式求值。</li>
 </ul>
+
+<h2>在异常处停止</h2>
+<p>在 <b>Stop on Exceptions</b> 下勾选要让程序停下的异常类型；每个适配器提供的类型不同。适配器首次启动后会显示该列表，您的选择会保留到以后的会话。</p>
+
+<h2>更改值</h2>
+<p>程序暂停时，双击 <b>Variables</b> 或 Watch 面板中的值，输入新值并按 <kbd>Enter</kbd>；按 <kbd>Esc</kbd> 取消。</p>
+
+<h2>条件、日志点和监视表达式</h2>
+<p><b>Edit Breakpoint</b> 可为断点设置条件、命中次数，或设置一条代替停止而输出的消息。<b>Zed Extensions &gt; Debug &gt; Watch</b> 打开一个面板，其中的表达式在每次停止时求值。</p>
+
 <p>这些命令也可以在命令面板中通过 <b>Debug: …</b> 使用，并可以在快捷键管理中分配按键，例如用 <kbd>F9</kbd> 设置断点，用 <kbd>F10</kbd> 和 <kbd>F11</kbd> 单步执行。</p>
-<div class="callout"><p>调试器是新功能，目前只涵盖基础功能：行断点、单步执行、调用堆栈和变量。条件断点和监视表达式暂时还不支持。它需要桌面程序。</p></div>
+<div class="callout"><p>调试器需要桌面程序。适配器不支持的操作（例如更改值）不会显示。</p></div>

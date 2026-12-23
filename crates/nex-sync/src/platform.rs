@@ -38,6 +38,18 @@ pub trait Platform {
     fn random_bytes(&self, buf: &mut [u8]);
     /// Milliseconds since the Unix epoch.
     fn now_ms(&self) -> u64;
+
+    /// Keeps the content of a document that this device and the cloud last
+    /// agreed on, for the next run: what both sides changed since can then
+    /// be merged. Optional: without it, changes made on both sides while
+    /// the application was closed end in a conflicted copy.
+    fn store_base(&self, _id: &str, _bytes: &[u8]) {}
+    /// What [`store_base`](Self::store_base) kept, if it still has it.
+    fn load_base(&self, _id: &str) -> Option<Vec<u8>> {
+        None
+    }
+    /// Forgets the content kept for one document, or for all of them.
+    fn drop_base(&self, _id: Option<&str>) {}
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

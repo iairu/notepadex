@@ -46,9 +46,20 @@ const FX_PERMISSION_DENIED: u32 = 3;
 /// Bytes asked for or sent by one READ or WRITE; every server takes 32 KB.
 const CHUNK: usize = 32 * 1024;
 /// READ or WRITE requests in flight at once.
-const IN_FLIGHT: usize = 16;
+const IN_FLIGHT: usize = 64;
 /// The largest packet accepted from a server.
 const MAX_PACKET: usize = 1024 * 1024;
+
+/// Takes the parts of a file: where each is, and its bytes.
+pub type Sink<'a> = &'a mut dyn FnMut(u64, &[u8]) -> io::Result<()>;
+
+#[cfg(test)]
+pub fn too_large(limit: u64) -> io::Error {
+    io::Error::other(format!(
+        "the file is larger than {} MB",
+        limit.div_ceil(1024 * 1024)
+    ))
+}
 
 /// What a stat gives.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -376,66 +387,80 @@ impl<R: Read, W: Write> Client<R, W> {
     }
 
     /// The whole content of file `path`; fails past `limit` bytes.
+    #[cfg(test)]
     pub fn read_file(&mut self, path: &str, limit: u64) -> io::Result<Vec<u8>> {
+        let mut out = Vec::new();
+        self.download(path, &mut |offset, data| {
+            let end = offset + data.len() as u64;
+            if end > limit {
+                return Err(too_large(limit));
+            }
+            let (offset, end) = (offset as usize, end as usize);
+            if end > out.len() {
+                out.resize(end, 0);
+            }
+            out[offset..end].copy_from_slice(data);
+            Ok(())
+        })?;
+        Ok(out)
+    }
+
+    /// Reads file `path` and gives `sink` its parts as they come, with
+    /// where each is: not always in order. An error of `sink` stops it.
+    pub fn download(&mut self, path: &str, sink: Sink) -> io::Result<()> {
         let id = self.request(OPEN, Out::default().str(path).u32(FXF_READ).u32(0))?;
         let (kind, rest) = self.reply_to(id)?;
         let handle = Self::expect_handle(kind, &rest)?;
-        let result = self.read_all(&handle, limit);
+        let result = self.read_all(&handle, sink);
         let closed = self.close(&handle);
-        let data = result?;
-        closed?;
-        Ok(data)
+        result?;
+        closed
     }
 
-    fn read_all(&mut self, handle: &[u8], limit: u64) -> io::Result<Vec<u8>> {
-        // the chunks asked for, by request id: their offset
-        let mut pending: HashMap<u32, u64> = HashMap::new();
-        let mut chunks: Vec<(u64, Vec<u8>)> = Vec::new();
+    fn read_all(&mut self, handle: &[u8], sink: Sink) -> io::Result<()> {
+        // the parts asked for, by request id: where they are, and their size
+        let mut pending: HashMap<u32, (u64, u32)> = HashMap::new();
         let mut next: u64 = 0;
+        // what came, and where the last of it ends
+        let (mut got, mut end) = (0u64, 0u64);
         let mut eof = false;
         let mut error = None;
         loop {
-            // nothing is asked past the limit; data past it is an error
-            while !eof && error.is_none() && pending.len() < IN_FLIGHT && next <= limit {
+            while !eof && error.is_none() && pending.len() < IN_FLIGHT {
                 let id = self.request(
                     READ,
                     Out::default().bytes(handle).u64(next).u32(CHUNK as u32),
                 )?;
-                pending.insert(id, next);
+                pending.insert(id, (next, CHUNK as u32));
                 next += CHUNK as u64;
             }
             if pending.is_empty() {
                 break;
             }
             let (kind, id, rest) = self.reply()?;
-            let Some(offset) = pending.remove(&id) else {
+            let Some((offset, size)) = pending.remove(&id) else {
                 continue;
             };
             let mut p = In(&rest);
             match kind {
                 DATA => {
                     let data = p.bytes()?;
-                    let got = data.len() as u64;
-                    if offset + got > limit {
-                        error.get_or_insert_with(|| {
-                            io::Error::other(format!(
-                                "the file is larger than {} MB",
-                                limit.div_ceil(1024 * 1024)
-                            ))
-                        });
+                    if error.is_some() {
                         continue;
                     }
-                    chunks.push((offset, data.to_vec()));
-                    if got < CHUNK as u64 && got > 0 {
-                        // a short read: ask for the rest of this chunk
-                        let id = self.request(
-                            READ,
-                            Out::default()
-                                .bytes(handle)
-                                .u64(offset + got)
-                                .u32((CHUNK as u64 - got) as u32),
-                        )?;
-                        pending.insert(id, offset + got);
+                    let n = data.len() as u32;
+                    if let Err(e) = sink(offset, data) {
+                        error = Some(e);
+                        continue;
+                    }
+                    got += u64::from(n);
+                    end = end.max(offset + u64::from(n));
+                    if 0 < n && n < size {
+                        // a short read: ask for the rest of this part
+                        let (offset, size) = (offset + u64::from(n), size - n);
+                        let fields = Out::default().bytes(handle).u64(offset).u32(size);
+                        let id = self.request(READ, fields)?;
+                        pending.insert(id, (offset, size));
                     }
                 }
                 STATUS => {
@@ -449,60 +474,82 @@ impl<R: Read, W: Write> Client<R, W> {
                 _ => return Err(bad("expected data")),
             }
         }
-        if let Some(e) = error {
-            return Err(e);
+        match error {
+            Some(e) => Err(e),
+            None if got != end => Err(io::Error::other(
+                "the file changed while it was being read: open it again",
+            )),
+            None => Ok(()),
         }
-        chunks.sort_by_key(|(o, _)| *o);
-        let mut out = Vec::new();
-        for (offset, data) in chunks {
-            let offset = offset as usize;
-            if offset > out.len() {
-                // a hole before EOF can only be a server that read short
-                // and said EOF early; what is there is all there is
-                break;
-            }
-            let end = offset + data.len();
-            if end > out.len() {
-                out.resize(end, 0);
-            }
-            out[offset..end].copy_from_slice(&data);
-        }
-        Ok(out)
     }
 
-    /// Writes `data` as the whole content of file `path`, creating it when
-    /// it does not exist. An existing file keeps its owner and permissions.
+    #[cfg(test)]
     pub fn write_file(&mut self, path: &str, data: &[u8]) -> io::Result<()> {
+        self.upload(path, &mut &*data, &mut |_| ())
+    }
+
+    /// Writes what `from` reads as the whole content of file `path`,
+    /// creating it when it does not exist. An existing file keeps its owner
+    /// and permissions. `sent` is told how much more the server has.
+    pub fn upload(
+        &mut self,
+        path: &str,
+        from: &mut dyn Read,
+        sent: &mut dyn FnMut(u64),
+    ) -> io::Result<()> {
         let flags = FXF_WRITE | FXF_CREAT | FXF_TRUNC;
         let id = self.request(OPEN, Out::default().str(path).u32(flags).u32(0))?;
         let (kind, rest) = self.reply_to(id)?;
         let handle = Self::expect_handle(kind, &rest)?;
-        let result = self.write_all(&handle, data);
+        let result = self.write_all(&handle, from, sent);
         let closed = self.close(&handle);
         result?;
         closed
     }
 
-    fn write_all(&mut self, handle: &[u8], data: &[u8]) -> io::Result<()> {
-        let mut pending = 0usize;
-        let mut chunks = data.chunks(CHUNK).enumerate();
+    fn write_all(
+        &mut self,
+        handle: &[u8],
+        from: &mut dyn Read,
+        sent: &mut dyn FnMut(u64),
+    ) -> io::Result<()> {
+        // the sizes of the parts sent, by request id
+        let mut pending: HashMap<u32, u64> = HashMap::new();
+        let mut offset = 0u64;
+        let mut buf = vec![0u8; CHUNK];
+        let mut end = false;
         let mut error = None;
         loop {
-            while pending < IN_FLIGHT && error.is_none() {
-                let Some((i, chunk)) = chunks.next() else {
-                    break;
+            while pending.len() < IN_FLIGHT && error.is_none() && !end {
+                let n = match from.read(&mut buf) {
+                    Ok(n) => n,
+                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                    Err(e) => {
+                        error = Some(e);
+                        break;
+                    }
                 };
-                let offset = (i * CHUNK) as u64;
-                self.request(WRITE, Out::default().bytes(handle).u64(offset).bytes(chunk))?;
-                pending += 1;
+                if n == 0 {
+                    end = true;
+                    break;
+                }
+                let fields = Out::default().bytes(handle).u64(offset).bytes(&buf[..n]);
+                let id = self.request(WRITE, fields)?;
+                pending.insert(id, n as u64);
+                offset += n as u64;
             }
-            if pending == 0 {
+            if pending.is_empty() {
                 break;
             }
-            let (kind, _, rest) = self.reply()?;
-            pending -= 1;
-            if let Err(e) = Self::expect_status(kind, &rest) {
-                error.get_or_insert(e);
+            let (kind, id, rest) = self.reply()?;
+            let Some(n) = pending.remove(&id) else {
+                continue;
+            };
+            match Self::expect_status(kind, &rest) {
+                Ok(()) => sent(n),
+                Err(e) => {
+                    error.get_or_insert(e);
+                }
             }
         }
         match error {

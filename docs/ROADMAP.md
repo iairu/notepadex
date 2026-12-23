@@ -15,6 +15,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections | none: beyond Notepad++ |
+| `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL and MySQL connections on a worker thread, a splitter of SQL scripts, export of results | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
@@ -87,6 +88,9 @@ Principles:
 - Database panel (View > Database): SQLite files, PostgreSQL and MySQL or MariaDB servers.
   Browse tables, page through their rows, run the SQL of a document (`Ctrl+Shift+Enter` in a
   SQL document) and export results as CSV, TSV, JSON, Markdown or INSERT statements.
+  Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
+  transaction in which each statement must be about exactly one row (`nex-db`'s `edit` and
+  `Connection::apply`). Changing and deleting need a primary key.
   Connections are in `databases.json` without passwords; a password is saved only in the
   system's credential store. Desktop only.
 - Go to File, as in VS Code and Zed: `Ctrl+P` (or File > Go to File...) opens the palette
@@ -113,7 +117,8 @@ Principles:
   with the black tone. The title bar's logo is yellow on the black tone, white on the
   other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - File > Collaborate: several people edit the same documents at once, with everybody's
-  carets and selections, connected directly with an invitation. See
+  carets and selections, connected directly with an invitation, or through a relay
+  (`nex-relay`), which the web app joins with, too. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a

@@ -8,6 +8,8 @@
 //!   Messages lists what every statement did.
 //! * A double click on a table shows its rows, page by page, sorted and
 //!   filtered by the database.
+//! * Cells of a table are typed in, rows added and deleted. Commit Changes
+//!   shows the SQL first, and runs it as a whole or not at all.
 //! * Export writes the rows as CSV, TSV, JSON, Markdown or INSERT
 //!   statements, to a file, the clipboard or a new document.
 //! * File > Open of a SQLite file opens it here.

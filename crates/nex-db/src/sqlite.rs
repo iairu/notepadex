@@ -137,6 +137,11 @@ impl Backend for Sqlite {
         Ok(vec![set])
     }
 
+    fn change(&mut self, sql: &str) -> Result<(u64, Vec<String>)> {
+        let n = self.conn.execute(sql, []).map_err(error)?;
+        Ok((n as u64, Vec::new()))
+    }
+
     fn interrupt(&self) -> Interrupt {
         let handle = self.conn.get_interrupt_handle();
         Arc::new(move || handle.interrupt())

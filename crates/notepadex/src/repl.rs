@@ -14,8 +14,11 @@
 //! * Jupyter notebooks (`.ipynb`) open as such a script of cells, with
 //!   their outputs under the cells, and are saved as notebooks again
 //!   with the outputs of the cells run since.
-//! * Pictures (plots) show as a line under the cell; Run > Open Pictures
-//!   of Cell opens them in the image viewer.
+//! * Pictures (plots: PNG, JPEG, GIF and SVG) show under the cell; Run >
+//!   Open Pictures of Cell opens them in the image viewer.
+//! * A long output shows its first rows; a click on the row that says how
+//!   many more there are (or Run > Expand or Collapse Output of Cell)
+//!   shows all of it.
 //!
 //! The web app opens notebooks with their outputs but runs no kernels.
 
@@ -23,13 +26,13 @@
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;
-use crate::editor::{AnnotationLook, AnnotationRun, PluginDecor};
+use crate::editor::{AnnotationLook, AnnotationPicture, AnnotationRun, PluginDecor};
 use egui::Color32;
 use nex_core::{Document, FileFormat, LineMark};
 use nex_kernel::notebook::{self, Notebook};
-use nex_kernel::output::{self, RowKind};
+use nex_kernel::output::RowKind;
 use nex_kernel::{cells, CellKind, Output};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -41,9 +44,10 @@ pub const CMD_REPL_RESTART: i32 = 916_104;
 pub const CMD_REPL_SHUTDOWN: i32 = 916_105;
 pub const CMD_REPL_KERNEL: i32 = 916_106;
 pub const CMD_REPL_PICTURES: i32 = 916_107;
+pub const CMD_REPL_EXPAND: i32 = 916_108;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_REPL_RUN..=CMD_REPL_PICTURES).contains(&id)
+    (CMD_REPL_RUN..=CMD_REPL_EXPAND).contains(&id)
 }
 
 /// Run menu: title and command; 0 is a separator.
@@ -51,6 +55,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Run Cell or Selection", CMD_REPL_RUN),
     ("Run All Cells", CMD_REPL_RUN_ALL),
     ("Clear Outputs", CMD_REPL_CLEAR),
+    ("Expand or Collapse Output of Cell", CMD_REPL_EXPAND),
     ("Open Pictures of Cell", CMD_REPL_PICTURES),
     ("", 0),
     ("Select Kernel…", CMD_REPL_KERNEL),
@@ -99,6 +104,13 @@ pub struct Run {
     started: Option<std::time::Instant>,
     /// Seconds it took.
     pub seconds: Option<f32>,
+    /// All of a long output shows.
+    expanded: bool,
+    /// The pictures among the first `scanned` outputs, by output.
+    pictures: BTreeMap<usize, Picture>,
+    scanned: usize,
+    /// As drawn; None after a change.
+    look: Option<Look>,
 }
 
 impl Run {
@@ -112,6 +124,95 @@ impl Run {
             #[cfg(not(target_arch = "wasm32"))]
             started: None,
             seconds: None,
+            expanded: false,
+            pictures: BTreeMap::new(),
+            scanned: 0,
+            look: None,
+        }
+    }
+
+    /// Forgets the outputs (the kernel's `clear_output`).
+    fn clear(&mut self) {
+        self.outputs.clear();
+        self.pictures.clear();
+        self.scanned = 0;
+        self.look = None;
+    }
+
+    /// Finds the pictures of the outputs that came since the last call.
+    fn scan(&mut self) {
+        for i in self.scanned..self.outputs.len() {
+            if let Some(p) = picture_of(&self.outputs[i]) {
+                self.pictures.insert(i, p);
+            }
+        }
+        self.scanned = self.outputs.len();
+    }
+
+    /// What the editor shows under the run's line.
+    fn annotation(&mut self, dark: bool) -> AnnotationLook {
+        if self.look.as_ref().is_none_or(|l| l.dark != dark) {
+            self.scan();
+            self.look = Some(look_of(self, dark));
+        }
+        let look = self.look.as_ref().expect("made above");
+        let pictures = look.pictures.iter().filter_map(|&(i, before)| {
+            let p = self.pictures.get(&i)?;
+            let (texture, see_through) = match &p.state {
+                PictureState::Ready {
+                    texture,
+                    see_through,
+                } => (Some(texture.id()), *see_through),
+                _ => (None, false),
+            };
+            Some(AnnotationPicture {
+                before,
+                size: p.size,
+                texture,
+                on_white: dark && see_through && !p.for_dark,
+            })
+        });
+        AnnotationLook {
+            rows: look.rows.clone(),
+            visible: 1,
+            pictures: pictures.collect(),
+            toggle: look.toggle,
+        }
+    }
+
+    /// Decodes up to `budget` pictures that wait; true when one was.
+    fn load(&mut self, ctx: &egui::Context, budget: &mut usize) -> bool {
+        self.scan();
+        let mut any = false;
+        for (&i, p) in &mut self.pictures {
+            if !matches!(p.state, PictureState::Waiting) {
+                continue;
+            }
+            if *budget == 0 {
+                return true;
+            }
+            *budget -= 1;
+            any = true;
+            p.state = match decode(&self.outputs[i], p, ctx.pixels_per_point()) {
+                Ok(image) => PictureState::Ready {
+                    see_through: image.pixels().iter().any(|c| c.a() < 255),
+                    texture: ctx.load_texture("repl", image, egui::TextureOptions::LINEAR),
+                },
+                Err(_) => {
+                    self.look = None;
+                    PictureState::Failed
+                }
+            };
+        }
+        any
+    }
+
+    /// Frees the decoded pictures.
+    fn unload(&mut self) {
+        for p in self.pictures.values_mut() {
+            if matches!(p.state, PictureState::Ready { .. }) {
+                p.state = PictureState::Waiting;
+            }
         }
     }
 }
@@ -315,7 +416,7 @@ fn store_for(app: &mut App, di: usize) -> Shared {
 
 // ---- drawing ------------------------------------------------------------------
 
-/// Most rows of output shown under a line.
+/// Most rows of output shown under a line until it is expanded.
 const MAX_ROWS: usize = 40;
 /// Most characters of a row.
 const MAX_CHARS: usize = 400;
@@ -328,6 +429,7 @@ struct Colours {
     stderr: Color32,
     result: Color32,
     media: Color32,
+    link: Color32,
 }
 
 fn colours(dark: bool) -> Colours {
@@ -340,6 +442,7 @@ fn colours(dark: bool) -> Colours {
             stderr: Color32::from_rgb(0xE5, 0xA5, 0x0A),
             result: Color32::from_rgb(0x9C, 0xDC, 0xFE),
             media: Color32::from_rgb(0xC5, 0x86, 0xC0),
+            link: Color32::from_rgb(0x6C, 0xB2, 0xF5),
         }
     } else {
         Colours {
@@ -350,12 +453,105 @@ fn colours(dark: bool) -> Colours {
             stderr: Color32::from_rgb(0xA8, 0x5F, 0x00),
             result: Color32::from_rgb(0x00, 0x55, 0xAA),
             media: Color32::from_rgb(0x88, 0x2E, 0x88),
+            link: Color32::from_rgb(0x0B, 0x5C, 0xC4),
         }
     }
 }
 
-/// The rows shown under a run's line.
-fn rows_of(run: &Run, c: &Colours) -> Vec<Vec<AnnotationRun>> {
+/// A picture among a run's outputs.
+struct Picture {
+    mime: String,
+    /// In points: what the kernel asked for, else the picture's pixels.
+    size: egui::Vec2,
+    /// The metadata says it is made for a dark page.
+    for_dark: bool,
+    state: PictureState,
+}
+
+/// Only the pictures near the screen are decoded and on the graphics
+/// card.
+enum PictureState {
+    Waiting,
+    Ready {
+        texture: egui::TextureHandle,
+        see_through: bool,
+    },
+    /// Shown as a line of text.
+    Failed,
+}
+
+/// The size of output `o`'s picture, in points, and its MIME type; None
+/// when it has none that can be read.
+fn picture_of(o: &Output) -> Option<Picture> {
+    let Output::Data { metadata, .. } = o else {
+        return None;
+    };
+    let (mime, pixels) = o.image()?;
+    let own = match pixels {
+        Some((w, h)) => egui::vec2(w as f32, h as f32),
+        None => {
+            let tree = crate::md_images::parse_svg(&o.image_bytes(mime)?).ok()?;
+            egui::vec2(tree.size().width(), tree.size().height())
+        }
+    };
+    if own.x < 1.0 || own.y < 1.0 {
+        return None;
+    }
+    // a plot for a high-resolution screen has twice the pixels of its size
+    let asked = |k: &str| {
+        let n = metadata[mime][k].as_f64()? as f32;
+        (n >= 1.0 && n.is_finite()).then_some(n)
+    };
+    let size = match (asked("width"), asked("height")) {
+        (Some(w), Some(h)) => egui::vec2(w, h),
+        (Some(w), None) => egui::vec2(w, own.y * w / own.x),
+        (None, Some(h)) => egui::vec2(own.x * h / own.y, h),
+        (None, None) => own,
+    };
+    Some(Picture {
+        mime: mime.to_string(),
+        size,
+        for_dark: metadata["needs_background"] == "dark",
+        state: PictureState::Waiting,
+    })
+}
+
+/// Decodes the picture of output `o`, no larger than it is drawn at
+/// `ppp` pixels per point.
+fn decode(o: &Output, p: &Picture, ppp: f32) -> Result<egui::ColorImage, String> {
+    let bytes = o.image_bytes(&p.mime).ok_or("not base64")?;
+    let tallest = crate::live_images::MAX_HEIGHT * ppp;
+    if p.mime == "image/svg+xml" {
+        let tree = crate::md_images::parse_svg(&bytes)?;
+        let scale = (p.size.y * ppp).min(tallest) / tree.size().height();
+        return crate::md_images::rasterize_svg(&tree, scale);
+    }
+    let mut image = image::load_from_memory(&bytes).map_err(|e| e.to_string())?;
+    let (side, tallest) = (crate::md_images::MAX_SIDE, tallest.ceil() as u32);
+    if image.width() > side || image.height() > tallest {
+        image = image.thumbnail(side, tallest);
+    }
+    let rgba = image.to_rgba8();
+    let size = [rgba.width() as usize, rgba.height() as usize];
+    Ok(egui::ColorImage::from_rgba_unmultiplied(
+        size,
+        rgba.as_raw(),
+    ))
+}
+
+/// What is under a run's line, made again when the run changes.
+struct Look {
+    dark: bool,
+    rows: Arc<Vec<Vec<AnnotationRun>>>,
+    /// The output each picture is of, and the row it is above.
+    pictures: Vec<(usize, usize)>,
+    /// The row that shows the rest, or cuts it again.
+    toggle: Option<usize>,
+}
+
+/// The rows and pictures shown under a run's line.
+fn look_of(run: &Run, dark: bool) -> Look {
+    let c = &colours(dark);
     let run_of = |text: String, fore: Color32| AnnotationRun {
         text,
         fore,
@@ -380,27 +576,61 @@ fn rows_of(run: &Run, c: &Colours) -> Vec<Vec<AnnotationRun>> {
         RunState::Stored => run_of(format!("Out{count}"), c.weak),
     };
     let mut rows = vec![vec![header]];
-    let all: Vec<output::Row> = run.outputs.iter().flat_map(Output::rows).collect();
-    let more = all.len().saturating_sub(MAX_ROWS);
-    for r in all.into_iter().take(MAX_ROWS) {
-        let fore = match r.kind {
-            RowKind::Stdout => c.stdout,
-            RowKind::Stderr => c.stderr,
-            RowKind::Result => c.result,
-            RowKind::Media => c.media,
-            RowKind::Error => c.error,
-        };
-        let mut text = r.text;
-        if let Some((i, _)) = text.char_indices().nth(MAX_CHARS) {
-            text.truncate(i);
-            text.push('\u{2026}');
+    let mut pictures = Vec::new();
+    // rows of text so far, and where the first left out would be
+    let mut text_rows = 0;
+    let mut cut = None;
+    for (i, o) in run.outputs.iter().enumerate() {
+        let picture = run.pictures.get(&i);
+        if picture.is_some_and(|p| !matches!(p.state, PictureState::Failed)) {
+            pictures.push((i, rows.len()));
+            continue;
         }
-        rows.push(vec![run_of(text, fore)]);
+        // what went wrong is never left out
+        let whole = run.expanded || matches!(o, Output::Error { .. });
+        for r in o.rows() {
+            if !matches!(o, Output::Error { .. }) {
+                text_rows += 1;
+            }
+            if !whole && text_rows > MAX_ROWS {
+                if cut.is_none() {
+                    cut = Some(rows.len());
+                    rows.push(Vec::new());
+                }
+                continue;
+            }
+            let fore = match r.kind {
+                RowKind::Stdout => c.stdout,
+                RowKind::Stderr => c.stderr,
+                RowKind::Result => c.result,
+                RowKind::Media => c.media,
+                RowKind::Error => c.error,
+            };
+            let mut text = r.text;
+            if let Some((i, _)) = text.char_indices().nth(MAX_CHARS) {
+                text.truncate(i);
+                text.push('\u{2026}');
+            }
+            rows.push(vec![run_of(text, fore)]);
+        }
     }
-    if more > 0 {
-        rows.push(vec![run_of(format!("\u{2026} {more} more lines"), c.weak)]);
+    if let Some(at) = cut {
+        let more = text_rows - MAX_ROWS;
+        let s = if more == 1 { "" } else { "s" };
+        rows[at] = vec![run_of(
+            format!("\u{25BC} {more} more line{s}, click to show all"),
+            c.link,
+        )];
+    } else if text_rows > MAX_ROWS {
+        cut = Some(rows.len());
+        rows.push(vec![run_of("\u{25B2} Show less".into(), c.link)]);
     }
-    rows
+    Look {
+        dark,
+        rows: Arc::new(rows),
+        pictures,
+        toggle: cut,
+    }
 }
 
 /// Hands the editor the outputs under the lines of tab `index` (called
@@ -410,22 +640,77 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
     let Some(store) = store_of(app, di) else {
         return;
     };
-    let store = lock(&store);
-    if store.runs.is_empty() {
-        return;
-    }
+    let mut store = lock(&store);
     let doc = &app.tabs[di].doc;
-    let c = colours(app.theme.is_dark());
-    for run in &store.runs {
+    let dark = app.theme.is_dark();
+    for run in &mut store.runs {
         let line = doc.line_of_mark(&run.mark);
-        decor.annotations.insert(
-            line,
-            AnnotationLook {
-                rows: rows_of(run, &c),
-                visible: 1,
-            },
-        );
+        decor.annotations.insert(line, run.annotation(dark));
     }
+}
+
+/// How many lines from the screen a cell's pictures are decoded.
+const NEAR: usize = 100;
+/// The most pictures decoded in a frame: a notebook full of plots opens
+/// at once, and they come in.
+const PER_FRAME: usize = 2;
+
+/// Decodes the pictures near what the views show, and frees the others.
+fn load_pictures(app: &App, ctx: &egui::Context) {
+    // the documents on screen, and the lines each view shows of them
+    let mut shown: Vec<(usize, Shared, (usize, usize))> = Vec::new();
+    for second in [false, true] {
+        if let Some(i) = crate::views::shown(app, second) {
+            let di = crate::views::document_index(app, i);
+            if let Some(s) = store_of(app, di) {
+                shown.push((di, s, app.tabs[i].view.visible_lines));
+            }
+        }
+    }
+    let mut budget = PER_FRAME;
+    let mut more = false;
+    for i in 0..app.tabs.len() {
+        let Some(store) = store_of(app, i) else {
+            continue;
+        };
+        let on_screen = shown.iter().filter(|(_, s, _)| Arc::ptr_eq(s, &store));
+        let lines: Vec<(usize, usize)> = on_screen.clone().map(|(_, _, l)| *l).collect();
+        let doc = &app.tabs[on_screen.map(|(di, ..)| *di).next().unwrap_or(i)].doc;
+        for run in &mut lock(&store).runs {
+            let near = !lines.is_empty() && {
+                let line = doc.line_of_mark(&run.mark);
+                lines
+                    .iter()
+                    .any(|&(a, b)| line + NEAR >= a && line <= b + NEAR)
+            };
+            if near {
+                more |= run.load(ctx, &mut budget);
+            } else {
+                run.unload();
+            }
+        }
+    }
+    if more {
+        ctx.request_repaint();
+    }
+}
+
+/// Shows all of the output under `line` of tab `di`, or cuts it again;
+/// what it shows now, None when nothing is left out.
+fn toggle_output(app: &App, di: usize, lines: std::ops::Range<usize>) -> Option<(usize, bool)> {
+    let store = store_of(app, di)?;
+    let doc = &app.tabs[di].doc;
+    let mut store = lock(&store);
+    let run = store
+        .runs
+        .iter_mut()
+        .rev()
+        .find(|r| lines.contains(&doc.line_of_mark(&r.mark)))?;
+    let dark = app.theme.is_dark();
+    run.annotation(dark).toggle?;
+    run.expanded = !run.expanded;
+    run.look = None;
+    Some((doc.line_of_mark(&run.mark), run.expanded))
 }
 
 // ---- commands -----------------------------------------------------------------
@@ -540,6 +825,15 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         CMD_REPL_PICTURES => open_pictures(app, di),
+        CMD_REPL_EXPAND => {
+            let (start, end) = cell_lines(&app.tabs[di].doc);
+            if toggle_output(app, di, start..end).is_none() {
+                app.dialogs.message(
+                    "REPL",
+                    "The cell at the caret has no output that is cut short.",
+                );
+            }
+        }
         _ => {
             #[cfg(not(target_arch = "wasm32"))]
             desktop::run(app, ctx, id, di);
@@ -555,6 +849,19 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     }
 }
 
+/// The lines of the cell at the caret (the caret's line in a script
+/// without cells).
+fn cell_lines(doc: &Document) -> (usize, usize) {
+    let text = doc.text();
+    let caret = doc.line_of(doc.sel.caret);
+    if !cells::has_markers(&text) {
+        return (caret, caret + 1);
+    }
+    let lines: Vec<&str> = text.split('\n').collect();
+    let found = cells::split_lines(&lines);
+    cells::cell_at(&found, caret).map_or((caret, caret + 1), |c| (c.start, c.end))
+}
+
 /// Open Pictures of Cell: the pictures under the caret's cell, in the
 /// image viewer.
 fn open_pictures(app: &mut App, di: usize) {
@@ -562,12 +869,7 @@ fn open_pictures(app: &mut App, di: usize) {
         return;
     };
     let doc = &app.tabs[di].doc;
-    let text = doc.text();
-    let lines: Vec<&str> = text.split('\n').collect();
-    let caret = doc.line_of(doc.sel.caret);
-    let found = cells::split_lines(&lines);
-    let (start, end) =
-        cells::cell_at(&found, caret).map_or((caret, caret + 1), |c| (c.start, c.end));
+    let (start, end) = cell_lines(doc);
     let pictures: Vec<(String, Vec<u8>)> = {
         let s = lock(&store);
         s.run_in(doc, start, end)
@@ -636,8 +938,19 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     #[cfg(not(target_arch = "wasm32"))]
     desktop::frame(app, ctx, &ids);
-    #[cfg(target_arch = "wasm32")]
-    let _ = ctx;
+    // the row under a long output was clicked
+    for i in 0..app.tabs.len() {
+        let Some(line) = app.tabs[i].view.note_clicked.take() else {
+            continue;
+        };
+        let di = crate::views::document_index(app, i);
+        if let Some((line, false)) = toggle_output(app, di, line..line + 1) {
+            // cut again, from far below: back to the cell
+            app.tabs[i].view.scroll_to_line = Some(line);
+        }
+        ctx.request_repaint();
+    }
+    load_pictures(app, ctx);
 }
 
 /// The Notepad++ language of a notebook's cells.
@@ -657,7 +970,7 @@ fn notebook_language(nb: &Notebook) -> &'static nex_core::Language {
 /// The Run menu's items that need a kernel are greyed without one.
 pub fn enabled(app: &App, id: i32) -> bool {
     match id {
-        CMD_REPL_CLEAR | CMD_REPL_PICTURES => {
+        CMD_REPL_CLEAR | CMD_REPL_PICTURES | CMD_REPL_EXPAND => {
             if app.tabs.is_empty() {
                 return false;
             }
@@ -688,6 +1001,7 @@ mod desktop {
     use super::*;
     use nex_kernel::kernel::{Event, Kernel};
     use nex_kernel::kernelspec::{self, KernelSpec};
+    use nex_kernel::output;
 
     /// A document's kernel.
     pub struct Session {
@@ -839,6 +1153,7 @@ mod desktop {
         for r in lock(&store).runs.iter_mut() {
             if matches!(r.state, RunState::Queued | RunState::Running) {
                 r.state = RunState::Error;
+                r.look = None;
                 output::push(
                     &mut r.outputs,
                     Output::Stream {
@@ -881,6 +1196,7 @@ mod desktop {
                     Event::Busy(_) => {}
                     Event::Started { exec, count } => {
                         if let Some(r) = lock(&store).runs.iter_mut().find(|r| r.exec == exec) {
+                            r.look = None;
                             r.state = RunState::Running;
                             r.count = count;
                             r.started = Some(std::time::Instant::now());
@@ -892,12 +1208,13 @@ mod desktop {
                                 r.state = RunState::Running;
                                 r.started.get_or_insert_with(std::time::Instant::now);
                             }
+                            r.look = None;
                             output::push(&mut r.outputs, output);
                         }
                     }
                     Event::Clear { exec } => {
                         if let Some(r) = lock(&store).runs.iter_mut().find(|r| r.exec == exec) {
-                            r.outputs.clear();
+                            r.clear();
                         }
                     }
                     Event::Done {
@@ -907,6 +1224,7 @@ mod desktop {
                         seconds,
                     } => {
                         if let Some(r) = lock(&store).runs.iter_mut().find(|r| r.exec == exec) {
+                            r.look = None;
                             r.state = if ok { RunState::Ok } else { RunState::Error };
                             r.count = count.or(r.count);
                             r.seconds =
@@ -1106,10 +1424,119 @@ mod tests {
             name: "stdout".into(),
             text: (0..100).map(|i| format!("{i}\n")).collect(),
         });
-        let rows = rows_of(&run, &colours(true));
-        assert_eq!(rows.len(), 1 + MAX_ROWS + 1);
-        assert_eq!(rows[0][0].text, "\u{2714} [2]");
-        assert!(rows.last().unwrap()[0].text.contains("60 more"));
+        let a = run.annotation(true);
+        assert_eq!(a.rows.len(), 1 + MAX_ROWS + 1);
+        assert_eq!(a.rows[0][0].text, "\u{2714} [2]");
+        assert_eq!(a.toggle, Some(1 + MAX_ROWS));
+        assert!(a.rows[1 + MAX_ROWS][0].text.contains("60 more lines"));
+        // expanded: every row, and one to cut it again
+        run.expanded = true;
+        run.look = None;
+        let a = run.annotation(true);
+        assert_eq!(a.rows.len(), 1 + 100 + 1);
+        assert_eq!(a.rows[100][0].text, "99");
+        assert_eq!(a.toggle, Some(101));
         d.set_caret(0, false);
+    }
+
+    fn png(w: u32, h: u32, alpha: u8) -> String {
+        use base64::Engine;
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(w, h, image::Rgba([200, 30, 30, alpha]))
+            .write_to(&mut out, image::ImageFormat::Png)
+            .unwrap();
+        base64::engine::general_purpose::STANDARD.encode(out.into_inner())
+    }
+
+    fn shown(data: serde_json::Value, metadata: serde_json::Value) -> Output {
+        Output::from_message(
+            "display_data",
+            &serde_json::json!({ "data": data, "metadata": metadata }),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn plots_show_between_the_rows() {
+        let d = Document::from_bytes(b"x");
+        let mut run = Run::new(d.line_mark(0), 1, RunState::Ok);
+        let text = |t: String| Output::Stream {
+            name: "stdout".into(),
+            text: t,
+        };
+        let long: String = (0..60).map(|i| format!("{i}\n")).collect();
+        run.outputs = vec![
+            text("before\n".into()),
+            shown(
+                serde_json::json!({"image/png": png(200, 100, 255), "text/plain": "<Figure>"}),
+                serde_json::json!({"image/png": {"width": 100}}),
+            ),
+            text(long),
+            shown(
+                serde_json::json!({"image/svg+xml": "<svg xmlns='http://www.w3.org/2000/svg' width='50' height='40'/>"}),
+                serde_json::json!({}),
+            ),
+            // not a picture after all: its line of text stays
+            shown(
+                serde_json::json!({"image/png": "AAAA"}),
+                serde_json::json!({}),
+            ),
+        ];
+        let a = run.annotation(false);
+        let places: Vec<_> = a.pictures.iter().map(|p| (p.before, p.size)).collect();
+        // the second is under the cut, and still shows
+        let cut = a.toggle.unwrap();
+        assert_eq!(
+            places,
+            [
+                (2, egui::vec2(100.0, 50.0)),
+                (cut + 1, egui::vec2(50.0, 40.0))
+            ]
+        );
+        // places on rows of 20 points: 50 + 8 is 3 rows, 40 + 8 is 3
+        let room = crate::editor::NoteRoom {
+            row_h: 20.0,
+            width: 500.0,
+        };
+        assert_eq!(a.height(room), a.rows.len() + 6);
+        assert_eq!(a.picture_at(0, room), 2);
+        assert_eq!(a.row_at(1, room), 1);
+        assert_eq!(a.row_at(2, room), 5);
+        assert_eq!(a.picture_at(1, room), cut + 1 + 3);
+    }
+
+    #[test]
+    fn pictures_are_decoded_and_freed() {
+        let ctx = egui::Context::default();
+        let d = Document::from_bytes(b"x");
+        let mut run = Run::new(d.line_mark(0), 1, RunState::Ok);
+        let mut cut_off = png(30, 20, 255);
+        cut_off.truncate(40);
+        run.outputs = vec![
+            shown(
+                serde_json::json!({"image/png": png(30, 20, 0)}),
+                serde_json::json!({}),
+            ),
+            shown(
+                serde_json::json!({"image/png": cut_off}),
+                serde_json::json!({}),
+            ),
+        ];
+        assert_eq!(run.annotation(true).pictures.len(), 2);
+        let mut budget = 1;
+        assert!(run.load(&ctx, &mut budget));
+        budget = 1;
+        assert!(run.load(&ctx, &mut budget));
+        budget = 1;
+        assert!(!run.load(&ctx, &mut budget));
+        // the broken one is a line of text now
+        let a = run.annotation(true);
+        assert_eq!(a.pictures.len(), 1);
+        assert!(a.pictures[0].texture.is_some());
+        assert!(a.pictures[0].on_white);
+        assert!(!run.annotation(false).pictures[0].on_white);
+        assert!(a.rows.last().unwrap()[0].text.starts_with("[image/png"));
+        run.unload();
+        assert!(run.annotation(true).pictures[0].texture.is_none());
     }
 }

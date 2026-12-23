@@ -9,6 +9,7 @@
 //! `%APPDATA%\Notepad++\stylers.xml` in Notepad++), or Notepad++'s own
 //! default and dark mode themes.
 
+use crate::syntax_window::{self as window, Window};
 use crate::theme::{EditorColors, Theme};
 use egui::Color32;
 use nex_core::{Change, Document, Language, TextState};
@@ -17,9 +18,11 @@ use nex_syntax::{
     grammars, DocSyntax, HighlightConfig, Loading, OutlineItem, Registry, Style, StyleSheet,
 };
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::Arc;
 
-/// Documents above this size are not highlighted.
+/// Documents above this size are not parsed as a whole: only what is
+/// around the lines on screen is ([`crate::syntax_window`]).
 const MAX_BYTES: usize = 16 << 20;
 
 /// Command palette entries (outside the Notepad++ command range).
@@ -56,9 +59,57 @@ struct Tab {
     outline: Option<(u64, Arc<Vec<OutlineItem>>)>,
     /// The runnables, and the revision they are of.
     runnables: Option<(u64, Arc<Vec<nex_syntax::Runnable>>)>,
+    /// The parts of a large document that are parsed, the one used last
+    /// first; `parser` is not used then.
+    parts: Vec<Part>,
+}
+
+/// The parts kept of a document: the editor's, the minimap's and that of
+/// the other view.
+const MAX_PARTS: usize = 3;
+
+/// A parsed part of a large document.
+struct Part {
+    window: Window,
+    parser: Parser,
+    /// The text of the document the part is of.
+    at: Option<TextState>,
 }
 
 impl Tab {
+    fn new(parser: Parser) -> Tab {
+        Tab {
+            parser,
+            at: None,
+            outline: None,
+            runnables: None,
+            parts: Vec::new(),
+        }
+    }
+
+    /// The highlights of `range` (bytes of the document), from its first
+    /// part when it is `large`.
+    fn spans(
+        &mut self,
+        registry: &mut Registry,
+        large: bool,
+        range: Range<usize>,
+        keep: &dyn Fn(u32) -> bool,
+    ) -> Vec<nex_syntax::Span> {
+        if !large {
+            return self.parser.highlights(registry, range, keep);
+        }
+        let Some(Part { window, parser, .. }) = self.parts.first_mut() else {
+            return Vec::new();
+        };
+        let inside = window.inside(range.start)..window.inside(range.end);
+        let mut spans = parser.highlights(registry, inside, keep);
+        for s in &mut spans {
+            (s.start, s.end) = (window.outside(s.start), window.outside(s.end));
+        }
+        spans
+    }
+
     /// Moves the outline and the runnables along with the text. They keep
     /// their revision, so they are made again when that is asked for.
     fn move_items(&mut self, c: &Change) {
@@ -94,6 +145,26 @@ enum Parser {
 }
 
 impl Parser {
+    /// Another parser of the same language.
+    fn again(&self, registry: &mut Registry) -> Parser {
+        match self {
+            Parser::Tree { config, .. } => Parser::Tree {
+                config: config.clone(),
+                doc: DocSyntax::new(registry, config.clone()),
+            },
+            Parser::Lexer(doc) => Parser::Lexer(LexDoc::new(doc.lexer())),
+        }
+    }
+
+    /// Bytes of the text that the grammar could not make sense of; `None`
+    /// for a lexer, which does not tell.
+    fn errors(&self) -> Option<usize> {
+        match self {
+            Parser::Tree { doc, .. } => Some(doc.error_bytes()),
+            Parser::Lexer(_) => None,
+        }
+    }
+
     fn set_text(&mut self, text: String) {
         match self {
             Parser::Tree { doc, .. } => doc.set_text(text),
@@ -282,6 +353,8 @@ pub fn themes() -> Vec<NppTheme> {
 
 pub struct Syntax {
     pub enabled: bool,
+    /// [`MAX_BYTES`]; less in the tests.
+    limit: usize,
     registry: Registry,
     tabs: HashMap<u64, Tab>,
     /// Style key to how it is drawn; `None` inside: not drawn.
@@ -315,6 +388,7 @@ impl Syntax {
     pub fn new() -> Syntax {
         Syntax {
             enabled: true,
+            limit: MAX_BYTES,
             registry: Registry::new(),
             tabs: HashMap::new(),
             palette: Vec::new(),
@@ -373,7 +447,7 @@ impl Syntax {
     /// Starts compiling the grammar of a document in the background, so
     /// it is (nearly) ready by the time the document is drawn.
     pub fn prepare(&mut self, lang: &Language, doc: &Document) {
-        if self.enabled && doc.len_bytes() <= MAX_BYTES {
+        if self.enabled {
             let _ = self.config_for(lang, doc);
         }
     }
@@ -425,6 +499,7 @@ impl Syntax {
             self.sql_backslash = on;
             for t in self.tabs.values_mut() {
                 t.at = None;
+                t.parts.clear();
             }
         }
     }
@@ -611,19 +686,25 @@ impl Syntax {
         first: usize,
         last: usize,
     ) -> Vec<Vec<Run>> {
-        if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
+        let last = last.min(doc.len_lines());
+        if !self.enabled || first >= last {
             return Vec::new();
         }
         if !self.prepare_tab(tab_id, lang, doc) {
             return Vec::new();
         }
         self.resolve(extension_theme);
-        self.bring_up_to_date(tab_id, lang, doc);
-        let tab = self.tabs.get_mut(&tab_id).expect("just made");
-
-        let last = last.min(doc.len_lines());
         let start = doc.char_to_offset(doc.line_start(first));
         let end = doc.char_to_offset(doc.line_full_end(last - 1));
+        let large = doc.len_bytes() > self.limit;
+        if large {
+            if !self.part(tab_id, lang, doc, start..end) {
+                return Vec::new();
+            }
+        } else {
+            self.bring_up_to_date(tab_id, lang, doc);
+        }
+        let tab = self.tabs.get_mut(&tab_id).expect("just made");
         let palette = &self.palette;
         // keys made while highlighting (an injected language) are drawn
         // from the next frame on
@@ -631,7 +712,7 @@ impl Syntax {
             Some(Some(p)) => p.is_some(),
             _ => true,
         };
-        let spans = tab.parser.highlights(&mut self.registry, start..end, &keep);
+        let spans = tab.spans(&mut self.registry, large, start..end, &keep);
         self.resolve(extension_theme);
 
         let mut out = Vec::with_capacity(last - first);
@@ -675,15 +756,8 @@ impl Syntax {
         if let Some(lexer) = lexer_for(lang, doc) {
             if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Lexer(d), .. }) if std::ptr::eq(d.lexer(), lexer))
             {
-                self.tabs.insert(
-                    tab_id,
-                    Tab {
-                        parser: Parser::Lexer(LexDoc::new(lexer)),
-                        at: None,
-                        outline: None,
-                        runnables: None,
-                    },
-                );
+                let parser = Parser::Lexer(LexDoc::new(lexer));
+                self.tabs.insert(tab_id, Tab::new(parser));
             }
         } else {
             let config = match self.config_for(lang, doc) {
@@ -703,7 +777,7 @@ impl Syntax {
     /// The char ranges of lines `first..last` that a highlight name
     /// matching `wanted` covers ("comment", "string"...), one list a line,
     /// for the spell checker. `None` without highlighting (switched off,
-    /// a document too large, or the grammar still loading).
+    /// lines too long, or the grammar still loading).
     pub fn capture_ranges(
         &mut self,
         tab_id: u64,
@@ -713,23 +787,28 @@ impl Syntax {
         last: usize,
         wanted: impl Fn(&str) -> bool,
     ) -> Option<Vec<Vec<(usize, usize)>>> {
-        if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
+        if !self.enabled || first >= last || doc.is_outside() {
             return None;
         }
         if !self.prepare_tab(tab_id, lang, doc) {
             return None;
         }
-        self.bring_up_to_date(tab_id, lang, doc);
-        let tab = self.tabs.get_mut(&tab_id)?;
         let last = last.min(doc.len_lines());
         if first >= last {
             return Some(Vec::new());
         }
         let start = doc.char_to_offset(doc.line_start(first));
         let end = doc.char_to_offset(doc.line_full_end(last - 1));
-        let spans = tab
-            .parser
-            .highlights(&mut self.registry, start..end, &|_| true);
+        let large = doc.len_bytes() > self.limit;
+        if large {
+            if !self.part(tab_id, lang, doc, start..end) {
+                return None;
+            }
+        } else {
+            self.bring_up_to_date(tab_id, lang, doc);
+        }
+        let tab = self.tabs.get_mut(&tab_id)?;
+        let spans = tab.spans(&mut self.registry, large, start..end, &|_| true);
         let mut out = Vec::with_capacity(last - first);
         let mut si = 0;
         for line in first..last {
@@ -766,16 +845,169 @@ impl Syntax {
         if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Tree { config: c, .. }, .. }) if Arc::ptr_eq(c, &config))
         {
             let doc = DocSyntax::new(&mut self.registry, config.clone());
-            self.tabs.insert(
-                tab_id,
-                Tab {
-                    parser: Parser::Tree { config, doc },
-                    at: None,
-                    outline: None,
-                    runnables: None,
-                },
-            );
+            let parser = Parser::Tree { config, doc };
+            self.tabs.insert(tab_id, Tab::new(parser));
         }
+    }
+
+    /// Makes the first part of tab `tab_id`, whose document is large, one
+    /// that has bytes `range` of the text as it is now. False when that is
+    /// too much to parse.
+    fn part(&mut self, tab_id: u64, lang: &Language, doc: &Document, range: Range<usize>) -> bool {
+        if range.len() > window::LONGEST {
+            return false;
+        }
+        let sql = self.sql_backslash && lang.lang_type == nex_core::LangType::SQL;
+        let Some(tab) = self.tabs.get_mut(&tab_id) else {
+            return false;
+        };
+        if tab.at.is_some() {
+            // it was small until now
+            *tab = Tab::new(tab.parser.again(&mut self.registry));
+        }
+        let rope = doc.rope();
+        let slice = |r: Range<usize>| -> String { rope.chunks_in_range(r).collect() };
+        let whole = |w: &Window| {
+            let mut text = String::with_capacity(w.lead.len() + w.end - w.start);
+            text.push_str(w.lead);
+            text.extend(rope.chunks_in_range(w.start..w.end));
+            // the escapes keep every byte where it is
+            if sql {
+                sql_escapes(text)
+            } else {
+                text
+            }
+        };
+
+        // the parts there are follow the text
+        tab.parts.retain_mut(|p| {
+            let Some(at) = &p.at else { return false };
+            if doc.is_state(at) {
+                return true;
+            }
+            let Some(c) = doc.change_since(at) else {
+                return false;
+            };
+            let before = p.window.clone();
+            if !p.window.follow(&c) {
+                return false;
+            }
+            p.at = Some(doc.text_state());
+            let within = before.start <= c.start && c.old_end <= before.end;
+            if within {
+                let row = rope.offset_to_point(p.window.start).row as usize;
+                let inner = p.window.change(&c, row);
+                let new = slice(c.start..c.new_end);
+                if sql || !p.parser.edit(&inner, &new) {
+                    // compares the two, and parses what is new
+                    p.parser.set_text(whole(&p.window));
+                }
+            }
+            true
+        });
+        if let Some(i) = tab.parts.iter().position(|p| p.window.covers(&range)) {
+            tab.parts[..=i].rotate_right(1);
+            return true;
+        }
+
+        // another part, around the range
+        let line_at = |at: usize| {
+            let row = rope.offset_to_point(at).row;
+            rope.point_to_offset(nex_core::text::Point::new(row, 0))
+        };
+        let clip = |at: usize| rope.clip_offset(at.min(rope.len()), nex_core::text::Bias::Left);
+        let mut from = line_at(clip(range.start.saturating_sub(window::BEHIND)));
+        if range.start - from > window::LONGEST {
+            // a very long line before the screen
+            from = range.start;
+        }
+        let before = slice(from..range.start);
+        let start = from + window::start_in(&before, lang.lang_type);
+        // whole lines, unless they are very long
+        let end = clip(range.end + window::AHEAD);
+        let end = line_at(end).max(range.end);
+        let head = slice(0..clip(256));
+        let make = |start: usize, parser: &Parser, registry: &mut Registry| {
+            let window = Window {
+                start,
+                end,
+                lead: window::lead(lang.lang_type, &slice(start..end), &head),
+            };
+            let mut parser = parser.again(registry);
+            parser.set_text(whole(&window));
+            Part {
+                window,
+                parser,
+                at: Some(doc.text_state()),
+            }
+        };
+        let mut part = make(start, &tab.parser, &mut self.registry);
+        if let Some(errors) = part.parser.errors().filter(|e| *e > 0) {
+            let other = window::other_start(&slice(start..range.start), lang.lang_type)
+                .map(|at| make(start + at, &tab.parser, &mut self.registry));
+            if let Some(other) = other {
+                if other.parser.errors().is_some_and(|e| e < errors) {
+                    part = other;
+                }
+            }
+        }
+        tab.parts.insert(0, part);
+        tab.parts.truncate(MAX_PARTS);
+        true
+    }
+
+    /// The colours of `range` (bytes) of `text`, a part of a document that
+    /// is not in memory ([`crate::huge_view`]), as byte ranges of `text`.
+    /// `lead` is what is parsed before it. The part before it is parsed on
+    /// from when little changed.
+    #[allow(clippy::too_many_arguments)]
+    pub fn fragment(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+        lead: &'static str,
+        text: &str,
+        range: Range<usize>,
+    ) -> Option<Vec<(Range<usize>, Paint)>> {
+        if !self.enabled || !self.prepare_tab(tab_id, lang, doc) {
+            return None;
+        }
+        self.resolve(extension_theme);
+        let sql = self.sql_backslash && lang.lang_type == nex_core::LangType::SQL;
+        let tab = self.tabs.get_mut(&tab_id)?;
+        if tab.parts.is_empty() {
+            let parser = tab.parser.again(&mut self.registry);
+            tab.parts.push(Part {
+                window: Window {
+                    start: 0,
+                    end: 0,
+                    lead,
+                },
+                parser,
+                at: None,
+            });
+        }
+        let part = &mut tab.parts[0];
+        part.window = Window {
+            start: 0,
+            end: text.len(),
+            lead,
+        };
+        let all = format!("{lead}{text}");
+        part.parser
+            .set_text(if sql { sql_escapes(all) } else { all });
+        let palette = &self.palette;
+        let keep = |k: u32| match palette.get(k as usize) {
+            Some(Some(p)) => p.is_some(),
+            _ => true,
+        };
+        let spans = tab.spans(&mut self.registry, true, range, &keep);
+        self.resolve(extension_theme);
+        let paint =
+            |s: nex_syntax::Span| Some((s.start..s.end, (*self.palette.get(s.key as usize)?)??));
+        Some(spans.into_iter().filter_map(paint).collect())
     }
 
     /// Gives the parser of tab `tab_id` the document's text, when it
@@ -785,6 +1017,7 @@ impl Syntax {
         let Some(tab) = self.tabs.get_mut(&tab_id) else {
             return;
         };
+        tab.parts.clear();
         if tab.at.as_ref().is_some_and(|at| doc.is_state(at)) {
             return;
         }
@@ -819,7 +1052,8 @@ impl Syntax {
         doc: &Document,
         busy: bool,
     ) -> Option<Arc<Vec<OutlineItem>>> {
-        if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
+        // of a file that stays on the disk there is no text here
+        if doc.len_bytes() > self.limit || doc.is_outside() || lexer_for(lang, doc).is_some() {
             return None;
         }
         let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
@@ -853,7 +1087,8 @@ impl Syntax {
         doc: &Document,
         busy: bool,
     ) -> Option<Arc<Vec<nex_syntax::Runnable>>> {
-        if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
+        // of a file that stays on the disk there is no text here
+        if doc.len_bytes() > self.limit || doc.is_outside() || lexer_for(lang, doc).is_some() {
             return None;
         }
         let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
@@ -1033,5 +1268,100 @@ mod tests {
         assert_eq!(char_index("abc", 2), 2);
         assert_eq!(char_index("héllo", 3), 2);
         assert_eq!(char_index("héllo", 99), 5);
+    }
+
+    /// Share of the lines of `text` that have the same colours when only a
+    /// part around them is parsed, ten lines at a time.
+    fn alike(file: &str, text: &str) -> f64 {
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.path = Some(file.into());
+        let lang = nex_core::lang::detect(std::path::Path::new(file));
+        let mut whole = Syntax::new();
+        whole.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+        whole.wait(lang, &doc);
+        let mut parts = Syntax::new();
+        parts.limit = 0;
+        parts.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+        parts.wait(lang, &doc);
+        let n = doc.len_lines();
+        let (mut same, mut all) = (0, 0);
+        // twice: what is injected is drawn from the second frame on
+        whole.lines(1, lang, &doc, None, 0, n);
+        let expected = whole.lines(1, lang, &doc, None, 0, n);
+        assert!(expected.iter().any(|l| !l.is_empty()), "{file}: colours");
+        for first in (0..n - 10).step_by(n / 40) {
+            parts.lines(1, lang, &doc, None, first, first + 10);
+            let got = parts.lines(1, lang, &doc, None, first, first + 10);
+            for (a, b) in got.iter().zip(&expected[first..]) {
+                all += 1;
+                same += (a == b) as usize;
+            }
+        }
+        same as f64 / all as f64
+    }
+
+    #[test]
+    fn a_part_has_the_colours_of_the_whole() {
+        let repeat = |part: &str| -> String {
+            (0..400_000 / part.len())
+                .map(|i| part.replace("{n}", &i.to_string()))
+                .collect()
+        };
+        let json = repeat("    {\n      \"id\": {n},\n      \"on\": true,\n      \"name\": \"a b\",\n      \"tags\": [\n        \"x\",\n        null\n      ]\n    },\n");
+        let py = repeat("def f_{n}(a, b=1):\n    \"\"\"What it does.\n\n    it's \"quoted\" and for if while\n    \"\"\"\n    # a comment\n    return a + b * {n}\n\n\nclass C_{n}:\n    x = 'text'\n\n");
+        let cases = [
+            ("a.json", format!("{{\n  \"rows\": [\n{json}    {{}}\n  ]\n}}\n")),
+            ("a.py", py),
+            ("a.rs", repeat("/// Item {n}\npub fn item_{n}(v: &[u32]) -> Option<String> {\n    // a note\n    let s = \"text\";\n    Some(format!(\"{s}: {}\", v.len() + {n}))\n}\n\n")),
+            ("a.xml", format!("<rows>\n{}</rows>\n", repeat("  <row id=\"{n}\">\n    <!-- note -->\n    <name>a &amp; b</name>\n  </row>\n"))),
+            ("a.sql", repeat("-- table {n}\nCREATE TABLE t{n} (id INT PRIMARY KEY, name TEXT);\nINSERT INTO t{n} VALUES ({n}, 'a b'), (2, 'c');\n")),
+            ("a.c", repeat("/* item {n}\n * more of it\n */\nstatic int f{n}(const char *s) {\n    if (*s == 'a') {\n        return {n};\n    }\n    return 0;\n}\n\n")),
+            ("a.js", repeat("export function f{n}(a) {\n  const t = `x ${a}\n  if for let`;\n  return t + \"s\"; // note\n}\n\n")),
+            ("a.php", format!("<?php\n{}", repeat("/** doc */\nfunction f{n}($a) {\n    echo \"x $a\";\n    return {n};\n}\n\n"))),
+            ("a.html", format!("<html>\n<body>\n{}</body>\n</html>\n", repeat("<div class=\"a\">\n  <p>text {n}</p>\n  <script>\n    let a = {n};\n  </script>\n</div>\n"))),
+            ("a.css", repeat(".c{n} {\n  color: #ff0000;\n  margin: 0 {n}px;\n}\n")),
+            ("a.pl", repeat("# note {n}\nsub f{n} {\n    my ($a) = @_;\n    print \"x $a\";\n}\n\n")),
+            ("a.yaml", format!("rows:\n{}", repeat("  - id: {n}\n    name: \"a b\"\n    on: true\n"))),
+            ("a.md", repeat("## Part {n}\n\nSome *text* with `code`.\n\n- one\n- two\n\n```rust\nlet a = 1;\n```\n\n")),
+        ];
+        for (file, text) in cases {
+            let share = alike(file, &text);
+            println!("{file}: {share:.3}");
+            assert!(share > 0.97, "{file}: {share}");
+        }
+    }
+
+    #[test]
+    fn a_part_follows_the_edits() {
+        let text = "fn a() {\n    let s = \"text\";\n}\n".repeat(20_000);
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.path = Some("a.rs".into());
+        let lang = nex_core::lang::detect(std::path::Path::new("a.rs"));
+        let mut s = Syntax::new();
+        s.limit = 0;
+        s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+        s.wait(lang, &doc);
+        let first = 30_000;
+        let before = s.lines(1, lang, &doc, None, first, first + 6);
+        assert_eq!(before.len(), 6);
+        // far above, on screen, and far below
+        doc.replace_range(0, 0, "// one\n// two\n");
+        assert_eq!(s.lines(1, lang, &doc, None, first + 2, first + 8), before);
+        assert_eq!(s.tabs[&1].parts.len(), 1, "the same part, moved");
+        let at = doc.line_start(first + 2);
+        doc.replace_range(at, at, "// new\n");
+        let after = s.lines(1, lang, &doc, None, first + 2, first + 9);
+        assert_eq!(after[1..], before[..]);
+        assert_eq!(after[0].len(), 1);
+        let end = doc.len_chars();
+        doc.replace_range(end - 9, end, "");
+        assert_eq!(s.lines(1, lang, &doc, None, first + 3, first + 9), before);
+        assert_eq!(s.tabs[&1].parts.len(), 1);
+        // all of it goes
+        doc.replace_range(0, doc.len_chars(), "fn b() {}\n");
+        assert_eq!(s.lines(1, lang, &doc, None, 0, 1).len(), 1);
+        // and lines without end are left alone
+        doc.insert(&"x ".repeat(window::LONGEST));
+        assert!(s.lines(1, lang, &doc, None, 0, 9).is_empty());
     }
 }

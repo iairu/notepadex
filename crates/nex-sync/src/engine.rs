@@ -2,8 +2,10 @@
 //! brings both to the same state.
 
 use crate::auth::{self, PendingAuth, Tokens};
+use crate::dropbox::{self, Watched};
 use crate::hash::hex;
-use crate::platform::{Platform, SyncError};
+use crate::merge::{merge_text, MAX_MERGE_BYTES};
+use crate::platform::{HttpRequest, HttpResponse, Platform, SyncError};
 use crate::provider::{Client, Provider};
 use crate::store::{Entry, FileMeta, Store, WriteMode};
 use serde::{Deserialize, Serialize};
@@ -36,12 +38,22 @@ pub enum Action {
         id: DocId,
         name: String,
         bytes: Vec<u8>,
+        /// The content this device and the cloud agreed on in an earlier
+        /// run, if it was kept: a host that finds the document among its
+        /// own tabs merges with it ([`merge_text`]).
+        base: Option<Vec<u8>>,
     },
-    /// Another device changed (or renamed) a document: replace the content.
+    /// Another device changed a document: replace the content. When this
+    /// device had changed other lines of it, `bytes` has both changes.
     Update {
         id: DocId,
         name: String,
         bytes: Vec<u8>,
+        /// The content that `bytes` replaces, as the host last reported
+        /// it. If the tab holds something else by now (the user went on
+        /// typing), the host has to merge the two ([`merge_text`]) instead
+        /// of losing it. `None` when it is not known (a large document).
+        over: Option<Vec<u8>>,
     },
     /// Another device renamed a document ("Save As", "Rename").
     Rename { id: DocId, name: String },
@@ -49,7 +61,8 @@ pub enum Action {
     /// already forgotten the document; a host that keeps the tab (because
     /// it has changes not saved to a local file) just leaves it untracked.
     Close { id: DocId },
-    /// This device and another one changed the same document. The local
+    /// This device and another one changed the same lines of a document
+    /// (or it cannot be merged). The local
     /// content won and was uploaded; `bytes` is the other version, which
     /// the host opens as a document of its own so that nothing is lost.
     Conflict {
@@ -100,12 +113,29 @@ struct Doc {
     /// Hash of the content the host has now.
     hash: String,
     base: Option<Base>,
+    /// The content `base` stands for, which a merge starts from. Not kept
+    /// for documents over [`MAX_MERGE_BYTES`].
+    base_bytes: Option<Vec<u8>>,
     /// For a document tracked under an id it had before: the hash of the
     /// content this device and the cloud last agreed on, if known.
     seen: Option<String>,
     /// Brought back by the host's session rather than opened by the user.
     restored: bool,
     too_large: bool,
+}
+
+impl Doc {
+    /// Keeps the content that the cloud has too, in this run and for the
+    /// next one.
+    fn agreed_on<P: Platform>(&mut self, platform: &P, id: &str, bytes: Vec<u8>) {
+        if bytes.len() <= MAX_MERGE_BYTES {
+            platform.store_base(id, &bytes);
+            self.base_bytes = Some(bytes);
+        } else {
+            platform.drop_base(Some(id));
+            self.base_bytes = None;
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -445,6 +475,7 @@ impl SyncEngine {
         if let Some(tokens) = self.tokens.take() {
             auth::revoke(platform, self.client.provider, &tokens).await;
         }
+        platform.drop_base(None);
         self.pending_auth = None;
         self.unlinked();
     }
@@ -508,6 +539,7 @@ impl SyncEngine {
                 pending: (!too_large).then_some(bytes),
                 hash,
                 base: None,
+                base_bytes: None,
                 seen: seen.map(str::to_owned),
                 restored: false,
                 too_large,
@@ -541,7 +573,9 @@ impl SyncEngine {
         }
         doc.hash = hash;
         doc.too_large = bytes.len() > self.max_doc_bytes;
-        doc.pending = (!doc.too_large).then_some(bytes);
+        // Changed back to what the cloud has: nothing to send.
+        let agreed = doc.base.as_ref().is_some_and(|b| b.hash == doc.hash);
+        doc.pending = (!doc.too_large && !agreed).then_some(bytes);
     }
 
     /// Stops tracking a document without closing it: it stays in the cloud
@@ -624,6 +658,23 @@ impl SyncEngine {
             .collect()
     }
 
+    /// The request that the service answers as soon as something in the
+    /// cloud folder changes after what this engine saw, or after a minute
+    /// without a change ([`parse_watch`](Self::parse_watch) reads the
+    /// answer). Only Dropbox has one; for the other services, and while
+    /// nothing is linked or listed yet, the host looks on a timer.
+    pub fn watch_request(&self) -> Option<HttpRequest> {
+        if self.client.provider != Provider::Dropbox || !self.is_linked() {
+            return None;
+        }
+        self.cursor.as_deref().map(dropbox::watch_request)
+    }
+
+    /// What the answer to [`watch_request`](Self::watch_request) says.
+    pub fn parse_watch(response: &HttpResponse) -> Watched {
+        dropbox::parse_watch(response)
+    }
+
     /// True when the next sync has something to send.
     pub fn has_pending(&self) -> bool {
         self.status().pending > 0
@@ -656,6 +707,7 @@ impl SyncEngine {
                 if matches!(e, SyncError::Auth(_)) {
                     // The user removed the app in Dropbox.
                     self.tokens = None;
+                    platform.drop_base(None);
                     self.unlinked();
                 }
                 return Err(e);
@@ -796,11 +848,13 @@ impl SyncEngine {
             {
                 return Ok(());
             }
+            let base = platform.load_base(id);
             let (name, bytes) = self.fetch(platform, token, id, &remote).await?;
             actions.push(Action::Open {
                 id: id.to_owned(),
                 name,
                 bytes,
+                base,
             });
             return Ok(());
         };
@@ -814,12 +868,14 @@ impl SyncEngine {
                 // Closed on another device and untouched here since.
                 Some(base) if base.hash == doc.hash => {
                     self.docs.remove(id);
+                    platform.drop_base(Some(id));
                     actions.push(Action::Close { id: id.to_owned() });
                     Ok(())
                 }
                 // The same, noticed after a restart.
                 None if doc.restored && doc.seen.as_deref() == Some(doc.hash.as_str()) => {
                     self.docs.remove(id);
+                    platform.drop_base(Some(id));
                     actions.push(Action::Close { id: id.to_owned() });
                     Ok(())
                 }
@@ -850,12 +906,16 @@ impl SyncEngine {
             None => {
                 // Tracked under a known id, state of the cloud unknown.
                 if remote.hash == doc.hash {
-                    self.agree(id, &remote, true);
+                    self.agree(platform, id, &remote, true);
                     Ok(())
                 } else if doc.seen.as_deref() == Some(remote.hash.as_str()) {
                     // The cloud still has what this device saw last.
                     if let Some(doc) = self.docs.get_mut(id) {
                         doc.base = Some(remote.base());
+                    }
+                    let kept = self.ancestor(platform, id, &remote.hash);
+                    if let Some(doc) = self.docs.get_mut(id) {
+                        doc.base_bytes = kept;
                     }
                     self.reconcile_known(platform, token, id).await
                 } else if doc.seen.as_deref() == Some(doc.hash.as_str()) {
@@ -869,7 +929,7 @@ impl SyncEngine {
                 // Changed in the cloud.
                 if remote.hash == doc.hash {
                     let renamed_here = doc.name != base.name;
-                    self.agree(id, &remote, renamed_here);
+                    self.agree(platform, id, &remote, renamed_here);
                     Ok(())
                 } else if doc.hash == base.hash {
                     self.take(platform, token, id, &remote, actions).await
@@ -907,6 +967,7 @@ impl SyncEngine {
                 }
             }
             self.closed.remove(&id);
+            platform.drop_base(Some(&id));
         }
         Ok(first)
     }
@@ -946,15 +1007,27 @@ impl SyncEngine {
     /// Both sides have the same content: remember the cloud's revision.
     /// A name given here in the meantime is kept and sent by the next
     /// round.
-    fn agree(&mut self, id: &str, remote: &Remote, keep_name: bool) {
+    fn agree<P: Platform>(&mut self, platform: &P, id: &str, remote: &Remote, keep_name: bool) {
         if let Some(doc) = self.docs.get_mut(id) {
             doc.base = Some(remote.base());
-            doc.pending = None;
+            if let Some(bytes) = doc.pending.take() {
+                doc.agreed_on(platform, id, bytes);
+            }
             doc.seen = None;
             if !keep_name {
                 doc.name = remote.name.clone();
             }
         }
+    }
+
+    /// The content with this hash that this device and the cloud last
+    /// agreed on, if it was kept.
+    fn ancestor<P: Platform>(&self, platform: &P, id: &str, hash: &str) -> Option<Vec<u8>> {
+        let doc = self.docs.get(id)?;
+        doc.base_bytes
+            .clone()
+            .or_else(|| platform.load_base(id))
+            .filter(|b| self.content_hash(b) == hash)
     }
 
     fn adopt_meta(&mut self, id: &str, meta: &FileMeta) {
@@ -986,20 +1059,20 @@ impl SyncEngine {
         let remote = Remote::from_meta(&meta)
             .map(|(_, r)| r)
             .unwrap_or_else(|| remote.clone());
-        self.docs.insert(
-            id.to_owned(),
-            Doc {
-                name: remote.name.clone(),
-                pending: None,
-                // The hash of the bytes the host receives, whatever the
-                // metadata says.
-                hash: self.client.provider.content_hash(&bytes),
-                base: Some(remote.base()),
-                seen: None,
-                restored: false,
-                too_large: false,
-            },
-        );
+        let mut doc = Doc {
+            name: remote.name.clone(),
+            pending: None,
+            // The hash of the bytes the host receives, whatever the
+            // metadata says.
+            hash: self.client.provider.content_hash(&bytes),
+            base: Some(remote.base()),
+            base_bytes: None,
+            seen: None,
+            restored: false,
+            too_large: false,
+        };
+        doc.agreed_on(platform, id, bytes.clone());
+        self.docs.insert(id.to_owned(), doc);
         let name = remote.name.clone();
         self.remote.insert(id.to_owned(), remote);
         Ok((name, bytes))
@@ -1014,17 +1087,30 @@ impl SyncEngine {
         remote: &Remote,
         actions: &mut Vec<Action>,
     ) -> Result<(), SyncError> {
+        let over = self.reported(platform, id);
         let (name, bytes) = self.fetch(platform, token, id, remote).await?;
         actions.push(Action::Update {
             id: id.to_owned(),
             name,
             bytes,
+            over,
         });
         Ok(())
     }
 
-    /// Both sides changed: hand the cloud's version to the host, then put
-    /// the local one in its place.
+    /// The content of a document as the host last reported it.
+    fn reported<P: Platform>(&self, platform: &P, id: &str) -> Option<Vec<u8>> {
+        let doc = self.docs.get(id)?;
+        match &doc.pending {
+            Some(bytes) if bytes.len() <= MAX_MERGE_BYTES => Some(bytes.clone()),
+            Some(_) => None,
+            None => self.ancestor(platform, id, &doc.hash),
+        }
+    }
+
+    /// Both sides changed. Changes of different lines are put together;
+    /// otherwise the cloud's version is handed to the host and the local
+    /// one put in its place.
     async fn conflict<P: Platform>(
         &mut self,
         platform: &P,
@@ -1037,6 +1123,49 @@ impl SyncEngine {
         let theirs = Remote::from_meta(&meta)
             .map(|(_, r)| r)
             .unwrap_or_else(|| remote.clone());
+        let agreed = self.docs.get(id).and_then(|doc| {
+            let hash = doc.base.as_ref().map(|b| &b.hash).or(doc.seen.as_ref())?;
+            self.ancestor(platform, id, hash)
+        });
+        let ours = self.reported(platform, id);
+        let merged = agreed
+            .zip(ours.as_ref())
+            .and_then(|(base, ours)| merge_text(&base, ours, &bytes))
+            .filter(|m| m.len() <= self.max_doc_bytes);
+        if let Some(merged) = merged {
+            let hash = self.content_hash(&merged);
+            let theirs_hash = self.content_hash(&bytes);
+            self.remote.insert(id.to_owned(), theirs.clone());
+            let Some(doc) = self.docs.get_mut(id) else {
+                return Ok(());
+            };
+            // From here on this is a local change of the cloud's version.
+            // Should sending it fail, the next round tries again.
+            doc.base = Some(Base {
+                hash: theirs_hash.clone(),
+                ..theirs.base()
+            });
+            doc.agreed_on(platform, id, bytes);
+            doc.seen = None;
+            doc.pending = (hash != theirs_hash).then(|| merged.clone());
+            doc.hash = hash;
+            if ours.as_ref() != Some(&merged) {
+                actions.push(Action::Update {
+                    id: id.to_owned(),
+                    name: doc.name.clone(),
+                    bytes: merged,
+                    over: ours,
+                });
+            }
+            return self.reconcile_known(platform, token, id).await;
+        }
+        // Handed over first: if the upload fails, the next round finds this
+        // version known and replaces it.
+        actions.push(Action::Conflict {
+            id: id.to_owned(),
+            name: theirs.name.clone(),
+            bytes,
+        });
         // Replace exactly the version that was downloaded: if yet another
         // change arrives in between, the upload fails and the next round
         // deals with it, instead of overwriting something nobody kept.
@@ -1066,13 +1195,7 @@ impl SyncEngine {
             .as_ref()
             .map(|b| b.rev.clone())
             .unwrap_or_default();
-        self.push(platform, token, id, Some(&rev)).await?;
-        actions.push(Action::Conflict {
-            id: id.to_owned(),
-            name: theirs.name,
-            bytes,
-        });
-        Ok(())
+        self.push(platform, token, id, Some(&rev)).await
     }
 
     /// Uploads the local content, over revision `over` or as a new file.
@@ -1104,7 +1227,9 @@ impl SyncEngine {
             if let Some(base) = &mut doc.base {
                 base.hash = sent;
             }
-            doc.pending = None;
+            if let Some(bytes) = doc.pending.take() {
+                doc.agreed_on(platform, id, bytes);
+            }
             doc.seen = None;
         }
         Ok(())

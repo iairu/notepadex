@@ -89,7 +89,7 @@ pub struct TextEdit {
     pub new_text: String,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct CompletionItem {
     pub label: String,
     pub detail: Option<String>,
@@ -241,17 +241,49 @@ pub enum Event {
     },
 }
 
+/// The text of a document, or how to make it. Only the last text of a
+/// burst of changes is made, on the thread that talks to the servers.
+pub struct Text(Box<dyn FnOnce() -> String + Send>);
+
+impl Text {
+    pub fn later(make: impl FnOnce() -> String + Send + 'static) -> Text {
+        Text(Box::new(make))
+    }
+
+    fn make(self) -> String {
+        (self.0)()
+    }
+}
+
+impl From<String> for Text {
+    fn from(text: String) -> Text {
+        Text::later(move || text)
+    }
+}
+
+impl From<&str> for Text {
+    fn from(text: &str) -> Text {
+        text.to_string().into()
+    }
+}
+
+impl std::fmt::Debug for Text {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Text")
+    }
+}
+
 #[derive(Debug)]
 pub enum Command {
     Open {
         doc: DocId,
         path: PathBuf,
         language: &'static Language,
-        text: String,
+        text: Text,
     },
     Change {
         doc: DocId,
-        text: String,
+        text: Text,
     },
     Saved {
         doc: DocId,
@@ -1218,7 +1250,7 @@ impl Worker {
                         uri: crate::web::uri_for(doc, &path),
                         path,
                         language,
-                        text,
+                        text: text.make(),
                         version: 0,
                         servers: Vec::new(),
                         diagnostics: HashMap::new(),
@@ -1232,6 +1264,7 @@ impl Worker {
                 let Some(d) = self.docs.get_mut(&doc) else {
                     return;
                 };
+                let text = text.make();
                 if d.text == text {
                     return;
                 }

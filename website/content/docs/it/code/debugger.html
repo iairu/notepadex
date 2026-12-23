@@ -24,5 +24,15 @@ description: Esegui il debug in NotepadEX con i debug adapter delle estensioni Z
 <li><b>Breakpoints</b>: tutti i breakpoint, per raggiungerli o rimuoverli.</li>
 <li><b>Output</b>: ciò che stampano il programma e l'adapter, con un campo per valutare un'espressione nel programma in pausa.</li>
 </ul>
+
+<h2>Fermarsi sulle eccezioni</h2>
+<p>In <b>Stop on Exceptions</b>, spunta i tipi di eccezioni su cui il programma deve fermarsi; ogni adattatore offre i propri. L’elenco compare dopo il primo avvio dell’adattatore e la tua scelta resta per le sessioni successive.</p>
+
+<h2>Cambiare un valore</h2>
+<p>Con il programma in pausa, fai doppio clic su un valore in <b>Variables</b> o nel pannello Watch, scrivi quello nuovo e premi <kbd>Enter</kbd>; <kbd>Esc</kbd> annulla.</p>
+
+<h2>Condizioni, logpoint ed espressioni osservate</h2>
+<p><b>Edit Breakpoint</b> assegna a un punto di interruzione una condizione, un numero di passaggi o un messaggio da scrivere invece di fermarsi. <b>Zed Extensions &gt; Debug &gt; Watch</b> apre un pannello di espressioni valutate a ogni arresto.</p>
+
 <p>I comandi sono anche nella palette come <b>Debug: …</b> e puoi assegnare loro dei tasti in Tasti di scelta rapida, come <kbd>F9</kbd> per i breakpoint e <kbd>F10</kbd> e <kbd>F11</kbd> per procedere passo passo.</p>
-<div class="callout"><p>Il debugger è nuovo e copre le basi: breakpoint sulle righe, esecuzione passo passo, stack di chiamate e variabili. Breakpoint condizionali ed espressioni di controllo non ci sono ancora. Serve il programma desktop.</p></div>
+<div class="callout"><p>Il debugger richiede il programma desktop. Ciò che un adattatore non sa fare, come cambiare un valore, non viene proposto.</p></div>

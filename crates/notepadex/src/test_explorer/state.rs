@@ -48,7 +48,13 @@ pub enum Detail {
     Coverage,
 }
 
-type Found = (Vec<PathBuf>, Vec<Project>);
+/// What a search found: on this computer, or in the remote folders, with
+/// why any could not be searched.
+pub enum Found {
+    Here(Vec<Project>),
+    There(Vec<Project>, Vec<String>),
+}
+
 /// A tab's id: its document's revision, the state's and its path.
 type Marked = HashMap<u64, (u64, u64, Option<PathBuf>)>;
 
@@ -65,8 +71,10 @@ pub struct TestExplorer {
     /// The folders and documents `roots` was worked out from.
     roots_of: Option<(Vec<PathBuf>, Vec<PathBuf>)>,
     pub searching: Option<Receiver<Found>>,
-    /// Folders in WSL or on a server, whose tests cannot run here.
+    /// Folders in WSL, whose tests cannot run here.
     pub elsewhere: bool,
+    /// Why remote folders could not be searched.
+    pub unread: Vec<String>,
     /// A command that waits for the tests to be found.
     waiting: Option<i32>,
     pub running: Option<Running>,
@@ -104,6 +112,7 @@ impl Default for TestExplorer {
             roots_of: None,
             searching: None,
             elsewhere: false,
+            unread: Vec::new(),
             waiting: None,
             running: None,
             queue: Vec::new(),
@@ -368,6 +377,14 @@ fn start(app: &mut App, ctx: &egui::Context, runs: Vec<(Selection, Mode)>) {
         app.notify(ctx, "Tests are running: stop them first");
         return;
     }
+    let debugs = runs.iter().any(|(_, m)| *m == Mode::Debug);
+    if debugs && runs.iter().any(|(s, _)| in_remote_folder(&s.dir)) {
+        app.notify(
+            ctx,
+            "The debugger does not run on servers yet: the test can be run, not debugged",
+        );
+        return;
+    }
     if !app.panels.is_open(Panel::Tests) {
         app.panels.toggle(Panel::Tests);
     }
@@ -419,7 +436,8 @@ fn next(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let python = match s.framework {
-        Framework::Pytest => python(app, &s.dir),
+        // a server's own is looked for there
+        Framework::Pytest if !in_remote_folder(&s.dir) => python(app, &s.dir),
         _ => String::new(),
     };
     let t = &mut app.tests;
@@ -435,11 +453,8 @@ fn next(app: &mut App, ctx: &egui::Context) {
         [one] => one.container.clone(),
         _ => project.name.clone(),
     };
-    let tools = Tools {
-        python,
-        scratch: run::scratch_dir(),
-        install: crate::lsp::config_dir().map(|d| d.join("debug-adapters")),
-    };
+    let install = crate::lsp::config_dir().map(|d| d.join("debug-adapters"));
+    let tools = Tools::new(python, install);
     let (tx, rx) = channel();
     let stop = Arc::new(AtomicBool::new(false));
     t.running = Some(Running {
@@ -585,8 +600,12 @@ fn project_folder(path: &Path) -> Option<PathBuf> {
     Some(top.unwrap_or(near).to_path_buf())
 }
 
-fn remote(path: &Path) -> bool {
-    nex_core::wsl::locate(path).is_some() || nex_core::ssh::locate(path).is_some()
+fn in_wsl(path: &Path) -> bool {
+    nex_core::wsl::locate(path).is_some()
+}
+
+fn in_remote_folder(path: &Path) -> bool {
+    nex_core::ssh::locate(path).is_some()
 }
 
 /// Starts a search when the folders changed, and takes in its result.
@@ -598,11 +617,11 @@ fn search(app: &mut App, ctx: &egui::Context) {
         let mut roots: Vec<PathBuf> = of.0.clone();
         roots.extend(
             of.1.iter()
-                .filter(|p| !remote(p))
+                .filter(|p| !in_wsl(p) && !in_remote_folder(p))
                 .filter_map(|p| project_folder(p)),
         );
-        app.tests.elsewhere = of.0.iter().chain(&of.1).any(|p| remote(p));
-        roots.retain(|r| !remote(r));
+        app.tests.elsewhere = of.0.iter().chain(&of.1).any(|p| in_wsl(p));
+        roots.retain(|r| !in_wsl(r));
         // a folder in another is searched with it
         let all = roots.clone();
         roots.retain(|r| !all.iter().any(|o| o != r && r.starts_with(o)));
@@ -615,8 +634,23 @@ fn search(app: &mut App, ctx: &egui::Context) {
             app.tests.searching = Some(rx);
             let ctx = ctx.clone();
             std::thread::spawn(move || {
-                let found = model::scan(&roots);
-                let _ = tx.send((roots, found));
+                let (there, here): (Vec<PathBuf>, Vec<PathBuf>) =
+                    roots.into_iter().partition(|r| in_remote_folder(r));
+                // a server takes its time: what is here is shown first
+                let _ = tx.send(Found::Here(model::scan(&here)));
+                ctx.request_repaint();
+                let (mut found, mut unread) = (Vec::new(), Vec::new());
+                for root in there {
+                    let Some((server, path)) = nex_core::ssh::locate(&root) else {
+                        continue;
+                    };
+                    match super::place::list(&server, &path) {
+                        Ok(listing) => found.extend(model::scan_remote(&root, listing)),
+                        Err(e) => unread.push(e),
+                    }
+                }
+                let _ = tx.send(Found::There(found, unread));
+                drop(tx);
                 ctx.request_repaint();
             });
         }
@@ -626,15 +660,26 @@ fn search(app: &mut App, ctx: &egui::Context) {
     };
     let t = &mut app.tests;
     match found {
-        Ok((_, mut projects)) => {
-            t.searching = None;
-            let mut old = std::mem::take(&mut t.projects);
+        Ok(found) => {
+            let (mut projects, there) = match found {
+                Found::Here(p) => (p, false),
+                Found::There(p, unread) => {
+                    t.searching = None;
+                    t.unread = unread;
+                    (p, true)
+                }
+            };
+            let (mut old, others): (Vec<Project>, Vec<Project>) = std::mem::take(&mut t.projects)
+                .into_iter()
+                .partition(|p| p.remote.is_some() == there);
             for p in &mut projects {
                 let same = |o: &Project| o.framework == p.framework && o.dir == p.dir;
                 if let Some(i) = old.iter().position(same) {
                     p.keep_from(old.swap_remove(i));
                 }
             }
+            projects.extend(others);
+            projects.sort_by(|a, b| a.dir.cmp(&b.dir));
             t.projects = projects;
             // the open documents may differ from their files
             t.edited.clear();
@@ -853,8 +898,10 @@ pub fn decorate(app: &App, index: usize, decor: &mut crate::editor::PluginDecor)
                     text,
                     fore: RED,
                     back: None,
-                }]],
+                }]]
+                .into(),
                 visible: 1,
+                ..Default::default()
             });
     }
 }
