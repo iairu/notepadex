@@ -2074,7 +2074,13 @@ fn show_editor(
     // digits), or with "Constant width" the last line of the document
     // (at least 4), as Notepad++ sizes it
     let digits = if pf.numbers_dynamic {
-        view.visible_lines.1.max(1).to_string().len().max(3)
+        // Live Markdown Editing: one width for the whole document, so that
+        // a scroll past line 1000 does not wrap every line anew
+        let widest = match view.live_md {
+            Some(_) => lines,
+            None => view.visible_lines.1.max(1),
+        };
+        widest.to_string().len().max(3)
     } else {
         lines.to_string().len().max(4)
     };
