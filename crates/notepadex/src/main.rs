@@ -67,6 +67,7 @@ mod file_finder;
 mod file_icons;
 mod file_ops;
 mod file_prefs;
+mod file_search;
 mod file_watch;
 mod find;
 mod find_ops;

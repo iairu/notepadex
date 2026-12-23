@@ -27,6 +27,7 @@ mod cases;
 mod clones;
 mod dialogs;
 mod driver;
+mod find_files;
 mod menus;
 mod raster;
 mod tabs;
