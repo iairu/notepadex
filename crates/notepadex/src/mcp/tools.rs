@@ -16,67 +16,6 @@ pub const CHANGING: &[&str] = &[
     "run_command",
 ];
 
-/// The behaviour hints of a tool, as MCP's tool annotations give them to
-/// hosts so they can warn the user before a call.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Hints {
-    /// Changes nothing: not the documents, the tabs, the selection or files.
-    pub read_only: bool,
-    /// May replace or remove what is there (text, a file on disk), not only
-    /// add to it. Only meaningful when not read-only.
-    pub destructive: bool,
-    /// Calling it again with the same arguments has no further effect.
-    pub idempotent: bool,
-    /// Reaches beyond NotepadEX and the files the user points it at (the
-    /// web, other programs).
-    pub open_world: bool,
-}
-
-/// Every tool's hints. `definitions` takes them from here, and a test
-/// checks each tool has its entry.
-pub const HINTS: &[(&str, Hints)] = &{
-    const fn h(read_only: bool, destructive: bool, idempotent: bool, open_world: bool) -> Hints {
-        Hints {
-            read_only,
-            destructive,
-            idempotent,
-            open_world,
-        }
-    }
-    [
-        ("list_documents", h(true, false, true, false)),
-        ("read_document", h(true, false, true, false)),
-        ("get_selection", h(true, false, true, false)),
-        ("search", h(true, false, true, false)),
-        // opens a tab, or switches to the open one
-        ("open_file", h(false, false, true, false)),
-        // a new tab each call
-        ("new_document", h(false, false, false, false)),
-        // overwrite: true replaces a file on disk; a new tab each call
-        ("create_file", h(false, true, false, false)),
-        ("activate_document", h(false, false, true, false)),
-        ("select_range", h(false, false, true, false)),
-        ("replace_text", h(false, true, false, false)),
-        // only adds text, but again adds it again
-        ("insert_text", h(false, false, false, false)),
-        ("replace_selection", h(false, true, false, false)),
-        ("set_document_text", h(false, true, true, false)),
-        // writes the file on disk over what was there
-        ("save_document", h(false, true, true, false)),
-        // asks the user first when there are unsaved changes
-        ("close_document", h(false, false, true, false)),
-        ("list_commands", h(true, false, true, false)),
-        // any menu command, including ones that open the browser
-        // (Search on Internet) or run programs (Run...)
-        ("run_command", h(false, true, false, true)),
-    ]
-};
-
-/// The hints of a tool; `None` for a name that is no tool.
-pub fn hints(name: &str) -> Option<Hints> {
-    HINTS.iter().find(|(n, _)| *n == name).map(|(_, h)| *h)
-}
-
 /// Tools that work without an open document.
 const WITHOUT_DOCUMENT: &[&str] = &[
     "open_file",
@@ -107,28 +46,26 @@ fn schema(properties: Value, required: &[&str]) -> Value {
     json!({ "type": "object", "properties": properties, "required": required })
 }
 
-/// The tools, as `tools/list` gives them.
+/// The tools, as `tools/list` gives them. Each has all four of MCP's
+/// behaviour hints, so that hosts can warn the user before a call:
+/// - readOnlyHint: changes nothing, neither documents, tabs, selection nor files
+/// - destructiveHint: may replace or remove what is there, not only add to it
+/// - idempotentHint: the same call again has no further effect
+/// - openWorldHint: reaches beyond NotepadEX and the files it is pointed at
+///
+/// They are written out in each tool, not looked up in a table, so that
+/// directories that read the source without running it find them.
 pub fn definitions() -> Vec<Value> {
     let doc = json!({ "type": ["string", "integer"], "description": DOCUMENT });
-    let tool = |name: &str, title: &str, description: &str, input: Value| {
-        let h = hints(name).unwrap_or(Hints {
-            read_only: false,
-            destructive: true,
-            idempotent: false,
-            open_world: true,
-        });
+    let tool = |name: &str, title: &str, description: &str, annotations: Value, input: Value| {
+        let mut annotations = annotations;
+        annotations["title"] = json!(title);
         json!({
             "name": name,
             "title": title,
             "description": description,
             "inputSchema": input,
-            "annotations": {
-                "title": title,
-                "readOnlyHint": h.read_only,
-                "destructiveHint": h.destructive,
-                "idempotentHint": h.idempotent,
-                "openWorldHint": h.open_world,
-            }
+            "annotations": annotations,
         })
     };
     vec![
@@ -136,12 +73,24 @@ pub fn definitions() -> Vec<Value> {
             "list_documents",
             "List open documents",
             "Lists the documents open in NotepadEX (its tabs): id, name, path, language, whether they have unsaved changes, and which one is active.",
+            json!({
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(json!({}), &[]),
         ),
         tool(
             "read_document",
             "Read a document",
             "Returns the text of an open document as it is in the editor, unsaved changes included. Optionally only lines start_line..=end_line, and with line numbers.",
+            json!({
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(
                 json!({
                     "document": doc,
@@ -156,12 +105,24 @@ pub fn definitions() -> Vec<Value> {
             "get_selection",
             "Get the selection",
             "Returns the caret and the selected text of a document (every selection when there are several), with line and column positions.",
+            json!({
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(json!({ "document": doc }), &[]),
         ),
         tool(
             "search",
             "Search documents",
             "Finds text in the open documents (or one of them): each match with its document, line, column and the line's text.",
+            json!({
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(
                 json!({
                     "query": { "type": "string", "description": "Text to find (a regular expression when regex is true)." },
@@ -178,6 +139,13 @@ pub fn definitions() -> Vec<Value> {
             "open_file",
             "Open a file",
             "Opens a file in NotepadEX (or switches to it when it is open) and makes it the active document.",
+            // opens a tab, or switches to the open one
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(
                 json!({ "path": { "type": "string", "description": "Absolute path of the file." } }),
                 &["path"],
@@ -187,12 +155,26 @@ pub fn definitions() -> Vec<Value> {
             "new_document",
             "New document",
             "Opens a new, untitled document, optionally with text, and makes it active.",
+            // a new tab each call
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }),
             schema(json!({ "text": { "type": "string" } }), &[]),
         ),
         tool(
             "create_file",
             "Create a file",
             "Creates a new file with text and opens it in a new tab. With path, the file is written to disk (a relative path is taken from the active document's folder; missing folders are made) and an existing file is only replaced when overwrite is true. Without path, a new untitled tab is opened that the user can save later.",
+            // overwrite: true replaces a file on disk; a new tab each call
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }),
             schema(
                 json!({
                     "path": { "type": "string", "description": "Where to write the file: absolute, or relative to the active document's folder. Leave out for an untitled tab." },
@@ -206,12 +188,24 @@ pub fn definitions() -> Vec<Value> {
             "activate_document",
             "Switch to a document",
             "Makes a document the active tab.",
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(json!({ "document": doc }), &["document"]),
         ),
         tool(
             "select_range",
             "Select text",
             "Selects a range of a document (or puts the caret there), activates it and scrolls it into view, to show the user a place.",
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(
                 json!({
                     "document": doc,
@@ -227,6 +221,12 @@ pub fn definitions() -> Vec<Value> {
             "replace_text",
             "Replace text",
             "Replaces an exact piece of text in a document. old_text must occur exactly once, unless replace_all is true. One undo step in the editor; not saved.",
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }),
             schema(
                 json!({
                     "document": doc,
@@ -241,6 +241,13 @@ pub fn definitions() -> Vec<Value> {
             "insert_text",
             "Insert text",
             "Inserts text at the caret, or at a line and column (line = number of lines + 1 appends at the end). Not saved.",
+            // only adds text, but again adds it again
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }),
             schema(
                 json!({
                     "document": doc,
@@ -255,18 +262,37 @@ pub fn definitions() -> Vec<Value> {
             "replace_selection",
             "Replace the selection",
             "Replaces the selected text of a document (inserts at the caret when nothing is selected). Not saved.",
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": false
+            }),
             schema(json!({ "document": doc, "text": { "type": "string" } }), &["text"]),
         ),
         tool(
             "set_document_text",
             "Set a document's text",
             "Replaces the whole text of a document, as one undo step. Not saved.",
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(json!({ "document": doc, "text": { "type": "string" } }), &["text"]),
         ),
         tool(
             "save_document",
             "Save a document",
             "Saves a document to its file, or to path (Save As) when given. An untitled document needs a path.",
+            // writes the file on disk over what was there
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(
                 json!({ "document": doc, "path": { "type": "string", "description": "Absolute path to save to." } }),
                 &[],
@@ -276,12 +302,25 @@ pub fn definitions() -> Vec<Value> {
             "close_document",
             "Close a document",
             "Closes a document's tab. With unsaved changes NotepadEX asks the user whether to save them first.",
+            // asks the user first when there are unsaved changes
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(json!({ "document": doc }), &["document"]),
         ),
         tool(
             "list_commands",
             "List menu commands",
             "Lists NotepadEX's menu commands (their Notepad++ names, such as IDM_EDIT_UPPERCASE, and titles) for run_command.",
+            json!({
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            }),
             schema(
                 json!({ "filter": { "type": "string", "description": "Only commands whose name or title contains this (case ignored)." } }),
                 &[],
@@ -291,6 +330,14 @@ pub fn definitions() -> Vec<Value> {
             "run_command",
             "Run a menu command",
             "Runs a NotepadEX menu command on the active document, as if the user chose it (for example IDM_EDIT_UPPERCASE, IDM_EDIT_TRIMTRAILING, IDM_FORMAT_TOUNIX). Commands that open a dialog wait for the user.",
+            // any menu command, including ones that open the browser
+            // (Search on Internet) or run programs (Run...)
+            json!({
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": true
+            }),
             schema(
                 json!({ "command": { "type": "string", "description": "The command's name from list_commands." } }),
                 &["command"],
@@ -1056,8 +1103,6 @@ mod tests {
             listed, ALL,
             "a tool was added or removed: update ALL and its tests"
         );
-        let hinted: Vec<&str> = HINTS.iter().map(|(n, _)| *n).collect();
-        assert_eq!(hinted, ALL, "HINTS must list every tool, in order");
     }
 
     #[test]
@@ -1074,26 +1119,26 @@ mod tests {
                 assert!(a[key].is_boolean(), "{name}: {key} is not true/false");
             }
             assert_eq!(a["title"], t["title"], "{name}");
-            let h = hints(name).unwrap();
-            assert_eq!(a["readOnlyHint"], h.read_only, "{name}");
-            assert_eq!(a["destructiveHint"], h.destructive, "{name}");
-            assert_eq!(a["idempotentHint"], h.idempotent, "{name}");
-            assert_eq!(a["openWorldHint"], h.open_world, "{name}");
+            let read_only = a["readOnlyHint"] == true;
             // a read-only tool cannot also be destructive
-            assert!(!(h.read_only && h.destructive), "{name}");
+            assert!(!(read_only && a["destructiveHint"] == true), "{name}");
             // a tool gated by "Allow changes" is never read-only
             if CHANGING.contains(&name) {
-                assert!(!h.read_only, "{name} changes documents");
+                assert!(!read_only, "{name} changes documents");
             }
         }
-        assert_eq!(hints("no_such_tool"), None);
     }
 
     #[test]
     fn hints_match_what_each_tool_does() {
-        let ro = |n: &str| hints(n).unwrap().read_only;
-        let destructive = |n: &str| hints(n).unwrap().destructive;
-        let idem = |n: &str| hints(n).unwrap().idempotent;
+        let defs = definitions();
+        let hint = |n: &str, key: &str| {
+            let t = defs.iter().find(|t| t["name"] == n).unwrap();
+            t["annotations"][key].as_bool().unwrap()
+        };
+        let ro = |n: &str| hint(n, "readOnlyHint");
+        let destructive = |n: &str| hint(n, "destructiveHint");
+        let idem = |n: &str| hint(n, "idempotentHint");
         for n in [
             "list_documents",
             "read_document",
@@ -1125,7 +1170,9 @@ mod tests {
         }
         assert!(idem("set_document_text") && idem("save_document"));
         assert!(!idem("replace_text") && !idem("replace_selection") && !idem("create_file"));
-        assert!(hints("run_command").unwrap().open_world);
+        for n in ALL {
+            assert_eq!(hint(n, "openWorldHint"), n == "run_command", "{n}");
+        }
     }
 
     #[test]
