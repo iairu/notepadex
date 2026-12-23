@@ -7,6 +7,7 @@
 
 use crate::dialog::DialogState;
 use fancy_regex::{Captures, Regex};
+use std::ops::Range;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Mode {
@@ -363,6 +364,16 @@ fn format_into(chars: &[char], caps: &Captures<'_, str>, out: &mut Cased) {
 /// A match: byte range in the text searched.
 pub type Found = (usize, usize);
 
+/// Where the search goes on after match `m`; None at the end of `text`.
+fn after_match(text: &str, m: Found) -> Option<usize> {
+    if m.1 > m.0 {
+        return Some(m.1);
+    }
+    // past an empty match, to the next char
+    let c = text[m.1..].chars().next()?;
+    Some(m.1 + c.len_utf8())
+}
+
 /// Every match of `re` in `text[lo..hi]` (byte offsets), empty ones too
 /// (a regular expression like `^`).
 pub fn find_all(re: &Regex, text: &str, lo: usize, hi: usize) -> Vec<Found> {
@@ -376,15 +387,10 @@ pub fn find_all(re: &Regex, text: &str, lo: usize, hi: usize) -> Vec<Found> {
             break;
         }
         out.push((m.start(), m.end()));
-        at = if m.end() > m.start() {
-            m.end()
-        } else {
-            // past an empty match, to the next char
-            match text[m.end()..].chars().next() {
-                Some(c) => m.end() + c.len_utf8(),
-                None => break,
-            }
-        };
+        match after_match(text, (m.start(), m.end())) {
+            Some(next) => at = next,
+            None => break,
+        }
     }
     out
 }
@@ -435,30 +441,39 @@ pub fn find_chars(
     Ok(found.iter().map(|(a, b)| (map[a], map[b])).collect())
 }
 
-/// Replaces every match of `q` in `text[lo..hi]` (char indices). Returns
-/// the new text of that range and the number of replacements.
-pub fn replace_in(
+/// What Replace All puts in for every match of `q` in `text` between char
+/// indices `lo..hi`: byte ranges, in order, and what comes there. The text
+/// is gone through once.
+pub fn replacements(
     q: &Query,
     with: &str,
     text: &str,
     lo: usize,
     hi: usize,
-) -> Result<(String, usize), String> {
+) -> Result<Vec<(Range<usize>, String)>, String> {
     let re = q.regex()?;
-    let (blo, bhi) = (to_byte(text, lo), to_byte(text, hi));
-    let mut out = String::new();
-    let mut last = blo;
-    let mut n = 0;
-    for (a, b) in find_all(&re, text, blo, bhi) {
-        out.push_str(&text[last..a]);
-        if let Ok(Some(caps)) = re.captures_from_pos(text, a) {
-            out.push_str(&q.replacement(with, &caps));
+    let (lo, hi) = (to_byte(text, lo), to_byte(text, hi));
+    let same = match q.mode {
+        Mode::Normal => with.to_string(),
+        Mode::Extended => expand_escapes(with),
+        Mode::Regex => {
+            let mut out = Vec::new();
+            let mut at = Some(lo);
+            while let Some(from) = at.filter(|at| *at <= hi) {
+                let Ok(Some(caps)) = re.captures_from_pos(text, from) else {
+                    break;
+                };
+                let Some(m) = caps.get(0).filter(|m| m.end() <= hi) else {
+                    break;
+                };
+                out.push((m.start()..m.end(), q.replacement(with, &caps)));
+                at = after_match(text, (m.start(), m.end()));
+            }
+            return Ok(out);
         }
-        last = b;
-        n += 1;
-    }
-    out.push_str(&text[last..bhi]);
-    Ok((out, n))
+    };
+    let found = find_all(&re, text, lo, hi).into_iter();
+    Ok(found.map(|(a, b)| (a..b, same.clone())).collect())
 }
 
 /// The replacement of the match at char range `a..b` of `text`, when the
@@ -481,6 +496,27 @@ mod tests {
             mode,
             ..Default::default()
         }
+    }
+
+    /// The text of chars `lo..hi` after Replace All, and the number of
+    /// replacements.
+    fn replace_in(
+        q: &Query,
+        with: &str,
+        text: &str,
+        lo: usize,
+        hi: usize,
+    ) -> Result<(String, usize), String> {
+        let edits = super::replacements(q, with, text, lo, hi)?;
+        let mut out = String::new();
+        let mut last = to_byte(text, lo);
+        for (r, new) in &edits {
+            out.push_str(&text[last..r.start]);
+            out.push_str(new);
+            last = r.end;
+        }
+        out.push_str(&text[last..to_byte(text, hi)]);
+        Ok((out, edits.len()))
     }
 
     #[test]
@@ -553,6 +589,25 @@ mod tests {
         assert_eq!(
             replacement_at(&r, "$2", "x a=b", 2, 5),
             Some("b".to_string())
+        );
+    }
+
+    #[test]
+    fn replacements_see_the_text_around_them() {
+        let r = |find: &str, with: &str, text: &str, lo, hi| {
+            replace_in(&q(find, Mode::Regex), with, text, lo, hi).unwrap()
+        };
+        assert_eq!(r("(?<=a)b(?=c)", "x", "abc bc ab", 0, 9).0, "axc bc ab");
+        assert_eq!(r(r"foo\Kbar", "x", "foobar bar", 0, 10).0, "foox bar");
+        // only in the range, and matches that reach out of it stay
+        assert_eq!(r("é+", "e", "éé é éé", 1, 6), ("e e é".into(), 2));
+        // empty matches, side by side with others and at the end
+        assert_eq!(r("b*", "-", "abbé", 0, 4), ("-a--é-".into(), 4));
+        let mut word = q("tw", Mode::Normal);
+        word.whole_word = true;
+        assert_eq!(
+            replace_in(&word, "$0", "tw two TW", 0, 9).unwrap(),
+            ("$0 two $0".into(), 2)
         );
     }
 

@@ -176,7 +176,7 @@ fn npp_rows(app: &App, tab: usize) -> Vec<Row> {
                 })
                 .map(|(folder, dll)| {
                     let version = list::installed_version(dll).unwrap_or_default();
-                    match entry(folder) {
+                    let mut row = match entry(folder) {
                         Some(e) => Row { version, ..row(e) },
                         None => Row {
                             id: format!("{NPP_PREFIX}{folder}"),
@@ -184,7 +184,11 @@ fn npp_rows(app: &App, tab: usize) -> Vec<Row> {
                             about: format!("{folder}\r\n{}\r\n", dll.display()),
                             version,
                         },
+                    };
+                    if let Some(why) = crate::npp::left_out(dll) {
+                        row.about = format!("{}\r\n\r\n{}", why.text(), row.about);
                     }
+                    row
                 })
                 .collect(),
             _ => failures
@@ -512,7 +516,10 @@ fn fill(app: &mut App) {
     s.set_text("#tab", tab.to_string());
     let enabled = chosen
         .first()
-        .and_then(|&i| app_enabled(&app.extensions.store, &rows[i].id));
+        .and_then(|&i| match rows[i].id.strip_prefix(NPP_PREFIX) {
+            Some(folder) => npp_dll(folder).map(|dll| npp_enabled(&dll)),
+            None => app_enabled(&app.extensions.store, &rows[i].id),
+        });
     if let Some(s) = app.dialogs.generic_state(DIALOG) {
         s.set_text(
             "#enabled",
@@ -523,6 +530,41 @@ fn fill(app: &mut App) {
             },
         );
     }
+}
+
+/// The DLL of the Notepad++ plugin in `folder`.
+fn npp_dll(folder: &str) -> Option<std::path::PathBuf> {
+    npp_installed()
+        .into_iter()
+        .find(|(f, _)| f == folder)
+        .map(|(_, dll)| dll)
+}
+
+/// Whether the next start loads a Notepad++ plugin.
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_enabled(dll: &std::path::Path) -> bool {
+    crate::npp::left_out(dll).is_none()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn npp_enabled(_dll: &std::path::Path) -> bool {
+    true
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_enable(dll: &std::path::Path, on: bool) -> std::io::Result<()> {
+    use crate::npp::guard;
+    let root = crate::npp::user_plugin_dir();
+    if on {
+        guard::allow(&root, dll)
+    } else {
+        guard::skip(&root, dll, guard::Why::Off)
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn npp_enable(_dll: &std::path::Path, _on: bool) -> std::io::Result<()> {
+    Ok(())
 }
 
 fn app_enabled(store: &nex_ext::Store, id: &str) -> Option<bool> {
@@ -680,6 +722,13 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
                 if let Err(e) = app.extensions.store.set_enabled(id, on) {
                     app.plugins_admin.status = Some(e.to_string());
                 }
+            }
+            // a DLL stays loaded until NotepadEX ends
+            for dll in npp_ids.iter().filter_map(|f| npp_dll(f)) {
+                app.plugins_admin.status = Some(match npp_enable(&dll, on) {
+                    Ok(()) => "Restart NotepadEX for this to take effect.".into(),
+                    Err(e) => e.to_string(),
+                });
             }
             refill = true;
         }

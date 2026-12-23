@@ -364,3 +364,61 @@ fn stays_quick_and_quiet() {
 fn scene_of(text: &str) -> Scene {
     Scene::parse(text, Arc::new(nex_diagram::text::Rough)).expect("a drawing")
 }
+
+/// Chooses an entry of the Convert button.
+fn convert(ui: &mut Ui, entry: &str) {
+    press(ui, "Convert");
+    press(ui, entry);
+}
+
+#[test]
+fn converts_between_the_formats() {
+    super::isolated("diagram::converts_between_the_formats", || {
+        let file = super::work_dir().join("Plan.drawio");
+        let sample = include_str!("../../../nex-diagram/tests/sample.drawio");
+        std::fs::write(&file, sample).unwrap();
+        let mut ui = Ui::paced(false, std::slice::from_ref(&file), SIZE, 1.0 / 60.0);
+        rest(&mut ui);
+
+        press(&mut ui, "Convert");
+        ui.shot("convert-menu");
+        let labels: Vec<String> = ui.seen().into_iter().map(|s| s.label).collect();
+        assert!(!labels.iter().any(|l| l == "draw.io (.drawio)"), "itself");
+        press(&mut ui, "Excalidraw (.excalidraw)");
+        assert_eq!(ui.app().tab().name(), "Plan.excalidraw");
+        assert!(ui.app().tab().doc.path.is_none() && ui.app().tab().doc.is_dirty());
+        assert!(crate::diagram::active(ui.app()));
+        assert!(boxes(&scene(&mut ui)).len() > 5);
+        rest(&mut ui);
+        ui.shot("convert-excalidraw");
+
+        // on to UMLet, from there to a canvas, and back to draw.io
+        convert(&mut ui, "UMLet (.uxf)");
+        assert_eq!(ui.app().tab().name(), "Plan.uxf");
+        assert!(crate::umlet::active(ui.app()));
+        rest(&mut ui);
+        ui.shot("convert-umlet");
+        convert(&mut ui, "Canvas (.canvas)");
+        assert_eq!(ui.app().tab().name(), "Plan.canvas");
+        assert!(crate::canvas::active(ui.app()));
+        let note = ui.app().status_message.clone().unwrap().0;
+        assert!(note.starts_with("Converted to Canvas"), "{note}");
+        assert!(note.contains("Left out:"), "{note}");
+        rest(&mut ui);
+        ui.shot("convert-canvas");
+        convert(&mut ui, "draw.io (.drawio)");
+        // the first tab has the plain name
+        assert_eq!(ui.app().tab().name(), "Plan 2.drawio");
+        assert!(boxes(&self::file(&mut ui)).len() > 5);
+
+        // the file is as it was
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), sample);
+        assert_eq!(ui.app().tabs.len(), 5);
+
+        // commands do the same, and say so where there is nothing to do
+        command(&mut ui, "Diagram: Convert to draw.io");
+        assert_eq!(ui.app().tabs.len(), 5);
+        command(&mut ui, "Diagram: Convert to UMLet");
+        assert_eq!(ui.app().tab().name(), "Plan 2.uxf");
+    });
+}

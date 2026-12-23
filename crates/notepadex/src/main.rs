@@ -79,6 +79,7 @@ mod fold_scan;
 mod folder_compare;
 mod folder_ops;
 mod folder_watch;
+mod quick_find;
 // The browser has no installed fonts to build features into.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod font_features;
@@ -158,6 +159,7 @@ mod print_win;
 mod profiles;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
+mod redraw;
 mod remote;
 mod repl;
 mod replace_files;

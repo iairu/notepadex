@@ -177,6 +177,10 @@ pub struct State {
     after_crash: bool,
     /// Opened because a part failed in this run.
     failed_now: bool,
+    /// Notepad++ plugins that ended the last run and are not loaded in this
+    /// one, and whether the user wants them back.
+    #[cfg(not(target_arch = "wasm32"))]
+    plugins: Vec<(PathBuf, crate::npp::guard::Why, bool)>,
     reports: Vec<report::Entry>,
     selected: Option<PathBuf>,
     /// Frames of the window that failed, one after the other.
@@ -351,6 +355,14 @@ pub fn open_window(app: &mut App) {
     s.selected = s.reports.first().map(|r| r.path.clone());
 }
 
+/// The last run ended in these Notepad++ plugins; they are left out now.
+#[cfg(windows)]
+pub fn plugins_left_out(app: &mut App, plugins: Vec<(PathBuf, crate::npp::guard::Why)>) {
+    app.crash.plugins = plugins.into_iter().map(|(p, w)| (p, w, false)).collect();
+    app.crash.after_crash = true;
+    open_window(app);
+}
+
 /// The Crash Reports window.
 #[cfg(target_arch = "wasm32")]
 pub fn show(app: &mut App, ctx: &egui::Context) {
@@ -395,6 +407,26 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 ui.label("Unsaved text that is not part of the session was put into a folder.");
                 if ui.button("Open Folder").clicked() {
                     action = Some(Do::Recovered);
+                }
+            });
+        }
+        for (dll, why, back) in &mut s.plugins {
+            let name = dll.file_stem().unwrap_or_default().to_string_lossy();
+            ui.add_space(6.0);
+            ui.strong(format!("Notepad++ plugin: {name}"));
+            ui.horizontal_wrapped(|ui| {
+                if *back {
+                    ui.label("NotepadEX loads it again the next time it starts.");
+                    return;
+                }
+                ui.label(why.text());
+                if ui
+                    .button("Load It Again")
+                    .on_hover_text("From the next start on. Plugins Admin can do this later, too.")
+                    .clicked()
+                {
+                    let root = crate::npp::user_plugin_dir();
+                    *back = crate::npp::guard::allow(&root, dll).is_ok();
                 }
             });
         }
@@ -473,6 +505,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         }
         app.crash.open = false;
         app.crash.after_crash = false;
+        app.crash.plugins.clear();
         app.crash.failed_now = false;
     }
 }
@@ -866,6 +899,7 @@ mod report {
                 return EXCEPTION_CONTINUE_SEARCH;
             };
             let address = record.ExceptionAddress;
+            crate::npp::guard::crashed_at(address);
             let mut module: HMODULE = std::ptr::null_mut();
             let mut name = [0u16; 260];
             let mut len = 0;
