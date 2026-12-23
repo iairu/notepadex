@@ -1,0 +1,52 @@
+<!--
+title: Agent Panel
+seo: Agent Panel: an AI agent for your project
+description: Let an AI agent read, write and search the files of your project in NotepadEX, approve each change, undo it, or use Claude Code, Gemini CLI or Codex.
+-->
+<p><b>View &gt; Agent Panel</b> opens a chat with an agent that can read and change the files of your project: the folders in the Explorer, or without them the folders of the open files. It also works on the open documents, unsaved ones included. Set up a model first, see <a href="/docs/ai/">AI</a>. The panel is part of the desktop program.</p>
+
+<h2>Approve changes</h2>
+<p>A tool that changes something waits on a card that shows the change as a diff:</p>
+<ul>
+<li><b>Allow</b> runs it once.</li>
+<li><b>Always Allow</b> runs that tool without asking from then on. The settings list these tools and can take them back.</li>
+<li><b>Deny</b> tells the model it was refused.</li>
+</ul>
+<p>The profile next to the model decides what the agent may use at all:</p>
+<table>
+<thead><tr><th>Profile</th><th>Tools</th></tr></thead>
+<tbody>
+<tr><td>Write</td><td>All of them</td></tr>
+<tr><td>Ask</td><td>Only those that read and search</td></tr>
+<tr><td>Minimal</td><td>None: a plain chat</td></tr>
+</tbody>
+</table>
+<p>A model that cannot use tools still answers, and each code block has <b>New File</b>, <b>Insert</b> and <b>Copy</b>.</p>
+
+<h2>Undo what it did</h2>
+<p>Under each of your messages that led to a change, <b>Restore Checkpoint</b> puts every file and document back as it was before that message. It is there for messages sent since NotepadEX started.</p>
+
+<h2>Long jobs</h2>
+<ul>
+<li>After 200 rounds of tools, or when it repeats itself, the agent pauses until you press <b>Continue</b>. Settings has the number.</li>
+<li>When a conversation nearly fills what the model can read, its older part is summarised. <b>Condense</b> does it at once.</li>
+<li><b>New Thread</b> starts over, and <b>History</b> goes back to the latest 100 threads. They are kept on this computer only, and settings can turn that off.</li>
+</ul>
+
+<h2>Rules</h2>
+<p>The agent follows the first rules file it finds at the top of a project folder, such as <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> or <code>CLAUDE.md</code>. <b>Settings &gt; Rules &gt; Edit My Rules</b> has your own rules for every project.</p>
+
+<h2>External agents</h2>
+<p>The top of the model list has <b>External Agents</b>. They run with their own models, sign-in and billing, and show their plan, their answers and a card for each tool call here.</p>
+<table>
+<thead><tr><th>Agent</th><th>Needs</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Node.js</td></tr>
+<tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
+<tr><td>Codex</td><td>Node.js</td></tr>
+</tbody>
+</table>
+<p><b>Settings &gt; External agents</b> adds any other agent that speaks the <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, by its command line.</p>
+
+<h2>More tools from MCP servers</h2>
+<p><b>Settings &gt; MCP servers</b> adds servers of the Model Context Protocol by a name and a command line. Their tools join the agent's own. Those that only read run at once, and all others ask first. See also <a href="/docs/integrations/context-servers/">context servers</a>.</p>

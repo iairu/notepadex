@@ -1,0 +1,19 @@
+<!--
+title: Fonts
+seo: Fonts, ligatures and fallback fonts
+description: Choose the editor's font in NotepadEX, turn ligatures and OpenType features on, set fallback fonts for other scripts and show emoji in colour.
+-->
+<p>The editor's font and its size are in <b>Settings &gt; Style Configurator</b>, as in Notepad++; see <a href="/docs/customize/dark-mode-and-styles/">Dark mode and styles</a>. <b>Settings &gt; Preferences &gt; Fonts</b> has the rest. In the web app the browser chooses the fonts.</p>
+
+<h2>Ligatures and OpenType features</h2>
+<ul>
+<li><b>Draw ligatures</b> joins characters such as <code>=&gt;</code> and <code>!=</code> when the font has them, as Fira Code and Cascadia Code do. <b>Show the single characters while the caret is on a ligature</b> takes one apart while you edit it.</li>
+<li><b>Features</b> takes the names of OpenType features, such as <code>ss01</code>, <code>zero</code>, <code>cv05=2</code> or <code>-calt</code>. The font decides which ones there are.</li>
+</ul>
+
+<h2>Fallback fonts</h2>
+<p>Characters the editor's font lacks come from the first font in this list that has them. Separate the names by commas, for example <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> lists the fonts on this computer.</p>
+
+<h2>Rendering</h2>
+<p>Emoji can be shown in colour, and text can be drawn sharper. <b>Preferences &gt; Editing 1 &gt; Enable smooth font</b> turns the sharper text off.</p>
+<p>The same settings are <code>buffer_font_features</code> and <code>buffer_font_fallbacks</code> in <a href="/docs/customize/settings-json/">settings.json</a>.</p>

@@ -1,0 +1,32 @@
+<!--
+title: Inline Assist and completions
+seo: Inline Assist and AI completions as you type
+description: Rewrite the selected text by describing the change, review it as a diff, and get AI completions in grey at the caret as you type in NotepadEX.
+-->
+<h2>Inline Assist</h2>
+<p>Inline Assist changes the text you selected, or writes new text at the caret. It is part of the desktop program and uses the model of the <a href="/docs/ai/agent-panel/">Agent Panel</a>.</p>
+<ol class="steps">
+<li>Select the text, or put the caret where new text should go.</li>
+<li>Press <kbd>Ctrl+Shift+I</kbd>, or choose <b>Edit &gt; Inline Assist...</b>.</li>
+<li>Type what you want and press <kbd>Enter</kbd>. The answer shows as a diff.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) puts it in as one undo step, <b>Reject</b> (<kbd>Esc</kbd>) leaves the text alone, and <b>Regenerate</b> asks again.</li>
+</ol>
+
+<h2>Completions as you type</h2>
+<p><b>Edit &gt; AI Completion &gt; Completions as You Type</b> shows the model's guess for what comes next in grey at the caret, a short pause after you stop typing.</p>
+<table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Takes the whole completion</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Takes its next word</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Drops it</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Asks for one now, also with the setting off</td></tr>
+</tbody>
+</table>
+<p><b>AI Completion Settings...</b> chooses the server, the model, the pause and the most lines of a completion. Small models made for filling in code answer fastest, for example:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h3>In the web app</h3>
+<p>The page talks to Ollama from your browser, so Ollama has to allow the page. The settings window shows the exact command, which looks like this:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari does not let web pages reach a server on your computer. Use Chrome, Edge or Firefox.</p>

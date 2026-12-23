@@ -1,0 +1,81 @@
+<!--
+title: HTTP client
+seo: HTTP client for .http files
+description: Write HTTP requests in a .http file, send them from the editor and read the response beside them, with variables, environments, GraphQL and cURL.
+-->
+<p>Write HTTP requests in a <code>.http</code> or <code>.rest</code> file, send them from the editor and read the response beside them. The format is the one of the REST Client extension of VS Code and the HTTP Client of the JetBrains IDEs, so most of their files work as they are.</p>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Click ▶ in the margin, or press <kbd>Ctrl+Shift+Enter</kbd> with the caret in a request. <b>Run &gt; HTTP Client</b> has the rest. <b>New HTTP Request</b> opens an example to start from.</p>
+
+<h2>Requests</h2>
+<ul>
+<li><code>###</code> stands between requests. The text after it is a title.</li>
+<li>A request is the method and the address, then the headers, an empty line and the body. Without a method it is a <code>GET</code>.</li>
+<li><code>#</code> and <code>//</code> start comments before the body.</li>
+<li><code>&lt; ./file.json</code> as a line of the body sends that file, and <code>&lt;@ ./file.json</code> fills in its variables first.</li>
+<li><code>Authorization: Basic user:password</code> is encoded for you.</li>
+<li><code>GRAPHQL address</code> sends a GraphQL query: the query, an empty line, and the variables as JSON.</li>
+<li>A <code>curl</code> command in place of a request is sent as it is.</li>
+</ul>
+<table>
+<thead><tr><th>Comment</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Names the request, so others can use its response</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Shows a redirect instead of following it</td></tr>
+<tr><td><code># @timeout 5</code></td><td>The seconds to wait, 120 without it</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Sends and keeps no cookies</td></tr>
+</tbody>
+</table>
+
+<h2>Variables</h2>
+<p>A name in double braces is looked up in the file (<code>@name = value</code>), then in the chosen environment. A variable without a value is an error, not an empty text.</p>
+<table>
+<thead><tr><th>Variable</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>A random UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>A number from 1 to 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix time, moved if you like</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>The date in UTC; <code>$localDatetime</code> in local time</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>An environment variable of the system, or from the nearest <code>.env</code> file</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>From the response to the request named <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>One of its headers</td></tr>
+</tbody>
+</table>
+
+<h2>Environments</h2>
+<p><code>http-client.env.json</code>, in the document's folder or one above it, holds the variables of each environment. <code>$shared</code> is for all of them. Choose the environment at the top of the response panel.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Secrets go into <code>http-client.private.env.json</code>, which has the same form. Its values win over the others. Keep that file out of git.</p></div>
+
+<h2>The response</h2>
+<p>The panel shows the status, the time and the size, and the body with its colours, or the picture. JSON and XML are indented; <b>Raw</b> shows them as they came. <b>Headers</b> has the redirects too, <b>Request</b> shows what was sent, and <b>Save…</b> writes the body to a file.</p>
+<p><b>History</b> has the last 200 requests. Between runs only the time, the address, the file and how it went are kept, never headers, bodies or secrets.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> copies the request at the caret for a shell, with the values of its variables, secrets included.</li>
+<li><b>Paste cURL as HTTP Request</b> turns a command in the clipboard, such as <b>Copy as cURL</b> of a browser gives it, into a request.</li>
+</ul>
+
+<h2>Limits</h2>
+<ul>
+<li>Requests use HTTP/1.1, and certificates have to be valid.</li>
+<li>Up to 50 MB of a body are kept.</li>
+<li>Scripts of the JetBrains client are left out, and the panel says so.</li>
+<li>In the web app the browser sends the requests, so they only reach servers that allow it (CORS).</li>
+</ul>

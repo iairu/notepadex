@@ -295,6 +295,8 @@ pub struct App {
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// ? > Help Book (crate::help).
+    pub help: crate::help::Help,
     /// View > To-Do (crate::todo).
     pub todo: crate::todo::Todo,
     /// Kanban boards, Markdown files shown as columns (crate::kanban).
@@ -846,6 +848,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::help::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::log_viewer::palette_entries() {
         out.push(Entry {
             label,
@@ -1361,6 +1369,7 @@ impl App {
             huge: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
+            help: Default::default(),
             todo: Default::default(),
             kanban: Default::default(),
             pdfs: Default::default(),
@@ -1743,6 +1752,7 @@ impl App {
             && !self.tabs[0].doc.is_dirty()
             && self.tabs[0].doc.len_chars() == 0
             && !crate::folder_compare::shows(self, 0)
+            && !crate::help::shows(self, 0)
         {
             self.tabs.clear();
         }
@@ -2481,6 +2491,18 @@ impl App {
                                 *clicked = Some(crate::nexplugins::CMD_MANAGER);
                             }
                         }
+                        if text == "&?" {
+                            // Beyond Notepad++: the documentation, inside
+                            let id = crate::help::CMD_HELP;
+                            let mut button = egui::Button::new(crate::help::TITLE);
+                            if let Some(s) = self.shortcut_text(id) {
+                                button = button.shortcut_text(s);
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
+                            }
+                            ui.separator();
+                        }
                         self.menu_items(ui, items, clicked);
                         crate::nexplugins::main_menu(self, ui, text, clicked);
                         if settings_menu {
@@ -3020,6 +3042,7 @@ impl App {
             (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
             (crate::note_props::CMD_PROPERTIES, crate::note_props::TITLE),
             (crate::todo::CMD_TODO, crate::todo::TITLE),
+            (crate::help::CMD_PANEL, crate::help::TITLE),
         ] {
             if ui.button(check(self.command_checked(id), title)).clicked() {
                 *clicked = Some(id);
@@ -3229,6 +3252,7 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::Properties)
             }
             crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
+            crate::help::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Help),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
@@ -4220,6 +4244,8 @@ impl App {
         // Preferences' own Ctrl+F, while it is drawn in this window
         if !modal_open && !self.palette.open {
             crate::prefs_window::take_keys(self, &ctx);
+            // and the Help Book's
+            crate::help::take_keys(self, &ctx);
         }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
@@ -4733,6 +4759,10 @@ impl App {
             crate::folder_compare::show(self, ui, index);
             return;
         }
+        if crate::help::shows(self, index) {
+            crate::help::tab_ui(self, ui, index);
+            return;
+        }
         // a three-way merge: its columns, and the result in the editor below
         let mut below;
         let ui = if crate::merge::shows(self, index) {
@@ -5008,6 +5038,7 @@ impl App {
         part("hex_view", || crate::hex_view::windows(self, &ctx));
         part("canvas", || crate::canvas::frame(self));
         part("kanban", || crate::kanban::frame(self));
+        part("help", || crate::help::frame(self, &ctx));
         part("todo", || crate::todo::frame(self, &ctx));
         part("pdf_view", || crate::pdf_view::frame(self));
         part("tasks", || crate::tasks::frame(self, &ctx));

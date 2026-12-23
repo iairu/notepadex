@@ -215,8 +215,9 @@ fn snapshot_tabs(
     };
     let kept: Vec<usize> = (0..app.tabs.len())
         .filter(|&i| snapshot || app.tabs[i].doc.path.is_some())
-        // two folders compared are no document
+        // two folders compared are no document, nor is the Help Book
         .filter(|&i| !crate::folder_compare::is_view(app, app.tabs[i].id))
+        .filter(|&i| !crate::help::is_view(app, app.tabs[i].id))
         .filter(|&i| !(protected(i) && (crate::platform::IS_WEB || app.tabs[i].doc.path.is_none())))
         .collect();
     let index_of = |i: usize| kept.iter().position(|&k| k == i);
