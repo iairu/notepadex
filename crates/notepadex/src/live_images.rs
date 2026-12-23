@@ -20,7 +20,7 @@ use egui::ColorImage;
 use egui::{pos2, vec2, Color32, Context, FontId, Painter, Rect, TextureId};
 
 /// The tallest a picture is drawn, in points (it keeps its proportions).
-const MAX_HEIGHT: f32 = 480.0;
+pub const MAX_HEIGHT: f32 = 480.0;
 /// The room between pictures on a row, and above and below them.
 const GAP: f32 = 6.0;
 
@@ -73,6 +73,15 @@ pub struct LinePics {
     pub placed: Vec<Placed>,
 }
 
+/// The size a picture is drawn at: scaled down to fit `width` and
+/// [`MAX_HEIGHT`].
+pub fn fit(size: egui::Vec2, width: f32) -> egui::Vec2 {
+    let scale = (width.max(32.0) / size.x.max(1.0))
+        .min(MAX_HEIGHT / size.y.max(1.0))
+        .min(1.0);
+    size * scale
+}
+
 /// Lays out pictures of the sizes given (None: not loaded, or failed) left
 /// to right in `width`, a row after another; each is scaled down to fit
 /// the width and [`MAX_HEIGHT`]. The rows of `row_h` they take.
@@ -82,10 +91,7 @@ pub fn place(sizes: &[Option<egui::Vec2>], width: f32, row_h: f32) -> (Vec<Rect>
     let (mut x, mut y, mut tallest) = (0.0f32, GAP, 0.0f32);
     for size in sizes {
         let size = match size {
-            Some(s) if s.x > 0.0 && s.y > 0.0 => {
-                let scale = (width / s.x).min(MAX_HEIGHT / s.y).min(1.0);
-                *s * scale
-            }
+            Some(s) if s.x > 0.0 && s.y > 0.0 => fit(*s, width),
             // a note in place of the picture: a row of the width
             _ => vec2(width, row_h),
         };

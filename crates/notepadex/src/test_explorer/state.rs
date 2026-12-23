@@ -853,8 +853,10 @@ pub fn decorate(app: &App, index: usize, decor: &mut crate::editor::PluginDecor)
                     text,
                     fore: RED,
                     back: None,
-                }]],
+                }]]
+                .into(),
                 visible: 1,
+                ..Default::default()
             });
     }
 }
