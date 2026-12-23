@@ -441,6 +441,7 @@ pub fn call(
         "run_command" => {
             let (name, id) = command_of(args)?;
             app.run_command(ctx, id);
+            crate::saving::wait_all(app);
             Ok(format!("Ran {name} ({}).", app.command_title(id)))
         }
         _ => Err(format!("Unknown tool: {name}")),

@@ -869,6 +869,8 @@ mod native {
         if stays(app, ctx, index) {
             return;
         }
+        // the other window reads and writes the file from now on
+        crate::saving::wait_all(app);
         let mut payload = TabPayload::from_tab(&app.tabs[index]);
         payload.help = crate::help::page_of(app, index);
         // onto another NotepadEX window?
@@ -923,6 +925,7 @@ mod native {
         if index >= app.tabs.len() || stays(app, ctx, index) {
             return;
         }
+        crate::saving::wait_all(app);
         let tab = &app.tabs[index];
         let id = tab.id;
         let mut payload = TabPayload::from_tab(tab);

@@ -659,7 +659,7 @@ pub fn save_all_confirm(app: &mut App) {
 
 pub fn save_all(app: &mut App) {
     for i in 0..app.tabs.len() {
-        if app.tabs[i].doc.is_dirty() && !app.save_tab(i, false) {
+        if app.tabs[i].doc.is_dirty() && !app.save_in_background(i, false) {
             break;
         }
     }

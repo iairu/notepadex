@@ -23,6 +23,9 @@ description: How NotepadEX reopens your files and keeps unsaved changes between 
 </div><!-- /os -->
 <p>Turn the snapshot off and NotepadEX behaves like a classic editor again: it asks about each unsaved document when you close it.</p>
 
+<h2 id="background-save" data-en>Saving in the background</h2>
+<p>When you save, NotepadEX takes the text as it is at that moment and writes it while you keep typing, so a large file or a slow network drive does not hold you up. The tab stays marked as modified until the file is written. If you close the tab or the window meanwhile, it closes once the file is saved; if the save fails, it stays open and tells you why.</p>
+
 <h2 id="session-files">Save and load session files</h2>
 <p>A session file lists a set of open files, so you can switch between whole projects. <b>File &gt; Save Session...</b> writes the open tabs to a file, and <b>File &gt; Load Session...</b> opens the files of one. The format is Notepad++'s, so sessions from Notepad++ load too.</p>
 <p>To start with a session file, pass it with <code>-openSession</code>: <code>notepadex -openSession work.session</code>. To carry your open tabs to another computer, use <a href="/docs/sync/synced-sessions/">synced sessions</a>.</p>

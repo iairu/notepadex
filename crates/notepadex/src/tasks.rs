@@ -1539,6 +1539,7 @@ fn remember(app: &mut App, task: &Resolved, history: bool) {
 /// Runs a resolved task in a terminal of its own (in the web app, in a
 /// worker of the browser), kept with the recent ones when `history`.
 pub fn run_task_with(app: &mut App, ctx: &egui::Context, task: Resolved, history: bool) {
+    crate::saving::wait_all(app);
     #[cfg(not(target_arch = "wasm32"))]
     {
         let windows = cfg!(windows);

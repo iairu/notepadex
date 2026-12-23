@@ -731,31 +731,52 @@ pub fn store(app: &App) {
 
 // ----- Backup on save ---------------------------------------------------------
 
-/// Copies a file about to be overwritten by Save, as "Backup on save" asks:
+/// How "Backup on save" copies a file about to be overwritten by Save:
 /// `name.bak` next to it, or `nppBackup/name.YYYY-MM-DD_HHMMSS.bak` for the
-/// verbose backup; both in the custom directory when one is set. Returns
-/// false when the copy failed and the user should be asked.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub fn backup_before_save(app: &App, path: &Path) -> Result<(), PathBuf> {
-    match backup_target(app, path) {
-        Some(target) => std::fs::copy(path, &target).map(|_| ()).map_err(|_| target),
-        None => Ok(()),
+/// verbose backup; both in the custom directory when one is set.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone)]
+pub struct Backup {
+    path: PathBuf,
+    target: PathBuf,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Backup {
+    /// Makes the copy, on whichever thread saves. Fails with where it
+    /// should have gone, for the user to be asked.
+    pub fn copy(&self) -> Result<(), PathBuf> {
+        match self.place() {
+            Some(to) => match std::fs::copy(&self.path, to) {
+                Ok(_) => Ok(()),
+                Err(_) => Err(self.target.clone()),
+            },
+            None => Ok(()),
+        }
+    }
+
+    /// Where the copy goes, its folder made; None without a file to copy.
+    pub fn place(&self) -> Option<&Path> {
+        if !self.path.is_file() {
+            return None;
+        }
+        if let Some(dir) = self.target.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        Some(&self.target)
     }
 }
 
-/// Where the previous version of `path` goes when it is saved, if
-/// anywhere; the folder is made.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub fn backup_target(app: &App, path: &Path) -> Option<PathBuf> {
+/// What "Backup on save" asks for when `path` is saved now, if anything.
+/// Does not look at the disk.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn backup(app: &App, path: &Path) -> Option<Backup> {
     let p = page(app, BACKUP);
     let verbose = match p.radio("IDC_RADIO_BKNONE").as_str() {
         "IDC_RADIO_BKSIMPLE" => false,
         "IDC_RADIO_BKVERBOSE" => true,
         _ => return None,
     };
-    if !path.is_file() {
-        return None;
-    }
     let custom = expand_vars(p.text("IDC_BACKUPDIR_EDIT").trim());
     let dir = if p.checked("IDC_BACKUPDIR_CHECK") && !custom.is_empty() {
         PathBuf::from(custom)
@@ -779,8 +800,10 @@ pub fn backup_target(app: &App, path: &Path) -> Option<PathBuf> {
     } else {
         dir.join(format!("{name}.bak"))
     };
-    let _ = std::fs::create_dir_all(&dir);
-    Some(target)
+    Some(Backup {
+        path: path.to_path_buf(),
+        target,
+    })
 }
 
 /// `YYYY-MM-DD_HHMMSS` of a local time in seconds since 1970.

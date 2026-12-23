@@ -80,6 +80,12 @@ impl Watch {
         self.restored.remove(&tab);
     }
 
+    /// The document of `tab` was written to `path`, which had `stamp` then.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn wrote(&mut self, tab: u64, path: PathBuf, stamp: Stamp) {
+        self.known.insert(tab, (path, stamp));
+    }
+
     /// The document went from tab `from` to its clone `to`.
     pub fn moved(&mut self, from: u64, to: u64) {
         match self.known.remove(&from) {
@@ -363,11 +369,12 @@ fn look_aside(
 }
 
 /// Whether the file of tab `i` is looked at here: View > Monitoring and the
-/// log viewer follow it themselves, and the stand-in of a split view has no
-/// document of its own.
+/// log viewer follow it themselves, the stand-in of a split view has no
+/// document of its own, and a file being saved is ours to change.
 fn looks_at(app: &App, i: usize) -> bool {
     let tab = &app.tabs[i];
     !(tab.view.monitoring || tab.split.shadow || app.logs.is_on(tab.id))
+        && !crate::saving::of_tab(app, i)
 }
 
 /// Does what is to be done about the changed file of tab `i`. False when

@@ -798,7 +798,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     };
     for tab in late {
         if let Some(i) = tab_index(app, tab) {
-            app.save_tab(i, false);
+            app.save_in_background(i, false);
         }
     }
     let ids: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
@@ -1579,7 +1579,7 @@ fn save_now(app: &mut App, ctx: &egui::Context, tab: u64) {
     st.saving.retain(|(t, _)| *t != tab);
     if waiting {
         if let Some(i) = tab_index(app, tab) {
-            app.save_tab(i, false);
+            app.save_in_background(i, false);
         }
     }
 }
@@ -1676,6 +1676,7 @@ pub fn apply_text_edits(doc: &mut Document, edits: &[TextEdit]) {
 /// Applies a workspace edit: open documents are edited in place, other
 /// files are opened and edited (unsaved). Returns the number of files.
 pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
+    crate::saving::wait_all(app);
     let active = app.active;
     let only_edits = (edit.changes.iter()).all(|c| matches!(c, FileChange::Edit { .. }));
     let mut files = 0;

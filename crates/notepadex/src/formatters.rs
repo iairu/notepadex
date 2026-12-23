@@ -935,7 +935,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             continue;
         }
         if then_save {
-            app.save_tab(i, false);
+            app.save_in_background(i, false);
         }
     }
 }

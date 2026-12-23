@@ -126,6 +126,8 @@ fn repaint(app: &App) {
 pub fn command(app: &mut App, id: i32) {
     let Some(ctx) = ctx(app) else { return };
     app.run_command(&ctx, id);
+    // the plugin may read the file next
+    crate::saving::wait_all(app);
     crate::views::normalize(app);
     repaint(app);
 }
@@ -292,6 +294,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         NPPM_SAVECURRENTFILEAS => {
             let path = from_wide(l as *const u16);
+            crate::saving::wait_all(app);
             let i = active(app);
             if path.is_empty() {
                 return FALSE;

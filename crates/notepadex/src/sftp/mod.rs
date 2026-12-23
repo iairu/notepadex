@@ -190,15 +190,19 @@ pub fn intercept_open(app: &mut App, path: &Path) -> bool {
 pub fn saved(app: &mut App, index: usize) {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let Some(path) = app.tabs.get(index).and_then(|t| t.doc.path.clone()) else {
-            return;
-        };
-        let Some((server, remote)) = remote_file(&path) else {
-            return;
-        };
-        conn::upload(app, server, remote, path, false);
+        if let Some(path) = app.tabs.get(index).and_then(|t| t.doc.path.clone()) {
+            saved_file(app, &path);
+        }
     }
     let _ = (app, index);
+}
+
+/// The local copy `path` of a remote file was written.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn saved_file(app: &mut App, path: &Path) {
+    if let Some((server, remote)) = remote_file(path) {
+        conn::upload(app, server, remote, path.to_path_buf(), false);
+    }
 }
 
 /// A connection of its own to `server` (the Explorer's listings), with the

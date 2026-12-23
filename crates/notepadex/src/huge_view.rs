@@ -1071,14 +1071,14 @@ fn start_save(app: &mut App, index: usize, path: PathBuf, becomes: Option<PathBu
     // Preferences > Backup: Backup on save, in the background too
     let backup = becomes
         .as_ref()
-        .and_then(|p| crate::file_prefs::backup_target(app, p));
+        .and_then(|p| crate::file_prefs::backup(app, p));
     let Some(v) = app.huge.views.get_mut(&app.tabs[index].id) else {
         return false;
     };
     let Ok(d) = &v.doc else { return false };
     let (snap, state) = (d.snapshot().clone(), d.state());
     v.job = Some(Job::start(&app.huge.ctx, "Saving", move |p| {
-        let backed_up = match &backup {
+        let backed_up = match backup.as_ref().and_then(|b| b.place()) {
             Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
                 std::io::Error::other(format!(
                     "The previous version could not be backed up to \"{}\": {e}",
