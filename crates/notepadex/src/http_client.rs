@@ -736,8 +736,9 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
         decor.eol_annotations.insert(
             app.tabs[di].doc.line_of_mark(&b.mark),
             AnnotationLook {
-                rows: vec![vec![run]],
+                rows: vec![vec![run]].into(),
                 visible: 1,
+                ..Default::default()
             },
         );
     }

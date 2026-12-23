@@ -64,6 +64,8 @@ type OnFile = Box<dyn FnMut(&mut App, &Path, std::io::Result<Vec<u8>>)>;
 /// Files read one after the other, a few at a time.
 struct Batch {
     paths: VecDeque<PathBuf>,
+    /// The rest is left once this is false.
+    go_on: Box<dyn Fn() -> bool>,
     each: OnFile,
     done: Then,
 }
@@ -241,8 +243,20 @@ pub fn for_each_file(
     each: impl FnMut(&mut App, &Path, std::io::Result<Vec<u8>>) + 'static,
     done: impl FnOnce(&mut App) + 'static,
 ) {
+    for_each_file_while(paths, || true, each, done);
+}
+
+/// [`for_each_file`] for as long as `go_on` says: then the files left are
+/// not read, and `done` does not run.
+pub fn for_each_file_while(
+    paths: Vec<PathBuf>,
+    go_on: impl Fn() -> bool + 'static,
+    each: impl FnMut(&mut App, &Path, std::io::Result<Vec<u8>>) + 'static,
+    done: impl FnOnce(&mut App) + 'static,
+) {
     let batch = Batch {
         paths: paths.into(),
+        go_on: Box::new(go_on),
         each: Box::new(each),
         done: Box::new(done),
     };
@@ -275,7 +289,7 @@ fn run_batches(app: &mut App, ctx: &egui::Context) {
     for mut b in state(|s| std::mem::take(&mut s.batches)) {
         let mut later = VecDeque::new();
         let mut bytes = 0;
-        while later.len() < AHEAD && bytes < PER_FRAME {
+        while later.len() < AHEAD && bytes < PER_FRAME && (b.go_on)() {
             let Some(path) = b.paths.pop_front() else {
                 break;
             };
@@ -286,6 +300,9 @@ fn run_batches(app: &mut App, ctx: &egui::Context) {
                     (b.each)(app, &path, result);
                 }
             }
+        }
+        if !(b.go_on)() {
+            continue;
         }
         if bytes >= PER_FRAME {
             ctx.request_repaint();

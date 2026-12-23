@@ -217,6 +217,17 @@ impl Ui {
         self.draw(self.h.output().shapes.clone())
     }
 
+    /// A picture to look at, into the folder `NOTEPADEX_SHOTS` if it is set.
+    pub fn shot(&self, name: &str) {
+        let Some(dir) = std::env::var_os("NOTEPADEX_SHOTS") else {
+            return;
+        };
+        let p = self.picture();
+        let [w, h] = p.size.map(|n| n as u32);
+        let path = PathBuf::from(dir).join(format!("{name}.png"));
+        image::save_buffer(path, &p.px.concat(), w, h, image::ColorType::Rgba8).unwrap();
+    }
+
     pub fn draw(&self, shapes: Vec<egui::epaint::ClippedShape>) -> raster::Image {
         let ppp = self.h.output().pixels_per_point;
         let meshes = self.h.ctx.tessellate(shapes, ppp);

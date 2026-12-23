@@ -6,6 +6,7 @@
 //! the window never waits for a server. [`Connection::cancel`] stops the
 //! statement that runs.
 
+mod edit;
 mod export;
 mod mysql;
 mod pg;
@@ -15,9 +16,10 @@ mod sqlite;
 mod tls;
 mod worker;
 
+pub use edit::{typed, Changes};
 pub use export::{export, hex, literal, Format};
 pub use schema::{ColumnInfo, Details, Namespace, Table, TableKind};
-pub use worker::{Connection, Event};
+pub use worker::{ApplyError, Connection, Event};
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -325,6 +327,12 @@ trait Backend {
     fn server(&self) -> String;
     /// Runs one statement.
     fn query(&mut self, sql: &str, limit: Limit) -> Result<Vec<ResultSet>>;
+    /// Runs an INSERT, UPDATE or DELETE. Gives the rows it was about, not
+    /// counting what triggers did, and the server's warnings.
+    fn change(&mut self, sql: &str) -> Result<(u64, Vec<String>)> {
+        let last = self.query(sql, Limit::rows(1))?.pop().unwrap_or_default();
+        Ok((last.affected.unwrap_or(0), last.messages))
+    }
     fn interrupt(&self) -> Interrupt;
     /// Whether the server still answers.
     fn alive(&mut self) -> bool;

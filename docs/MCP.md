@@ -55,6 +55,7 @@ Documents are named by the `id` from `list_documents`, their full path or their 
 | `search` | Matches in all open documents or one: text, regex, match case, whole word | |
 | `open_file` | Opens a file (or switches to it) | |
 | `new_document` | A new untitled document, optionally with text | |
+| `create_file` | Creates a file with text and opens it; an existing file is replaced only with `overwrite` | yes |
 | `activate_document` | Switches to a tab | |
 | `select_range` | Selects a range and scrolls to it, to show the user a place | |
 | `close_document` | Closes a tab; with unsaved changes NotepadEX asks the user | |
@@ -65,6 +66,10 @@ Documents are named by the `id` from `list_documents`, their full path or their 
 | `set_document_text` | Replaces the whole text | yes |
 | `save_document` | Saves, or saves as a path | yes |
 | `run_command` | Runs a menu command on the active document | yes |
+
+Every tool also states, in its MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), whether it only reads, may replace something, can be repeated without further effect, and reaches beyond the editor, so that the assistant can warn you before a call.
+
+The MCP server needs no key or token and reads none. (NotepadEX itself uses `GITHUB_TOKEN`, when it is set, only for requests to GitHub's API while installing language servers and extensions.)
 
 Every edit is one undo step in the editor (Ctrl+Z takes it back) and is not saved until `save_document` or the user saves.
 

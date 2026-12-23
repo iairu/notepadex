@@ -2,7 +2,7 @@
 title: Databases
 nav: Databases
 seo: Browse and query SQL databases in NotepadEX
-description: Open SQLite files and connect to PostgreSQL and MySQL servers in NotepadEX, browse their tables, run SQL from a document and export the results.
+description: Open SQLite files and connect to PostgreSQL and MySQL servers in NotepadEX, browse their tables, change their rows, run SQL from a document and export the results.
 -->
 <p><b>View &gt; Database</b> opens a panel for SQLite files, PostgreSQL servers and MySQL or MariaDB servers. It lists their tables, shows their rows, and runs the SQL you write in a document. It is in the desktop program; a browser cannot connect to databases.</p>
 
@@ -20,9 +20,18 @@ description: Open SQLite files and connect to PostgreSQL and MySQL servers in No
 <ul>
 <li>Click the arrow of a table to see its columns, indexes and foreign keys.</li>
 <li>Double-click a table to see its rows, 200 at a time. Click a column's name to sort, and type a condition after <b>WHERE</b> to filter.</li>
-<li>Double-click a value to see all of it. Right-click it to copy the value or the row.</li>
+<li>Right-click a value to copy it or its row, or to see all of it with <b>Show Value</b>.</li>
 <li>Right-click a table for <b>Show Definition</b>, which opens its <code>CREATE</code> statement as a document.</li>
 </ul>
+
+<h2>Change rows</h2>
+<ol>
+<li>Double-click a cell of a table and type. <kbd>Enter</kbd> takes the new value, <kbd>Tab</kbd> goes on to the next cell, and <kbd>Esc</kbd> leaves the cell as it was. A long value or one with several lines opens in a window.</li>
+<li>Right-click a cell for <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> and <b>Delete Row</b>. <b>Add Row</b> makes a new row; the cells you leave alone get the column's default.</li>
+<li>Choose <b>Commit Changes</b> to see the SQL, then <b>Commit</b> to run it.</li>
+</ol>
+<p>Nothing is written before you commit. All the changes are made, or none: if a statement fails, or its row is gone, the others are undone and your changes stay in the grid. While a transaction is open, the changes become part of it. Changes you have not committed are lost when you close NotepadEX.</p>
+<p>Rows are found by their primary key, so in a table without one you can only add rows. Views, generated columns and read-only connections cannot be changed.</p>
 
 <h2>Run SQL from a document</h2>
 <p>Choose the connection at the top of the panel. In a SQL document, <kbd>Ctrl+Shift+Enter</kbd> runs the selection, or the statement at the caret. <b>Run &gt; SQL &gt; Run All Statements</b> runs the whole document and stops at the first error.</p>

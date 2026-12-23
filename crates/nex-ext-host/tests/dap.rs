@@ -1,6 +1,8 @@
 //! A debug session against `nex-fake-dap`.
 
-use nex_ext_host::dap::{AdapterStart, Command, Session, SessionStart, SourceBreakpoint, Update};
+use nex_ext_host::dap::{
+    AdapterStart, Command, ExceptionChoice, Session, SessionStart, SourceBreakpoint, Update,
+};
 use serde_json::json;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -26,7 +28,7 @@ fn a_session_stops_steps_and_ends() {
             breakpoints: [(program.clone(), vec![SourceBreakpoint::at(3)])]
                 .into_iter()
                 .collect(),
-            watches: Vec::new(),
+            ..Default::default()
         },
         || {},
     );
@@ -106,6 +108,7 @@ fn start(program: &PathBuf, bps: Vec<SourceBreakpoint>, env: &[(&str, &str)]) ->
             configuration: json!({"program": program}),
             breakpoints: [(program.clone(), bps)].into_iter().collect(),
             watches: vec!["line".into(), "x".into()],
+            ..Default::default()
         },
         || {},
     )
@@ -261,4 +264,142 @@ fn sessions_run_side_by_side_and_adapters_start_children() {
     two.send(Command::Continue);
     let _ = run_to_end(&one);
     let _ = run_to_end(&two);
+}
+
+/// Reads updates until `take` picks one.
+fn until<T>(s: &Session, mut take: impl FnMut(Update) -> Option<T>) -> T {
+    loop {
+        match next(s) {
+            Update::Ended(e) => panic!("ended: {e:?}"),
+            u => {
+                if let Some(t) = take(u) {
+                    return t;
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn stops_on_the_exceptions_chosen() {
+    let choice = |on, condition: &str| ExceptionChoice {
+        on,
+        condition: condition.into(),
+    };
+    let s = Session::start(
+        SessionStart {
+            adapter_id: "fake".into(),
+            adapter: fake(&[]),
+            request: "launch".into(),
+            configuration: json!({"program": "/tmp/raise.py"}),
+            exceptions: [("raised".to_string(), choice(true, "ValueError"))].into(),
+            ..Default::default()
+        },
+        || {},
+    );
+    let filters = until(&s, |u| match u {
+        Update::ExceptionFilters(f) => Some(f),
+        _ => None,
+    });
+    assert_eq!(filters.len(), 2);
+    assert!(filters[0].conditions && !filters[0].default);
+    assert!(!filters[1].conditions && filters[1].default);
+    // the default filter stays on, the chosen one has its condition
+    let said = |s: &Session| {
+        until(s, |u| match u {
+            Update::Output(_, t) => t
+                .strip_prefix("exceptions ")
+                .map(|t| serde_json::from_str::<serde_json::Value>(t).unwrap()),
+            _ => None,
+        })
+    };
+    let sent = said(&s);
+    assert_eq!(sent["filters"], json!(["uncaught"]));
+    assert_eq!(
+        sent["filterOptions"],
+        json!([{"filterId": "raised", "condition": "ValueError"}])
+    );
+    let (reason, info) = until(&s, |u| match u {
+        Update::Stopped {
+            reason, exception, ..
+        } => Some((reason, exception.unwrap())),
+        _ => None,
+    });
+    assert_eq!(reason, "exception");
+    assert_eq!(
+        (info.name.as_str(), info.message.as_str()),
+        ("ValueError", "bad value")
+    );
+    assert_eq!(info.trace, "line 1");
+    s.send(Command::Exceptions(
+        [("uncaught".to_string(), choice(false, ""))].into(),
+    ));
+    assert_eq!(said(&s), json!({"filters": []}));
+}
+
+#[test]
+fn values_change_and_what_is_shown_is_read_again() {
+    let program = PathBuf::from("/tmp/set.py");
+    let s = start(&program, vec![SourceBreakpoint::at(3)], &[]);
+    until(&s, |u| matches!(u, Update::Stopped { .. }).then_some(()));
+    let set = |container, name: &str, value: &str| {
+        s.send(Command::SetVariable {
+            container,
+            name: name.into(),
+            evaluate_name: None,
+            value: value.into(),
+        })
+    };
+    set(10, "line", "30");
+    let (frame, scopes) = until(&s, |u| match u {
+        Update::Refreshed(f, s) => Some((f, s)),
+        _ => None,
+    });
+    assert_eq!((frame, scopes[0].1[0].value.as_str()), (1, "30"));
+    let watched = |s: &Session| {
+        until(s, |u| match u {
+            Update::Watches(w) => Some(w[0].result.clone().unwrap().value),
+            _ => None,
+        })
+    };
+    assert_eq!(watched(&s), "30");
+    set(10, "line", "bad");
+    let why = until(&s, |u| match u {
+        Update::NotSet(e) => Some(e),
+        _ => None,
+    });
+    assert!(why.contains("not a value"), "{why}");
+    s.send(Command::SetExpression {
+        expression: "line".into(),
+        value: "40".into(),
+    });
+    assert_eq!(watched(&s), "40");
+}
+
+#[test]
+fn threads_are_listed_and_selected() {
+    let program = PathBuf::from("/tmp/threads.py");
+    let s = start(&program, vec![SourceBreakpoint::at(3)], &[]);
+    until(&s, |u| matches!(u, Update::Stopped { .. }).then_some(()));
+    s.send(Command::Thread(2));
+    let (list, selected) = until(&s, |u| match u {
+        Update::Threads(l, 2) => Some((l, 2)),
+        _ => None,
+    });
+    assert_eq!(selected, 2);
+    let seen: Vec<_> = list.iter().map(|t| (t.name.as_str(), t.stopped)).collect();
+    assert_eq!(seen, [("main", true), ("worker", true)]);
+    let (thread, frames, frame) = until(&s, |u| match u {
+        Update::Stopped {
+            thread,
+            frames,
+            frame,
+            ..
+        } => Some((thread, frames, frame)),
+        _ => None,
+    });
+    assert_eq!(
+        (thread, frames[0].name.as_str(), frame),
+        (2, "work", Some(3))
+    );
 }

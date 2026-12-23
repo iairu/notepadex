@@ -4,6 +4,7 @@
 
 use super::coverage::{self, FileCoverage, Format};
 use super::model::{title_pattern, Case, CaseId, Framework, Project};
+use super::place::{sh, Place, Remote};
 use super::report::{self, Report};
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader};
@@ -13,6 +14,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::Duration;
+
+/// Vitest's packages for coverage.
+const JS_COVERAGE: &[&str] = &["@vitest/coverage-v8", "@vitest/coverage-istanbul"];
 
 /// Something missing, and the command that puts it right.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,7 +68,7 @@ pub struct Step {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {
     pub steps: Vec<Step>,
-    pub coverage: Option<(Format, PathBuf)>,
+    pub coverage: Option<(Format, String)>,
 }
 
 /// The programs and folders a plan is made with.
@@ -72,22 +76,74 @@ pub struct Plan {
 pub struct Tools {
     /// The Python of the project.
     pub python: String,
-    /// A folder of the run's own, for the reports.
+    /// A folder of the run's own, for the reports: on the server, for a
+    /// project there.
     pub scratch: PathBuf,
     /// Where NotepadEX keeps the debug adapters it downloads.
     pub install: Option<PathBuf>,
+    /// What was found on the server of a remote project.
+    there: Option<There>,
+}
+
+impl Tools {
+    pub fn new(python: String, install: Option<PathBuf>) -> Tools {
+        Tools {
+            python,
+            scratch: scratch_dir(),
+            install,
+            there: None,
+        }
+    }
+
+    fn scratch(&self, name: &str) -> String {
+        match &self.there {
+            Some(t) => format!("{}/{name}", t.scratch),
+            None => self.scratch.join(name).display().to_string(),
+        }
+    }
+
+    /// The program `cargo`, `node`...: the server's PATH has its own.
+    fn program(&self, name: &str) -> String {
+        match &self.there {
+            Some(_) => name.to_string(),
+            None => program(name),
+        }
+    }
+
+    /// The most characters of names on a command line.
+    fn max_line(&self) -> usize {
+        // the names are quoted for the shells on the way
+        match &self.there {
+            Some(_) => MAX_LINE / 3,
+            None => MAX_LINE,
+        }
+    }
+}
+
+/// What a server has for the tests of a project.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct There {
+    /// A folder of the run's own.
+    scratch: String,
+    /// The project's folder with its links followed.
+    real: String,
+    python: String,
+    /// The script of Jest or Vitest, when it is installed.
+    js_tool: Option<String>,
+    /// Vitest's coverage package is installed.
+    js_coverage: bool,
 }
 
 /// Longer command lines than this are split (Windows allows 32,767
 /// characters).
 const MAX_LINE: usize = 24_000;
 
-fn chunks(names: Vec<String>) -> Vec<Vec<String>> {
+fn chunks(names: Vec<String>, max: usize) -> Vec<Vec<String>> {
     let mut out: Vec<Vec<String>> = Vec::new();
-    let mut size = MAX_LINE;
+    let mut size = max;
     for n in names {
         size += n.len() + 3;
-        if size > MAX_LINE {
+        if size > max {
             out.push(Vec::new());
             size = n.len();
         }
@@ -151,7 +207,12 @@ fn by_container(selection: &[CaseId]) -> BTreeMap<&str, Vec<&CaseId>> {
     out
 }
 
-fn cargo_args(project: &Project, container: &str, ids: &[&CaseId]) -> Vec<Vec<String>> {
+fn cargo_args(
+    project: &Project,
+    container: &str,
+    ids: &[&CaseId],
+    tools: &Tools,
+) -> Vec<Vec<String>> {
     let target = cargo_target_args(project, container);
     if ids.is_empty() {
         return vec![target];
@@ -170,7 +231,7 @@ fn cargo_args(project: &Project, container: &str, ids: &[&CaseId]) -> Vec<Vec<St
         .collect();
     names.sort();
     names.dedup();
-    chunks(names)
+    chunks(names, tools.max_line())
         .into_iter()
         .map(|names| {
             let mut args = target.clone();
@@ -230,13 +291,25 @@ fn node_module(dir: &Path, path: &str) -> Option<PathBuf> {
         .find(|p| p.exists())
 }
 
-fn js_tool(project: &Project) -> Result<PathBuf, Problem> {
-    let (module, file) = match project.framework {
+/// The package of a JavaScript tool, and its script in it.
+fn js_module(framework: Framework) -> (&'static str, &'static str) {
+    match framework {
         Framework::Vitest => ("vitest", "vitest/vitest.mjs"),
         _ => ("jest", "jest/bin/jest.js"),
+    }
+}
+
+fn js_tool(project: &Project, tools: &Tools) -> Result<String, Problem> {
+    let (module, file) = js_module(project.framework);
+    let found = match &tools.there {
+        Some(t) => t.js_tool.clone(),
+        None => node_module(&project.dir, file).map(|p| p.display().to_string()),
     };
-    node_module(&project.dir, file).ok_or_else(|| Problem {
-        text: format!("{module} is not installed in {}.", project.dir.display()),
+    found.ok_or_else(|| Problem {
+        text: format!(
+            "{module} is not installed in {}.",
+            crate::remote::shown(&project.dir)
+        ),
         fix: Some(("Install Packages".into(), "npm install".into())),
     })
 }
@@ -254,21 +327,20 @@ pub fn plan(
 ) -> Result<Plan, Problem> {
     let mut steps = Vec::new();
     let mut coverage = None;
-    let scratch = |name: &str| tools.scratch.join(name);
-    let text = |p: &Path| p.display().to_string();
+    let scratch = |name: &str| tools.scratch(name);
     match project.framework {
         Framework::Cargo => {
             let mut runs = Vec::new();
             for (container, ids) in by_container(selection) {
                 if container != "doc" || !covered {
-                    runs.extend(cargo_args(project, container, &ids));
+                    runs.extend(cargo_args(project, container, &ids, tools));
                 }
             }
             if selection.is_empty() {
                 runs.push(Vec::new());
             }
             let step = |args: Vec<String>, reads: Reads| Step {
-                program: program("cargo"),
+                program: tools.program("cargo"),
                 args,
                 env: vec![("CARGO_TERM_COLOR".into(), "never".into())],
                 reads,
@@ -295,7 +367,7 @@ pub fn plan(
                 && (selection.is_empty() || selection.iter().any(|s| docs(&s.container)))
             {
                 let ids = by_container(selection).remove("doc").unwrap_or_default();
-                for run in cargo_args(project, "doc", &ids) {
+                for run in cargo_args(project, "doc", &ids, tools) {
                     let mut args = strings(&["test", "--no-fail-fast"]);
                     args.extend(run);
                     steps.push(step(args, Reads::Cargo));
@@ -304,7 +376,7 @@ pub fn plan(
             if covered {
                 let out = scratch("lcov.info");
                 let mut args = strings(&["llvm-cov", "report", "--lcov", "--output-path"]);
-                args.push(text(&out));
+                args.push(out.clone());
                 steps.push(step(args, Reads::Nothing));
                 coverage = Some((Format::Lcov, out));
             }
@@ -313,7 +385,7 @@ pub fn plan(
             let mut args = strings(&["test", "-json"]);
             if covered {
                 let out = scratch("cover.out");
-                args.push(format!("-coverprofile={}", text(&out)));
+                args.push(format!("-coverprofile={out}"));
                 args.push("-coverpkg=./...".into());
                 coverage = Some((Format::GoProfile, out));
             }
@@ -329,7 +401,7 @@ pub fn plan(
                 c => format!("./{c}"),
             }));
             steps.push(Step {
-                program: program("go"),
+                program: tools.program("go"),
                 args,
                 env: Vec::new(),
                 reads: Reads::Go,
@@ -347,25 +419,29 @@ pub fn plan(
             let runs = if ids.is_empty() {
                 vec![Vec::new()]
             } else {
-                chunks(ids)
+                chunks(ids, tools.max_line())
             };
             let plugin = scratch("plugin");
-            let path = std::env::var_os("PYTHONPATH").unwrap_or_default();
-            let path = std::iter::once(plugin).chain(std::env::split_paths(&path));
-            let path = std::env::join_paths(path).unwrap_or_default();
+            // the server's own is added there
+            let own = match &tools.there {
+                Some(_) => Default::default(),
+                None => std::env::var_os("PYTHONPATH").unwrap_or_default(),
+            };
+            let path = match own.is_empty() {
+                true => plugin,
+                false => {
+                    let all = std::iter::once(PathBuf::from(&plugin));
+                    let all = std::env::join_paths(all.chain(std::env::split_paths(&own)));
+                    all.map_or(plugin, |p| p.to_string_lossy().into_owned())
+                }
+            };
             let mut env = vec![
-                (
-                    "PYTHONPATH".to_string(),
-                    path.to_string_lossy().into_owned(),
-                ),
-                (
-                    "NOTEPADEX_TEST_REPORT".into(),
-                    text(&scratch("report.jsonl")),
-                ),
+                ("PYTHONPATH".to_string(), path),
+                ("NOTEPADEX_TEST_REPORT".into(), scratch("report.jsonl")),
                 ("PYTHONIOENCODING".into(), "utf-8".into()),
             ];
             if covered {
-                env.push(("COVERAGE_FILE".into(), text(&scratch("coverage.db"))));
+                env.push(("COVERAGE_FILE".into(), scratch("coverage.db")));
             }
             for (i, run) in runs.into_iter().enumerate() {
                 let mut args = Vec::new();
@@ -394,7 +470,7 @@ pub fn plan(
             if covered {
                 let out = scratch("coverage.json");
                 let mut args = strings(&["-m", "coverage", "json", "-o"]);
-                args.push(text(&out));
+                args.push(out.clone());
                 steps.push(Step {
                     program: tools.python.clone(),
                     args,
@@ -407,9 +483,9 @@ pub fn plan(
         }
         Framework::Jest | Framework::Vitest => {
             let vitest = project.framework == Framework::Vitest;
-            let mut args = vec![text(&js_tool(project)?)];
+            let mut args = vec![js_tool(project, tools)?];
             args.extend(js_args(project, selection));
-            let out = text(&scratch("report.json"));
+            let out = scratch("report.json");
             if vitest {
                 args.extend(strings(&["--reporter=default", "--reporter=json"]));
                 args.push(format!("--outputFile.json={out}"));
@@ -420,9 +496,13 @@ pub fn plan(
             if covered {
                 let dir = scratch("coverage");
                 if vitest {
-                    if node_module(&project.dir, "@vitest/coverage-v8").is_none()
-                        && node_module(&project.dir, "@vitest/coverage-istanbul").is_none()
-                    {
+                    let installed = match &tools.there {
+                        Some(t) => t.js_coverage,
+                        None => JS_COVERAGE
+                            .iter()
+                            .any(|m| node_module(&project.dir, m).is_some()),
+                    };
+                    if !installed {
                         return Err(Problem {
                             text: "Vitest needs the package @vitest/coverage-v8 for coverage."
                                 .into(),
@@ -437,15 +517,15 @@ pub fn plan(
                         "--coverage.reporter=lcovonly",
                         "--coverage.reportOnFailure",
                     ]));
-                    args.push(format!("--coverage.reportsDirectory={}", text(&dir)));
+                    args.push(format!("--coverage.reportsDirectory={dir}"));
                 } else {
                     args.extend(strings(&["--coverage", "--coverageReporters=lcovonly"]));
-                    args.push(format!("--coverageDirectory={}", text(&dir)));
+                    args.push(format!("--coverageDirectory={dir}"));
                 }
-                coverage = Some((Format::Lcov, dir.join("lcov.info")));
+                coverage = Some((Format::Lcov, format!("{dir}/lcov.info")));
             }
             steps.push(Step {
-                program: program("node"),
+                program: tools.program("node"),
                 args,
                 env: vec![("NO_COLOR".into(), "1".into())],
                 reads: Reads::Javascript,
@@ -505,9 +585,10 @@ fn go_pattern(chosen: &BTreeMap<&str, Vec<&CaseId>>) -> Option<String> {
 // ---- running -------------------------------------------------------------------
 
 /// What an output line says is missing, with the command that installs it.
-fn missing(line: &str, python: &str) -> Option<Problem> {
+fn missing(line: &str, python: &str, there: bool) -> Option<Problem> {
+    let windows = cfg!(windows) && !there;
     let python = if python.contains(' ') {
-        if cfg!(windows) {
+        if windows {
             format!("& '{python}'")
         } else {
             format!("'{python}'")
@@ -525,7 +606,7 @@ fn missing(line: &str, python: &str) -> Option<Problem> {
         return fix(
             "Coverage of Rust tests needs cargo-llvm-cov.",
             "Install cargo-llvm-cov",
-            if cfg!(windows) {
+            if windows {
                 "rustup component add llvm-tools; cargo install cargo-llvm-cov --locked".into()
             } else {
                 "rustup component add llvm-tools && cargo install cargo-llvm-cov --locked".into()
@@ -624,6 +705,228 @@ fn run_step(
     Ok(status.success())
 }
 
+// ---- running on a server ------------------------------------------------------------
+
+/// Stands before the whole report at the end of what a step's error
+/// output says.
+const REPORT_MARK: &str = "=== NotepadEX: report ===";
+
+/// Makes the run's folder on the server, with our pytest plugin in it, and
+/// looks for what the project needs there, in one connection.
+fn prepare_there(project: &Project, remote: &Remote) -> Result<There, Problem> {
+    let find_up = |tests: &str| {
+        format!("e=$PWD; while :; do {tests}; [ \"$e\" = / ] && break; e=$(dirname \"$e\"); done")
+    };
+    let look = match project.framework {
+        Framework::Pytest => format!(
+            "p=; {}; [ -n \"$p\" ] || p=$(command -v python3 || command -v python); \
+             printf '\\nNEX:python=%s\\n' \"${{p:-python3}}\"",
+            find_up(
+                "for v in .venv venv; do [ -z \"$p\" ] && [ -x \"$e/$v/bin/python\" ] && p=$e/$v/bin/python; done"
+            )
+        ),
+        Framework::Jest | Framework::Vitest => {
+            let (_, script) = js_module(project.framework);
+            let coverage: Vec<String> = JS_COVERAGE
+                .iter()
+                .map(|m| format!("[ -d \"$e/node_modules/{m}\" ] && c=1"))
+                .collect();
+            format!(
+                "p=; c=; {}; printf '\\nNEX:js=%s\\nNEX:cover=%s\\n' \"$p\" \"$c\"",
+                find_up(&format!(
+                    "[ -z \"$p\" ] && [ -f \"$e/node_modules/{script}\" ] && p=$e/node_modules/{script}; {}",
+                    coverage.join("; ")
+                ))
+            )
+        }
+        Framework::Cargo | Framework::Go => ":".to_string(),
+    };
+    let script = format!(
+        "cd -- {} || exit 1; d=$(mktemp -d \"${{TMPDIR:-/tmp}}/notepadex-tests.XXXXXX\") || exit 1; \
+         mkdir \"$d/plugin\" && cat > \"$d/plugin/notepadex_pytest_plugin.py\" || exit 1; \
+         printf '\\nNEX:scratch=%s\\nNEX:real=%s\\n' \"$d\" \"$(pwd -P)\"; {look}; exit 0",
+        nex_core::ssh::quote(&remote.dir)
+    );
+    let out = nex_core::ssh::run_input(
+        &remote.server,
+        &nex_core::ssh::login_shell(&remote.server, &sh(&script)),
+        Some(include_bytes!("pytest_plugin.py")),
+    )
+    .map_err(|e| format!("{}: {e}", remote.server))?;
+    let value = |key: &str| {
+        out.lines()
+            .filter_map(|l| l.strip_prefix("NEX:")?.strip_prefix(key)?.strip_prefix('='))
+            .find(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    Ok(There {
+        scratch: value("scratch").ok_or_else(|| {
+            format!(
+                "{}: no folder for the reports could be made.",
+                remote.server
+            )
+        })?,
+        real: value("real").unwrap_or_else(|| remote.dir.clone()),
+        python: value("python").unwrap_or_default(),
+        js_tool: value("js"),
+        js_coverage: value("cover").is_some(),
+    })
+}
+
+/// What runs on the server for a step. Its output and errors come on the
+/// standard output; the error output has pytest's reports as they are
+/// written and, after [`REPORT_MARK`], the whole report. Nothing is ever
+/// sent on the input: when it closes (Stop, or the connection is gone),
+/// everything the step started is ended.
+fn step_script(step: &Step, dir: &str, scratch: &str) -> String {
+    use nex_core::ssh::quote;
+    let mut s = format!("cd -- {} || exit 1; ", quote(dir));
+    for (k, v) in &step.env {
+        s.push_str(&format!("export {k}={}", quote(v)));
+        if k == "PYTHONPATH" {
+            s.push_str("\"${PYTHONPATH:+:$PYTHONPATH}\"");
+        }
+        s.push_str("; ");
+    }
+    // the shell is the first process of its group: sshd and Docker see to
+    // that
+    s.push_str(
+        "exec 3<&0 </dev/null; \
+         { trap '' TERM HUP; while read -r _ <&3; do :; done; kill -TERM -$$; sleep 2; kill -KILL -$$; } >/dev/null 2>&1 & \
+         w=$!; exec 3<&-; ",
+    );
+    let report = match step.reads {
+        Reads::Pytest => Some(format!("{scratch}/report.jsonl")),
+        Reads::Javascript => Some(format!("{scratch}/report.json")),
+        _ => None,
+    };
+    let follow = report.as_ref().filter(|_| step.reads == Reads::Pytest);
+    if let Some(f) = follow {
+        // the steps before this one wrote there too
+        s.push_str(&format!(
+            ": > {0}; tail -f {0} >&2 2>/dev/null & t=$!; ",
+            quote(f)
+        ));
+    }
+    let words: Vec<String> = std::iter::once(&step.program)
+        .chain(&step.args)
+        .map(|a| quote(a))
+        .collect();
+    s.push_str(&format!("{} 2>&1; s=$?; ", words.join(" ")));
+    if follow.is_some() {
+        s.push_str("kill $t 2>/dev/null; wait $t 2>/dev/null; ");
+    }
+    if let Some(f) = &report {
+        s.push_str(&format!(
+            "printf '\\n%s\\n' {} >&2; cat {} >&2; ",
+            quote(REPORT_MARK),
+            quote(f)
+        ));
+    }
+    s.push_str("kill -KILL $w 2>/dev/null; exit $s");
+    s
+}
+
+/// [`run_step`] for a project on a server. `report` is given each line of
+/// pytest's reports; the report of a JavaScript tool is the result's
+/// second part.
+fn run_step_there(
+    step: &Step,
+    remote: &Remote,
+    there: &There,
+    stop: &AtomicBool,
+    mut line: impl FnMut(String),
+    mut report: impl FnMut(&str),
+) -> Result<(bool, String), String> {
+    let script = step_script(step, &remote.dir, &there.scratch);
+    let script = nex_core::ssh::login_shell(&remote.server, &sh(&script));
+    let mut cmd = nex_core::ssh::command(&remote.server, &script);
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut tree =
+        nex_lsp::process::Tree::spawn(&mut cmd).map_err(|e| format!("{}: {e}", remote.server))?;
+    let input = tree.child().stdin.take();
+    let (tx, rx) = channel();
+    let mut readers: Vec<(bool, Box<dyn std::io::Read + Send>)> = Vec::new();
+    if let Some(out) = tree.child().stdout.take() {
+        readers.push((false, Box::new(out)));
+    }
+    if let Some(err) = tree.child().stderr.take() {
+        readers.push((true, Box::new(err)));
+    }
+    for (errors, from) in readers {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let mut r = BufReader::new(from);
+            let mut buf = Vec::new();
+            while r.read_until(b'\n', &mut buf).is_ok_and(|n| n > 0) {
+                let l = String::from_utf8_lossy(&buf).into_owned();
+                if tx.send((errors, l)).is_err() {
+                    return;
+                }
+                buf.clear();
+            }
+        });
+    }
+    drop(tx);
+    let mut whole: Option<String> = None;
+    let mut told = 0;
+    let is_json = |l: &str| serde_json::from_str::<serde::de::IgnoredAny>(l).is_ok();
+    loop {
+        if stop.load(Ordering::Relaxed) {
+            // the server ends what runs there
+            drop(input);
+            let until = std::time::Instant::now() + Duration::from_secs(4);
+            while std::time::Instant::now() < until && matches!(tree.try_wait(), Ok(None)) {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            tree.kill();
+            return Err("Stopped".into());
+        }
+        let (errors, l) = match rx.recv_timeout(Duration::from_millis(100)) {
+            Ok(l) => l,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => break,
+        };
+        if !errors {
+            line(l);
+        } else if let Some(w) = &mut whole {
+            w.push_str(&l);
+        } else if l.trim_end() == REPORT_MARK {
+            whole = Some(String::new());
+        } else if step.reads == Reads::Pytest && l.starts_with('{') {
+            // the last may be cut short: it is in the whole report
+            if is_json(&l) {
+                told += 1;
+                report(&l);
+            }
+        } else if !l.trim().is_empty() {
+            // what ssh itself says
+            line(l);
+        }
+    }
+    let whole = whole.unwrap_or_default();
+    if step.reads == Reads::Pytest {
+        whole.lines().skip(told).for_each(&mut report);
+    }
+    let status = tree.child().wait().map_err(|e| e.to_string())?;
+    Ok((status.success(), whole))
+}
+
+/// The run's folder on the server, removed after it.
+struct ScratchThere(nex_core::ssh::Server, String);
+
+impl Drop for ScratchThere {
+    fn drop(&mut self) {
+        let (server, dir) = (self.0.clone(), self.1.clone());
+        std::thread::spawn(move || {
+            let script = format!("rm -rf -- {}", nex_core::ssh::quote(&dir));
+            let _ = nex_core::ssh::run(&server, &script);
+        });
+    }
+}
+
 /// A scratch folder of its own for each run, removed after it.
 struct Scratch(PathBuf);
 
@@ -691,8 +994,24 @@ fn run_all(
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
 ) -> Result<(), Problem> {
+    let mut tools = tools.clone();
+    let mut _scratch = (None, None);
+    let place = match &project.remote {
+        Some(r) => {
+            let there = prepare_there(project, r)?;
+            _scratch.0 = Some(ScratchThere(r.server.clone(), there.scratch.clone()));
+            let place = Place::remote(&project.dir, r, &there.real);
+            tools.python = there.python.clone();
+            tools.there = Some(there);
+            place
+        }
+        None => {
+            _scratch.1 = Some(prepare(&tools)?);
+            Place::local(&project.dir)
+        }
+    };
+    let tools = &tools;
     let plan = plan(project, selection, covered, tools)?;
-    let _scratch = prepare(tools)?;
     let report_file = tools.scratch.join("report.jsonl");
     let mut read = 0; // how much of the plugin's file was taken in
     let mut any = false;
@@ -702,64 +1021,71 @@ fn run_all(
         if !step.quiet {
             tell(Event::Line(shown_command(step)));
         }
-        let mut cargo = report::Cargo::new(&project.dir);
-        let mut go = report::Go::new(&project.dir, &project.module);
+        let mut cargo = report::Cargo::new(&place);
+        let mut go = report::Go::new(&place, &project.module);
         let mut kept = Vec::new();
         let reported = std::cell::Cell::new(false);
-        let ok = run_step(
-            step,
-            &project.dir,
-            stop,
-            |raw| {
-                let mut text = Some(report::plain(&raw));
-                let mut reports = Vec::new();
-                match step.reads {
-                    Reads::Cargo => reports = cargo.line(text.as_deref().unwrap_or("")),
-                    Reads::Go => (text, reports) = go.line(raw.trim_end_matches(['\r', '\n'])),
-                    _ => {}
+        let mut line = |raw: String| {
+            let mut text = Some(report::plain(&raw));
+            let mut reports = Vec::new();
+            match step.reads {
+                Reads::Cargo => reports = cargo.line(text.as_deref().unwrap_or("")),
+                Reads::Go => (text, reports) = go.line(raw.trim_end_matches(['\r', '\n'])),
+                _ => {}
+            }
+            for r in reports {
+                reported.set(true);
+                tell(Event::Report(r));
+            }
+            if let Some(t) = text {
+                if problem.is_none() {
+                    problem = missing(&t, &tools.python, project.remote.is_some());
                 }
-                for r in reports {
-                    reported.set(true);
-                    tell(Event::Report(r));
+                if step.quiet {
+                    kept.push(t);
+                } else {
+                    tell(Event::Line(t));
                 }
-                if let Some(t) = text {
-                    if problem.is_none() {
-                        problem = missing(&t, &tools.python);
+            }
+        };
+        let on_report = |l: &str| {
+            if let Some(r) = report::pytest(l, &place) {
+                reported.set(true);
+                tell(Event::Report(r));
+            }
+        };
+        let (ok, whole) = match (&project.remote, &tools.there) {
+            (Some(remote), Some(there)) => {
+                run_step_there(step, remote, there, stop, &mut line, on_report)?
+            }
+            _ => {
+                let tick = || {
+                    if step.reads != Reads::Pytest {
+                        return;
                     }
-                    if step.quiet {
-                        kept.push(t);
-                    } else {
-                        tell(Event::Line(t));
-                    }
-                }
-            },
-            || {
-                if step.reads != Reads::Pytest {
-                    return;
-                }
-                let bytes = std::fs::read(&report_file).unwrap_or_default();
-                // whole lines only: the last may still be written
-                let new = bytes.get(read..).unwrap_or_default();
-                let Some(end) = new.iter().rposition(|b| *b == b'\n') else {
-                    return;
+                    let bytes = std::fs::read(&report_file).unwrap_or_default();
+                    // whole lines only: the last may still be written
+                    let new = bytes.get(read..).unwrap_or_default();
+                    let Some(end) = new.iter().rposition(|b| *b == b'\n') else {
+                        return;
+                    };
+                    let new = &new[..=end];
+                    read += new.len();
+                    String::from_utf8_lossy(new).lines().for_each(on_report);
                 };
-                let new = &new[..=end];
-                read += new.len();
-                for l in String::from_utf8_lossy(new).lines() {
-                    if let Some(r) = report::pytest(l, &project.dir) {
-                        reported.set(true);
-                        tell(Event::Report(r));
-                    }
-                }
-            },
-        )?;
+                let ok = run_step(step, &project.dir, stop, &mut line, tick)?;
+                let whole = match step.reads {
+                    Reads::Javascript => std::fs::read_to_string(tools.scratch.join("report.json")),
+                    _ => Ok(String::new()),
+                };
+                (ok, whole.unwrap_or_default())
+            }
+        };
         for r in cargo.end() {
             tell(Event::Report(r));
         }
         if step.reads == Reads::Javascript {
-            let file = tools.scratch.join("report.json");
-            let text = std::fs::read_to_string(file).unwrap_or_default();
-            for r in report::javascript(&text, &project.dir) {
+            for r in report::javascript(&whole, &place) {
                 reported.set(true);
                 tell(Event::Report(r));
             }
@@ -777,8 +1103,16 @@ fn run_all(
         failed |= !ok && !reported.get();
     }
     if let Some((format, file)) = &plan.coverage {
-        if any || file.is_file() {
-            let found = coverage::load(*format, file, &project.dir, &project.module)
+        let text = match &project.remote {
+            Some(r) => {
+                let script = format!("cat -- {}", nex_core::ssh::quote(file));
+                nex_core::ssh::run(&r.server, &script)
+            }
+            None => std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}")),
+        };
+        if any || text.is_ok() {
+            let found = text
+                .and_then(|t| coverage::load(*format, &t, &place, &project.module))
                 .map_err(|e| format!("No coverage was written ({e})."))?;
             tell(Event::Coverage(found));
         }
@@ -936,7 +1270,7 @@ pub fn debug(
         Framework::Pytest => {
             let has = output_of(&tools.python, &["-c", "import debugpy, pytest"]);
             let has = has.ok_or_else(|| format!("{} did not start.", tools.python))?;
-            if let Some(p) = has.lines().find_map(|l| missing(l, &tools.python)) {
+            if let Some(p) = has.lines().find_map(|l| missing(l, &tools.python, false)) {
                 return Err(p);
             }
             let adapter = AdapterStart {
@@ -1030,7 +1364,7 @@ pub fn debug(
             Ok(start("codelldb", adapter, config))
         }
         Framework::Jest | Framework::Vitest => {
-            let tool = js_tool(project)?;
+            let tool = js_tool(project, tools)?;
             let server = adapter(
                 "js-debug",
                 "the JavaScript debugger",
@@ -1098,6 +1432,7 @@ mod tests {
             python: "python3".into(),
             scratch: PathBuf::from("/s"),
             install: None,
+            there: None,
         };
         plan(p, selection, covered, &tools)
             .unwrap()
@@ -1199,18 +1534,23 @@ mod tests {
     #[test]
     fn long_selections_are_split() {
         let names: Vec<String> = (0..3000).map(|i| format!("module::test_{i:05}")).collect();
-        let c = chunks(names.clone());
+        let c = chunks(names.clone(), MAX_LINE);
         assert!(c.len() > 1);
         assert_eq!(c.concat(), names);
-        assert!(chunks(Vec::new()).is_empty());
+        assert!(chunks(Vec::new(), MAX_LINE).is_empty());
     }
 
     #[test]
     fn missing_tools_are_told() {
-        let p = missing("/usr/bin/python3: No module named coverage", "python3").unwrap();
+        let p = missing(
+            "/usr/bin/python3: No module named coverage",
+            "python3",
+            false,
+        )
+        .unwrap();
         assert_eq!(p.fix.unwrap().1, "python3 -m pip install coverage");
-        assert!(missing("error: no such command: `llvm-cov`", "").is_some());
-        assert!(missing("No module named pytester", "").is_none());
+        assert!(missing("error: no such command: `llvm-cov`", "", false).is_some());
+        assert!(missing("No module named pytester", "", false).is_none());
     }
 
     /// With the real tools: NOTEPADEX_TESTS_DEMO names a folder of projects
@@ -1225,6 +1565,16 @@ mod tests {
             return;
         };
         let debugs = std::env::var_os("NOTEPADEX_TESTS_DEBUG").is_some();
+        // sftp://user@host:port/path: the same on a server
+        let url = root.to_str().and_then(crate::sftp::parse_url);
+        let projects = match &url {
+            Some((server, path)) => {
+                let listing = super::super::place::list(server, path).unwrap();
+                let root = nex_core::ssh::local_of(server, path);
+                super::super::model::scan_remote(&root, listing)
+            }
+            None => super::super::model::scan(&[PathBuf::from(root)]),
+        };
         let tools = |p: &Project| {
             let own = p.dir.join(".venv/bin/python");
             Tools {
@@ -1235,10 +1585,11 @@ mod tests {
                 },
                 scratch: scratch_dir(),
                 install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                there: None,
             }
         };
         let stop = AtomicBool::new(false);
-        for mut p in super::super::model::scan(&[PathBuf::from(root)]) {
+        for mut p in projects {
             println!("== {} ({})", p.name, p.framework.name());
             let go = |p: &mut Project, ids: &[CaseId], covered: bool| {
                 let events = std::cell::RefCell::new(Vec::new());
@@ -1296,10 +1647,58 @@ mod tests {
                 }
             }
             assert!(tree.passed > 0 && tree.failed > 0);
-            if debugs {
+            if debugs && p.remote.is_none() {
                 debug_first(&p, &tools(&p));
             }
         }
+    }
+
+    /// Stop ends the tests on the server too
+    /// (`NOTEPADEX_SFTP_TEST=user@host:port`, with pytest there).
+    #[test]
+    fn stops_on_a_server() {
+        use nex_core::ssh::{local_of, run as there, Server};
+        let Ok(target) = std::env::var("NOTEPADEX_SFTP_TEST") else {
+            return;
+        };
+        let server = Server::parse(&target).unwrap();
+        let dir = there(&server, "mktemp -d").unwrap().trim().to_string();
+        // a number no other process has on its command line
+        let long = format!("{}.5", 86_000 + std::process::id() % 1000);
+        let text = format!(
+            "import subprocess\\ndef test_a(): pass\\ndef test_b(): subprocess.run([\"sleep\", \"{long}\"])\\n"
+        );
+        there(
+            &server,
+            &format!("printf {} > {dir}/test_x.py", nex_core::ssh::quote(&text)),
+        )
+        .unwrap();
+        let listing = super::super::place::list(&server, &dir).unwrap();
+        let p = super::super::model::scan_remote(&local_of(&server, &dir), listing).remove(0);
+        let sleeps = || {
+            let list = there(&server, "ps -eo args").unwrap();
+            list.lines()
+                .filter(|l| *l == format!("sleep {long}"))
+                .count()
+        };
+        let stop = AtomicBool::new(false);
+        let stopped = std::cell::Cell::new(false);
+        run(&p, &[], false, &Tools::default(), &stop, &|e| match e {
+            // the first test is told of while the second one runs
+            Event::Report((id, o)) if id.path == ["test_a"] => {
+                if o.status == super::super::Status::Passed {
+                    std::thread::sleep(Duration::from_millis(700));
+                    assert_eq!(sleeps(), 1);
+                    stop.store(true, Ordering::Relaxed);
+                }
+            }
+            Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
+            _ => {}
+        });
+        assert!(stopped.get());
+        std::thread::sleep(Duration::from_secs(1));
+        assert_eq!(sleeps(), 0);
+        there(&server, &format!("rm -rf {dir}")).unwrap();
     }
 
     fn debug_first(p: &Project, tools: &Tools) {
