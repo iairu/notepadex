@@ -4,8 +4,9 @@
 
 use super::coverage::{self, FileCoverage, Format};
 use super::model::{title_pattern, Case, CaseId, Framework, Project};
-use super::place::{sh, Place, Remote};
+use super::place::{Place, Remote};
 use super::report::{self, Report};
+use crate::remote::sh;
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};

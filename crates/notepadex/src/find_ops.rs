@@ -1389,17 +1389,6 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
             let projects = app.dialogs.find_tab == 3;
             find_in_files(app, ctx, projects);
         }
-        "IDD_FINDINFILES_REPLACEINFILES"
-            if nex_core::ssh::locate(std::path::Path::new(
-                app.dialogs.find.text("IDD_FINDINFILES_DIR_COMBO"),
-            ))
-            .is_some() =>
-        {
-            app.notify(
-                ctx,
-                "Replace in Files is not available in remote folders yet: Find in Files lists the matches, and a file opened from them is saved to the server.",
-            );
-        }
         "IDD_FINDINFILES_REPLACEINFILES" | "IDD_FINDINFILES_REPLACEINPROJECTS" => {
             if query(app).text.is_empty() {
                 return true;

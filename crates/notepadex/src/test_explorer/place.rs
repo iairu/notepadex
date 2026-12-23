@@ -6,6 +6,7 @@
 //! a server comes in as few connections as possible, because each takes a
 //! moment.
 
+use crate::remote::sh;
 use nex_core::ssh::{quote, Server};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -233,12 +234,6 @@ impl Place {
         }
         Ok(())
     }
-}
-
-/// `script` run by `sh`, whichever shell the user has there: zsh and fish
-/// read some of it another way.
-pub fn sh(script: &str) -> String {
-    format!("exec /bin/sh -c {}", quote(script))
 }
 
 // ---- reading a server --------------------------------------------------------------

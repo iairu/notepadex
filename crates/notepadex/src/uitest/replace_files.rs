@@ -133,3 +133,80 @@ fn from_the_dialog_to_undo() {
 fn in_the_dark() {
     isolated("replace_files::in_the_dark", || replaces_and_undoes(true));
 }
+
+/// The same in a remote folder, on the server of
+/// `NOTEPADEX_SFTP_TEST=user@host:port`.
+#[test]
+fn on_a_server() {
+    use nex_core::ssh::{local_of, run, Server};
+    let Ok(target) = std::env::var("NOTEPADEX_SFTP_TEST") else {
+        return;
+    };
+    isolated("replace_files::on_a_server", move || {
+        std::env::set_var("NOTEPADEX_SFTP_CACHE", work_dir().join("copies"));
+        let server = Server::parse(&target).unwrap();
+        let there = |c: &str| run(&server, c).unwrap();
+        let dir = there("mktemp -d").trim().to_string();
+        // root may write everything
+        let locked = there("id -u").trim() != "0";
+        if locked {
+            there(&format!(
+                "cd {dir}; printf color > locked.txt; chmod 444 locked.txt"
+            ));
+        }
+        there(&format!(
+            "cd {dir}; printf 'caf\\351 color' > w.txt; mkdir 'a b'; printf 'one color\\ntwo color\\n' > 'a b/x.txt'; chmod 640 'a b/x.txt'; \
+             printf 'color' > y.txt; printf 'none' > z.txt; ln -s x.txt 'a b/link'"
+        ));
+        let all = || {
+            there(&format!(
+                "cd {dir}; cat 'a b/x.txt' y.txt z.txt; ls -l 'a b/x.txt' | cut -c1-10"
+            ))
+        };
+        let before = all();
+        let root = local_of(&server, &dir);
+        std::fs::create_dir_all(&root).unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1400.0, 900.0));
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, IDM_SEARCH_FINDINFILES);
+        ui.settle();
+        let find = &mut ui.app().dialogs.find;
+        find.set_text("IDFINDWHAT", "color");
+        find.set_text("IDREPLACEWITH", "colour");
+        find.set_text("IDD_FINDINFILES_DIR_COMBO", root.display().to_string());
+        find.set_text("IDD_FINDINFILES_FILTERS_COMBO", "*.*");
+        find.set_checked("IDD_FINDINFILES_RECURSIVE_CHECK", true);
+        ui.settle();
+        press(&mut ui, "Replace in Files");
+        let searched = 4 + usize::from(locked);
+        wait(
+            &mut ui,
+            &format!("4 matches in 3 files ({searched} files searched)"),
+        );
+        let bytes = || there(&format!("od -An -c {dir}/w.txt"));
+        let latin1 = bytes();
+        if locked {
+            use egui_kittest::kittest::Queryable;
+            press(&mut ui, "Left out (1)");
+            assert!(ui.h.query_by_label_contains("write-protected").is_some());
+        }
+        picture(&mut ui, "server-preview", false);
+        assert_eq!(all(), before);
+        press(&mut ui, "Replace in line 2");
+        press(&mut ui, "Replace 3 matches in 3 files");
+        wait(&mut ui, "Replaced 3 matches in 3 files");
+        assert!(
+            bytes().contains("351       c   o   l   o   u   r"),
+            "{}",
+            bytes()
+        );
+        assert_eq!(all(), "one colour\ntwo color\ncolournone-rw-r-----\n");
+        // a file changed since stays as it is
+        there(&format!("printf more >> {dir}/y.txt"));
+        press(&mut ui, "Undo");
+        wait(&mut ui, "Undid the replacement of \"color\" in 2 files");
+        assert_eq!(bytes(), latin1);
+        assert_eq!(all(), before.replace("colornone", "colourmorenone"));
+        there(&format!("rm -rf {dir}"));
+    });
+}
