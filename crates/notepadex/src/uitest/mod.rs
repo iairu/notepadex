@@ -25,6 +25,7 @@
 
 mod cases;
 mod clones;
+mod completion;
 mod dialogs;
 mod driver;
 mod menus;

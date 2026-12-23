@@ -11,6 +11,7 @@ mod agent;
 #[path = "agent/web.rs"]
 mod agent;
 mod ai_complete;
+mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;

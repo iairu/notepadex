@@ -115,6 +115,8 @@ pub(crate) enum Pending {
     Signature {
         tab: u64,
         open: usize,
+        /// The command asked, not typing.
+        command: bool,
     },
     Inlay {
         tab: u64,
@@ -531,7 +533,11 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             ctx,
             tab,
             Query::SignatureHelp(pos),
-            Pending::Signature { tab, open: caret },
+            Pending::Signature {
+                tab,
+                open: caret,
+                command: true,
+            },
         ),
         CMD_LSP_EXPAND_SELECTION | CMD_LSP_SHRINK_SELECTION => {
             let expand = id == CMD_LSP_EXPAND_SELECTION;
@@ -1173,10 +1179,20 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
                 save_now(app, ctx, tab);
             }
         }
-        (Pending::Signature { tab, open }, Answer::SignatureHelp(help)) => {
+        (Pending::Signature { tab, open, command }, Answer::SignatureHelp(help)) => {
             let Some(i) = tab_index(app, tab) else {
                 return true;
             };
+            // a function only the language's list knows
+            if help.is_none() && crate::lsp::builtin_running(app, tab) {
+                if command && app.active == i {
+                    crate::autocomplete::calltip(app);
+                }
+                let tip = &app.tabs[i].view.lsp.calltip;
+                if tip.as_ref().is_some_and(|t| t.local.is_some()) {
+                    return true;
+                }
+            }
             let view = &mut app.tabs[i].view.lsp;
             view.calltip = help.map(|h| {
                 let param = h.active_parameter();
@@ -1185,6 +1201,7 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
                     signatures: h.signatures.into_iter().map(|s| s.label).collect(),
                     current: h.active_signature,
                     param,
+                    local: None,
                 }
             });
         }
@@ -1459,7 +1476,11 @@ pub fn typed(app: &mut App, ctx: &egui::Context, index: usize, c: char) {
             ctx,
             tab,
             Query::SignatureHelp(pos),
-            Pending::Signature { tab, open },
+            Pending::Signature {
+                tab,
+                open,
+                command: false,
+            },
         );
     }
     // zedex leaves these to their own indentation
