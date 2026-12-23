@@ -576,25 +576,14 @@ pub fn large_file(app: &App, index: usize) -> Option<Large> {
     })
 }
 
-/// "Suppress warning when opening ≥2GB files": false when `path` is a
-/// huge file that waits for the question (the caller stops opening it).
-pub fn may_open(app: &mut App, path: &std::path::Path) -> bool {
-    const HUGE: u64 = 2 * 1024 * 1024 * 1024;
-    if app.prefs_state.huge_ok.as_deref() == Some(path) {
-        app.prefs_state.huge_ok = None;
-        return true;
-    }
-    let size = nex_core::fs::metadata(path).map_or(0, |m| m.len);
-    if size < HUGE
+/// Whether a file of 2 GB or more opens without a question: "Suppress
+/// warning when opening ≥2GB files", or the user just agreed to it.
+pub fn big_files_open(app: &App) -> bool {
+    app.prefs_state.huge_ok.is_some()
         || app
             .dialogs
             .preference_page("Performance")
             .checked("IDC_CHECK_PERFORMANCE_SUPPRESS2GBWARNING")
-    {
-        return true;
-    }
-    app.prefs_state.huge = Some(path.to_path_buf());
-    false
 }
 
 fn huge_file_question(app: &mut App, ctx: &egui::Context) {
@@ -670,7 +659,7 @@ pub fn save_all_confirm(app: &mut App) {
 
 pub fn save_all(app: &mut App) {
     for i in 0..app.tabs.len() {
-        if app.tabs[i].doc.is_dirty() && !app.save_tab(i, false) {
+        if app.tabs[i].doc.is_dirty() && !app.save_in_background(i, false) {
             break;
         }
     }

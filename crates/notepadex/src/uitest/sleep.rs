@@ -40,6 +40,9 @@ fn unused_tabs_sleep_and_wake() {
         }
         let mut ui = Ui::sized(false, &files, egui::vec2(1000.0, 700.0));
         ui.settle();
+        // nothing asks about files that this test changes behind its back
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
         // one with a bookmark, a caret and a fold far down
         ui.app().activate(0);
         ui.settle();
@@ -76,7 +79,7 @@ fn unused_tabs_sleep_and_wake() {
         ui.app().activate(2);
         ui.app().pending_commands.push(IDM_EDIT_UNDO);
         ui.settle();
-        assert_eq!(ui.app().tabs[2].doc.text(), text(2));
+        assert!(ui.app().tabs[2].doc.text() == text(2));
         assert!(ui.app().tabs[2].doc.is_dirty());
 
         // back to one: as it was left
@@ -84,7 +87,7 @@ fn unused_tabs_sleep_and_wake() {
         ui.settle();
         let app = ui.app();
         assert!(!app.tabs[0].doc.is_asleep());
-        assert_eq!(app.tabs[0].doc.text(), text(0));
+        assert!(app.tabs[0].doc.text() == text(0));
         assert_eq!(app.tabs[0].doc.line_of(app.tabs[0].doc.sel.caret), 5_001);
         assert_eq!(app.tabs[0].view.visible_lines, lines);
         assert!(app.tabs[0].doc.has_bookmark(5_002));
@@ -94,11 +97,11 @@ fn unused_tabs_sleep_and_wake() {
         ui.settle();
         ui.type_text("x");
         ui.settle();
-        assert_eq!(ui.app().tabs[3].doc.text(), format!("x{}", text(3)));
+        assert!(ui.app().tabs[3].doc.text() == format!("x{}", text(3)));
         assert!(ui.app().tabs[3].doc.is_dirty());
         ui.app().pending_commands.push(IDM_EDIT_UNDO);
         ui.settle();
-        assert_eq!(ui.app().tabs[3].doc.text(), text(3));
+        assert!(ui.app().tabs[3].doc.text() == text(3));
         ui.app().tabs[3].doc.mark_dirty();
 
         // a search in all open documents reads those that sleep

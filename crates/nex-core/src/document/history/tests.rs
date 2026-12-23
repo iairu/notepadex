@@ -326,3 +326,23 @@ fn typing_all_day() {
         );
     }
 }
+
+#[test]
+fn saved_while_the_buffer_is_replaced() {
+    let mut d = Document::from_bytes(b"text\n");
+    d.settled.test_limits = Some((usize::MAX, 20_000));
+    d.insert("saved ");
+    let (content, mark) = d.begin_save().unwrap();
+    let epoch = d.epoch();
+    for _ in 0..200 {
+        d.insert("x ");
+    }
+    assert!(d.epoch() > epoch + 1);
+    assert!(d.finish_save(&mark) && d.is_dirty());
+    assert_eq!(content.to_bytes().unwrap(), b"saved text\n");
+    for _ in 0..200 {
+        assert!(d.is_dirty() && d.undo());
+    }
+    assert_eq!((d.text().as_str(), d.is_dirty()), ("saved text\n", false));
+    assert!(d.undo() && d.is_dirty());
+}

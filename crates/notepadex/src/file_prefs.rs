@@ -432,28 +432,36 @@ pub fn expand_vars(text: &str) -> String {
 /// are refused in the workspace mode.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
-    let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
-        paths.into_iter().partition(|p| p.is_dir());
-    if drop_folder_opens_files(app) || folders.is_empty() {
-        for f in &folders {
-            let mut all = Vec::new();
+    let open_all = drop_folder_opens_files(app);
+    // (they can be on a slow drive)
+    let look = move || {
+        let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
+            paths.into_iter().partition(|p| p.is_dir());
+        let mut all = Vec::new();
+        for f in folders.iter().filter(|_| open_all) {
+            let start = all.len();
             files_in(f, &mut all);
-            all.sort();
-            crate::preload::open(app, &all);
+            all[start..].sort();
         }
-        crate::preload::open(app, &files);
-    } else if !files.is_empty() {
-        app.dialogs.message(
-            "Invalid action",
-            "You can only drop files or folders but not both, because you're in dropping Folder as Project mode.\n\
-             You have to enable \"Open all files of folder instead of launching Folder as Workspace on folder dropping\" \
-             in \"Default Directory\" section of Preferences dialog to make this operation work.",
-        );
-    } else {
-        for f in folders {
-            crate::file_finder::add_folder(app, f);
+        (folders, files, all)
+    };
+    crate::opening::aside(app, look, move |app, (folders, files, mut all)| {
+        if open_all || folders.is_empty() {
+            all.extend(files);
+            crate::opening::open_all(app, all);
+        } else if !files.is_empty() {
+            app.dialogs.message(
+                "Invalid action",
+                "You can only drop files or folders but not both, because you're in dropping Folder as Project mode.\n\
+                 You have to enable \"Open all files of folder instead of launching Folder as Workspace on folder dropping\" \
+                 in \"Default Directory\" section of Preferences dialog to make this operation work.",
+            );
+        } else {
+            for f in folders {
+                crate::file_finder::add_folder(app, f);
+            }
         }
-    }
+    });
 }
 
 /// Every file under `dir`, subfolders included.
@@ -609,14 +617,13 @@ pub fn run(app: &mut App, id: i32) -> bool {
         cmd::IDM_FILE_RESTORELASTCLOSEDFILE => {
             load(app);
             if let Some(path) = app.file_prefs.recent.first().cloned() {
-                open_recent(app, &path);
+                app.open_path(&path);
             }
         }
         cmd::IDM_OPEN_ALL_RECENT_FILE => {
             load(app);
-            for path in app.file_prefs.recent.clone() {
-                open_recent(app, &path);
-            }
+            let recent = app.file_prefs.recent.clone();
+            crate::opening::open_all(app, recent);
         }
         cmd::IDM_CLEAN_RECENT_FILE_LIST => {
             app.file_prefs.recent.clear();
@@ -625,7 +632,7 @@ pub fn run(app: &mut App, id: i32) -> bool {
         _ if (ID_RECENT..ID_RECENT + MAX_RECENT as i32).contains(&id) => {
             let i = (id - ID_RECENT) as usize;
             if let Some(path) = app.file_prefs.recent.get(i).cloned() {
-                open_recent(app, &path);
+                app.open_path(&path);
             }
         }
         _ => return false,
@@ -633,22 +640,23 @@ pub fn run(app: &mut App, id: i32) -> bool {
     true
 }
 
-/// Opens a recent file; one that is gone leaves the list, as Notepad++
-/// offers to do.
-fn open_recent(app: &mut App, path: &Path) {
-    if path.exists() {
-        app.open_path(path);
-    } else {
-        app.file_prefs.recent.retain(|p| p != path);
-        store(app);
-        app.dialogs.message(
-            "Open file",
-            format!(
-                "\"{}\" doesn't exist anymore.\nIt is removed from the recent files.",
-                path.display()
-            ),
-        );
+/// A file that was to be opened is not there: a recent file then leaves the
+/// list, as Notepad++ offers to do, and true is returned.
+pub fn gone(app: &mut App, path: &Path) -> bool {
+    load(app);
+    if !app.file_prefs.recent.iter().any(|p| p == path) {
+        return false;
     }
+    app.file_prefs.recent.retain(|p| p != path);
+    store(app);
+    app.dialogs.message(
+        "Open file",
+        format!(
+            "\"{}\" doesn't exist anymore.\nIt is removed from the recent files.",
+            path.display()
+        ),
+    );
+    true
 }
 
 // ----- the history file ------------------------------------------------------
@@ -723,31 +731,52 @@ pub fn store(app: &App) {
 
 // ----- Backup on save ---------------------------------------------------------
 
-/// Copies a file about to be overwritten by Save, as "Backup on save" asks:
+/// How "Backup on save" copies a file about to be overwritten by Save:
 /// `name.bak` next to it, or `nppBackup/name.YYYY-MM-DD_HHMMSS.bak` for the
-/// verbose backup; both in the custom directory when one is set. Returns
-/// false when the copy failed and the user should be asked.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub fn backup_before_save(app: &App, path: &Path) -> Result<(), PathBuf> {
-    match backup_target(app, path) {
-        Some(target) => std::fs::copy(path, &target).map(|_| ()).map_err(|_| target),
-        None => Ok(()),
+/// verbose backup; both in the custom directory when one is set.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone)]
+pub struct Backup {
+    path: PathBuf,
+    target: PathBuf,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Backup {
+    /// Makes the copy, on whichever thread saves. Fails with where it
+    /// should have gone, for the user to be asked.
+    pub fn copy(&self) -> Result<(), PathBuf> {
+        match self.place() {
+            Some(to) => match std::fs::copy(&self.path, to) {
+                Ok(_) => Ok(()),
+                Err(_) => Err(self.target.clone()),
+            },
+            None => Ok(()),
+        }
+    }
+
+    /// Where the copy goes, its folder made; None without a file to copy.
+    pub fn place(&self) -> Option<&Path> {
+        if !self.path.is_file() {
+            return None;
+        }
+        if let Some(dir) = self.target.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        Some(&self.target)
     }
 }
 
-/// Where the previous version of `path` goes when it is saved, if
-/// anywhere; the folder is made.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub fn backup_target(app: &App, path: &Path) -> Option<PathBuf> {
+/// What "Backup on save" asks for when `path` is saved now, if anything.
+/// Does not look at the disk.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn backup(app: &App, path: &Path) -> Option<Backup> {
     let p = page(app, BACKUP);
     let verbose = match p.radio("IDC_RADIO_BKNONE").as_str() {
         "IDC_RADIO_BKSIMPLE" => false,
         "IDC_RADIO_BKVERBOSE" => true,
         _ => return None,
     };
-    if !path.is_file() {
-        return None;
-    }
     let custom = expand_vars(p.text("IDC_BACKUPDIR_EDIT").trim());
     let dir = if p.checked("IDC_BACKUPDIR_CHECK") && !custom.is_empty() {
         PathBuf::from(custom)
@@ -771,8 +800,10 @@ pub fn backup_target(app: &App, path: &Path) -> Option<PathBuf> {
     } else {
         dir.join(format!("{name}.bak"))
     };
-    let _ = std::fs::create_dir_all(&dir);
-    Some(target)
+    Some(Backup {
+        path: path.to_path_buf(),
+        target,
+    })
 }
 
 /// `YYYY-MM-DD_HHMMSS` of a local time in seconds since 1970.

@@ -237,6 +237,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
         app.panels.fs_edit = Some(edit);
         return;
     }
+    crate::saving::wait_all(app);
     match apply(&edit.action, &edit.text) {
         Ok(open) => {
             app.panels.watch.invalidate();
@@ -376,6 +377,7 @@ pub struct Drop {
 
 /// Carries out a drop and says what it did.
 pub fn drop(app: &mut App, ctx: &egui::Context, d: Drop) {
+    crate::saving::wait_all(app);
     let result = crate::remote::transfer(&d.from, &d.to_dir, d.copy, false)
         .unwrap_or_else(|| move_into(&d.from, &d.to_dir, d.copy));
     match result {

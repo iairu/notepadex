@@ -997,7 +997,12 @@ impl Git {
         if !self.asked.insert(key) {
             return;
         }
-        std::thread::spawn(self.answering(ctx, job));
+        let job = self.answering(ctx, job);
+        std::thread::spawn(move || {
+            // git sees what was just saved
+            crate::saving::settled();
+            job()
+        });
     }
 
     /// `job`, with its answer sent to [`frame`].

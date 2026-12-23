@@ -37,6 +37,19 @@ impl Cache {
         config
     }
 
+    /// The settings of `path`, if they were read already.
+    pub fn known(&self, path: &Path) -> Option<EditorConfig> {
+        self.files.borrow().get(path).map(|c| (**c).clone())
+    }
+
+    /// Another thread read the settings of `path`.
+    pub fn learn(&self, path: &Path, config: EditorConfig) {
+        let mut files = self.files.borrow_mut();
+        files
+            .entry(path.to_path_buf())
+            .or_insert_with(|| Rc::new(config));
+    }
+
     pub fn clear(&self) {
         self.files.borrow_mut().clear();
     }
@@ -110,13 +123,9 @@ fn apply_indent(config: &EditorConfig, base: Indent) -> (Indent, usize) {
 
 /// Reads a file in the encoding its EditorConfig `charset` names, with the
 /// line ending its `end_of_line` names for new lines.
-pub fn load(app: &App, path: &Path) -> std::io::Result<Document> {
-    if let Some(huge) = crate::huge_view::open(app, path) {
-        return huge;
-    }
-    let config = app.editorconfig.get(path);
+pub fn load(config: &EditorConfig, path: &Path) -> std::io::Result<Document> {
     if config.is_empty() {
-        return crate::preload::load(path);
+        return Document::load(path);
     }
     let bytes = nex_core::fs::read(path)?;
     let mut doc = Document::from_bytes_as(&bytes, config.charset);

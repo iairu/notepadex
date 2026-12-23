@@ -312,12 +312,15 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 });
             });
             match answer {
-                Some(true) => match crate::platform::move_to_trash(&path) {
-                    Ok(()) => app.remove_tab(tab),
-                    Err(e) => app
-                        .dialogs
-                        .message("Delete File", format!("Delete File failed\n{e}")),
-                },
+                Some(true) => {
+                    crate::saving::wait_all(app);
+                    match crate::platform::move_to_trash(&path) {
+                        Ok(()) => app.remove_tab(tab),
+                        Err(e) => app
+                            .dialogs
+                            .message("Delete File", format!("Delete File failed\n{e}")),
+                    }
+                }
                 Some(false) => {}
                 None => app.ask = Some(Ask::Delete { tab }),
             }

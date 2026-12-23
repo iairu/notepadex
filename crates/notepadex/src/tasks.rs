@@ -571,6 +571,11 @@ fn remote_script(
 /// root it is in, else its git repository, else its folder.
 pub fn project_root(app: &App, path: Option<&Path>) -> Option<PathBuf> {
     let path = path?;
+    known_root(app, path).or_else(|| find_root(path))
+}
+
+/// The same as far as it is known without looking at the disk.
+pub fn known_root(app: &App, path: &Path) -> Option<PathBuf> {
     if let Some(r) = app
         .panels
         .folders
@@ -580,10 +585,11 @@ pub fn project_root(app: &App, path: Option<&Path>) -> Option<PathBuf> {
     {
         return Some(r.clone());
     }
-    if let Some(r) = app.git.root_of(path) {
-        return Some(r.to_path_buf());
-    }
-    // a folder above it with a .zed or .git folder
+    app.git.root_of(path).map(Path::to_path_buf)
+}
+
+/// A folder above `path` with a .zed or .git folder, else its own.
+pub fn find_root(path: &Path) -> Option<PathBuf> {
     let mut dir = path.parent();
     while let Some(d) = dir {
         if d.join(".zed").is_dir() || d.join(".git").exists() {
@@ -1533,6 +1539,7 @@ fn remember(app: &mut App, task: &Resolved, history: bool) {
 /// Runs a resolved task in a terminal of its own (in the web app, in a
 /// worker of the browser), kept with the recent ones when `history`.
 pub fn run_task_with(app: &mut App, ctx: &egui::Context, task: Resolved, history: bool) {
+    crate::saving::wait_all(app);
     #[cfg(not(target_arch = "wasm32"))]
     {
         let windows = cfg!(windows);

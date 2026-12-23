@@ -201,6 +201,7 @@ impl App {
             crate::crash::open_window(self);
             return;
         }
+        crate::saving::before_command(self, id);
         if id == crate::toolbar::CMD_CUSTOMIZE {
             self.bar.window.open = true;
             return;
@@ -533,35 +534,21 @@ impl App {
             IDM_FILE_NEW => self.new_document(),
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
             IDM_FILE_RELOAD => {
-                if let Some(path) = self.tab().doc.path.clone() {
-                    #[cfg(target_arch = "wasm32")]
-                    if crate::platform::web_fs::wait_for(&path, move |app| {
-                        app.pending_commands.push(IDM_FILE_RELOAD)
-                    }) {
-                        return;
-                    }
-                    match crate::editorconfig::load(self, &path) {
-                        Ok(doc) => {
-                            let tab = self.tab();
-                            let caret = tab.doc.sel.caret;
-                            tab.doc = doc;
-                            tab.doc.set_caret(caret, false);
-                            let id = tab.id;
-                            self.watch.synced(id, path);
-                        }
-                        Err(e) => self.dialogs.message("Reload failed", e.to_string()),
-                    }
+                if self.tab().doc.path.is_some() && !crate::file_watch::reload(self, active, false)
+                {
+                    self.dialogs
+                        .message("Reload failed", "The file could not be read.");
                 }
             }
             IDM_FILE_SAVE => {
                 // format on save: the save follows the formatting
                 let formatting = crate::formatters::format_before_save(self, ctx, active);
                 if !formatting {
-                    self.save_tab(active, false);
+                    self.save_in_background(active, false);
                 }
             }
             IDM_FILE_SAVEAS => {
-                self.save_tab(active, true);
+                self.save_in_background(active, true);
             }
             IDM_FILE_SAVECOPYAS if crate::huge_view::active(self) => {
                 crate::huge_view::save_copy(self)

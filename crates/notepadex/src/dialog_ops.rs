@@ -456,6 +456,7 @@ pub fn split_command(line: &str) -> Vec<String> {
 /// Runs a command line (Run dialog, Run menu commands): a program with its
 /// arguments, or a URL or document for the system to open.
 pub fn launch(app: &mut App, ctx: &egui::Context, command: &str) {
+    crate::saving::wait_all(app);
     let line = expand_variables(app, command);
     let parts = split_command(&line);
     let Some(program) = parts.first() else {
@@ -742,7 +743,7 @@ fn windows(
         Some("IDC_WINDOWS_SAVE") => {
             for id in &chosen {
                 if let Some(i) = index_of(app, *id) {
-                    app.save_tab(i, false);
+                    app.save_in_background(i, false);
                 }
             }
         }

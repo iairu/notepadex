@@ -441,6 +441,7 @@ pub fn call(
         "run_command" => {
             let (name, id) = command_of(args)?;
             app.run_command(ctx, id);
+            crate::saving::wait_all(app);
             Ok(format!("Ran {name} ({}).", app.command_title(id)))
         }
         _ => Err(format!("Unknown tool: {name}")),
@@ -741,7 +742,7 @@ fn open_target(args: &Value) -> Result<std::path::PathBuf, String> {
 
 fn open_file(app: &mut App, args: &Value) -> Result<String, String> {
     let path = open_target(args)?;
-    app.open_path(&path);
+    crate::opening::open_now(app, &path);
     let canonical = std::fs::canonicalize(&path).unwrap_or(path.clone());
     let i = app
         .tabs
@@ -804,7 +805,7 @@ fn create_file(app: &mut App, args: &Value) -> Result<String, String> {
         .and_then(Value::as_bool)
         .unwrap_or(false);
     let existed = write_new_file(&app.tabs, &path, text, overwrite)?;
-    app.open_path(&path);
+    crate::opening::open_now(app, &path);
     let canonical = std::fs::canonicalize(&path).unwrap_or(path.clone());
     if let Some(i) = app
         .tabs

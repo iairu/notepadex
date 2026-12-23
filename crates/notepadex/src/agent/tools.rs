@@ -479,7 +479,7 @@ pub fn call(
                     app.watch.synced(id, p.clone());
                     app.activate(i);
                 }
-                None => app.open_path(&p),
+                None => crate::opening::open_now(app, &p),
             }
             Ok(format!(
                 "{} {}.",
@@ -504,7 +504,7 @@ pub fn call(
                         display(&roots, &p)
                     ));
                 }
-                app.open_path(&p);
+                crate::opening::open_now(app, &p);
             }
             let i =
                 tab_of(app, &p).ok_or_else(|| format!("{} could not be opened.", p.display()))?;

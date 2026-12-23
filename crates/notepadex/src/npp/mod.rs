@@ -32,9 +32,15 @@ pub mod list;
 pub mod msgs;
 pub mod popup;
 pub mod sci;
+#[cfg(any(windows, test))]
+mod wire;
 
 #[cfg(windows)]
+pub mod apart;
+#[cfg(windows)]
 mod host;
+#[cfg(windows)]
+mod link;
 #[cfg(windows)]
 mod win;
 
@@ -274,6 +280,12 @@ pub fn left_out(dll: &std::path::Path) -> Option<guard::Why> {
         .into_iter()
         .find(|s| s.dll == dll)
         .map(|s| s.why)
+}
+
+/// Whether the plugin `dll` runs in a process of its own.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn runs_apart(dll: &std::path::Path) -> bool {
+    guard::apart(&user_plugin_dir()).has(dll)
 }
 
 /// Leaves out the plugin that ended the last run, and says so.

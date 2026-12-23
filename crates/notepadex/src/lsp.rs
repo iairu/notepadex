@@ -1029,17 +1029,11 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                 app.notify(ctx, "No definition found");
                 return;
             };
-            let here = app.tab().doc.path.clone();
-            if here.as_deref() != Some(loc.path.as_path()) {
-                app.open_path(&loc.path);
-            }
-            if app.tab().doc.path.as_deref() == Some(loc.path.as_path()) {
-                let tab = app.tab();
-                let pos = from_lsp(&tab.doc, loc.range.start);
-                tab.doc.set_caret(pos, false);
-                tab.view.reveal_caret = true;
-                tab.view.focus = true;
-            }
+            let at = nex_lsp::Range {
+                start: loc.range.start,
+                end: loc.range.start,
+            };
+            crate::lsp_features::go_to(app, &loc.path, at);
         }
         Event::Answer {
             request, answer, ..

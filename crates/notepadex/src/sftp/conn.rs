@@ -283,11 +283,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 app.sftp.ui.set_status(String::new(), false);
                 if open {
                     app.sftp.fresh.insert(local.clone());
-                    app.open_path(&local);
                     let then = app.sftp.opening.remove(&local);
-                    for f in then.into_iter().flatten() {
-                        f(app);
-                    }
+                    app.open_path_then(&local, move |app| {
+                        for f in then.into_iter().flatten() {
+                            f(app);
+                        }
+                    });
                     app.sftp.fresh.remove(&local);
                     app.notify(ctx, format!("Opened {}", server.url(&remote)));
                 }

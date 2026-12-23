@@ -1326,41 +1326,31 @@ pub fn follow(app: &mut App, ctx: &egui::Context, name: &str, heading: Option<&s
     });
 }
 
-/// Opens `path` (or goes to its tab) and does `then` with it in front;
-/// nothing when it cannot be opened. The web app takes a moment.
+/// Opens `path` (or goes to its tab) and does `then` with it in front, which
+/// can be a little later; nothing when it cannot be opened.
 pub(crate) fn open_then(app: &mut App, path: &Path, then: impl FnOnce(&mut App) + 'static) {
     let own = path.to_path_buf();
-    let is_open = move |app: &App| app.tabs.iter().any(|t| t.doc.path.as_ref() == Some(&own));
-    if is_open(app) || (crate::platform::IS_WEB && !nex_core::fs::covers(path)) {
-        if open(app, path) {
-            then(app);
-        }
-        return;
+    let tab = move |app: &App| {
+        let is_it = |t: &crate::app::Tab| t.doc.path.as_ref() == Some(&own);
+        app.tabs.iter().position(is_it)
+    };
+    if let Some(i) = tab(app) {
+        app.activate(i);
+        then(app);
+    } else if !crate::platform::IS_WEB {
+        app.open_path_then(path, then);
+    } else if nex_core::fs::covers(path) {
+        app.open_path_then(path, move |app| {
+            if tab(app).is_some() {
+                then(app);
+            }
+        });
     }
-    let before = app.tabs.len();
-    app.open_path_then(path, move |app| {
-        if app.tabs.len() != before || is_open(app) {
-            then(app);
-        }
-    });
 }
 
-/// Activates the tab of `path`, or opens it. False when it could not be.
-pub(crate) fn open(app: &mut App, path: &Path) -> bool {
-    if let Some(i) = app
-        .tabs
-        .iter()
-        .position(|t| t.doc.path.as_deref() == Some(path))
-    {
-        app.activate(i);
-        return true;
-    }
-    if crate::platform::IS_WEB && !nex_core::fs::covers(path) {
-        return false;
-    }
-    let before = app.tabs.len();
-    app.open_path(path);
-    app.tabs.len() != before || app.tabs.iter().any(|t| t.doc.path.as_deref() == Some(path))
+/// Activates the tab of `path`, or opens it.
+pub(crate) fn open(app: &mut App, path: &Path) {
+    open_then(app, path, |_| ());
 }
 
 /// The file a new note `name` goes to: next to the note linking to it,
@@ -1605,9 +1595,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
         });
     let ctx = ui.ctx().clone();
     if let Some((path, line, col)) = go {
-        if open(app, &path) {
-            go_to_line(app, line, col);
-        }
+        open_then(app, &path, move |app| go_to_line(app, line, col));
     }
     match follow_link {
         Some(Outgoing { r, to: Some(to) }) => open_then(app, &to.path, move |app| {

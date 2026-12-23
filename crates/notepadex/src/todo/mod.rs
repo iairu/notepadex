@@ -331,7 +331,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                     return;
                 }
             }
-            crate::notes::open_note(app, &path);
+            crate::notes::open_note(app, &path, |_| ());
         }
         CMD_SETTINGS => app.todo.settings_edit = Some(app.todo.settings().clone()),
         _ => {}
@@ -667,22 +667,25 @@ fn go(app: &mut App, e: &Entry) {
             return;
         }
     }
-    let opened = match tab_of(app, &e.source) {
-        Some(i) => {
-            app.activate(i);
-            true
+    let show = {
+        let e = e.clone();
+        move |app: &mut App| {
+            let doc = &app.tab().doc;
+            let line = scan::find_line(doc, e.item.line, &e.item.raw).unwrap_or(e.item.line);
+            crate::wiki::go_to_line(app, line, e.item.col);
+            crate::kanban::reveal(app, line);
         }
-        None => match &e.source.path {
-            Some(p) => crate::notes::open_note(app, p),
-            None => false,
-        },
     };
-    if !opened {
-        return;
+    match (tab_of(app, &e.source), &e.source.path) {
+        (Some(i), _) => {
+            app.activate(i);
+            show(app);
+        }
+        (None, Some(p)) => {
+            crate::notes::open_note(app, p, show);
+        }
+        (None, None) => {}
     }
-    let line = scan::find_line(&app.tab().doc, e.item.line, &e.item.raw).unwrap_or(e.item.line);
-    crate::wiki::go_to_line(app, line, e.item.col);
-    crate::kanban::reveal(app, line);
 }
 
 /// Adds a task to the end of the tasks file, or of the document `to`.

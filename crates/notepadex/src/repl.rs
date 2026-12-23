@@ -343,26 +343,7 @@ pub fn restored(doc: &mut Document) {
     }));
 }
 
-/// File > Open of a notebook: opens it as cells. False when `path` is
-/// not a notebook.
-pub fn intercept_path(app: &mut App, path: &Path) -> bool {
-    match load_notebook(path) {
-        None => false,
-        Some(Ok(doc)) => {
-            app.push_opened(doc);
-            true
-        }
-        Some(Err(e)) => {
-            app.dialogs.message(
-                "Open file failed",
-                format!("Cannot open notebook \"{}\".\n{e}", path.display()),
-            );
-            true
-        }
-    }
-}
-
-/// The web app's file picker: the same for a notebook's bytes.
+/// The web app's file picker: a notebook's bytes.
 pub fn intercept_bytes(app: &mut App, name: &str, bytes: &[u8]) -> bool {
     let path = Path::new(name);
     if !is_notebook(path) {

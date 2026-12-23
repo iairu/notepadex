@@ -121,6 +121,9 @@ pub fn entry_path(root: &Path, path: &Path, e: &Entry) -> PathBuf {
     folder_of(root, path).join(&e.id)
 }
 
+/// Versions are kept from more than one thread.
+static CHANGING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Keeps `bytes` as a version of `path` made at `now` (ms). Nothing is
 /// kept when it is the same as the last version or too large.
 pub fn record(
@@ -133,6 +136,7 @@ pub fn record(
     if bytes.len() > MAX_BYTES {
         return Ok(false);
     }
+    let _alone = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
     let dir = folder_of(root, path);
     std::fs::create_dir_all(&dir)?;
     let mut list = entries(root, path);
@@ -173,6 +177,7 @@ pub fn record(
 
 /// Deletes one version.
 pub fn delete(root: &Path, path: &Path, id: &str) -> std::io::Result<()> {
+    let _alone = CHANGING.lock().unwrap_or_else(|e| e.into_inner());
     let mut list = entries(root, path);
     list.retain(|e| e.id != id);
     let _ = std::fs::remove_file(folder_of(root, path).join(id));
@@ -209,24 +214,6 @@ pub struct LocalHistory {
     /// The window listing the versions of this file.
     pub showing: Option<PathBuf>,
     selected: Option<String>,
-}
-
-/// A tab was saved: keep what it wrote.
-pub fn saved(app: &mut App, index: usize) {
-    if app.local_history.disabled || crate::platform::IS_WEB {
-        return;
-    }
-    let Some(path) = app.tabs.get(index).and_then(|t| t.doc.path.clone()) else {
-        return;
-    };
-    // password-protected files have no readable versions to keep
-    if app.tabs[index].doc.is_encrypted() || app.tabs[index].doc.is_outside() {
-        return;
-    }
-    // what is on disk, in its encoding
-    if let Ok(bytes) = std::fs::read(&path) {
-        let _ = record(&root(), &path, &bytes, now_ms(), "save");
-    }
 }
 
 /// Keeps a file about to be replaced by something other than a save, as it
@@ -454,23 +441,16 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         return;
     };
     // the document of that file: open it if it is not
-    let index = match app
-        .tabs
-        .iter()
-        .position(|t| t.doc.path.as_deref() == Some(&file))
-    {
-        Some(i) => {
-            app.activate(i);
-            i
-        }
-        None => {
-            app.open_path(&file);
-            app.active
-        }
-    };
+    let at = file.clone();
     match what {
-        "compare" => compare(app, &file, &e),
-        "restore" => restore(app, ctx, index, &file, &e),
+        "compare" => app.open_path_then(&at, move |app| compare(app, &file, &e)),
+        "restore" => {
+            let ctx = ctx.clone();
+            app.open_path_then(&at, move |app| {
+                let index = app.active;
+                restore(app, &ctx, index, &file, &e);
+            });
+        }
         _ => {
             if let Err(err) = delete(&root(), &file, &e.id) {
                 app.notify(ctx, err.to_string());

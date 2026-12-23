@@ -893,15 +893,20 @@ fn go_to(app: &mut App, file: usize, item: usize) {
             let i = app.tabs.iter().position(|t| t.doc.path == path)?;
             path.as_ref().map(|_| i)
         });
+    let select = move |app: &mut App| {
+        let tab = app.tab();
+        let len = tab.doc.len_chars();
+        tab.doc.select(at[0].min(len), at[1].min(len));
+        tab.view.reveal_caret = true;
+    };
     match (open, path) {
-        (Some(i), _) => app.activate(i),
-        (None, Some(p)) => app.open_path(&p),
-        _ => return,
+        (Some(i), _) => {
+            app.activate(i);
+            select(app);
+        }
+        (None, Some(p)) => app.open_path_then(&p, select),
+        _ => {}
     }
-    let tab = app.tab();
-    let len = tab.doc.len_chars();
-    tab.doc.select(at[0].min(len), at[1].min(len));
-    tab.view.reveal_caret = true;
 }
 
 // ----- the window -----------------------------------------------------------

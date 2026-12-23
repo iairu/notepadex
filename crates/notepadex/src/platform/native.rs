@@ -21,7 +21,7 @@ pub fn open_dialog(app: &mut App) {
     if let Some(first) = paths.first() {
         crate::file_prefs::used_path(app, first);
     }
-    crate::preload::open(app, &paths);
+    crate::opening::open_all(app, paths);
 }
 
 /// File > Open Folder as Workspace: asks for a folder.
@@ -57,11 +57,6 @@ pub fn has_folders() -> bool {
 /// Closing tab `id` waits for its file to be saved: only in the web app.
 pub fn close_once_saved(_id: u64) {}
 
-/// Whether `path` is being read to be opened: only in the web app.
-pub fn is_waiting(_path: &std::path::Path) -> bool {
-    false
-}
-
 /// Opens the files that were dropped onto the window.
 pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
     let paths = files.iter().map(|f| f.path().to_path_buf()).collect();
@@ -69,62 +64,6 @@ pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::Dropped
     let paths = crate::live_images::drop_files(app, ctx, paths);
     if !paths.is_empty() {
         crate::file_prefs::open_dropped(app, paths);
-    }
-}
-
-/// Saves a document, asking for a file name when it has none or when `ask`
-/// is set. Returns false when the user cancelled or it failed.
-pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
-    let result = if app.tabs[index].doc.path.is_none() || ask {
-        let mut dlg = rfd::FileDialog::new()
-            .set_title("Save As")
-            .set_file_name(app.tabs[index].name());
-        // Preferences > Default Directory; a file stays in its folder
-        let own = app.tabs[index]
-            .doc
-            .path
-            .as_ref()
-            .and_then(|p| p.parent())
-            .map(|p| p.to_path_buf());
-        if let Some(dir) = own.or_else(|| crate::file_prefs::dialog_dir(app)) {
-            dlg = dlg.set_directory(dir);
-        }
-        match dlg.save_file() {
-            Some(path) => {
-                crate::file_prefs::used_path(app, &path);
-                crate::editorconfig::before_save(app, index, &path);
-                app.tabs[index].doc.save_as(&path)
-            }
-            None => return false,
-        }
-    } else {
-        // Preferences > Backup: Backup on save
-        let path = app.tabs[index].doc.path.clone().unwrap_or_default();
-        if let Err(target) = crate::file_prefs::backup_before_save(app, &path) {
-            let go_on = rfd::MessageDialog::new()
-                .set_title("File Backup Failed")
-                .set_description(format!(
-                    "The previous version of the file could not be saved into the backup directory at \"{}\".\n\nDo you want to save the current file anyway?",
-                    target.display()
-                ))
-                .set_level(rfd::MessageLevel::Error)
-                .set_buttons(rfd::MessageButtons::YesNo)
-                .show();
-            if go_on != rfd::MessageDialogResult::Yes {
-                return false;
-            }
-        }
-        crate::editorconfig::before_save(app, index, &path);
-        app.tabs[index].doc.save()
-    };
-    match result {
-        Ok(()) => true,
-        Err(e) => {
-            let name = app.tabs[index].full_name();
-            app.dialogs
-                .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
-            false
-        }
     }
 }
 
@@ -274,11 +213,12 @@ impl Launch {
                 Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
                     launch.files.push(std::path::PathBuf::from(a))
                 }
-                _ => launch
-                    .files
-                    .push(nex_core::wsl::normalize(&nex_session::instance::absolute(
-                        std::path::Path::new(&arg),
-                    ))),
+                // (its real name is looked up once there is a window)
+                _ => {
+                    let path = PathBuf::from(&arg);
+                    let path = std::path::absolute(&path).unwrap_or(path);
+                    launch.files.push(nex_core::wsl::normalize(&path));
+                }
             }
         }
         launch.files = crate::cmdline::expand(launch.files, launch.cmdline.recursive);

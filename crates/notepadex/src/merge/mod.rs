@@ -165,7 +165,7 @@ pub fn open_files(app: &mut App, files: &Files) -> Result<(), String> {
     };
     if files.result.is_file() {
         // an open document with changes not saved is used as it is
-        app.open_path(&files.result);
+        crate::opening::open_now(app, &files.result);
     } else {
         app.new_document();
         let doc = &mut app.tab().doc;
@@ -240,15 +240,13 @@ fn opened(app: &mut App, ctx: &egui::Context, found: Found) {
             return;
         }
     };
-    app.open_path(&found.path);
-    let index = app.active;
-    if app.tabs[index].doc.path.as_deref() != Some(found.path.as_path()) {
-        return;
-    }
-    let mut names = ["Current", "Base", "Incoming"].map(String::from);
-    from_markers(&app.tabs[index].doc, &mut names);
-    let docs = versions.map(|v| Document::from_bytes(&v));
-    start(app, index, names, docs, Some((found.root, found.rel)));
+    app.open_path_then(&found.path, move |app| {
+        let index = app.active;
+        let mut names = ["Current", "Base", "Incoming"].map(String::from);
+        from_markers(&app.tabs[index].doc, &mut names);
+        let docs = versions.map(|v| Document::from_bytes(&v));
+        start(app, index, names, docs, Some((found.root, found.rel)));
+    });
 }
 
 /// The command line's `--wait` and `--merge`.
