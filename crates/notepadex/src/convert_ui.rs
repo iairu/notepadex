@@ -44,7 +44,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         .iter()
         .map(|(id, _, name)| (format!("File: Export Markdown as {name}"), *id))
         .chain([(
-            "File: Import Word, EPUB or HTML as Markdown".to_string(),
+            "File: Import as Markdown (Word, EPUB or HTML)".to_string(),
             CMD_IMPORT,
         )])
 }

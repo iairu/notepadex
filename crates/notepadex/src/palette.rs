@@ -140,6 +140,9 @@ pub struct Palette {
     /// Give the input the keyboard focus (and move its cursor to the end).
     pub focus: bool,
     pub entries: Vec<Entry>,
+    /// The commands that depend on what is installed, saved and open, given
+    /// by `crate::palette_live` when the palette opens.
+    pub live: Vec<Entry>,
     /// Most recently used commands first.
     pub recent: Vec<String>,
     /// Scroll the selected row into view.
@@ -335,6 +338,11 @@ impl Palette {
         }
     }
 
+    /// Every command there is now.
+    pub fn commands(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.iter().chain(&self.live)
+    }
+
     pub fn used(&mut self, label: &str) {
         self.recent.retain(|r| r != label);
         self.recent.insert(0, label.to_string());
@@ -360,7 +368,7 @@ impl Palette {
             Mode::Commands => {
                 let q = self.query[1..].trim();
                 let mut rows: Vec<(i32, usize, Row)> = Vec::new();
-                for (order, e) in self.entries.iter().enumerate() {
+                for (order, e) in self.commands().enumerate() {
                     if let Some((score, matched)) = fuzzy(q, &e.label) {
                         let recent = self.recent.iter().position(|r| *r == e.label);
                         // recently used first (in order of use), then by score
@@ -389,8 +397,7 @@ impl Palette {
                 let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
                 if q.is_empty() && !self.recent.is_empty() {
                     let n = self
-                        .entries
-                        .iter()
+                        .commands()
                         .filter(|e| self.recent.contains(&e.label))
                         .count();
                     if let Some(first) = rows.first_mut() {

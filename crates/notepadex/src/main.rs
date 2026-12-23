@@ -134,6 +134,7 @@ mod os_window;
 mod outside;
 mod pace;
 mod palette;
+mod palette_live;
 mod panels;
 mod pdf_view;
 mod platform;

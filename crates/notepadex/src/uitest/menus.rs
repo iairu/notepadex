@@ -567,3 +567,90 @@ fn plugins_and_extensions_are_named_apart() {
         }
     });
 }
+
+/// Menu entries that are in the palette in another way, or are no commands.
+const NOT_IN_PALETTE: &[(&str, &str)] = &[
+    ("File > Export Markdown", "a menu, greyed out here"),
+    ("File > Recent Folders", "a menu, greyed out here"),
+    ("View > Hex Editor", "HEX-Editor: View in HEX"),
+    (
+        "NPP Plug-Ins > DSpellCheck > Change Current Language > Spell Check Enabled",
+        "Spell Check Document Automatically",
+    ),
+    (
+        "NPP Plug-Ins > DSpellCheck > Change Current Language > More Languages...",
+        "Manage Dictionaries...",
+    ),
+    (
+        "Zed Extensions > Icon Theme > No extension icon themes installed",
+        "says so",
+    ),
+    ("Zed Extensions > 1 extension(s) installed", "says so"),
+];
+
+/// Every command of the menus is in the command palette under the name it
+/// has in its menu.
+#[test]
+fn palette_has_every_menu_command() {
+    isolated("menus::palette_has_every_menu_command", || {
+        let mut problems = Problems::default();
+        let mut ui = sample();
+        ui.app().palette.show(">");
+        ui.settle();
+        ui.app().palette.close();
+        ui.settle();
+        let titles: Vec<String> = bar(&ui).into_iter().map(|b| b.label).collect();
+        for title in titles {
+            for e in entries(&mut ui, &title) {
+                let name = plain(&e.path);
+                // the palette without ">" lists the open documents
+                let document = title == "Window" && name.contains(": ");
+                if document || NOT_IN_PALETTE.iter().any(|(n, _)| *n == name) {
+                    continue;
+                }
+                let leaf = bare(&plain(&e.path[e.path.len() - 1..]));
+                let there = ui.app().palette.commands().any(|p| {
+                    let label = bare(&p.label);
+                    label.starts_with(&leaf) || label.contains(&format!(": {leaf}"))
+                });
+                problems.check(there, || format!("{name}: not in the command palette"));
+            }
+        }
+        problems.finish();
+    });
+}
+
+/// Typing "spell" in the palette finds the spell checker, and running what
+/// it finds works.
+#[test]
+fn palette_finds_the_spell_checker() {
+    isolated("menus::palette_finds_the_spell_checker", || {
+        let mut ui = sample();
+        ui.app().palette.show(">");
+        ui.settle();
+        ui.type_text("spell");
+        let rows = ui.app().palette.rows(&[], 1, &|_| None);
+        println!("{:#?}", rows.iter().map(|r| &r.label).collect::<Vec<_>>());
+        assert!(rows[0].label.contains("Spell"), "{:?}", rows[0]);
+        for name in [
+            "Spell Check Document Automatically",
+            "Next Misspelling",
+            "Manage Dictionaries...",
+        ] {
+            assert!(
+                rows.iter().take(15).any(|r| r.label.ends_with(name)),
+                "no {name}"
+            );
+        }
+        ui.app().palette.show(">Spell Check Document Automatically");
+        ui.settle();
+        let before = ui.app().spell.auto;
+        ui.key(Modifiers::NONE, Key::Enter);
+        assert_ne!(ui.app().spell.auto, before);
+    });
+}
+
+/// A command's name for comparing: without its dots, in lower case.
+fn bare(name: &str) -> String {
+    name.trim_end_matches(['.', '…']).trim().to_lowercase()
+}
