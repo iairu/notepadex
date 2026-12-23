@@ -30,6 +30,9 @@ pub struct Ui {
     pub clipboard: String,
     /// What the window was asked to do ("Close", "Fullscreen(true)").
     pub window: Vec<String>,
+    /// The test has a slow disk (`saving::SLOW_DISK`) and looks at what
+    /// happens while files are being saved.
+    pub slow_disk: bool,
 }
 
 impl Ui {
@@ -65,6 +68,7 @@ impl Ui {
             size,
             clipboard: String::new(),
             window: Vec::new(),
+            slow_disk: false,
         };
         ui.settle();
         super::take_ran();
@@ -110,8 +114,17 @@ impl Ui {
         }
     }
 
-    /// Frames until the program has nothing left to do at once.
+    /// Frames until the program has nothing left to do at once, and what was
+    /// saved is in its file, however busy the computer is.
     pub fn settle(&mut self) {
+        self.quiet();
+        if !self.slow_disk && self.app().saves.any() {
+            crate::saving::wait_all(self.app());
+            self.quiet();
+        }
+    }
+
+    fn quiet(&mut self) {
         for _ in 0..3 {
             self.frame();
         }

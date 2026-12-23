@@ -9,9 +9,8 @@ name: NotepadEX
 # CI runs only where it matters, not on every commit or feature PR:
 #
 # - Pull requests from `develop` into `main` run the full suite: formatting,
-#   the tests and Clippy on Windows, the editing speed, the web app
-#   (WebAssembly) build and the Windows release build with its installer
-#   tests and app artifacts.
+#   the tests and Clippy on Windows, the web app (WebAssembly) build and the
+#   Windows release build with its installer tests and app artifacts.
 # - Pushes to `main` (the merge of such a pull request) run the same suite,
 #   because release.yml publishes a release only after CI passes on main.
 # - Feature pull requests, other pull requests and pushes to `develop` or any
@@ -19,6 +18,7 @@ name: NotepadEX
 # - It can be started by hand (Actions > NotepadEX > Run workflow) on
 #   `develop` or `main`, for example to get an app build of a new feature.
 #   Only those two branches build app artifacts.
+# - The editing speed is measured by speed.yml, only when started by hand.
 
 on:
   push:
@@ -123,28 +123,6 @@ jobs:
       - name: Clippy
         if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
-
-  # Types, erases, pastes and scrolls in large documents, and fails when a
-  # frame takes too long (bench/README.md).
-  speed:
-    name: Editing speed
-    needs: detect
-    if: needs.detect.outputs.rust == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-          key: speed
-      - name: Install a display to run on
-        run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
-      - name: Build
-        run: cargo build --release -p notepadex ${{ needs.detect.outputs.lockfile }}
-      - name: Measure editing
-        run: python3 bench/run.py --check
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change
