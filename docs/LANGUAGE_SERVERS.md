@@ -52,6 +52,8 @@ Opening or closing a folder moves only the files concerned to other servers. A l
 
 Folder links that lead back to themselves or to each other are found first (within 1.5 seconds, also in very large folders) and rust-analyzer is told to leave them out, because it would follow them without end; `node_modules` folders are left out for the same reason. Links that only share a folder still work. Your own `linkedProjects` for rust-analyzer in `lsp.json` turns this choice of projects off.
 
+Typing never waits for a server. Servers run with a lower priority than the editor, are asked about diagnostics, hints and colours again only once the typing pauses (a second later at most), and long answers are worked through on another thread. So is the highlighting of documents of 32 KB and more: until the new colours are there, the ones before move along with the text.
+
 `lsp.json` in the settings folder (command palette, "Language Server: Settings") turns servers off, changes their command line, passes settings and adds servers for other languages:
 
 ```json

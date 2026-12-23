@@ -418,6 +418,8 @@ impl LspManager {
             quit: Default::default(),
             crashes: Default::default(),
             errors: Default::default(),
+            later: Later::default(),
+            progress: HashMap::new(),
         };
         #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
@@ -660,6 +662,57 @@ struct Worker {
     crashes: HashMap<(String, PathBuf), Vec<Instant>>,
     /// Why a built-in server's programs did not start, by server.
     errors: HashMap<String, String>,
+    /// What waits for the typing to pause.
+    later: Later,
+    /// When a server's progress was last shown.
+    progress: HashMap<String, Instant>,
+}
+
+/// How long the documents and servers rest before servers are asked again.
+#[cfg(not(target_arch = "wasm32"))]
+const QUIET: Duration = Duration::from_millis(200);
+/// Asked again after this long even when they do not rest.
+#[cfg(not(target_arch = "wasm32"))]
+const LONGEST_WAIT: Duration = Duration::from_secs(1);
+/// The progress of a server is shown at most this often.
+const PROGRESS_EVERY: Duration = Duration::from_millis(250);
+
+/// Questions put off until the typing pauses, each asked once then.
+/// rust-analyzer says after every key that all it told is out of date, and
+/// works on answers that the next key makes useless.
+#[derive(Default)]
+struct Later {
+    /// Documents to ask the diagnostics of.
+    pulls: HashSet<DocId>,
+    /// [`Event::Refresh`] is due.
+    refresh: bool,
+    /// When the first and the last of these came.
+    since: Option<(Instant, Instant)>,
+}
+
+impl Later {
+    fn note(&mut self) {
+        let now = Instant::now();
+        self.since = Some((self.since.map_or(now, |s| s.0), now));
+    }
+
+    fn pull(&mut self, doc: DocId) {
+        self.pulls.insert(doc);
+        self.note();
+    }
+
+    fn refresh(&mut self) {
+        self.refresh = true;
+        self.note();
+    }
+
+    /// How long until they are asked.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn wait(&self) -> Option<Duration> {
+        let (first, last) = self.since?;
+        let at = (last + QUIET).min(first + LONGEST_WAIT);
+        Some(at.saturating_duration_since(Instant::now()))
+    }
 }
 
 /// The nearest folder above `file` holding the first marker found, trying
@@ -1116,10 +1169,17 @@ impl Worker {
     #[cfg(not(target_arch = "wasm32"))]
     fn run(mut self, rx: Receiver<Msg>) {
         loop {
+            let later = self.later.wait();
+            if later.is_some_and(|w| w.is_zero()) {
+                self.ask_later();
+                continue;
+            }
             // while a server starts, look now and then if it still does
             let starting = self.servers.values().any(|s| s.phase == Phase::Starting);
-            let first = if starting {
-                match rx.recv_timeout(Duration::from_secs(1)) {
+            let starting = starting.then_some(Duration::from_secs(1));
+            let wait = [later, starting].into_iter().flatten().min();
+            let first = if let Some(wait) = wait {
+                match rx.recv_timeout(wait) {
                     Ok(m) => m,
                     Err(RecvTimeoutError::Timeout) => {
                         self.check_starting();
@@ -1199,7 +1259,21 @@ impl Worker {
                 }
             }
         }
+        // the web app's worker has no clock of its own
+        #[cfg(target_arch = "wasm32")]
+        self.ask_later();
         None
+    }
+
+    /// Asks what was put off.
+    fn ask_later(&mut self) {
+        let later = std::mem::take(&mut self.later);
+        for doc in later.pulls {
+            self.pull_diagnostics(doc);
+        }
+        if later.refresh {
+            self.emit(Event::Refresh);
+        }
     }
 
     /// An installer finished: the documents that wanted the server get it.
@@ -1305,7 +1379,7 @@ impl Worker {
                         }),
                     );
                 }
-                self.pull_diagnostics(doc);
+                self.later.pull(doc);
             }
             Command::Saved { doc } => {
                 let Some(d) = self.docs.get(&doc) else { return };
@@ -3229,14 +3303,13 @@ impl Worker {
             | "workspace/codeLens/refresh"
             | "workspace/foldingRange/refresh" => {
                 let _ = s.conn.respond(id, Value::Null);
-                self.emit(Event::Refresh);
+                self.later.refresh();
                 return;
             }
             "workspace/diagnostic/refresh" => {
                 let _ = s.conn.respond(id, Value::Null);
-                let docs: Vec<DocId> = s.docs.iter().copied().collect();
-                for doc in docs {
-                    self.pull_diagnostics(doc);
+                for doc in &s.docs {
+                    self.later.pull(*doc);
                 }
                 return;
             }
@@ -3504,20 +3577,25 @@ impl Worker {
                         Some(format!("{title} {msg}{pct}").trim().to_string())
                     }
                 };
-                let done = message.is_none();
-                self.emit(Event::Progress { server, message });
                 // a server that finished indexing knows more now
-                if done {
-                    self.emit(Event::Refresh);
+                if message.is_none() {
+                    self.later.refresh();
+                } else {
+                    let now = Instant::now();
+                    let shown = self.progress.get(&server);
+                    if shown.is_some_and(|t| now.duration_since(*t) < PROGRESS_EVERY) {
+                        return;
+                    }
+                    self.progress.insert(server.clone(), now);
                 }
+                self.emit(Event::Progress { server, message });
             }
             // rust-analyzer finds nothing in a file until its project is
             // loaded, and does not always ask to be asked again
             "experimental/serverStatus" => {
                 if params["quiescent"].as_bool() == Some(true) {
-                    let docs: Vec<DocId> = s.docs.iter().copied().collect();
-                    for doc in docs {
-                        self.pull_diagnostics(doc);
+                    for doc in &s.docs {
+                        self.later.pull(*doc);
                     }
                 }
             }

@@ -141,6 +141,9 @@ struct Tab {
     parts: Vec<Part>,
     /// The mistakes in the syntax.
     errors: Errors,
+    /// The highlights made in the background.
+    #[cfg(not(target_arch = "wasm32"))]
+    painted: crate::syntax_behind::Painted,
 }
 
 /// The parts kept of a document: the editor's, the minimap's and that of
@@ -232,6 +235,8 @@ impl Tab {
             making: None,
             parts: Vec::new(),
             errors: Errors::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            painted: Default::default(),
         }
     }
 
@@ -524,6 +529,8 @@ pub struct Syntax {
     /// Preferences > Language > Treat backslash as escape character for
     /// SQL.
     sql_backslash: bool,
+    /// How often the theme changed.
+    theme_changes: u64,
 }
 
 impl Default for Syntax {
@@ -547,6 +554,7 @@ impl Syntax {
             zed_sheet: false,
             extensions_seen: Vec::new(),
             sql_backslash: false,
+            theme_changes: 0,
         }
     }
 
@@ -674,6 +682,7 @@ impl Syntax {
         }
         self.palette_for = Some(key);
         self.palette.clear();
+        self.theme_changes += 1;
         self.zed_sheet = extension_theme
             .is_some_and(|d| self.preview.is_some() || crate::zed_theme::customized(&d.name));
         self.sheet = match extension_theme {
@@ -868,7 +877,63 @@ impl Syntax {
             spans.extend(tab.spans(&mut self.registry, large, r, &keep));
         }
         self.resolve(extension_theme);
+        self.runs(doc, &spans, first, last)
+    }
 
+    /// [`lines`](Self::lines) for a document that is typed in: those of a
+    /// long one are highlighted in the background, and until that is done
+    /// the colours there are move along with the text.
+    #[allow(clippy::too_many_arguments)]
+    pub fn lines_soon(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+        first: usize,
+        last: usize,
+        shown: &Shown,
+    ) -> Vec<Vec<Run>> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let last = last.min(doc.len_lines());
+            let long = (nex_syntax::SHORT..=self.limit).contains(&doc.len_bytes());
+            if self.enabled && first < last && long && self.prepare_tab(tab_id, lang, doc) {
+                let start = doc.char_to_offset(doc.line_start(first));
+                let end = doc.char_to_offset(doc.line_full_end(last - 1));
+                // no line is so long that only a part of it is wanted
+                let one = stretches(doc, first, last, &|_| 0..0);
+                let whole = one.len() == 1 && one[0] == (start..end);
+                let tab = self.tabs.get(&tab_id).expect("just made");
+                if whole && matches!(tab.parser, Parser::Tree { .. }) {
+                    self.resolve(extension_theme);
+                    self.bring_up_to_date(tab_id, lang, doc);
+                    let palette = &self.palette;
+                    let keep = || palette.iter().map(|p| !matches!(p, Some(None))).collect();
+                    let look = (self.theme_changes, palette.len());
+                    let tab = self.tabs.get_mut(&tab_id).expect("just made");
+                    if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
+                        let registry = &mut self.registry;
+                        let spans =
+                            tab.painted
+                                .spans(syntax, registry, doc, start..end, look, &keep);
+                        self.resolve(extension_theme);
+                        return self.runs(doc, &spans, first, last);
+                    }
+                }
+            }
+        }
+        self.lines(tab_id, lang, doc, extension_theme, first, last, shown)
+    }
+
+    /// `spans` as the runs of lines `first..last`.
+    fn runs(
+        &self,
+        doc: &Document,
+        spans: &[nex_syntax::Span],
+        first: usize,
+        last: usize,
+    ) -> Vec<Vec<Run>> {
         let mut out = Vec::with_capacity(last - first);
         let mut si = 0;
         for line in first..last {

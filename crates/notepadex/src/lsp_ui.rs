@@ -215,6 +215,8 @@ pub struct ColorMark {
 #[derive(Debug, Clone, Default)]
 pub struct LspView {
     pub squiggles: Vec<Squiggle>,
+    /// How often `squiggles` were made: another number, other squiggles.
+    pub squiggles_made: u64,
     /// The mistakes the grammar found (crate::syntax_errors).
     pub syntax: SyntaxMarks,
     /// The server's hover text and the char range it is about.
@@ -276,6 +278,10 @@ impl SyntaxMarks {
 
 const MAX_ROWS: usize = 10;
 
+/// Underlines drawn at once at most, the worst ones: thousands on the same
+/// lines cannot be told apart, but take long.
+const MOST_WAVES: usize = 300;
+
 pub fn severity_color(severity: u8) -> Color32 {
     match severity {
         1 => Color32::from_rgb(0xE5, 0x1A, 0x1A),
@@ -315,13 +321,15 @@ pub fn paint_squiggles(
 ) {
     // the worst diagnostic is drawn last, on top; a hint that something is
     // unused or deprecated shows as that alone
+    let seen = on_rows(doc, lay, &rows);
     let mut order: Vec<&Squiggle> = view
         .underlined()
+        .filter(|s| seen((s.start, s.end)))
         .filter(|s| !(s.severity == 4 && (s.unnecessary || s.deprecated)))
         .collect();
     order.sort_by_key(|s| std::cmp::Reverse(s.severity));
-    let seen = on_rows(doc, lay, &rows);
-    for s in order.into_iter().filter(|s| seen((s.start, s.end))) {
+    let extra = order.len().saturating_sub(MOST_WAVES);
+    for s in order.into_iter().skip(extra) {
         if let Some(at) = elsewhere((s.start, s.end)) {
             let color = severity_color(s.severity);
             at.iter()
@@ -509,11 +517,13 @@ pub fn paint_virtual_text(
     font: &FontId,
     color: Color32,
 ) {
-    let lines = doc.len_lines();
-    for (line, text) in &view.virtual_text {
-        if *line >= lines {
-            continue;
-        }
+    // in the order of the lines, of which only few are shown
+    let last = rows.end.saturating_sub(1).max(rows.start);
+    let last = lay.line_of_row(last).0.min(doc.len_lines() - 1);
+    let first = lay.line_of_row(rows.start).0;
+    let from = view.virtual_text.partition_point(|(l, _)| *l < first);
+    let shown = view.virtual_text[from..].iter();
+    for (line, text) in shown.take_while(|(l, _)| *l <= last) {
         let end = doc.line_end(*line);
         let (row, col) = lay.locate(doc, end, tab);
         if !rows.contains(&row) {
