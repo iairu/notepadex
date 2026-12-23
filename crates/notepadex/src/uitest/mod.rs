@@ -8,8 +8,10 @@
 //!
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
+//! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `compare` types in both sides of a comparison.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `replace_files` replaces in files, and undoes it.
@@ -27,7 +29,9 @@
 
 mod agent;
 mod cases;
+mod cells;
 mod clones;
+mod compare;
 mod completion;
 mod database;
 mod debugger;
