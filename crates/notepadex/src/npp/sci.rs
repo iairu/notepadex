@@ -258,7 +258,7 @@ pub struct DocExtra {
 
 /// Follows the edits of a document, for `SCN_MODIFIED`.
 pub struct Watch {
-    edits: nex_core::text::Subscription<usize>,
+    at: nex_core::TextState,
     /// The text as the plugins last heard of it, for the deleted text.
     before: nex_core::text::Rope,
     revision: u64,
@@ -304,7 +304,7 @@ impl DocExtra {
     pub fn modifications(&mut self, doc: &mut Document) -> Vec<Modification> {
         let Some(watch) = &mut self.watch else {
             self.watch = Some(Watch {
-                edits: doc.subscribe(),
+                at: doc.text_state(),
                 before: doc.rope().clone(),
                 revision: doc.revision(),
             });
@@ -313,12 +313,17 @@ impl DocExtra {
         if watch.revision == doc.revision() {
             return Vec::new();
         }
-        let mut edits = watch.edits.consume().into_inner();
         let after = doc.rope().clone();
-        if edits.is_empty() {
-            // maybe a new buffer (the file was reloaded): follow that one,
-            // and tell of all of it if the text is not the same
-            watch.edits = doc.subscribe();
+        let known = doc.edits_since(&watch.at);
+        watch.at = doc.text_state();
+        let reloaded = known.is_none();
+        let mut edits: Vec<_> = known
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(old, new)| nex_core::text::Edit { old, new })
+            .collect();
+        if reloaded {
+            // tell of all of it if the text is not the same
             let same = after.len() == watch.before.len()
                 && after
                     .chunks()

@@ -17,10 +17,14 @@ use crate::encoding::{decode, encode, Encoding, Eol};
 use std::collections::{BTreeSet, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use text::{
     Anchor, Bias, Buffer, BufferId, LineEnding, Point, PointUtf16, ReplicaId, Rope, TransactionId,
 };
+
+mod history;
+pub use history::{set_undo_limit, undo_limit, DEFAULT_UNDO_LIMIT};
 
 /// The text of a document at one moment ([`Document::frozen_text`]).
 pub struct FrozenText {
@@ -132,7 +136,7 @@ impl std::fmt::Debug for Encryption {
 
 /// A line that follows edits: see [`Document::line_mark`].
 #[derive(Clone, Debug)]
-pub struct LineMark(Anchor);
+pub struct LineMark(Arc<Mutex<Anchor>>);
 
 /// See [`Document::places`].
 #[derive(Clone)]
@@ -162,6 +166,7 @@ fn utf16_to_pos(rope: &Rope, line: usize, column: usize) -> usize {
 pub struct TextState {
     lineage: u64,
     revision: u64,
+    epoch: u32,
     version: clock::Global,
 }
 
@@ -224,6 +229,25 @@ impl Change {
     }
 }
 
+/// The edits of `buffer` since `version`, as one stretch.
+fn stretch(buffer: &text::BufferSnapshot, version: &clock::Global) -> Option<Change> {
+    let mut change: Option<Change> = None;
+    let at = |p: Point| (p.row as usize, p.column as usize);
+    for e in buffer.edits_since::<sum_tree::Dimensions<usize, Point>>(version) {
+        let c = change.get_or_insert(Change {
+            start: e.new.start.0,
+            old_end: 0,
+            new_end: 0,
+            start_point: at(e.new.start.1),
+            old_end_point: (0, 0),
+            new_end_point: (0, 0),
+        });
+        (c.old_end, c.old_end_point) = (e.old.end.0, at(e.old.end.1));
+        (c.new_end, c.new_end_point) = (e.new.end.0, at(e.new.end.1));
+    }
+    change
+}
+
 pub struct Document {
     buffer: Buffer,
     /// Set for a password-protected document: see [`Encryption`].
@@ -243,7 +267,10 @@ pub struct Document {
     /// methods, drops them; [`Document::for_each_selection`] edits at
     /// every selection.
     pub extra: Vec<Selection>,
-    /// Selections before and after each undo step, by transaction.
+    /// Undo steps that are no longer in the buffer, see [`history`].
+    settled: history::Settled,
+    /// Selections before and after each undo step of the buffer, by
+    /// transaction.
     steps: HashMap<TransactionId, StepSel>,
     /// The undo step typing may still merge into, and where it ends.
     mergeable: Option<(TransactionId, usize)>,
@@ -342,6 +369,21 @@ fn breaks_to_lf(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
+/// A buffer over `text`, which has LFs for CRs when `cr_breaks`.
+fn new_buffer(text: Rope, cr_breaks: bool) -> Buffer {
+    let mut buffer = Buffer::new_normalized(
+        ReplicaId::LOCAL,
+        BufferId::new(1).expect("1 is a valid buffer id"),
+        LineEnding::Unix,
+        text,
+    );
+    // Notepad++ keeps every line break as typed or loaded.
+    buffer.set_keep_line_endings(!cr_breaks);
+    // Undo steps are grouped by what was typed, not by timing.
+    buffer.set_group_interval(Duration::ZERO);
+    buffer
+}
+
 /// Whether the line breaks of `text` are all lone CRs.
 fn only_cr_breaks(text: &str) -> bool {
     text.contains('\r') && !text.contains('\n')
@@ -355,18 +397,9 @@ impl Document {
 
     /// A document over `text` (with LFs for CRs when `cr_breaks`).
     fn with_text(text: &str, cr_breaks: bool) -> Self {
-        let mut buffer = Buffer::new_normalized(
-            ReplicaId::LOCAL,
-            BufferId::new(1).expect("1 is a valid buffer id"),
-            LineEnding::Unix,
-            Rope::from(text),
-        );
-        // Notepad++ keeps every line break as typed or loaded.
-        buffer.set_keep_line_endings(!cr_breaks);
-        // Undo steps are grouped by what was typed, not by timing.
-        buffer.set_group_interval(Duration::ZERO);
         Document {
-            buffer,
+            buffer: new_buffer(Rope::from(text), cr_breaks),
+            settled: Default::default(),
             cr_breaks,
             path: None,
             encoding: Encoding::Utf8,
@@ -550,7 +583,8 @@ impl Document {
     }
 
     fn undo_top(&self) -> Option<TransactionId> {
-        self.buffer.peek_undo_stack().map(|e| e.transaction_id())
+        let top = self.buffer.peek_undo_stack().map(|e| e.transaction_id());
+        top.or(self.settled.top())
     }
 
     fn mark_saved(&mut self) {
@@ -623,20 +657,17 @@ impl Document {
     /// [`Document::char_to_offset`]. Change the text through the methods
     /// of [`Document`] so that the selection, undo steps and dirty state
     /// stay right.
+    ///
+    /// Any change of the text may put a new buffer in its place, so its
+    /// anchors and versions are of no use after one: keep a
+    /// [`Document::text_state`], [`Document::set_ranges`],
+    /// [`Document::line_mark`] or [`Document::text_mark`] instead.
     pub fn buffer(&self) -> &Buffer {
         &self.buffer
     }
 
-    /// Edits of the buffer from now on, as byte ranges (old and new).
-    /// A document replaced as a whole (reloaded) is a new buffer: the
-    /// subscription then sees nothing more.
-    pub fn subscribe(&mut self) -> text::Subscription<usize> {
-        self.buffer.subscribe()
-    }
-
-    /// Tells this document's buffer from every other one: a document
-    /// loaded again or cloned has another number, and versions of the
-    /// [`Document::buffer`] compare only while it stays the same.
+    /// Tells this document from every other one: a document loaded again
+    /// or cloned has another number.
     pub fn lineage(&self) -> u64 {
         self.lineage
     }
@@ -646,49 +677,69 @@ impl Document {
         TextState {
             lineage: self.lineage,
             revision: self.revision,
+            epoch: self.settled.epoch,
             version: self.buffer.version(),
         }
     }
 
     /// What changed since `then`, undo and redo included. `None` when
-    /// nothing did, or when `then` is of another document (this one was
-    /// loaded again): see [`Document::is_state`] to tell the two apart.
+    /// nothing did, or when that cannot be told: `then` is of another
+    /// document (this one was loaded again), or from thousands of edits
+    /// ago. See [`Document::is_state`] to tell the two apart.
     pub fn change_since(&self, then: &TextState) -> Option<Change> {
-        if then.lineage != self.lineage {
-            return None;
+        let (first, second) = self.since(then)?;
+        match (
+            first.and_then(|(b, v)| stretch(b, v)),
+            stretch(self.buffer.snapshot(), &second),
+        ) {
+            (Some(a), Some(b)) => Some(a.then(&b)),
+            (a, b) => a.or(b),
         }
-        let mut change: Option<Change> = None;
-        let at = |p: Point| (p.row as usize, p.column as usize);
-        for e in self
-            .buffer
-            .edits_since::<sum_tree::Dimensions<usize, Point>>(&then.version)
-        {
-            let c = change.get_or_insert(Change {
-                start: e.new.start.0,
-                old_end: 0,
-                new_end: 0,
-                start_point: at(e.new.start.1),
-                old_end_point: (0, 0),
-                new_end_point: (0, 0),
-            });
-            (c.old_end, c.old_end_point) = (e.old.end.0, at(e.old.end.1));
-            (c.new_end, c.new_end_point) = (e.new.end.0, at(e.new.end.1));
-        }
-        change
     }
 
     /// The single edits since `then`, in order: byte ranges of the text
-    /// then and of the text now. `None` when `then` is of another document.
+    /// then and of the text now. `None` when that cannot be told, as for
+    /// [`Document::change_since`].
     pub fn edits_since(
         &self,
         then: &TextState,
     ) -> Option<Vec<(std::ops::Range<usize>, std::ops::Range<usize>)>> {
-        (then.lineage == self.lineage).then(|| {
-            self.buffer
-                .edits_since::<usize>(&then.version)
-                .map(|e| (e.old, e.new))
-                .collect()
-        })
+        let (first, second) = self.since(then)?;
+        let edits: Vec<_> = self.buffer.edits_since::<usize>(&second).collect();
+        let edits = match first {
+            Some((before, version)) => text::Patch::new(before.edits_since(version).collect())
+                .compose(edits)
+                .into_inner(),
+            None => edits,
+        };
+        Some(edits.into_iter().map(|e| (e.old, e.new)).collect())
+    }
+
+    /// Where to look for the edits since `then`: in the buffer of before
+    /// from a version on, if it is of that one, and in the buffer from a
+    /// version on.
+    #[allow(clippy::type_complexity)]
+    fn since<'a>(
+        &'a self,
+        then: &'a TextState,
+    ) -> Option<(
+        Option<(&'a text::BufferSnapshot, &'a clock::Global)>,
+        clock::Global,
+    )> {
+        if then.lineage != self.lineage {
+            return None;
+        }
+        match self.settled.epoch - then.epoch {
+            0 => Some((None, then.version.clone())),
+            1 => {
+                let before = self.settled.before.as_ref()?;
+                // what the buffer began with
+                let mut version = clock::Global::new();
+                version.observe(clock::Lamport::new(ReplicaId::LOCAL));
+                Some((Some((before, &then.version)), version))
+            }
+            _ => None,
+        }
     }
 
     /// Whether the text is still the one of `then`.
@@ -703,10 +754,16 @@ impl Document {
     /// They are no steps of the undo history: Undo and Redo go on taking
     /// back and repeating what was done here. The caret and the
     /// selections stay on the text they were on, and the document counts
-    /// as modified.
+    /// as modified. Only steps from thousands of edits ago, which are no
+    /// longer in the buffer, are forgotten.
     pub fn apply_remote_edits(&mut self, edits: &[(std::ops::Range<usize>, String)]) {
         if edits.is_empty() {
             return;
+        }
+        self.settle_if_heavy(false);
+        self.settled.note_remote();
+        for (r, t) in edits {
+            self.settled.weigh(r.len(), t.len());
         }
         let mut places: Vec<(Anchor, Anchor)> = Vec::new();
         for s in std::iter::once(&self.sel).chain(&self.extra) {
@@ -1468,13 +1525,16 @@ impl Document {
         self.close_undo_groups();
         self.changes.clear();
         let clean = !self.is_dirty();
-        while let Some(top) = self.undo_top() {
-            if self.buffer.forget_transaction(top).is_none() {
-                break;
-            }
+        while let Some(top) = self.buffer.peek_undo_stack() {
+            let top = top.transaction_id();
+            self.buffer.forget_transaction(top);
         }
-        self.steps.clear();
-        self.mergeable = None;
+        while let Some(top) = self.buffer.peek_redo_stack() {
+            let top = top.transaction_id();
+            self.buffer.forget_transaction(top);
+        }
+        self.settled.forget_all();
+        self.settle();
         self.saved_top = if clean { Some(self.undo_top()) } else { None };
     }
 
@@ -1623,12 +1683,23 @@ impl Document {
     /// as bookmarks do (the debugger's breakpoints use them).
     pub fn line_mark(&self, line: usize) -> LineMark {
         let line = line.min(self.len_lines().saturating_sub(1));
-        LineMark(self.buffer.anchor_after(Point::new(line as u32, 0)))
+        self.settled.add_mark(self.line_anchor(line))
+    }
+
+    /// A mark at char `pos` that moves with the text before it.
+    pub fn text_mark(&self, pos: usize) -> LineMark {
+        let at = self.char_to_offset(pos.min(self.len_chars()));
+        self.settled.add_mark(self.buffer.anchor_before(at))
+    }
+
+    /// The char a [`text_mark`](Self::text_mark) is at now.
+    pub fn pos_of_mark(&self, mark: &LineMark) -> usize {
+        self.anchor_pos(&history::lock(&mark.0))
     }
 
     /// The line a [`line_mark`](Self::line_mark) is on now.
     pub fn line_of_mark(&self, mark: &LineMark) -> usize {
-        mark.0.summary::<Point>(self.buffer.snapshot()).row as usize
+        self.anchor_line(&history::lock(&mark.0))
     }
 
     /// Bookmarked lines in ascending order.
@@ -1824,6 +1895,7 @@ impl Document {
 
     /// Starts a compound action that undoes as a single step.
     pub fn begin_undo_group(&mut self) {
+        self.settle_if_heavy(false);
         self.open_groups += 1;
         if let Some(id) = self.buffer.start_transaction() {
             self.group = Some((id, self.sel, self.extra.clone()));
@@ -1895,13 +1967,17 @@ impl Document {
         }
         let text = self.to_internal(text);
         let before = self.sel;
+        let goes_on = typing && start == end && self.mergeable.is_some_and(|m| m.1 == start);
+        self.settle_if_heavy(goes_on);
         let clean_before = !self.is_dirty();
-        let redo_empty = self.buffer.peek_redo_stack().is_none();
+        let redo_empty = !self.can_redo();
+        self.settled.forget_redo();
         let previous = self.undo_top();
         let range = self.char_to_offset(start)..self.char_to_offset(end);
 
         let tx = self.buffer.start_transaction();
         self.buffer.edit([(range.clone(), &*text)]);
+        self.settled.weigh(range.len(), text.len());
         self.buffer.end_transaction();
 
         self.revision += 1;
@@ -2001,19 +2077,20 @@ impl Document {
     }
 
     pub fn can_undo(&self) -> bool {
-        self.buffer.peek_undo_stack().is_some()
+        self.buffer.peek_undo_stack().is_some() || self.settled.can_undo()
     }
 
     pub fn can_redo(&self) -> bool {
-        self.buffer.peek_redo_stack().is_some()
+        self.buffer.peek_redo_stack().is_some() || self.settled.can_redo()
     }
 
     pub fn undo(&mut self) -> bool {
         self.close_undo_groups();
         let version = self.buffer.version();
         let Some((id, _)) = self.buffer.undo() else {
-            return false;
+            return self.settled.can_undo() && self.undo_settled(false);
         };
+        self.settled.weigh(0, 0);
         self.extra.clear();
         if let Some(step) = self.steps.get(&id) {
             self.sel = step.before;
@@ -2034,8 +2111,9 @@ impl Document {
         self.close_undo_groups();
         let version = self.buffer.version();
         let Some((id, _)) = self.buffer.redo() else {
-            return false;
+            return self.settled.can_redo() && self.undo_settled(true);
         };
+        self.settled.weigh(0, 0);
         self.extra.clear();
         if let Some(step) = self.steps.get(&id) {
             self.sel = Selection {

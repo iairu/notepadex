@@ -64,6 +64,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_PERFORMANCE_ENABLE", true);
             d.set_text("IDC_EDIT_PERFORMANCE_FILESIZE", "200");
             d.set_checked("IDC_CHECK_PERFORMANCE_DEACTIVATEWORDWRAP", true);
+            d.set_text(UNDO_MB, DEFAULT_UNDO_MB.to_string());
         }
         "Cloud & Link" => {
             d.set_checked("IDC_CHECK_CLICKABLELINK_ENABLE", true);
@@ -453,6 +454,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     nex_core::set_detect_encoding(misc.checked("IDC_CHECK_DETECTENCODING"));
     let link = app.dialogs.preference_page("Cloud & Link");
     crate::links::set_schemes(link.text("IDC_URISCHEMES_EDIT"));
+    let performance = app.dialogs.preference_page("Performance");
+    nex_core::set_undo_limit(undo_limit(performance));
     // Performance > "Deactivate Word Wrap globally" when a large file opens
     for i in 0..app.tabs.len() {
         let id = app.tabs[i].id;
@@ -530,6 +533,16 @@ fn store_cloud_choice(app: &mut App) {
 }
 
 // ----- Performance -------------------------------------------------------------------
+
+/// Undo History > Undo memory per document, in MB (NotepadEX's own).
+const UNDO_MB: &str = "IDC_EDIT_PERFORMANCE_UNDO";
+const DEFAULT_UNDO_MB: i64 = (nex_core::DEFAULT_UNDO_LIMIT / 1024 / 1024) as i64;
+
+/// The bytes the undo history of a document may take; 0 for no limit.
+fn undo_limit(p: &DialogState) -> usize {
+    // (4096 MB are more than a 32-bit usize holds, in the web app)
+    (number(p, UNDO_MB, DEFAULT_UNDO_MB, 0, 4096) as usize).saturating_mul(1024 * 1024)
+}
 
 /// What Performance > Large File Restriction leaves on in a large file.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -862,6 +875,19 @@ mod tests {
         assert_eq!(number(&d, "x", 7, 0, 10), 10);
         d.set_text("x", "abc");
         assert_eq!(number(&d, "x", 7, 0, 10), 7);
+    }
+
+    #[test]
+    fn the_undo_limit_is_in_megabytes() {
+        // a settings file from before the setting has no such text
+        let mut d = DialogState::default();
+        assert_eq!(undo_limit(&d), nex_core::DEFAULT_UNDO_LIMIT);
+        defaults("Performance", &mut d);
+        assert_eq!(undo_limit(&d), nex_core::DEFAULT_UNDO_LIMIT);
+        d.set_text(UNDO_MB, "2");
+        assert_eq!(undo_limit(&d), 2 * 1024 * 1024);
+        d.set_text(UNDO_MB, "0");
+        assert_eq!(undo_limit(&d), 0);
     }
 
     #[test]
