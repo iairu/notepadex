@@ -17,6 +17,7 @@
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `update` downloads a new version in the updater's window.
 //!
 //! The tests that go through a whole menu take minutes and are ignored by
@@ -41,6 +42,7 @@ mod driver;
 mod find_files;
 mod macros;
 mod menus;
+mod plugin_popups;
 mod raster;
 mod replace_files;
 mod tabs;

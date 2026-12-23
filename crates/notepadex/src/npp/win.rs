@@ -1418,6 +1418,25 @@ fn notify_sci(app: &mut App, view: usize, mut n: ScNotification) {
     notify(app, &mut n);
 }
 
+/// What happened to a completion list or a call tip.
+pub fn notify_popup(app: &mut App, view: usize, n: &super::popup::Notice) {
+    let text = n
+        .text
+        .as_ref()
+        .map(|t| std::ffi::CString::new(t.as_str()).unwrap_or_default());
+    let mut scn = ScNotification::new(std::ptr::null_mut(), 0, n.code);
+    scn.position = n.position;
+    scn.ch = n.ch;
+    scn.list_type = n.list_type;
+    scn.list_completion_method = n.method as i32;
+    scn.w_param = n.list_type as usize;
+    if let Some(t) = &text {
+        scn.text = t.as_ptr() as *const u8;
+        scn.l_param = n.position;
+    }
+    notify_sci(app, view, scn);
+}
+
 /// Calls `messageProc` of every plugin; the first that answers wins.
 pub fn relay(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     let fns: Vec<MessageProc> = match &app.npp.host {
@@ -1477,9 +1496,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
         app.npp.seen.dark = app.theme.is_dark();
     }
     if app.npp.host.is_none() {
+        super::popups_frame(app, &mut super::tell);
         return;
     }
     changes(app);
+    super::popups_frame(app, &mut super::tell);
     toolbar_textures(app, ctx);
     // the Scintilla windows have the size of the views: plugins measure
     // them (ComparePlus' NavBar divides by their height)
@@ -1488,9 +1509,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     place_views(app, rects, ctx.pixels_per_point());
     // what is typed this frame, for SCN_CHARADDED once the editor has it
     let eol = app.tabs[app.active.min(app.tabs.len() - 1)].doc.eol;
+    let held = &app.tabs[app.active.min(app.tabs.len() - 1)]
+        .view
+        .popups
+        .held;
     app.npp.typed = ctx.input(|i| {
         let mut typed = Vec::new();
-        for e in &i.events {
+        for e in held.iter().chain(&i.events) {
             match e {
                 egui::Event::Text(t) => typed.extend(t.chars()),
                 egui::Event::Key {
@@ -1669,7 +1694,21 @@ fn changes(app: &mut App) {
 /// `SCN_MODIFIED` for the edits of the documents the views show, and
 /// `SCN_CHARADDED` for what was typed into them.
 fn modified(app: &mut App) {
-    let typed = std::mem::take(&mut app.npp.typed);
+    let mut typed = std::mem::take(&mut app.npp.typed);
+    // what waits for a chosen entry to be written is not typed yet
+    let held = &app.tabs[app.active.min(app.tabs.len() - 1)]
+        .view
+        .popups
+        .held;
+    for e in held {
+        if let egui::Event::Text(t) = e {
+            for c in t.chars() {
+                if let Some(at) = typed.iter().rposition(|x| *x == c) {
+                    typed.remove(at);
+                }
+            }
+        }
+    }
     for view in 0..2 {
         let Some(i) = crate::views::shown(app, view == 1) else {
             continue;
@@ -1715,7 +1754,9 @@ fn modified(app: &mut App) {
                 if inserted.contains(c) {
                     let mut n = ScNotification::new(std::ptr::null_mut(), 0, SCN_CHARADDED);
                     n.ch = c as i32;
+                    app.npp.views[view].char_added = true;
                     notify_sci(app, view, n);
+                    app.npp.views[view].char_added = false;
                 }
             }
         }
