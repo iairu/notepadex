@@ -10,6 +10,7 @@ pub mod freehand;
 pub mod geom;
 pub mod html;
 pub mod json;
+pub mod jumps;
 pub mod model;
 pub mod rough;
 pub mod route;

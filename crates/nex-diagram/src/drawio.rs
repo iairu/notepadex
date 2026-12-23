@@ -7,6 +7,7 @@
 use crate::excalidraw::{percent, turn_items};
 use crate::geom::*;
 use crate::html;
+use crate::jumps::{self, Track};
 use crate::model::*;
 use crate::route::{self, Ends};
 use crate::shapes::{self, Pen};
@@ -534,6 +535,15 @@ pub struct File {
     of: Vec<usize>,
     /// What the next shapes and connectors look like, where chosen.
     next: Style,
+    /// The layer chosen for new shapes.
+    chosen_layer: Option<Id>,
+    /// The connectors that jump over others, and where: their line without
+    /// needless points, and the jumps.
+    jumping: HashSet<usize>,
+    jumps: HashMap<usize, (Track, Vec<jumps::Jump>)>,
+    /// What the addresses of pictures gave, and those to ask for.
+    pictures: HashMap<String, Arc<Vec<u8>>>,
+    wanted: Vec<String>,
 }
 
 const FILLS: &[&str] = &[
@@ -653,6 +663,11 @@ impl File {
             spot: Vec::new(),
             of: Vec::new(),
             next: Style::default(),
+            chosen_layer: None,
+            jumping: HashSet::new(),
+            jumps: HashMap::new(),
+            pictures: HashMap::new(),
+            wanted: Vec::new(),
         };
         file.rebuild();
         Ok(file)
@@ -665,6 +680,37 @@ impl File {
 
     pub fn set_next(&mut self, next: &str) {
         self.next = Style::parse(next);
+    }
+
+    /// Takes over what is not in the file from what it was before.
+    pub fn goes_on_from(&mut self, old: &File) {
+        self.set_next(&old.next());
+        self.pictures = old.pictures.clone();
+        let page = old.page;
+        if page != self.page && page < self.pages.len() {
+            self.show_page(page);
+        } else if !self.wanted.is_empty() {
+            self.redraw_linked();
+        }
+        self.chosen_layer = old.chosen_layer.clone();
+    }
+
+    /// Draws the shapes with pictures from the web that are there now.
+    fn redraw_linked(&mut self) {
+        let with: Vec<usize> = self
+            .of
+            .iter()
+            .copied()
+            .filter(|i| {
+                let url = shapes::linked(&self.cells()[*i].style);
+                url.is_some_and(|u| self.pictures.contains_key(u))
+            })
+            .collect();
+        for &i in &with {
+            self.draw_one(i, true);
+        }
+        let pictures = &self.pictures;
+        self.wanted.retain(|u| !pictures.contains_key(u));
     }
 
     fn cells(&self) -> &[Cell] {
@@ -725,6 +771,8 @@ impl File {
         self.spot = vec![None; n];
         self.of.clear();
         self.index.clear();
+        self.jumping.clear();
+        self.jumps.clear();
         let mut stack: Vec<(usize, usize)> = roots.into_iter().rev().map(|i| (i, 0)).collect();
         while let Some((i, deep)) = stack.pop() {
             let c = &self.cells()[i];
@@ -747,6 +795,7 @@ impl File {
         }
         let all: Vec<usize> = self.of.clone();
         self.draw(&all, false);
+        self.jump(None);
     }
 
     /// Draws `cells`, which are in the order of painting: shapes, then
@@ -927,6 +976,13 @@ impl File {
         let Some(spot) = self.spot[i] else { return };
         let c = &self.cells()[i];
         let mut shape = if c.edge {
+            let on = jumps::Kind::named(c.style.get("jumpStyle").unwrap_or("")).is_some();
+            self.jumps.remove(&i);
+            if on {
+                self.jumping.insert(i);
+            } else {
+                self.jumping.remove(&i);
+            }
             self.draw_edge(i)
         } else {
             let b = self.place_anew(i, c);
@@ -937,10 +993,144 @@ impl File {
                 s.rect = b;
                 return;
             }
-            self.draw_vertex(i, b)
+            let url = shapes::linked(&c.style).filter(|u| !self.pictures.contains_key(*u));
+            let url = url.map(str::to_string);
+            let drawn = self.draw_vertex(i, b);
+            if let Some(url) = url.filter(|u| !self.wanted.contains(u)) {
+                self.wanted.push(url);
+            }
+            drawn
         };
         shape.locked = shape.locked || self.layer_locked(i);
         self.shapes[spot] = shape;
+    }
+
+    /// A connector as others cross it; `None` for a curve that takes no part.
+    fn track(&self, i: usize, spot: usize) -> Option<Track> {
+        let (s, shape) = (&self.cells()[i].style, &self.shapes[spot]);
+        let curved = s.flag("curved", false) && shape.points.len() > 2;
+        if s.flag("curved", false) && !s.flag("curveGeometry", false) {
+            return None;
+        }
+        Some(Track {
+            points: if curved {
+                shape.hull.iter().map(|q| *q + shape.at).collect()
+            } else {
+                jumps::bare(&shape.points)
+            },
+            curved,
+        })
+    }
+
+    /// Where the connectors among `cells` are, if any jumps over others.
+    fn line_areas(&self, cells: &[usize]) -> Vec<R> {
+        let cells = if self.jumping.is_empty() {
+            &[][..]
+        } else {
+            cells
+        };
+        cells
+            .iter()
+            .filter(|i| self.cells()[**i].edge)
+            .filter_map(|i| Some(self.shapes[self.spot[*i]?].rect.grow(1.0)))
+            .collect()
+    }
+
+    /// Finds where the connectors jump over others, and draws those that
+    /// jump elsewhere than before. `near`: only what is there changed.
+    fn jump(&mut self, near: Option<&[R]>) {
+        if self.jumping.is_empty() {
+            return;
+        }
+        // a line that does not move has no box to speak of
+        let area = |s: &Shape| s.rect.grow(1.0);
+        let edges: Vec<(usize, R)> = (0..self.of.len())
+            .filter(|s| self.cells()[self.of[*s]].edge)
+            .map(|s| (s, area(&self.shapes[s])))
+            .collect();
+        let mut tracks: HashMap<usize, Option<Track>> = HashMap::new();
+        // a page of lines that cross each other thousands of times is not
+        // worth the wait
+        let mut work = 20_000_000;
+        let mut list: Vec<usize> = self.jumping.iter().filter_map(|i| self.spot[*i]).collect();
+        list.sort_unstable();
+        for spot in list {
+            let i = self.of[spot];
+            let b = area(&self.shapes[spot]);
+            if near.is_some_and(|n| !n.iter().any(|r| r.meets(&b))) {
+                continue;
+            }
+            let Some(me) = self.track(i, spot) else {
+                continue;
+            };
+            let style = &self.cells()[i].style;
+            let layer = (!style.flag("jumpLayers", true)).then(|| self.layer_at(i));
+            let below: Vec<usize> = edges
+                .iter()
+                .take_while(|(s, _)| *s < spot)
+                .filter(|(_, r)| r.meets(&b))
+                .map(|(s, _)| *s)
+                .filter(|s| {
+                    let k = self.of[*s];
+                    !self.cells()[k].style.flag("noJump", false)
+                        && layer.is_none_or(|l| self.layer_at(k) == l)
+                })
+                .collect();
+            for s in &below {
+                if !tracks.contains_key(s) {
+                    tracks.insert(*s, self.track(self.of[*s], *s));
+                }
+            }
+            let others: Vec<&Track> = below.iter().filter_map(|s| tracks[s].as_ref()).collect();
+            let found = jumps::find(&me, &others, &mut work);
+            let same = match self.jumps.get(&i) {
+                Some((_, was)) => {
+                    let near =
+                        |(a, b): (&jumps::Jump, &jumps::Jump)| a.0 == b.0 && a.1.dist(b.1) < 0.01;
+                    was.len() == found.len() && was.iter().zip(&found).all(near)
+                }
+                None => found.is_empty(),
+            };
+            if same {
+                continue;
+            }
+            if found.is_empty() {
+                self.jumps.remove(&i);
+            } else {
+                self.jumps.insert(i, (me, found));
+            }
+            let locked = self.shapes[spot].locked;
+            self.shapes[spot] = self.draw_edge(i);
+            self.shapes[spot].locked = locked;
+        }
+    }
+
+    /// The layer a cell is on.
+    fn layer_at(&self, i: usize) -> Option<usize> {
+        let mut at = i;
+        for _ in 0..DEEP {
+            at = self
+                .find(Some(&self.cells()[at].parent))
+                .filter(|u| *u != at)?;
+            let c = &self.cells()[at];
+            if !c.vertex && !c.edge {
+                return Some(at);
+            }
+        }
+        None
+    }
+
+    /// The root, and the layers in it.
+    fn layer_cells(&self) -> Vec<usize> {
+        let root = self
+            .cells()
+            .iter()
+            .position(|c| !c.vertex && !c.edge && self.find(Some(&c.parent)).is_none());
+        let kids = root.map_or(&[][..], |r| &self.kids[r]);
+        kids.iter()
+            .copied()
+            .filter(|k| !self.cells()[*k].vertex && !self.cells()[*k].edge)
+            .collect()
     }
 
     fn layer_locked(&self, i: usize) -> bool {
@@ -999,7 +1189,8 @@ impl File {
         let c = &self.cells()[i];
         let s = self.styled(i);
         let grid = self.table_lines(i, &s, b);
-        let drawn = shapes::vertex(&s, b.w, b.h, seed(&c.id), &grid);
+        let picture = shapes::linked(&s).and_then(|u| self.pictures.get(u));
+        let drawn = shapes::vertex(&s, (b.w, b.h), seed(&c.id), &grid, picture);
         let mut items = drawn.items;
         let angle = s.or("rotation", 0.0).to_radians() % std::f64::consts::TAU;
         let size = r(0.0, 0.0, b.w, b.h);
@@ -1549,6 +1740,13 @@ impl File {
                 );
                 line[if start { 0 } else { n - 1 }] = end;
             }
+            let look = |arc| jumps::Look {
+                kind: jumps::Kind::named(s.get("jumpStyle").unwrap_or(""))
+                    .unwrap_or(jumps::Kind::Arc),
+                size: (s.or("jumpSize", 6.0).clamp(0.0, 200.0) - 2.0) / 2.0
+                    + s.or("strokeWidth", 1.0),
+                arc,
+            };
             if curved {
                 let mut path = Path::new();
                 path.m(line[0].x, line[0].y);
@@ -1558,14 +1756,31 @@ impl File {
                 }
                 path.q(line[n - 2].x, line[n - 2].y, line[n - 1].x, line[n - 1].y);
                 hull = path.flatten(0.3).into_iter().next().map_or(hull, |v| v.0);
-                pen.put(path);
+                pen.put(match self.jumps.get(&i) {
+                    Some((_, found)) => {
+                        let found: Vec<_> = found.iter().map(|(k, q)| (*k, *q - at)).collect();
+                        jumps::path(&hull, true, &found, &look(0.0))
+                    }
+                    None => path,
+                });
             } else {
                 let arc = if s.flag("rounded", true) {
                     s.or("arcSize", 20.0) / 2.0
                 } else {
                     0.0
                 };
-                pen.put(shapes::round_poly(&line, arc, false));
+                pen.put(match self.jumps.get(&i) {
+                    Some((me, found)) => {
+                        let mut way: Vec<P> = me.points.iter().map(|q| *q - at).collect();
+                        // the ends make room for the heads
+                        let last = way.len() - 1;
+                        way[0] = line[0];
+                        way[last] = line[n - 1];
+                        let found: Vec<_> = found.iter().map(|(k, q)| (*k, *q - at)).collect();
+                        jumps::path(&way, false, &found, &look(arc))
+                    }
+                    None => shapes::round_poly(&line, arc, false),
+                });
             }
             pen.fill = None;
             pen.stroke();
@@ -1643,7 +1858,11 @@ impl File {
         }
         list.retain(|i| self.spot[*i].is_some());
         list.sort_by_key(|i| self.spot[*i]);
+        // where lines were, and are now
+        let mut near = self.line_areas(&list);
         self.draw(&list, false);
+        near.extend(self.line_areas(&list));
+        self.jump(Some(&near));
     }
 
     /// The cells of ids that are not inside another one of them.
@@ -1671,21 +1890,27 @@ impl File {
         out
     }
 
-    /// The layer new shapes go to.
-    fn layer(&mut self) -> Id {
+    /// The layer new shapes go to; made if there is none.
+    fn open_layer(&mut self) -> Id {
+        let layers = self.layer_cells();
+        let open = |k: &&usize| {
+            let c = &self.cells()[**k];
+            !c.hidden && !c.style.flag("locked", false)
+        };
+        let chosen = layers
+            .iter()
+            .find(|k| Some(&self.cells()[**k].id) == self.chosen_layer.as_ref());
+        if let Some(k) = chosen.filter(open).or_else(|| layers.iter().find(open)) {
+            return self.cells()[*k].id.clone();
+        }
+        self.new_layer("")
+    }
+
+    fn new_layer(&mut self, name: &str) -> Id {
         let root = self
             .cells()
             .iter()
             .position(|c| !c.vertex && !c.edge && self.find(Some(&c.parent)).is_none());
-        if let Some(root) = root {
-            let open = |k: &&usize| {
-                let c = &self.cells()[**k];
-                !c.vertex && !c.edge && !c.hidden && !c.style.flag("locked", false)
-            };
-            if let Some(k) = self.kids[root].iter().find(open) {
-                return self.cells()[*k].id.clone();
-            }
-        }
         let root = match root {
             Some(i) => self.cells()[i].id.clone(),
             None => {
@@ -1717,7 +1942,11 @@ impl File {
             Geo::default(),
             "",
         );
-        c.node = Node::new("mxCell").with("id", &*id).with("parent", &*root);
+        c.node = Node::new("mxCell").with("id", &*id);
+        if !name.is_empty() {
+            c.node.set("value", name);
+        }
+        c.node.set("parent", &*root);
         c.vertex = false;
         self.list().push(c);
         self.rebuild();
@@ -2067,6 +2296,7 @@ impl Model for File {
         }
         let mut all = moved;
         all.extend(self.below(&lines));
+        let mut near_lines = self.line_areas(&all);
         let mut done = HashSet::new();
         for i in all {
             if !done.insert(i) {
@@ -2078,7 +2308,13 @@ impl Model for File {
                 s.rect = s.rect.shift(by);
                 s.points.iter_mut().for_each(|q| *q = *q + by);
             }
+            if let Some((track, found)) = self.jumps.get_mut(&i) {
+                track.points.iter_mut().for_each(|q| *q = *q + by);
+                found.iter_mut().for_each(|j| j.1 = j.1 + by);
+            }
         }
+        near_lines.extend(self.line_areas(&done.iter().copied().collect::<Vec<_>>()));
+        self.jump(Some(&near_lines));
         if lines.iter().any(|e| set.contains(e)) {
             // ends may be free now
             let n = self.cells().len();
@@ -2134,7 +2370,12 @@ impl Model for File {
             });
             let (to, zero) = match into {
                 Some(k) => (self.cells()[k].id.clone(), self.place(k).min()),
-                None if up.is_some_and(|u| self.cells()[u].vertex) => (self.layer(), P::default()),
+                None if up.is_some_and(|u| self.cells()[u].vertex) => {
+                    // out of what it was in, on the same layer
+                    let layer = self.layer_at(i).map(|l| self.cells()[l].id.clone());
+                    let layer = layer.unwrap_or_else(|| self.open_layer());
+                    (layer, P::default())
+                }
                 None => continue,
             };
             if to != self.cells()[i].parent {
@@ -2336,7 +2577,7 @@ impl Model for File {
     }
 
     fn add(&mut self, new: New) -> Option<Id> {
-        let parent = self.layer();
+        let parent = self.open_layer();
         let id: Id = random_id(20).into();
         let line = |k: &str| {
             matches!(
@@ -2711,7 +2952,7 @@ impl Model for File {
             None => p(10.0, 10.0),
         };
         let by = p(by.x.round(), by.y.round());
-        let parent = self.layer();
+        let parent = self.open_layer();
         Some(self.adopt(cells, by, parent))
     }
 
@@ -2737,7 +2978,7 @@ impl Model for File {
         } else {
             let b = shape.rect;
             let size = r(0.0, 0.0, b.w, b.h);
-            let inner = shapes::vertex(&s, b.w, b.h, 1, &Vec::new()).label;
+            let inner = shapes::vertex(&s, (b.w, b.h), 1, &Vec::new(), None).label;
             let mut t = self.label_text(c, &s, inner, size, true)?;
             if t.area.w < 40.0 {
                 let more = (80.0 - t.area.w) / 2.0;
@@ -2968,6 +3209,24 @@ impl Model for File {
                 Field::Flag,
                 flag("endFill", true),
             );
+            push(
+                "jumpStyle",
+                "Line jumps",
+                Field::Choice(&[
+                    ("none", "None"),
+                    ("arc", "Arc"),
+                    ("gap", "Gap"),
+                    ("sharp", "Sharp"),
+                    ("line", "Line"),
+                ]),
+                word("jumpStyle", "none"),
+            );
+            push(
+                "jumpSize",
+                "Jump size",
+                Field::Num(2.0, 100.0, 1.0),
+                num("jumpSize", 6.0),
+            );
         }
         push(
             "fontFamily",
@@ -3135,6 +3394,7 @@ impl Model for File {
         }
         if self.pages[i].load().is_ok() {
             self.page = i;
+            self.chosen_layer = None;
             self.shapes.clear();
             self.rebuild();
         }
@@ -3182,6 +3442,149 @@ impl Model for File {
         page.raw = None;
         self.pages.insert(self.page + 1, page);
         self.show_page(self.page + 1);
+    }
+
+    fn layers(&self) -> Vec<Layer> {
+        self.layer_cells()
+            .into_iter()
+            .map(|i| {
+                let c = &self.cells()[i];
+                let name = match c.label() {
+                    "" => "Background".to_string(),
+                    l => l.to_string(),
+                };
+                Layer {
+                    name,
+                    shown: !c.hidden,
+                    locked: c.style.flag("locked", false),
+                }
+            })
+            .collect()
+    }
+
+    fn layer(&self) -> usize {
+        let is = |i: &usize| Some(&self.cells()[*i].id) == self.chosen_layer.as_ref();
+        self.layer_cells().iter().position(is).unwrap_or(0)
+    }
+
+    fn choose_layer(&mut self, n: usize) {
+        if let Some(i) = self.layer_cells().get(n) {
+            self.chosen_layer = Some(self.cells()[*i].id.clone());
+        }
+    }
+
+    fn add_layer(&mut self) {
+        let names: Vec<String> = self.layers().into_iter().map(|l| l.name).collect();
+        let mut n = names.len() + 1;
+        while names.contains(&format!("Layer {n}")) {
+            n += 1;
+        }
+        let id = self.new_layer(&format!("Layer {n}"));
+        self.chosen_layer = Some(id);
+    }
+
+    fn remove_layer(&mut self, n: usize) {
+        let layers = self.layer_cells();
+        if let Some(i) = layers.get(n).filter(|_| layers.len() > 1) {
+            let id = self.cells()[*i].id.clone();
+            if self.chosen_layer.as_ref() == Some(&id) {
+                self.chosen_layer = None;
+            }
+            self.remove(&[id]);
+        }
+    }
+
+    fn rename_layer(&mut self, n: usize, name: &str) {
+        if let Some(&i) = self.layer_cells().get(n) {
+            self.cell(i).put_label(name);
+        }
+    }
+
+    fn show_layer(&mut self, n: usize, on: bool) {
+        if let Some(&i) = self.layer_cells().get(n) {
+            let c = self.cell(i);
+            c.hidden = !on;
+            if on {
+                c.inner_mut().unset("visible");
+            } else {
+                c.inner_mut().set("visible", "0");
+            }
+            self.rebuild();
+        }
+    }
+
+    fn lock_layer(&mut self, n: usize, on: bool) {
+        if let Some(&i) = self.layer_cells().get(n) {
+            self.change(i, "locked", on.then_some("1"));
+            let inside = self.below(&[i]);
+            self.refresh(&inside);
+        }
+    }
+
+    fn move_layer(&mut self, from: usize, to: usize) {
+        let layers = self.layer_cells();
+        if from == to || from >= layers.len() || to >= layers.len() {
+            return;
+        }
+        let mut order = layers.clone();
+        let moved = order.remove(from);
+        order.insert(to, moved);
+        // the layers follow each other in the file, each with what is on it
+        let mut place: Vec<Option<usize>> = vec![None; self.cells().len()];
+        for (n, i) in order.iter().enumerate() {
+            for k in self.below(&[*i]) {
+                place[k] = Some(n);
+            }
+        }
+        let mut cells: Vec<(Option<usize>, bool, Cell)> = std::mem::take(self.list())
+            .into_iter()
+            .enumerate()
+            .map(|(i, c)| (place[i], !layers.contains(&i), c))
+            .collect();
+        cells.sort_by_key(|c| (c.0, c.1));
+        *self.list() = cells.into_iter().map(|c| c.2).collect();
+        self.rebuild();
+    }
+
+    fn to_layer(&mut self, ids: &[Id], n: usize) {
+        let Some(&layer) = self.layer_cells().get(n) else {
+            return;
+        };
+        let id = self.cells()[layer].id.clone();
+        let mut moved: Vec<usize> = Vec::new();
+        for i in self.tops(ids) {
+            let c = &self.cells()[i];
+            if c.parent != id && !(c.vertex && c.geo.relative) && (c.vertex || c.edge) {
+                self.move_to(i, id.clone(), P::default());
+                moved.push(i);
+            }
+        }
+        // on top of what is there
+        moved.sort_unstable();
+        let cells = self.list();
+        let mut last = Vec::new();
+        for i in moved.into_iter().rev() {
+            last.push(cells.remove(i));
+        }
+        cells.extend(last.into_iter().rev());
+        for s in &mut self.shapes {
+            s.rev = 0;
+        }
+        self.rebuild();
+    }
+
+    fn layer_of(&self, id: &str) -> Option<usize> {
+        let layer = self.layer_at(self.at.get(id).copied()?)?;
+        self.layer_cells().iter().position(|l| *l == layer)
+    }
+
+    fn wanted(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.wanted)
+    }
+
+    fn supply(&mut self, url: &str, data: Arc<Vec<u8>>) {
+        self.pictures.insert(url.to_string(), data);
+        self.redraw_linked();
     }
 
     fn remove_page(&mut self, i: usize) {

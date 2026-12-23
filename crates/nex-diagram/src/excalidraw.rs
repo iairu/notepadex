@@ -18,6 +18,8 @@ use std::sync::Arc;
 const PADDING: f64 = 5.0;
 /// How far elbow arrows stay off the shape they are tied to.
 const ELBOW_GAP: f64 = 5.0;
+/// How far an elbow arrow whose part was moved goes straight out of a shape.
+const STUB: f64 = 40.0;
 
 const STROKES: &[&str] = &["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00"];
 const FILLS: &[&str] = &["transparent", "#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99"];
@@ -529,6 +531,16 @@ pub fn sniff(data: &[u8]) -> &'static str {
         [b'B', b'M', ..] => "image/bmp",
         _ => "image/svg+xml",
     }
+}
+
+/// Whether `data` is a picture, and not a page that says there is none.
+pub fn is_picture(data: &[u8]) -> bool {
+    let head = &data[..data.len().min(4096)];
+    sniff(data) != "image/svg+xml"
+        || String::from_utf8_lossy(head).contains("<svg")
+            && !String::from_utf8_lossy(head)
+                .to_ascii_lowercase()
+                .contains("<html")
 }
 
 /// The bytes of a `data:` address.
@@ -1303,6 +1315,7 @@ impl Scene {
             Some((s, b.clone()))
         });
         if self.els[a].elbowed() {
+            let mut out = [None, None];
             let mut e = Ends {
                 jetty: (30.0, 30.0),
                 ports: (route::ALL, route::ALL),
@@ -1333,6 +1346,19 @@ impl Scene {
             e.to = Some(to);
             e.source = source;
             e.target = target;
+            for (out, (q, area)) in out.iter_mut().zip([(from, source), (to, target)]) {
+                *out = area.map(|b| {
+                    let d = q - b.center();
+                    if (d.x / b.w.max(1.0)).abs() > (d.y / b.h.max(1.0)).abs() {
+                        p(d.x.signum(), 0.0)
+                    } else {
+                        p(0.0, d.y.signum())
+                    }
+                });
+            }
+            if !self.fixed(a).is_empty() && self.stretch(a, (from, to), out) {
+                return;
+            }
             if from.dist(to) < 60.0 {
                 let k = (from.dist(to) / 2.5).max(1.0);
                 e.jetty = (k, k);
@@ -1362,6 +1388,100 @@ impl Scene {
             }
         }
         self.put_points(a, points);
+    }
+
+    /// The parts of an elbow arrow that were put where they are, each by the
+    /// point it ends at.
+    fn fixed(&self, i: usize) -> Vec<usize> {
+        self.els[i]
+            .j
+            .list("fixedSegments")
+            .iter()
+            .filter_map(|s| s.num("index"))
+            .map(|n| n.max(0.0) as usize)
+            .collect()
+    }
+
+    /// Keeps the `fixed` parts in the file, as `points` has them.
+    fn fix(&mut self, i: usize, fixed: &[usize], special: [bool; 2]) {
+        let e = &mut self.els[i];
+        let points = e.points().to_vec();
+        let pair = |q: P| J::Nums(vec![q.x, q.y]);
+        let list: Vec<J> = fixed
+            .iter()
+            .filter(|k| (1..points.len()).contains(*k))
+            .map(|k| {
+                obj([
+                    ("index", (*k as f64).into()),
+                    ("start", pair(points[k - 1])),
+                    ("end", pair(points[*k])),
+                ])
+            })
+            .collect();
+        e.j.set(
+            "fixedSegments",
+            if list.is_empty() {
+                J::Null
+            } else {
+                J::Arr(list)
+            },
+        );
+        for (key, on) in ["startIsSpecial", "endIsSpecial"].into_iter().zip(special) {
+            e.j.set(key, on);
+        }
+        e.dirty = true;
+    }
+
+    /// Moves the ends of an elbow arrow that has fixed parts: only the parts
+    /// next to the ends change (Excalidraw's `handleEndpointDrag`). `out`:
+    /// where the arrow leaves what it is tied to. Whether that was possible.
+    fn stretch(&mut self, i: usize, (from, to): (P, P), out: [Option<P>; 2]) -> bool {
+        let v = self.shapes[i].points.clone();
+        let n = v.len();
+        let mut fixed = self.fixed(i);
+        let mut special = ["startIsSpecial", "endIsSpecial"].map(|k| self.els[i].j.flag(k));
+        let skip = special.map(usize::from);
+        if n < 4 + skip[0] + skip[1] || fixed.iter().any(|k| *k < 2 || *k + 2 > n) {
+            return false;
+        }
+        let level = |a: P, b: P| (a.x - b.x).abs() > (a.y - b.y).abs();
+        // the points from an end to the first part that stays
+        let way = |end: P, near: P, next: P, out: Option<P>| -> (Vec<P>, bool) {
+            let across = level(near, next);
+            match out {
+                Some(u) if (u.x != 0.0) == across => {
+                    let stub = end + u * STUB;
+                    let turn = if across {
+                        p(stub.x, next.y)
+                    } else {
+                        p(next.x, stub.y)
+                    };
+                    (vec![end, stub, turn], true)
+                }
+                _ => {
+                    let turn = if across {
+                        p(end.x, near.y)
+                    } else {
+                        p(near.x, end.y)
+                    };
+                    (vec![end, turn], false)
+                }
+            }
+        };
+        let (mut points, stub) = way(from, v[1 + skip[0]], v[2 + skip[0]], out[0]);
+        if stub != special[0] {
+            for k in fixed.iter_mut() {
+                *k = if stub { *k + 1 } else { *k - 1 };
+            }
+            special[0] = stub;
+        }
+        points.extend(&v[2 + skip[0]..n - 2 - skip[1]]);
+        let (tail, stub) = way(to, v[n - 2 - skip[1]], v[n - 3 - skip[1]], out[1]);
+        special[1] = stub;
+        points.extend(tail.into_iter().rev());
+        self.put_points(i, points);
+        self.fix(i, &fixed, special);
+        true
     }
 
     /// Gives a line new points and places its label.
@@ -1610,6 +1730,59 @@ pub fn straighten(points: Vec<P>) -> Vec<P> {
         out.push(out[0]);
     }
     out
+}
+
+/// Joins parts of an elbow arrow that are in line now, and drops those with
+/// no length to speak of. Parts at the ends are not fixed.
+fn tidy(mut v: Vec<P>, mut fixed: Vec<usize>) -> (Vec<P>, Vec<usize>) {
+    let way = |a: P, b: P| {
+        let d = b - a;
+        if d.x.abs() > d.y.abs() {
+            p(d.x.signum(), 0.0)
+        } else {
+            p(0.0, d.y.signum())
+        }
+    };
+    let mut k = 1;
+    while k + 1 < v.len() {
+        let (a, b, c) = (v[k - 1], v[k], v[k + 1]);
+        if a.dist(b) < 0.01 || b.dist(c) < 0.01 || way(a, b) == way(b, c) {
+            // parts k and k + 1 are one
+            v.remove(k);
+            for f in fixed.iter_mut().filter(|f| **f > k) {
+                *f -= 1;
+            }
+            k = k.saturating_sub(1).max(1);
+        } else if k >= 2 && a.dist(b) < 1.0 {
+            // a step too short to see: what is before and after it is one
+            let level = way(b, c).x != 0.0;
+            let fits = |q: &mut P, to: P| {
+                if level {
+                    q.y = to.y;
+                } else {
+                    q.x = to.x;
+                }
+            };
+            if k + 2 < v.len() {
+                fits(&mut v[k + 1], a);
+            } else if k > 2 {
+                fits(&mut v[k - 2], c);
+            }
+            v.drain(k - 1..=k);
+            fixed.retain(|f| *f != k);
+            for f in fixed.iter_mut().filter(|f| **f > k) {
+                *f -= 2;
+            }
+            k = 1;
+        } else {
+            k += 1;
+        }
+    }
+    let n = v.len();
+    fixed.retain(|f| *f > 1 && *f + 1 < n);
+    fixed.sort_unstable();
+    fixed.dedup();
+    (v, fixed)
 }
 
 /// Turns what is drawn around `c`, and gives the box it covers.
@@ -1907,6 +2080,11 @@ impl Model for Scene {
                     ),
                 );
                 e.set_rect(r(neat(to.x + first.x), neat(to.y + first.y), to.w, to.h));
+                let special = ["startIsSpecial", "endIsSpecial"].map(|k| e.j.flag(k));
+                let fixed = self.fixed(i);
+                if !fixed.is_empty() {
+                    self.fix(i, &fixed, special);
+                }
             }
             "text" => {
                 let e = &mut self.els[i];
@@ -1953,11 +2131,100 @@ impl Model for Scene {
     fn set_points(&mut self, id: &str, points: Vec<P>) {
         let Some(i) = self.index(id) else { return };
         if self.els[i].is_line() && points.len() >= 2 {
+            if self.els[i].elbowed() && !self.fixed(i).is_empty() {
+                // the ends: the parts that were moved stay
+                let last = self.shapes[i].points.len() - 1;
+                self.shapes[i].points[0] = points[0];
+                self.shapes[i].points[last] = points[points.len() - 1];
+                self.retie(i);
+                return;
+            }
             self.put_points(i, points);
             if self.els[i].elbowed() {
                 self.retie(i);
             }
         }
+    }
+
+    fn hold_part(&self, id: &str, k: usize) -> Option<Part> {
+        let i = self.index(id)?;
+        let mut points = self.shapes[i].points.clone();
+        let mut k = k;
+        if k == 0 || k >= points.len() || !self.els[i].elbowed() {
+            return None;
+        }
+        let mut fixed = self.fixed(i);
+        if !fixed.contains(&k) {
+            fixed.push(k);
+        }
+        // a part at an end gets a corner of its own; at a shape, the arrow
+        // first goes straight out
+        let stub = |end: P, next: P| {
+            let far = end.dist(next);
+            let by = if far < STUB + 5.0 { far / 2.0 } else { STUB };
+            end + (next - end).unit() * by
+        };
+        if k + 1 == points.len() {
+            let end = points[k];
+            if self.attached(id, End::Finish).is_some() {
+                let q = stub(end, points[k - 1]);
+                points.splice(k..k, [q, q]);
+            } else {
+                points.insert(k, end);
+            }
+        }
+        if k == 1 {
+            let more = if self.attached(id, End::Start).is_some() {
+                let q = stub(points[0], points[1]);
+                points.splice(1..1, [q, q]);
+                2
+            } else {
+                points.insert(1, points[0]);
+                1
+            };
+            k += more;
+            fixed.iter_mut().for_each(|f| *f += more);
+        }
+        fixed.sort_unstable();
+        Some(Part { points, k, fixed })
+    }
+
+    fn set_part(&mut self, id: &str, part: &Part) {
+        let Some(i) = self.index(id).filter(|i| self.els[*i].elbowed()) else {
+            return;
+        };
+        self.put_points(i, part.points.clone());
+        self.fix(i, &part.fixed, [false, false]);
+    }
+
+    fn settle(&mut self, id: &str) {
+        let Some(i) = self.index(id).filter(|i| self.els[*i].elbowed()) else {
+            return;
+        };
+        let fixed = self.fixed(i);
+        if fixed.is_empty() {
+            return;
+        }
+        let (points, fixed) = tidy(self.shapes[i].points.clone(), fixed);
+        let special = ["startIsSpecial", "endIsSpecial"].map(|k| self.els[i].j.flag(k));
+        self.put_points(i, points);
+        if fixed.is_empty() {
+            self.retie(i);
+        } else {
+            self.fix(i, &fixed, special);
+        }
+    }
+
+    fn straighten(&mut self, id: &str) -> bool {
+        let Some(i) = self.index(id) else {
+            return false;
+        };
+        if self.fixed(i).is_empty() {
+            return false;
+        }
+        self.fix(i, &[], [false, false]);
+        self.retie(i);
+        true
     }
 
     fn attach(&mut self, id: &str, end: End, to: Option<(&str, P)>) {
