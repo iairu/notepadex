@@ -36,9 +36,9 @@ pub use npp_style::{Style, StyleSheet};
 pub use outline::{symbols_containing, OutlineConfig, OutlineItem};
 pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};
 pub use runnables::{Runnable, RunnablesConfig};
-pub use syntax::{DocSyntax, Items, Span};
+pub use syntax::{DocSyntax, Items, Span, LONG};
 #[cfg(not(target_arch = "wasm32"))]
-pub use syntax::{Highlights, LONG, SHORT};
+pub use syntax::{Highlights, SHORT};
 pub use tree_sitter::{InputEdit, Point};
 
 #[cfg(test)]
