@@ -26,6 +26,8 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 #[cfg(not(target_arch = "wasm32"))]
+pub mod guard;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod list;
 pub mod msgs;
 pub mod popup;
@@ -263,6 +265,24 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
 /// not load (Windows) with why.
 pub fn installed() -> Vec<std::path::PathBuf> {
     find_plugins(&plugin_dirs())
+}
+
+/// Why the plugin `dll` is not loaded, if NotepadEX leaves it out.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn left_out(dll: &std::path::Path) -> Option<guard::Why> {
+    guard::skipped(&user_plugin_dir())
+        .into_iter()
+        .find(|s| s.dll == dll)
+        .map(|s| s.why)
+}
+
+/// Leaves out the plugin that ended the last run, and says so.
+#[cfg(windows)]
+fn leave_out(app: &mut App) {
+    let blamed = guard::collect(&user_plugin_dir());
+    if !blamed.is_empty() {
+        crate::crash::plugins_left_out(app, blamed);
+    }
 }
 
 /// The plugin DLLs that would not load, and why.

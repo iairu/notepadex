@@ -45,7 +45,13 @@ NotepadEX stores the session and starts again. Unsaved text the session doesn't 
 `recovered` folder in the settings folder.
 
 A Notepad++ plugin that crashes in its own code still ends NotepadEX, because it runs inside the
-same program. The report then names the plugin's DLL (Windows).
+same program (Windows). The next start leaves that plugin out, so that it can't end NotepadEX again,
+and the Crash Reports window names it. **Load It Again** there, or **Activate** in Plugins Admin >
+Installed, brings it back at the start after that. So does an update of the plugin.
+
+The plugin is recognized by the code that failed or, when nothing else is known, by being the one
+NotepadEX was running when it ended. Ending NotepadEX in the Task Manager while a plugin runs or
+shows its dialog therefore leaves that plugin out too.
 
 ## Crash reports
 
