@@ -161,6 +161,9 @@ pub struct ViewState {
     pub shift_lines: isize,
     /// How far the text was scrolled in the last frame, in points.
     pub scroll_top: f32,
+    /// A side of View > Compare: its gaps and colours, and how far it is
+    /// scrolled (crate::compare, set before each frame).
+    pub compare: Option<crate::compare::SideView>,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
 }
@@ -452,10 +455,17 @@ impl ViewState {
                 *notes.entry(line).or_default() += rows;
             }
         }
+        // View > Compare: the gaps where only the other side has lines
+        if let Some(c) = &self.compare {
+            for (&line, &rows) in &c.decor.gaps {
+                *notes.entry(line).or_default() += rows;
+            }
+        }
         let notes_key = {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
             notes.hash(&mut h);
+            self.compare.is_some().hash(&mut h);
             h.finish()
         };
         let key = (
@@ -521,6 +531,10 @@ impl ViewState {
 
     /// The lines folds and View > Hide Lines leave out.
     pub fn hidden_lines(&self, doc: &Document) -> Vec<bool> {
+        // a comparison lines up every line
+        if self.compare.is_some() {
+            return Vec::new();
+        }
         let lines = doc.len_lines();
         let folded = doc.folded_lines();
         let mut hidden = match &self.folds {
@@ -2162,7 +2176,10 @@ fn show_editor(
     } else {
         0.0
     };
-    let content_h = rows as f32 * row_h + beyond;
+    // View > Compare: the gap above the first line
+    let compared = view.compare.as_ref().map(|c| c.decor.clone());
+    let above = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    let content_h = above + rows as f32 * row_h + beyond;
     let reveal = if view.reveal_caret {
         Some(screen_locate(
             &lay,
@@ -2209,12 +2226,25 @@ fn show_editor(
     } else if shift != 0 && scroll_to.is_none() {
         area = area.vertical_scroll_offset((view.scroll_top + shift as f32 * row_h).max(0.0));
     }
-    area.show_viewport(ui, |ui, viewport| {
+    // the two sides of a comparison scroll together
+    if let Some(c) = &mut view.compare {
+        let to = c.scroll_to.take();
+        c.followed = to.is_some();
+        if let Some(to) = to {
+            area = area.scroll_offset(to);
+        }
+    }
+    let shown = area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
             content_w.max(viewport.width()),
             content_h.max(viewport.height()),
         ));
-        let origin = ui.min_rect().min;
+        view.scroll_top = viewport.top();
+        if let Some(c) = &mut view.compare {
+            c.drawn = viewport.min.to_vec2();
+        }
+        let origin = ui.min_rect().min + vec2(0.0, above);
+        let viewport = viewport.translate(vec2(0.0, -above));
         let mut clip = ui.clip_rect();
         clip.max.x = clip.max.x.min(outer.right() - side_w);
         let painter = ui.painter().with_clip_rect(clip);
@@ -2251,7 +2281,6 @@ fn show_editor(
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
 
-        view.scroll_top = viewport.top();
         let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
         let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
         view.visible_lines = (
@@ -2702,6 +2731,13 @@ fn show_editor(
         let mut caret_rows: Option<Rect> = None;
         let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
+        if above > 0.0 {
+            let gap = Rect::from_min_max(
+                pos2(clip.left(), origin.y - above),
+                pos2(clip.right(), origin.y),
+            );
+            crate::compare::hatch(&painter, gap, row_h, k.margin_fg.gamma_multiply(0.3));
+        }
         // advances of the glyphs not in ASCII, asked of the font once a frame
         let mut glyph_w: std::collections::HashMap<char, f32> = Default::default();
         // widths of the words the font shapes (Arabic, Indic), a frame long
@@ -2876,6 +2912,35 @@ fn show_editor(
                             caret_rows = Some(caret_rows.map_or(band, |r| r.union(band)));
                         }
                         LineIndicator::None => {}
+                    }
+                }
+                // View > Compare: the line's change, its changed words and
+                // the gap under it
+                if let Some(c) = &compared {
+                    let row =
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h));
+                    if let Some(look) = c.lines.get(&line) {
+                        let (tint, strong) = c.colours(look.kind);
+                        painter.rect_filled(row, 0.0, tint);
+                        for m in &look.marks {
+                            for (x0, x1) in spans(m.start.min(len), m.end.min(len)) {
+                                let r = Rect::from_min_max(
+                                    pos2(x0, y),
+                                    pos2(x1.max(x0 + 2.0), y + row_h),
+                                );
+                                painter.rect_filled(r, 1.0, strong);
+                            }
+                        }
+                    }
+                    if let Some(&n) = c.gaps.get(&line) {
+                        let gap = row.translate(vec2(0.0, row_h));
+                        let gap = gap.with_max_y(gap.top() + n as f32 * row_h);
+                        crate::compare::hatch(
+                            &painter,
+                            gap,
+                            row_h,
+                            k.margin_fg.gamma_multiply(0.3),
+                        );
                     }
                 }
                 // Vertical edge in Background mode: the text past the
@@ -4381,6 +4446,9 @@ fn show_editor(
             }
         }
     });
+    if let Some(c) = &mut view.compare {
+        c.scrolled = shown.state.clamped_offset();
+    }
 }
 
 /// Scintilla's mnemonics of the C0 and C1 control characters and of the

@@ -9,6 +9,7 @@
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
 //! - `clones` shows a document in two views.
+//! - `compare` types in both sides of a comparison.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
@@ -25,6 +26,7 @@
 
 mod cases;
 mod clones;
+mod compare;
 mod dialogs;
 mod driver;
 mod menus;
