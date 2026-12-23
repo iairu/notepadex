@@ -31,6 +31,105 @@ pub struct AutoComplete {
     hinted: Option<(u64, u64, usize)>,
     /// The same for the list.
     listed: Option<(u64, u64, usize)>,
+    /// The words of a long document, for the word being typed.
+    scan: Option<Scan>,
+    /// The tab, revision and caret whose list lacks the words that are
+    /// still looked for.
+    lacks_words: Option<(u64, u64, usize)>,
+}
+
+/// From this many bytes on the words of a document are looked for on
+/// another thread: the typing does not wait for them.
+const LONG: usize = 1 << 20;
+
+/// The words of a long document that go on from what was typed of a word,
+/// as they were when the search began. They serve the rest of the word too.
+#[derive(Debug)]
+struct Scan {
+    tab: u64,
+    at: nex_core::TextState,
+    /// Where the word starts: the character and the byte.
+    start: (usize, usize),
+    prefix: String,
+    ignore_numbers: bool,
+    /// Sorted, once they are found.
+    found: std::sync::Arc<std::sync::OnceLock<Vec<String>>>,
+    /// Set when nobody needs them any more.
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Drop for Scan {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+impl Scan {
+    fn start(
+        tab: u64,
+        doc: &Document,
+        start: usize,
+        prefix: &str,
+        ignore_numbers: bool,
+        wake: egui::Context,
+    ) -> Scan {
+        let scan = Scan {
+            tab,
+            at: doc.text_state(),
+            start: (start, doc.char_to_offset(start)),
+            prefix: prefix.to_string(),
+            ignore_numbers,
+            found: Default::default(),
+            stop: Default::default(),
+        };
+        let (found, stop) = (scan.found.clone(), scan.stop.clone());
+        let (rope, prefix) = (doc.rope().clone(), scan.prefix.clone());
+        std::thread::spawn(move || {
+            let text = rope.to_string();
+            drop(rope);
+            if let Some(words) = words_in(&text, &prefix, ignore_numbers, &stop) {
+                let _ = found.set(words);
+                wake.request_repaint();
+            }
+        });
+        scan
+    }
+
+    /// Whether these are the words for `prefix`, typed at `start`: nothing
+    /// but that word changed since.
+    fn serves(
+        &self,
+        tab: u64,
+        doc: &Document,
+        start: usize,
+        prefix: &str,
+        ignore_numbers: bool,
+    ) -> bool {
+        let word = self.start.1..=self.start.1 + self.prefix.len();
+        self.tab == tab
+            && self.start.0 == start
+            && self.ignore_numbers == ignore_numbers
+            && prefix.starts_with(&self.prefix)
+            && (doc.is_state(&self.at)
+                || doc
+                    .change_since(&self.at)
+                    .is_some_and(|c| word.contains(&c.start) && word.contains(&c.old_end)))
+    }
+
+    /// The words that go on from `prefix`, once they are found.
+    fn words(&self, prefix: &str) -> Option<Vec<String>> {
+        let found = self.found.get()?;
+        let from = found.partition_point(|w| w.as_str() < prefix);
+        Some(
+            found[from..]
+                .iter()
+                .take_while(|w| w.starts_with(prefix))
+                .filter(|w| w.len() > prefix.len())
+                .take(MAX_ENTRIES)
+                .cloned()
+                .collect(),
+        )
+    }
 }
 
 const PAGE: &str = "Auto-Completion";
@@ -147,7 +246,20 @@ pub fn add_functions(app: &App, start: usize, items: &mut Vec<nex_lsp::Completio
 
 /// The words of `doc` that start with `prefix` (and are longer).
 pub fn words(doc: &Document, prefix: &str, ignore_numbers: bool) -> Vec<String> {
-    let text = doc.text();
+    let mut out = words_in(&doc.text(), prefix, ignore_numbers, &Default::default())
+        .expect("nobody stops it");
+    out.truncate(MAX_ENTRIES);
+    out
+}
+
+/// All the words of `text` that start with `prefix` (and are longer),
+/// sorted. `None` when it was told to `stop`.
+fn words_in(
+    text: &str,
+    prefix: &str,
+    ignore_numbers: bool,
+    stop: &std::sync::atomic::AtomicBool,
+) -> Option<Vec<String>> {
     let mut found: std::collections::HashSet<&str> = Default::default();
     let wanted = |word: &str| {
         word.len() > prefix.len() && !(ignore_numbers && word.chars().all(|c| c.is_ascii_digit()))
@@ -162,6 +274,9 @@ pub fn words(doc: &Document, prefix: &str, ignore_numbers: bool) -> Vec<String> 
     // where the prefix is, most of a long text is passed over at once
     let mut from = 0;
     while let Some(i) = memchr::memmem::find(&text.as_bytes()[from..], prefix.as_bytes()) {
+        if stop.load(std::sync::atomic::Ordering::Relaxed) {
+            return None;
+        }
         let at = from + i;
         let end = end_of(at + prefix.len());
         let starts = text[..at]
@@ -180,8 +295,42 @@ pub fn words(doc: &Document, prefix: &str, ignore_numbers: bool) -> Vec<String> 
     }
     let mut out: Vec<String> = found.into_iter().map(String::from).collect();
     out.sort();
-    out.truncate(MAX_ENTRIES);
-    out
+    Some(out)
+}
+
+/// The words of the active document for `prefix`, typed at `start`. Those
+/// of a long one are looked for in the background: `None` until then.
+fn typed_words(
+    app: &mut App,
+    start: usize,
+    prefix: &str,
+    ignore_numbers: bool,
+) -> Option<Vec<String>> {
+    let index = app.active.min(app.tabs.len() - 1);
+    let tab = &app.tabs[index];
+    let wake = tab
+        .view
+        .fold_wake
+        .clone()
+        .filter(|_| cfg!(not(target_arch = "wasm32")) && tab.doc.len_bytes() >= LONG);
+    let Some(wake) = wake else {
+        return Some(words(&tab.doc, prefix, ignore_numbers));
+    };
+    let scan = &mut app.autocomplete.scan;
+    if !scan
+        .as_ref()
+        .is_some_and(|s| s.serves(tab.id, &tab.doc, start, prefix, ignore_numbers))
+    {
+        *scan = Some(Scan::start(
+            tab.id,
+            &tab.doc,
+            start,
+            prefix,
+            ignore_numbers,
+            wake,
+        ));
+    }
+    scan.as_ref()?.words(prefix)
 }
 
 /// The text before `caret` that may be a path: back to a space, quote or
@@ -228,8 +377,10 @@ fn path_entries(_doc: &Document, _dir: &str, _partial: &str) -> Vec<String> {
 }
 
 /// The entries of `source` for the word before the caret, with the kind of
-/// those the language knows, and the word's start.
-fn entries(app: &App, source: Source) -> (usize, Vec<(String, Option<u32>)>) {
+/// those the language knows, and the word's start. `wait`: those of a
+/// long document are waited for too.
+fn entries(app: &mut App, source: Source, wait: bool) -> (usize, Vec<(String, Option<u32>)>) {
+    app.autocomplete.lacks_words = None;
     let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
     let doc = &tab.doc;
     let caret = doc.sel.caret;
@@ -256,7 +407,15 @@ fn entries(app: &App, source: Source) -> (usize, Vec<(String, Option<u32>)>) {
         );
     }
     if matches!(source, Source::Words | Source::Both) {
-        let words = words(doc, &prefix, ignore_numbers);
+        let words = if wait {
+            Some(words(doc, &prefix, ignore_numbers))
+        } else {
+            typed_words(app, start, &prefix, ignore_numbers)
+        };
+        if words.is_none() {
+            app.autocomplete.lacks_words = Some(state_of(app));
+        }
+        let words = words.unwrap_or_default();
         list.extend(words.into_iter().map(|w| (w, None)));
     }
     // of a word and a function the function stays
@@ -268,7 +427,8 @@ fn entries(app: &App, source: Source) -> (usize, Vec<(String, Option<u32>)>) {
 /// Shows the list of `source`. `insert_single`: one entry is inserted at
 /// once (Word Completion does so). False when there was nothing to show.
 fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
-    let (start, list) = entries(app, source);
+    let (start, list) = entries(app, source, insert_single);
+    app.autocomplete.source = source;
     let tab = app.tab();
     if list.is_empty() {
         tab.view.lsp.completion = None;
@@ -282,7 +442,6 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
         tab.view.lsp.completion = None;
         return true;
     }
-    app.autocomplete.source = source;
     let tab = app.tab();
     tab.view.lsp.completion = Some(CompletionList {
         entries: list
@@ -368,6 +527,29 @@ pub fn frame(app: &mut App) {
     // a Notepad++ plugin's list is open: it is the one that completes
     if app.tabs[index].view.popups.list.is_some() {
         return;
+    }
+    // the words of a long document were found: the list gets them, unless
+    // the caret moved on
+    let found = app
+        .autocomplete
+        .scan
+        .as_ref()
+        .is_some_and(|s| s.found.get().is_some());
+    if found && typed.is_none() {
+        let now = state_of(app);
+        if app.autocomplete.lacks_words.take() == Some(now) {
+            let chosen = app.tabs[index].view.lsp.completion.as_ref().map(|c| {
+                let label = c.entries.get(c.selected).map(|e| e.label.clone());
+                (c.selected > 0).then_some(label).flatten()
+            });
+            show(app, app.autocomplete.source, false);
+            // what was selected in the shorter list stays so
+            if let (Some(Some(label)), Some(c)) = (chosen, &mut app.tabs[index].view.lsp.completion)
+            {
+                c.selected = c.entries.iter().position(|e| e.label == label).unwrap_or(0);
+            }
+            return;
+        }
     }
     if local {
         let view = &mut app.tabs[index].view.lsp;
