@@ -14,6 +14,8 @@
 //! - `compare` types in both sides of a comparison.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `fields` edits input fields with the keyboard, the document behind them
+//!   left alone.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
@@ -39,6 +41,7 @@ mod database;
 mod debugger;
 mod dialogs;
 mod driver;
+mod fields;
 mod find_files;
 mod large;
 mod macros;
