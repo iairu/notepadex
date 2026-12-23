@@ -1,7 +1,7 @@
 title: So sánh tính năng
 summary: So sánh từng tính năng của NotepadEX với Notepad++, VS Code, Zed, Sublime Text, Windows Notepad, Obsidian, OneNote, Typora và Logseq.
 seotitle: NotepadEX so với VS Code, Zed, Obsidian và OneNote
-updated: 2026-12-17
+updated: 2026-12-23
 wide: yes
 ---
 <style>
@@ -100,17 +100,45 @@ wide: yes
 .cmp .band{padding-inline:clamp(16px,3vw,40px)}
 .cmp a:hover{color:var(--ink)}
 @media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+.cmp .spd{border-collapse:collapse;width:100%;max-width:760px;font-size:15px;margin:14px 0}
+.cmp .spd th,.cmp .spd td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--con);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp .spd thead th{font-size:13px;border-bottom:1.5px solid var(--line)}
+.cmp .spd th:first-child{text-align:left;font-weight:700;padding-left:0;white-space:normal}
+.cmp .spd th small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.cmp .spd .ex{background:var(--yb)}
+.cmp .spd thead .ex{background:var(--y);color:#111}
+.cmp .spd td.w{font-weight:800}
+@media(max-width:600px){.cmp .spd{font-size:14px}.cmp .spd th,.cmp .spd td{padding:8px 6px}}
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX đứng đầu, vượt VS Code và Zed, nay có chế độ chia khung tùy ý, hộp thoại trong cửa sổ riêng cùng blame, nhánh và xung đột Git</h1>
-<p class="lede">So với Notepad++ và Sublime Text, NotepadEX có gần như mọi thứ, cộng thêm ứng dụng web, bảng lệnh, máy chủ ngôn ngữ và đồng bộ Dropbox. Từ tuần này, nó còn có terminal, git ở lề và bảng Git, chế độ so sánh cạnh nhau, breadcrumbs, trình gỡ lỗi cho các debug adapter của tiện ích Zed, hỗ trợ WSL, trình xem ảnh, bản xem trước Markdown, tác vụ của Zed với dấu ▶ cạnh các bài kiểm thử và <code>main</code>, Prettier và các lệnh định dạng, lịch sử cục bộ của mọi lần lưu, mọi tham số dòng lệnh của Notepad++, và một máy chủ MCP tích hợp để Claude và các tác tử AI khác có thể làm việc trong các tài liệu đang mở. Zed và VS Code vẫn dẫn trước về trò chuyện và gợi ý hoàn thành bằng AI, SSH và container, cùng trình gỡ lỗi và git đầy đủ hơn. Các ứng dụng ghi chú (Obsidian, OneNote, Logseq, Typora) là một loại công cụ khác: văn bản định dạng, liên kết giữa các ghi chú và chỉnh sửa bảng là những tính năng NotepadEX hoàn toàn không có. Sáu hàng mới bao gồm những gì v0.2.9 bổ sung: tài liệu trực tuyến có tìm kiếm, tài liệu bằng nhiều ngôn ngữ, báo cáo sự cố từ ứng dụng, kết nối với các ứng dụng và dịch vụ khác, mô hình cục bộ qua Ollama, và AI tạo tệp mới. Tất cả đều đã có trong NotepadEX. Mới trong v0.4.0: trình soạn thảo chia thành bao nhiêu khung cũng được, mỗi hộp thoại mở trong cửa sổ riêng, phiên làm việc giữ dấu trang, phần thu gọn và các khung, đồng thời đọc <code>session.xml</code> của Notepad++, Ctrl+P đi đến bất kỳ tệp nào trong không gian làm việc, các tệp <code>.editorconfig</code> được áp dụng, và bảng Git có thêm blame ngay trên dòng, bộ chọn nhánh, stage từng hunk và công cụ giải quyết xung đột merge.</p>
+<h1 id="top-title">NotepadEX đứng đầu với 97%, trước VS Code và Zed</h1>
+<p class="lede">NotepadEX có sẵn 70 trong 72 tính năng được so sánh. Mới có: thư mục qua SSH và trong dev container, cộng tác thời gian thực, trình gỡ lỗi đầy đủ, chế độ xem đồ thị, thẻ và truy vấn ghi chú, bảng canvas và trình cắt trang web. Vẫn còn thua kém: chưa có ứng dụng riêng cho điện thoại, chỉ đồng bộ các tài liệu đang mở, không có nhập bằng bút, và trình đọc màn hình chỉ nhận được các dòng đang hiển thị.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Tỷ lệ tích hợp sẵn của từng nhóm, theo sản phẩm"></table></div>
 <div class="key"><span>Mỗi ô: tỷ lệ tính năng của nhóm đó được tích hợp sẵn (một phần tính là một nửa; trình cắm không được tính). Nhấp vào một nhóm để nhảy đến đó.</span></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="typing">
+<h2>Tốc độ gõ</h2>
+<p>Thời gian từ lúc nhấn phím đến khi điểm ảnh trên màn hình thay đổi; càng thấp càng tốt. NotepadEX nhanh hơn Zed trong cả bốn bài đo, và VS Code nhanh nhất trong cả bốn.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Tệp</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rust, 227 KB<small>Bật tự động hoàn thành</small></th><td class="ex">11,3 ms</td><td class="w">7,5 ms</td><td>14,4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Tắt tự động hoàn thành</small></th><td class="ex">11,6 ms</td><td class="w">8,3 ms</td><td>14,8 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Bật tự động hoàn thành</small></th><td class="ex">13,5 ms</td><td class="w">7,3 ms</td><td>31,1 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Tắt tự động hoàn thành</small></th><td class="ex">13,4 ms</td><td class="w">7,4 ms</td><td>34,0 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Giá trị trung vị của 50 lần nhấn phím, mỗi giá trị đo một lần, ngày 23 tháng 12 năm 2026. Kết quả nhanh nhất mỗi hàng được in đậm.</li>
+<li>Máy tính có 4 nhân và không có card đồ họa. Zed phụ thuộc vào nó nhiều nhất, nên có thể sẽ nhanh hơn trên máy có card đồ họa.</li>
+<li>VS Code hiển thị tệp 50 MB không có màu cú pháp.</li>
+<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+</ul>
+</section>
+
 <section class="sec" id="matrix">
 <h2>Bảng so sánh đầy đủ</h2>
 <div class="key"><span><i class="g y"></i>Tích hợp sẵn</span><span><i class="g p"></i>Một phần</span><span><i class="g x"></i>Qua trình cắm hoặc tiện ích</span><span><i class="g n"></i>Không có</span></div>
@@ -144,7 +172,7 @@ wide: yes
 <li><b>VS Code</b> là trình soạn thảo mà phần lớn mọi người sẽ đem ra so với NotepadEX; <b>Sublime Text</b> gần nhất về tinh thần: ứng dụng gốc, nhanh, và trả phí. <b>Windows Notepad</b> giờ đã có thẻ, định dạng Markdown, bảng và công cụ văn bản AI.</li>
 <li><b>Obsidian</b> và <b>OneNote</b> là những ứng dụng ghi chú nổi tiếng nhất. <b>Typora</b> là chuẩn mực cho việc viết Markdown trực quan, và <b>Logseq</b> là công cụ dàn ý mã nguồn mở có liên kết và đồ thị.</li>
 <li>Không đưa vào: Notion (một cơ sở dữ liệu web, không phải trình soạn thảo tệp), Joplin (ở đây gần giống Obsidian), Cursor và các bản phái sinh khác của VS Code, các IDE của JetBrains, Vim, Helix và Kate.</li>
-<li>Cột của NotepadEX được đọc từ mã nguồn của nó ngày 17 tháng 12 năm 2026, trên <code>develop</code> sau PR 180. Tài liệu, tích hợp, Submit Feedback và bảng tác tử Ollama của v0.2.9 đều đã có. Các cột khác lấy từ ghi chú phát hành và tài liệu của các nhà cung cấp tính đến tháng 12 năm 2026; đánh dấu cho trình đọc màn hình và một vài tính năng chỉ có qua trình cắm là đánh giá tốt nhất, không phải kết quả kiểm thử.</li>
+<li>Cột NotepadEX được đọc từ mã nguồn ngày 23 tháng 12 năm 2026, trên <code>develop</code> sau PR 380; những thay đổi mới nhất có thể chưa có trong bản phát hành. Các cột khác lấy từ ghi chú phát hành và tài liệu của các nhà cung cấp tính đến tháng 12 năm 2026; đánh dấu cho trình đọc màn hình và một vài tính năng chỉ có qua trình cắm là đánh giá tốt nhất, không phải kết quả kiểm thử.</li>
 <li>Phiên bản: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad cho Windows 11, Obsidian 1.14, OneNote cho Microsoft 365, Typora 1.14, Logseq 0.10 và bản beta cơ sở dữ liệu 2.0 ở những chỗ được đánh dấu.</li>
 <li>Nguồn: <a href="https://zed.dev/blog/zed-1-0">Zed 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Góp ý và hỗ trợ của Zed</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">Nhà cung cấp mô hình và mô hình cục bộ của VS Code</a>, <a href="https://obsidian.md/help/translations">Bản dịch trợ giúp của Obsidian</a>, <a href="https://code.visualstudio.com/updates/archive">Ghi chú phát hành VS Code</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, tháng 1 năm 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Bảng trong Notepad</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote năm 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Nhật ký thay đổi Logseq DB</a>.</li>
 </ul>
@@ -153,7 +181,7 @@ wide: yes
 </div>
 <script>
 {
-const P=[["ex","NotepadEX","17/12/2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const P=[["ex","NotepadEX","23/12/2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
 const K=P.map(p=>p[0]);
 // codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
 const M=[
@@ -174,61 +202,61 @@ const M=[
 ["Soạn thảo","Chọn theo cột (hình chữ nhật)","yyyyynnnnn",{}],
 ["Soạn thảo","Tìm và thay thế bằng biểu thức chính quy","yyyyynpnyn",{ex:"Định dạng thay thế của Boost: đổi hoa thường \\U \\L \\E và điều kiện (?1yes:no)",nt:"Tìm và thay thế thông thường",ob:"Regex khi tìm, không có thay thế bằng regex"}],
 ["Soạn thảo","Tìm trong các tệp hoặc mọi ghi chú","yyyyynyyyy",{}],
-["Soạn thảo","Thu gọn","pyyyynypny",{ex:"Theo dấu ngoặc, thẻ và thụt lề; không thu gọn theo từng ngôn ngữ",ob:"Đề mục và danh sách",on:"Thu gọn các cấp dàn ý",lq:"Thu gọn các khối"}],
+["Soạn thảo","Thu gọn","yyyyynypny",{ob:"Đề mục và danh sách",on:"Thu gọn các cấp dàn ý",lq:"Thu gọn các khối"}],
 ["Soạn thảo","Ghi vĩ lệnh","yynxynnnnn",{st:"Ghi và lưu vĩ lệnh"}],
-["Soạn thảo","Phím tắt kiểu Vim","nnyxynynnn",{st:"Chế độ Vintage, tích hợp sẵn",ob:"Chế độ Vim trong thiết đặt"}],
-["Soạn thảo","Kiểm tra chính tả","xxxxyyyyyy",{ex:"DSpellCheck từ Quản trị trình cắm, chỉ Windows; chưa được kiểm thử",np:"Trình cắm DSpellCheck, được trình cài đặt đề xuất",zd:"Tiện ích máy chủ ngôn ngữ kiểm tra chính tả"}],
-["Soạn thảo","Biên mã và kết thúc dòng","yypyypnnpn",{ex:"Menu Biên mã đầy đủ; nhận diện bảng mã cũ mới có một phần",nt:"ANSI, UTF-8 và UTF-16",ob:"Chỉ Markdown UTF-8"}],
-["Soạn thảo","So sánh hai tệp","yxyypnnnnn",{ex:"Xem > Compare: đặt cạnh nhau với thay đổi ở mức từ, so với tài liệu khác, tệp đã lưu, bảng tạm hoặc commit gần nhất",np:"Trình cắm ComparePlus",zd:"Chế độ xem diff",st:"Diff git ở lề; diff đầy đủ trong Sublime Merge"}],
+["Soạn thảo","Phím tắt kiểu Vim","ynyxynynnn",{st:"Chế độ Vintage, tích hợp sẵn",ob:"Chế độ Vim trong thiết đặt"}],
+["Soạn thảo","Kiểm tra chính tả","yxxxyyyyyy",{np:"Trình cắm DSpellCheck, được trình cài đặt đề xuất",zd:"Tiện ích máy chủ ngôn ngữ kiểm tra chính tả"}],
+["Soạn thảo","Biên mã và kết thúc dòng","yypyypnnpn",{nt:"ANSI, UTF-8 và UTF-16",ob:"Chỉ Markdown UTF-8"}],
+["Soạn thảo","So sánh hai tệp","yxyypnnnnn",{np:"Trình cắm ComparePlus",zd:"Chế độ xem diff",st:"Diff git ở lề; diff đầy đủ trong Sublime Merge"}],
 ["Soạn thảo","Bản đồ thu nhỏ hoặc bản đồ tài liệu","yyyyynnnnn",{}],
 ["Soạn thảo","Bảng lệnh","ynyyynynny",{ex:"Tìm được cả mọi điều khiển trong Sở thích"}],
 ["Soạn thảo","Theo dõi tệp khi nó lớn dần (tail -f)","yynnnnnnnn",{}],
 
 ["Công cụ lập trình","Hoàn thành từ và hàm","yyyyynnnnn",{}],
-["Công cụ lập trình","Máy chủ ngôn ngữ: định nghĩa, tham chiếu, đổi tên, di chuột","yxyyxnnnnn",{ex:"70 máy chủ đã biết, được cài như Zed; chỉ bản máy tính",np:"Trình cắm LSP của cộng đồng",st:"Gói LSP"}],
+["Công cụ lập trình","Máy chủ ngôn ngữ: định nghĩa, tham chiếu, đổi tên, di chuột","yxyyxnnnnn",{np:"Trình cắm LSP của cộng đồng",st:"Gói LSP"}],
 ["Công cụ lập trình","Chẩn đoán và sửa nhanh","yxyyxnnnnn",{ex:"Qua máy chủ ngôn ngữ"}],
-["Công cụ lập trình","Dàn ý hoặc danh sách hàm","yyyyynynyp",{ex:"Danh sách hàm, breadcrumbs và @ trong bảng lệnh, từ cây cú pháp hoặc máy chủ ngôn ngữ",ob:"Dàn ý các đề mục",ty:"Bảng dàn ý",lq:"Bản thân trang là một dàn ý"}],
+["Công cụ lập trình","Dàn ý hoặc danh sách hàm","yyyyynynyp",{ob:"Dàn ý các đề mục",ty:"Bảng dàn ý",lq:"Bản thân trang là một dàn ý"}],
 ["Công cụ lập trình","Breadcrumbs","ynyynnnnnn",{ex:"Đường dẫn và các mục dàn ý quanh con trỏ, phía trên mỗi khung nhìn"}],
 ["Công cụ lập trình","Định dạng mã","yxyyxnnnnn",{ex:"Prettier, lệnh định dạng từ settings.json, máy chủ ngôn ngữ, định dạng khi lưu"}],
 ["Công cụ lập trình","Chạy lệnh và tác vụ build","ypyyynnnnn",{ex:"tasks.json, ▶ cạnh bài kiểm thử và main, menu Chạy",np:"Menu Chạy",st:"Hệ thống build"}],
-["Công cụ lập trình","Trình gỡ lỗi","pnyynnnnnn",{ex:"Debug adapter của tiện ích Zed: điểm dừng, chạy từng bước, ngăn xếp lời gọi, biến"}],
-["Công cụ lập trình","Terminal tích hợp","yxyyxnnnnn",{ex:"Xem > Terminal: shell của bạn trong pseudo-terminal (ConPTY trên Windows), có màu và chương trình toàn màn hình; chỉ bản máy tính",np:"Bảng điều khiển NppExec",st:"Gói Terminus"}],
-["Công cụ lập trình","Git","ynyypnxnnp",{ex:"Dòng thay đổi ở lề, blame ngay trên dòng, bảng Git để stage tệp hoặc từng hunk, commit, pull và push, bộ chọn nhánh và công cụ giải quyết xung đột merge",st:"Diff ở lề và trạng thái; phần còn lại dùng Sublime Merge",ob:"Trình cắm Obsidian Git",lq:"Tự động commit (tùy chọn)"}],
-["Công cụ lập trình","Phát triển từ xa (SSH, container)","pnyynnnnnn",{ex:"Chỉ WSL: git, máy chủ ngôn ngữ và shell chạy bên trong bản phân phối; không có SSH hay container"}],
+["Công cụ lập trình","Trình gỡ lỗi","ynyynnnnnn",{}],
+["Công cụ lập trình","Terminal tích hợp","yxyyxnnnnn",{np:"Bảng điều khiển NppExec",st:"Gói Terminus"}],
+["Công cụ lập trình","Git","ynyypnxnnp",{st:"Diff ở lề và trạng thái; phần còn lại dùng Sublime Merge",ob:"Trình cắm Obsidian Git",lq:"Tự động commit (tùy chọn)"}],
+["Công cụ lập trình","Phát triển từ xa (SSH, container)","ynyynnnnnn",{}],
 
-["AI","Gợi ý hoàn thành khi gõ","nnyynnxnnn",{zd:"Dự đoán chỉnh sửa",vs:"GitHub Copilot",ob:"Trình cắm của cộng đồng"}],
-["AI","Trò chuyện và tác tử","ynyynnxynx",{ex:"Bảng tác tử lấy từ Zed, chạy trên mô hình Ollama cục bộ; mỗi thay đổi đều được cho phép hoặc từ chối. Máy chủ MCP còn cho Claude và các tác tử khác làm việc trong tài liệu đang mở",zd:"Bảng tác tử và tác tử bên ngoài",vs:"Chế độ tác tử của Copilot",on:"Copilot trong OneNote"}],
+["AI","Gợi ý hoàn thành khi gõ","ynyynnxnnn",{zd:"Dự đoán chỉnh sửa",vs:"GitHub Copilot",ob:"Trình cắm của cộng đồng"}],
+["AI","Trò chuyện và tác tử","ynyynnxynx",{zd:"Bảng tác tử và tác tử bên ngoài",vs:"Chế độ tác tử của Copilot",on:"Copilot trong OneNote"}],
 ["AI","Viết lại và tóm tắt văn bản","ynyynyxynx",{ex:"Edit > Inline Assist (Ctrl+Shift+I) viết lại vùng chọn và hiển thị thay đổi dạng diff",nt:"Write, Rewrite và Summarize",on:"Copilot"}],
 ["AI","Mô hình cục bộ (Ollama)","yxyyxpxnnx",{ex:"Bảng tác tử và Inline Assist chạy trên mô hình Ollama cục bộ",np:"Trình cắm AI của bên thứ ba",zd:"Ollama và LM Studio làm nhà cung cấp mô hình",vs:"Ollama qua Manage Models",st:"Gói của bên thứ ba",nt:"Mô hình chạy trên thiết bị ở máy Copilot+ PC; không chọn được mô hình",ob:"Trình cắm của cộng đồng",lq:"Trình cắm"}],
 ["AI","AI tạo tệp mới","ynyynnxnnn",{ex:"Bảng tác tử tạo và sửa tệp khi bạn cho phép; tác tử MCP có công cụ create_file",zd:"Tác tử tạo và sửa tệp",vs:"Chế độ tác tử tạo và sửa tệp",ob:"Trình cắm của cộng đồng"}],
 
-["Ghi chú và tài liệu","Văn bản định dạng hoặc Markdown trực tiếp","nnnnnpyyyy",{nt:"Định dạng Markdown bằng thanh công cụ",ob:"Live Preview",ty:"Markdown WYSIWYG liền mạch"}],
-["Ghi chú và tài liệu","Xem trước Markdown","yxyyxyynyy",{ex:"Bảng xem trước trực tiếp, trên máy tính và ứng dụng web; đánh dấu được ô việc cần làm; chưa có hình ảnh hay công thức toán",np:"Trình cắm MarkdownViewer++",zd:"Thẻ xem trước",vs:"Thẻ xem trước"}],
-["Ghi chú và tài liệu","Bảng","nnnnnyyyyy",{nt:"Chèn bảng, từ tháng 1 năm 2026",ob:"Sửa bảng trong Live Preview",lq:"Dạng xem bảng của các khối gắn thẻ trong 2.0"}],
-["Ghi chú và tài liệu","Hình ảnh trong tài liệu","pnpppnyyyy",{ex:"Thẻ xem ảnh có thu phóng, kể cả SVG",zd:"Thẻ xem ảnh",vs:"Thẻ xem ảnh",st:"Thẻ xem ảnh"}],
-["Ghi chú và tài liệu","Công thức toán và sơ đồ","nnppnnypyp",{zd:"Mermaid trong bản xem trước Markdown",vs:"Công thức toán trong bản xem trước; Mermaid qua tiện ích",ob:"LaTeX và Mermaid",on:"Trình soạn phương trình và toán viết tay",ty:"MathJax 4 và Mermaid 11",lq:"LaTeX; sơ đồ qua trình cắm"}],
-["Ghi chú và tài liệu","Liên kết giữa các ghi chú và liên kết ngược","nnnnnnypny",{on:"Liên kết [[Page]], không có liên kết ngược"}],
-["Ghi chú và tài liệu","Dạng xem đồ thị","nnnnnnynny",{}],
-["Ghi chú và tài liệu","Thẻ, thuộc tính và truy vấn","nnnnnnypny",{ob:"Properties và Bases (dạng xem cơ sở dữ liệu)",on:"Thẻ ghi chú và tóm tắt thẻ",lq:"Thẻ, thuộc tính và truy vấn"}],
-["Ghi chú và tài liệu","Ghi chú hằng ngày và mẫu","nnnnnnyyny",{on:"Mẫu trang",lq:"Nhật ký"}],
-["Ghi chú và tài liệu","Canvas hoặc trang tự do","nnnnnnyynp",{ob:"Canvas",on:"Mọi trang đều tự do",lq:"Bảng trắng trong phiên bản dựa trên tệp"}],
-["Ghi chú và tài liệu","Viết tay, ghi âm và OCR","nnnnnnxynn",{on:"Bút và phát lại nét viết, âm thanh, lấy chữ từ hình ảnh"}],
-["Ghi chú và tài liệu","Cắt trang web","nnnnnnyynn",{}],
-["Ghi chú và tài liệu","In hoặc xuất PDF","pynxxyyyyy",{ex:"Trang in trong trình duyệt; NppExport ra HTML và RTF",np:"In gốc và NppExport",ty:"PDF, HTML, Word và nhiều định dạng khác"}],
+["Ghi chú và tài liệu","Văn bản định dạng hoặc Markdown trực tiếp","ynnnnpyyyy",{nt:"Định dạng Markdown bằng thanh công cụ",ob:"Live Preview",ty:"Markdown WYSIWYG liền mạch"}],
+["Ghi chú và tài liệu","Xem trước Markdown","yxyyxyynyy",{np:"Trình cắm MarkdownViewer++",zd:"Thẻ xem trước",vs:"Thẻ xem trước"}],
+["Ghi chú và tài liệu","Bảng","ynnnnyyyyy",{nt:"Chèn bảng, từ tháng 1 năm 2026",ob:"Sửa bảng trong Live Preview",lq:"Dạng xem bảng của các khối gắn thẻ trong 2.0"}],
+["Ghi chú và tài liệu","Hình ảnh trong tài liệu","ynpppnyyyy",{zd:"Thẻ xem ảnh",vs:"Thẻ xem ảnh",st:"Thẻ xem ảnh"}],
+["Ghi chú và tài liệu","Công thức toán và sơ đồ","ynppnnypyp",{zd:"Mermaid trong bản xem trước Markdown",vs:"Công thức toán trong bản xem trước; Mermaid qua tiện ích",ob:"LaTeX và Mermaid",on:"Trình soạn phương trình và toán viết tay",ty:"MathJax 4 và Mermaid 11",lq:"LaTeX; sơ đồ qua trình cắm"}],
+["Ghi chú và tài liệu","Liên kết giữa các ghi chú và liên kết ngược","ynnnnnypny",{on:"Liên kết [[Page]], không có liên kết ngược"}],
+["Ghi chú và tài liệu","Dạng xem đồ thị","ynnnnnynny",{}],
+["Ghi chú và tài liệu","Thẻ, thuộc tính và truy vấn","ynnnnnypny",{ob:"Properties và Bases (dạng xem cơ sở dữ liệu)",on:"Thẻ ghi chú và tóm tắt thẻ",lq:"Thẻ, thuộc tính và truy vấn"}],
+["Ghi chú và tài liệu","Ghi chú hằng ngày và mẫu","ynnnnnyyny",{on:"Mẫu trang",lq:"Nhật ký"}],
+["Ghi chú và tài liệu","Canvas hoặc trang tự do","ynnnnnyynp",{ob:"Canvas",on:"Mọi trang đều tự do",lq:"Bảng trắng trong phiên bản dựa trên tệp"}],
+["Ghi chú và tài liệu","Viết tay, ghi âm và OCR","pnnnnnxynn",{on:"Bút và phát lại nét viết, âm thanh, lấy chữ từ hình ảnh"}],
+["Ghi chú và tài liệu","Cắt trang web","ynnnnnyynn",{}],
+["Ghi chú và tài liệu","In hoặc xuất PDF","yynxxyyyyy",{np:"In gốc và NppExport",ty:"PDF, HTML, Word và nhiều định dạng khác"}],
 
 ["Tệp, đồng bộ và lịch sử","Cây thư mục hoặc dự án","yyyyynyyyp",{ex:"Thư mục như là không gian làm việc và Bảng Dự án",on:"Sổ tay và phân mục",lq:"Danh sách mọi trang"}],
-["Tệp, đồng bộ và lịch sử","Tạo, đổi tên và xóa trong cây","ynyyynyyyy",{ex:"Thư mục như là không gian làm việc: tệp hoặc thư mục mới, đổi tên, xóa vào Thùng rác, màu theo git",np:"Thư mục như là không gian làm việc chỉ để duyệt"}],
+["Tệp, đồng bộ và lịch sử","Tạo, đổi tên và xóa trong cây","ynyyynyyyy",{np:"Thư mục như là không gian làm việc chỉ để duyệt"}],
 ["Tệp, đồng bộ và lịch sử","Giữ công việc chưa lưu giữa các lần khởi động","yyyyyyyypy",{ty:"Tự động lưu là một thiết đặt"}],
-["Tệp, đồng bộ và lịch sử","Đồng bộ tài liệu giữa các thiết bị","pnnnnnyynp",{ex:"Dropbox: các tài liệu đang mở, trên máy tính và web",vs:"Chỉ Settings Sync",ob:"Obsidian Sync (trả phí) hoặc bất kỳ cách đồng bộ thư mục nào",on:"OneDrive",lq:"Đồng bộ trong bản beta 2.0"}],
-["Tệp, đồng bộ và lịch sử","Cộng tác thời gian thực","nnyxnnnynp",{zd:"Dự án và kênh dùng chung",vs:"Tiện ích Live Share",on:"Sổ tay dùng chung",lq:"Trong bản beta 2.0"}],
+["Tệp, đồng bộ và lịch sử","Đồng bộ tài liệu giữa các thiết bị","pnnnnnyynp",{vs:"Chỉ Settings Sync",ob:"Obsidian Sync (trả phí) hoặc bất kỳ cách đồng bộ thư mục nào",on:"OneDrive",lq:"Đồng bộ trong bản beta 2.0"}],
+["Tệp, đồng bộ và lịch sử","Cộng tác thời gian thực","ynyxnnnynp",{zd:"Dự án và kênh dùng chung",vs:"Tiện ích Live Share",on:"Sổ tay dùng chung",lq:"Trong bản beta 2.0"}],
 ["Tệp, đồng bộ và lịch sử","Lịch sử phiên bản","ynpynnyypp",{ex:"Lịch sử cục bộ của mọi lần lưu (so sánh, khôi phục), cùng git: thay đổi kể từ commit gần nhất, lịch sử và blame của tệp",zd:"Qua git",vs:"Lịch sử cục bộ Timeline",ob:"Khôi phục tệp; Sync giữ các phiên bản",on:"Phiên bản trang",ty:"Từ hệ điều hành",lq:"Qua git hoặc đồng bộ"}],
-["Tệp, đồng bộ và lịch sử","Ghi chú được mã hóa","nxnnnnpynp",{np:"Trình cắm NppCrypt",ob:"Sync được mã hóa đầu cuối",on:"Phân mục được bảo vệ bằng mật khẩu",lq:"Đồng bộ mã hóa trong 2.0"}],
+["Tệp, đồng bộ và lịch sử","Ghi chú được mã hóa","yxnnnnpynp",{np:"Trình cắm NppCrypt",ob:"Sync được mã hóa đầu cuối",on:"Phân mục được bảo vệ bằng mật khẩu",lq:"Đồng bộ mã hóa trong 2.0"}],
 
 ["Tùy biến và trợ năng","Chủ đề","yyyyypypyy",{nt:"Sáng và tối",on:"Sáng và tối"}],
-["Tùy biến và trợ năng","Trình cắm hoặc tiện ích","yyyyynyppy",{ex:"Trình cắm DLL của Notepad++ trên Windows, có Quản trị trình cắm; tiện ích Zed: chủ đề, chủ đề biểu tượng, ngôn ngữ, snippet, máy chủ ngôn ngữ, lệnh gạch chéo, máy chủ ngữ cảnh MCP và debug adapter (đủ cả 9 loại)",on:"Phần bổ trợ COM, chỉ bản Windows trên máy tính",ty:"Chỉ chủ đề và CSS"}],
+["Tùy biến và trợ năng","Trình cắm hoặc tiện ích","yyyyynyppy",{on:"Phần bổ trợ COM, chỉ bản Windows trên máy tính",ty:"Chỉ chủ đề và CSS"}],
 ["Tùy biến và trợ năng","Đổi phím tắt","yyyyynynpy",{ty:"Qua tệp cấu hình"}],
 ["Tùy biến và trợ năng","Giao diện đã dịch","yynynyyyyy",{ex:"Khoảng 90 ngôn ngữ, từ bản dịch của Notepad++",zd:"Chỉ tiếng Anh",st:"Chỉ tiếng Anh"}],
-["Tùy biến và trợ năng","Trình đọc màn hình","pypynypypp",{ex:"Trình soạn thảo cung cấp các dòng đang hiển thị trên màn hình"}],
+["Tùy biến và trợ năng","Trình đọc màn hình","pypynypypp",{}],
 ["Tùy biến và trợ năng","Biểu tượng khay hệ thống","yynnnnnnnn",{}],
 ["Tùy biến và trợ năng","Tùy chọn dòng lệnh","yyyyynynpn",{ex:"Mọi tham số của Notepad++, cùng --diff",ob:"CLI từ bản 1.12"}],
 
@@ -284,8 +312,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, carried over and updated for PRs 72 to 77
-const D=[["np", "Các trang Sở thích", "KHÁC: các tùy chọn chưa có tác dụng", "s", "S", "Được lưu nhưng không có tác dụng: công nghệ kết xuất (GDI/DirectWrite), tự động cập nhật khi thoát, và Tắt mọi âm thanh (NotepadEX không phát âm thanh nào). Hành động khay hệ thống giờ đã hoạt động.", ""], ["np", "Tệp", "In", "p", "M", "Mở một trang in trong trình duyệt, nay có các chế độ màu, phông chữ đầu/chân trang và số trang. Không có hộp thoại in gốc hay chọn máy in; In ngay làm giống như In.", ""], ["np", "Sửa và trình soạn thảo", "Chữ viết từ phải sang trái và chữ phức hợp", "p", "M", "RTL lật ngược cách vẽ cả dòng, nên chữ Latinh bị đọc ngược, và bản dịch tiếng Ả Rập và Do Thái được bố trí từ trái sang phải. Chữ Ả Rập và chữ Ấn Độ không được tạo hình, vì egui không hỗ trợ tạo hình chữ phức hợp.", ""], ["np", "Tìm kiếm", "Biểu thức chính quy như Boost", "p", "M", "fancy-regex thay vì Boost. Thay thế giờ đã nhận định dạng của Boost (\\U \\L \\E \\u \\l, điều kiện (?1yes:no)), nhưng một số cú pháp tìm kiếm chỉ có ở Boost thì khác, như \\Q...\\E và lớp sở hữu.", ""], ["np", "Xem và các bảng", "Trình quản lý neo", "p", "S", "Các bảng, terminal và kết quả tìm kiếm giờ có thể neo ở bất kỳ cạnh nào, nổi trong cửa sổ riêng, và di chuyển bằng cách kéo thanh tiêu đề (hoặc từ menu ▾ của nó); các bảng neo cùng một cạnh chia sẻ cạnh đó bằng thẻ. Bảng của trình cắm Notepad++ vẫn giữ chỗ neo riêng, và hai bảng không thể nằm cạnh nhau trong một chỗ neo.", ""], ["np", "Xem và các bảng", "Bộ phân tích Danh sách hàm", "p", "L", "Danh sách hàm giờ dùng dàn ý tree-sitter (27 ngôn ngữ), sau đó là ký hiệu từ máy chủ ngôn ngữ, rồi đến một phép suy đoán đơn giản. Các bộ phân tích functionList/*.xml, cây lớp và quy tắc theo từng ngôn ngữ không được dùng.", ""], ["np", "Xem và các bảng", "Thư mục như là không gian làm việc", "p", "M", "Menu ngữ cảnh có Copy Path, Copy File Name, Open Terminal Here và Reveal in File Manager, cùng tạo mới, đổi tên và xóa. Cây thư mục cập nhật ngay khi chương trình khác thay đổi tệp, và có thể kéo thả để di chuyển tệp. Còn thiếu Xóa tất cả, Tìm trong tệp tại đây, định vị tệp hiện tại và thu gọn/mở rộng tất cả.", ""], ["np", "Xem và các bảng", "Thu gọn theo từng ngôn ngữ", "p", "L", "Vùng thu gọn lấy từ dấu ngoặc, thẻ, từ khóa UDL hoặc thụt lề. Không có thu gọn theo lexer: chú thích, #region, ngôn ngữ dùng begin/end và từ khóa end, SQL, kiểu thu gọn.", ""], ["np", "Biên mã", "Nhận diện biên mã", "p", "M", "BOM, UTF-8 hợp lệ và (khi bật Autodetect) UTF-16 không BOM được nhận diện; mọi thứ khác được mở dưới dạng ANSI đọc theo Windows-1252. Không nhận diện bộ ký tự cho các bảng mã khác, và ANSI không phải bảng mã của hệ thống.", ""], ["np", "Ngôn ngữ", "Ngữ pháp trong ứng dụng web", "p", "M", "Ứng dụng web có 31 ngữ pháp cốt lõi; Ada, C#, Swift, SQL và các ngữ pháp chỉ có trên máy tính khác được hiển thị như văn bản thuần ở đó.", ""], ["np", "Trình cắm", "API trình cắm Notepad++", "p", "M", "DLL trình cắm được nạp trên Windows: NppData, mục menu Trình cắm, thông điệp NPPM_ và SCI_, SCN_MODIFIED và SCN_CHARADDED, indicator và marker của trình cắm, bảng trình cắm được neo, biểu tượng thanh công cụ, và nppPluginList trong Quản trị trình cắm. Đã thử với trình cắm thật: JSON Viewer, XML Tools và ComparePlus hoạt động; NppExec mở được bảng điều khiển; HexEditor không hiển thị gì (nó vẽ đè lên một cửa sổ Scintilla mà NotepadEX không có). Chưa có: chú thích được giữ nhưng không vẽ, ảnh marker được vẽ thành ô vuông, menu và chú giải có thể bị che dưới bảng được neo, kích thước chỗ neo không được ghi nhớ.", ""], ["np", "Trình cắm", "Bảng tạm định dạng của NppExport", "p", "S", "Copy RTF, Copy HTML và Copy all formats đặt mã nguồn RTF hoặc HTML vào bảng tạm dưới dạng văn bản thuần, không phải văn bản định dạng.", ""], ["zed", "Máy chủ ngôn ngữ", "Ngôn ngữ chưa có máy chủ ngôn ngữ", "m", "L", "40 ngôn ngữ của Notepad++ vẫn chưa có máy chủ nào được biết: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, tệp ini và properties, và các định dạng dữ liệu như Intel HEX, NFO và Diff vốn không có máy chủ nào.", ""], ["zed", "Máy chủ ngôn ngữ", "Tải máy chủ chưa được kiểm thử trọn vẹn", "p", "S", "Máy chủ giờ được cài như zedex: tải từ GitHub releases, một bản Node.js LTS riêng cho máy chủ npm, và cài qua bộ công cụ (53 máy chủ không cần bộ công cụ). Việc tải từ GitHub releases chưa được kiểm thử trên máy thật.", ""], ["zed", "Máy chủ ngôn ngữ", "Máy chủ ngôn ngữ trong ứng dụng web", "m", "L", "nex-lsp chỉ có trên máy tính, nên ứng dụng web không có tính năng máy chủ ngôn ngữ nào.", ""], ["zed", "Tiện ích", "Chi tiết tiện ích ngoài chín loại", "p", "M", "Cả chín loại đóng góp của tiện ích đều hoạt động, kể cả mã Wasm: chủ đề, chủ đề biểu tượng, ngôn ngữ, ngữ pháp, máy chủ ngôn ngữ, snippet, lệnh gạch chéo, máy chủ ngữ cảnh MCP và debug adapter. Chưa có: nhãn hoàn thành và ký hiệu từ Wasm của tiện ích, schema và locator của debug adapter, và tiện ích trong ứng dụng web.", ""], ["zed", "Soạn thảo", "Tô màu dấu ngoặc và tự ghép cặp theo cấu hình ngôn ngữ", "m", "S", "Không có dấu ngoặc cầu vồng; không có quy tắc brackets/autoclose từ config.toml của ngôn ngữ.", ""], ["zed", "Soạn thảo", "Ngắt dòng mềm tại một cột và đường dẫn ngắt dòng", "p", "S", "Tự ngắt dòng chỉ theo mép cửa sổ.", ""], ["zed", "Soạn thảo", "Chế độ Vim và Helix", "m", "L", "Không có soạn thảo theo chế độ.", ""], ["zed", "Soạn thảo", "Bộ phím cơ sở và trình sửa bộ phím", "p", "M", "Ánh xạ phím tắt sửa các phím tắt của Notepad++; không có bộ phím dựng sẵn của VS Code, JetBrains, Sublime hay Emacs, ngữ cảnh phím hay which-key.", ""], ["zed", "Soạn thảo", "Dự đoán chỉnh sửa và Copilot", "m", "XL", "Không có gợi ý hoàn thành AI nội tuyến.", ""], ["zed", "Dự án và tìm kiếm", "Multibuffer và tìm kiếm dự án có thể sửa", "m", "XL", "Tìm trong các tệp liệt kê kết quả trong một bảng chỉ đọc. Zed mở chúng thành các đoạn trích có thể sửa trong một buffer, và dùng multibuffer cho tham chiếu và chẩn đoán.", ""], ["zed", "Git", "Tích hợp Git", "p", "S", "Đã có: dòng thay đổi ở lề, blame ngay trên dòng, bộ chọn nhánh, bảng Git để stage tệp hoặc từng hunk, commit, pull và push, diff, blame và lịch sử của tệp, và công cụ giải quyết xung đột merge. Còn thiếu: liên kết cố định đến một dòng trên GitHub và các máy chủ khác.", ""], ["zed", "Terminal, tác vụ, gỡ lỗi", "Tác vụ và runnable", "p", "S", "tasks.json (Zed và VS Code), biến ZED_, tác vụ theo ngôn ngữ và dấu ▶ cạnh bài kiểm thử và main chạy trong terminal riêng. Chưa có: tác vụ từ tiện ích, lệnh dùng một lần trong hộp thoại tác vụ, và tác vụ trong ứng dụng web.", ""], ["zed", "Terminal, tác vụ, gỡ lỗi", "Trình gỡ lỗi (DAP)", "p", "M", "Zed Extensions > Debug chạy debug adapter của tiện ích: điểm dừng bật/tắt từ menu và vẽ ở lề, tiếp tục, tạm dừng và chạy từng bước, ngăn xếp lời gọi, biến và ô tính biểu thức. Chưa có nhấp đặt điểm dừng ở lề, điểm dừng có điều kiện, biểu thức theo dõi, kịch bản debug.json hay nhiều phiên cùng lúc.", ""], ["zed", "Terminal, tác vụ, gỡ lỗi", "REPL và kernel Jupyter", "m", "L", "Không chạy mã nội tuyến.", ""], ["zed", "Terminal, tác vụ, gỡ lỗi", "Bộ chọn toolchain", "m", "M", "Không có bộ chọn môi trường ảo Python hay toolchain cho máy chủ ngôn ngữ.", ""], ["zed", "AI và cộng tác", "Bảng tác tử và trợ lý nội tuyến", "p", "L", "Bảng tác tử và Inline Assist của Zed chạy trên mô hình Ollama cục bộ, với công cụ tệp, hồ sơ và quyền của Zed; chỉ trên máy tính. Còn thiếu: nhà cung cấp mô hình lưu trữ, tác tử bên ngoài (ACP), tệp quy tắc và điểm khôi phục.", ""], ["zed", "AI và cộng tác", "Cộng tác thời gian thực", "m", "XL", "Không có dự án dùng chung, kênh, cuộc gọi hay theo dõi con trỏ của người khác.", ""], ["zed", "Không gian làm việc và giao diện", "Xem trước Markdown, SVG, ảnh và CSV", "p", "M", "Xem > Markdown Preview hiển thị Markdown trực tiếp bên cạnh trình soạn thảo, nhưng không có hình ảnh, công thức toán hay Mermaid. Ảnh và SVG mở trong thẻ xem ảnh. Không có xem trước bảng CSV.", ""], ["zed", "Không gian làm việc và giao diện", "Tệp thiết đặt và giao diện thiết đặt", "p", "L", "Hộp thoại Sở thích thay cho settings.json với ghi đè theo ngôn ngữ, hồ sơ và trình sửa thiết đặt có tìm kiếm.", ""], ["zed", "Không gian làm việc và giao diện", "Phát triển từ xa", "p", "XL", "WSL hoạt động: git, máy chủ ngôn ngữ và terminal chạy bên trong bản phân phối, và notepadex mở được từ shell WSL. Chưa có dự án SSH hay dev container.", ""]];
+// gap register, updated on 23 December 2026 on develop after PR 380
+const D=[["np", "Các trang Sở thích", "KHÁC: các tùy chọn chưa có tác dụng", "s", "S", "Bị làm mờ: NotepadEX luôn vẽ bằng OpenGL, không dùng GDI hay DirectWrite.", ""], ["np", "Xem và các bảng", "Trình quản lý neo", "p", "S", "Bảng của plugin Notepad++ có vùng neo riêng và không dùng chung với bảng của NotepadEX.", ""], ["np", "Trình cắm", "API trình cắm Notepad++", "p", "M", "Hầu hết plugin hoạt động, nhưng plugin vẽ vào cửa sổ của chính Notepad++ thì có thể không.", ""], ["zed", "Máy chủ ngôn ngữ", "Máy chủ ngôn ngữ trong ứng dụng web", "p", "L", "Chỉ có máy chủ JSON, CSS, HTML, TOML, YAML và bộ máy tích hợp. Các máy chủ khác cần chương trình trên máy tính.", ""], ["zed", "Tiện ích", "Chi tiết tiện ích ngoài chín loại", "p", "M", "Đoạn mã mẫu của tiện ích mới chỉ được liệt kê, và ứng dụng web không có tiện ích.", ""], ["zed", "Soạn thảo", "Bộ phím cơ sở và trình sửa bộ phím", "p", "M", "Có bộ phím của VS Code, Sublime Text, JetBrains và Emacs, nhưng không thể giới hạn phím tắt theo ngữ cảnh.", ""], ["zed", "Soạn thảo", "Dự đoán chỉnh sửa và Copilot", "p", "L", "Gợi ý từ các mô hình Ollama, Claude, OpenAI hoặc OpenRouter. Không có GitHub Copilot và dự đoán riêng của Zed.", ""], ["zed", "Terminal, tác vụ, gỡ lỗi", "Bộ chọn toolchain", "p", "S", "Chỉ có môi trường Python: venv, uv, Poetry và conda.", ""], ["zed", "AI và cộng tác", "Cộng tác thời gian thực", "p", "XL", "Chia sẻ các tài liệu đang mở. Không có dự án chung, kênh hay cuộc gọi, và chưa có máy chủ chuyển tiếp công khai.", ""], ["zed", "Không gian làm việc và giao diện", "Tệp thiết đặt và giao diện thiết đặt", "p", "M", "settings.json bao gồm các thiết lập soạn thảo; phần còn lại chỉ có trong Tùy chọn.", ""], ["zed", "Không gian làm việc và giao diện", "Phát triển từ xa", "p", "M", "Trình gỡ lỗi không chạy trên máy chủ hay trong container.", ""]];
 const SL={m:"Còn thiếu",p:"Một phần",s:"Khung chờ"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

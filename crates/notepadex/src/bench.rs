@@ -9,8 +9,15 @@
 //! 2. Idle: nothing is touched; the frames drawn and the processor time
 //!    spent are counted.
 //! 3. Typing in the middle of the document, a character a frame.
-//! 4. Moving the caret down with the arrow key, a line a frame.
-//! 5. Scrolling with the mouse wheel, three lines a frame.
+//! 4. The rest after it, when the work that waited is made up for: its
+//!    longest frame is how long a key pressed then has to wait.
+//! 5. Moving the caret down with the arrow key, a line a frame.
+//! 6. Scrolling with the mouse wheel, three lines a frame.
+//! 7. Erasing with Backspace, a character a frame.
+//! 8. Pasting [`PASTED`] lines, and undoing that, by turns.
+//! 9. Typing at [`CARETS`] carets at once.
+//! 10. Typing in a document changed in [`EDITS`] places, as after a long
+//!     session or a Replace All.
 //!
 //! The time of a frame is that of NotepadEX's own code, from the input it
 //! gets to the shapes it hands to egui. Drawing them is left out: it
@@ -27,7 +34,15 @@ const IDLE: f64 = 5.0;
 /// Frames of each of the other steps.
 const FRAMES: usize = 200;
 /// Seconds a step takes at most: slow frames are fewer.
-const LONGEST: f64 = 10.0;
+const LONGEST: f64 = 5.0;
+/// Lines a paste brings.
+const PASTED: usize = 500;
+/// Carets of a multiple selection.
+const CARETS: usize = 100;
+/// Places changed before the last step.
+const EDITS: usize = 4000;
+/// Seconds of the rest after typing.
+const REST: f64 = 1.0;
 /// What is typed, over and over.
 const TYPED: &str = "let value = compute(index, 42); // note\n";
 
@@ -36,8 +51,30 @@ enum Step {
     Settle,
     Idle,
     Typing,
+    Rest,
     Caret,
     Scrolling,
+    Erasing,
+    Pasting,
+    Carets,
+    Edited,
+}
+
+impl Step {
+    /// What the times of its frames are called, and the step after it.
+    fn timed(self) -> Option<(&'static str, Option<Step>)> {
+        Some(match self {
+            Step::Settle | Step::Idle => return None,
+            Step::Typing => ("typing", Some(Step::Rest)),
+            Step::Rest => ("rest", Some(Step::Caret)),
+            Step::Caret => ("caret", Some(Step::Scrolling)),
+            Step::Scrolling => ("scrolling", Some(Step::Erasing)),
+            Step::Erasing => ("erasing", Some(Step::Pasting)),
+            Step::Pasting => ("pasting", Some(Step::Carets)),
+            Step::Carets => ("carets", Some(Step::Edited)),
+            Step::Edited => ("edited", None),
+        })
+    }
 }
 
 pub struct Bench {
@@ -82,8 +119,22 @@ pub fn input(app: &mut App, raw: &mut RawInput) {
         modifiers: Modifiers::NONE,
     };
     match b.step {
-        Step::Settle | Step::Idle => {}
-        Step::Typing => {
+        Step::Settle | Step::Idle | Step::Rest => {}
+        Step::Erasing => raw.events.push(key(Key::Backspace)),
+        Step::Pasting if b.frames.is_multiple_of(2) => {
+            let text = "    let pasted = values.iter().sum::<u32>();\n".repeat(PASTED);
+            raw.events.push(Event::Paste(text));
+        }
+        Step::Pasting => {
+            raw.events.push(Event::Key {
+                key: Key::Z,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::CTRL | Modifiers::COMMAND,
+            });
+        }
+        Step::Typing | Step::Carets | Step::Edited => {
             let c = TYPED.as_bytes()[b.frames % TYPED.len()] as char;
             raw.events.push(match c {
                 '\n' => key(Key::Enter),
@@ -136,53 +187,86 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 if let (Some(a), Some(z)) = (b.began.1, processor_seconds()) {
                     b.put("idle_cpu_percent", (z - a) / since * 100.0);
                 }
-                // the middle of the document, in the editor
-                let tab = app.tab();
-                let line = tab.doc.len_lines() / 2;
-                let at = tab.doc.line_start(line);
-                tab.doc.set_caret(at, false);
-                tab.view.reveal_caret = true;
-                tab.view.focus = true;
+                middle(app);
                 b.next(Step::Typing);
-                // the frame that jumps there is not one of the step
-                b.frame_began = None;
                 app.bench = Some(b);
                 ctx.request_repaint();
                 return;
             }
         }
-        Step::Typing | Step::Caret | Step::Scrolling => {
+        step => {
+            let (name, next) = step.timed().expect("the others are above");
             b.frames += 1;
-            b.times.extend(took.map(|t| t.as_secs_f64() * 1000.0));
-            if b.frames >= FRAMES || since >= LONGEST {
-                let next = match b.step {
-                    Step::Typing => {
-                        b.frame_times("typing");
-                        Some(Step::Caret)
-                    }
-                    Step::Caret => {
-                        b.frame_times("caret");
-                        Some(Step::Scrolling)
-                    }
-                    _ => {
-                        b.frame_times("scrolling");
-                        None
-                    }
+            // the first one also jumps to where the step works
+            if b.frames > 1 {
+                b.times.extend(took.map(|t| t.as_secs_f64() * 1000.0));
+            }
+            let over = match step {
+                Step::Rest => since >= REST,
+                _ => b.frames >= FRAMES || since >= LONGEST,
+            };
+            if over {
+                b.frame_times(name);
+                let Some(next) = next else {
+                    b.memory("memory_after_mb");
+                    let text = serde_json::Value::Object(b.result).to_string();
+                    let saved = std::fs::write(&b.out, text);
+                    std::process::exit(if saved.is_ok() { 0 } else { 1 });
                 };
                 match next {
-                    Some(step) => b.next(step),
-                    None => {
-                        b.memory("memory_after_mb");
-                        let text = serde_json::Value::Object(b.result).to_string();
-                        let saved = std::fs::write(&b.out, text);
-                        std::process::exit(if saved.is_ok() { 0 } else { 1 });
+                    Step::Erasing => middle(app),
+                    Step::Carets => carets(app),
+                    Step::Edited => {
+                        edit_everywhere(app);
+                        middle(app);
                     }
+                    _ => {}
                 }
+                b.next(next);
             }
             ctx.request_repaint();
         }
     }
     app.bench = Some(b);
+}
+
+/// Puts the caret in the middle of the document, in the editor.
+fn middle(app: &mut App) {
+    let tab = app.tab();
+    let line = tab.doc.len_lines() / 2;
+    let at = tab.doc.line_start(line);
+    tab.doc.set_caret(at, false);
+    tab.view.reveal_caret = true;
+    tab.view.focus = true;
+}
+
+/// A caret on each of [`CARETS`] lines from the middle on.
+fn carets(app: &mut App) {
+    middle(app);
+    let doc = &mut app.tab().doc;
+    let first = doc.line_of(doc.sel.caret);
+    let last = (first + CARETS).min(doc.len_lines());
+    let at = |line| {
+        let caret = doc.line_start(line);
+        nex_core::Selection {
+            anchor: caret,
+            caret,
+        }
+    };
+    let others = (first + 1..last).map(at).collect();
+    doc.set_selections(at(first), others);
+}
+
+/// Changes a line in each of [`EDITS`] places, or all there are.
+fn edit_everywhere(app: &mut App) {
+    let doc = &mut app.tab().doc;
+    let step = (doc.len_lines() / EDITS).max(2);
+    doc.begin_undo_group();
+    for line in (0..doc.len_lines()).step_by(step) {
+        let at = doc.line_start(line);
+        doc.replace_range(at, at, " ");
+    }
+    doc.end_undo_group();
 }
 
 impl Bench {
@@ -204,12 +288,13 @@ impl Bench {
         }
     }
 
-    /// The middle frame and the slow ones (1 in 20 is slower).
+    /// The middle frame, the slow ones (1 in 20 is slower) and the slowest.
     fn frame_times(&mut self, name: &str) {
         let mut t = std::mem::take(&mut self.times);
         t.sort_by(f64::total_cmp);
         self.put(&format!("{name}_ms"), percentile(&t, 0.5));
         self.put(&format!("{name}_p95_ms"), percentile(&t, 0.95));
+        self.put(&format!("{name}_max_ms"), percentile(&t, 1.0));
     }
 }
 

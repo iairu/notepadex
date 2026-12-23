@@ -3013,8 +3013,32 @@ impl App {
         {
             *clicked = Some(bl);
         }
+        for (id, title) in crate::notes_graph::PANEL_ENTRIES {
+            let mut button = egui::Button::new(check(self.command_checked(id), title));
+            if let Some(s) = self.shortcut_text(id) {
+                button = button.shortcut_text(s);
+            }
+            if ui.add(button).clicked() {
+                *clicked = Some(id);
+            }
+        }
+        ui.scroll_menu_button(crate::notes_graph::MENU_TITLE, |ui| {
+            for (i, group) in crate::notes_graph::MENU.iter().enumerate() {
+                if i > 0 {
+                    ui.separator();
+                }
+                for &(id, title) in *group {
+                    let mut button = egui::Button::new(check(self.command_checked(id), title));
+                    if let Some(s) = self.shortcut_text(id) {
+                        button = button.shortcut_text(s);
+                    }
+                    if ui.add(button).clicked() {
+                        *clicked = Some(id);
+                    }
+                }
+            }
+        });
         for (id, title) in [
-            (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
             (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
             (crate::note_props::CMD_PROPERTIES, crate::note_props::TITLE),
             (crate::todo::CMD_TODO, crate::todo::TITLE),
@@ -3222,7 +3246,7 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
-            crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
+            id if crate::notes_graph::handles(id) => crate::notes_graph::checked(self, id),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
             crate::note_props::CMD_PROPERTIES => {
                 self.panels.is_open(crate::panels::Panel::Properties)
@@ -4874,6 +4898,8 @@ impl App {
                 self,
                 &self.tabs[doc_index].doc,
                 language,
+                self.pace
+                    .busy(self.tabs[doc_index].id, &self.tabs[doc_index].doc),
             ));
         }
         extra_marks.extend(server_marks);
@@ -4918,10 +4944,13 @@ impl App {
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));
         let semantic = view.lsp.semantic.clone();
-        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| {
+        let mut highlight = |doc: &nex_core::Document,
+                             first: usize,
+                             last: usize,
+                             shown: &crate::syntax::Shown| {
             let mut runs = match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(tab_id, name, doc, first, last),
-                None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+                None => syntax.lines(tab_id, language, doc, extension_theme, first, last, shown),
             };
             if let Some(spans) = &semantic {
                 crate::lsp::overlay_semantic(&mut runs, first, last, spans, |capture| {

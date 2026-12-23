@@ -66,7 +66,9 @@ fn coloured(app: &mut App, first: usize, last: usize, cut: Option<(usize, usize)
     } else {
         app.syntax.wait(language, &tab.doc);
         app.syntax
-            .lines(tab.id, language, &tab.doc, theme, first, last + 1)
+            .lines(tab.id, language, &tab.doc, theme, first, last + 1, &|_| {
+                0..usize::MAX
+            })
     };
     let plain = style.plain(fg);
     let run = |text: String, p: crate::syntax::Paint| Run {

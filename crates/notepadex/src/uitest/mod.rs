@@ -16,6 +16,7 @@
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
+//! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `motion` turns the animations off, and looks for any left.
@@ -45,6 +46,7 @@ mod dialogs;
 mod driver;
 mod fields;
 mod find_files;
+mod graph;
 mod help;
 mod large;
 mod macros;

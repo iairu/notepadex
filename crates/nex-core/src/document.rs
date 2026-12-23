@@ -221,7 +221,8 @@ pub struct Document {
     /// Sets of ranges by number: see [`Document::set_ranges`].
     ranges: HashMap<u64, Vec<(Anchor, Anchor)>>,
     /// Change History: text changed since the document was opened, and
-    /// whether it has been saved since.
+    /// whether it has been saved since. In the order of the text and
+    /// without overlaps, see [`Document::note_change`].
     changes: Vec<(Anchor, Anchor, bool)>,
     /// Folded fold headers, as anchors on their line starts.
     folds: Vec<Anchor>,
@@ -702,14 +703,7 @@ impl Document {
             let a = (r.start as isize + shift) as usize;
             let b = a + t.len();
             shift += t.len() as isize - r.len() as isize;
-            self.changes.push((
-                self.buffer.anchor_before(a),
-                self.buffer.anchor_after(b),
-                false,
-            ));
-        }
-        if self.changes.len() > 4096 {
-            self.compact_changes();
+            self.note_change(a, b);
         }
     }
 
@@ -1335,12 +1329,25 @@ impl Document {
 
     /// Changed lines: (line, saved since the change).
     pub fn changed_lines(&self) -> std::collections::BTreeMap<usize, bool> {
+        self.changed_lines_in(0..self.len_lines())
+    }
+
+    /// The [changed lines](Self::changed_lines) among `lines`: what is on
+    /// screen costs the same however many changes there are.
+    pub fn changed_lines_in(
+        &self,
+        lines: std::ops::Range<usize>,
+    ) -> std::collections::BTreeMap<usize, bool> {
         let snapshot = self.buffer.snapshot();
+        let row = |a: &Anchor| a.summary::<Point>(snapshot).row as usize;
         let mut out = std::collections::BTreeMap::new();
-        for (a, b, saved) in &self.changes {
-            let a = a.summary::<Point>(snapshot).row as usize;
-            let b = b.summary::<Point>(snapshot).row as usize;
-            for line in a..=b {
+        let from = self.changes.partition_point(|c| row(&c.1) < lines.start);
+        for (a, b, saved) in &self.changes[from..] {
+            let a = row(a);
+            if a >= lines.end {
+                break;
+            }
+            for line in a.max(lines.start)..=row(b).min(lines.end - 1) {
                 // unsaved wins over saved
                 let e = out.entry(line).or_insert(*saved);
                 *e = *e && *saved;
@@ -1349,25 +1356,45 @@ impl Document {
         out
     }
 
-    /// Merges the recorded changes into one per run of changed lines.
-    fn compact_changes(&mut self) {
-        let lines = self.changed_lines();
-        let mut runs: Vec<(usize, usize, bool)> = Vec::new();
-        for (line, saved) in lines {
-            match runs.last_mut() {
-                Some(r) if r.1 + 1 == line && r.2 == saved => r.1 = line,
-                _ => runs.push((line, line, saved)),
+    /// Notes that the text of bytes `start..end` was just put in (nothing,
+    /// when text was only taken out). The unsaved changes it touches become
+    /// one with it, so typing on adds nothing to the list; of the saved
+    /// ones the part it covers goes.
+    fn note_change(&mut self, start: usize, end: usize) {
+        let snapshot = self.buffer.snapshot();
+        let at = |a: &Anchor| a.summary::<usize>(snapshot);
+        let from = self.changes.partition_point(|c| at(&c.1) < start);
+        let touched = self.changes[from..].partition_point(|c| at(&c.0) <= end);
+        let to = from + touched;
+        let (mut a, mut b) = (start, end);
+        let mut before = None;
+        let mut after = None;
+        for (x, y, saved) in &self.changes[from..to] {
+            let (x0, y0) = (at(x), at(y));
+            if !saved {
+                if touched == 1 && x0 <= start && end <= y0 {
+                    return;
+                }
+                (a, b) = (a.min(x0), b.max(y0));
+            } else {
+                if x0 < start {
+                    before = Some((*x, self.buffer.anchor_before(start), true));
+                }
+                if y0 > end {
+                    after = Some((self.buffer.anchor_after(end), *y, true));
+                }
             }
         }
-        self.changes = runs
-            .into_iter()
-            .map(|(a, b, saved)| {
-                let a = self.buffer.anchor_before(Point::new(a as u32, 0));
-                let end = self.line_end(b);
-                let b = self.buffer.anchor_after(self.char_to_offset(end));
-                (a, b, saved)
-            })
-            .collect();
+        // an unsaved one beside a saved one reaches as far
+        let before = before.filter(|c| at(&c.0) < a);
+        let after = after.filter(|c| at(&c.1) > b);
+        let new = (
+            self.buffer.anchor_before(a),
+            self.buffer.anchor_after(b),
+            false,
+        );
+        let new = before.into_iter().chain([new]).chain(after);
+        self.changes.splice(from..to, new);
     }
 
     /// Search > Change History > Clear Change History: forgets the
@@ -1814,15 +1841,8 @@ impl Document {
 
         self.revision += 1;
         let caret = start + text.chars().count();
-        {
-            // Change History follows the edit
-            let (a, b) = (range.start, range.start + text.len());
-            let (a, b) = (self.buffer.anchor_before(a), self.buffer.anchor_after(b));
-            self.changes.push((a, b, false));
-            if self.changes.len() > 4096 {
-                self.compact_changes();
-            }
-        }
+        // Change History follows the edit
+        self.note_change(range.start, range.start + text.len());
         self.sel = Selection {
             anchor: caret,
             caret,
@@ -2204,6 +2224,95 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
     use crate::SearchOptions;
+
+    /// The changes as offsets, and that they are in order and apart.
+    fn changes_of(doc: &Document) -> Vec<(usize, usize, bool)> {
+        let snapshot = doc.buffer.snapshot();
+        let at = |a: &Anchor| a.summary::<usize>(snapshot);
+        let all: Vec<_> = doc
+            .changes
+            .iter()
+            .map(|(a, b, s)| (at(a), at(b), *s))
+            .collect();
+        for c in &all {
+            assert!(c.0 <= c.1, "{all:?}");
+        }
+        for w in all.windows(2) {
+            assert!(w[0].1 <= w[1].0, "{all:?}");
+        }
+        all
+    }
+
+    #[test]
+    fn typing_on_is_one_change() {
+        let mut doc = Document::from_bytes(b"one\ntwo\nthree\n");
+        doc.set_caret(5, false);
+        for c in ["a", "b", "\n", "c"] {
+            doc.type_text(c);
+        }
+        assert_eq!(changes_of(&doc), [(5, 9, false)]);
+        doc.mark_clean();
+        assert_eq!(changes_of(&doc), [(5, 9, true)]);
+        // inside what is saved: that is cut in two
+        doc.set_caret(6, false);
+        doc.type_text("x");
+        assert_eq!(
+            changes_of(&doc),
+            [(5, 6, true), (6, 7, false), (7, 10, true)]
+        );
+        let lines: Vec<_> = doc.changed_lines().into_iter().collect();
+        assert_eq!(lines, [(1, false), (2, true)]);
+        assert_eq!(doc.changed_lines_in(2..4).len(), 1);
+        assert_eq!(doc.changed_lines_in(0..1).len(), 0);
+    }
+
+    #[test]
+    fn changed_lines_follow_many_edits() {
+        let mut doc = Document::from_bytes("a line\n".repeat(60).as_bytes());
+        // what Change History showed when it kept every edit by itself
+        let mut every: Vec<(Anchor, Anchor, bool)> = Vec::new();
+        let mut seed = 3usize;
+        let mut random = |n: usize| {
+            seed = seed.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            (seed >> 8) % n
+        };
+        for step in 0..1500 {
+            match random(12) {
+                0 => {
+                    doc.mark_clean();
+                    every.iter_mut().for_each(|c| c.2 = true);
+                }
+                1 => {
+                    doc.undo();
+                }
+                _ => {
+                    let a = random(doc.len_chars() + 1);
+                    let b = (a + random(9)).min(doc.len_chars());
+                    let text = ["", "x", "yy", "\n", "z\nz"][random(5)];
+                    if a == b && text.is_empty() {
+                        continue;
+                    }
+                    doc.replace_range(a, b, text);
+                    every.push((
+                        doc.buffer.anchor_before(a),
+                        doc.buffer.anchor_after(a + text.len()),
+                        false,
+                    ));
+                }
+            }
+            changes_of(&doc);
+            let snapshot = doc.buffer.snapshot();
+            let mut want = std::collections::BTreeMap::new();
+            for (a, b, saved) in &every {
+                let row = |a: &Anchor| a.summary::<Point>(snapshot).row as usize;
+                for line in row(a)..=row(b) {
+                    let e = want.entry(line).or_insert(*saved);
+                    *e = *e && *saved;
+                }
+            }
+            assert_eq!(doc.changed_lines(), want, "step {step}");
+        }
+    }
 
     #[test]
     fn set_text_changes_only_the_difference() {

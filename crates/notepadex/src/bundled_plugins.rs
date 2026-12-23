@@ -326,7 +326,8 @@ pub fn coloured_lines(app: &mut App) -> Vec<Vec<Piece>> {
         app.udl.lines(tab.id, name, &tab.doc, 0, n)
     } else {
         app.syntax.wait(language, &tab.doc);
-        app.syntax.lines(tab.id, language, &tab.doc, theme, 0, n)
+        app.syntax
+            .lines(tab.id, language, &tab.doc, theme, 0, n, &|_| 0..usize::MAX)
     };
     (0..n)
         .map(|l| {

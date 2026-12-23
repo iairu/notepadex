@@ -201,6 +201,7 @@ pub fn is_view(app: &App, tab: u64) -> bool {
 }
 
 /// The page tab `index` shows, which goes with it to another window.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn page_of(app: &App, index: usize) -> Option<String> {
     let view = app.help.tabs.get(&app.tabs[index].id)?;
     Some(view.page.clone())

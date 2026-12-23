@@ -53,7 +53,9 @@ fn in_the_editor() {
         let lang = nex_core::lang::detect(std::path::Path::new("a.rs"));
         app.syntax.wait(lang, &app.tabs[0].doc);
         let (id, doc) = (app.tabs[0].id, &app.tabs[0].doc);
-        let runs = app.syntax.lines(id, lang, doc, theme, middle, middle + 4);
+        let runs = app
+            .syntax
+            .lines(id, lang, doc, theme, middle, middle + 4, &|_| 0..usize::MAX);
         assert!(runs.iter().all(|l| !l.is_empty()), "{runs:?}");
         run(&mut ui, IDM_VIEW_FOLD_CURRENT);
         assert!(ui.app().tabs[0].doc.is_folded(middle));

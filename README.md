@@ -64,11 +64,11 @@ NotepadEX also has Zed's agent panel and inline assistant, running on the models
 
 ## How it compares
 
-NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 20 December 2026 with everything in v0.6.0. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
+NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 23 December 2026 on `develop`. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is with the typing speed measurements on [notepadex.com/compare](https://www.notepadex.com/compare/).
 
 | Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **87%** | 94% | 97% | 91% | 100% | 58% | 79% | 93% | 100% |
+| **NotepadEX** | **97%** | 94% | 100% | 100% | 100% | 96% | 93% | 93% | 100% |
 | VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
 | Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
 | Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
@@ -79,7 +79,7 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
 | Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX has 62.5 of the 72 features, up from 53 (74%) on 17 December, before v0.5.0. VS Code has 49.5 and Zed 48.5. Zed and VS Code are still ahead on hosted AI models, SSH projects and containers, real-time collaboration and a fuller debugger, and the note apps on a graph view, tags and queries, canvases and images inside the document.
+NotepadEX has 70 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on four: a phone and tablet app of its own, syncing more than the open documents between devices, pen input and audio recordings in notes, and giving screen readers the whole document.
 
 NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 
@@ -94,7 +94,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
 - **Dictation:** speech to text at the caret and transcripts of audio files, by a Whisper model that runs on your computer.
 - **Search by meaning:** a question in plain language finds the code or the notes that answer it, with an embedding model of your own Ollama and an index that stays on your computer. The agent can use it too.
-- **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, a CSV table view and Markdown table tools.
+- **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks and a graph view with groups, local graph and timelapse, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, a CSV table view and Markdown table tools.
 - **Together:** several people edit a document at once and see each other's carets, connected directly and encrypted, without an account, or through a relay of your own that cannot read along. The web app can join. See [docs/COLLABORATION.md](docs/COLLABORATION.md).
 - **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, Markdown exported to and imported from Word, EPUB and HTML without Pandoc, an image viewer and a PDF viewer.
 - **Extending:** NotepadEX's own sandboxed WebAssembly plugins on every platform and in the web app ([docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md)), Lua scripts with a console, events and shortcuts, Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
@@ -151,7 +151,7 @@ cargo test --workspace --all-targets
 
 - [ ] Complete the editor: menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
 - [x] First public release (v0.2.1: Windows, macOS, Linux, web)
-- [x] Ahead of VS Code and Zed in the [feature comparison](https://www.notepadex.com/compare/) (v0.6.0: 87%)
+- [x] Ahead of VS Code and Zed in the [feature comparison](https://www.notepadex.com/compare/) (23 December 2026: 97%)
 - [ ] In the Windows Package Manager catalog (`winget install notepadex`, in review)
 - [ ] New features beyond the classic editor
 - [ ] Ports to other platforms

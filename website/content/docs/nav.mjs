@@ -8,7 +8,7 @@ export const sections = [
   { slug: "search", pages: ["find-and-replace", "regular-expressions", "find-in-files", "go-to-file", "structural-search", "search-by-meaning", "search-results"] },
   { slug: "code", pages: ["syntax-highlighting", "user-defined-languages", "language-servers", "outline-and-breadcrumbs", "formatting", "tasks", "terminal", "http-client", "git", "github", "debugger", "test-explorer", "notebooks-and-repl", "databases", "compare", "wsl", "dev-containers"] },
   { slug: "files", pages: ["workspace-and-projects", "sessions-and-backup", "local-history", "monitoring", "log-viewer", "data-tree", "csv-tables", "hex-editor", "huge-files", "password-protected-files", "sftp", "image-and-pdf-viewers", "markdown-preview", "note-properties-and-queries", "tasks-and-kanban", "printing", "word-epub-and-html", "windows-and-tabs"] },
-  { slug: "notes", pages: ["wiki-links-and-graph", "daily-notes-and-templates", "live-markdown", "canvas"] },
+  { slug: "notes", pages: ["linked-notes-and-graph", "daily-notes-and-templates", "live-markdown", "canvas"] },
   { slug: "ai", pages: ["agent-panel", "inline-assist-and-completions"] },
   { slug: "sync", pages: ["collaboration", "dropbox-sync", "google-drive-onedrive", "synced-sessions", "settings-sync", "own-dropbox-app"] },
   { slug: "integrations", pages: ["claude-mcp", "mcp-clients", "gist-and-webhooks", "web-clipper", "context-servers"] },
