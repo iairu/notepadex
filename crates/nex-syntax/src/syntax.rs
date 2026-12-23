@@ -25,16 +25,17 @@ pub struct Span {
     pub key: u32,
 }
 
-/// Texts of fewer bytes are always parsed at once.
+/// Edits of texts of fewer bytes are parsed, and highlighted, at once;
+/// those of longer ones in the background.
 #[cfg(not(target_arch = "wasm32"))]
-const SHORT: usize = 32 << 10;
-/// How long parsing an edit may keep the caller waiting; a parse that
-/// takes longer is made in the background.
-#[cfg(not(target_arch = "wasm32"))]
-const PATIENCE: std::time::Duration = std::time::Duration::from_millis(2);
+pub const SHORT: usize = 32 << 10;
 
 /// An injected language and its tree.
 type Injected = (Arc<HighlightConfig>, Tree);
+/// The language and the range (bytes of the document) of an injection.
+type Place = (String, usize, usize);
+/// Finds or makes the tree of an injection, whose text is given.
+type Inject<'a> = dyn FnMut(&Place, &str) -> Option<Injected> + 'a;
 
 /// One document's tree.
 pub struct DocSyntax {
@@ -46,7 +47,11 @@ pub struct DocSyntax {
     text: Arc<String>,
     /// Trees of injected languages, by language and range; those whose
     /// text an edit touches are dropped.
-    injected: HashMap<(String, usize, usize), Option<Injected>>,
+    injected: HashMap<Place, Option<Injected>>,
+    /// The languages injected so far, by the name they were asked for.
+    languages: HashMap<String, Option<Arc<HighlightConfig>>>,
+    /// How many trees there were: another number means other highlights.
+    trees: u64,
     #[cfg(not(target_arch = "wasm32"))]
     job: Option<Job>,
     /// Called when a parse in the background is done.
@@ -59,6 +64,17 @@ pub struct DocSyntax {
 pub struct Items {
     pub outline: Vec<crate::outline::OutlineItem>,
     pub runnables: Vec<crate::runnables::Runnable>,
+}
+
+/// What [`DocSyntax::highlights_behind`] makes.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct Highlights {
+    pub spans: Vec<Span>,
+    /// Trees of injections that were made for it.
+    injected: Vec<(Place, Option<Injected>)>,
+    /// A language is injected that only [`DocSyntax::highlights`] can load
+    /// or parse: the spans lack it.
+    pub partial: bool,
 }
 
 /// A parse in the background.
@@ -80,6 +96,8 @@ impl DocSyntax {
             tree: None,
             text: Arc::default(),
             injected: HashMap::new(),
+            languages: HashMap::new(),
+            trees: 0,
             #[cfg(not(target_arch = "wasm32"))]
             job: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -109,6 +127,11 @@ impl DocSyntax {
         false
     }
 
+    /// A number that changes with every tree that was parsed.
+    pub fn trees(&self) -> u64 {
+        self.trees
+    }
+
     /// Takes the tree a parse in the background made, when it is done.
     pub fn poll(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
@@ -130,6 +153,7 @@ impl DocSyntax {
                     tree.edit(e);
                 }
                 self.tree = Some(tree);
+                self.trees += 1;
                 if !edits.is_empty() {
                     self.parse();
                 }
@@ -260,8 +284,7 @@ impl DocSyntax {
     /// what a long document is typed in with. False when the edit does not
     /// fit the text; it is unchanged then.
     ///
-    /// An edit that takes long to parse (it leaves a string or a bracket
-    /// open, or many places changed) is parsed in the background: see
+    /// An edit of a long text is parsed in the background: see
     /// [`pending`](Self::pending).
     pub fn edit(&mut self, edit: &InputEdit, inserted: &str) -> bool {
         self.poll();
@@ -314,10 +337,7 @@ impl DocSyntax {
         #[cfg(not(target_arch = "wasm32"))]
         if self.text.len() >= SHORT && self.tree.is_some() {
             let _ = self.parser.set_language(&self.config.language);
-            match self.parse_for(PATIENCE) {
-                Some(tree) => self.tree = Some(tree),
-                None => self.parse_behind(),
-            }
+            self.parse_behind();
             return;
         }
         self.parse_now();
@@ -327,31 +347,7 @@ impl DocSyntax {
     fn parse_now(&mut self) {
         let _ = self.parser.set_language(&self.config.language);
         self.tree = self.parser.parse(&*self.text, self.tree.as_ref());
-    }
-
-    /// Parses the text, but gives up after `time`.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn parse_for(&mut self, time: std::time::Duration) -> Option<Tree> {
-        let began = std::time::Instant::now();
-        let mut progress = |_: &tree_sitter::ParseState| {
-            if began.elapsed() > time {
-                std::ops::ControlFlow::Break(())
-            } else {
-                std::ops::ControlFlow::Continue(())
-            }
-        };
-        let options = tree_sitter::ParseOptions::new().progress_callback(&mut progress);
-        let text = self.text.as_bytes();
-        let tree = self.parser.parse_with_options(
-            &mut |at, _| text.get(at..).unwrap_or_default(),
-            self.tree.as_ref(),
-            Some(options),
-        );
-        if tree.is_none() {
-            // or it would go on with this text at the next one
-            self.parser.reset();
-        }
-        tree
+        self.trees += 1;
     }
 
     /// Parses the text in the background.
@@ -393,147 +389,87 @@ impl DocSyntax {
         let Some(tree) = self.tree.clone() else {
             return Vec::new();
         };
-        let mut paint = vec![u32::MAX; range.len()];
-        let config = self.config.clone();
-        let text = self.text.clone();
-        self.paint(
-            registry,
-            &config,
-            tree.root_node(),
-            &text,
-            0,
-            range.clone(),
-            &mut paint,
-            keep,
-            0,
-        );
-        let mut out: Vec<Span> = Vec::new();
-        for (i, &key) in paint.iter().enumerate() {
-            if key == u32::MAX {
-                continue;
+        let (config, text) = (self.config.clone(), self.text.clone());
+        spans_of(&config, &tree, &text, range, keep, &mut |place, text| {
+            if !self.injected.contains_key(place) {
+                let parsed = self.parse_injection(registry, &place.0, text);
+                self.injected.insert(place.clone(), parsed);
             }
-            let at = range.start + i;
-            match out.last_mut() {
-                Some(s) if s.key == key && s.end == at => s.end = at + 1,
-                _ => out.push(Span {
-                    start: at,
-                    end: at + 1,
-                    key,
-                }),
-            }
-        }
-        out
+            self.injected.get(place).cloned().flatten()
+        })
     }
 
-    /// Paints the captures of `root` (whose text is `text`, starting at
-    /// `offset` of the document) over `paint`, which covers `range` of the
-    /// document, and then what is injected into it.
-    #[allow(clippy::too_many_arguments)]
-    fn paint(
+    /// The [`highlights`](Self::highlights) of `range` made in the
+    /// background. `keep` tells by key what is drawn; so are the keys
+    /// after its end. [`took`](Self::took) wants to see what comes.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn highlights_behind(
         &mut self,
-        registry: &mut Registry,
-        config: &HighlightConfig,
-        root: Node,
-        text: &str,
-        offset: usize,
         range: Range<usize>,
-        paint: &mut [u32],
-        keep: &dyn Fn(u32) -> bool,
-        depth: usize,
-    ) {
-        // the part of `text` that is shown
-        let local = range.start.saturating_sub(offset)..range.end.saturating_sub(offset);
-        let local = local.start.min(text.len())..local.end.min(text.len());
-        if local.is_empty() {
-            return;
-        }
-        let bytes = text.as_bytes();
-        let mut found: Vec<(usize, usize, usize, u32)> = Vec::new();
-        {
-            let mut cursor = QueryCursor::new();
-            cursor.set_byte_range(local.clone());
-            let mut captures = cursor.captures(&config.highlights, root, bytes);
-            while let Some((m, index)) = captures.next() {
-                let c = m.captures()[*index];
-                let Some(Some(key)) = config.capture_keys.get(c.index as usize) else {
-                    continue;
+        keep: Vec<bool>,
+    ) -> std::sync::mpsc::Receiver<Highlights> {
+        self.poll();
+        let (send, done) = std::sync::mpsc::channel();
+        let range = range.start.min(self.text.len())..range.end.min(self.text.len());
+        let (config, text, tree) = (self.config.clone(), self.text.clone(), self.tree.clone());
+        let near: HashMap<Place, Option<Injected>> = self
+            .injected
+            .iter()
+            .filter(|(p, _)| p.1 < range.end && p.2 > range.start)
+            .map(|(p, i)| (p.clone(), i.clone()))
+            .collect();
+        let languages = self.languages.clone();
+        let wake = self.wake.clone();
+        std::thread::spawn(move || {
+            let mut made: HashMap<Place, Option<Injected>> = HashMap::new();
+            let mut partial = false;
+            let keep = |k: u32| keep.get(k as usize).copied().unwrap_or(true);
+            let mut inject = |place: &Place, text: &str| {
+                if let Some(i) = near.get(place).or_else(|| made.get(place)) {
+                    return i.clone();
+                }
+                let config = match languages.get(&place.0) {
+                    Some(Some(c)) if !c.wasm => c.clone(),
+                    Some(None) => return None,
+                    _ => {
+                        partial = true;
+                        return None;
+                    }
                 };
-                if !keep(*key) {
-                    continue;
+                let mut parser = Parser::new();
+                let tree = parser
+                    .set_language(&config.language)
+                    .ok()
+                    .and_then(|_| parser.parse(text, None));
+                let found = tree.map(|t| (config, t));
+                made.insert(place.clone(), found.clone());
+                found
+            };
+            let spans = match &tree {
+                Some(tree) if !range.is_empty() => {
+                    spans_of(&config, tree, &text, range, &keep, &mut inject)
                 }
-                let r = c.node.byte_range();
-                found.push((r.start, r.end, m.pattern_index, *key));
+                _ => Vec::new(),
+            };
+            // before the text is handed back: an edit then need not copy it
+            drop(text);
+            let _ = send.send(Highlights {
+                spans,
+                injected: made.into_iter().collect(),
+                partial,
+            });
+            if let Some(wake) = wake {
+                wake();
             }
-        }
-        // outer nodes first, so that what is inside them paints over
-        // them; of the patterns for the same node the last one wins
-        found.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
-        for (start, end, _, key) in found {
-            fill(paint, &range, offset + start..offset + end, key);
-        }
+        });
+        done
+    }
 
-        if depth >= MAX_DEPTH {
-            return;
-        }
-        let Some(injections) = &config.injections else {
-            return;
-        };
-        let Some(content_index) = config.injection_content else {
-            return;
-        };
-        let mut wanted: Vec<(String, usize, usize)> = Vec::new();
-        {
-            let mut cursor = QueryCursor::new();
-            cursor.set_byte_range(local.clone());
-            let mut matches = cursor.matches(injections, root, bytes);
-            while let Some(m) = matches.next() {
-                let mut lang = injections
-                    .property_settings(m.pattern_index)
-                    .iter()
-                    .find(|p| &*p.key == "injection.language" || &*p.key == "language")
-                    .and_then(|p| p.value.as_deref().map(str::to_string));
-                let mut content = None;
-                for c in m.captures() {
-                    if c.index == content_index {
-                        content = Some(c.node.byte_range());
-                    } else if Some(c.index) == config.injection_language {
-                        if let Ok(t) = c.node.utf8_text(bytes) {
-                            lang = Some(t.trim().to_string());
-                        }
-                    }
-                }
-                if let (Some(lang), Some(r)) = (lang, content) {
-                    if !r.is_empty() && r.start < local.end && r.end > local.start {
-                        wanted.push((lang.to_lowercase(), r.start, r.end));
-                    }
-                }
-            }
-        }
-        for (lang, start, end) in wanted {
-            // the tree of a text that was edited since may cut a character
-            let Some(inner_text) = text.get(start..end) else {
-                continue;
-            };
-            let key = (lang.clone(), offset + start, offset + end);
-            if !self.injected.contains_key(&key) {
-                let parsed = self.parse_injection(registry, &lang, inner_text);
-                self.injected.insert(key.clone(), parsed);
-            }
-            let Some(Some((inner, tree))) = self.injected.get(&key).cloned() else {
-                continue;
-            };
-            self.paint(
-                registry,
-                &inner,
-                tree.root_node(),
-                inner_text,
-                offset + start,
-                range.clone(),
-                paint,
-                keep,
-                depth + 1,
-            );
-        }
+    /// Keeps the trees made along with `h`, when the text is still the one
+    /// it was made of.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn took(&mut self, h: &mut Highlights) {
+        self.injected.extend(h.injected.drain(..));
     }
 
     fn parse_injection(
@@ -542,7 +478,9 @@ impl DocSyntax {
         lang: &str,
         text: &str,
     ) -> Option<Injected> {
-        let config = registry.by_name(lang)?;
+        let config = registry.by_name(lang);
+        self.languages.insert(lang.to_string(), config.clone());
+        let config = config?;
         let mut parser = if config.wasm {
             registry.parser(&config)
         } else {
@@ -556,6 +494,151 @@ impl DocSyntax {
             self.parser = parser;
         }
         Some((config, tree?))
+    }
+}
+
+/// The highlights of `range` of `text`, whose tree is `tree`: without
+/// overlaps and in order.
+fn spans_of(
+    config: &HighlightConfig,
+    tree: &Tree,
+    text: &str,
+    range: Range<usize>,
+    keep: &dyn Fn(u32) -> bool,
+    inject: &mut Inject,
+) -> Vec<Span> {
+    let mut paint = vec![u32::MAX; range.len()];
+    paint_node(
+        config,
+        tree.root_node(),
+        text,
+        0,
+        range.clone(),
+        &mut paint,
+        keep,
+        0,
+        inject,
+    );
+    let mut out: Vec<Span> = Vec::new();
+    for (i, &key) in paint.iter().enumerate() {
+        if key == u32::MAX {
+            continue;
+        }
+        let at = range.start + i;
+        match out.last_mut() {
+            Some(s) if s.key == key && s.end == at => s.end = at + 1,
+            _ => out.push(Span {
+                start: at,
+                end: at + 1,
+                key,
+            }),
+        }
+    }
+    out
+}
+
+/// Paints the captures of `root` (whose text is `text`, starting at
+/// `offset` of the document) over `paint`, which covers `range` of the
+/// document, and then what is injected into it.
+#[allow(clippy::too_many_arguments)]
+fn paint_node(
+    config: &HighlightConfig,
+    root: Node,
+    text: &str,
+    offset: usize,
+    range: Range<usize>,
+    paint: &mut [u32],
+    keep: &dyn Fn(u32) -> bool,
+    depth: usize,
+    inject: &mut Inject,
+) {
+    // the part of `text` that is shown
+    let local = range.start.saturating_sub(offset)..range.end.saturating_sub(offset);
+    let local = local.start.min(text.len())..local.end.min(text.len());
+    if local.is_empty() {
+        return;
+    }
+    let bytes = text.as_bytes();
+    let mut found: Vec<(usize, usize, usize, u32)> = Vec::new();
+    {
+        let mut cursor = QueryCursor::new();
+        cursor.set_byte_range(local.clone());
+        let mut captures = cursor.captures(&config.highlights, root, bytes);
+        while let Some((m, index)) = captures.next() {
+            let c = m.captures()[*index];
+            let Some(Some(key)) = config.capture_keys.get(c.index as usize) else {
+                continue;
+            };
+            if !keep(*key) {
+                continue;
+            }
+            let r = c.node.byte_range();
+            found.push((r.start, r.end, m.pattern_index, *key));
+        }
+    }
+    // outer nodes first, so that what is inside them paints over
+    // them; of the patterns for the same node the last one wins
+    found.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
+    for (start, end, _, key) in found {
+        fill(paint, &range, offset + start..offset + end, key);
+    }
+
+    if depth >= MAX_DEPTH {
+        return;
+    }
+    let Some(injections) = &config.injections else {
+        return;
+    };
+    let Some(content_index) = config.injection_content else {
+        return;
+    };
+    let mut wanted: Vec<(String, usize, usize)> = Vec::new();
+    {
+        let mut cursor = QueryCursor::new();
+        cursor.set_byte_range(local.clone());
+        let mut matches = cursor.matches(injections, root, bytes);
+        while let Some(m) = matches.next() {
+            let mut lang = injections
+                .property_settings(m.pattern_index)
+                .iter()
+                .find(|p| &*p.key == "injection.language" || &*p.key == "language")
+                .and_then(|p| p.value.as_deref().map(str::to_string));
+            let mut content = None;
+            for c in m.captures() {
+                if c.index == content_index {
+                    content = Some(c.node.byte_range());
+                } else if Some(c.index) == config.injection_language {
+                    if let Ok(t) = c.node.utf8_text(bytes) {
+                        lang = Some(t.trim().to_string());
+                    }
+                }
+            }
+            if let (Some(lang), Some(r)) = (lang, content) {
+                if !r.is_empty() && r.start < local.end && r.end > local.start {
+                    wanted.push((lang.to_lowercase(), r.start, r.end));
+                }
+            }
+        }
+    }
+    for (lang, start, end) in wanted {
+        // the tree of a text that was edited since may cut a character
+        let Some(inner_text) = text.get(start..end) else {
+            continue;
+        };
+        let Some((inner, tree)) = inject(&(lang, offset + start, offset + end), inner_text) else {
+            continue;
+        };
+        paint_node(
+            &inner,
+            tree.root_node(),
+            inner_text,
+            offset + start,
+            range.clone(),
+            paint,
+            keep,
+            depth + 1,
+            inject,
+        );
     }
 }
 

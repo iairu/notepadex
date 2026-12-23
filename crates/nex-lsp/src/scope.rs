@@ -584,7 +584,9 @@ mod tests {
         };
         let to = |p: &Path| Some(p.to_string_lossy().into_owned());
         let excluded = |l: &RustLoad| l.settings()[RUST]["files"]["exclude"].clone();
-        let path = |p: &str| to(&dir.join(p)).unwrap();
+        // with the separators of this system throughout
+        let at = |p: &str| dir.join(p).components().collect::<PathBuf>();
+        let path = |p: &str| to(&at(p)).unwrap();
         let mut load = RustLoad::new(&r, true);
         let file = RustProject::Detached(dir.join("a.rs"));
         assert!(load.add(file, &to, true));
@@ -593,7 +595,7 @@ mod tests {
             json!(["mine", path("one"), path("p"), path("photos")])
         );
         // a file further down, and a project
-        let file = |p: &str| RustProject::Detached(dir.join(p));
+        let file = |p: &str| RustProject::Detached(at(p));
         assert!(load.add(file("p/src/b.rs"), &to, true));
         assert!(!load.add(file("p/src/b.rs"), &to, true), "known");
         let one = RustProject::Manifest(dir.join("one/Cargo.toml"));

@@ -294,6 +294,104 @@ pub struct State {
     /// Expand Selection: the ranges around the caret, innermost first, and
     /// how far out the selection is.
     selection: Option<SelectionWalk>,
+    /// What other threads make of long answers.
+    #[cfg(not(target_arch = "wasm32"))]
+    late: Vec<Late>,
+    /// The answer of each kind that came last, by tab.
+    newest: HashMap<(u64, &'static str), u64>,
+    /// How many answers came: the number of the last.
+    answers: u64,
+}
+
+/// Answers of fewer entries are dealt with at once.
+#[cfg(not(target_arch = "wasm32"))]
+const FEW: usize = 200;
+
+/// A long answer on its way to the editor's view.
+#[cfg(not(target_arch = "wasm32"))]
+struct Late {
+    of: (u64, &'static str),
+    number: u64,
+    /// The text of the document it is about.
+    revision: u64,
+    done: std::sync::mpsc::Receiver<Show>,
+}
+
+/// Puts something in the view.
+#[cfg(not(target_arch = "wasm32"))]
+type Show = Box<dyn FnOnce(&mut crate::lsp_ui::LspView) + Send>;
+
+/// Has `show` put in the view what `make` makes of an answer with `count`
+/// entries; of a long one it is made on another thread, so that typing
+/// goes on. `of`: the tab, and the kind of answer, of which a newer one
+/// takes the place of those still on their way.
+pub fn behind<T: Send + 'static>(
+    app: &mut App,
+    ctx: &egui::Context,
+    of: (u64, &'static str),
+    count: usize,
+    make: impl FnOnce() -> T + Send + 'static,
+    show: impl FnOnce(&mut crate::lsp_ui::LspView, T) + Send + 'static,
+) {
+    let Some(i) = tab_index(app, of.0) else {
+        return;
+    };
+    let st = state(app, ctx);
+    st.answers += 1;
+    let number = st.answers;
+    st.newest.insert(of, number);
+    #[cfg(not(target_arch = "wasm32"))]
+    if count >= FEW {
+        let (send, done) = std::sync::mpsc::channel::<Show>();
+        let revision = app.tabs[i].doc.revision();
+        let wake = ctx.clone();
+        std::thread::spawn(move || {
+            let made = make();
+            let _ = send.send(Box::new(move |view| show(view, made)));
+            wake.request_repaint();
+        });
+        state(app, ctx).late.push(Late {
+            of,
+            number,
+            revision,
+            done,
+        });
+        return;
+    }
+    let _ = (count, number);
+    show(&mut app.tabs[i].view.lsp, make());
+}
+
+/// Forgets what is on its way to the view of `tab`: its server stopped.
+pub fn drop_late(app: &mut App, ctx: &egui::Context, tab: u64) {
+    state(app, ctx).newest.retain(|(id, _), _| *id != tab);
+}
+
+/// Shows what the other threads have ready.
+pub fn take_late(app: &mut App, ctx: &egui::Context) {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::sync::mpsc::TryRecvError;
+        let mut waiting = Vec::new();
+        for late in std::mem::take(&mut state(app, ctx).late) {
+            let show = match late.done.try_recv() {
+                Ok(show) => show,
+                Err(TryRecvError::Empty) => {
+                    waiting.push(late);
+                    continue;
+                }
+                Err(TryRecvError::Disconnected) => continue,
+            };
+            let newest = state(app, ctx).newest.get(&late.of) == Some(&late.number);
+            let tab = tab_index(app, late.of.0).map(|i| &mut app.tabs[i]);
+            if let Some(t) = tab.filter(|t| newest && t.doc.revision() == late.revision) {
+                show(&mut t.view.lsp);
+            }
+        }
+        state(app, ctx).late = waiting;
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = (app, ctx);
 }
 
 struct Caps {
@@ -710,6 +808,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         st.outlines.retain(|id, _| ids.contains(id));
         st.triggers.retain(|id, _| ids.contains(id));
         st.colors.retain(|id, _| ids.contains(id));
+        st.newest.retain(|(id, _), _| ids.contains(id));
     }
     popups(app, ctx);
     let Some((index, tab)) = running_tab(app, ctx) else {
@@ -1208,27 +1307,32 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
             });
         }
         (Pending::Inlay { tab, revision }, Answer::InlayHints(hints)) => {
+            let count = hints.len();
             let Some(i) = tab_index(app, tab) else {
                 return true;
             };
             if app.tabs[i].doc.revision() != revision {
                 return true;
             }
-            let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
-            for h in hints {
-                let label = h.label.trim().to_string();
-                if !label.is_empty() {
-                    by_line
-                        .entry(h.position.line as usize)
-                        .or_default()
-                        .push(label);
+            let make = move || -> Vec<(usize, String)> {
+                let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+                for h in &hints {
+                    let label = h.label.trim().to_string();
+                    if !label.is_empty() {
+                        by_line
+                            .entry(h.position.line as usize)
+                            .or_default()
+                            .push(label);
+                    }
                 }
-            }
-            let view = &mut app.tabs[i].view.lsp;
-            view.virtual_text.retain(|(_, t)| t.starts_with('\u{25B8}'));
-            view.virtual_text
-                .extend(by_line.into_iter().map(|(l, v)| (l, v.join("  "))));
-            view.virtual_text.sort_by_key(|(l, _)| *l);
+                let join = |(l, v): (usize, Vec<String>)| (l, v.join("  "));
+                by_line.into_iter().map(join).collect()
+            };
+            behind(app, ctx, (tab, "inlay hints"), count, make, |view, new| {
+                view.virtual_text.retain(|(_, t)| t.starts_with('\u{25B8}'));
+                view.virtual_text.extend(new);
+                view.virtual_text.sort_by_key(|(l, _)| *l);
+            });
         }
         (Pending::Lenses { tab, revision }, Answer::CodeLenses(lenses)) => {
             let Some(i) = tab_index(app, tab) else {
@@ -1237,25 +1341,38 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
             if app.tabs[i].doc.revision() != revision {
                 return true;
             }
-            let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
-            for l in &lenses {
-                if let Some(c) = &l.command {
-                    by_line
-                        .entry(l.range.start.line as usize)
-                        .or_default()
-                        .push(c.title.clone());
+            let titles: Vec<(usize, String)> = lenses
+                .iter()
+                .filter_map(|l| {
+                    Some((
+                        l.range.start.line as usize,
+                        l.command.as_ref()?.title.clone(),
+                    ))
+                })
+                .collect();
+            let make = move || -> Vec<(usize, String)> {
+                let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+                for (line, title) in titles {
+                    by_line.entry(line).or_default().push(title);
                 }
-            }
-            let view = &mut app.tabs[i].view.lsp;
+                let join =
+                    |(l, v): (usize, Vec<String>)| (l, format!("\u{25B8} {}", v.join(" | ")));
+                by_line.into_iter().map(join).collect()
+            };
             // lens titles start with a marker; inlay hints keep their place
-            view.virtual_text
-                .retain(|(_, t)| !t.starts_with('\u{25B8}'));
-            view.virtual_text.extend(
-                by_line
-                    .into_iter()
-                    .map(|(l, v)| (l, format!("\u{25B8} {}", v.join(" | ")))),
+            behind(
+                app,
+                ctx,
+                (tab, "lenses"),
+                lenses.len(),
+                make,
+                |view, new| {
+                    view.virtual_text
+                        .retain(|(_, t)| !t.starts_with('\u{25B8}'));
+                    view.virtual_text.extend(new);
+                    view.virtual_text.sort_by_key(|(l, _)| *l);
+                },
             );
-            view.virtual_text.sort_by_key(|(l, _)| *l);
             native(app, ctx).lenses.insert(tab, lenses);
         }
         (Pending::Semantic { tab, revision }, Answer::SemanticTokens(tokens)) => {
@@ -1266,8 +1383,19 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
             if doc.revision() != revision {
                 return true;
             }
-            let spans = semantic_spans(doc, &tokens);
-            app.tabs[i].view.lsp.semantic = Some(Arc::new(spans));
+            let places = doc.places();
+            let count = tokens.len();
+            let make = move || Arc::new(semantic_spans(&places, &tokens));
+            behind(
+                app,
+                ctx,
+                (tab, "semantic tokens"),
+                count,
+                make,
+                |view, spans| {
+                    view.semantic = Some(spans);
+                },
+            );
         }
         (Pending::Folding { tab, revision }, Answer::FoldingRanges(ranges)) => {
             let Some(i) = tab_index(app, tab) else {
@@ -1876,7 +2004,7 @@ pub fn capture_for(token_type: &str, modifiers: &[String]) -> Option<&'static st
 }
 
 fn semantic_spans(
-    doc: &Document,
+    doc: &nex_core::Places,
     tokens: &[nex_lsp::features::SemanticToken],
 ) -> Vec<SemanticSpan> {
     let lines = doc.len_lines();
@@ -1888,7 +2016,7 @@ fn semantic_spans(
             if line >= lines {
                 return None;
             }
-            let start = doc.line_start(line);
+            let start = doc.utf16_to_pos(line, 0);
             let a = doc.utf16_to_pos(line, t.start as usize) - start;
             let b = doc.utf16_to_pos(line, (t.start + t.length) as usize) - start;
             (b > a).then_some(SemanticSpan {

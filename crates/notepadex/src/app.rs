@@ -4966,7 +4966,9 @@ impl App {
                              shown: &crate::syntax::Shown| {
             let mut runs = match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(tab_id, name, doc, first, last),
-                None => syntax.lines(tab_id, language, doc, extension_theme, first, last, shown),
+                None => {
+                    syntax.lines_soon(tab_id, language, doc, extension_theme, first, last, shown)
+                }
             };
             if let Some(spans) = &semantic {
                 crate::lsp::overlay_semantic(&mut runs, first, last, spans, |capture| {

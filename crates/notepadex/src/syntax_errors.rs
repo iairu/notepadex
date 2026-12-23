@@ -187,25 +187,27 @@ fn known(marks: &[Squiggle], server: &[Squiggle], doc: &Document) -> Vec<usize> 
     if marks.is_empty() || server.iter().all(|s| s.severity != 1) {
         return Vec::new();
     }
-    let last = doc.len_chars();
-    let lines: Vec<(usize, usize)> = marks
+    // by their starts, each with the furthest end so far
+    let mut errors: Vec<(usize, usize)> = server
         .iter()
-        .map(|m| {
-            let line = doc.line_of(m.start.min(last));
-            (doc.line_start(line), doc.line_end(line))
-        })
+        .filter(|s| s.severity == 1)
+        .map(|s| (s.start, s.end))
         .collect();
-    let mut out = vec![false; marks.len()];
-    for s in server.iter().filter(|s| s.severity == 1) {
-        let from = lines.partition_point(|l| l.1 < s.start);
-        for (i, l) in lines.iter().enumerate().skip(from) {
-            if l.0 > s.end {
-                break;
-            }
-            out[i] = true;
-        }
+    errors.sort_unstable();
+    let mut furthest = 0;
+    for e in &mut errors {
+        furthest = furthest.max(e.1);
+        e.1 = furthest;
     }
-    (0..out.len()).filter(|i| out[*i]).collect()
+    let last = doc.len_chars();
+    let on_its_line = |m: &Squiggle| {
+        let line = doc.line_of(m.start.min(last));
+        let before = errors.partition_point(|e| e.0 <= doc.line_end(line));
+        before > 0 && errors[before - 1].1 >= doc.line_start(line)
+    };
+    (0..marks.len())
+        .filter(|i| on_its_line(&marks[*i]))
+        .collect()
 }
 
 /// Every frame, before tab `index` is drawn with the document of tab
