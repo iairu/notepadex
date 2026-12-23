@@ -454,23 +454,16 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         return;
     };
     // the document of that file: open it if it is not
-    let index = match app
-        .tabs
-        .iter()
-        .position(|t| t.doc.path.as_deref() == Some(&file))
-    {
-        Some(i) => {
-            app.activate(i);
-            i
-        }
-        None => {
-            app.open_path(&file);
-            app.active
-        }
-    };
+    let at = file.clone();
     match what {
-        "compare" => compare(app, &file, &e),
-        "restore" => restore(app, ctx, index, &file, &e),
+        "compare" => app.open_path_then(&at, move |app| compare(app, &file, &e)),
+        "restore" => {
+            let ctx = ctx.clone();
+            app.open_path_then(&at, move |app| {
+                let index = app.active;
+                restore(app, &ctx, index, &file, &e);
+            });
+        }
         _ => {
             if let Err(err) = delete(&root(), &file, &e.id) {
                 app.notify(ctx, err.to_string());

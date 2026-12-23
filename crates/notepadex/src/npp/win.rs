@@ -1797,7 +1797,7 @@ fn script(app: &mut App, ctx: &egui::Context) {
             log.push_str(&format!("ran command {id}\n"));
         }
         None if step.starts_with("open:") => {
-            app.open_path(Path::new(&step[5..]));
+            crate::opening::open_now(app, Path::new(&step[5..]));
             log.push_str("opened\n");
         }
         None => log.push_str("no such entry\n"),

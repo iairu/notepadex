@@ -1148,24 +1148,19 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
 
 /// Shows where the program stopped.
 fn reveal(app: &mut App, path: &Path, line: usize) {
-    let known = app
-        .tabs
-        .iter()
-        .position(|t| t.doc.path.as_deref() == Some(path));
-    match known {
-        Some(i) => app.activate(i),
-        None if path.is_file() => app.open_path(path),
-        None => return,
+    let known = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
+    if !app.tabs.iter().any(known) && !path.is_file() {
+        return;
     }
-    let tab = &mut app.tabs[app.active];
-    if tab.doc.path.as_deref() == Some(path) {
+    app.open_path_then(path, move |app| {
+        let tab = app.tab();
         let pos = tab
             .doc
             .line_start(line.min(tab.doc.len_lines().saturating_sub(1)));
         tab.doc.set_caret(pos, false);
         tab.view.reveal_caret = true;
         tab.view.desired_col = None;
-    }
+    });
 }
 
 fn push_output(output: &mut String, text: &str) {

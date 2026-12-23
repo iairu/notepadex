@@ -138,6 +138,7 @@ mod notes;
 mod notes_graph;
 mod npp;
 mod ocr;
+mod opening;
 mod os_window;
 #[cfg(not(target_arch = "wasm32"))]
 mod outside;
@@ -150,7 +151,6 @@ mod platform;
 mod plugins_admin;
 mod prefs;
 mod prefs_window;
-mod preload;
 mod print;
 mod print_pdf;
 mod print_ui;

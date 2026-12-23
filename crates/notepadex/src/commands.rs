@@ -533,24 +533,10 @@ impl App {
             IDM_FILE_NEW => self.new_document(),
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
             IDM_FILE_RELOAD => {
-                if let Some(path) = self.tab().doc.path.clone() {
-                    #[cfg(target_arch = "wasm32")]
-                    if crate::platform::web_fs::wait_for(&path, move |app| {
-                        app.pending_commands.push(IDM_FILE_RELOAD)
-                    }) {
-                        return;
-                    }
-                    match crate::editorconfig::load(self, &path) {
-                        Ok(doc) => {
-                            let tab = self.tab();
-                            let caret = tab.doc.sel.caret;
-                            tab.doc = doc;
-                            tab.doc.set_caret(caret, false);
-                            let id = tab.id;
-                            self.watch.synced(id, path);
-                        }
-                        Err(e) => self.dialogs.message("Reload failed", e.to_string()),
-                    }
+                if self.tab().doc.path.is_some() && !crate::file_watch::reload(self, active, false)
+                {
+                    self.dialogs
+                        .message("Reload failed", "The file could not be read.");
                 }
             }
             IDM_FILE_SAVE => {

@@ -118,37 +118,25 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 #[cfg(not(target_arch = "wasm32"))]
 const SNIFF: usize = 64;
 
-/// Opening `path`: when it is an encrypted file, it waits for its password
-/// and true is returned; the caller opens other files as usual.
+/// The bytes of `path` when it is a password-protected file.
 #[cfg(target_arch = "wasm32")]
-pub fn intercept_path(app: &mut App, path: &Path) -> bool {
-    match nex_core::fs::read(path) {
-        Ok(bytes) if nex_core::age::is_encrypted(&bytes) => {
-            queue(app, path.to_path_buf(), bytes);
-            true
-        }
-        _ => false,
-    }
+pub fn locked_bytes(path: &Path) -> Option<Vec<u8>> {
+    let bytes = nex_core::fs::read(path).ok()?;
+    nex_core::age::is_encrypted(&bytes).then_some(bytes)
 }
 
 /// The desktop reads the start of the file only, unless it looks encrypted.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn intercept_path(app: &mut App, path: &Path) -> bool {
+pub fn locked_bytes(path: &Path) -> Option<Vec<u8>> {
     use std::io::Read;
     let mut head = Vec::with_capacity(SNIFF);
-    let Ok(file) = std::fs::File::open(path) else {
-        return false;
-    };
-    if file.take(SNIFF as u64).read_to_end(&mut head).is_err() || !looks_encrypted(&head) {
-        return false;
+    let file = std::fs::File::open(path).ok()?;
+    file.take(SNIFF as u64).read_to_end(&mut head).ok()?;
+    if !looks_encrypted(&head) {
+        return None;
     }
-    match std::fs::read(path) {
-        Ok(bytes) if nex_core::age::is_encrypted(&bytes) => {
-            queue(app, path.to_path_buf(), bytes);
-            true
-        }
-        _ => false,
-    }
+    let bytes = std::fs::read(path).ok()?;
+    nex_core::age::is_encrypted(&bytes).then_some(bytes)
 }
 
 /// The web app opened `name` with these bytes: true when they are
@@ -172,7 +160,8 @@ fn looks_encrypted(head: &[u8]) -> bool {
         || trimmed.starts_with(b"-----BEGIN AGE ENCRYPTED FILE-----")
 }
 
-fn queue(app: &mut App, path: PathBuf, bytes: Vec<u8>) {
+/// Asks the password of a file with these bytes, to open it.
+pub fn queue(app: &mut App, path: PathBuf, bytes: Vec<u8>) {
     if app.encryption.locked.iter().any(|l| l.path == path) {
         return;
     }
@@ -366,18 +355,6 @@ fn wipe(s: &mut String) {
         unsafe { std::ptr::write_volatile(b, 0) };
     }
     s.clear();
-}
-
-/// Restoring the last session: a protected file asks for its password
-/// instead of opening. True when `name` waits for it.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn intercept_session(app: &mut App, name: &str) -> bool {
-    intercept_path(app, Path::new(name))
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn intercept_session(_app: &mut App, _name: &str) -> bool {
-    false
 }
 
 #[cfg(test)]

@@ -432,28 +432,36 @@ pub fn expand_vars(text: &str) -> String {
 /// are refused in the workspace mode.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
-    let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
-        paths.into_iter().partition(|p| p.is_dir());
-    if drop_folder_opens_files(app) || folders.is_empty() {
-        for f in &folders {
-            let mut all = Vec::new();
+    let open_all = drop_folder_opens_files(app);
+    // (they can be on a slow drive)
+    let look = move || {
+        let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
+            paths.into_iter().partition(|p| p.is_dir());
+        let mut all = Vec::new();
+        for f in folders.iter().filter(|_| open_all) {
+            let start = all.len();
             files_in(f, &mut all);
-            all.sort();
-            crate::preload::open(app, &all);
+            all[start..].sort();
         }
-        crate::preload::open(app, &files);
-    } else if !files.is_empty() {
-        app.dialogs.message(
-            "Invalid action",
-            "You can only drop files or folders but not both, because you're in dropping Folder as Project mode.\n\
-             You have to enable \"Open all files of folder instead of launching Folder as Workspace on folder dropping\" \
-             in \"Default Directory\" section of Preferences dialog to make this operation work.",
-        );
-    } else {
-        for f in folders {
-            crate::file_finder::add_folder(app, f);
+        (folders, files, all)
+    };
+    crate::opening::aside(app, look, move |app, (folders, files, mut all)| {
+        if open_all || folders.is_empty() {
+            all.extend(files);
+            crate::opening::open_all(app, all);
+        } else if !files.is_empty() {
+            app.dialogs.message(
+                "Invalid action",
+                "You can only drop files or folders but not both, because you're in dropping Folder as Project mode.\n\
+                 You have to enable \"Open all files of folder instead of launching Folder as Workspace on folder dropping\" \
+                 in \"Default Directory\" section of Preferences dialog to make this operation work.",
+            );
+        } else {
+            for f in folders {
+                crate::file_finder::add_folder(app, f);
+            }
         }
-    }
+    });
 }
 
 /// Every file under `dir`, subfolders included.
@@ -609,14 +617,13 @@ pub fn run(app: &mut App, id: i32) -> bool {
         cmd::IDM_FILE_RESTORELASTCLOSEDFILE => {
             load(app);
             if let Some(path) = app.file_prefs.recent.first().cloned() {
-                open_recent(app, &path);
+                app.open_path(&path);
             }
         }
         cmd::IDM_OPEN_ALL_RECENT_FILE => {
             load(app);
-            for path in app.file_prefs.recent.clone() {
-                open_recent(app, &path);
-            }
+            let recent = app.file_prefs.recent.clone();
+            crate::opening::open_all(app, recent);
         }
         cmd::IDM_CLEAN_RECENT_FILE_LIST => {
             app.file_prefs.recent.clear();
@@ -625,7 +632,7 @@ pub fn run(app: &mut App, id: i32) -> bool {
         _ if (ID_RECENT..ID_RECENT + MAX_RECENT as i32).contains(&id) => {
             let i = (id - ID_RECENT) as usize;
             if let Some(path) = app.file_prefs.recent.get(i).cloned() {
-                open_recent(app, &path);
+                app.open_path(&path);
             }
         }
         _ => return false,
@@ -633,22 +640,23 @@ pub fn run(app: &mut App, id: i32) -> bool {
     true
 }
 
-/// Opens a recent file; one that is gone leaves the list, as Notepad++
-/// offers to do.
-fn open_recent(app: &mut App, path: &Path) {
-    if path.exists() {
-        app.open_path(path);
-    } else {
-        app.file_prefs.recent.retain(|p| p != path);
-        store(app);
-        app.dialogs.message(
-            "Open file",
-            format!(
-                "\"{}\" doesn't exist anymore.\nIt is removed from the recent files.",
-                path.display()
-            ),
-        );
+/// A file that was to be opened is not there: a recent file then leaves the
+/// list, as Notepad++ offers to do, and true is returned.
+pub fn gone(app: &mut App, path: &Path) -> bool {
+    load(app);
+    if !app.file_prefs.recent.iter().any(|p| p == path) {
+        return false;
     }
+    app.file_prefs.recent.retain(|p| p != path);
+    store(app);
+    app.dialogs.message(
+        "Open file",
+        format!(
+            "\"{}\" doesn't exist anymore.\nIt is removed from the recent files.",
+            path.display()
+        ),
+    );
+    true
 }
 
 // ----- the history file ------------------------------------------------------

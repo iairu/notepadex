@@ -32,6 +32,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::{Duration, Instant, SystemTime};
 
 use nex_core::lang::Language;
@@ -424,6 +425,17 @@ struct Cache {
     files: HashMap<PathBuf, Read>,
     /// By document path and language name.
     docs: HashMap<(Option<PathBuf>, &'static str), Found>,
+    /// What the project of a document sets, by its path.
+    projects: HashMap<PathBuf, Project>,
+}
+
+/// A project's `settings.json`. It is read on another thread: the project
+/// can be on a drive that takes long to answer.
+#[derive(Default)]
+struct Project {
+    file: Option<File>,
+    checked: Option<Instant>,
+    reading: Option<Receiver<Option<File>>>,
 }
 
 thread_local! {
@@ -461,6 +473,56 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
     parsed
 }
 
+/// What the project of the document `path` sets, as last read. The first
+/// time the window waits for it a moment.
+fn project(app: &App, path: &Path) -> Option<File> {
+    let mut p = CACHE
+        .with(|c| c.borrow_mut().projects.remove(path))
+        .unwrap_or_default();
+    if p.reading.is_none() && p.checked.is_none_or(|t| t.elapsed() >= RECHECK) {
+        let (send, reading) = channel();
+        let (path, root) = (path.to_path_buf(), crate::tasks::known_root(app, path));
+        let wake = app.opening.wake().filter(|_| p.checked.is_none());
+        std::thread::spawn(move || {
+            #[cfg(test)]
+            crate::opening::tests::be_slow(&path);
+            let _ = send.send(read_project(
+                root.or_else(|| crate::tasks::find_root(&path)),
+            ));
+            if let Some(ctx) = wake {
+                ctx.request_repaint();
+            }
+        });
+        if p.checked.is_none() {
+            let patience = app.opening.patience(crate::opening::PATIENCE);
+            if let Ok(file) = reading.recv_timeout(patience) {
+                p.file = file;
+                p.checked = Some(Instant::now());
+            }
+        }
+        if p.checked.is_none_or(|t| t.elapsed() >= RECHECK) {
+            p.checked = Some(Instant::now());
+            p.reading = Some(reading);
+        }
+    }
+    match p.reading.as_ref().map(|r| r.try_recv()) {
+        None | Some(Err(TryRecvError::Empty)) => {}
+        Some(answer) => {
+            p.file = answer.unwrap_or_default();
+            p.checked = Some(Instant::now());
+            p.reading = None;
+        }
+    }
+    let file = p.file.clone();
+    CACHE.with(|c| c.borrow_mut().projects.insert(path.to_path_buf(), p));
+    file
+}
+
+fn read_project(root: Option<PathBuf>) -> Option<File> {
+    let text = std::fs::read_to_string(project_file(&root?)).ok()?;
+    parse(&text).ok()
+}
+
 /// The global file's `"terminal"` settings.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn terminal() -> Terminal {
@@ -484,13 +546,9 @@ pub fn fonts() -> Fonts {
     })
 }
 
-/// The settings files for a document in project `root`, global first.
-pub fn files_for(root: Option<&Path>) -> Vec<PathBuf> {
-    let mut v = vec![global_file()];
-    if let Some(r) = root {
-        v.push(r.join(".zed").join("settings.json"));
-    }
-    v
+/// The settings file of the project `root`.
+fn project_file(root: &Path) -> PathBuf {
+    root.join(".zed").join("settings.json")
 }
 
 pub fn global_file() -> PathBuf {
@@ -533,7 +591,7 @@ pub fn for_tab(app: &App, index: usize, language: &'static Language) -> Override
     if let Some(o) = cached {
         return o;
     }
-    let root = crate::tasks::project_root(app, path.as_deref());
+    let project = path.as_deref().and_then(|p| project(app, p));
     let file = path
         .as_deref()
         .and_then(Path::file_name)
@@ -541,10 +599,8 @@ pub fn for_tab(app: &App, index: usize, language: &'static Language) -> Override
     let names = names_of(language, file);
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
-        let files: Vec<File> = files_for(root.as_deref())
-            .iter()
-            .filter_map(|p| read(&mut c, p).as_ref().as_ref().ok().cloned())
-            .collect();
+        let global = read(&mut c, &global_file()).as_ref().as_ref().ok().cloned();
+        let files: Vec<File> = global.into_iter().chain(project).collect();
         let overrides = effective(&files, &names);
         c.docs.insert(
             key,

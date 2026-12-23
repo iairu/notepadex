@@ -13,9 +13,13 @@
 //! when the window closes.
 
 use crate::app::App;
+use crate::opening::{Read, What, Why};
 use nex_core::{Document, Encoding, Eol, LangType, Language, Selection};
 use nex_session::{Session, TabState};
-use std::path::PathBuf;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 #[cfg(target_arch = "wasm32")]
 use crate::platform::web_store;
@@ -391,9 +395,49 @@ fn read_backup(_path: &str) -> Option<String> {
     None
 }
 
+/// The files of a session, as they were read.
+#[derive(Default)]
+struct Files(HashMap<PathBuf, Read>);
+
+impl Files {
+    /// Asks for the password of a protected file. True when `name` waits for
+    /// it.
+    fn is_locked(&mut self, app: &mut App, name: &Path) -> bool {
+        match self.0.remove(name) {
+            Some(Read {
+                what: What::Locked(bytes),
+                ..
+            }) => {
+                crate::encryption::queue(app, name.to_path_buf(), bytes);
+                true
+            }
+            Some(read) => {
+                self.0.insert(name.to_path_buf(), read);
+                false
+            }
+            None => false,
+        }
+    }
+
+    /// The document of a file, which is read now if it was not before.
+    fn document(&mut self, app: &App, name: &Path) -> std::io::Result<Document> {
+        let read = self.0.remove(name);
+        let mut read = read.unwrap_or_else(|| {
+            crate::opening::read(&crate::opening::asked(app, name, Why::Session))
+        });
+        read.learn(app);
+        match read.what {
+            What::Text(doc) | What::Notebook(doc) => doc,
+            _ => Err(std::io::ErrorKind::PermissionDenied.into()),
+        }
+    }
+}
+
 /// The document of a session's tab; none for a file that can no longer
 /// be read (unless Preferences > Backup keeps it).
-fn doc_of(app: &App, t: &TabState) -> Option<Document> {
+///
+/// `files` are those that were read.
+fn doc_of(app: &App, t: &TabState, files: &mut Files) -> Option<Document> {
     let mut doc = match (&t.text, &t.name) {
         (Some(text), _) => {
             let mut doc = Document::from_bytes(text.as_bytes());
@@ -405,10 +449,7 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
             }
             doc
         }
-        (None, Some(name)) => match crate::huge_view::open(app, std::path::Path::new(name))
-            .or_else(|| crate::repl::load_notebook(std::path::Path::new(name)))
-            .unwrap_or_else(|| crate::preload::load(std::path::Path::new(name)))
-        {
+        (None, Some(name)) => match files.document(app, std::path::Path::new(name)) {
             Ok(doc) => doc,
             // Preferences > Backup: "Remember inaccessible files from
             // past session"
@@ -532,7 +573,7 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
 /// and takes the session's state. Returns how many documents are open.
 fn open(app: &mut App, session: &Session, replace: bool) -> usize {
     // the files are read at once, those there is no question about
-    let files = (session.tabs.iter())
+    let names = (session.tabs.iter())
         .filter(|t| t.text.is_none())
         .filter_map(|t| t.name.as_deref())
         .filter(|n| {
@@ -543,10 +584,116 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
         })
         .map(PathBuf::from)
         .collect();
-    crate::preload::with(files, || open_tabs(app, session, replace))
+    let mut reading = crate::opening::session(app, names);
+    let mut files = Files(std::mem::take(&mut reading.read));
+    let is_late = |p: &Path| reading.is_late(p);
+    let (count, ids) = open_tabs(app, session, replace, &mut files, &is_late);
+    // those that take long come one by one, to their places
+    let tabs = Rc::new(RefCell::new(ids));
+    let session = Rc::new(session.clone());
+    crate::opening::later(app, reading, |_| {
+        let (tabs, session) = (tabs.clone(), session.clone());
+        Box::new(move |app, read| came_late(app, &session, &mut tabs.borrow_mut(), read))
+    });
+    count
 }
 
-fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
+/// The documents of the session that are not open yet.
+#[cfg(test)]
+pub fn late(app: &App) -> Vec<TabState> {
+    app.session.waiting.clone()
+}
+
+/// A file of `session` is there after all: its document opens (and its clone,
+/// if it has one) among the `tabs` of the others.
+fn came_late(app: &mut App, session: &Session, tabs: &mut Vec<(usize, u64)>, read: Read) {
+    let is_it = |t: &TabState| {
+        t.text.is_none() && t.name.as_deref().map(Path::new) == Some(read.path.as_path())
+    };
+    let came: Vec<usize> = (0..session.tabs.len())
+        .filter(|k| is_it(&session.tabs[*k]))
+        .collect();
+    let place = |k: usize| came.iter().position(|c| *c == k);
+    let own: Vec<TabState> = came
+        .iter()
+        .map(|k| {
+            let t = session.tabs[*k].clone();
+            app.session.waiting.retain(|w| *w != t);
+            TabState {
+                clone_of: t.clone_of.and_then(place),
+                ..t
+            }
+        })
+        .collect();
+    let part = Session {
+        active: place(session.active).unwrap_or(usize::MAX),
+        tabs: own,
+        byte_offsets: session.byte_offsets,
+        ..Default::default()
+    };
+    let waited_for = crate::opening::is_waited_for(app);
+    let back = app.tabs.get(app.active).map(|t| t.id);
+    let mut files = Files(HashMap::from([(read.path.clone(), read)]));
+    let (_, new) = open_tabs(app, &part, false, &mut files, &|_| false);
+    for (n, id) in new {
+        put_in_order(app, tabs, came[n], id);
+        tabs.push((came[n], id));
+    }
+    // the document that was in front in the session comes in front
+    if let Some(back) = back.filter(|_| !(waited_for && part.active < came.len())) {
+        crate::opening::go_back(app, back);
+    }
+    if waited_for {
+        crate::opening::still_here(app);
+    }
+}
+
+/// Moves tab `id`, number `k` of a session, next to those of `tabs` that
+/// were beside it there.
+fn put_in_order(app: &mut App, tabs: &[(usize, u64)], k: usize, id: u64) {
+    let index = |id: u64| app.tabs.iter().position(|t| t.id == id);
+    let Some(from) = index(id) else {
+        return;
+    };
+    let others = tabs
+        .iter()
+        .filter(|(_, other)| *other != id)
+        .filter_map(|(n, other)| Some((*n, index(*other)?)))
+        .filter(|(_, i)| app.tabs[*i].pinned == app.tabs[from].pinned);
+    let before = others.clone().filter(|(n, _)| *n < k).max();
+    let to = match (before, others.filter(|(n, _)| *n > k).min()) {
+        (Some((_, i)), _) if i < from => i + 1,
+        (Some((_, i)), _) => i,
+        (None, Some((_, i))) if i < from => i,
+        (None, Some((_, i))) => i - 1,
+        (None, None) => return,
+    };
+    app.move_tab(from, to);
+}
+
+/// Opens the document of one tab of a session after the others.
+fn add(app: &mut App, t: &TabState, mut files: Files, bytes: bool) {
+    if let (Some(name), None) = (&t.name, &t.text) {
+        if files.is_locked(app, Path::new(name)) {
+            return;
+        }
+    }
+    if let Some(doc) = doc_of(app, t, &mut files) {
+        push(app, doc, t.untitled.clone(), t.sync.clone());
+        let i = app.tabs.len() - 1;
+        apply_state(app, i, t, bytes);
+    }
+}
+
+/// Opens the documents of `session` but for the files that are late: how many
+/// there are, and the tabs of those open now, by their place in the session.
+fn open_tabs(
+    app: &mut App,
+    session: &Session,
+    replace: bool,
+    files: &mut Files,
+    is_late: &dyn Fn(&Path) -> bool,
+) -> (usize, Vec<(usize, u64)>) {
     let bytes = session.byte_offsets;
     // a tab that can show its twin's document waits for it
     let is_clone = |t: &TabState| {
@@ -579,7 +726,7 @@ fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
             match crate::netpath::verdict(name, false) {
                 crate::netpath::Verdict::Load => {}
                 crate::netpath::Verdict::Skip => {
-                    if let Some(doc) = without_file(t).and_then(|t| doc_of(app, &t)) {
+                    if let Some(doc) = without_file(t).and_then(|t| doc_of(app, &t, files)) {
                         docs.push((k, doc));
                     }
                     continue;
@@ -599,11 +746,16 @@ fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
                                     None => return,
                                 },
                             };
-                            if let Some(doc) = doc_of(app, &t) {
-                                push(app, doc, t.untitled.clone(), t.sync.clone());
-                                let i = app.tabs.len() - 1;
-                                apply_state(app, i, &t, bytes);
-                            }
+                            let path = match (&t.name, &t.text) {
+                                (Some(name), None) => PathBuf::from(name),
+                                _ => return add(app, &t, Files::default(), bytes),
+                            };
+                            app.session.waiting.push(t.clone());
+                            crate::opening::read_then(app, &path, Why::Session, move |app, it| {
+                                app.session.waiting.retain(|w| *w != t);
+                                let files = Files(HashMap::from([(it.path.clone(), it)]));
+                                add(app, &t, files, bytes);
+                            });
                         },
                     );
                     asked += 1;
@@ -613,11 +765,16 @@ fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
         }
         // a password-protected file asks for its password
         if let (Some(name), None) = (&t.name, &t.text) {
-            if crate::encryption::intercept_session(app, name) {
+            if is_late(Path::new(name)) {
+                app.session.waiting.push(t.clone());
+                asked += 1;
+                continue;
+            }
+            if files.is_locked(app, Path::new(name)) {
                 continue;
             }
         }
-        if let Some(doc) = doc_of(app, t) {
+        if let Some(doc) = doc_of(app, t, files) {
             docs.push((k, doc));
         }
     }
@@ -631,15 +788,18 @@ fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
     for (k, t) in session.tabs.iter().enumerate().filter(|(_, t)| is_clone(t)) {
         match t.clone_of.filter(|j| opened.contains(j)) {
             Some(j) => clones.push((k, j)),
+            None if t.text.is_none() && t.name.as_ref().is_some_and(|n| is_late(Path::new(n))) => {
+                app.session.waiting.push(t.clone());
+            }
             None => {
-                if let Some(doc) = doc_of(app, t) {
+                if let Some(doc) = doc_of(app, t, files) {
                     docs.push((k, doc));
                 }
             }
         }
     }
     if docs.is_empty() && reused.is_empty() {
-        return asked;
+        return (asked, Vec::new());
     }
     // an untouched "new 1" alone gives way
     let blank = app.tabs.len() == 1
@@ -731,7 +891,7 @@ fn open_tabs(app: &mut App, session: &Session, replace: bool) -> usize {
     if replace {
         app.session.id = session.id.clone();
     }
-    ids.len() + asked
+    (ids.len() + asked, ids)
 }
 
 fn print(app: &App) -> Vec<Print> {

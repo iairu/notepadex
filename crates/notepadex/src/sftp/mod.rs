@@ -172,10 +172,11 @@ pub fn intercept_open(app: &mut App, path: &Path) -> bool {
         }
         // a file of a remote folder is fetched fresh, unless a tab has it;
         // any other copy only when it is gone
-        let open_in_tab = app.tabs.iter().any(|t| t.doc.path.as_deref() == Some(path));
-        let in_folder = !open_in_tab && !path.is_dir() && nex_core::ssh::in_workspace(path);
-        if !path.exists() || in_folder {
-            if let Some((server, remote)) = remote_file(path) {
+        // (the disk is not asked about any other file: it can be a slow one)
+        if let Some((server, remote)) = remote_file(path) {
+            let open_in_tab = app.tabs.iter().any(|t| t.doc.path.as_deref() == Some(path));
+            let in_folder = !open_in_tab && !path.is_dir() && nex_core::ssh::in_workspace(path);
+            if !path.exists() || in_folder {
                 conn::download(app, server, remote, true);
                 return true;
             }
