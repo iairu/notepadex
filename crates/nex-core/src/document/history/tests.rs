@@ -259,6 +259,41 @@ fn line_breaks_come_back_as_they_were() {
     assert_eq!(d.rope().to_string(), "a\r\nb\r\n");
 }
 
+#[test]
+fn marks_found_before_a_new_buffer_go_in_after_it() {
+    let mut d = doc("ab\nab\nab\n", NO_LIMIT, NO_LIMIT);
+    let find = |d: &Document| crate::SearchText::new(d).marks(&[(0, 2), (6, 8)], true);
+    let (found, late) = (find(&d), find(&d));
+    assert!(d.put_marks(1, find(&d)));
+    d.replace_range(0, 0, "é\n");
+    d.settle();
+    d.replace_range(0, 0, "x");
+    assert_eq!(d.all_marks(), [(1, 3, 5), (1, 9, 11)]);
+    d.clear_marks(None);
+    assert!(d.put_marks(1, found));
+    assert_eq!(d.all_marks(), [(1, 3, 5), (1, 9, 11)]);
+    assert_eq!(d.bookmarks().collect::<Vec<_>>(), [1, 3]);
+    d.settle();
+    assert!(!d.put_marks(1, late), "too old");
+}
+
+#[test]
+fn replacing_many_settles_too() {
+    let mut d = doc("ab ab ab", NO_LIMIT, 1);
+    d.insert("1");
+    d.replace_many(&[(1..2, "x".into()), (4..6, String::new())]);
+    d.insert("2");
+    let end = d.text();
+    while d.undo() {}
+    assert_eq!(d.text(), "ab ab ab");
+    assert!(d.redo());
+    // what is redone is gone once something else is done
+    d.replace_many(&[(0..1, "y".into())]);
+    assert!(!d.can_redo() && d.text() != end);
+    while d.undo() {}
+    assert_eq!(d.text(), "ab ab ab");
+}
+
 /// Prints what a long day of typing takes: `cargo test --release -p
 /// nex-core typing_all_day -- --ignored --nocapture`.
 #[test]

@@ -4988,6 +4988,15 @@ name = "nex-rc"
 version = "0.6.0"
 
 [[package]]
+name = "nex-redraw"
+version = "0.6.0"
+dependencies = [
+ "base64 0.22.1",
+ "nex-diagram",
+ "nex-umlet",
+]
+
+[[package]]
 name = "nex-relay"
 version = "0.6.0"
 dependencies = [
@@ -5214,6 +5223,7 @@ dependencies = [
  "nex-lsp",
  "nex-plugin-api",
  "nex-rc",
+ "nex-redraw",
  "nex-session",
  "nex-speech",
  "nex-spell",

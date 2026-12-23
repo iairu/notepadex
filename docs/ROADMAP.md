@@ -229,7 +229,8 @@ viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and 
 history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
 Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions, UMLet diagrams
 (crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
-Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas).
+Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas), and conversion between those
+formats, UMLet and canvases (crate `nex-redraw`).
 
 ## Next
 

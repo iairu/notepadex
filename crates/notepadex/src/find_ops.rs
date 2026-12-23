@@ -6,15 +6,17 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::file_search::{Matcher, Progress};
-use crate::find::{find_chars, replace_in, replacement_at, Query};
+use crate::find::{find_chars, replacement_at, replacements, Query};
 use crate::find_macro::{Button, FindStep};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
+use crate::quick_find::{self, Finder as TextFinder, Found, Job, Outcome, Stop};
 use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
 use egui::{Color32, FontId, Sense, Stroke, Ui};
+use nex_core::SearchText;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -386,6 +388,12 @@ pub struct Results {
     find_in_source: usize,
     /// An excerpt of the editable results had the keyboard last frame.
     mb_focus: bool,
+    /// Searches of a large document may end later: a person started them.
+    /// A macro, a script or a plugin goes on with what they found.
+    pub patient: bool,
+    going: Option<Going>,
+    counting: Option<Counting>,
+    marking: Option<Marking>,
 }
 
 impl Results {
@@ -422,6 +430,68 @@ impl Drop for Running {
     fn drop(&mut self) {
         self.progress.stop();
     }
+}
+
+/// Find Next, Find Previous or Incremental Search at work: it goes to the
+/// match if the text and the selection are still those it began at.
+#[derive(Debug)]
+struct Going {
+    job: Job<Went>,
+    from: Begun,
+    why: Why,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Begun {
+    lineage: u64,
+    revision: u64,
+    sel: (usize, usize),
+}
+
+impl Begun {
+    fn of(doc: &nex_core::Document) -> Begun {
+        Begun {
+            lineage: doc.lineage(),
+            revision: doc.revision(),
+            sel: (doc.sel.start(), doc.sel.end()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Why {
+    Find {
+        query: Query,
+        backward: bool,
+        wrap: bool,
+    },
+    Incremental,
+}
+
+/// The match gone to, in chars, and whether the search went past an end of
+/// the document.
+type Went = Option<((usize, usize), bool)>;
+
+#[derive(Debug)]
+struct Counting {
+    job: Job<usize>,
+    in_sel: bool,
+}
+
+/// Mark All, or "Highlight all" of Incremental Search.
+#[derive(Debug)]
+struct Marking {
+    job: Job<(usize, nex_core::FoundMarks)>,
+    how: Marks,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Marks {
+    /// Those there are go first; with the bookmarks.
+    purge: bool,
+    bookmark: bool,
+    /// Tell how many.
+    tell: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -566,19 +636,15 @@ fn range(app: &mut App) -> (usize, usize, bool) {
     }
 }
 
-fn matches(
-    app: &mut App,
-    ctx: &egui::Context,
-    lo: usize,
-    hi: usize,
-) -> Option<Vec<(usize, usize)>> {
+/// The query of the Find dialog made ready; none when there is nothing to
+/// find, or it is not valid.
+fn ready(app: &mut App, ctx: &egui::Context) -> Option<(Query, TextFinder)> {
     let q = query(app);
     if q.text.is_empty() {
         return None;
     }
-    let text = app.doc().text();
-    match find_chars(&q, &text, lo, hi) {
-        Ok(m) => Some(m),
+    match TextFinder::new(&q) {
+        Ok(f) => Some((q, f)),
         Err(_) => {
             app.notify(ctx, "Find: Invalid Regular Expression");
             None
@@ -586,40 +652,96 @@ fn matches(
     }
 }
 
-/// Finds the next match from the selection and selects it.
+/// A place a search found, in chars.
+fn in_chars(text: &SearchText, (a, b): Found) -> (usize, usize) {
+    let rope = text.rope();
+    (rope.offset_to_char(a), rope.offset_to_char(b))
+}
+
+/// Finds the next match from the selection and selects it. In a large
+/// document that may be done later: true then too.
 pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
-    let needle = app.dialogs.find.text("IDFINDWHAT").to_string();
     let backward = app.dialogs.find.checked("IDC_BACKWARDDIRECTION") != reverse;
     let wrap = app.dialogs.find.checked("IDWRAP") && !app.macros.to_end;
-    let len = app.doc().len_chars();
-    let Some(all) = matches(app, ctx, 0, len) else {
+    let Some((query, finder)) = ready(app, ctx) else {
         return false;
     };
+    let why = Why::Find {
+        query,
+        backward,
+        wrap,
+    };
+    let from = Begun::of(app.doc());
+    // the key is held down: that search is at work
+    let same = |g: &Going| g.from == from && g.why == why;
+    if app.find_results.patient && app.find_results.going.as_ref().is_some_and(same) {
+        return true;
+    }
     let doc = app.doc();
-    let sel = (doc.sel.start(), doc.sel.end());
-    let found = if backward {
-        all.iter()
-            .rev()
-            .find(|m| m.1 <= sel.0 && **m != sel && m.0 < sel.0.max(1))
-    } else {
-        all.iter().find(|m| m.0 >= sel.1 && **m != sel)
-    };
-    let (found, wrapped) = match found {
-        Some(m) => (Some(*m), false),
-        None if wrap => {
-            let m = if backward { all.last() } else { all.first() };
-            (m.copied(), true)
+    let (a, b) = (
+        doc.char_to_offset(from.sel.0),
+        doc.char_to_offset(from.sel.1),
+    );
+    go(app, ctx, from, why, move |text, stop| {
+        let not = Some((a, b));
+        let len = text.len();
+        let (first, again) = if backward {
+            let first = finder.previous(text, a, a.max(1), not, stop);
+            let again = || finder.previous(text, len, usize::MAX, None, stop);
+            (first, (wrap && first.is_none()).then(again))
+        } else {
+            let first = finder.next(text, b, len, not, stop);
+            let again = || finder.next(text, 0, b, None, stop);
+            (first, (wrap && first.is_none()).then(again))
+        };
+        first
+            .map(|m| (m, false))
+            .or(again.flatten().map(|m| (m, true)))
+            .map(|(m, wrapped)| (in_chars(text, m), wrapped))
+    })
+}
+
+/// Starts a search that goes to a match, in place of the one at work.
+fn go(
+    app: &mut App,
+    ctx: &egui::Context,
+    from: Begun,
+    why: Why,
+    work: impl FnOnce(&SearchText, &Stop) -> Went + Send + 'static,
+) -> bool {
+    app.find_results.going = None;
+    let now = !app.find_results.patient;
+    let text = SearchText::new(app.doc());
+    match quick_find::run(ctx, text, now, work) {
+        Outcome::Done(went) => arrive(app, ctx, &why, went),
+        Outcome::Later(job) => {
+            app.find_results.going = Some(Going { job, from, why });
+            true
         }
-        None => (None, false),
+    }
+}
+
+/// Selects what a search found, or tells that there is nothing.
+fn arrive(app: &mut App, ctx: &egui::Context, why: &Why, went: Went) -> bool {
+    if let Some(((a, b), _)) = went {
+        let tab = app.tab();
+        tab.doc.select(a, b);
+        tab.view.reveal_caret = true;
+        tab.view.desired_col = None;
+    }
+    let Why::Find {
+        query, backward, ..
+    } = why
+    else {
+        if let Some(inc) = &mut app.find_results.incremental {
+            inc.not_found = went.is_none();
+        }
+        return went.is_some();
     };
-    match found {
-        Some((a, b)) => {
-            let tab = app.tab();
-            tab.doc.select(a, b);
-            tab.view.reveal_caret = true;
-            tab.view.desired_col = None;
+    match went {
+        Some((_, wrapped)) => {
             if wrapped {
-                let text = if backward {
+                let text = if *backward {
                     "Find: Found the 1st occurrence from the bottom. The beginning of the document has been reached."
                 } else {
                     "Find: Found the 1st occurrence from the top. The end of the document has been reached."
@@ -633,19 +755,81 @@ pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
             false
         }
         None => {
-            app.notify(ctx, format!("Find: Can't find the text \"{needle}\""));
+            app.notify(ctx, format!("Find: Can't find the text \"{}\"", query.text));
             crate::prefs::beep(app);
             false
         }
     }
 }
 
-pub fn count(app: &mut App, ctx: &egui::Context) {
+/// Takes what the searches of large documents found since the last frame.
+fn receive_searches(app: &mut App, ctx: &egui::Context) {
+    let r = &app.find_results;
+    let waiting = |r: &Results| {
+        let parts = [r.going.is_some(), r.counting.is_some(), r.marking.is_some()];
+        parts.into_iter().filter(|p| *p).count()
+    };
+    let before = waiting(r);
+    if before == 0 {
+        return;
+    }
+    if let Some(g) = app.find_results.going.take() {
+        let there = Begun::of(app.doc()) == g.from;
+        match g.job.poll() {
+            Ok(None) if there => app.find_results.going = Some(g),
+            Ok(Some(went)) if there => {
+                arrive(app, ctx, &g.why, went);
+            }
+            _ => {}
+        }
+    }
+    if let Some(c) = app.find_results.counting.take() {
+        match c.job.poll() {
+            Ok(None) => app.find_results.counting = Some(c),
+            Ok(Some(n)) => tell_count(app, ctx, n, c.in_sel),
+            Err(()) => {}
+        }
+    }
+    if let Some(m) = app.find_results.marking.take() {
+        match m.job.poll() {
+            Ok(None) => app.find_results.marking = Some(m),
+            Ok(Some((n, found))) => put_marks(app, ctx, n, found, m.how),
+            Err(()) => {}
+        }
+    }
+    if waiting(&app.find_results) < before {
+        // this frame is drawn already
+        ctx.request_repaint();
+    }
+}
+
+/// The byte range searched, and whether it is the selection.
+fn byte_range(app: &mut App) -> (usize, usize, bool) {
     let (lo, hi, in_sel) = range(app);
-    let Some(m) = matches(app, ctx, lo, hi) else {
+    let doc = app.doc();
+    (doc.char_to_offset(lo), doc.char_to_offset(hi), in_sel)
+}
+
+pub fn count(app: &mut App, ctx: &egui::Context) {
+    let (lo, hi, in_sel) = byte_range(app);
+    let Some((_, finder)) = ready(app, ctx) else {
         return;
     };
-    let n = m.len();
+    app.find_results.counting = None;
+    let now = !app.find_results.patient;
+    let text = SearchText::new(app.doc());
+    let outcome = quick_find::run(ctx, text, now, move |text, stop| {
+        let mut n = 0;
+        finder.each(text, lo, hi, stop, |_| n += 1);
+        n
+    });
+    match outcome {
+        Outcome::Done(n) => tell_count(app, ctx, n, in_sel),
+        Outcome::Later(job) => app.find_results.counting = Some(Counting { job, in_sel }),
+    }
+}
+
+fn tell_count(app: &mut App, ctx: &egui::Context, n: usize, in_sel: bool) {
     let place = if in_sel { "selection" } else { "entire file" };
     let text = if n == 1 {
         format!("Count: 1 match in {place}")
@@ -672,8 +856,17 @@ pub fn replace_current(app: &mut App, ctx: &egui::Context) -> bool {
     let stop = app.dialogs.find.checked("IDC_REPLACEANDSTOP");
     let doc = app.doc();
     let (a, b) = (doc.sel.start(), doc.sel.end());
-    let text = doc.text();
-    if let Some(r) = replacement_at(&q, &with, &text, a, b) {
+    // a plain text is looked at where it is, without the whole document
+    let plain = TextFinder::new(&q).ok().filter(TextFinder::is_plain);
+    let r = if let Some(finder) = plain {
+        let text = SearchText::new(doc);
+        let (from, near) = finder.around(&text, doc.char_to_offset(a), doc.char_to_offset(b));
+        let from = doc.offset_to_char(from);
+        replacement_at(&q, &with, &near, a - from, b - from)
+    } else {
+        replacement_at(&q, &with, &doc.text(), a, b)
+    };
+    if let Some(r) = r {
         doc.replace_range(a, b, &r);
         let end = a + r.chars().count();
         doc.select(end, end);
@@ -695,26 +888,9 @@ fn replace_all_in(
     hi: usize,
 ) -> Result<usize, String> {
     let doc = &mut app.tabs[index].doc;
-    let text = doc.text();
-    let found = find_chars(q, &text, lo, hi)?;
-    if found.is_empty() {
-        return Ok(0);
-    }
-    // each match by itself, from the end, so that marks and bookmarks stay
-    let mut edits = Vec::with_capacity(found.len());
-    for &(a, b) in &found {
-        let (r, _) = replace_in(q, with, &text, a, b)?;
-        // a match on its own may not match the same way (lookarounds): use
-        // the replacement made in place
-        let r = replacement_at(q, with, &text, a, b).unwrap_or(r);
-        edits.push((a, b, r));
-    }
-    doc.begin_undo_group();
-    for (a, b, r) in edits.iter().rev() {
-        doc.replace_range(*a, *b, r);
-    }
-    doc.end_undo_group();
-    Ok(found.len())
+    let edits = replacements(q, with, &doc.text(), lo, hi)?;
+    doc.replace_many(&edits);
+    Ok(edits.len())
 }
 
 pub fn replace_all(app: &mut App, ctx: &egui::Context) {
@@ -818,31 +994,59 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
 }
 
 pub fn mark_all(app: &mut App, ctx: &egui::Context) {
-    let (lo, hi, _) = range(app);
-    let Some(found) = matches(app, ctx, lo, hi) else {
+    let (lo, hi, _) = byte_range(app);
+    let Some((_, finder)) = ready(app, ctx) else {
         return;
     };
-    let bookmark = app.dialogs.find.checked("IDC_MARKLINE_CHECK");
-    let purge = app.dialogs.find.checked("IDC_PURGE_CHECK");
-    let doc = app.doc();
-    if purge {
+    let how = Marks {
+        purge: app.dialogs.find.checked("IDC_PURGE_CHECK"),
+        bookmark: app.dialogs.find.checked("IDC_MARKLINE_CHECK"),
+        tell: true,
+    };
+    mark(app, ctx, finder, lo, hi, how);
+}
+
+/// Marks every match in the bytes `lo..hi` of the document.
+fn mark(app: &mut App, ctx: &egui::Context, finder: TextFinder, lo: usize, hi: usize, how: Marks) {
+    app.find_results.marking = None;
+    let now = !app.find_results.patient;
+    let text = SearchText::new(app.doc());
+    let outcome = quick_find::run(ctx, text, now, move |text, stop| {
+        let mut found = Vec::new();
+        finder.each(text, lo, hi, stop, |m| found.push(m));
+        (found.len(), text.marks(&found, how.bookmark))
+    });
+    match outcome {
+        Outcome::Done((n, found)) => put_marks(app, ctx, n, found, how),
+        Outcome::Later(job) => app.find_results.marking = Some(Marking { job, how }),
+    }
+}
+
+/// Puts the marks into the document that was searched, if it is open.
+fn put_marks(
+    app: &mut App,
+    ctx: &egui::Context,
+    n: usize,
+    found: nex_core::FoundMarks,
+    how: Marks,
+) {
+    let mut docs = app.tabs.iter_mut().map(|t| &mut t.doc);
+    let Some(doc) = docs.find(|d| d.lineage() == found.lineage()) else {
+        return;
+    };
+    if how.purge {
         doc.clear_marks(Some(FIND_MARK_STYLE));
-        if bookmark {
+        if how.bookmark {
             doc.clear_bookmarks();
         }
     }
-    for &(a, b) in &found {
-        doc.add_mark(FIND_MARK_STYLE, a, b);
-        let line = doc.line_of(a);
-        if bookmark && !doc.has_bookmark(line) {
-            doc.toggle_bookmark(line);
-        }
+    doc.put_marks(FIND_MARK_STYLE, found);
+    if how.tell {
+        app.notify(
+            ctx,
+            format!("Mark: {n} match{}", if n == 1 { "" } else { "es" }),
+        );
     }
-    let n = found.len();
-    app.notify(
-        ctx,
-        format!("Mark: {n} match{}", if n == 1 { "" } else { "es" }),
-    );
 }
 
 fn copy_marked(app: &mut App, ctx: &egui::Context) {
@@ -1520,6 +1724,7 @@ fn refuse_remote(app: &mut App, ctx: &egui::Context, button: Button) -> bool {
 }
 
 fn clear_marks(app: &mut App) {
+    app.find_results.marking = None;
     let bookmarks = app.dialogs.find.checked("IDC_MARKLINE_CHECK");
     let doc = app.doc();
     doc.clear_marks(Some(FIND_MARK_STYLE));
@@ -1559,6 +1764,13 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
     if app.macros.recording {
         record(app, id);
     }
+    app.find_results.patient = true;
+    let known = press(app, ctx, id);
+    app.find_results.patient = false;
+    known
+}
+
+fn press(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
     match id {
         "IDOK" | "IDC_FINDNEXT" => {
             find_next(app, ctx, false);
@@ -2459,6 +2671,7 @@ fn find_in_finder(
 /// The work of each frame: Find in Files results, the confirmation of
 /// Replace All in All Opened Documents.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    receive_searches(app, ctx);
     #[cfg(not(target_arch = "wasm32"))]
     receive(app, ctx);
     if let Some(confirm) = app.find_results.confirm.front().cloned() {
@@ -2903,42 +3116,77 @@ impl App {
             changed |= ui.checkbox(&mut inc.match_case, "Match case").changed();
         });
         if close {
+            self.find_results.marking = None;
+            self.find_results.going = None;
             self.doc().clear_marks(Some(FIND_MARK_STYLE));
             self.tab().view.focus = true;
             return;
         }
         if changed || step.is_some() {
-            let q = Query::plain(&inc.text, inc.match_case, false);
-            let doc = self.doc();
-            let text = doc.text();
-            let found = if inc.text.is_empty() {
-                Vec::new()
-            } else {
-                find_chars(&q, &text, 0, doc.len_chars()).unwrap_or_default()
-            };
-            doc.clear_marks(Some(FIND_MARK_STYLE));
-            if inc.highlight_all {
-                for &(a, b) in &found {
-                    doc.add_mark(FIND_MARK_STYLE, a, b);
-                }
-            }
-            let sel = (doc.sel.start(), doc.sel.end());
-            let pick = match step {
-                // typing: from where the search began
-                None => found.iter().find(|m| m.0 >= inc.start).or(found.first()),
-                Some(true) => found.iter().find(|m| m.0 > sel.0).or(found.first()),
-                Some(false) => found.iter().rev().find(|m| m.0 < sel.0).or(found.last()),
-            };
-            inc.not_found = !inc.text.is_empty() && pick.is_none();
-            if let Some(&(a, b)) = pick {
-                doc.select(a, b);
-                self.tab().view.reveal_caret = true;
-            } else if inc.text.is_empty() {
-                let s = inc.start;
-                self.doc().select(s, s);
-            }
+            self.search_incremental(ui.ctx(), &inc, step, changed);
+            return;
         }
         self.find_results.incremental = Some(inc);
+    }
+
+    /// Goes to a match of Incremental Search: from where it began while the
+    /// text is typed, else the one after or before the selection (`step`).
+    fn search_incremental(
+        &mut self,
+        ctx: &egui::Context,
+        inc: &Incremental,
+        step: Option<bool>,
+        changed: bool,
+    ) {
+        let q = Query::plain(&inc.text, inc.match_case, false);
+        let finder = || TextFinder::new(&q).ok().filter(|_| !inc.text.is_empty());
+        self.find_results.incremental = Some(Incremental {
+            not_found: inc.not_found && !inc.text.is_empty(),
+            ..inc.clone()
+        });
+        self.find_results.patient = true;
+        if changed {
+            self.find_results.marking = None;
+            match finder().filter(|_| inc.highlight_all) {
+                Some(f) => {
+                    let how = Marks {
+                        purge: true,
+                        bookmark: false,
+                        tell: false,
+                    };
+                    let len = self.doc().len_bytes();
+                    mark(self, ctx, f, 0, len, how);
+                }
+                None => self.doc().clear_marks(Some(FIND_MARK_STYLE)),
+            }
+        }
+        if let Some(f) = finder() {
+            let doc = self.doc();
+            let from = Begun::of(doc);
+            let start = doc.char_to_offset(match step {
+                None => inc.start.min(doc.len_chars()),
+                // past the match that is selected
+                Some(true) => (from.sel.0 + 1).min(doc.len_chars()),
+                Some(false) => from.sel.0,
+            });
+            go(self, ctx, from, Why::Incremental, move |text, stop| {
+                let len = text.len();
+                let found = match step {
+                    Some(false) => f
+                        .previous(text, start, usize::MAX, None, stop)
+                        .or_else(|| f.previous(text, len, usize::MAX, None, stop)),
+                    _ => f
+                        .next(text, start, len, None, stop)
+                        .or_else(|| f.next(text, 0, start, None, stop)),
+                };
+                found.map(|m| (in_chars(text, m), false))
+            });
+        } else {
+            self.find_results.going = None;
+            let s = inc.start;
+            self.doc().select(s, s);
+        }
+        self.find_results.patient = false;
     }
 }
 

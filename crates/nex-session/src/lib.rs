@@ -43,6 +43,10 @@
 //! text of a file: when the file was changed last and its size, so that a
 //! change by another program is noticed after a restart too.
 //!
+//! Version 4 (desktop) keeps each text in a file of its own beside the JSON:
+//! `text` is then null and `text_file` names it (see [`store`]). A session
+//! with the texts in it reads as before.
+//!
 //! [`npp`] reads and writes the same session as Notepad++'s `session.xml`
 //! (File > Load Session / Save Session).
 
@@ -54,7 +58,7 @@ pub mod npp;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store;
 
-pub const VERSION: u64 = 3;
+pub const VERSION: u64 = 4;
 
 /// One document of a session.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -104,6 +108,9 @@ pub struct TabState {
     /// Notepad++'s backup of the unsaved text (`backupFilePath`), read
     /// from a `session.xml`; not part of the JSON.
     pub backup: Option<String>,
+    /// The file that [`store`] keeps `text` in. With no `text`, the text is
+    /// in that file only: it was not read, or could not be.
+    pub text_file: Option<String>,
 }
 
 /// The documents of one window.
@@ -136,11 +143,12 @@ fn lines(v: &Value) -> Vec<usize> {
 }
 
 impl TabState {
-    fn to_value(&self) -> Value {
-        json!({
+    /// `text_file`: where the text is, when not in the JSON itself.
+    fn to_value(&self, text_file: Option<&str>) -> Value {
+        let mut v = json!({
             "name": self.name,
             "untitled": self.untitled,
-            "text": self.text,
+            "text": self.text.as_deref().filter(|_| text_file.is_none()),
             "encoding": self.encoding,
             "eol": self.eol,
             "dirty": self.dirty,
@@ -159,7 +167,11 @@ impl TabState {
             "colour": self.colour,
             "rtl": self.rtl,
             "disk": self.disk.map(|(time, size)| [time, size]),
-        })
+        });
+        if let Some(file) = text_file {
+            v["text_file"] = json!(file);
+        }
+        v
     }
 
     fn from_value(v: &Value) -> TabState {
@@ -187,12 +199,16 @@ impl TabState {
             rtl: v["rtl"].as_bool().unwrap_or(false),
             disk: v["disk"][0].as_u64().zip(v["disk"][1].as_u64()),
             backup: None,
+            text_file: s("text_file").filter(|f| is_valid_id(f)),
         }
     }
 
     /// True when the tab holds nothing worth keeping: an untouched "new 1".
     pub fn is_blank(&self) -> bool {
-        self.name.is_none() && !self.dirty && self.text.as_deref().unwrap_or("").is_empty()
+        self.name.is_none()
+            && !self.dirty
+            && self.text_file.is_none()
+            && self.text.as_deref().unwrap_or("").is_empty()
     }
 }
 
@@ -205,8 +221,18 @@ impl Session {
         }
     }
 
+    /// The session with its texts in it.
     pub fn to_json(&self) -> String {
-        let tabs: Vec<Value> = self.tabs.iter().map(TabState::to_value).collect();
+        self.to_json_with(&[])
+    }
+
+    /// The session with the texts of the tabs that have one of
+    /// `text_files` (by index) left to that file.
+    fn to_json_with(&self, text_files: &[Option<String>]) -> String {
+        let file = |i: usize| text_files.get(i).and_then(|f| f.as_deref());
+        let tabs: Vec<Value> = (self.tabs.iter().enumerate())
+            .map(|(i, t)| t.to_value(file(i)))
+            .collect();
         let mut v = json!({
             "version": VERSION,
             "id": self.id,

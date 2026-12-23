@@ -39,6 +39,9 @@ const EDIT_WEIGHT: usize = 800;
 /// small limit.
 const SETTLE_AT: usize = 1024 * 1024;
 const SETTLE_AT_LEAST: usize = 256 * 1024;
+/// It waits for this much more for each mark, bookmark and change in the
+/// text.
+const ANCHOR_WEIGHT: usize = 64;
 
 /// At byte `start`, `old` bytes make way for `new` bytes. Documents in
 /// memory are far smaller than 4 GB: see [`crate::huge`].
@@ -191,6 +194,23 @@ impl Settled {
         }
     }
 
+    /// Makes marks found in the text of the epoch before ones of the buffer.
+    /// False when they are older.
+    pub(super) fn bring_here(&self, found: &mut crate::FoundMarks) -> bool {
+        match (self.epoch - found.epoch, &self.before) {
+            (0, _) => true,
+            (1, Some(before)) => {
+                found.ranges = moved_ranges(&found.ranges, before);
+                for a in &mut found.lines {
+                    *a = moved(a, before);
+                }
+                found.epoch = self.epoch;
+                true
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn add_mark(&self, anchor: Anchor) -> LineMark {
         let mark = Arc::new(Mutex::new(anchor));
         let mut marks = lock(&self.marks);
@@ -209,7 +229,38 @@ pub(super) fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The anchor at the place of `a` in `from` for the buffer that began with
+/// the text of `from`, however that was edited since.
+fn moved(a: &Anchor, from: &BufferSnapshot) -> Anchor {
+    let at = from.offset_for_anchor(a);
+    let id = from.remote_id();
+    match a.bias {
+        Bias::Left if at == 0 => Anchor::min_for_buffer(id),
+        Bias::Right if at == from.len() => Anchor::max_for_buffer(id),
+        // a buffer begins with one insertion of all its text
+        bias => Anchor::new(clock::Lamport::new(ReplicaId::LOCAL), at as u32, bias, id),
+    }
+}
+
+fn moved_ranges(all: &FoundRanges, from: &BufferSnapshot) -> FoundRanges {
+    all.iter()
+        .map(|(a, b)| (moved(a, from), moved(b, from)))
+        .collect()
+}
+
 impl Document {
+    /// Counts the buffers this document had.
+    pub(crate) fn epoch(&self) -> u32 {
+        self.settled.epoch
+    }
+
+    /// How many anchors move to a new buffer.
+    fn anchors(&self) -> usize {
+        let found: usize = self.found_marks.iter().map(|m| m.1.len()).sum();
+        let ranges: usize = self.ranges.values().map(Vec::len).sum();
+        self.bookmarks.len() + 2 * (self.marks.len() + self.changes.len() + found + ranges)
+    }
+
     /// Settles the buffer if its edits weigh enough. Not while an undo
     /// step is open. `typing` goes on in the last undo step, which is only
     /// cut in two when it has grown very long.
@@ -227,7 +278,8 @@ impl Document {
             // the buffer keeps them for as long as the limit lets it
             at = at.max(limit);
         }
-        if self.settled.weight >= at {
+        // (many marks take a while to move, so that is done less often)
+        if self.settled.weight >= at && self.settled.weight / ANCHOR_WEIGHT >= self.anchors() {
             self.settle();
         }
     }
@@ -274,25 +326,25 @@ impl Document {
         // so that the numbers of steps are never used twice
         self.buffer.lamport_clock = clock;
 
-        let buffer = &self.buffer;
-        let moved = |a: &mut Anchor| {
-            *a = buffer.anchor_at(now.offset_for_anchor(a), a.bias);
-        };
-        self.bookmarks.iter_mut().for_each(moved);
-        self.folds.iter_mut().for_each(moved);
+        let bring = |a: &mut Anchor| *a = moved(a, &now);
+        self.bookmarks.iter_mut().for_each(bring);
+        self.folds.iter_mut().for_each(bring);
+        for (_, all) in &mut self.found_marks {
+            *all = moved_ranges(all, &now);
+        }
         let pairs = (self.marks.iter_mut().map(|(_, a, b)| (a, b)))
             .chain(self.ranges.values_mut().flatten().map(|(a, b)| (a, b)))
             .chain(self.changes.iter_mut().map(|(a, b, _)| (a, b)))
             .chain(self.hidden.iter_mut().map(|(a, b)| (a, b)));
         for (a, b) in pairs {
-            moved(a);
-            moved(b);
+            bring(a);
+            bring(b);
         }
         lock(&self.settled.marks).retain(|m| {
             let Some(mark) = m.upgrade() else {
                 return false;
             };
-            moved(&mut lock(&mark));
+            bring(&mut lock(&mark));
             true
         });
 

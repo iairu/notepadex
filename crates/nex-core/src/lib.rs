@@ -19,6 +19,7 @@ mod oem;
 pub mod panics;
 pub mod safe_write;
 mod search;
+mod search_text;
 pub mod ssh;
 mod words;
 pub mod wsl;
@@ -35,5 +36,6 @@ pub use encoding::{
 };
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};
+pub use search_text::{FoundMarks, SearchText};
 pub use text;
 pub use words::{extra_word_chars, is_word_char, set_extra_word_chars};

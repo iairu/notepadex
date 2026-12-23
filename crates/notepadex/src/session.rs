@@ -1,8 +1,8 @@
 //! The session of this window: every open document, saved or not, comes
 //! back at the next launch (see the `nex-session` crate for the stored form).
 //!
-//! * Desktop: `<config dir>/sessions/<id>.json`, one file per window. A
-//!   document that is its file unchanged is stored by name and read again
+//! * Desktop: `<config dir>/sessions/<id>.json`, one file per window, with
+//!   each unsaved text in a file of its own beside it. A document that is its file unchanged is stored by name and read again
 //!   from disk; unsaved text is stored in the session, like Notepad++'s
 //!   backup snapshots, so quitting does not ask about unsaved changes.
 //! * Web app: the browser's IndexedDB (`platform/web_store.rs`), with the
@@ -291,6 +291,7 @@ fn snapshot_tabs(
                 rtl: t.view.rtl,
                 disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
                 backup: None,
+                text_file: None,
             };
             (i, state)
         })
@@ -941,10 +942,9 @@ pub fn write(app: &mut App, open: bool) -> bool {
         return false;
     }
     finish_writing(app);
-    let mut session = snapshot(app);
-    session.open = open;
-    session.tabs.extend(app.session.waiting.iter().cloned());
-    let ok = app.session.desktop.save(&session);
+    let mut unwritten = unwritten(app);
+    unwritten.session.open = open;
+    let ok = app.session.desktop.save(unwritten);
     if ok && app.session.underway {
         app.session.ended = Some(true);
     }
@@ -962,23 +962,26 @@ pub fn write(app: &mut App, _open: bool) -> bool {
 /// another thread, so that typing in a large document never waits for it.
 #[cfg(not(target_arch = "wasm32"))]
 fn store_open(app: &mut App) -> Option<bool> {
-    let mut texts = Vec::new();
+    let unwritten = unwritten(app);
+    let begun = app.session.desktop.save_aside(unwritten);
+    (!begun).then_some(false)
+}
+
+/// The session as it is now, with the documents that wait for an answer.
+#[cfg(not(target_arch = "wasm32"))]
+fn unwritten(app: &App) -> crate::platform::Unwritten {
+    let mut frozen = Vec::new();
     let mut session = snapshot_with(app, |doc| {
-        texts.push(doc.frozen_text());
+        frozen.push(((doc.lineage(), doc.revision()), doc.frozen_text()));
         String::new()
     });
-    let waiting = app.session.waiting.clone();
-    let id = session.id.clone();
-    let put_together = move || {
-        let kept = session.tabs.iter_mut().filter_map(|t| t.text.as_mut());
-        for (text, frozen) in kept.zip(texts) {
-            *text = frozen.into_text();
-        }
-        session.tabs.extend(waiting);
-        session
-    };
-    let begun = app.session.desktop.save_aside(&id, put_together);
-    (!begun).then_some(false)
+    let with_text = (session.tabs.iter().enumerate()).filter(|(_, t)| t.text.is_some());
+    let texts = with_text
+        .zip(frozen)
+        .map(|((i, _), (key, text))| (i, key, text))
+        .collect();
+    session.tabs.extend(app.session.waiting.iter().cloned());
+    crate::platform::Unwritten { session, texts }
 }
 
 #[cfg(target_arch = "wasm32")]
