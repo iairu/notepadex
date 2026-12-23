@@ -21,6 +21,10 @@ if [ ! -x "$program" ]; then
 fi
 
 install -Dm755 "$program" "$prefix/bin/notepadex"
+# `nex` for short, unless another program has the name (nvi has)
+if [ ! -e "$prefix/bin/nex" ] && [ ! -L "$prefix/bin/nex" ]; then
+  ln -s notepadex "$prefix/bin/nex"
+fi
 install -Dm644 "$root/packaging/linux/notepadex.desktop" \
   "$prefix/share/applications/notepadex.desktop"
 for size in 16 24 32 48 64 128 256 512; do

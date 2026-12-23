@@ -816,10 +816,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    out.push(Entry {
-        label: format!("View: {}", crate::live_markdown::TITLE),
-        action: Action::Command(crate::live_markdown::CMD_LIVE_MARKDOWN),
-    });
+    for (label, id) in crate::live_markdown::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     out.push(Entry {
         label: format!("View: {}", crate::csv_view::TITLE),
         action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
@@ -830,7 +832,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::md_table::palette_entries() {
+    for (label, id) in crate::md_format::palette_entries()
+        .into_iter()
+        .chain(crate::md_table::palette_entries())
+    {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -2618,23 +2623,15 @@ impl App {
                             });
                         }
                         if edit_menu {
-                            // Beyond Notepad++: Markdown table tools
+                            // Beyond Notepad++: Markdown formatting and
+                            // table tools
                             ui.separator();
-                            ui.scroll_menu_button(crate::md_table::SUBMENU, |ui| {
-                                for (title, id) in crate::md_table::MENU {
-                                    if *id == 0 {
-                                        ui.separator();
-                                        continue;
-                                    }
-                                    let mut button = egui::Button::new(*title);
-                                    if let Some(s) = self.shortcut_text.get(id) {
-                                        button = button.shortcut_text(s.as_str());
-                                    }
-                                    if ui.add(button).clicked() {
-                                        *clicked = Some(*id);
-                                    }
-                                }
-                            });
+                            let live = crate::md_format::live(self);
+                            let key = |id| {
+                                let mapped = self.shortcut_text.get(&id).cloned();
+                                mapped.or_else(|| crate::md_format::live_key(id).filter(|_| live))
+                            };
+                            *clicked = crate::md_format::submenus(ui, &key).or(*clicked);
                             // Beyond Notepad++: JSON, YAML, TOML and XML
                             ui.scroll_menu_button(crate::data_view::SUBMENU, |ui| {
                                 for (title, id) in crate::data_view::MENU {
@@ -3059,6 +3056,22 @@ impl App {
         if ui.add(button).clicked() {
             *clicked = Some(live);
         }
+        if self.command_checked(live) {
+            for (id, title) in [
+                (
+                    crate::live_markdown::CMD_WRAP,
+                    crate::live_markdown::WRAP_TITLE,
+                ),
+                (
+                    crate::live_markdown::CMD_BAR,
+                    crate::live_markdown::BAR_TITLE,
+                ),
+            ] {
+                if ui.button(check(self.command_checked(id), title)).clicked() {
+                    *clicked = Some(id);
+                }
+            }
+        }
         let tv = crate::csv_view::CMD_TABLE_VIEW;
         if ui
             .button(check(self.command_checked(tv), crate::csv_view::TITLE))
@@ -3258,7 +3271,7 @@ impl App {
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::data_view::CMD_DATA_TREE => self.panels.is_open(crate::panels::Panel::DataTree),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
-            crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
+            id if crate::live_markdown::handles(id) => crate::live_markdown::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
@@ -4262,6 +4275,8 @@ impl App {
             crate::vim::frame(self, &ctx, &mut commands);
             crate::helix::frame(self, &ctx, &mut commands);
             crate::keymap::chord_frame(self, &ctx, &mut commands);
+            // a Markdown document shown live: Ctrl+B is Bold
+            crate::md_format::take_keys(self, &ctx, &mut commands);
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
             let taken = &self.shortcuts;
@@ -4829,6 +4844,11 @@ impl App {
         let touch = self.touch;
         // View > Live Markdown Editing
         crate::live_markdown::prepare(self, index, doc_tab);
+        let live = self.tabs[index].view.live_md.is_some();
+        settings.word_wrap |= live && self.live_markdown.wrap;
+        if live && self.live_markdown.bar && !self.modes.bare() {
+            crate::md_bar::show(self, ui, index, commands);
+        }
         // NPP Plug-Ins > DSpellCheck: the misspelt words around the screen
         {
             let doc_index = crate::views::document_index(self, index);
@@ -4967,6 +4987,8 @@ impl App {
             let steps = wheel_turned(ui);
             self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
         }
+        // the formatting commands of a Markdown document shown live
+        let live_keys = live.then_some(&self.shortcut_text);
         let spell = &mut self.spell;
         let mut spell_action = None;
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, word| {
@@ -4980,6 +5002,15 @@ impl App {
                     .position(|e| e.id == id)
                     .is_none_or(|i| enabled[i])
             };
+            if let Some(keys) = live_keys {
+                let key = |id| {
+                    keys.get(&id)
+                        .cloned()
+                        .or_else(|| crate::md_format::live_key(id))
+                };
+                commands.extend(crate::md_format::submenus(ui, &key));
+                ui.separator();
+            }
             commands.extend(crate::context_menu::show(ui, entries, &enabled));
             if !plugin_entries.is_empty() {
                 ui.separator();

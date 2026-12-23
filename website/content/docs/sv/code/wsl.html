@@ -8,7 +8,7 @@ description: Använd NotepadEX i Windows med filer i WSL: öppna dem från ett L
 
 <h2>Öppna filer</h2>
 <ul>
-<li><b>Från ett WSL-skal:</b> skriv <code>notepadex file.txt</code>, eller <code>notepadex .</code> för filerna i en mapp. Installationsprogrammet lägger NotepadEX:s <code>bin</code>-mapp i Windows <code>PATH</code>, som WSL lägger till i varje distributions <code>PATH</code>; skriptet <code>notepadex</code> där gör om Linux-sökvägar till Windows-sökvägar och startar NotepadEX utan att låsa skalet. Med den portabla .zip-filen lägger du själv till dess <code>bin</code>-mapp i <code>PATH</code>.</li>
+<li><b>Från ett WSL-skal:</b> skriv <code>notepadex file.txt</code>, eller <code>nex .</code> för att öppna den aktuella mappen som projekt (<code>nex</code> är kort för <code>notepadex</code>). Installationsprogrammet lägger NotepadEX:s <code>bin</code>-mapp i Windows <code>PATH</code>, som WSL lägger till i varje distributions <code>PATH</code>; skriptet <code>notepadex</code> där gör om Linux-sökvägar till Windows-sökvägar och startar NotepadEX utan att låsa skalet. Med den portabla .zip-filen lägger du själv till dess <code>bin</code>-mapp i <code>PATH</code>.</li>
 <li><b>Från Windows:</b> Arkiv &gt; Öppna, Mapp som arbetsyta och kommandoraden tar emot sökvägar som <code>\\wsl.localhost\&lt;distro&gt;\…</code> och <code>\\wsl$\&lt;distro&gt;\…</code>. De finns på din dator, så ingen Network Path Warning visas för dem.</li>
 </ul>
 <p>När du sparar skrivs filen på plats, så dess ägare och behörigheter, till exempel ett skripts körbarhetsbit, förblir som de var, och likaså radsluten.</p>

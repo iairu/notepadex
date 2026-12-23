@@ -311,6 +311,7 @@ pub fn paint_squiggles(
     rows: std::ops::Range<usize>,
     x_at: impl Fn(usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
+    elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
     // the worst diagnostic is drawn last, on top; a hint that something is
     // unused or deprecated shows as that alone
@@ -321,6 +322,12 @@ pub fn paint_squiggles(
     order.sort_by_key(|s| std::cmp::Reverse(s.severity));
     let seen = on_rows(doc, lay, &rows);
     for s in order.into_iter().filter(|s| seen((s.start, s.end))) {
+        if let Some(at) = elsewhere((s.start, s.end)) {
+            let color = severity_color(s.severity);
+            at.iter()
+                .for_each(|&(a, b, y)| wave(painter, a, b, y - 1.5, color));
+            continue;
+        }
         wave_range(
             painter,
             doc,
@@ -336,7 +343,8 @@ pub fn paint_squiggles(
 }
 
 /// Wavy underlines of one colour under char ranges `ranges` (the spell
-/// checker's misspelt words).
+/// checker's misspelt words). `elsewhere`: the stretches (left, right,
+/// bottom) of a range that is not on the grid of the rows.
 #[allow(clippy::too_many_arguments)]
 pub fn paint_waves(
     painter: &Painter,
@@ -348,9 +356,15 @@ pub fn paint_waves(
     rows: std::ops::Range<usize>,
     x_at: impl Fn(usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
+    elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
     let seen = on_rows(doc, lay, &rows);
     for range in ranges.filter(|r| seen(*r)) {
+        if let Some(at) = elsewhere(range) {
+            at.iter()
+                .for_each(|&(a, b, y)| wave(painter, a, b, y - 1.5, color));
+            continue;
+        }
         wave_range(
             painter,
             doc,

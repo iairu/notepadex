@@ -142,20 +142,26 @@ impl Layout {
         indent: WrapIndent,
         notes: &std::collections::BTreeMap<usize, usize>,
     ) -> Layout {
-        Layout::updated(None, doc, wrap, tab, hidden, indent, notes)
+        Layout::updated(None, doc, wrap, tab, hidden, indent, notes, None)
     }
 
     /// Lays out `doc` like [`Layout::with_notes`]. `old` is its layout, for
     /// the same width and tabs, from before a change: only the lines that
-    /// changed are wrapped again.
+    /// changed are wrapped again (no change: the text is the same, and only
+    /// what is around it is not).
+    ///
+    /// `live`: View > Live Markdown Editing says how many rows a line takes,
+    /// and which lines (from, to) it made anew.
+    #[allow(clippy::too_many_arguments)]
     pub fn updated(
-        old: Option<(std::sync::Arc<Layout>, nex_core::Change)>,
+        old: Option<(std::sync::Arc<Layout>, Option<nex_core::Change>)>,
         doc: &Document,
         wrap: Option<usize>,
         tab: usize,
         hidden: &[bool],
         indent: WrapIndent,
         notes: &std::collections::BTreeMap<usize, usize>,
+        live: Option<(&crate::live_markdown::Rows, &[(usize, usize)])>,
     ) -> Layout {
         let lines = doc.len_lines();
         let hides = hidden.iter().take(lines).any(|h| *h);
@@ -169,7 +175,7 @@ impl Layout {
             }
             None => Vec::new(),
         };
-        if wrap.is_none() && !hides && notes.is_empty() {
+        if wrap.is_none() && !hides && notes.is_empty() && live.is_none() {
             return Layout {
                 lines,
                 wrapped: None,
@@ -196,18 +202,29 @@ impl Layout {
                 .into_iter()
                 .enumerate()
                 .map(|(l, b)| {
-                    let same = change.line_now(l).is_some();
+                    let same = change.is_none_or(|c| c.line_now(l).is_some());
                     same.then(|| (b, indent.get(l).copied().unwrap_or(0)))
                 })
                 .collect();
-            change.move_lines(&mut kept, |_| None);
+            if let Some(change) = change {
+                change.move_lines(&mut kept, |_| None);
+            }
+            for &(a, b) in live.iter().flat_map(|(_, anew)| anew.iter()) {
+                let b = b.saturating_add(1).min(kept.len());
+                if let Some(k) = kept.get_mut(a..b) {
+                    k.fill(None);
+                }
+            }
         }
         let mut w = Wrapped {
             row_start: Vec::with_capacity(lines + 1),
             breaks: Vec::with_capacity(lines),
-            hidden: if hides {
+            hidden: if hides || live.is_some() {
                 (0..lines)
-                    .map(|l| hidden.get(l).copied().unwrap_or(false))
+                    .map(|l| {
+                        hidden.get(l).copied().unwrap_or(false)
+                            || live.is_some_and(|(rows, _)| rows.hides(l))
+                    })
                     .collect()
             } else {
                 Vec::new()
@@ -220,6 +237,19 @@ impl Layout {
         for line in 0..lines {
             let known = kept.get_mut(line).and_then(Option::take);
             let b = match wrap {
+                Some(_) if live.is_some() && known.is_none() => {
+                    let (rows, _) = live.expect("checked");
+                    let (b, ind) = if w.is_hidden(line) {
+                        Default::default()
+                    } else {
+                        rows.breaks(line, &doc.line_text(line), wrap, tab)
+                    };
+                    if ind > 0 && !b.is_empty() {
+                        w.indent.resize(line + 1, 0);
+                        w.indent[line] = ind;
+                    }
+                    b
+                }
                 Some(_) if known.is_some() => {
                     let (b, ind) = known.unwrap_or_default();
                     if ind > 0 {
@@ -406,7 +436,7 @@ mod tests {
         let mut doc = Document::from_bytes(line.repeat(30).as_bytes());
         let none = Default::default();
         let make = |old, doc: &Document| {
-            Layout::updated(old, doc, Some(12), 4, &[], WrapIndent::Same, &none)
+            Layout::updated(old, doc, Some(12), 4, &[], WrapIndent::Same, &none, None)
         };
         let mut lay = std::sync::Arc::new(make(None, &doc));
         let mut seed = 7usize;
@@ -429,7 +459,7 @@ mod tests {
                 doc.replace_range(a, b, text);
             }
             if let Some(change) = doc.change_since(&then) {
-                lay = std::sync::Arc::new(make(Some((lay, change)), &doc));
+                lay = std::sync::Arc::new(make(Some((lay, Some(change))), &doc));
             }
             let fresh = make(None, &doc);
             assert_eq!(lay.lines, fresh.lines, "step {step}");

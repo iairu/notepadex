@@ -8,7 +8,7 @@ description: Folosește NotepadEX pe Windows cu fișiere din WSL: deschide-le di
 
 <h2>Deschide fișiere</h2>
 <ul>
-<li><b>Dintr-un shell WSL:</b> tastează <code>notepadex file.txt</code> sau <code>notepadex .</code> pentru fișierele unui folder. Programul de instalare pune folderul <code>bin</code> al NotepadEX în <code>PATH</code>-ul Windows, pe care WSL îl adaugă la <code>PATH</code>-ul fiecărei distribuții; scriptul <code>notepadex</code> de acolo transformă căile Linux în căi Windows și pornește NotepadEX fără să blocheze shell-ul. Cu .zip-ul portabil, adaugă singur folderul său <code>bin</code> în <code>PATH</code>.</li>
+<li><b>Dintr-un shell WSL:</b> tastează <code>notepadex file.txt</code> sau <code>nex .</code> pentru a deschide folderul curent ca proiect (<code>nex</code> este forma scurtă a lui <code>notepadex</code>). Programul de instalare pune folderul <code>bin</code> al NotepadEX în <code>PATH</code>-ul Windows, pe care WSL îl adaugă la <code>PATH</code>-ul fiecărei distribuții; scriptul <code>notepadex</code> de acolo transformă căile Linux în căi Windows și pornește NotepadEX fără să blocheze shell-ul. Cu .zip-ul portabil, adaugă singur folderul său <code>bin</code> în <code>PATH</code>.</li>
 <li><b>Din Windows:</b> Fișier &gt; Deschide, Folder ca spațiu de lucru și linia de comandă acceptă căi <code>\\wsl.localhost\&lt;distro&gt;\…</code> și <code>\\wsl$\&lt;distro&gt;\…</code>. Ele se află pe calculatorul tău, așa că pentru ele nu apare avertismentul Network Path Warning.</li>
 </ul>
 <p>Salvarea scrie fișierul pe loc, așa că proprietarul și permisiunile lui, cum ar fi bitul de executare al unui script, rămân cum erau, la fel și sfârșiturile de linie.</p>

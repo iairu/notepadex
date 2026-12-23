@@ -8,7 +8,7 @@ description: Pakai NotepadEX di Windows dengan berkas di dalam WSL: buka dari sh
 
 <h2>Membuka berkas</h2>
 <ul>
-<li><b>Dari shell WSL:</b> ketik <code>notepadex file.txt</code>, atau <code>notepadex .</code> untuk berkas-berkas sebuah folder. Penginstal menaruh folder <code>bin</code> NotepadEX di <code>PATH</code> Windows, yang ditambahkan WSL ke <code>PATH</code> setiap distro; skrip <code>notepadex</code> di sana mengubah jalur Linux menjadi jalur Windows dan menjalankan NotepadEX tanpa menahan shell. Dengan .zip portabel, tambahkan sendiri folder <code>bin</code>-nya ke <code>PATH</code>.</li>
+<li><b>Dari shell WSL:</b> ketik <code>notepadex file.txt</code>, atau <code>nex .</code> untuk membuka folder saat ini sebagai proyek (<code>nex</code> adalah singkatan dari <code>notepadex</code>). Penginstal menaruh folder <code>bin</code> NotepadEX di <code>PATH</code> Windows, yang ditambahkan WSL ke <code>PATH</code> setiap distro; skrip <code>notepadex</code> di sana mengubah jalur Linux menjadi jalur Windows dan menjalankan NotepadEX tanpa menahan shell. Dengan .zip portabel, tambahkan sendiri folder <code>bin</code>-nya ke <code>PATH</code>.</li>
 <li><b>Dari Windows:</b> Berkas &gt; Buka, Folder sebagai Ruang Kerja, dan baris perintah menerima jalur <code>\\wsl.localhost\&lt;distro&gt;\…</code> dan <code>\\wsl$\&lt;distro&gt;\…</code>. Jalur itu ada di komputer Anda, jadi Network Path Warning tidak ditampilkan untuknya.</li>
 </ul>
 <p>Menyimpan menulis berkas di tempatnya, sehingga pemilik dan izinnya, seperti bit eksekusi sebuah skrip, tetap seperti semula, begitu pula akhir barisnya.</p>

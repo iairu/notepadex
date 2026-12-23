@@ -168,8 +168,9 @@ pub struct Launch {
     pub localization: Option<String>,
     /// `-systemtray`: start in the system tray.
     pub system_tray: bool,
-    /// `-openFoldersAsWorkspace`: folders of the command line go to the
-    /// Folder as Workspace panel.
+    /// `-openFoldersAsWorkspace`: folders of the command line join the ones
+    /// in the Folder as Workspace panel. Without it they take their place,
+    /// as the project (`nex .`).
     pub folders_as_workspace: bool,
     /// `--diff <old> <new>` (as Zed's) or `-compare <old> <new>`: opens
     /// `new` compared with `old` (View > Compare).
@@ -183,6 +184,8 @@ pub struct Launch {
     pub wait: bool,
     /// The other Notepad++ switches (crate::cmdline).
     pub cmdline: crate::cmdline::Options,
+    /// Those switches as they were given, for a running NotepadEX.
+    pub switches: Vec<String>,
 }
 
 impl Launch {
@@ -262,7 +265,10 @@ impl Launch {
                 Some(a) if a.starts_with('-') && a.len() > 1 => {
                     let a = a.to_string();
                     let mut next = || args.next().map(|n| n.to_string_lossy().into_owned());
-                    launch.cmdline.take(&a, &mut next);
+                    // -z and its argument end here
+                    if launch.cmdline.take(&a, &mut next) && a != "-z" {
+                        launch.switches.push(a);
+                    }
                 }
                 // a file on a server (crate::sftp), as it is
                 Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
@@ -312,7 +318,14 @@ impl Launch {
             return false;
         };
         let files = self.files.iter().map(|f| f.display().to_string()).collect();
-        nex_session::instance::hand_over(&dir, &nex_session::instance::Request { files })
+        nex_session::instance::hand_over(
+            &dir,
+            &nex_session::instance::Request {
+                files,
+                add_folders: self.folders_as_workspace,
+                switches: self.switches.clone(),
+            },
+        )
     }
 }
 
@@ -435,9 +448,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         .map(|l| l.take())
         .unwrap_or_default();
     for request in requests {
-        for file in &request.files {
-            app.open_path(std::path::Path::new(file));
-        }
+        crate::cmdline::handed_over(app, request);
         // Bring the window to the front, as Notepad++ does.
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
