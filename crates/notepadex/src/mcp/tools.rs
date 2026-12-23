@@ -629,21 +629,12 @@ fn replace_text(doc: &mut Document, args: &Value) -> Result<String, String> {
         }
         _ => {}
     }
-    // byte offsets to char positions
-    let mut chars = Vec::with_capacity(hits.len());
-    let (mut byte, mut char_pos) = (0, 0);
-    for &h in &hits {
-        char_pos += text[byte..h].chars().count();
-        byte = h;
-        chars.push(char_pos);
-    }
-    let len = old.chars().count();
-    doc.begin_undo_group();
-    for &start in chars.iter().rev() {
-        doc.replace_range(start, start + len, &new);
-    }
-    doc.end_undo_group();
-    let (line, _) = line_col(doc, chars[0]);
+    let edits: Vec<_> = hits
+        .iter()
+        .map(|&at| (at..at + old.len(), new.clone()))
+        .collect();
+    doc.replace_many(&edits);
+    let (line, _) = line_col(doc, doc.offset_to_char(hits[0]));
     Ok(format!(
         "Replaced {} occurrence{} (the first at line {line}).",
         hits.len(),

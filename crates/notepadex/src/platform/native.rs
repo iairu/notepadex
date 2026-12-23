@@ -3,7 +3,9 @@
 use crate::app::App;
 use nex_session::instance::Listener;
 use nex_session::store::Store;
+use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 /// True in the web app.
 pub const IS_WEB: bool = false;
@@ -277,12 +279,51 @@ impl Launch {
 pub struct SessionHost {
     store: Option<Store>,
     claim: Option<nex_session::store::Claim>,
+    /// The files of the texts that are stored.
+    texts: Arc<Mutex<TextFiles>>,
     listener: Option<Listener>,
     /// The session is being written on a thread of its own.
     writing: Option<std::thread::JoinHandle<Written>>,
     /// Try to become the listener; off with `-multiInst`.
     listen: bool,
     next_listen_try: f64,
+}
+
+/// The text file of each stored text, by its document's lineage and revision.
+type TextFiles = HashMap<(u64, u64), String>;
+
+/// A session to be stored, whose texts are not put together yet.
+pub struct Unwritten {
+    pub session: nex_session::Session,
+    /// The texts of the tabs, by index, with their document's lineage and
+    /// revision.
+    pub texts: Vec<(usize, (u64, u64), nex_core::FrozenText)>,
+}
+
+impl Unwritten {
+    /// Stores the session: only the texts that `files` does not have are
+    /// put together and written.
+    fn store(self, store: &Store, files: &Mutex<TextFiles>) -> bool {
+        let Unwritten { mut session, texts } = self;
+        // left whole by a write that failed badly
+        let mut files = files.lock().unwrap_or_else(|e| e.into_inner());
+        let mut keys = Vec::new();
+        for (i, key, text) in texts {
+            let held = files.get(&key).filter(|f| store.holds(&session.id, f));
+            let tab = &mut session.tabs[i];
+            tab.text_file = held.cloned();
+            tab.text = held.is_none().then(|| text.into_text());
+            keys.push((i, key));
+        }
+        let Ok(stored) = store.save(&session) else {
+            return false;
+        };
+        *files = keys
+            .into_iter()
+            .filter_map(|(i, key)| Some((key, stored[i].clone()?)))
+            .collect();
+        true
+    }
 }
 
 /// How a write of the session went.
@@ -300,31 +341,30 @@ impl SessionHost {
         self.listener = None;
     }
 
-    pub fn save(&self, session: &nex_session::Session) -> bool {
+    pub fn save(&self, unwritten: Unwritten) -> bool {
         match (&self.store, &self.claim) {
-            (Some(store), Some(claim)) if claim.id == session.id => store.save(session).is_ok(),
+            (Some(store), Some(claim)) if claim.id == unwritten.session.id => {
+                unwritten.store(store, &self.texts)
+            }
             _ => false,
         }
     }
 
-    /// Writes the session that `session` puts together, both on another
+    /// Puts the texts together and writes the session, both on another
     /// thread: a large unsaved document takes a while, and the window goes
     /// on meanwhile. False when the session is not this window's to write.
-    pub fn save_aside(
-        &mut self,
-        id: &str,
-        session: impl FnOnce() -> nex_session::Session + Send + 'static,
-    ) -> bool {
+    pub fn save_aside(&mut self, unwritten: Unwritten) -> bool {
         // two writes at once would share the temporary file
         self.finish_writing();
         let store = match (&self.store, &self.claim) {
-            (Some(store), Some(claim)) if claim.id == id => store.clone(),
+            (Some(store), Some(claim)) if claim.id == unwritten.session.id => store.clone(),
             _ => return false,
         };
+        let files = self.texts.clone();
         let thread = std::thread::Builder::new().name("session".into());
         let begun = thread.spawn(move || {
             let begun = std::time::Instant::now();
-            let ok = store.save(&session()).is_ok();
+            let ok = unwritten.store(&store, &files);
             Written {
                 ok,
                 seconds: begun.elapsed().as_secs_f64(),
@@ -386,15 +426,14 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
                 if restored.is_some() {
                     app.session.id = session.id.clone();
                     app.session.desktop.claim = Some(claim);
+                    tell_unreadable(app, &store, &session);
                 } else {
                     // what came back goes on as another session: the stored
                     // one keeps the text of the rest
                     let id = crate::session::new_id();
                     app.session.desktop.claim = store.claim(&id);
                     app.session.id = id;
-                    let file = store.dir().join(format!("{}.json", session.id));
-                    let kept = file.with_extension("json.damaged");
-                    let _ = std::fs::rename(&file, &kept);
+                    let kept = store.set_aside(&session.id);
                     app.dialogs.message(
                         "Session",
                         format!(
@@ -419,6 +458,30 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
     }
     if app.session.desktop.listen {
         start_listener(app, ctx);
+    }
+}
+
+/// Says which unsaved texts of the session could not be read.
+fn tell_unreadable(app: &mut App, store: &Store, session: &nex_session::Session) {
+    let lost = session.tabs.iter().filter(|t| t.text.is_none());
+    let lines: Vec<String> = lost
+        .filter_map(|t| {
+            let name = t.name.as_ref().unwrap_or(&t.untitled);
+            let kept = store.set_text_aside(&session.id, t.text_file.as_ref()?);
+            Some(match kept {
+                Some(kept) => format!("{name} (kept as \"{}\")", kept.display()),
+                None => name.clone(),
+            })
+        })
+        .collect();
+    if !lines.is_empty() {
+        app.dialogs.message(
+            "Session",
+            format!(
+                "The unsaved text of these documents could not be read:\n{}",
+                lines.join("\n")
+            ),
+        );
     }
 }
 
