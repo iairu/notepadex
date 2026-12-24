@@ -2,7 +2,7 @@
 # silently, and checks what each step leaves on the computer. Needs an
 # elevated shell.
 #
-#   pwsh installer/test/smoke.ps1 dist/NotepadEX-dev-x64.msi target/installer/NotepadEX-old-x64.msi
+#   pwsh installer/test/smoke.ps1 dist/NotepadEX-dev-windows-x64.msi target/installer/NotepadEX-old-windows-x64.msi
 #
 # With a third package, the newest published release, it also upgrades that
 # one, as the people who have it will.

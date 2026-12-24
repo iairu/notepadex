@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">发布文件校验</h2>
 <p>每个发布文件（安装程序和 zip）旁边都有一个 <code>.sha256</code> 文件。把两者都下载后，在 PowerShell 中比较摘要：</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>输出必须与 <code>.sha256</code> 文件的内容一致。目前发布文件还没有代码签名，也还没有 GPG 发布密钥。</p>
 
 <h2 class="heading sub">二进制翻译文件</h2>

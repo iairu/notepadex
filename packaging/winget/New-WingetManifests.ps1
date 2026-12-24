@@ -4,9 +4,9 @@
   NotepadEX release, in the layout of microsoft/winget-pkgs.
 
 .EXAMPLE
-  ./New-WingetManifests.ps1 -Version 0.6.0 -MsiPath NotepadEX-0.6.0-x64.msi -OutDir out
+  ./New-WingetManifests.ps1 -Version 0.6.8 -MsiPath NotepadEX-0.6.8-windows-x64.msi -OutDir out
 
-  Writes out/manifests/i/iairu/notepadex/0.6.0/*.yaml. The sha256 is computed
+  Writes out/manifests/i/iairu/notepadex/0.6.8/*.yaml. The sha256 is computed
   from the .msi, and the product and upgrade codes are read from it (on
   Windows; elsewhere pass -ProductCode and -UpgradeCode).
 #>
@@ -41,7 +41,7 @@ if (-not $ProductCode) { $ProductCode = Get-MsiProperty $MsiPath 'ProductCode' }
 if (-not $UpgradeCode) { $UpgradeCode = Get-MsiProperty $MsiPath 'UpgradeCode' }
 $sha256 = (Get-FileHash -Algorithm SHA256 $MsiPath).Hash.ToUpperInvariant()
 $tag = "v$Version"
-$msiUrl = "https://github.com/$Repository/releases/download/$tag/NotepadEX-$Version-x64.msi"
+$msiUrl = "https://github.com/$Repository/releases/download/$tag/$(Split-Path $MsiPath -Leaf)"
 
 $dir = Join-Path $OutDir "manifests/i/iairu/notepadex/$Version"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
