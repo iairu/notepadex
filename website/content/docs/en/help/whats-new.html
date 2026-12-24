@@ -9,6 +9,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 
 <h2 id="v0-6-8" data-en>Version 0.6.8</h2>
 <ul>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX asks before a save loses characters</a>: text that an older encoding such as ANSI cannot hold is no longer saved as <code>?</code> without a word, and one click saves the file as UTF-8 instead.</li>
 <li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX asks before it trusts a folder</a>: until you say yes, a project you downloaded cannot start formatters, language servers or programs in its git settings.</li>
 <li>Safer notes: pictures <a href="/docs/files/markdown-preview/#web-pictures">from the web and from network servers</a> are loaded only when you say so. Before, a picture in a document could tell a site that you opened it, or make Windows send a server your login details.</li>
 <li>Local History is gone: earlier versions of files are git's job. <a href="/docs/files/local-history/">Initialize Git Repository</a> in the File menu sets a folder up and says why.</li>
@@ -29,6 +30,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li><a href="/docs/sync/collaboration/#calls">Voice calls</a> with the people you share with, and <a href="/docs/sync/collaboration/#channels">channels</a>: places where the same people meet again to talk and write notes, without a server.</li>
 <li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Your next edit is predicted</a>: after a change, the model offers what else it needs elsewhere in the file, and <kbd>Tab</kbd> goes there and makes it. Completions also read related parts of other files.</li>
 <li><a href="/docs/sync/synced-folders/">Synced folders</a>: keep whole folders the same on every computer, open or not, with merging and older versions.</li>
+<li><a href="/docs/sync/encryption/">End-to-end encryption</a> of everything Cloud Sync stores, with a password only you know. It is off until you turn it on.</li>
 <li><a href="/docs/files/csv-tables/">CSV Table View</a> is a spreadsheet: select and paste blocks of cells, add and delete rows and columns, move with the keyboard, and use sums and formulas. It has <a href="/docs/files/csv-tables/#filters">filters for each column</a>, <a href="/docs/files/csv-tables/#charts">charts</a> and <a href="/docs/files/csv-tables/#pivot-tables">pivot tables</a>.</li>
 <li><a href="/docs/files/csv-tables/#excel">Excel files open as a table</a>: change the cells of every sheet and save, and the workbook keeps its formatting, charts and macros.</li>
 <li><a href="/docs/notes/linked-notes-and-graph/#rename">Links follow a renamed or moved note</a>: see which links change in all notes, and undo them together with the rename.</li>

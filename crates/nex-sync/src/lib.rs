@@ -20,6 +20,9 @@
 //! OneDrive. (Google Drive's application data folder is flat and hidden:
 //! there the file is named `<document id>/<file name>`.)
 //!
+//! With end-to-end encryption on ([`SyncEngine::encrypt`]), everything is
+//! in `/encrypted/v1/` instead, with sealed contents and names.
+//!
 //! # Host protocol
 //!
 //! 1. Create a [`SyncEngine`] with the [`Client`] (service and application)
@@ -44,6 +47,7 @@
 //! and come back as [`Action::Open`] on the next start, here or elsewhere.
 
 mod auth;
+mod crypt;
 mod dropbox;
 mod engine;
 mod files;
@@ -62,9 +66,9 @@ pub use dropbox::Watched;
 #[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 pub(crate) use engine::CHANGED;
 pub use engine::{
-    Action, DocId, FolderHere, FolderInfo, FolderState, LocalFolder, Manifest, SessionId,
-    SessionInfo, Status, SyncEngine, SyncReport, DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES,
-    MAX_SETTING_BYTES,
+    Action, DocId, Encryption, FolderHere, FolderInfo, FolderState, LocalFolder, Manifest,
+    SessionId, SessionInfo, Status, SyncEngine, SyncReport, DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES,
+    MAX_SETTING_BYTES, MIN_PASSWORD_CHARS,
 };
 pub use files::{bad_name, FolderHost, LocalFile, Scan, Stamp, Version};
 pub use hash::content_hash;

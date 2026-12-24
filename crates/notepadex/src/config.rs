@@ -64,6 +64,9 @@ pub type Values = BTreeMap<String, String>;
 /// How soon after a change it is written.
 const SAVE_DELAY: f64 = 0.4;
 
+/// How soon a change that could not be written is tried again.
+const RETRY: f64 = 10.0;
+
 /// The settings are read this often at most while frames follow each other:
 /// all of them take as long as a good part of a frame.
 const LOOK: f64 = 0.2;
@@ -75,7 +78,8 @@ pub struct Config {
     saved: Values,
     /// The values that come from no file: Notepad++'s defaults.
     defaults: Values,
-    /// A change is waiting to be written, since this time.
+    /// A change is waiting to be written, since this time (one to come
+    /// after a write that failed).
     pending_since: Option<f64>,
     /// When the settings were looked at last.
     looked: Option<f64>,
@@ -562,15 +566,16 @@ pub fn read_for(profile: &crate::profiles::Profile) -> Values {
     profile.merge(shared, read_file(&profile.file(FILE)))
 }
 
-/// One `config.xml`, by its name relative to the settings folder.
+/// One `config.xml`, by its name relative to the settings folder; its newest
+/// good copy while it cannot be read ([`crate::good_copies`]).
 pub fn read_file(name: &str) -> Values {
-    crate::app::read_raw(name)
+    crate::good_copies::read(name)
         .map(|t| from_xml(&t))
         .unwrap_or_default()
 }
 
 /// Writes changed values (None: removed) into the files they belong to,
-/// over what is there now.
+/// over what is there now. An error when that cannot be read.
 pub fn write_changes(
     profile: &crate::profiles::Profile,
     changes: Vec<(String, Option<String>)>,
@@ -581,7 +586,9 @@ pub fn write_changes(
         if changes.is_empty() {
             continue;
         }
-        let mut disk = read_file(&name);
+        let mut disk = crate::good_copies::load(&name)?
+            .map(|t| from_xml(&t))
+            .unwrap_or_default();
         for (key, value) in changes {
             match value {
                 Some(v) => {
@@ -654,7 +661,8 @@ fn escape(s: &str) -> String {
             '\n' => out.push_str("&#10;"),
             '\r' => out.push_str("&#13;"),
             '\t' => out.push_str("&#9;"),
-            c => out.push(c),
+            c if crate::good_copies::fits_xml(c) => out.push(c),
+            _ => {}
         }
     }
     out
@@ -767,9 +775,11 @@ pub fn device_only(key: &str) -> bool {
 }
 
 /// `config.xml` as Settings Sync sends it: without the values of this
-/// device alone. None when there is no `config.xml`.
+/// device alone. None when there is no `config.xml` that can be read.
 pub fn synced_text() -> Option<String> {
-    let values = crate::app::read_raw(FILE).map(|t| from_xml(&t))?;
+    let values = crate::app::read_raw(FILE)
+        .filter(|t| crate::good_copies::check(FILE, t).is_ok())
+        .map(|t| from_xml(&t))?;
     Some(to_xml(
         &values
             .into_iter()
@@ -778,10 +788,22 @@ pub fn synced_text() -> Option<String> {
     ))
 }
 
+/// A `config.xml` for the copies kept of it: without the token and the
+/// address that let others in.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn without_secrets(text: &str) -> String {
+    use crate::integrations::{GIST_TOKEN, HOOK_URL, PAGE};
+    let secret = [GIST_TOKEN, HOOK_URL].map(|id| format!("Preferences/{PAGE}/Text/{id}"));
+    let mut values = from_xml(text);
+    values.retain(|k, _| !secret.contains(k));
+    to_xml(&values)
+}
+
 impl Config {
     /// Takes `config.xml` from another device (Settings Sync): writes it,
     /// keeping this device's own values, and applies it to the window.
     pub fn take_synced(app: &mut App, text: &str) -> std::io::Result<()> {
+        crate::good_copies::check(FILE, text)?;
         let mut values: Values = from_xml(text)
             .into_iter()
             .filter(|(k, _)| !device_only(k))
@@ -986,7 +1008,8 @@ impl Config {
         }
         let since = *app.config.pending_since.get_or_insert(now);
         if !closing && now - since < SAVE_DELAY {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64(SAVE_DELAY));
+            let left = since + SAVE_DELAY - now;
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
             return;
         }
         Config::write(app, current, now);
@@ -1010,13 +1033,22 @@ impl Config {
             .filter(|k| saved.get(*k) != current.get(*k))
             .map(|k| (k.clone(), current.get(k).cloned()))
             .collect();
-        app.config.saved = current;
+        let before = std::mem::replace(&mut app.config.saved, current);
         app.config.pending_since = None;
         let changes = Config::write_json(app, changes, now);
         if changes.is_empty() {
             return;
         }
+        let keys: Vec<String> = changes.iter().map(|(k, _)| k.clone()).collect();
         if let Err(e) = write_changes(&crate::profiles::active(), changes) {
+            // they are still to be written
+            for key in keys {
+                match before.get(&key) {
+                    Some(v) => app.config.saved.insert(key, v.clone()),
+                    None => app.config.saved.remove(&key),
+                };
+            }
+            app.config.pending_since = Some(now + RETRY);
             app.status_message = Some((format!("{FILE}: {e}"), now + 5.0));
         }
     }

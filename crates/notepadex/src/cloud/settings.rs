@@ -267,6 +267,7 @@ fn synced_text(name: &str) -> Option<String> {
         crate::config::synced_text()
     } else {
         crate::app::read_raw(name)
+            .filter(|t| t.is_empty() || crate::good_copies::check(name, t).is_ok())
     }?;
     (!text.trim().is_empty()).then_some(text)
 }
