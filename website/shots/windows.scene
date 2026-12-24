@@ -1,0 +1,12 @@
+# Three windows on one screen, put together into one picture
+sh cp -r $SHOTS_DIR/files/shapes . && cp -r $SHOTS_DIR/files/notes .
+open dark 800x500 shapes/src/geometry.rs shapes/src/main.rs
+sleep 0.4
+shot part-1
+open dark 800x500 shapes/web/index.html
+sleep 0.4
+shot part-2
+open dark 800x500 notes/Garden.md notes/Compost.md
+sleep 0.4
+shot part-3
+sh python3 $SHOTS_DIR/files/desktop.py "$NOTEPADEX_SHOTS" tab-drag-new-window

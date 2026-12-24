@@ -278,6 +278,10 @@ impl Registry {
     /// The configuration of the language an extension adds, by the
     /// language's name ("Elixir").
     pub fn extension(&mut self, language_name: &str) -> Option<Arc<HighlightConfig>> {
+        // not there yet, and not to be remembered as missing
+        if self.extension_loading(language_name) {
+            return None;
+        }
         let key = format!("ext:{}", language_name.to_lowercase());
         self.load(key, |reg| {
             let lang = reg
@@ -287,6 +291,65 @@ impl Registry {
                 .clone();
             reg.compile_extension(&lang)
         })
+    }
+
+    /// The grammar an extension's language is parsed with, by name.
+    fn grammar_name(lang: &ExtensionLanguage) -> String {
+        lang.grammar
+            .clone()
+            .unwrap_or_else(|| lang.name.to_lowercase())
+    }
+
+    /// Whether the grammar of the language an extension adds is being
+    /// started (the web app, see `sandbox.js`): ask again after the wake.
+    pub fn extension_loading(&self, language_name: &str) -> bool {
+        #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+        {
+            use crate::ondemand::{get, Status};
+            let key = format!("ext:{}", language_name.to_lowercase());
+            let Some(lang) = self
+                .extension_languages
+                .iter()
+                .find(|l| l.name.eq_ignore_ascii_case(language_name))
+                .filter(|_| !self.configs.contains_key(&key))
+            else {
+                return false;
+            };
+            let name = Self::grammar_name(lang);
+            match self.extension_module(&name) {
+                Some(Status::Loading) => true,
+                Some(Status::Ready(_)) => false,
+                // the built-in grammar of that name stands in
+                _ => grammars::by_name(&name).is_some_and(|g| {
+                    grammars::on_demand(g.name) && matches!(get(g.name), Status::Loading)
+                }),
+            }
+        }
+        #[cfg(not(all(target_arch = "wasm32", not(feature = "full"))))]
+        {
+            let _ = language_name;
+            false
+        }
+    }
+
+    /// The compiled grammar `name` of an extension, in the web app.
+    #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+    fn extension_module(&self, name: &str) -> Option<crate::ondemand::Status> {
+        let path = self.extension_grammars.get(&name.to_lowercase())?;
+        let wasm = nex_core::fs::read(path).ok()?;
+        Some(crate::ondemand::of_extension(name, &wasm))
+    }
+
+    /// The language of a file whose name ends in `ext`, that an extension
+    /// adds.
+    pub fn extension_language_of(&self, ext: &str) -> Option<String> {
+        self.extension_languages
+            .iter()
+            .find(|l| {
+                l.name.eq_ignore_ascii_case(ext)
+                    || l.path_suffixes.iter().any(|s| s.eq_ignore_ascii_case(ext))
+            })
+            .map(|l| l.name.clone())
     }
 
     /// A language by any name a document or an injection may use: a
@@ -359,18 +422,36 @@ impl Registry {
     }
 
     fn compile_extension(&mut self, lang: &ExtensionLanguage) -> Option<HighlightConfig> {
-        let read = |file: &str| std::fs::read_to_string(lang.dir.join(file)).unwrap_or_default();
+        let read =
+            |file: &str| nex_core::fs::read_to_string(&lang.dir.join(file)).unwrap_or_default();
         let highlights = read("highlights.scm");
         let injections = read("injections.scm");
-        let grammar_name = lang
-            .grammar
-            .clone()
-            .unwrap_or_else(|| lang.name.to_lowercase());
+        let grammar_name = Self::grammar_name(lang);
         let builtin = grammars::by_name(&grammar_name);
         let lexer = builtin.map(|g| g.lexer).unwrap_or("");
         // The extension's own grammar first; a built-in grammar of that
-        // name can stand in for it (the web app runs no WebAssembly
-        // grammars, and some extensions only bring queries).
+        // name can stand in for it (some extensions only bring queries).
+        #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+        match self.extension_module(&grammar_name) {
+            Some(crate::ondemand::Status::Ready(l)) => {
+                let outline = read("outline.scm");
+                return self
+                    .compile(
+                        &lang.name,
+                        l.language.clone(),
+                        &highlights,
+                        &injections,
+                        lexer,
+                        false,
+                    )
+                    .map(|c| with_outline(c, &outline, ""))
+                    .map(|c| with_runnables(c, &read("runnables.scm"), ""));
+            }
+            Some(crate::ondemand::Status::Failed(e)) => {
+                self.errors.push(format!("{grammar_name}: {e}"));
+            }
+            _ => {}
+        }
         #[cfg(feature = "wasm-grammars")]
         if let Some(path) = self
             .extension_grammars

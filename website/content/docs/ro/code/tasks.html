@@ -15,6 +15,14 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
 </ul>
 <p>Ieșirea sarcinii apare în panoul <a href="/docs/code/terminal/">terminal</a>, marcată cu ▶ cât timp rulează, cu ✓ când a reușit și cu ✗ când a eșuat.</p>
 
+<h2>Erori în editor</h2>
+<p>Când o sarcină scrie o eroare cu un fișier și o linie, NotepadEX o subliniază în acel fișier: erorile cu roșu, avertismentele cu galben. Țineți indicatorul pe ea pentru a vedea mesajul. <b>Module (Plugin-uri) (NPP) &gt; Language Server &gt; Show Problems</b> le afișează pentru toate fișierele, împreună cu ce raportează serverele de limbaj, iar bara de stare le numără.</p>
+<ul>
+<li>Formatele instrumentelor obișnuite sunt cunoscute: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP și altele.</li>
+<li>Sublinierea se mută odată cu textul. Dispare când modificați ce marchează, când sarcina rulează din nou sau cu <b>Executare &gt; Clear Build Errors</b>.</li>
+<li>Dacă un server de limbaj raportează același tip de problemă pe o linie, este afișat mesajul serverului.</li>
+</ul>
+
 <h2>Rularea unei comenzi o singură dată</h2>
 <p>Lista de sarcini funcționează ca fereastra de sarcini din Zed: tastați orice comandă și apăsați <kbd>Alt</kbd>+<kbd>Enter</kbd> (sau <kbd>Enter</kbd> când nicio sarcină nu se potrivește) pentru a o rula ca sarcină unică. Ea rămâne printre sarcinile recente, marcată cu ↻, ca să o puteți rula din nou mai târziu.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
   }
 ]</code></pre>
 <p>Comenzile pot folosi variabilele Zed, cum ar fi <code>$ZED_FILE</code> (calea fișierului), <code>$ZED_WORKTREE_ROOT</code> (folderul proiectului), <code>$ZED_ROW</code> (linia cursorului) și <code>${ZED_SELECTED_TEXT:default}</code>. O sarcină ale cărei variabile nu au valoare nu este oferită. O sarcină cu <code>"tags": ["rust-test"]</code> este oferită și de ▶-ul testelor Rust.</p>
+
+<h3>Sarcini care rulează întâi altele</h3>
+<p><code>depends_on</code> numește sarcinile care rulează înaintea unei sarcini. Dacă una dintre ele eșuează, sarcina nu rulează. O sarcină care doar rulează altele nu are nevoie de comandă.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Ele rulează una după alta sau toate odată, cu <code>"depends_order": "parallel"</code>. La un server sau un program de urmărire care continuă să ruleze, adăugați <code>"background": true</code>: ce depinde de el nu îi așteaptă sfârșitul. În <code>.vscode/tasks.json</code>, <code>dependsOn</code>, <code>dependsOrder</code> și <code>isBackground</code> fac același lucru, iar sarcinile rulează toate odată dacă <code>dependsOrder</code> nu este <code>"sequence"</code>, ca în VS Code.</p>
+
+<h3>Erori ale altor instrumente</h3>
+<p>Pentru un instrument ale cărui erori nu sunt recunoscute, <code>problem_matcher</code> le descrie, la fel ca <code>problemMatcher</code> în VS Code. <code>"problem_matcher": []</code> dezactivează sublinierile pentru o sarcină.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Sarcini din extensii</h2>
 <p>O extensie care adaugă un limbaj poate aduce sarcini pentru el în <code>languages/&lt;name&gt;/tasks.json</code>, în formatul Zed. Ele sunt afișate pentru documentele în acel limbaj cât timp extensia este activată.</p>

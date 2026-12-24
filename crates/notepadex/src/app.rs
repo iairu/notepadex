@@ -237,6 +237,11 @@ pub struct App {
     pub note_query: crate::note_query::ui::State,
     /// View > Live Markdown Editing (crate::live_markdown).
     pub live_markdown: crate::live_markdown::Live,
+    /// Handwriting in notes (crate::ink).
+    pub ink: crate::ink::Ink,
+    /// Recordings in notes (crate::note_audio).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub note_audio: crate::note_audio::NoteAudio,
     /// View > CSV Table View (crate::csv_view).
     pub table_view: crate::csv_view::TableView,
     /// View > Data Tree (crate::data_view).
@@ -1379,11 +1384,14 @@ impl App {
             ai_complete: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             dictation: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            note_audio: Default::default(),
             markdown: Default::default(),
             wiki: Default::default(),
             note_props: Default::default(),
             note_query: Default::default(),
             live_markdown: Default::default(),
+            ink: Default::default(),
             data_view: Default::default(),
             table_view: Default::default(),
             database: Default::default(),
@@ -3272,6 +3280,9 @@ impl App {
             crate::data_view::CMD_DATA_TREE => self.panels.is_open(crate::panels::Panel::DataTree),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::live_markdown::handles(id) => crate::live_markdown::checked(self, id),
+            id if crate::ink::handles(id) => self.ink.sheet.is_some(),
+            #[cfg(not(target_arch = "wasm32"))]
+            id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
@@ -4030,7 +4041,7 @@ impl App {
                     });
                 }
                 // who is in the session: a click opens the Collaborate window
-                if let Some((text, short)) = crate::collab::status_text(self) {
+                if let Some((text, short, command)) = crate::collab::status_text(self) {
                     let layout = |t: String| {
                         let font = FontId::proportional(12.0);
                         ui.painter().layout_no_wrap(t, font, self.theme.text)
@@ -4057,7 +4068,7 @@ impl App {
                         self.theme.text,
                     );
                     if resp.clicked() {
-                        self.pending_commands.push(crate::collab::CMD_WINDOW);
+                        self.pending_commands.push(command);
                     }
                 }
                 #[cfg(not(target_arch = "wasm32"))]
@@ -4148,6 +4159,7 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
@@ -4268,6 +4280,7 @@ impl App {
         crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
+            crate::ink::take_keys(self, &ctx);
             crate::compare::take_keys(self, &ctx, &mut commands);
             // Vim or Helix mode takes the keys it uses before the
             // shortcuts do, then the Emacs keymap's Ctrl+X chords
@@ -4529,10 +4542,12 @@ impl App {
         }
     }
 
-    /// egui's fonts, the localization's script font after them, and the
+    /// egui's fonts, those of the app's symbols and the localization's
+    /// script font after them, and the
     /// dialog font's family (the dialog font first).
     fn font_definitions(&self) -> egui::FontDefinitions {
         let mut defs = egui::FontDefinitions::default();
+        crate::symbol_fonts::add_to(&mut defs);
         if let Some(face) = &self.script_face {
             defs.font_data.insert("script".into(), face.clone());
             for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
@@ -4734,11 +4749,13 @@ impl App {
                     let Some(mut index) = crate::views::shown_in(self, view) else {
                         continue;
                     };
-                    // a click in another view gives it the focus
+                    // a click in another view gives it the focus, but not one
+                    // on what lies over it: File > Save, picked from the open
+                    // menu, would save the document under the menu
                     let pressed = child.input(|i| {
                         i.pointer.primary_pressed()
                             && i.pointer.interact_pos().is_some_and(|p| inner.contains(p))
-                    });
+                    }) && child.rect_contains_pointer(inner);
                     if pressed && index != self.active {
                         self.activate(index);
                         index = self.active;
@@ -4901,7 +4918,9 @@ impl App {
         crate::live_markdown::prepare(self, index, doc_tab);
         let live = self.tabs[index].view.live_md.is_some();
         settings.word_wrap |= live && self.live_markdown.wrap;
-        if live && self.live_markdown.bar && !self.modes.bare() {
+        if live && crate::ink::bar(self, ui, index) {
+            // the pens stand in for the formatting bar
+        } else if live && self.live_markdown.bar && !self.modes.bare() {
             crate::md_bar::show(self, ui, index, commands);
         }
         // NPP Plug-Ins > DSpellCheck: the misspelt words around the screen
@@ -5094,6 +5113,11 @@ impl App {
             doc.sel = live_sel;
             self.tabs[index].split.saved_sel = Some(sel);
         }
+        if live {
+            crate::ink::overlay(self, ui, index);
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::note_audio::overlay(self, ui, index);
+        }
     }
 
     /// Runs the commands of the frame and shows what floats above the
@@ -5169,6 +5193,10 @@ impl App {
         part("local_history", || crate::local_history::show(self, &ctx));
         part("git", || crate::git::dialogs::show(self, &ctx));
         part("wiki", || crate::wiki::frame(self, &ctx));
+        crate::md_images::frame(&ctx);
+        part("ink", || crate::ink::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("note_audio", || crate::note_audio::frame(self, &ctx));
         part("live_images", || crate::live_images::frame(self, &ctx));
         part("ocr", || crate::ocr::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

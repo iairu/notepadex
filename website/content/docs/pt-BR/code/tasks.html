@@ -15,6 +15,14 @@ description: Execute builds, testes e scripts como tarefas no NotepadEX, com tas
 </ul>
 <p>A saída da tarefa aparece no painel do <a href="/docs/code/terminal/">terminal</a>, marcada com ▶ enquanto roda, ✓ quando teve sucesso e ✗ quando falhou.</p>
 
+<h2>Erros no editor</h2>
+<p>Quando uma tarefa escreve um erro com arquivo e linha, o NotepadEX o sublinha nesse arquivo: erros em vermelho, avisos em amarelo. Deixe o ponteiro sobre ele para ver a mensagem. <b>Plugins (NPP) &gt; Language Server &gt; Show Problems</b> lista os de todos os arquivos junto com o que os servidores de linguagem relatam, e a barra de status mostra a contagem.</p>
+<ul>
+<li>Os formatos das ferramentas comuns são conhecidos: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP e outras.</li>
+<li>O sublinhado acompanha o texto. Ele some quando você edita o que ele marca, quando a tarefa é executada de novo ou com <b>Executar &gt; Clear Build Errors</b>.</li>
+<li>Se um servidor de linguagem relata o mesmo tipo de problema em uma linha, a mensagem do servidor é exibida.</li>
+</ul>
+
 <h2>Executar um comando avulso</h2>
 <p>A lista de tarefas funciona como o modal de tarefas do Zed: digite qualquer comando e pressione <kbd>Alt</kbd>+<kbd>Enter</kbd> (ou <kbd>Enter</kbd> quando nenhuma tarefa corresponder) para executá-lo como tarefa avulsa. Ele fica com as tarefas recentes, marcado com ↻, para que você possa executá-lo de novo mais tarde.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Execute builds, testes e scripts como tarefas no NotepadEX, com tas
   }
 ]</code></pre>
 <p>Os comandos podem usar as variáveis do Zed, como <code>$ZED_FILE</code> (o caminho do arquivo), <code>$ZED_WORKTREE_ROOT</code> (a pasta do projeto), <code>$ZED_ROW</code> (a linha do cursor) e <code>${ZED_SELECTED_TEXT:default}</code>. Uma tarefa cujas variáveis não têm valor não é oferecida. Uma tarefa com <code>"tags": ["rust-test"]</code> também é oferecida pelo ▶ dos testes Rust.</p>
+
+<h3>Tarefas que executam outras antes</h3>
+<p><code>depends_on</code> indica as tarefas executadas antes de uma tarefa. Se uma delas falhar, a tarefa não é executada. Uma tarefa que só executa outras não precisa de comando.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Elas são executadas uma após a outra, ou todas ao mesmo tempo com <code>"depends_order": "parallel"</code>. Em um servidor ou observador que continua em execução, adicione <code>"background": true</code>: o que depende dele não espera seu término. Em <code>.vscode/tasks.json</code>, <code>dependsOn</code>, <code>dependsOrder</code> e <code>isBackground</code> fazem o mesmo, e as tarefas são executadas todas ao mesmo tempo, a menos que <code>dependsOrder</code> seja <code>"sequence"</code>, como no VS Code.</p>
+
+<h3>Erros de outras ferramentas</h3>
+<p>Para uma ferramenta cujos erros não são reconhecidos, <code>problem_matcher</code> os descreve, como <code>problemMatcher</code> faz no VS Code. <code>"problem_matcher": []</code> desativa os sublinhados de uma tarefa.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Tarefas de extensões</h2>
 <p>Uma extensão que adiciona uma linguagem pode trazer tarefas para ela em <code>languages/&lt;name&gt;/tasks.json</code>, no formato do Zed. Elas aparecem para documentos nessa linguagem enquanto a extensão está ativada.</p>

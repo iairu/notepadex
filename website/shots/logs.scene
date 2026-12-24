@@ -1,0 +1,5 @@
+sh python3 $SHOTS_DIR/files/logs.py
+open dark 1280x800 app.log
+run 918400
+sleep 1
+shot log-viewer

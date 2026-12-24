@@ -1,0 +1,96 @@
+{
+ "nodes": [
+  {
+   "id": "g",
+   "type": "group",
+   "x": -420,
+   "y": -240,
+   "width": 400,
+   "height": 420,
+   "label": "Garden",
+   "color": "4"
+  },
+  {
+   "id": "a",
+   "type": "text",
+   "x": -390,
+   "y": -200,
+   "width": 340,
+   "height": 120,
+   "text": "## Spring\n- [x] Sow the tomatoes\n- [ ] Buy a **worm box**",
+   "color": "4"
+  },
+  {
+   "id": "b",
+   "type": "file",
+   "x": -390,
+   "y": -50,
+   "width": 340,
+   "height": 200,
+   "file": "Tomatoes.md"
+  },
+  {
+   "id": "c",
+   "type": "text",
+   "x": 110,
+   "y": -200,
+   "width": 260,
+   "height": 100,
+   "text": "Trip to **Lisbon** in June",
+   "color": "5"
+  },
+  {
+   "id": "d",
+   "type": "file",
+   "x": 110,
+   "y": -40,
+   "width": 260,
+   "height": 150,
+   "file": "Packing.md"
+  },
+  {
+   "id": "e",
+   "type": "link",
+   "x": 460,
+   "y": -200,
+   "width": 260,
+   "height": 100,
+   "url": "https://www.notepadex.com/docs/"
+  },
+  {
+   "id": "f",
+   "type": "text",
+   "x": 460,
+   "y": 0,
+   "width": 260,
+   "height": 90,
+   "text": "Read on the train: [[Walden]]",
+   "color": "3"
+  }
+ ],
+ "edges": [
+  {
+   "id": "1",
+   "fromNode": "a",
+   "fromSide": "right",
+   "toNode": "c",
+   "toSide": "left",
+   "label": "then"
+  },
+  {
+   "id": "2",
+   "fromNode": "c",
+   "fromSide": "bottom",
+   "toNode": "d",
+   "toSide": "top"
+  },
+  {
+   "id": "3",
+   "fromNode": "d",
+   "fromSide": "right",
+   "toNode": "f",
+   "toSide": "left",
+   "color": "3"
+  }
+ ]
+}

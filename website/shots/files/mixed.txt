@@ -1,0 +1,5 @@
+Hello, world
+こんにちは、世界
+Mixed: 日本語 and English on one line
+	タブ after a tab
+漢字とかなと Latin letters

@@ -1,0 +1,19 @@
+sh cp $SHOTS_DIR/files/fruit.txt .
+open dark 1100x700 fruit.txt
+key Ctrl+Home
+run IDM_MACRO_STARTRECORDINGMACRO
+key Home
+type * 
+key Down
+run IDM_MACRO_STOPRECORDINGMACRO
+run IDM_MACRO_RUNMULTIMACRODLG
+sleep 0.3
+click "Run until the end of file*"
+click Run
+sleep 0.5
+key Escape
+shot macro-run
+run IDM_MACRO_SAVECURRENTMACRO
+sleep 0.3
+type Bullet list
+shot macro-save

@@ -194,3 +194,97 @@ fn rows_are_changed() {
         let _ = std::fs::remove_file(&path);
     });
 }
+
+fn type_in_document(ui: &mut Ui, text: &str) {
+    ui.app().tab().view.focus = true;
+    ui.settle();
+    for c in text.chars() {
+        ui.type_text(&c.to_string());
+    }
+}
+
+fn listed(ui: &mut Ui) -> Vec<String> {
+    let list = ui.app().tab().view.lsp.completion.clone();
+    list.map_or(Vec::new(), |l| {
+        l.entries.into_iter().map(|e| e.label).collect()
+    })
+}
+
+/// A SQL document on a connected database offers its tables and columns,
+/// and its statement has a plan.
+#[test]
+fn names_and_plans_in_a_document() {
+    super::isolated("database::names_and_plans_in_a_document", || {
+        let dir = super::work_dir();
+        let path = dir.join("shop.db");
+        let _ = std::fs::remove_file(&path);
+        nex_db::create_sqlite(&path).unwrap();
+        sql(
+            &path,
+            &[
+                "create table customers (id integer primary key, name text not null, city text)",
+                "create table orders (id integer primary key, customer_id integer, total real, \"Paid On\" text)",
+                "create view big_orders as select * from orders where total > 100",
+            ],
+        );
+        let doc = dir.join("query.sql");
+        std::fs::write(&doc, "").unwrap();
+        let files = [path.clone(), doc];
+        let mut ui = Ui::sized(false, &files, egui::vec2(1300.0, 800.0));
+        wait(&mut ui, "customers");
+        assert!(ui.app().tab().name().contains("query.sql"));
+
+        type_in_document(&mut ui, "SELECT * FROM cu");
+        assert_eq!(listed(&mut ui)[0], "customers");
+        ui.key(Modifiers::NONE, Key::Enter);
+        type_in_document(&mut ui, " c JOIN ord");
+        assert_eq!(listed(&mut ui)[..2], ["orders", "big_orders"]);
+        ui.key(Modifiers::NONE, Key::Enter);
+        // the columns come with the dot, and only they
+        type_in_document(&mut ui, " o ON o.");
+        ui.shot("columns");
+        assert_eq!(
+            listed(&mut ui),
+            ["id", "customer_id", "total", "\"Paid On\""]
+        );
+        type_in_document(&mut ui, "cu");
+        assert_eq!(listed(&mut ui), ["customer_id"]);
+        ui.key(Modifiers::NONE, Key::Enter);
+        type_in_document(&mut ui, " = c.i");
+        assert_eq!(listed(&mut ui), ["id"]);
+        ui.key(Modifiers::NONE, Key::Enter);
+        // a name in quotes gets one closing quote, typed already or not
+        type_in_document(&mut ui, " WHERE \"Pa");
+        assert_eq!(listed(&mut ui), ["\"Paid On\""]);
+        ui.key(Modifiers::NONE, Key::Enter);
+        let query =
+            "SELECT * FROM customers c JOIN orders o ON o.customer_id = c.id WHERE \"Paid On\"";
+        assert_eq!(ui.text(), query);
+
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, crate::database::CMD_DB_EXPLAIN);
+        wait(&mut ui, "Plan 1");
+        ui.shot("plan");
+        let seen = ui.seen();
+        assert!(seen
+            .iter()
+            .any(|s| s.label.starts_with("SCAN o\nReads the whole table")));
+        assert!(seen.iter().any(|s| s.label.starts_with("SEARCH c")));
+        // a run's results leave it there
+        ui.app().run_command(&ctx, crate::database::CMD_DB_RUN);
+        wait(&mut ui, "Result 1");
+        assert!(find(&ui, "Plan 1").is_some());
+        // SQLite cannot measure: Messages says so
+        ui.app().run_command(&ctx, crate::database::CMD_DB_MEASURE);
+        let started = Instant::now();
+        while !ui
+            .seen()
+            .iter()
+            .any(|s| s.label.contains("does not measure") || s.value.contains("does not measure"))
+        {
+            assert!(started.elapsed() < Duration::from_secs(20));
+            ui.settle();
+        }
+        assert_eq!(ui.text(), query);
+    });
+}
