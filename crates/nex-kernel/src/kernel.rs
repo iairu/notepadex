@@ -10,6 +10,7 @@ use crate::widgets::Comm;
 use nex_core::ssh::Server;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
@@ -103,7 +104,6 @@ pub struct Kernel {
     pub spec: KernelSpec,
     tx: Sender<Cmd>,
     events: Receiver<Event>,
-    next: u64,
 }
 
 impl Kernel {
@@ -188,18 +188,15 @@ impl Kernel {
                 message: e.to_string(),
             });
         }
-        Kernel {
-            spec,
-            tx,
-            events,
-            next: 1,
-        }
+        Kernel { spec, tx, events }
     }
 
-    /// Runs `code`; its events carry the number returned.
+    /// Runs `code`; its events carry the number returned, which no other
+    /// run has, not even one of another kernel: a document keeps the outputs
+    /// of the kernel it had before.
     pub fn execute(&mut self, code: &str) -> u64 {
-        let exec = self.next;
-        self.next += 1;
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let exec = NEXT.fetch_add(1, Ordering::Relaxed);
         let _ = self.tx.send(Cmd::Execute {
             exec,
             code: code.to_string(),
