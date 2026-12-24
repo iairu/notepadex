@@ -755,6 +755,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
     if ev.clicked.as_deref() == Some(OPEN) {
         let native = npp_ids.first().and_then(|f| crate::native_for::of(f));
         if let Some(native) = native {
+            app.dialogs.close_generic(DIALOG);
             crate::native_for::open(app, ctx, native);
             return true;
         }
