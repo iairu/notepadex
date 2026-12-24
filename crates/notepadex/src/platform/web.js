@@ -273,6 +273,36 @@ export function httpCancel(call) {
   call.abort("cancelled");
 }
 
+// The HTTP client's WebSockets. `deliver(kind, code, text, bytes)`: open
+// (0, with the protocol), a text (1), bytes (2), closed (3, with the
+// reason). A page cannot set the headers of the handshake.
+export function socketOpen(url, protocols, deliver) {
+  const list = protocols.split(",").map((p) => p.trim()).filter(Boolean);
+  let socket;
+  try {
+    socket = new WebSocket(url, list);
+  } catch (err) {
+    setTimeout(() => deliver(3, 0, String((err && err.message) || err), null));
+    return null;
+  }
+  socket.binaryType = "arraybuffer";
+  socket.onopen = () => deliver(0, 0, socket.protocol, null);
+  socket.onmessage = (e) => {
+    if (typeof e.data === "string") deliver(1, 0, e.data, null);
+    else deliver(2, 0, "", new Uint8Array(e.data));
+  };
+  socket.onclose = (e) => deliver(3, e.code, e.reason, null);
+  return socket;
+}
+
+export function socketSay(socket, data) {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.send(data);
+}
+
+export function socketClose(socket) {
+  if (socket) socket.close(1000);
+}
+
 // Tasks (crate::tasks): JavaScript run in a worker of its own, so that a
 // long loop does not stop the editor and Stop Task can end it. The
 // worker's console lines go to `deliver(0, line)`; the end of the code

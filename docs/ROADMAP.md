@@ -155,8 +155,10 @@ Principles:
   other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - File > Collaborate: several people edit the same documents at once, with everybody's
   carets and selections, connected directly with an invitation, or through a relay
-  (`nex-relay`), which the web app joins with, too. A whole project folder can be shared:
-  the others browse, open, search and save its files in the Shared Project panel. Voice calls,
+  (`nex-relay`), which the web app joins with and shares documents through, too. A whole project
+  folder can be shared: the others browse, open, search and save its files in the Shared Project
+  panel, and create, rename and delete them. The one who shares can show a terminal and let the
+  others type in it. Voice calls,
   and channels where the same people meet again and keep notes, need no server either. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in

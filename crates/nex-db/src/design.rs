@@ -177,7 +177,7 @@ impl ColumnDesign {
     fn default_sql(&self, kind: Kind) -> String {
         let d = self.default.trim();
         // SQLite wants expressions in brackets, and tells them without
-        if kind == Kind::Sqlite && !is_literal(d) {
+        if kind == Kind::Sqlite && !d.is_empty() && !is_literal(d) {
             format!("({d})")
         } else {
             d.to_string()

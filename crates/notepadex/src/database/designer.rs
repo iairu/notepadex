@@ -48,6 +48,8 @@ pub struct Designer {
     /// Asks whether the changes are to be dropped.
     closing: bool,
     focus: bool,
+    /// A new column, whose name is typed next.
+    focus_column: Option<u32>,
 }
 
 /// The tables a foreign key can go to.
@@ -83,6 +85,7 @@ impl Designer {
             error: None,
             closing: false,
             focus: true,
+            focus_column: None,
         }
     }
 
@@ -375,6 +378,7 @@ fn form(ui: &mut Ui, d: &mut Designer, known: &Known, t: &Theme) {
 fn columns(ui: &mut Ui, d: &mut Designer) {
     let kind = d.kind;
     ui.strong("Columns");
+    let focus = d.focus_column.take();
     let mut gone = None;
     let mut moved = None;
     egui::Grid::new("db_design_columns")
@@ -413,6 +417,9 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
                 };
                 let r = ui.add(TextEdit::singleline(&mut c.name).min_size(vec2(170.0, 0.0)));
                 crate::a11y::rename(&r, &format!("Name of {called}"));
+                if focus == Some(c.id) {
+                    r.request_focus();
+                }
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
                     let r = ui.add_enabled(
@@ -515,7 +522,7 @@ fn columns(ui: &mut Ui, d: &mut Designer) {
         d.new.columns.swap(a, b);
     }
     if ui.button("Add Column").clicked() {
-        d.new.add_column(kind);
+        d.focus_column = Some(d.new.add_column(kind));
     }
 }
 
