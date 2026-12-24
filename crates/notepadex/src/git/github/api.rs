@@ -453,14 +453,18 @@ fn words(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
         Value::Array(l) => l.iter().map(words).collect::<Vec<_>>().join("\n"),
-        Value::Object(m) => m
-            .iter()
-            .map(|(k, v)| match k.as_str() {
-                "base" => words(v),
-                _ => format!("{}: {}", k.replace('_', " "), words(v)),
-            })
-            .collect::<Vec<_>>()
-            .join("\n"),
+        Value::Object(m) => {
+            // what is about no field comes first
+            let base = m.get("base").map(words);
+            let fields = m
+                .iter()
+                .filter(|(k, _)| *k != "base")
+                .map(|(k, v)| format!("{}: {}", k.replace('_', " "), words(v)));
+            base.into_iter()
+                .chain(fields)
+                .collect::<Vec<_>>()
+                .join("\n")
+        }
         _ => String::new(),
     }
 }

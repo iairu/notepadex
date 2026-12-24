@@ -282,7 +282,10 @@ pub fn blocks(text: &str, format: Format) -> Vec<Block> {
         Format::Latex => {
             let mut b = Builder::new(Format::Latex);
             latex(&chars, 0, chars.len(), &mut b);
-            b.finish()
+            // headings and footnotes were put off
+            let mut all = b.finish();
+            all.sort_by_key(Block::range);
+            all
         }
         Format::Plain | Format::Code => {
             let mut lines = Vec::new();
