@@ -23,7 +23,7 @@ pub enum Panel {
     ClipboardHistory,
     /// Beyond Notepad++: View > Git > Git Panel.
     Git,
-    /// Beyond Notepad++: View > Git > GitHub Pull Requests and Issues.
+    /// Beyond Notepad++: View > Git > Pull Requests and Issues.
     GitHub,
     /// Beyond Notepad++: View > Markdown Preview.
     MarkdownPreview,
@@ -81,7 +81,7 @@ impl Panel {
             Panel::Characters => "ASCII Codes Insertion Panel",
             Panel::ClipboardHistory => "Clipboard History",
             Panel::Git => "Git",
-            Panel::GitHub => "GitHub",
+            Panel::GitHub => "Pull Requests",
             Panel::MarkdownPreview => crate::markdown::TITLE,
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,

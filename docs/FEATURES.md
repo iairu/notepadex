@@ -11,7 +11,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](PROFILES.md).
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out. See [docs/HTTP_CLIENT.md](HTTP_CLIENT.md).
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.
-- **GitHub:** the repository's pull requests and issues in a panel: comments on lines, reviews, checks, checking out and creating.
+- **GitHub and GitLab:** the repository's pull or merge requests and issues in a panel: comments on lines, reviews, checks, checking out, creating, merging, closing and labels.
 - **Huge files:** logs of many gigabytes open at once, read from the disk as you go, with go to line, search, replace, editing and saving.
 - **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, rainbow brackets, incorrect syntax underlined as you type, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, completions from GitHub Copilot too, and a built-in MCP server for Claude and other agents.
