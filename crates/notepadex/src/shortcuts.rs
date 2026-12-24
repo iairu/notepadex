@@ -1110,9 +1110,7 @@ pub fn validate(xml: &str) -> Vec<String> {
                         .iter()
                         .find_map(|a| node.attribute(*a));
                     match command {
-                        Some(c) => {
-                            check_key(node, format!("Line {line}: \"{c}\""), &mut problems)
-                        }
+                        Some(c) => check_key(node, format!("Line {line}: \"{c}\""), &mut problems),
                         None => problems.push(format!("Line {line}: no command is named.")),
                     }
                 }
@@ -1198,6 +1196,60 @@ pub fn mapper_template() -> &'static nex_rc::Dialog {
             not_styles: Vec::new(),
             ex_styles: Vec::new(),
         });
+        d
+    })
+}
+
+/// Notepad++'s Shortcut dialog with a row for the place the key works in.
+pub fn key_template() -> &'static nex_rc::Dialog {
+    static T: std::sync::OnceLock<nex_rc::Dialog> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        const ROW: i32 = 20;
+        let mut d = resources::dialog(EDIT_KEY).clone();
+        let top = d.control("IDOK").map_or(66, |c| c.y);
+        let (label, list) = match (d.control("IDC_NAME_STATIC"), d.control("IDC_NAME_EDIT")) {
+            (Some(l), Some(e)) => ((l.x, l.w), (e.x, e.w)),
+            _ => ((10, 43), (56, 118)),
+        };
+        for c in d.controls.iter_mut().filter(|c| c.y >= top) {
+            c.y += ROW;
+        }
+        d.h += ROW;
+        let control =
+            |kind, id: &str, text: &str, (x, w): (i32, i32), y, styles: &[&str]| nex_rc::Control {
+                kind,
+                class: String::new(),
+                text: text.into(),
+                id_name: id.into(),
+                id: 0,
+                x,
+                y,
+                w,
+                h: if styles.contains(&"CBS_DROPDOWNLIST") {
+                    80
+                } else {
+                    8
+                },
+                styles: styles.iter().map(|s| s.to_string()).collect(),
+                not_styles: Vec::new(),
+                ex_styles: Vec::new(),
+            };
+        d.controls.push(control(
+            nex_rc::ControlKind::Text,
+            "IDC_KEY_PLACE_STATIC",
+            "&Works in:",
+            label,
+            top + 1,
+            &["SS_RIGHT"],
+        ));
+        d.controls.push(control(
+            nex_rc::ControlKind::ComboBox,
+            PLACE_COMBO,
+            "",
+            list,
+            top - 1,
+            &["CBS_DROPDOWNLIST", "WS_VSCROLL", "WS_TABSTOP"],
+        ));
         d
     })
 }
@@ -1946,6 +1998,11 @@ mod tests {
     #[test]
     fn round_trip() {
         let p = Parsed {
+            places: vec![places::Stored {
+                place: Place::Terminal,
+                key: shortcut_of(true, false, false, 75).unwrap(),
+                command: places::Command::Macro("A & \"B\"".into()),
+            }],
             internal: vec![
                 (
                     41001,

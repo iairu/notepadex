@@ -50,7 +50,7 @@ pub struct Bundle {
 }
 
 /// A value that names a place on this device: a folder, a file.
-fn is_path(value: &str) -> bool {
+pub fn is_path(value: &str) -> bool {
     let v = value.trim();
     let mut c = v.chars();
     let drive = c.next().is_some_and(|c| c.is_ascii_alphabetic()) && c.next() == Some(':');
@@ -58,6 +58,14 @@ fn is_path(value: &str) -> bool {
         || v.starts_with("\\\\")
         || v.starts_with("~/")
         || (v.starts_with('/') && v.len() > 1)
+}
+
+/// The settings file `name` as it is given to, or taken from, others.
+fn shared_text(name: &str, text: String) -> String {
+    match name {
+        "settings.json" => crate::settings_json::shareable(&text),
+        _ => text,
+    }
 }
 
 /// The names a file taken from outside may have: a plain name with `.xml`.
@@ -90,6 +98,7 @@ impl Bundle {
             } else {
                 read_raw(&profile.resolve(name))
             };
+            let text = text.map(|t| shared_text(name, t));
             if let Some(t) = text.filter(|t| !t.trim().is_empty()) {
                 b.files.insert(own.to_string(), t);
             }
@@ -214,6 +223,10 @@ impl Bundle {
                     FILES
                         .iter()
                         .any(|(_, own, p)| own == k && parts.contains(p))
+                })
+                .map(|(k, v)| {
+                    let v = shared_text(&k, v);
+                    (k, v)
                 })
                 .collect(),
             extensions: ExtState {
@@ -382,6 +395,26 @@ pub fn place_xml(dir: &str, file: &str, xml: &str) -> std::io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_json_is_shared_without_what_is_private() {
+        let text = r#"{
+  // mine
+  "tab_size": 2,
+  "agent": { "contextServers": {}, "external_agents": [] },
+  "mcp_server": { "enabled": true },
+  "backup": { "on_save": "simple", "directory": "\\\\server\\share" },
+  "view": { "zoom": 1 }
+}"#;
+        let t = shared_text("settings.json", text.into());
+        for gone in ["agent", "mcp_server", "directory"] {
+            assert!(!t.contains(gone), "{t}");
+        }
+        for kept in ["// mine", "tab_size", "on_save", "zoom"] {
+            assert!(t.contains(kept), "{t}");
+        }
+        assert!(crate::settings_json::parse(&t).is_ok(), "{t}");
+    }
 
     fn bundle() -> Bundle {
         let config = [

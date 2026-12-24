@@ -180,21 +180,16 @@ pub fn take(app: &mut App, all: Vec<Stored>) {
         let id = match &s.command {
             Command::Id(id) => Some(*id),
             Command::Macro(n) => at(app.macros.saved.iter().position(|m| m.0 == *n), ID_MACRO),
-            Command::Run(n) => at(app.user_commands.iter().position(|c| c.0 == *n), ID_USER_CMD),
+            Command::Run(n) => at(
+                app.user_commands.iter().position(|c| c.0 == *n),
+                ID_USER_CMD,
+            ),
             Command::Script(n) => app.scripts.id_of(n),
         };
         if let Some(id) = id {
             set(app, id, s.place, Some(s.key));
         }
     }
-}
-
-/// The key of command `id` in `place`.
-pub fn key_of(app: &App, id: i32, place: Place) -> Option<KeyboardShortcut> {
-    app.place_keys
-        .iter()
-        .find(|b| b.id == id && b.place == place)
-        .map(|b| b.key)
 }
 
 /// Gives command `id` a key in `place`, or takes it away. A key is one

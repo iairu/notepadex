@@ -238,9 +238,9 @@ impl Dictation {
         if std::mem::replace(&mut self.read, true) {
             return;
         }
-        if let Some(v) = crate::settings_json::stores::read(FILE)
-            .and_then(|t| serde_json::from_str(&t).ok())
-         {
+        if let Some(v) =
+            crate::settings_json::stores::read(FILE).and_then(|t| serde_json::from_str(&t).ok())
+        {
             self.settings = Settings::from_json(&v);
         }
     }

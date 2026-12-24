@@ -246,6 +246,16 @@ fn preference_labels() -> &'static [(usize, String, String)] {
     })
 }
 
+/// The label of a control of the page `title`, with its group.
+pub fn preference_label(title: &str, id: &str) -> Option<String> {
+    let page = PREFERENCE_PAGES.iter().position(|(t, _)| *t == title)?;
+    let labels = preference_labels().iter();
+    labels
+        .filter(|(p, key, _)| *p == page && key == id)
+        .map(|(.., label)| label.clone())
+        .next()
+}
+
 /// The settings of Preferences that match `query` (lower case): every
 /// word in the setting's label, its group or its page's name.
 fn preference_hits(query: &str) -> Vec<crate::prefs_window::Hit> {
@@ -1067,6 +1077,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         open = false;
     }
     let open_settings_json = outcome.open_settings_json;
+    let list_settings = outcome.list_settings;
     let page_state = &mut d.preference_pages[page];
     match title {
         crate::window_prefs::DARK_MODE => {
@@ -1120,6 +1131,9 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         crate::prefs::page_events(app, ctx, title, &page_events);
     }
     crate::file_prefs::page_event(app, title, &page_events);
+    if list_settings {
+        crate::settings_json::list::open(app, ctx);
+    }
     if open_settings_json {
         crate::settings_json::edit_global(app, ctx);
     }

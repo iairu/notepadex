@@ -6,6 +6,8 @@ use serde_json::Value;
 /// A member of an object: its key, and where its value is in the text.
 struct Member {
     key: String,
+    /// Where the key starts.
+    name: usize,
     value: std::ops::Range<usize>,
 }
 
@@ -144,7 +146,11 @@ fn object(text: &str, from: usize) -> Result<Object, String> {
         s.blank(false);
         let v = s.i;
         s.value()?;
-        members.push(Member { key, value: v..s.i });
+        members.push(Member {
+            key,
+            name: k,
+            value: v..s.i,
+        });
     }
 }
 
@@ -186,8 +192,9 @@ pub fn set(text: &str, path: &[&str], value: &Value) -> Result<String, String> {
     };
     let out = place(&base, path, value)?;
     // never leave a file that says something else than it should
-    let read: Value = serde_json::from_str(crate::tasks::strip_jsonc(&out).trim_start_matches('\u{feff}'))
-        .map_err(|_| BROKEN.to_string())?;
+    let read: Value =
+        serde_json::from_str(crate::tasks::strip_jsonc(&out).trim_start_matches('\u{feff}'))
+            .map_err(|_| BROKEN.to_string())?;
     let found = path.iter().try_fold(&read, |v, k| v.get(k));
     if found != Some(value) {
         return Err(format!("\"{}\" could not be set", path.join(".")));
@@ -229,6 +236,56 @@ fn place(text: &str, path: &[&str], value: &Value) -> Result<String, String> {
     Err("no setting was named".into())
 }
 
+/// `text` without the setting at `path`. The comment lines above it stay.
+pub fn remove(text: &str, path: &[&str]) -> Result<String, String> {
+    let mut out = text.to_string();
+    // it can be there twice
+    while let Some(next) = without(&out, path)? {
+        out = next;
+    }
+    Ok(out)
+}
+
+fn without(text: &str, path: &[&str]) -> Result<Option<String>, String> {
+    let mut obj = object(text, 0)?;
+    let Some((last, way)) = path.split_last() else {
+        return Ok(None);
+    };
+    for key in way {
+        match obj.members.iter().rev().find(|m| m.key == *key) {
+            Some(m) if text[m.value.clone()].starts_with('{') => {
+                obj = object(text, m.value.start)?;
+            }
+            _ => return Ok(None),
+        }
+    }
+    let Some(i) = obj.members.iter().position(|m| m.key == *last) else {
+        return Ok(None);
+    };
+    let m = &obj.members[i];
+    let mut s = Scanner {
+        b: text.as_bytes(),
+        i: m.value.end,
+    };
+    s.blank(false);
+    // of the last one the comma before it stays, as a trailing comma
+    let (mut from, mut to) = (m.name, m.value.end);
+    if s.b.get(s.i) == Some(&b',') {
+        to = s.i + 1;
+    }
+    // its line, when it has one of its own
+    let line = text[..from].rfind('\n').map_or(0, |i| i + 1);
+    if text[line..from].trim().is_empty() {
+        let rest = &text[to..];
+        let end = rest.find('\n').map_or(rest.len(), |i| i + 1);
+        let beside = rest[..end].trim();
+        if beside.is_empty() || beside.starts_with("//") {
+            (from, to) = (line, to + end);
+        }
+    }
+    Ok(Some(format!("{}{}", &text[..from], &text[to..])))
+}
+
 fn nested(path: &[&str], value: &Value) -> Value {
     path.iter().rev().fold(value.clone(), |v, k| {
         Value::Object([(k.to_string(), v)].into_iter().collect())
@@ -245,10 +302,7 @@ fn insert(text: &str, obj: &Object, key: &str, value: &Value) -> String {
         _ => format!("{outer}  "),
     };
     let name = Value::String(key.to_string());
-    let new = format!(
-        "{name}: {}",
-        written(value, &indent).replace('\n', newline)
-    );
+    let new = format!("{name}: {}", written(value, &indent).replace('\n', newline));
     let Some(m) = obj.members.last() else {
         // before what else is there: only comments
         let rest = &text[obj.open + 1..];
@@ -297,7 +351,8 @@ mod tests {
 
     #[test]
     fn a_value_is_replaced_in_place() {
-        let text = "// mine\n{\n  \"tab_size\": 4, // columns\n  \"view\": { \"minimap\": true }\n}\n";
+        let text =
+            "// mine\n{\n  \"tab_size\": 4, // columns\n  \"view\": { \"minimap\": true }\n}\n";
         assert_eq!(
             set(text, &["tab_size"], &json!(2)).unwrap(),
             text.replace("4,", "2,")
@@ -339,10 +394,7 @@ mod tests {
             set("{\"a\": null}", &["a", "b"], &json!(1)).unwrap(),
             "{\"a\": {\n  \"b\": 1\n}}"
         );
-        assert_eq!(
-            set("{}", &["a"], &json!(1)).unwrap(),
-            "{\n  \"a\": 1\n}"
-        );
+        assert_eq!(set("{}", &["a"], &json!(1)).unwrap(), "{\n  \"a\": 1\n}");
     }
 
     #[test]
@@ -351,6 +403,26 @@ mod tests {
         let out = set(text, &["c"], &json!(3)).unwrap();
         assert!(out.starts_with(&text[..text.len() - 2]));
         assert!(out.ends_with(",\n  \"c\": 3\n}"), "{out}");
+    }
+
+    #[test]
+    fn a_setting_is_taken_out() {
+        let text =
+            "{\n  \"a\": 1,\n  // two\n  \"b\": { \"x\": 1, \"y\": 2 }, // b\n  \"c\": 3\n}\n";
+        assert_eq!(
+            remove(text, &["b"]).unwrap(),
+            "{\n  \"a\": 1,\n  // two\n  \"c\": 3\n}\n"
+        );
+        assert_eq!(
+            remove(text, &["b", "x"]).unwrap(),
+            text.replace("{ \"x\": 1, ", "{  ")
+        );
+        assert_eq!(
+            remove(text, &["c"]).unwrap(),
+            text.replace("  \"c\": 3\n", "")
+        );
+        assert_eq!(remove(text, &["d"]).unwrap(), text);
+        assert_eq!(remove("{\"a\": 1, \"a\": 2}", &["a"]).unwrap(), "{ }");
     }
 
     #[test]

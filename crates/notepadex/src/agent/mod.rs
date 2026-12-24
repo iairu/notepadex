@@ -686,6 +686,8 @@ type ModelsFound = (Provider, Result<Vec<Model>, String>);
 pub struct Agent {
     pub open: bool,
     pub focus_input: bool,
+    /// The text field, once it was shown.
+    pub input_id: Option<egui::Id>,
     pub settings: Settings,
     loaded: bool,
     pub models: Vec<Model>,
@@ -3242,6 +3244,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 .desired_rows(3)
                 .desired_width(ui.available_width());
             let r = ui.add(edit);
+            a.input_id = Some(r.id);
             if a.focus_input {
                 r.request_focus();
                 a.focus_input = false;

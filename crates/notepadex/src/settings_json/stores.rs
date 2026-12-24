@@ -265,9 +265,10 @@ fn find(file: &str) -> Option<&'static Store> {
 
 /// What `set` (a section of `settings.json`) sets of the store's file.
 fn over(store: &Store, set: Option<&Value>, values: &mut Map<String, Value>) {
-    for (key, name, ..) in store.keys {
+    for (key, name, kind, _) in store.keys {
         if let Some(v) = set.and_then(|s| s.get(key)).filter(|v| !v.is_null()) {
-            values.insert(name.to_string(), v.clone());
+            let v = kind.word(v).map_or_else(|| v.clone(), Value::from);
+            values.insert(name.to_string(), v);
         }
     }
 }
@@ -300,10 +301,11 @@ fn split(
     let mut values = parse(store, text);
     let mut own = parse(store, before.unwrap_or_default());
     let mut changes = Vec::new();
-    for (key, name, ..) in store.keys {
+    for (key, name, kind, _) in store.keys {
         let Some(old) = set.and_then(|s| s.get(key)).filter(|v| !v.is_null()) else {
             continue;
         };
+        let old = &kind.word(old).map_or_else(|| old.clone(), Value::from);
         if let Some(new) = values.get(*name).filter(|n| !super::same(n, old)) {
             changes.push((*key, new.clone()));
         }
@@ -438,12 +440,16 @@ mod tests {
                     .get(*name)
                     .unwrap_or_else(|| panic!("{section}.{key}: no {name}"));
                 // what a window writes, settings.json takes
-                kind.check(v).unwrap_or_else(|e| panic!("{section}.{key}: {e}"));
+                kind.check(v)
+                    .unwrap_or_else(|e| panic!("{section}.{key}: {e}"));
             }
         };
         has("hex_editor", &crate::hex_view::Options::default().to_ini());
         has("daily_notes", &crate::notes::Settings::default().to_text());
-        has("web_clipper", &crate::clipper::Settings::default().to_text());
+        has(
+            "web_clipper",
+            &crate::clipper::Settings::default().to_text(),
+        );
         let agent = crate::agent::Settings::default().to_json();
         has("agent", &agent.to_string());
         let ai = crate::ai_complete::Settings::default().to_json();

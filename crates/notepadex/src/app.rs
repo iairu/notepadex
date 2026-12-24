@@ -4390,6 +4390,7 @@ impl App {
         self.panels.dock.frame_end(&ctx, &theme);
         self.after_frame(&ctx, commands, bar);
         // config.xml: Preferences and View toggles that changed
+        crate::config::Config::follow_json(self, &ctx);
         crate::config::Config::autosave(self, &ctx, close_requested);
         // a modal dialog's window covers the main window
         if crate::os_window::end_frame(&ctx) {

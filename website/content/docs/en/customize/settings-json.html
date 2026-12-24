@@ -1,9 +1,9 @@
 <!--
 title: settings.json
 seo: settings.json and settings for one language
-description: Set tab size, wrapping, formatting and more for each language or project in NotepadEX with a settings.json file in the form Zed uses.
+description: Set everything in NotepadEX as text, and tab size, wrapping and formatting for each language or project, with a settings.json file in the form Zed uses.
 -->
-<p><b>Settings &gt; Preferences</b> has the settings of Notepad++. On top of it, NotepadEX reads a <code>settings.json</code> in Zed's form, for settings Preferences has no page for and for settings of one language only.</p>
+<p><b>Settings &gt; Preferences</b> has the settings of Notepad++. On top of it, NotepadEX reads a <code>settings.json</code> in Zed's form. It can set everything Preferences and the View menu can, settings they have no place for, and settings of one language only.</p>
 <p>Open it with <b>Edit settings.json...</b> at the bottom of the Preferences window. The first time, it is made from a template with comments. A project can have its own <code>.zed/settings.json</code> in its root folder.</p>
 <pre><code>{
   "tab_size": 4,
@@ -14,7 +14,7 @@ description: Set tab size, wrapping, formatting and more for each language or pr
     "Markdown": { "soft_wrap": "preferred_line_length", "preferred_line_length": 80 }
   }
 }</code></pre>
-<p>Changes apply as soon as the file is saved. If it has a mistake, the status bar says where, and the file is ignored until it is saved without one. Comments and trailing commas are allowed.</p>
+<p>Changes apply as soon as the file is saved. If it has a mistake, the status bar says where, and what it said before stays until it is saved without one. Comments and trailing commas are allowed.</p>
 
 <h2>Keys</h2>
 <table>
@@ -22,6 +22,7 @@ description: Set tab size, wrapping, formatting and more for each language or pr
 <tbody>
 <tr><td><code>tab_size</code></td><td>Tab width and indent size, 1 to 64</td></tr>
 <tr><td><code>hard_tabs</code></td><td><code>true</code> indents with tabs, <code>false</code> with spaces</td></tr>
+<tr><td><code>backspace_unindents</code></td><td><code>true</code> makes <kbd>Backspace</kbd> in the indent remove a whole level</td></tr>
 <tr><td><code>auto_indent</code></td><td>Turns auto-indent on or off</td></tr>
 <tr><td><code>soft_wrap</code></td><td><code>"none"</code>, <code>"editor_width"</code>, <code>"preferred_line_length"</code> or <code>"bounded"</code></td></tr>
 <tr><td><code>preferred_line_length</code></td><td>The column lines wrap at, 80 without it</td></tr>
@@ -37,6 +38,22 @@ description: Set tab size, wrapping, formatting and more for each language or pr
 <tr><td><code>terminal.shell_integration</code>, <code>terminal.restore</code></td><td><code>false</code> turns off the marks at commands, or bringing back the terminals of the last session</td></tr>
 </tbody>
 </table>
+
+<h2 id="all">Every setting</h2>
+<p>Your own <code>settings.json</code> has a section for each page of Preferences, for the View menu, and for windows such as Spell Check, the Agent Panel and the HEX-Editor:</p>
+<pre><code>{
+  "tab_bar": { "vertical": true },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "view": { "minimap": true, "zoom": 2 }
+}</code></pre>
+<p>Click <b>All settings</b> at the bottom of the Preferences window to list them all in a new tab, with what each one does, what it can be set to and its value now. Copy what you want into your <code>settings.json</code>.</p>
+<ul>
+<li>What is in the file wins over Preferences. When you change such a setting in Preferences or in a menu, NotepadEX writes the new value into the file and leaves your comments as they are.</li>
+<li>Take a setting out of the file, and the value from before applies again.</li>
+<li>A project's <code>.zed/settings.json</code> cannot set these, so a folder you open cannot change the program.</li>
+<li>Passwords, tokens and API keys are never in the file.</li>
+<li>The web app does not read <code>settings.json</code>.</li>
+</ul>
 
 <h2>Which setting wins</h2>
 <p>From the weakest to the strongest:</p>
