@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">Перевірка випусків</h2>
 <p>Кожен файл випуску, інсталятор і zip, має поруч файл <code>.sha256</code>. Завантаживши обидва, порівняйте контрольну суму в PowerShell:</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>Результат має збігатися із вмістом файлу <code>.sha256</code>. Випуски поки не мають цифрового підпису, і ключа GPG для випусків поки немає.</p>
 
 <h2 class="heading sub">Бінарні переклади</h2>

@@ -1,0 +1,10 @@
+sh cp -r $SHOTS_DIR/files/notes .
+open dark 1100x760 notes/Garden.md
+run 900000
+sleep 0.4
+linked 1
+click "Preferences and View settings"
+click "Keyboard shortcuts, macros and Run commands"
+click "Themes and Style Configurator changes"
+sleep 0.2
+shot settings-sync

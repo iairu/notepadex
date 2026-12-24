@@ -1,0 +1,11 @@
+sh cp -r $SHOTS_DIR/files/notes .
+env NOTEPADEX_DEMO_SESSIONS 1
+open light 1100x760 notes/Garden.md
+run 900001
+sleep 0.5
+shot session-manager
+env NOTEPADEX_DEMO_SESSIONS right
+open light 1200x760 notes/Garden.md
+run 900001
+sleep 0.5
+shot session-manager-docked

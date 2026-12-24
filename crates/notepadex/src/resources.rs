@@ -2,6 +2,7 @@
 //! templates, command identifiers, default shortcuts and toolbar icons.
 
 use nex_rc::{Defines, Dialog, Menu, MenuItem, Resources};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -723,7 +724,19 @@ pub fn menu(name: &str) -> &'static Menu {
 }
 
 pub fn command_id(name: &str) -> Option<i32> {
-    npp().defines.int(name).map(|v| v as i32)
+    thread_local! {
+        // the ones asked for: the toolbar and the menus ask in every frame,
+        // and most are sums of other names
+        static KNOWN: RefCell<HashMap<String, Option<i32>>> = RefCell::default();
+    }
+    KNOWN.with_borrow_mut(|known| {
+        if let Some(id) = known.get(name) {
+            return *id;
+        }
+        let id = npp().defines.int(name).map(|v| v as i32);
+        known.insert(name.to_string(), id);
+        id
+    })
 }
 
 pub fn icon_bytes(path: &str) -> Option<&'static [u8]> {

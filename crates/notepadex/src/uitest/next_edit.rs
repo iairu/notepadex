@@ -189,20 +189,33 @@ fn esc_and_typing_drop_it_and_tab_is_a_tab_again() {
 }
 
 /// The list of words that opens while typing has the Tab key; the edit is
-/// offered when it closes, also by moving away.
+/// offered when it closes, also by moving away. With a language server the
+/// list comes a moment later, maybe after the edit.
 #[test]
 fn a_list_of_words_goes_first() {
     isolated("next_edit::a_list_of_words_goes_first", || {
-        let (url, asked) = ollama("count", "total");
+        let (url, _) = ollama("count", "total");
         let text = "def total_price(items):\n    count = 0\n    count += 1\n";
+        let shown = |ui: &mut Ui| {
+            let t = ui.app().tab();
+            (t.view.next_edit.as_ref()).is_some_and(|n| n.live(&t.doc, &t.view))
+        };
         for key in [Key::Escape, Key::ArrowRight] {
             let mut ui = open(&url, "stand-in", false, &[("sum.py", text)]);
             retype(&mut ui, "count", "total");
-            assert!(ui.app().tab().view.lsp.completion.is_some());
-            asked.lock().unwrap().clear();
-            assert!(!offered(&mut ui, 1) && asked.lock().unwrap().is_empty());
+            let end = Instant::now() + Duration::from_secs(20);
+            while ui.app().tab().view.lsp.completion.is_none() {
+                assert!(Instant::now() < end, "no list of words");
+                ui.frame();
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            for _ in 0..50 {
+                ui.frame();
+                assert!(!shown(&mut ui));
+                std::thread::sleep(Duration::from_millis(10));
+            }
             ui.key(Modifiers::NONE, key);
-            assert!(offered(&mut ui, 20), "{key:?}");
+            assert!(offered(&mut ui, 20) && shown(&mut ui), "{key:?}");
         }
     });
 }

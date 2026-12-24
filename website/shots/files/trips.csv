@@ -1,0 +1,11 @@
+date,from,to,by,km,price
+2026-03-02,Prague,Brno,train,205,12.9
+2026-03-09,Brno,Vienna,bus,145,9.5
+2026-03-21,Vienna,Graz,train,200,24.0
+2026-04-04,Graz,Ljubljana,car,195,31.2
+2026-04-18,Ljubljana,Trieste,bus,95,11.0
+2026-05-02,Trieste,Venice,train,157,14.75
+2026-05-16,Venice,Milan,train,267,29.9
+2026-05-30,Milan,Turin,train,143,12.7
+2026-06-13,Turin,Nice,car,218,38.4
+2026-06-27,Nice,Marseille,train,198,33.0

@@ -177,6 +177,7 @@ pub(crate) fn connect(
     invite: Invite,
     patience: Duration,
     cancel: Arc<AtomicBool>,
+    _: crate::session::VoiceLine,
     wake: Wake,
 ) -> mpsc::Receiver<Net> {
     let (tx, net) = mpsc::channel();

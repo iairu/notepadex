@@ -1,0 +1,36 @@
+:root {
+  --ink: #1b1b1b;
+  --accent: #f5c542;
+  --gap: 1.5rem;
+}
+
+body {
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--ink);
+  margin: 2rem auto;
+  max-width: 42rem;
+}
+
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--gap);
+}
+
+.shape {
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 1rem;
+  transition: transform 0.2s ease-out;
+}
+
+.shape:hover,
+.shape:focus-visible {
+  background: var(--accent);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 480px) {
+  .shapes { grid-template-columns: 1fr; }
+  .shape p { word-wrap: break-word; }
+}

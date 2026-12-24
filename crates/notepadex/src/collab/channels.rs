@@ -1,0 +1,834 @@
+//! File > Collaborate > Channels: places where the same people meet again
+//! (nex_collab::channel). One is in one channel at a time, besides any
+//! session.
+
+use super::call::{self, Place};
+use super::{cursors, open_doc, share_tab, sync, wake, Open};
+use crate::app::App;
+use crate::motion::UiExt as _;
+use egui::RichText;
+use nex_collab::channel::{line_edits, Channel, Live, News};
+use nex_collab::wire::{DocId, PersonId, Posting};
+use nex_collab::{Options, Relay, Session, Through};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::time::{Duration, Instant};
+
+const CONFIG: &str = "channels.json";
+/// How often the invitation shown to the channel is looked at: the
+/// addresses of this computer change.
+const POST_EVERY: Duration = Duration::from_secs(5);
+
+/// A channel in the list.
+#[derive(Clone, Serialize, Deserialize)]
+struct Kept {
+    channel: Channel,
+    /// Goes into it when NotepadEX starts.
+    #[serde(default)]
+    at_start: bool,
+}
+
+#[derive(Default)]
+pub struct Channels {
+    list: Vec<Kept>,
+    loaded: bool,
+    live: Option<Live>,
+    /// The notes in a tab, as `Collab::open`.
+    open: BTreeMap<DocId, Open>,
+    follow: Option<PersonId>,
+    moved: BTreeMap<PersonId, (Vec<(usize, usize)>, f64)>,
+    window: bool,
+    /// The session here is shown to the channel.
+    showing: bool,
+    posted: Option<Instant>,
+    /// The fields of the window.
+    new_name: String,
+    new_relay: String,
+    invitation: String,
+    problem: String,
+    copied: Option<([u8; 16], f64)>,
+    /// The fields are done with: they fold away once.
+    fold: bool,
+    /// The channel that is about to be deleted from the list.
+    deleting: Option<[u8; 16]>,
+}
+
+impl Channels {
+    pub fn live(&self) -> Option<&Live> {
+        self.live.as_ref()
+    }
+
+    pub fn live_mut(&mut self) -> Option<&mut Live> {
+        self.live.as_mut()
+    }
+
+    fn is_live(&self, id: &[u8; 16]) -> bool {
+        self.live.as_ref().is_some_and(|l| l.channel.id == *id)
+    }
+}
+
+fn read() -> Vec<Kept> {
+    crate::app::read_config(CONFIG)
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+/// Changes the list and keeps it. Another window may have changed it, too:
+/// what is there now is what is changed.
+fn change(app: &mut App, change: impl FnOnce(&mut Vec<Kept>)) {
+    let mut list = read();
+    change(&mut list);
+    let text = serde_json::to_string_pretty(&list).unwrap_or_default();
+    if let Err(e) = crate::app::write_config(CONFIG, &text) {
+        app.collab.channels.problem = format!("The channels could not be saved: {e}");
+    }
+    app.collab.channels.list = list;
+}
+
+/// Keeps what the channel is like now.
+fn keep(app: &mut App, channel: Channel) {
+    change(app, |list| {
+        if let Some(k) = list.iter_mut().find(|k| k.channel.id == channel.id) {
+            k.channel = channel;
+        }
+    });
+}
+
+pub fn window(app: &mut App) {
+    app.collab.channels.window = true;
+}
+
+pub fn is_notes(app: &App, index: usize) -> bool {
+    let Some(tab) = app.tabs.get(index) else {
+        return false;
+    };
+    let ids = [Some(tab.id), tab.split.twin];
+    tab.doc.path.is_none()
+        && app
+            .collab
+            .channels
+            .open
+            .values()
+            .any(|o| ids.contains(&Some(o.tab)))
+}
+
+/// Does `f` with the channel in the place of the session: its notes are a
+/// shared document like others.
+fn swapped(app: &mut App, f: impl FnOnce(&mut App)) {
+    fn swap(app: &mut App) {
+        let c = &mut app.collab;
+        let ch = &mut c.channels;
+        if let Some(l) = &mut ch.live {
+            std::mem::swap(&mut c.session, l.session_mut());
+            std::mem::swap(&mut c.open, &mut ch.open);
+            std::mem::swap(&mut c.follow, &mut ch.follow);
+            std::mem::swap(&mut c.moved, &mut ch.moved);
+        }
+    }
+    if app.collab.channels.live.is_some() {
+        swap(app);
+        f(app);
+        swap(app);
+    }
+}
+
+fn enter(app: &mut App, ctx: &egui::Context, id: [u8; 16]) {
+    leave(app);
+    app.collab.load();
+    app.collab.store();
+    let kept = read().into_iter().find(|k| k.channel.id == id);
+    let c = &mut app.collab;
+    c.channels.problem.clear();
+    if let Some(k) = kept {
+        c.channels.live = Some(Live::enter(k.channel, &c.name, wake(ctx)));
+    }
+}
+
+/// Leaves the channel one is in; false when there is none.
+pub fn leave(app: &mut App) -> bool {
+    if app.collab.channels.live.is_none() {
+        return false;
+    }
+    if app.collab.calls.is_on() && call::place(app) == Some(Place::Channel) {
+        call::end(app);
+    }
+    let notes = notes_tab(app).map(|i| app.tabs[crate::views::document_index(app, i)].id);
+    let doc = notes.and_then(|id| app.tabs.iter_mut().find(|t| t.id == id));
+    let ch = &mut app.collab.channels;
+    let Some(mut live) = ch.live.take() else {
+        return false;
+    };
+    // the last words typed go out first
+    if let Some(tab) = doc {
+        match live.notes() {
+            Some(id) => {
+                if let Some(s) = live.session_mut() {
+                    let _ = s.sync(id, &mut tab.doc);
+                }
+                live.settle(Some(&mut tab.doc));
+            }
+            None => live.meanwhile(&tab.doc),
+        }
+    }
+    let channel = live.leave();
+    keep(app, channel);
+    close_notes(app);
+    let ch = &mut app.collab.channels;
+    ch.showing = false;
+    ch.follow = None;
+    ch.moved.clear();
+    true
+}
+
+/// The tab with the notes.
+fn notes_tab(app: &App) -> Option<usize> {
+    let open = app.collab.channels.open.values().next()?;
+    let at = |id| app.tabs.iter().position(|t| Some(t.id) == id);
+    at(Some(open.tab)).or_else(|| at(open.twin))
+}
+
+/// Closes the notes: they are kept with the channel.
+fn close_notes(app: &mut App) {
+    let all: Vec<Open> = std::mem::take(&mut app.collab.channels.open)
+        .into_values()
+        .collect();
+    for o in all {
+        for id in [Some(o.tab), o.twin].into_iter().flatten() {
+            app.remove_tab(id);
+        }
+    }
+}
+
+fn show_notes(app: &mut App) {
+    match notes_tab(app) {
+        Some(i) => app.activate(i),
+        None => {
+            if let Some(id) = app.collab.channels.live().and_then(|l| l.notes()) {
+                swapped(app, |app| open_doc(app, id));
+            }
+        }
+    }
+}
+
+/// The notes are another shared document now: the tab goes on with it.
+fn attach_notes(app: &mut App) {
+    let Some(id) = app.collab.channels.live().and_then(|l| l.notes()) else {
+        return;
+    };
+    let Some(tab) = notes_tab(app) else {
+        app.collab.channels.open.clear();
+        return;
+    };
+    let open = std::mem::take(&mut app.collab.channels.open);
+    app.collab.channels.open = open.into_values().take(1).map(|o| (id, o)).collect();
+    let index = crate::views::document_index(app, tab);
+    let session = app.collab.channels.live.as_mut().map(|l| l.session_mut());
+    let Some(Some(session)) = session else {
+        return;
+    };
+    let doc = &mut app.tabs[index].doc;
+    if let Some(shared) = session.docs.get_mut(&id) {
+        // what was written here in between comes back with what this
+        // member brings along
+        let edits = line_edits(&doc.rope().to_string(), &shared.text());
+        doc.apply_remote_edits(&edits);
+        shared.attach(doc);
+    }
+}
+
+/// Once a frame.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    if !std::mem::replace(&mut app.collab.channels.loaded, true) {
+        app.collab.channels.list = read();
+        let first = app.collab.channels.list.iter().find(|k| k.at_start);
+        if let Some(id) = first.map(|k| k.channel.id) {
+            enter(app, ctx, id);
+        }
+    }
+    if app.collab.channels.live.is_some() {
+        meet(app, ctx);
+        // it looks for the others by the clock
+        ctx.request_repaint_after(Duration::from_millis(500));
+    }
+    show(app, ctx);
+}
+
+fn meet(app: &mut App, ctx: &egui::Context) {
+    let notes = notes_tab(app).map(|i| crate::views::document_index(app, i));
+    let Some(live) = &mut app.collab.channels.live else {
+        return;
+    };
+    if let Some(i) = notes {
+        live.meanwhile(&app.tabs[i].doc);
+    }
+    let mut news = live.poll();
+    live.mend();
+    if news.contains(&News::Again) {
+        call::again(app);
+    }
+    if news.contains(&News::Notes) {
+        attach_notes(app);
+    }
+    if app
+        .collab
+        .channels
+        .live()
+        .is_some_and(|l| l.notes().is_some())
+    {
+        swapped(app, |app| {
+            sync(app, ctx);
+            if app.collab.session.is_some() {
+                cursors(app, ctx);
+            }
+        });
+    }
+    let notes = notes_tab(app).map(|i| crate::views::document_index(app, i));
+    let doc = notes.map(|i| &mut app.tabs[i].doc);
+    if let Some(live) = &mut app.collab.channels.live {
+        news.extend(live.settle(doc));
+    }
+    post(app);
+    let mut kept = false;
+    for n in news {
+        match n {
+            News::Joined(name) => {
+                let text = format!("{name} is in {}", title(app));
+                app.notify(ctx, text);
+            }
+            News::Left(name) => {
+                let text = format!("{name} left {}", title(app));
+                app.notify(ctx, text);
+            }
+            News::Called(who, on) => call::called(app, ctx, Place::Channel, who, on),
+            News::Posted(who) => {
+                let people = app.collab.channels.live().and_then(|l| l.session());
+                let person = people.and_then(|s| s.people.get(&who));
+                let shown = person.and_then(|p| Some((&p.info.name, p.posting.as_ref()?)));
+                if let Some((name, p)) = shown {
+                    let text = format!("{name} shares {} in {}", p.about, title(app));
+                    app.notify(ctx, text);
+                }
+            }
+            News::Keep => kept = true,
+            News::Again | News::Notes => {}
+            News::Out(why) => {
+                leave(app);
+                app.notify(ctx, why.clone());
+                app.collab.channels.problem = why;
+                return;
+            }
+        }
+    }
+    if kept {
+        if let Some(c) = app.collab.channels.live().map(|l| l.channel.clone()) {
+            keep(app, c);
+        }
+    }
+}
+
+fn title(app: &App) -> String {
+    let live = app.collab.channels.live();
+    live.map_or(String::new(), |l| format!("#{}", l.channel.name))
+}
+
+/// Shows the session here to the channel, as long as that is wanted.
+fn post(app: &mut App) {
+    let ours = app.collab.session.as_ref().filter(|s| s.is_host());
+    let ch = &mut app.collab.channels;
+    ch.showing &= ours.is_some();
+    let due = ch.posted.is_none_or(|t| t.elapsed() >= POST_EVERY);
+    let Some(live) = &mut ch.live else {
+        return;
+    };
+    let Some(s) = ours.filter(|_| ch.showing) else {
+        ch.posted = None;
+        return live.post(None);
+    };
+    if !due {
+        return;
+    }
+    ch.posted = Some(Instant::now());
+    let mut names: Vec<String> = s.folder().map(|f| f.name.clone()).into_iter().collect();
+    names.extend(
+        s.docs
+            .iter()
+            .filter(|(id, _)| !s.is_quiet(**id))
+            .map(|(_, d)| d.info.name.clone()),
+    );
+    let more = names.len().saturating_sub(1);
+    let first = names.into_iter().next().unwrap_or("documents".into());
+    let first: String = first.chars().take(28).collect();
+    let about = match more {
+        0 => first,
+        n => format!("{first} and {n} more"),
+    };
+    live.post(s.invite().map(|i| Posting {
+        invitation: i.to_string(),
+        about,
+    }));
+}
+
+/// Shares the current document in a session of its own, for the channel.
+fn share_here(app: &mut App, ctx: &egui::Context) {
+    if app.collab.session.is_none() {
+        let relay = app
+            .collab
+            .channels
+            .live()
+            .and_then(|l| l.channel.relay.clone());
+        let options = Options {
+            name: app.collab.name.clone(),
+            can_edit: true,
+            internet: relay.is_some(),
+            relay,
+        };
+        match Session::host(&options, wake(ctx)) {
+            Ok(s) => app.collab.session = Some(s),
+            Err(e) => {
+                app.collab.channels.problem = format!("Sharing could not start: {e}");
+                return;
+            }
+        }
+        share_tab(app, ctx, app.active);
+        if app.collab.open.is_empty() {
+            app.collab.session = None;
+            let why = std::mem::take(&mut app.collab.problem);
+            app.collab.channels.problem = why;
+            return;
+        }
+    }
+    app.collab.channels.showing = true;
+    app.collab.channels.posted = None;
+}
+
+pub fn status_text(app: &App) -> Option<(String, String)> {
+    let live = app.collab.channels.live()?;
+    let name = title(app);
+    let n = live.session().map_or(0, |s| s.people.len());
+    let text = match n {
+        _ if !live.is_in() => format!("{name}: looking for the others…"),
+        0 => format!("{name}: only you"),
+        n => format!("{name}: {} people", n + 1),
+    };
+    Some((text, format!("#+{n}")))
+}
+
+// ----- the window ----------------------------------------------------------
+
+enum Action {
+    Create,
+    Add,
+    Enter([u8; 16]),
+    Leave,
+    Copy([u8; 16]),
+    AtStart([u8; 16], bool),
+    Delete([u8; 16]),
+    Notes,
+    Share,
+    Show(bool),
+    Join(String),
+    Remove(PersonId),
+    Call(call::Action),
+}
+
+fn show(app: &mut App, ctx: &egui::Context) {
+    if !app.collab.channels.window {
+        return;
+    }
+    app.collab.load();
+    let id = egui::Id::unique("nex_channels");
+    let mut open = !crate::os_window::escaped(ctx, id);
+    let mut action = None;
+    egui::Window::new("Channels")
+        .id(id)
+        .open(&mut open)
+        .collapsible(false)
+        .resizable(false)
+        .default_width(480.0)
+        .default_pos(ctx.content_rect().center() - egui::vec2(240.0, 240.0))
+        .show(ctx, |ui| {
+            ui.set_width(480.0);
+            let most = (ctx.content_rect().height() - 90.0).max(200.0);
+            egui::ScrollArea::vertical()
+                .max_height(most)
+                .show(ui, |ui| content(app, ui, &mut action));
+        });
+    app.collab.channels.window = open;
+    if let Some(a) = action {
+        act(app, ctx, a);
+    }
+}
+
+fn act(app: &mut App, ctx: &egui::Context, action: Action) {
+    let ch = &mut app.collab.channels;
+    ch.problem.clear();
+    match action {
+        Action::Create => {
+            let relay = ch.new_relay.trim();
+            let parsed = Relay::parse(relay);
+            if !relay.is_empty() && parsed.is_none() {
+                ch.problem = "This is not the address of a relay: it looks like \
+                              wss://relay.example.com"
+                    .into();
+                return;
+            }
+            let channel = Channel::new(&ch.new_name, parsed);
+            ch.new_name.clear();
+            ch.fold = true;
+            let id = channel.id;
+            change(app, |list| {
+                list.push(Kept {
+                    channel,
+                    at_start: false,
+                });
+            });
+            enter(app, ctx, id);
+        }
+        Action::Add => {
+            let Some(channel) = Channel::parse(&ch.invitation) else {
+                ch.problem = "This is not a whole invitation: it is one long line that starts \
+                              with notepadex-channel:"
+                    .into();
+                return;
+            };
+            ch.invitation.clear();
+            ch.fold = true;
+            let id = channel.id;
+            // the notes and the rest as they are now
+            leave(app);
+            change(app, |list| {
+                match list.iter_mut().find(|k| k.channel.id == id) {
+                    Some(k) => k.channel.renew(channel),
+                    None => list.push(Kept {
+                        channel,
+                        at_start: false,
+                    }),
+                }
+            });
+            enter(app, ctx, id);
+        }
+        Action::Enter(id) => enter(app, ctx, id),
+        Action::Leave => {
+            leave(app);
+        }
+        Action::Copy(id) => {
+            let live = ch.live.as_ref().filter(|l| l.channel.id == id);
+            let kept = ch.list.iter().find(|k| k.channel.id == id);
+            let channel = live.map(|l| &l.channel).or(kept.map(|k| &k.channel));
+            if let Some(line) = channel.map(|c| c.invitation()) {
+                ctx.copy_text(line);
+                ch.copied = Some((id, ctx.input(|i| i.time) + 3.0));
+            }
+        }
+        Action::AtStart(id, on) => change(app, |list| {
+            for k in list {
+                // one at a time
+                k.at_start = if k.channel.id == id {
+                    on
+                } else {
+                    k.at_start && !on
+                };
+            }
+        }),
+        Action::Delete(id) if ch.deleting != Some(id) => ch.deleting = Some(id),
+        Action::Delete(id) => {
+            ch.deleting = None;
+            if ch.is_live(&id) {
+                leave(app);
+            }
+            change(app, |list| list.retain(|k| k.channel.id != id));
+        }
+        Action::Notes => show_notes(app),
+        Action::Share => share_here(app, ctx),
+        Action::Show(on) => {
+            ch.showing = on;
+            ch.posted = None;
+        }
+        Action::Join(invitation) => {
+            app.collab.invitation = invitation;
+            app.collab.problem.clear();
+            super::join(app, ctx);
+            // one window in the place of the other
+            app.collab.window = true;
+            app.collab.channels.window = false;
+        }
+        Action::Remove(id) => {
+            if let Some(l) = &mut ch.live {
+                l.remove(id);
+            }
+        }
+        Action::Call(a) => call::act(app, ctx, Place::Channel, a),
+    }
+}
+
+fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
+    let now = ui.input(|i| i.time);
+    if app.collab.channels.list.is_empty() {
+        ui.add(
+            egui::Label::new(
+                "A channel is a place where the same people meet again: to talk, to write notes \
+                 together and to show each other what they work on. It needs no account and no \
+                 server. Whoever comes first opens it, and it goes on until the last one leaves.",
+            )
+            .wrap(),
+        );
+        ui.separator();
+    }
+    let list: Vec<(Channel, bool)> = app
+        .collab
+        .channels
+        .list
+        .iter()
+        .map(|k| (k.channel.clone(), k.at_start))
+        .collect();
+    for (c, at_start) in &list {
+        ui.push_id(c.id, |ui| row(app, ui, c, *at_start, now, action));
+    }
+    if !list.is_empty() {
+        ui.separator();
+    }
+    if !app.collab.channels.problem.is_empty() {
+        ui.colored_label(ui.visuals().error_fg_color, &app.collab.channels.problem);
+        ui.separator();
+    }
+    ui.add_enabled_ui(app.collab.channels.live.is_none(), |ui| {
+        ui.horizontal(|ui| {
+            let l = ui.label("Your name:");
+            ui.add(
+                egui::TextEdit::singleline(&mut app.collab.name)
+                    .hint_text("as the others see it")
+                    .char_limit(40)
+                    .desired_width(220.0),
+            )
+            .labelled_by(l.id);
+        });
+    });
+    let first = list.is_empty();
+    let ch = &mut app.collab.channels;
+    let fold = std::mem::take(&mut ch.fold).then_some(false);
+    egui::CollapsingHeader::new("New channel")
+        .default_open(first)
+        .open(fold)
+        .show(ui, |ui| {
+            egui::Grid::new("new_channel")
+                .num_columns(2)
+                .show(ui, |ui| {
+                    let l = ui.label("Name:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut ch.new_name)
+                            .char_limit(40)
+                            .desired_width(300.0),
+                    )
+                    .labelled_by(l.id);
+                    ui.end_row();
+                    let l = ui.label("Relay:");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut ch.new_relay)
+                            .hint_text("wss://… (optional)")
+                            .char_limit(200)
+                            .desired_width(300.0),
+                    )
+                    .labelled_by(l.id);
+                    ui.end_row();
+                });
+            ui.add(
+                egui::Label::new(
+                    RichText::new(
+                        "Without a relay, the members have to be on one network or VPN. A relay \
+                         is a small program that you run yourself; it cannot read or hear what \
+                         it passes on.",
+                    )
+                    .weak(),
+                )
+                .wrap(),
+            );
+            let ready = !ch.new_name.trim().is_empty();
+            if ui
+                .add_enabled(ready, egui::Button::new("Create Channel"))
+                .clicked()
+            {
+                *action = Some(Action::Create);
+            }
+        });
+    egui::CollapsingHeader::new("Add a channel you were invited to")
+        .default_open(first)
+        .open(fold)
+        .show(ui, |ui| {
+            let l = ui.label("Paste the invitation you got:");
+            ui.add(
+                egui::TextEdit::multiline(&mut ch.invitation)
+                    .hint_text("notepadex-channel:…")
+                    .desired_rows(2)
+                    .desired_width(f32::INFINITY),
+            )
+            .labelled_by(l.id);
+            let ready = !ch.invitation.trim().is_empty();
+            if ui
+                .add_enabled(ready, egui::Button::new("Add Channel"))
+                .clicked()
+            {
+                *action = Some(Action::Add);
+            }
+        });
+}
+
+/// A channel in the list, with everything in it when one is there.
+fn row(
+    app: &App,
+    ui: &mut egui::Ui,
+    c: &Channel,
+    at_start: bool,
+    now: f64,
+    action: &mut Option<Action>,
+) {
+    let ch = &app.collab.channels;
+    let live = ch.live.as_ref().filter(|l| l.channel.id == c.id);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(format!("# {}", c.name)).strong().size(15.0));
+        if let Some(l) = live.filter(|l| !l.is_in()) {
+            ui.busy();
+            ui.weak(if l.session().is_some() {
+                "Looking for the others…"
+            } else {
+                "The channel is moving…"
+            });
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if live.is_some() {
+                if ui.button("Leave").clicked() {
+                    *action = Some(Action::Leave);
+                }
+            } else if ui.button("Enter").clicked() {
+                *action = Some(Action::Enter(c.id));
+            }
+            ui.menu_button("More ▾", |ui| {
+                let mut on = at_start;
+                if ui
+                    .checkbox(&mut on, "Enter When NotepadEX Starts")
+                    .clicked()
+                {
+                    *action = Some(Action::AtStart(c.id, on));
+                    ui.close();
+                }
+                if ui.button("Delete from This List…").clicked() {
+                    *action = Some(Action::Delete(c.id));
+                    ui.close();
+                }
+            });
+            if ch.copied.is_some_and(|(id, t)| id == c.id && t > now) {
+                ui.label("✔ Copied");
+            } else if ui.button("Copy Invitation").clicked() {
+                *action = Some(Action::Copy(c.id));
+            }
+        });
+    });
+    if ch.deleting == Some(c.id) {
+        ui.horizontal(|ui| {
+            ui.label("Delete it here, with your copy of its notes? The others keep it.");
+            if ui.button("Delete").clicked() {
+                *action = Some(Action::Delete(c.id));
+            }
+        });
+    }
+    if let Some(l) = live.filter(|l| l.is_in()) {
+        ui.indent("inside", |ui| inside(app, ui, l, action));
+    }
+}
+
+fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>) {
+    let Some(s) = live.session() else {
+        return;
+    };
+    let relay = live.channel.relay.as_ref().map(|r| r.name());
+    match (live.through(), relay) {
+        (Through::Closed(why), Some(relay)) => {
+            ui.weak(format!(
+                "The relay {relay} cannot be used: {why}. Trying again…"
+            ));
+        }
+        (Through::Asking, Some(relay)) => {
+            ui.weak(format!("Connecting to the relay {relay}…"));
+        }
+        _ => {}
+    }
+    ui.horizontal(|ui| {
+        call::dot(app, ui, s.me);
+        ui.label(format!("{} (you)", s.name));
+    });
+    let owner = live.channel.owner.is_some();
+    for (id, p) in &s.people {
+        ui.push_id(id, |ui| {
+            ui.horizontal(|ui| {
+                call::dot(app, ui, *id);
+                ui.label(&p.info.name);
+                if p.doc.is_some() {
+                    ui.weak("in the notes");
+                }
+                call::badge(app, ui, Place::Channel, *id, p.call);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let hint = "Sends this person away for good. Members who are not here now \
+                                need a new invitation then.";
+                    if owner && ui.button("Remove").on_hover_text(hint).clicked() {
+                        *action = Some(Action::Remove(*id));
+                    }
+                    if p.call.is_some() {
+                        call::silence(app, ui, Place::Channel, *id, &mut |a| {
+                            *action = Some(Action::Call(a))
+                        });
+                    }
+                });
+            });
+            if let Some(posting) = &p.posting {
+                ui.horizontal(|ui| {
+                    ui.add_space(18.0);
+                    ui.label(format!("shares {}", posting.about));
+                    let free = app.collab.session.is_none();
+                    let b = ui.add_enabled(free, egui::Button::new("Join"));
+                    let b = b.on_disabled_hover_text("Leave the session you are in first");
+                    if b.clicked() {
+                        *action = Some(Action::Join(posting.invitation.clone()));
+                    }
+                });
+            }
+        });
+    }
+    if s.people.is_empty() {
+        ui.weak("Nobody else is here yet.");
+    }
+    ui.add_space(4.0);
+    call::bar(app, ui, Place::Channel, &mut |a| {
+        *action = Some(Action::Call(a))
+    });
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        if ui
+            .button("Open Notes")
+            .on_hover_text("Everybody in the channel can write in them")
+            .clicked()
+        {
+            *action = Some(Action::Notes);
+        }
+        let hosting = app.collab.session.as_ref().map(|s| s.is_host());
+        match hosting {
+            None => {
+                let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
+                let doc: String = doc.chars().take(30).collect();
+                let notes = is_notes(app, app.active);
+                let b = egui::Button::new(format!("Share \"{doc}\" Here"));
+                if ui.add_enabled(!notes, b).clicked() {
+                    *action = Some(Action::Share);
+                }
+            }
+            Some(true) => {
+                let mut on = app.collab.channels.showing;
+                if ui
+                    .checkbox(&mut on, "Show what I share to this channel")
+                    .clicked()
+                {
+                    *action = Some(Action::Show(on));
+                }
+            }
+            Some(false) => {}
+        }
+    });
+}

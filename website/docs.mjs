@@ -15,7 +15,8 @@
 //   nav: Find and replace          a shorter label for the sidebar (optional)
 //   seo: Find and replace in ...   the <title> before " | NotepadEX Docs" (optional)
 //   description: ...               the meta description and the lede under the h1
-//   new: 0.2.9                     a "New in 0.2.9" badge (optional)
+//   new: 0.6.7                     a "New in 0.6.7" badge (optional), in the English
+//                                  page only: the translations show it too
 //   -->
 // and is plain HTML after it, with a few extras:
 //   <h2>/<h3> get ids from their text (unless they have one) and fill "On this page".
@@ -199,6 +200,7 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
       }
       return {
         ...pg,
+        new: en.new,
         key: e.key,
         rel: e.rel,
         path: L.base + e.rel,

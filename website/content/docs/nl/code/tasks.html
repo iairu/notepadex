@@ -15,6 +15,14 @@ description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks
 </ul>
 <p>De uitvoer van de taak verschijnt in het paneel <a href="/docs/code/terminal/">Terminal</a>, gemarkeerd met ▶ terwijl hij loopt, ✓ als hij geslaagd is en ✗ als hij mislukt is.</p>
 
+<h2>Fouten in de editor</h2>
+<p>Als een taak een fout met een bestand en een regel schrijft, onderstreept NotepadEX die in dat bestand: rood voor fouten, geel voor waarschuwingen. Houd de aanwijzer erop voor de melding. <b>Plugins (NPP) &gt; Language Server &gt; Show Problems</b> toont ze voor alle bestanden, samen met wat de taalservers melden, en de statusbalk telt ze.</p>
+<ul>
+<li>De vormen van gangbare hulpmiddelen zijn bekend: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP en meer.</li>
+<li>Een onderstreping beweegt mee met de tekst. Ze verdwijnt als je bewerkt wat ze markeert, als de taak opnieuw wordt uitgevoerd, of met <b>Uitvoeren &gt; Clear Build Errors</b>.</li>
+<li>Als een taalserver op een regel hetzelfde soort probleem meldt, zie je de melding van de server.</li>
+</ul>
+
 <h2>Een eenmalige opdracht uitvoeren</h2>
 <p>De takenlijst werkt als het takenvenster van Zed: typ een willekeurige opdracht en druk op <kbd>Alt</kbd>+<kbd>Enter</kbd> (of op <kbd>Enter</kbd> als geen taak overeenkomt) om die als eenmalige taak uit te voeren. Ze blijft bij de recente taken staan, gemarkeerd met ↻, zodat u ze later opnieuw kunt uitvoeren.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks
   }
 ]</code></pre>
 <p>Opdrachten kunnen de variabelen van Zed gebruiken, zoals <code>$ZED_FILE</code> (het pad van het bestand), <code>$ZED_WORKTREE_ROOT</code> (de projectmap), <code>$ZED_ROW</code> (de regel van de cursor) en <code>${ZED_SELECTED_TEXT:default}</code>. Een taak waarvan de variabelen geen waarde hebben, wordt niet aangeboden. Een taak met <code>"tags": ["rust-test"]</code> wordt ook aangeboden door de ▶ van Rust-tests.</p>
+
+<h3>Taken die eerst andere uitvoeren</h3>
+<p><code>depends_on</code> noemt de taken die vóór een taak worden uitgevoerd. Als een daarvan mislukt, wordt de taak niet uitgevoerd. Een taak die alleen andere uitvoert, heeft geen opdracht nodig.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Ze worden na elkaar uitgevoerd, of allemaal tegelijk met <code>"depends_order": "parallel"</code>. Voeg bij een server of een watcher die blijft draaien <code>"background": true</code> toe: wat ervan afhangt, wacht niet op het einde. In <code>.vscode/tasks.json</code> doen <code>dependsOn</code>, <code>dependsOrder</code> en <code>isBackground</code> hetzelfde, en taken worden allemaal tegelijk uitgevoerd tenzij <code>dependsOrder</code> <code>"sequence"</code> is, net als in VS Code.</p>
+
+<h3>Fouten van andere hulpmiddelen</h3>
+<p>Voor een hulpmiddel waarvan de fouten niet worden herkend, beschrijft <code>problem_matcher</code> ze, zoals <code>problemMatcher</code> in VS Code. <code>"problem_matcher": []</code> zet de onderstrepingen voor een taak uit.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Taken uit extensies</h2>
 <p>Een extensie die een taal toevoegt, kan daar taken voor meebrengen in <code>languages/&lt;name&gt;/tasks.json</code>, in de indeling van Zed. Ze worden getoond voor documenten in die taal zolang de extensie is ingeschakeld.</p>

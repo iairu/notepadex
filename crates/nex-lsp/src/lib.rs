@@ -17,6 +17,8 @@
 
 pub mod builtin;
 pub mod config;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod copilot;
 pub mod features;
 #[cfg_attr(target_arch = "wasm32", path = "install_web.rs")]
 pub mod install;
@@ -30,6 +32,7 @@ mod rpc;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod scope;
 pub mod servers;
+pub mod toolchain;
 // a browser reaches neither WSL nor remote servers
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod uri;

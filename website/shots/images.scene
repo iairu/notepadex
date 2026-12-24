@@ -1,0 +1,4 @@
+sh python3 $SHOTS_DIR/files/picture.py
+open light 1100x700 badge.png
+sleep 1
+shot image-viewer

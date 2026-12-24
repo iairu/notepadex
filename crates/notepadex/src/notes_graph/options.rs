@@ -305,7 +305,7 @@ pub fn options_ui(o: &mut Options, ui: &mut Ui) -> Option<Ask> {
     if o.local {
         section(ui, "Local graph", true, &mut |ui| {
             ui.label("Depth");
-            ui.add(Slider::new(&mut o.depth, 1..=5));
+            crate::theme::slider(ui, Slider::new(&mut o.depth, 1..=5));
             ui.checkbox(&mut o.incoming, "Incoming links");
             ui.checkbox(&mut o.outgoing, "Outgoing links");
             ui.checkbox(&mut o.neighbours, "Links between neighbors");
@@ -354,12 +354,18 @@ pub fn options_ui(o: &mut Options, ui: &mut Ui) -> Option<Ask> {
         ui.checkbox(&mut o.arrows, "Arrows");
         ui.checkbox(&mut o.labels, "All names");
         ui.label("Names appear");
-        ui.add(Slider::new(&mut o.fade, -3.0..=3.0).fixed_decimals(1))
+        crate::theme::slider(ui, Slider::new(&mut o.fade, -3.0..=3.0).fixed_decimals(1))
             .on_hover_text("To the right: earlier while zooming in");
         ui.label("Dot size");
-        ui.add(Slider::new(&mut o.dot_size, 0.3..=4.0).fixed_decimals(1));
+        crate::theme::slider(
+            ui,
+            Slider::new(&mut o.dot_size, 0.3..=4.0).fixed_decimals(1),
+        );
         ui.label("Link thickness");
-        ui.add(Slider::new(&mut o.line_width, 0.3..=4.0).fixed_decimals(1));
+        crate::theme::slider(
+            ui,
+            Slider::new(&mut o.line_width, 0.3..=4.0).fixed_decimals(1),
+        );
         if ui
             .button("Play timelapse")
             .on_hover_text("The notes appear in the order they were created")
@@ -370,13 +376,16 @@ pub fn options_ui(o: &mut Options, ui: &mut Ui) -> Option<Ask> {
     });
     section(ui, "Forces", false, &mut |ui| {
         ui.label("Center force");
-        ui.add(Slider::new(&mut o.centre, 0.0..=1.0).fixed_decimals(2));
+        crate::theme::slider(ui, Slider::new(&mut o.centre, 0.0..=1.0).fixed_decimals(2));
         ui.label("Repel force");
-        ui.add(Slider::new(&mut o.repel, 0.0..=20.0).fixed_decimals(1));
+        crate::theme::slider(ui, Slider::new(&mut o.repel, 0.0..=20.0).fixed_decimals(1));
         ui.label("Link force");
-        ui.add(Slider::new(&mut o.pull, 0.0..=1.0).fixed_decimals(2));
+        crate::theme::slider(ui, Slider::new(&mut o.pull, 0.0..=1.0).fixed_decimals(2));
         ui.label("Link distance");
-        ui.add(Slider::new(&mut o.distance, 20.0..=300.0).fixed_decimals(0));
+        crate::theme::slider(
+            ui,
+            Slider::new(&mut o.distance, 20.0..=300.0).fixed_decimals(0),
+        );
     });
     ui.add_space(4.0);
     if ui.button("Restore defaults").clicked() {

@@ -2,9 +2,11 @@
 title: Inline Assist and completions
 seo: Inline Assist and AI completions as you type
 description: Rewrite the selected text by describing the change, get AI completions in grey at the caret as you type, and have your next edit predicted in NotepadEX.
+new: 0.6.8
 -->
 <h2>Inline Assist</h2>
 <p>Inline Assist changes the text you selected, or writes new text at the caret. It uses the model of the <a href="/docs/ai/agent-panel/">Agent Panel</a>.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="The Inline Assist box under a selected function: the instruction, the model, the old lines in red, the new ones in green, and the buttons Accept, Reject and Regenerate"><figcaption>Inline Assist shows the change before you accept it.</figcaption></figure>
 <ol class="steps">
 <li>Select the text, or put the caret where new text should go.</li>
 <li>Press <kbd>Ctrl+Shift+I</kbd>, or choose <b>Edit &gt; Inline Assist...</b>.</li>
@@ -14,6 +16,7 @@ description: Rewrite the selected text by describing the change, get AI completi
 
 <h2>Completions as you type</h2>
 <p><b>Edit &gt; AI Completion &gt; Completions as You Type</b> shows the model's guess for what comes next in grey at the caret, a short pause after you stop typing.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="The AI Completion settings: a check box to show completions as you type, the Ollama server, the model, the pause before asking and the most lines"><figcaption>The settings of AI Completion.</figcaption></figure>
 <table>
 <thead><tr><th>Key</th><th>What it does</th></tr></thead>
 <tbody>
@@ -42,6 +45,17 @@ description: Rewrite the selected text by describing the change, get AI completi
 
 <h3 id="other-files">What is sent from other files</h3>
 <p>The model gets your recent edits as diffs, and parts of other files that share names with the text around the caret: of the documents that are open, and of files in the same folder that the text names, such as an import. Files that hold secrets by their name (<code>.env</code>, keys, passwords) and encrypted documents are left out. <b>Send related parts of other files</b> in the settings window turns this off. Hosted models get nothing from other files until you also tick <b>Also to hosted models</b>.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>On the desktop, GitHub Copilot can give the completions instead of a model. You need a GitHub account with a Copilot plan; there is a free one.</p>
+<ol class="steps">
+<li>Choose <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> and select <b>GitHub Copilot</b>.</li>
+<li>Press <b>Install and Sign In</b>. This downloads GitHub's Copilot language server, about 150 MB, the first time.</li>
+<li>Press <b>Copy Code and Open GitHub</b>, paste the code on the page that opens and allow the access.</li>
+<li>Turn on <b>Show completions as you type</b>.</li>
+</ol>
+<p>The keys are the same, and <b>Predict the Next Edit</b> works too. For Copilot on a GitHub Enterprise server, enter its address under <b>GitHub address</b>.</p>
+<p>The documents you complete in are sent to GitHub, except files that hold secrets by their name and encrypted documents. Copilot learns of your other open files and the project's folders only when you tick <b>Let Copilot use other open files and the project's folders</b>.</p>
 
 <h3>In the web app</h3>
 <p>The page talks to Ollama from your browser, so Ollama has to allow the page. The settings window shows the exact command, which looks like this:</p>

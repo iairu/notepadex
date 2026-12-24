@@ -1,0 +1,4 @@
+open dark 1100x760
+run IDM_TOOL_INTEG_CLIPPER
+sleep 0.5
+shot web-clipper

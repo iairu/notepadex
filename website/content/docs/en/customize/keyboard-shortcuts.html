@@ -5,6 +5,7 @@ seo: Keyboard shortcuts and the Shortcut Mapper
 description: NotepadEX has the keyboard shortcuts of Notepad++. Change any of them in Settings > Shortcut Mapper, including macros, Run commands and Scintilla keys.
 -->
 <p>NotepadEX has Notepad++'s keyboard shortcuts, so your fingers already know it. The one change: <kbd>Ctrl+Shift+P</kbd> opens the <a href="/docs/customize/title-bar-and-palette/">command palette</a> instead of playing back a macro, unless you turn the palette off. Every shortcut can be changed.</p>
+<figure><img src="/docs-img/shortcut-mapper.webp" alt="The Shortcut Mapper with a list of menu commands, their shortcuts and categories, and tabs for macros, Run commands, plugins and Scintilla"><figcaption>The Shortcut Mapper.</figcaption></figure>
 
 <h2 id="mac">On macOS</h2>
 <div class="os">
@@ -42,4 +43,10 @@ description: NotepadEX has the keyboard shortcuts of Notepad++. Change any of th
 <li>Double-click it, or select it and click <b>Modify</b>. Tick <b>Ctrl</b>, <b>Alt</b> and <b>Shift</b> as needed, choose the key and click <b>OK</b>.</li>
 </ol>
 <p>A shortcut already used by another command is reported as a conflict at the bottom of the window. <b>Clear</b> removes a shortcut, and <b>Delete</b> removes a macro or Run command.</p>
+
+<h2 id="place" data-en>A shortcut for one place</h2>
+<p>A key can do one thing in the terminal and another everywhere else. In the window of step 3, choose the place in <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorer</b>, <b>Search results</b> or <b>Agent Panel</b>. The key then runs the command only while the keyboard is there, and it goes before what the place does with it. For example, give <b>File &gt; New</b> the key <kbd>Ctrl+T</kbd> in the terminal: the shell no longer gets it, and in the editor <kbd>Ctrl+T</kbd> does what it did.</p>
+<p>A command can have one key everywhere and another in each place. The same key in two places is no conflict.</p>
+
+<h2 id="file" data-en>The shortcuts file</h2>
 <p>Shortcuts are kept in <code>shortcuts.xml</code> of the settings folder, in Notepad++'s format, so you can copy yours from Notepad++. <b>Run &gt; Validate shortcuts.xml</b> checks the file after you edit it by hand.</p>

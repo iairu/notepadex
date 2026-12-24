@@ -77,12 +77,13 @@ impl Session {
     }
 
     /// A shell, marked by its script (crate::terminal::integration) when
-    /// `marked`. `before` is what an earlier shell left on the screen.
+    /// `marked`, with the variables `env`. `before` is what an earlier shell left on the screen.
     pub fn shell(
         ctx: &egui::Context,
         dir: Option<PathBuf>,
         size: Size,
         shell: &Shell,
+        env: &[(String, String)],
         marked: bool,
         before: Option<&str>,
     ) -> Result<Session, String> {
@@ -104,7 +105,7 @@ impl Session {
                 let (program, args) = start.argv.split_first().ok_or("no command")?;
                 let mut c = CommandBuilder::new(program);
                 c.args(args);
-                for (k, v) in start.env {
+                for (k, v) in env.iter().cloned().chain(start.env) {
                     c.env(k, v);
                 }
                 let mut s = Session::spawn(ctx, dir, size, c, shell.name.clone(), before)?;
@@ -345,7 +346,8 @@ mod tests {
             default: false,
         };
         let size = Size::default();
-        let mut s = Session::shell(&ctx, Some("/usr".into()), size, &shell, true, None).unwrap();
+        let mut s =
+            Session::shell(&ctx, Some("/usr".into()), size, &shell, &[], true, None).unwrap();
         wait(&s, "a prompt", |s| !s.marks.is_empty());
         std::thread::sleep(std::time::Duration::from_millis(400));
         s.write(b"cd /usr/bin\r");
@@ -403,7 +405,7 @@ mod windows_tests {
             default: false,
         };
         let size = Size::default();
-        let mut s = Session::shell(&ctx, None, size, &shell, true, None).unwrap();
+        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None).unwrap();
         for (n, line) in ["echo nex42", fails, ""].iter().enumerate() {
             let mut there = false;
             for _ in 0..600 {

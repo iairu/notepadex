@@ -14,7 +14,8 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-syntax` | Syntax highlighting with tree-sitter: zedex's grammars and queries, built-in grammars and lexers for the Notepad++ languages, grammars of extensions, Style Configurator colours | Lexilla, `ScintillaEditView` styling |
 | `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
-| `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections | none: beyond Notepad++ |
+| `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections, channels | none: beyond Notepad++ |
+| `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL and MySQL connections on a worker thread, a splitter of SQL scripts, export of results | none: beyond Notepad++ |
@@ -94,6 +95,11 @@ Principles:
   `syntax_errors` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
+- Everything in Preferences, the View menu and the windows with settings of their own is in
+  `settings.json` too, and a change made in the program is written there. Preferences > All
+  settings lists it all.
+- Shortcuts that work in one place only (editor, terminal, Explorer, Search results, Agent
+  Panel): Settings > Shortcut Mapper > Modify > Works in.
 - Search by Meaning (Search > Search by Meaning): questions in plain language over the
   workspace folders and the notes folder. An embedding model (the user's Ollama; OpenAI or
   OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning
@@ -107,6 +113,10 @@ Principles:
   Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
   transaction in which each statement must be about exactly one row (`nex-db`'s `edit` and
   `Connection::apply`). Changing and deleting need a primary key.
+  Auto-completion in a SQL document offers the tables and columns of the connected database
+  (`nex-db`'s `complete`: it reads the words of an unfinished statement, not its grammar).
+  Explain shows a statement's plan as a tree, measured when asked (`plan`). A server is
+  reached through another one with the system's `ssh -W` (`tunnel`).
   Connections are in `databases.json` without passwords; a password is saved only in the
   system's credential store. Desktop only.
 - Help Book (`Shift+F1`, ? > Help Book): the documentation of notepadex.com/docs inside the
@@ -142,7 +152,8 @@ Principles:
 - File > Collaborate: several people edit the same documents at once, with everybody's
   carets and selections, connected directly with an invitation, or through a relay
   (`nex-relay`), which the web app joins with, too. A whole project folder can be shared:
-  the others browse, open, search and save its files in the Shared Project panel. See
+  the others browse, open, search and save its files in the Shared Project panel. Voice calls,
+  and channels where the same people meet again and keep notes, need no server either. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a

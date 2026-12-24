@@ -1,0 +1,9 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cd shapes && cargo test -q
+env SHELL /bin/bash
+open dark 1100x760 shapes/src/main.rs
+folder shapes
+caret "distance_of_two_points"
+sleep 1
+run 900902
+sleep 6
+shot tasks-runnable

@@ -103,6 +103,7 @@ mod http_net;
 mod http_panel;
 mod huge_view;
 mod image_view;
+mod ink;
 mod integrations;
 mod kanban;
 mod keymap;
@@ -136,6 +137,8 @@ mod native_lang;
 mod navigation;
 mod netpath;
 mod nexplugins;
+#[cfg(not(target_arch = "wasm32"))]
+mod note_audio;
 mod note_links;
 mod note_meta;
 mod note_props;
@@ -167,6 +170,8 @@ mod profiles;
 mod python_env;
 mod redraw;
 mod remote;
+#[cfg(not(target_arch = "wasm32"))]
+mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
@@ -193,6 +198,7 @@ mod sticky;
 mod structural;
 mod styler;
 mod switcher;
+mod symbol_fonts;
 mod syntax;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
@@ -207,6 +213,8 @@ mod theme;
 mod todo;
 mod tool_panels;
 mod toolbar;
+#[cfg(not(target_arch = "wasm32"))]
+mod toolchains;
 mod tray;
 mod typing;
 mod udl;
@@ -323,6 +331,7 @@ fn main() -> eframe::Result {
     }
     let options = eframe::NativeOptions {
         viewport,
+        dithering: repaint::DITHERING,
         ..Default::default()
     };
     startup::mark("window icon");

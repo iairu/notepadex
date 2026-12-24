@@ -13,7 +13,7 @@ use crate::resources::cmd;
 use std::path::Path;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CheckMenuItem, SetWindowTextW, MF_BYCOMMAND, MF_CHECKED, MF_UNCHECKED,
+    CheckMenuItem, MF_BYCOMMAND, MF_CHECKED, MF_UNCHECKED,
 };
 
 /// `enum winVer`: WV_WIN10.
@@ -125,6 +125,17 @@ fn repaint(app: &App) {
 /// Runs a menu command of NotepadEX now (NPPM_MENUCOMMAND, WM_COMMAND).
 pub fn command(app: &mut App, id: i32) {
     let Some(ctx) = ctx(app) else { return };
+    // the bytes are held as ANSI while a plugin edits them: it may ask for
+    // that itself
+    let i = crate::views::document_index(app, active(app));
+    let raw = app
+        .npp
+        .docs
+        .get(&app.tabs[i].id)
+        .is_some_and(|d| d.raw.is_some());
+    if id == cmd::IDM_FORMAT_ANSI && raw {
+        return;
+    }
     app.run_command(&ctx, id);
     // the plugin may read the file next
     crate::saving::wait_all(app);
@@ -372,18 +383,24 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             None => FALSE,
         },
         NPPM_ENCODESCI | NPPM_DECODESCI => {
-            let i = crate::views::shown(app, w == 1).unwrap_or(active(app));
-            let old = uni_mode(app.tabs[i].doc.encoding);
-            app.tabs[i].doc.encoding = if msg == NPPM_ENCODESCI {
-                nex_core::Encoding::Utf8
-            } else {
-                nex_core::Encoding::Ansi
+            let Some(i) = Some(w)
+                .filter(|w| *w <= 1)
+                .and_then(|w| crate::views::shown(app, w == 1))
+            else {
+                return -1;
             };
-            if msg == NPPM_ENCODESCI {
-                uni_mode(app.tabs[i].doc.encoding)
-            } else {
-                old
+            // a save on its way knows the document by its text
+            crate::saving::wait_all(app);
+            let i = crate::views::document_index(app, i);
+            let old = app.tabs[i].doc.encoding;
+            let id = app.tabs[i].id;
+            let data = app.npp.docs.entry(id).or_default();
+            if msg == NPPM_DECODESCI {
+                data.decode(&mut app.tabs[i].doc);
+                return uni_mode(old);
             }
+            data.encode(&mut app.tabs[i].doc);
+            uni_mode(app.tabs[i].doc.encoding)
         }
         NPPM_SETUNTITLEDNAME => match tab_of_buffer(app, w) {
             Some(i) if app.tabs[i].doc.path.is_none() => {
@@ -539,10 +556,11 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
 
         // ----- menus, commands and shortcuts -------------------------------------------
         NPPM_GETMENUHANDLE => match &app.npp.host {
-            Some(h) if w as u32 == NPPMAINMENU => h.main_menu as isize,
+            Some(_) if w as u32 == NPPMAINMENU => super::menubar::main_menu(app) as isize,
             Some(h) => h.plugins_menu as isize,
             None => 0,
         },
+        NPPM_INTERNAL_GETMENU => super::menubar::main_menu(app) as isize,
         NPPM_SETMENUITEMCHECK => {
             if let Some(h) = &app.npp.host {
                 let flag = if l != 0 { MF_CHECKED } else { MF_UNCHECKED };
@@ -799,36 +817,23 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let Some(data) = (l as *const DockData).as_ref() else {
                 return FALSE;
             };
-            let floats = app.npp.docking.floats.clone();
-            if let Some(h) = app.npp.host.as_mut() {
-                if !h.panels.iter().any(|p| p.client == data.client) {
-                    h.add_panel(data, &floats);
-                }
-            }
+            super::place::add(app, data);
             TRUE
         }
         NPPM_DMMSHOW | NPPM_DMMHIDE => {
-            if let Some(h) = app.npp.host.as_mut() {
-                h.show_panel(l as HWND, msg == NPPM_DMMSHOW);
-            }
+            super::place::show(app, l as HWND, msg == NPPM_DMMSHOW);
             TRUE
         }
         NPPM_DMMUPDATEDISPINFO => {
-            if let Some(h) = app.npp.host.as_ref() {
-                if let Some(p) = h.panels.iter().find(|p| p.client == l as HWND) {
-                    if !p.frame.is_null() {
-                        SetWindowTextW(p.frame, wide(&p.title()).as_ptr());
-                    }
-                }
-            }
+            super::place::update_info(app, l as HWND);
             TRUE
         }
         NPPM_DMMVIEWOTHERTAB => {
             let name = from_wide(l as *const u16);
-            if let Some(h) = app.npp.host.as_mut() {
-                if let Some(client) = h.panels.iter().find(|p| p.name == name).map(|p| p.client) {
-                    h.show_panel(client, true);
-                }
+            let host = app.npp.host.as_ref();
+            let panel = host.and_then(|h| h.panels.iter().find(|p| p.name == name));
+            if let Some(client) = panel.map(|p| p.client) {
+                super::place::show(app, client, true);
             }
             TRUE
         }
@@ -923,9 +928,12 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
             if now == known {
                 return done(1);
             }
-            let text = tab.doc.text();
+            let text = match app.npp.docs.get(&tab.id) {
+                Some(data) => data.all_bytes(&tab.doc),
+                None => tab.doc.text().into_bytes(),
+            };
             let out = Writer::default().number(now.0).number(now.1);
-            Some((1, out.text(&text).0))
+            Some((1, out.bytes(&text).0))
         }
         ask::DOCK => {
             let client = r.number()? as HWND;

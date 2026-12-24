@@ -147,7 +147,7 @@ pub fn begin(app: &mut App, ctx: &egui::Context, mut jobs: Vec<Job>) -> bool {
     // the active file's Python environment, activated for all of them: by
     // the time the last one starts another file may be in front
     #[cfg(not(target_arch = "wasm32"))]
-    for (k, v) in super::python_vars(app) {
+    for (k, v) in super::project_vars(app) {
         for j in &mut jobs {
             if !j.task.env.iter().any(|(e, _)| *e == k) {
                 j.task.env.push((k.clone(), v.clone()));

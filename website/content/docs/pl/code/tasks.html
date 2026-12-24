@@ -15,6 +15,14 @@ description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z
 </ul>
 <p>Wynik zadania pojawia się w panelu <a href="/docs/code/terminal/">terminala</a>, oznaczony ▶ w trakcie działania, ✓ po powodzeniu i ✗ po niepowodzeniu.</p>
 
+<h2>Błędy w edytorze</h2>
+<p>Gdy zadanie wypisze błąd z plikiem i wierszem, NotepadEX podkreśla go w tym pliku: błędy na czerwono, ostrzeżenia na żółto. Zatrzymaj na nim wskaźnik, aby zobaczyć komunikat. <b>Wtyczki (NPP) &gt; Language Server &gt; Show Problems</b> pokazuje je dla wszystkich plików razem ze zgłoszeniami serwerów językowych, a pasek stanu podaje ich liczbę.</p>
+<ul>
+<li>Formaty popularnych narzędzi są znane: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP i inne.</li>
+<li>Podkreślenie przesuwa się z tekstem. Znika po edycji zaznaczonego miejsca, po ponownym uruchomieniu zadania lub po wybraniu <b>Uruchom &gt; Clear Build Errors</b>.</li>
+<li>Jeśli serwer językowy zgłasza w wierszu ten sam rodzaj problemu, widać komunikat serwera.</li>
+</ul>
+
 <h2>Uruchamianie jednorazowego polecenia</h2>
 <p>Lista zadań działa jak okno zadań w Zed: wpisz dowolne polecenie i naciśnij <kbd>Alt</kbd>+<kbd>Enter</kbd> (lub <kbd>Enter</kbd>, gdy żadne zadanie nie pasuje), aby uruchomić je jako zadanie jednorazowe. Zostaje ono wśród ostatnich zadań, oznaczone ↻, więc możesz uruchomić je ponownie później.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z
   }
 ]</code></pre>
 <p>Polecenia mogą używać zmiennych Zed, takich jak <code>$ZED_FILE</code> (ścieżka pliku), <code>$ZED_WORKTREE_ROOT</code> (folder projektu), <code>$ZED_ROW</code> (linia kursora) i <code>${ZED_SELECTED_TEXT:default}</code>. Zadanie, którego zmienne nie mają wartości, nie jest proponowane. Zadanie z <code>"tags": ["rust-test"]</code> jest proponowane także przez ▶ przy testach Rust.</p>
+
+<h3>Zadania, które najpierw uruchamiają inne</h3>
+<p><code>depends_on</code> wymienia zadania uruchamiane przed danym zadaniem. Gdy któreś się nie powiedzie, zadanie nie zostanie uruchomione. Zadanie, które tylko uruchamia inne, nie potrzebuje polecenia.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Działają jedno po drugim albo, z <code>"depends_order": "parallel"</code>, wszystkie naraz. Do serwera lub programu obserwującego, który działa dalej, dodaj <code>"background": true</code>: to, co od niego zależy, nie czeka na jego koniec. W <code>.vscode/tasks.json</code> to samo robią <code>dependsOn</code>, <code>dependsOrder</code> i <code>isBackground</code>, a zadania działają wszystkie naraz, chyba że <code>dependsOrder</code> ma wartość <code>"sequence"</code>, jak w VS Code.</p>
+
+<h3>Błędy innych narzędzi</h3>
+<p>Gdy błędy narzędzia nie są rozpoznawane, opisuje je <code>problem_matcher</code>, tak jak <code>problemMatcher</code> w VS Code. <code>"problem_matcher": []</code> wyłącza podkreślenia dla zadania.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Zadania z rozszerzeń</h2>
 <p>Rozszerzenie dodające język może dostarczać zadania dla tego języka w <code>languages/&lt;name&gt;/tasks.json</code>, w formacie Zed. Są one wyświetlane dla dokumentów w tym języku, dopóki rozszerzenie jest włączone.</p>

@@ -97,6 +97,9 @@ pub struct Config {
     /// The Python environment chosen for each project folder: Python
     /// servers started there get it (see [`crate::python::apply`]).
     pub python: Vec<(PathBuf, crate::python::PythonEnv)>,
+    /// The version of Node.js, Rust, Go or Java chosen for each project
+    /// folder (see [`crate::toolchain::apply`]).
+    pub toolchains: Vec<(PathBuf, crate::toolchain::Toolchain)>,
     /// Programs of built-in servers that did not start: the next one that
     /// is found is used instead.
     pub broken: HashSet<PathBuf>,

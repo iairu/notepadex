@@ -151,6 +151,29 @@ pub struct Resolved {
 
 // ---- tasks.json -----------------------------------------------------------
 
+/// The first character from `i` on that is not white space or a comment.
+fn after_blanks(b: &[char], mut i: usize) -> Option<char> {
+    while let Some(&c) = b.get(i) {
+        match (c, b.get(i + 1)) {
+            ('/', Some('/')) => {
+                while b.get(i).is_some_and(|c| *c != '\n') {
+                    i += 1;
+                }
+            }
+            ('/', Some('*')) => {
+                i += 2;
+                while i < b.len() && !(b[i] == '*' && b.get(i + 1) == Some(&'/')) {
+                    i += 1;
+                }
+                i += 2;
+            }
+            (c, _) if c.is_whitespace() => i += 1,
+            _ => return Some(c),
+        }
+    }
+    None
+}
+
 /// JSON with `//` and `/* */` comments and trailing commas, as Zed's
 /// settings files allow, made plain JSON.
 pub fn strip_jsonc(text: &str) -> String {
@@ -192,8 +215,8 @@ pub fn strip_jsonc(text: &str) -> String {
                 i += 2;
             }
             ',' => {
-                // a trailing comma
-                let next = b[i + 1..].iter().find(|c| !c.is_whitespace());
+                // a trailing comma, also with a comment behind it
+                let next = after_blanks(&b, i + 1);
                 if !matches!(next, Some('}') | Some(']')) {
                     out.push(c);
                 }
@@ -619,27 +642,14 @@ pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
 /// folder `dir` there, with `env`. The paths filled in from the document
 /// are stand-ins here ([`nex_core::ssh`]), and the server's own there.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn remote_script(
+pub fn remote_script(
     server: &nex_core::ssh::Server,
     dir: &str,
     r: &Resolved,
     env: &[(String, String)],
 ) -> String {
-    use nex_core::ssh::{in_dir, local_of, locate, login_shell, quote};
-    let root = local_of(server, "/").to_string_lossy().into_owned();
-    // whole arguments that are paths are decoded name by name; inside a
-    // longer text the folder in front goes
-    let there = |s: &str| match locate(Path::new(s)) {
-        Some((of, path)) if of == *server => path,
-        _ => {
-            let s = s.replace(&root, "");
-            if cfg!(windows) && s.starts_with('\\') {
-                s.replace('\\', "/")
-            } else {
-                s
-            }
-        }
-    };
+    use nex_core::ssh::{in_dir, login_shell, quote};
+    let there = |s: &str| nex_core::there::text_on(server, s);
     let task = Resolved {
         command: there(&r.command),
         args: r.args.iter().map(|a| there(a)).collect(),
@@ -1171,7 +1181,7 @@ pub fn task_files(app: &App, root: Option<&Path>) -> Vec<(PathBuf, bool)> {
 
 /// Where the files of project `root` are read: a dev container's are on
 /// this computer.
-fn files_root(root: PathBuf) -> PathBuf {
+pub fn files_root(root: PathBuf) -> PathBuf {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(here) = nex_core::container::mounted_from(&root) {
         return here;
@@ -1674,13 +1684,12 @@ fn with_labels(app: &mut App, index: usize) -> Vec<Resolved> {
     defs.filter_map(|d| resolve(&d, &vars)).collect()
 }
 
-/// The variables of the active file's Python environment, for the tasks
-/// started from it.
+/// The variables of the active file's Python environment and toolchains,
+/// for the tasks started from it.
 #[cfg(not(target_arch = "wasm32"))]
-fn python_vars(app: &mut App) -> Vec<(String, String)> {
+fn project_vars(app: &mut App) -> Vec<(String, String)> {
     let path = app.tab().doc.path.clone();
-    let env = path.and_then(|p| crate::python_env::for_file(app, &p));
-    env.map_or(Vec::new(), |py| py.env_vars(None))
+    crate::toolchains::activated_for(app, path.as_deref())
 }
 
 /// Starts a task in a terminal of its own (in the web app, in a worker of

@@ -1,0 +1,7 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cp shapes/src/geometry.rs new.rs && python3 $SHOTS_DIR/files/older.py shapes/src/geometry.rs old.rs
+open dark 1300x800 old.rs new.rs
+tab 2
+answer old.rs
+run 900703
+sleep 1
+shot compare

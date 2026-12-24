@@ -8,7 +8,7 @@
 # .NET SDK and the Windows SDK (makeappx, signtool); WiX 5 and its
 # extensions are installed on first use.
 #
-# <version> names the file: dist/NotepadEX-<version>-<arch>.msi, with a
+# <version> names the file: dist/NotepadEX-<version>-windows-<arch>.msi, with a
 # .sha256 beside it. Windows Installer wants three numbers, so the version
 # inside the package is <version> without any pre-release suffix, or the
 # version in Cargo.toml when <version> is not a number (for example "dev").
@@ -117,7 +117,7 @@ MSYS_NO_PATHCONV=1 "$signtool" sign /q /fd SHA256 /f "$(cygpath -w "$shell/sign.
 rm -f "$shell/sign.pfx"
 unset password
 
-name="NotepadEX-$version-$arch"
+name="NotepadEX-$version-windows-$arch"
 rm -f "dist/$name.msi" "dist/$name.msi.sha256"
 wix build installer/NotepadEX.wxs \
   -arch "$arch" \

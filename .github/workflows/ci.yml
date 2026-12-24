@@ -11,6 +11,10 @@ name: NotepadEX
 # - Pull requests from `develop` into `main` run the full suite: formatting,
 #   the tests and Clippy on Windows, the web app (WebAssembly) build and the
 #   Windows release build with its installer tests and app artifacts.
+#   New commits do not start it. The pull request stays a draft, which
+#   GitHub does not merge, until its last commit is there; "Ready for review"
+#   confirms that commit and starts the checks on it, once. If another commit
+#   follows, convert it back to a draft and mark it ready again.
 # - Pushes to `main` (the merge of such a pull request) run the same suite,
 #   because release.yml publishes a release only after CI passes on main.
 # - Feature pull requests, other pull requests and pushes to `develop` or any
@@ -27,13 +31,15 @@ on:
       - '**.md'
       - 'LICENSE'
   pull_request:
+    # Not opened, reopened or synchronize: those run on every commit.
+    types: [ready_for_review]
     branches: [main]
     paths-ignore:
       - '**.md'
       - 'LICENSE'
   workflow_dispatch:
 
-# A new push to a pull request cancels its older run. On main every commit
+# Marking a pull request ready again cancels its older run. On main every commit
 # gets its own run, so each release has a CI result.
 concurrency:
   group: notepadex-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'latest' }}
@@ -212,7 +218,12 @@ jobs:
       - name: Download the newest release, to test upgrading it
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*-x64.msi' --dir target/released
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*-x64.msi' --dir target/released
+          # The same .msi is there under its old name too, for old updaters.
+          if compgen -G 'target/released/*-windows-x64.msi' >/dev/null; then
+            find target/released -name '*.msi' ! -name '*-windows-x64.msi' -delete
+          fi
       - name: Test the installer (silent install, upgrade, removal)
         timeout-minutes: 12
         shell: pwsh

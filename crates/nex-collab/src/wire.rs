@@ -3,15 +3,18 @@
 use nex_core::clock::{Global, Lamport};
 use nex_core::text::{self, EditOperation, FullOffset, ReplicaId};
 use serde::{Deserialize, Serialize};
+use std::net::IpAddr;
 use std::sync::Arc;
 
 /// Goes up when the messages change: both sides must speak the same.
-pub const PROTOCOL: u16 = 2;
+pub const PROTOCOL: u16 = 3;
 /// The oldest one a hub still takes: it lacks shared folders, whose
 /// messages come last in the enums below and are not sent to such a guest.
 pub const OLDEST: u16 = 1;
 /// The first one with shared folders.
 pub const WITH_FOLDERS: u16 = 2;
+/// The first one with voice calls and channels.
+pub const WITH_CALLS: u16 = 3;
 
 /// A participant: also the replica id of their edits.
 pub type PersonId = u16;
@@ -208,6 +211,49 @@ pub enum Answer {
     Failed(String),
 }
 
+/// How somebody takes part in a voice call.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CallInfo {
+    /// Their microphone is off.
+    pub muted: bool,
+    /// They hear nobody.
+    pub deafened: bool,
+}
+
+/// A session that somebody shows to a channel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Posting {
+    /// Its invitation.
+    pub invitation: String,
+    /// What is shared there.
+    pub about: String,
+}
+
+/// The text of a channel's notes at some time, by its hash, and the text
+/// itself for the last few.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Mark {
+    pub hash: u64,
+    pub text: Option<String>,
+}
+
+/// The notes of a channel as one member has them, and what they were at
+/// times when others had the same.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Notes {
+    pub text: String,
+    /// The oldest first.
+    pub marks: Vec<Mark>,
+}
+
+/// What lets people into a channel ([`crate::channel`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Keys {
+    pub secret: [u8; 16],
+    /// The hash of what only the one who made the channel knows.
+    pub seal: [u8; 16],
+}
+
 /// From a participant to the hub.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ToHub {
@@ -226,6 +272,20 @@ pub enum ToHub {
     Ping,
     /// Something about the shared folder; the number is in the answer.
     Ask(u32, Ask),
+    /// Takes part in the voice call, or no longer.
+    Call(Option<CallInfo>),
+    /// A piece of what the participant says (crate nex-voice).
+    Voice(Vec<u8>),
+    // the rest is for channels only
+    /// Shows a session to the channel, or no longer.
+    Post(Option<Posting>),
+    /// The notes this member had before.
+    Bring(Notes),
+    /// Where this member can be reached.
+    Reach(Vec<IpAddr>),
+    /// The one who made the channel sends somebody away: the channel gets
+    /// new keys. The first field is what the seal is the hash of.
+    Rekey([u8; 16], PersonId, Keys),
 }
 
 /// From the hub to a participant.
@@ -256,6 +316,16 @@ pub enum ToPeer {
     Answer(u32, Answer),
     /// To the one who shares only: what somebody asks for.
     Asked(PersonId, u32, Ask),
+    Call(PersonId, Option<CallInfo>),
+    Voice(PersonId, Vec<u8>),
+    Posted(PersonId, Option<Posting>),
+    /// Everybody has the document as of this version, or will.
+    Marked(DocId, Version),
+    /// To the one who holds the channel open only.
+    Brought(PersonId, Notes),
+    /// Where the members can be reached.
+    Reach(Vec<IpAddr>),
+    Rekeyed(Keys),
 }
 
 pub fn encode<T: Serialize>(message: &T) -> Vec<u8> {

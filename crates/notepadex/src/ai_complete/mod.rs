@@ -24,7 +24,11 @@
 //! Agent Panel (Claude, OpenAI, OpenRouter) can complete too: it gets the
 //! chat prompt, like the Ollama models that cannot fill in the middle. The web app talks to Ollama from
 //! the page, so Ollama has to allow the page's origin (`OLLAMA_ORIGINS`).
+//!
+//! On the desktop GitHub Copilot can complete instead (see `copilot.rs`).
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod copilot;
 mod history;
 mod net;
 pub use net::page_origin;
@@ -74,6 +78,12 @@ const PREDICT_MAX_BYTES: usize = 20_000_000;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub enabled: bool,
+    /// GitHub Copilot completes, not the model below (on the desktop).
+    pub copilot: bool,
+    /// The GitHub Enterprise server Copilot is on; empty: github.com.
+    pub github: String,
+    /// Copilot may look at the other open files and the project's folders.
+    pub copilot_related: bool,
     /// The server; empty: the Agent Panel's (the default in the web app).
     pub url: String,
     /// The model; empty: the Agent Panel's.
@@ -100,6 +110,9 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             enabled: false,
+            copilot: false,
+            github: String::new(),
+            copilot_related: false,
             url: String::new(),
             model: String::new(),
             provider: String::new(),
@@ -125,6 +138,9 @@ impl Settings {
         };
         Settings {
             enabled: b("enabled", d.enabled),
+            copilot: v["source"].as_str() == Some("copilot"),
+            github: s("githubEnterpriseUrl"),
+            copilot_related: b("relatedFilesCopilot", d.copilot_related),
             url: s("ollamaUrl"),
             model: s("model"),
             provider: s("provider"),
@@ -141,6 +157,9 @@ impl Settings {
     pub fn to_json(&self) -> Value {
         json!({
             "enabled": self.enabled,
+            "source": if self.copilot { "copilot" } else { "model" },
+            "githubEnterpriseUrl": self.github,
+            "relatedFilesCopilot": self.copilot_related,
             "ollamaUrl": self.url,
             "model": self.model,
             "provider": self.provider,
@@ -415,6 +434,9 @@ pub struct AiComplete {
     edited_at: Option<f64>,
     /// The caret moved away since then.
     moved: bool,
+    /// A list of words was open last frame, over a predicted edit if there
+    /// is one.
+    hidden: bool,
     /// Edit > AI Completion > Suggest Completion: ask now.
     forced: bool,
     /// Suggest Next Edit, likewise.
@@ -437,6 +459,8 @@ pub struct AiComplete {
     error_told: bool,
     /// The settings window is open.
     pub window: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) copilot: copilot::Copilot,
 }
 
 impl Default for AiComplete {
@@ -450,6 +474,7 @@ impl Default for AiComplete {
             last: None,
             edited_at: None,
             moved: false,
+            hidden: false,
             forced: false,
             forced_edit: false,
             plan: VecDeque::new(),
@@ -463,15 +488,27 @@ impl Default for AiComplete {
             error: None,
             error_told: false,
             window: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            copilot: Default::default(),
         }
     }
 }
 
 impl AiComplete {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.loaded = false;
+    }
+
+    /// GitHub Copilot completes: never in the web app.
+    fn by_copilot(&self) -> bool {
+        self.settings.copilot && !crate::platform::IS_WEB
+    }
+
     fn load(&mut self) {
         if !self.loaded {
             self.loaded = true;
-            self.settings = crate::app::read_config(FILE)
+            self.settings = crate::settings_json::stores::read(FILE)
                 .and_then(|t| serde_json::from_str::<Value>(&t).ok())
                 .map(|v| Settings::from_json(&v))
                 .unwrap_or_default();
@@ -480,7 +517,7 @@ impl AiComplete {
 
     fn save(&self) {
         let text = serde_json::to_string_pretty(&self.settings.to_json()).unwrap_or_default();
-        let _ = crate::app::write_config(FILE, &text);
+        let _ = crate::settings_json::stores::write(FILE, &text);
     }
 
     fn list_models(&mut self, ctx: &egui::Context, url: &str) {
@@ -598,8 +635,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             if !on {
                 drop_offers(app);
             }
-            let (_, model) = server_and_model(app, ctx);
-            if on && model.is_empty() {
+            if on && !ready(app, ctx) {
                 open_window(app, ctx);
             }
             app.notify(
@@ -650,6 +686,15 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     }
 }
 
+/// What completes is chosen and can be used.
+fn ready(app: &mut App, ctx: &egui::Context) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.ai_complete.by_copilot() {
+        return copilot::ready(app);
+    }
+    !server_and_model(app, ctx).1.is_empty()
+}
+
 /// Takes back what is offered in every tab.
 fn drop_offers(app: &mut App) {
     for t in &mut app.tabs {
@@ -663,6 +708,9 @@ fn drop_offers(app: &mut App) {
 
 fn open_window(app: &mut App, ctx: &egui::Context) {
     app.ai_complete.window = true;
+    if app.ai_complete.by_copilot() {
+        return;
+    }
     let (url, _) = server_and_model(app, ctx);
     app.ai_complete.list_models(ctx, &url);
 }
@@ -675,6 +723,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     for r in replies {
         receive(app, ctx, r);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    copilot::frame(app, ctx);
     if app.ai_complete.window {
         window(app, ctx);
     }
@@ -702,6 +752,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 && caret > g.at
                 && n < g.text.chars().count())
             .then(|| lf(&doc.slice(g.at, caret)));
+            // (a typed bracket may have gone over one of them)
+            let over = g.over.min(doc.line_end(doc.line_of(caret)) - caret);
             let view = &mut app.tabs[i].view;
             match typed {
                 Some(t) if g.text.starts_with(&t) => {
@@ -709,6 +761,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                         at: caret,
                         revision,
                         text: g.text[t.len()..].to_string(),
+                        over,
                     });
                     typed_over = true;
                     ctx.request_repaint();
@@ -718,11 +771,23 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
 
-    if (app.tabs[i].view.next_edit.as_ref())
-        .is_some_and(|n| !n.live(&app.tabs[di].doc, &app.tabs[i].view))
-    {
-        app.tabs[i].view.next_edit = None;
+    // a predicted edit: gone once the text or the caret is another. A list
+    // of words over the text only hides it, and leaving the list by moving
+    // the caret keeps it, as it was not seen yet
+    let mut next_edit = app.tabs[i].view.next_edit.take();
+    let view = &app.tabs[i].view;
+    let list = view.lsp.completion.is_some() || view.popups.list.is_some();
+    let hidden = std::mem::replace(&mut app.ai_complete.hidden, list);
+    if let Some(n) = &mut next_edit {
+        let doc = &app.tabs[di].doc;
+        if hidden && n.revision == revision && doc.sel.is_empty() {
+            n.caret = caret;
+        }
+        if n.revision != revision || n.caret != caret || !doc.sel.is_empty() {
+            next_edit = None;
+        }
     }
+    app.tabs[i].view.next_edit = next_edit;
     let ask_next = std::mem::take(&mut app.tabs[i].view.ask_next_edit);
 
     let a = &mut app.ai_complete;
@@ -779,7 +844,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         None => false,
     };
     let forced = a.forced || a.forced_edit;
-    if a.pending.is_some() {
+    // (Copilot drops a request when a newer one comes)
+    if a.pending.is_some() && !(a.by_copilot() && (due || forced)) {
         return;
     }
     let view = &app.tabs[i].view;
@@ -848,6 +914,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 }
                 Sent::Nothing
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            _ if app.ai_complete.by_copilot() => copilot::ask(app, ctx, i, stage, forced),
             Stage::Complete => ask_completion(app, ctx, i, di),
             Stage::Edit(n) => ask_edit(app, ctx, i, di, n),
         };
@@ -1290,6 +1358,7 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
                         at: caret,
                         revision: p.revision,
                         text: edit.text,
+                        over: 0,
                     });
                 } else {
                     view.next_edit = Some(NextEdit {
@@ -1310,9 +1379,35 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
                 at: p.caret,
                 revision: p.revision,
                 text,
+                over: 0,
             });
             app.ai_complete.plan.clear();
         }
+    }
+}
+
+/// When to ask, and for how much: the rows of whatever completes.
+fn pace_rows(ui: &mut egui::Ui, s: &mut Settings) {
+    ui.label("Pause before asking:");
+    crate::theme::slider(
+        ui,
+        egui::Slider::new(&mut s.delay_ms, 100..=3000)
+            .suffix(" ms")
+            .step_by(50.0),
+    );
+    ui.end_row();
+
+    ui.label("Lines at most:");
+    crate::theme::slider(ui, egui::Slider::new(&mut s.max_lines, 1..=40));
+    ui.end_row();
+}
+
+fn error_line(ui: &mut egui::Ui, a: &AiComplete) {
+    if let Some(e) = &a.error {
+        ui.add_space(4.0);
+        ui.add(
+            egui::Label::new(RichText::new(e).small().color(ui.visuals().error_fg_color)).wrap(),
+        );
     }
 }
 
@@ -1435,6 +1530,21 @@ fn window(app: &mut App, ctx: &egui::Context) {
             ui.visuals_mut().override_text_color = Some(t.text);
             ui.checkbox(&mut a.settings.enabled, "Show completions as you type");
             ui.add_space(4.0);
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                ui.horizontal(|ui| {
+                    ui.label("Completions from:");
+                    let on = &mut a.settings.copilot;
+                    ui.radio_value(on, false, "An AI model");
+                    ui.radio_value(on, true, "GitHub Copilot");
+                });
+                ui.add_space(4.0);
+                if a.settings.copilot {
+                    copilot::settings(ui, a);
+                    error_line(ui, a);
+                    return;
+                }
+            }
             egui::Grid::new("ai_completion_grid")
                 .num_columns(2)
                 .spacing([8.0, 6.0])
@@ -1478,17 +1588,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     });
                     ui.end_row();
 
-                    ui.label("Pause before asking:");
-                    ui.add(
-                        egui::Slider::new(&mut a.settings.delay_ms, 100..=3000)
-                            .suffix(" ms")
-                            .step_by(50.0),
-                    );
-                    ui.end_row();
-
-                    ui.label("Lines at most:");
-                    ui.add(egui::Slider::new(&mut a.settings.max_lines, 1..=40));
-                    ui.end_row();
+                    pace_rows(ui, &mut a.settings);
                 });
             ui.add_space(4.0);
             ui.separator();
@@ -1547,13 +1647,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     .weak(),
                 );
             }
-            if let Some(e) = &a.error {
-                ui.add_space(4.0);
-                ui.add(
-                    egui::Label::new(RichText::new(e).small().color(ui.visuals().error_fg_color))
-                        .wrap(),
-                );
-            }
+            error_line(ui, a);
         });
     if !open {
         app.ai_complete.window = false;
@@ -1564,12 +1658,15 @@ fn window(app: &mut App, ctx: &egui::Context) {
         }
         if app.ai_complete.settings.model != before.model
             || app.ai_complete.settings.provider != before.provider
+            || app.ai_complete.settings.copilot != before.copilot
             || app.ai_complete.settings.edit_model != before.edit_model
         {
             app.ai_complete.error = None;
             app.ai_complete.error_told = false;
         }
         app.ai_complete.save();
+        // the list of models was not asked for while Copilot was chosen
+        refresh |= before.copilot && !app.ai_complete.settings.copilot;
     }
     if refresh {
         let (url, _) = server_and_model(app, ctx);
@@ -1662,6 +1759,9 @@ mod tests {
     fn settings_round_trip() {
         let s = Settings {
             enabled: true,
+            copilot: true,
+            github: "https://octo.ghe.com".into(),
+            copilot_related: true,
             url: "localhost".into(),
             model: "qwen2.5-coder:7b".into(),
             provider: "anthropic".into(),

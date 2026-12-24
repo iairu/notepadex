@@ -1,0 +1,16 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cd shapes && git init -qb main && git add . && git commit -qm "Shapes" && sed -i 's/small/tiny/' README.md
+sh printf 'export PS1="\\[\\e[32m\\]ada@shapes\\[\\e[0m\\]:\\w\$ "\n' > .bashrc
+env SHELL /bin/bash
+open dark 1300x820 shapes/README.md shapes/src/geometry.rs
+tab 1
+folder shapes
+run 900500
+run 900300
+sleep 1.5
+click "Dock or unpin" 1
+sleep 0.3
+shot dock-menu
+key Escape
+drag 60,90 500,300
+sleep 0.4
+shot panels-floating

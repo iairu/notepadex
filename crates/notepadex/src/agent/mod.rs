@@ -225,6 +225,9 @@ pub struct Settings {
     pub own_copy: bool,
 }
 
+/// The settings file, in the settings folder.
+const FILE: &str = "agent.json";
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -247,8 +250,6 @@ impl Default for Settings {
 }
 
 impl Settings {
-    const FILE: &str = "agent.json";
-
     pub fn from_json(v: &Value) -> Settings {
         let d = Settings::default();
         let s = |k: &str| {
@@ -319,7 +320,7 @@ impl Settings {
     }
 
     fn load() -> Settings {
-        crate::app::read_raw(Self::FILE)
+        crate::settings_json::stores::read(FILE)
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .map(|v| Settings::from_json(&v))
             .unwrap_or_default()
@@ -327,7 +328,7 @@ impl Settings {
 
     fn save(&self) {
         let text = serde_json::to_string_pretty(&self.to_json()).unwrap_or_default();
-        let _ = crate::app::write_raw(Self::FILE, &text);
+        let _ = crate::settings_json::stores::write(FILE, &text);
     }
 
     /// The address to use: the setting, `OLLAMA_HOST`, or the default.
@@ -723,6 +724,8 @@ type ModelsFound = (Provider, Result<Vec<Model>, String>);
 pub struct Agent {
     pub open: bool,
     pub focus_input: bool,
+    /// The text field, once it was shown.
+    pub input_id: Option<egui::Id>,
     pub settings: Settings,
     loaded: bool,
     pub models: Vec<Model>,
@@ -813,6 +816,15 @@ impl Agent {
             None
         } else {
             acp::find(&self.settings.agents, &self.settings.external)
+        }
+    }
+
+    /// `settings.json` changed them.
+    pub fn reload_settings(&mut self, ctx: &egui::Context) {
+        if self.loaded {
+            self.settings = Settings::load();
+            self.refresh(ctx);
+            self.context.sync(&self.settings.servers, ctx, &[]);
         }
     }
 
@@ -3432,6 +3444,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 .desired_rows(3)
                 .desired_width(ui.available_width());
             let r = ui.add(edit);
+            a.input_id = Some(r.id);
             if a.focus_input {
                 r.request_focus();
                 a.focus_input = false;

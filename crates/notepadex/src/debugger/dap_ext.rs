@@ -307,6 +307,17 @@ pub fn parse_build(v: &Value) -> Option<Build> {
     }
 }
 
+/// The paths of the editor in a build task, as `server` has them.
+pub fn task_on(server: &nex_core::ssh::Server, t: &mut crate::tasks::Resolved) {
+    let on = |s: &mut String| *s = nex_core::there::text_on(server, s);
+    on(&mut t.command);
+    t.args.iter_mut().for_each(on);
+    t.env.iter_mut().for_each(|(_, v)| on(v));
+    if let Some(c) = &mut t.cwd {
+        *c = nex_core::there::text_on(server, &c.to_string_lossy()).into();
+    }
+}
+
 /// A build task as the extension API has it.
 pub fn template(t: &crate::tasks::Resolved) -> nex_ext_host::TaskTemplate {
     nex_ext_host::TaskTemplate {
@@ -331,15 +342,38 @@ pub fn task_def(t: &nex_ext_host::TaskTemplate) -> crate::tasks::TaskDef {
     }
 }
 
-/// Runs a build task to its end. `Err` with the end of its output when it
-/// fails.
-pub fn run_build(task: &crate::tasks::Resolved) -> Result<(), String> {
+/// Runs a build task to its end, with the variables `activated` of the
+/// project's toolchains where it has none of its own. `Err` with the end of its output when it
+/// fails. `there`: the server it runs on, and the project's folder there.
+pub fn run_build(
+    task: &crate::tasks::Resolved,
+    activated: &[(String, String)],
+    there: Option<&(nex_core::ssh::Server, String)>,
+) -> Result<(), String> {
+    if let Some((server, dir)) = there {
+        let cwd = task.cwd.as_ref().map(|c| c.to_string_lossy());
+        let cwd = cwd.map(|c| nex_core::there::text_on(server, &c));
+        let dir = cwd.as_ref().filter(|c| c.starts_with('/')).unwrap_or(dir);
+        let script = crate::tasks::remote_script(server, dir, task, &task.env);
+        // what it says comes on both streams; the last of it is enough
+        let script = format!("{{ {script}\n}} 2>&1");
+        return nex_core::ssh::run(server, &crate::remote::sh(&script))
+            .map(drop)
+            .map_err(|e| {
+                format!(
+                    "the build task \"{}\" failed on {}: {}",
+                    task.label,
+                    nex_core::there::label(server),
+                    tail(&e)
+                )
+            });
+    }
     let windows = cfg!(windows);
     let argv = crate::tasks::argv(task, windows);
     let (program, args) = argv.split_first().ok_or("the build task is empty")?;
     let mut cmd = std::process::Command::new(program);
     cmd.args(args)
-        .envs(task.env.iter().map(|(k, v)| (k, v)))
+        .envs(activated.iter().chain(&task.env).map(|(k, v)| (k, v)))
         .stdin(std::process::Stdio::null());
     if let Some(c) = &task.cwd {
         cmd.current_dir(c);
@@ -353,14 +387,38 @@ pub fn run_build(task: &crate::tasks::Resolved) -> Result<(), String> {
     }
     let text =
         String::from_utf8_lossy(&out.stderr).to_string() + &String::from_utf8_lossy(&out.stdout);
-    let tail: Vec<&str> = text.lines().rev().take(6).collect();
-    let tail: Vec<&str> = tail.into_iter().rev().collect();
     Err(format!(
         "the build task \"{}\" failed ({}): {}",
         task.label,
         out.status,
-        tail.join("\n")
+        tail(&text)
     ))
+}
+
+/// The last lines of what a build said.
+fn tail(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(6)..].join("\n")
+}
+
+/// The variables of a task as a program on `server` has them: the paths
+/// among them are of the editor.
+pub fn vars_on(server: &nex_core::ssh::Server, vars: &mut crate::tasks::Context) {
+    for (k, v) in vars.iter_mut() {
+        match k.as_str() {
+            "ZED_SELECTED_TEXT" | "ZED_SYMBOL" => {}
+            "ZED_RELATIVE_FILE" | "ZED_RELATIVE_DIR" => {
+                *v = v.replace('\\', "/");
+                if server.kind != nex_core::ssh::Kind::Wsl {
+                    // the names of stand-ins are encoded
+                    let names: Vec<String> =
+                        v.split('/').map(nex_core::ssh::percent_decode).collect();
+                    *v = names.join("/");
+                }
+            }
+            _ => *v = nex_core::there::text_on(server, v),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -463,6 +521,28 @@ mod tests {
         assert_eq!(task.args, ["build"]);
         assert_eq!(locator.as_deref(), Some("cargo"));
         assert_eq!(parse_build(&json!(3)), None);
+    }
+
+    #[test]
+    fn variables_of_a_server() {
+        let server = nex_core::ssh::Server::parse("me@host").unwrap();
+        let at = |p: &str| {
+            let p = nex_core::ssh::local_of(&server, p);
+            p.to_string_lossy().into_owned()
+        };
+        let mut vars: crate::tasks::Context = [
+            ("ZED_FILE".to_string(), at("/srv/app/a:b/x.py")),
+            ("ZED_RELATIVE_FILE".into(), "a%3Ab/x.py".into()),
+            ("ZED_SELECTED_TEXT".into(), at("/srv")),
+            ("ZED_ROW".into(), "3".into()),
+        ]
+        .into_iter()
+        .collect();
+        vars_on(&server, &mut vars);
+        assert_eq!(vars["ZED_FILE"], "/srv/app/a:b/x.py");
+        assert_eq!(vars["ZED_RELATIVE_FILE"], "a:b/x.py");
+        assert_eq!(vars["ZED_SELECTED_TEXT"], at("/srv"));
+        assert_eq!(vars["ZED_ROW"], "3");
     }
 
     #[test]

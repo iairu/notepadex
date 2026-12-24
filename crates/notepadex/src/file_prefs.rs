@@ -106,6 +106,48 @@ pub struct State {
     loaded: bool,
 }
 
+/// The user-defined languages that are in "Default language", once they are
+/// known.
+static USER_LANGUAGES: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+
+/// The entries of "Default language" now.
+pub fn default_languages() -> Vec<String> {
+    let user = USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner());
+    language_names(user.as_deref().unwrap_or_default())
+}
+
+/// Puts the user-defined languages into "Default language" when there are
+/// others than before.
+fn fill_default_languages(app: &mut App) {
+    let user = || app.udl.langs.iter().skip(1).map(|l| l.name.as_str());
+    let first = {
+        let mut held = USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner());
+        if held
+            .as_ref()
+            .is_some_and(|h| user().eq(h.iter().map(String::as_str)))
+        {
+            return;
+        }
+        let first = held.is_none();
+        *held = Some(user().map(str::to_string).collect());
+        first
+    };
+    let names = default_languages();
+    let p = app.dialogs.preference_page_mut(NEW_DOCUMENT);
+    const LIST: &str = "IDC_COMBO_DEFAULTLANG";
+    let at = p.selected.get(LIST).copied().unwrap_or(0);
+    // config.xml counts in the list that has them
+    if !first {
+        let old = p.items.get(LIST).and_then(|items| items.get(at));
+        let now = old.and_then(|o| names.iter().position(|n| n == o));
+        p.selected.insert(LIST.into(), now.unwrap_or(0));
+    }
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    p.set_items(LIST, &names);
+    // settings.json may name one of them
+    app.config.look_again();
+}
+
 // ----- defaults --------------------------------------------------------------
 
 /// The languages of "Default language": Normal text first, then the
@@ -1038,36 +1080,10 @@ pub fn page_event(app: &mut App, title: &str, ev: &DialogEvents) {
 
 /// Called once per frame.
 pub fn poll(app: &mut App) {
+    fill_default_languages(app);
     let open = app.dialogs.preferences_open;
     if open && !app.file_prefs.prefs_were_open {
         // the lists that depend on what is loaded now
-        let user: Vec<String> = app
-            .udl
-            .langs
-            .iter()
-            .skip(1)
-            .map(|l| l.name.clone())
-            .collect();
-        let names = language_names(&user);
-        let p = app.dialogs.preference_page_mut(NEW_DOCUMENT);
-        let old = p
-            .items
-            .get("IDC_COMBO_DEFAULTLANG")
-            .and_then(|items| {
-                items.get(
-                    p.selected
-                        .get("IDC_COMBO_DEFAULTLANG")
-                        .copied()
-                        .unwrap_or(0),
-                )
-            })
-            .cloned();
-        let sel = old
-            .and_then(|o| names.iter().position(|n| *n == o))
-            .unwrap_or(0);
-        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-        p.set_items("IDC_COMBO_DEFAULTLANG", &refs);
-        p.selected.insert("IDC_COMBO_DEFAULTLANG".into(), sel);
         refresh_association_lists(app);
         for title in [NEW_DOCUMENT, DEFAULT_DIRECTORY, RECENT_FILES, BACKUP] {
             update_enabled(app.dialogs.preference_page_mut(title), title);
