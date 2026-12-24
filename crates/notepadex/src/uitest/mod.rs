@@ -11,6 +11,7 @@
 //! - `autoscroll` scrolls with a middle click.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
@@ -58,6 +59,7 @@ mod cells;
 mod clones;
 mod compare;
 mod completion;
+mod csv_table;
 mod database;
 mod debugger;
 mod diagram;
