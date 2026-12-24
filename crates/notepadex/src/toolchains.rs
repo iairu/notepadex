@@ -186,12 +186,20 @@ pub fn activated(app: &mut App, dir: &Path) -> Vec<(String, String)> {
         let new = t.env_vars(toolchain::path_of(&vars));
         toolchain::set_vars(&mut vars, new);
     }
-    let python = crate::python_env::for_dir(app, dir);
-    if let Some(py) = python.or_else(|| crate::python_env::for_dir(app, &real)) {
+    if let Some(py) = python_of(app, dir) {
         let new = py.env_vars(toolchain::path_of(&vars).as_deref());
         toolchain::set_vars(&mut vars, new);
     }
     vars
+}
+
+/// The Python environment of the project `dir` is in, however `dir` is
+/// written.
+pub fn python_of(app: &mut App, dir: &Path) -> Option<nex_lsp::python::PythonEnv> {
+    crate::python_env::for_dir(app, dir).or_else(|| {
+        let real = std::fs::canonicalize(dir).ok()?;
+        crate::python_env::for_dir(app, &real)
+    })
 }
 
 /// [`activated`] for the file at `path`.

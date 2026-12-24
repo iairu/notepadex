@@ -19,6 +19,8 @@
 //! * Edit > Format Document, Format Selection (Prettier's range, or the
 //!   language server's) and Format on Save; File > Save then formats
 //!   first.
+//! * In a folder that is not trusted no formatter program runs
+//!   (crate::trust).
 
 use crate::app::App;
 use serde_json::Value;
@@ -478,6 +480,15 @@ pub enum StepKind {
     },
 }
 
+impl StepKind {
+    fn name(&self) -> &str {
+        match self {
+            StepKind::Run(step) => &step.name,
+            StepKind::Prettier { .. } => "Prettier",
+        }
+    }
+}
+
 pub fn substitute(arg: &str, path: &str) -> String {
     arg.replace("{buffer_path}", path)
 }
@@ -787,6 +798,9 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
             .and_then(Path::parent)
             .map(Path::to_path_buf)
     });
+    // a document without a file is in no project, whatever folder NotepadEX
+    // was started in
+    let cwd = cwd.unwrap_or_else(crate::app::config_dir);
     let indent = {
         let saved = app.active;
         app.active = index;
@@ -806,7 +820,7 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
         !crate::platform::IS_WEB && e.prettier_allowed.unwrap_or(true) && prettier_formats(&file);
     let prettier = |sel| StepKind::Prettier {
         args: prettier_args(&file, &e.prettier, indent, sel),
-        root: cwd.clone().unwrap_or_else(|| PathBuf::from(".")),
+        root: cwd.clone(),
     };
     let server = crate::lsp_features::can_format(app, ctx, index);
     #[cfg(not(target_arch = "wasm32"))]
@@ -839,7 +853,7 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
                             .as_deref()
                             .and_then(Path::parent)
                             .map(Path::to_path_buf)
-                            .or(cwd.clone()),
+                            .or_else(|| Some(cwd.clone())),
                         path_env: None,
                         env: env.clone(),
                     }));
@@ -856,7 +870,7 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
                     name: command.clone(),
                     program,
                     args: arguments.iter().map(|a| substitute(a, &file)).collect(),
-                    cwd: cwd.clone(),
+                    cwd: Some(cwd.clone()),
                     path_env: None,
                     env: env.clone(),
                 }));
@@ -904,6 +918,21 @@ fn start(
             }
         }
         return Ok(false);
+    }
+    // the project says which programs run, and they read its settings and
+    // plugins
+    let path = app.tabs[index].doc.path.clone();
+    if let Some(dir) = path.as_deref().and_then(Path::parent) {
+        if !crate::trust::is_trusted(dir) {
+            let names: Vec<&str> = p.steps.iter().map(StepKind::name).collect();
+            let what = format!("the formatter {}", names.join(" and "));
+            if then_save {
+                crate::trust::held(dir, &what);
+                return Ok(false);
+            }
+            crate::trust::ask(dir, &what);
+            return Err("the folder is not trusted".into());
+        }
     }
     let (tx, rx) = channel();
     let text = app.tabs[index].doc.text();

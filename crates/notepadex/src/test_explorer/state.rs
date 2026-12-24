@@ -743,7 +743,17 @@ fn follow_saves(app: &mut App, ctx: &egui::Context) {
         }
         return;
     }
-    let runs = std::mem::take(&mut t.affected);
+    let mut runs = std::mem::take(&mut t.affected);
+    runs.retain(|s| {
+        let trusted = crate::trust::is_trusted(&s.dir);
+        if !trusted {
+            crate::trust::held(&s.dir, "its tests after each save");
+        }
+        trusted
+    });
+    if runs.is_empty() {
+        return;
+    }
     let runs = runs.into_iter().map(|s| (s, Mode::Run)).collect();
     begin(app, ctx, runs, true);
 }

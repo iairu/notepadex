@@ -217,6 +217,7 @@ mod toolbar;
 #[cfg(not(target_arch = "wasm32"))]
 mod toolchains;
 mod tray;
+mod trust;
 mod typing;
 mod udl;
 #[cfg(test)]

@@ -617,9 +617,20 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
     })
 }
 
-/// The same, with the output as git wrote it.
+/// The same, with the output as git wrote it. In a folder that is not
+/// trusted git only reads, and starts none of the repository's programs
+/// (crate::trust).
 #[cfg(not(target_arch = "wasm32"))]
 fn git_bytes(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
+    let args = crate::trust::git_args(dir, args, |a| {
+        git_unguarded(dir, a, None).map(|out| String::from_utf8_lossy(&out).into_owned())
+    })?;
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    git_unguarded(dir, &args, input)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     // A remote folder: the server's git, over ssh (crate::remote).
     if let Some((server, remote)) = nex_core::ssh::locate(dir) {
         let mut line =
@@ -710,6 +721,14 @@ fn read_bases(dir: &Path, files: &[PathBuf]) -> Vec<Base> {
         .iter()
         .map(|f| f.file_name().unwrap_or_default().to_string_lossy().into())
         .collect();
+    // not trusted, and git does not run there: that says nothing about the
+    // files, which are not all new
+    let run = |a: &[&str]| {
+        git_unguarded(dir, a, None).map(|out| String::from_utf8_lossy(&out).into_owned())
+    };
+    if crate::trust::git_args(dir, &["cat-file"], run).is_err() {
+        return vec![Base::Ignored; files.len()];
+    }
     let mut texts = None;
     // git takes a name a line
     if names.len() > 1 && !names.iter().any(|n| n.contains('\n')) {

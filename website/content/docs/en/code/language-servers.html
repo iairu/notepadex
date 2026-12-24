@@ -54,6 +54,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <tr><td>By hand</td><td>The status bar says what to install</td><td>Haskell (ghcup), OCaml (opam), Swift (comes with the toolchain)</td></tr>
 </tbody>
 </table>
+<p>In a project folder, NotepadEX first asks whether you <a href="/docs/files/workspace-and-projects/#trust">trust the folder</a>, as a server runs what the project's files tell it to.</p>
 <p>Servers are kept in <code>lsp-servers</code> in the settings folder. A server already on your <code>PATH</code> always wins over a downloaded one, so a version you installed yourself is used. To install on request instead, set <code>"auto_install": false</code> (below) and use <b>Language Server: Install for This Language</b> in the palette.</p>
 <p>Some servers run beside the main one: ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright. ESLint, Tailwind CSS and Biome only start in projects that have their configuration file.</p>
 
