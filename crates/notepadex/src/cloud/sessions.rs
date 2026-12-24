@@ -73,7 +73,7 @@ enum Intent {
 }
 
 /// A name for this device, shown in the session pickers of the others.
-fn device_name() -> String {
+pub(super) fn device_name() -> String {
     #[cfg(target_arch = "wasm32")]
     {
         let agent = web_sys::window()
@@ -114,7 +114,7 @@ fn device_name() -> String {
     }
 }
 
-fn now_ms() -> u64 {
+pub(super) fn now_ms() -> u64 {
     #[cfg(target_arch = "wasm32")]
     {
         js_sys::Date::now() as u64
@@ -441,7 +441,7 @@ fn choose(app: &mut App, cloud: &mut Cloud, session: Option<SessionId>) {
     cloud.next_sync = 0.0;
 }
 
-fn size_text(bytes: u64) -> String {
+pub(super) fn size_text(bytes: u64) -> String {
     match bytes {
         0..=1023 => format!("{bytes} B"),
         1024..=1_048_575 => format!("{:.1} KB", bytes as f64 / 1024.0),

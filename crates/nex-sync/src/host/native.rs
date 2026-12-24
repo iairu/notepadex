@@ -1,6 +1,9 @@
 //! Desktop host: a worker thread, blocking HTTP, a file for the link.
 
-use super::{handle, parse_redirect, Command, Event, DESKTOP_REDIRECT_PORT, DESKTOP_REDIRECT_URI};
+use super::{
+    handle, parse_redirect, Command, DiskFolders, Event, DESKTOP_REDIRECT_PORT,
+    DESKTOP_REDIRECT_URI,
+};
 use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -12,9 +15,14 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 struct Native {
     agent: ureq::Agent,
+    folders: Option<DiskFolders>,
 }
 
 impl Platform for Native {
+    fn folders(&self) -> Option<&dyn crate::FolderHost> {
+        self.folders.as_ref().map(|f| f as _)
+    }
+
     async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String> {
         // Development hook: talk to `examples/fake_dropbox` instead.
         #[cfg(debug_assertions)]
@@ -279,6 +287,7 @@ fn watch(requests: Receiver<Option<HttpRequest>>, changed: impl Fn() -> bool) {
             .user_agent("NotepadEX")
             .try_proxy_from_env(true)
             .build(),
+        folders: None,
     };
     let mut current: Option<HttpRequest> = None;
     loop {
@@ -362,6 +371,7 @@ impl Host {
                         .user_agent("NotepadEX")
                         .try_proxy_from_env(true)
                         .build(),
+                    folders: config_dir().map(DiskFolders::new),
                 };
                 let mut file = LinkFile::new(vault);
                 let saved = Self::load("sync").and_then(|text| file.unpack(&text));
@@ -434,6 +444,11 @@ impl Host {
         false
     }
 
+    /// The synced folders' versions, to look at.
+    pub fn folders() -> Option<DiskFolders> {
+        config_dir().map(DiskFolders::new)
+    }
+
     pub fn new_id() -> String {
         let mut bytes = [0u8; 8];
         random_bytes(&mut bytes);
@@ -455,7 +470,7 @@ impl Host {
 }
 
 /// Replaces a file in one step.
-fn write_file(path: &Path, value: &[u8]) {
+pub(super) fn write_file(path: &Path, value: &[u8]) {
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
@@ -625,6 +640,7 @@ mod tests {
     fn dropbox_refuses_a_made_up_token() {
         let platform = Native {
             agent: ureq::AgentBuilder::new().try_proxy_from_env(true).build(),
+            folders: None,
         };
         let response = pollster::block_on(platform.http(HttpRequest {
             method: "POST",

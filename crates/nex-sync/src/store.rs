@@ -34,6 +34,8 @@ pub(crate) struct Page {
 }
 
 pub(crate) enum WriteMode<'a> {
+    /// Only where there is nothing yet; anything there is a conflict.
+    Create,
     /// Replace whatever is there.
     Overwrite,
     /// Replace only this revision; anything else is a conflict.
@@ -72,8 +74,17 @@ pub(crate) struct Store {
     provider: Provider,
     /// Google Drive: the files of the last listing, by lowercase path.
     drive: BTreeMap<String, DriveEntry>,
+    /// Google Drive: where the changes since the last listing begin, and
+    /// when that listing was made.
+    drive_since: Option<(String, u64)>,
     onedrive: onedrive::State,
 }
+
+/// Google Drive: with more files than this, a round first asks whether
+/// anything changed. The whole folder is still listed now and then, in
+/// case a listing lagged behind.
+const MANY: usize = 200;
+const LIST_AGAIN_MS: u64 = 60_000;
 
 fn rev_number(rev: &str) -> u64 {
     rev.parse().unwrap_or(0)
@@ -84,6 +95,7 @@ impl Store {
         Store {
             provider,
             drive: BTreeMap::new(),
+            drive_since: None,
             onedrive: onedrive::State::default(),
         }
     }
@@ -119,6 +131,20 @@ impl Store {
         token: &str,
         fresh: bool,
     ) -> Result<Vec<Entry>, SyncError> {
+        let time = platform.now_ms();
+        if let Some((since, listed)) = self.drive_since.take() {
+            if !fresh && time < listed + LIST_AGAIN_MS {
+                if let Ok(Some(next)) = gdrive::unchanged(platform, token, &since).await {
+                    self.drive_since = Some((next, listed));
+                    return Ok(Vec::new());
+                }
+            }
+        }
+        if self.drive.len() > MANY {
+            // Before the listing: what changes meanwhile counts as new.
+            let since = gdrive::start_token(platform, token).await.ok();
+            self.drive_since = since.map(|s| (s, time));
+        }
         let mut now: BTreeMap<String, DriveEntry> = BTreeMap::new();
         for file in gdrive::list(platform, token).await? {
             let key = file.meta.path_lower.clone();
@@ -186,15 +212,14 @@ impl Store {
     ) -> Result<FileMeta, SyncError> {
         match self.provider {
             Provider::Dropbox => dropbox::upload(platform, token, path, mode, bytes).await,
-            Provider::OneDrive => {
-                let if_match = match mode {
-                    WriteMode::Overwrite => None,
-                    WriteMode::Update(rev) => Some(rev),
-                };
-                onedrive::upload(platform, token, path, if_match, bytes).await
-            }
+            Provider::OneDrive => onedrive::upload(platform, token, path, mode, bytes).await,
             Provider::GoogleDrive => {
                 let id = self.drive.get(&path.to_lowercase()).map(|e| e.id.clone());
+                // (Two devices that create the same file at once leave two
+                // files of one name behind, which the listing sorts out.)
+                if matches!(mode, WriteMode::Create) && id.is_some() {
+                    return Err(conflict());
+                }
                 if let WriteMode::Update(rev) = mode {
                     // Drive has no conditional write: compare first. What
                     // changes between the two calls is overwritten, as

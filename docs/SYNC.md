@@ -8,7 +8,8 @@ the open work is there on every device: the desktop program and the web app at
   last key, closing it **deletes it from Dropbox** and closes it on the other devices.
 - Quitting the program, closing the browser or reloading the page is not closing: the
   documents stay in Dropbox and are open again on the next start, here or elsewhere.
-- Nothing but the open documents is uploaded. The app has the "App folder" kind of access:
+- Nothing but the open documents is uploaded, unless [synced folders](#synced-folders) or
+  Settings Sync are used. The app has the "App folder" kind of access:
   it sees `Dropbox/Apps/NotepadEX` and nothing else of the account.
 - An untouched, empty "new 1" is not synced.
 
@@ -68,6 +69,45 @@ changes, and a sync follows at once; the check every 8 seconds stays for network
 it. Google Drive and OneDrive have nothing like it for a program without a server: they are
 checked every 3 seconds while the window has the focus, and every 8 seconds otherwise.
 
+## Synced folders
+
+**Settings > Cloud Sync... > Synced Folders** (desktop) keeps whole folders the same on every
+device, whether their files are open or not. Closing a file changes nothing there.
+
+- **Add Folder...** puts a folder in the cloud. The other devices list it: **Sync Here...** gets
+  it, into an empty folder or a new one of its name.
+- **Stop Syncing** ends it on this device. **Remove...** takes it out of the cloud. The files stay
+  on the devices either way. Unlinking stops all folders of the device.
+- Left out: `.git`, `.hg`, `.svn`, `.jj` and `node_modules` folders, links, what the folder's
+  `.gitignore` files name, files over the size limit, and names that some system cannot have
+  (`a:b`, `con.txt`, two names that differ only in case). The window lists the files that are not
+  synced and why, but for those left out on purpose. Empty folders are not synced.
+- Refused: a drive's root, a folder with NotepadEX's settings in it (the link is there), and a
+  folder in or around another synced one. At most 50,000 files.
+
+| Situation | Result |
+| --- | --- |
+| Changed, created or deleted on one side | The same on the other |
+| Changed on both, in different lines | Merged |
+| Changed on both, in the same lines, or not a text | The version in the cloud keeps the name; this device's is beside it as "name (conflicted copy, device)", on every device |
+| Changed on one, deleted on the other | The change wins |
+| Joined with files already in the folder | The two are put together; files that differ become conflicted copies |
+| The folder is missing (a drive that is not connected) | Nothing is deleted; the window says so |
+| All files are gone from the folder | It waits: **Bring Them Back** or **Delete Everywhere** |
+| The file is open | The tab takes the new text without a question. Unsaved changes are merged with it; if they cannot be, the usual question comes |
+
+**Older Versions...** lists the versions of each file, deleted ones too: open, compare or restore
+one. They are kept on each device for 30 days, at most 50 a file: of texts up to 4 MB at every
+sync, of other files before they are replaced or deleted.
+
+A renamed file is a deleted and a new one. One window of a device does the syncing, a hundred
+files or five seconds at a time, so that the open documents do not wait.
+
+In the cloud a folder is `/folders/v1/<folder id>/`: `folder.json` (its name) and the files, as
+they are, under `files/`. A folder without `folder.json` was removed, and its devices stop syncing
+it. On the device: `sync-folders.json` (the list), `sync-folders/<id>.json` (what was last agreed
+on) and `sync-versions/<id>/` in the configuration folder.
+
 ## Layout in Dropbox
 
 One manifest for each session, `/sessions/<session id>/session.json`:
@@ -90,6 +130,8 @@ the same on every device and keeps two documents of the same name apart.
 | --- | --- |
 | `crates/nex-sync` | The engine: OAuth (PKCE), the Dropbox HTTP API, reconciliation. No I/O of its own: HTTP, randomness and the clock come from a `Platform` trait. Tested against a Dropbox in memory (`tests/common`) |
 | `crates/nex-sync/src/host` | The two hosts (feature `host`): a worker thread with blocking HTTP on the desktop, `fetch` and `localStorage` in the browser |
+| `crates/nex-sync/src/engine/folders.rs`, `src/host/disk.rs` | Synced folders: the rules, and their files and versions on the disk |
+| `crates/notepadex/src/cloud/folders.rs` | Synced folders in the Cloud Sync window, open tabs whose file changed, Older Versions |
 | `crates/notepadex/src/cloud.rs` | Mirrors the tabs into the engine, applies what arrives, and draws the window |
 
 The link to the account (a refresh token) is stored in the system's credential store on the
@@ -159,6 +201,7 @@ Give each instance its own `XDG_CONFIG_HOME` to play two devices.
 ## Not there yet
 
 - Two devices typing in the same line at the same moment end in a conflicted copy.
+- The web app does not have synced folders.
 - Settings files are not merged: the cloud's copy wins.
 - The web app keeps the refresh token in `localStorage`; browsers have no credential store
   for it.

@@ -60,18 +60,20 @@ pub const CMD_PDF_FIND: i32 = 900_862;
 pub const CMD_PDF_GOTO_PAGE: i32 = 900_863;
 pub const CMD_PDF_COPY: i32 = 900_864;
 pub const CMD_PDF_SELECT_ALL: i32 = 900_865;
-pub const CMD_PDF_CONTENTS: i32 = 900_866;
-pub const CMD_PDF_COMMENTS: i32 = 900_867;
-pub const CMD_PDF_HIGHLIGHT: i32 = 900_868;
-pub const CMD_PDF_UNDERLINE: i32 = 900_869;
-pub const CMD_PDF_STRIKEOUT: i32 = 900_870;
-pub const CMD_PDF_COMMENT: i32 = 900_871;
-pub const CMD_PDF_NEXT_COMMENT: i32 = 900_872;
-pub const CMD_PDF_PREV_COMMENT: i32 = 900_873;
-pub const CMD_PDF_BACK: i32 = 900_874;
+// the numbers after 900_869 are taken
+pub const CMD_PDF_CONTENTS: i32 = 955_000;
+pub const CMD_PDF_COMMENTS: i32 = 955_001;
+pub const CMD_PDF_HIGHLIGHT: i32 = 955_002;
+pub const CMD_PDF_UNDERLINE: i32 = 955_003;
+pub const CMD_PDF_STRIKEOUT: i32 = 955_004;
+pub const CMD_PDF_COMMENT: i32 = 955_005;
+pub const CMD_PDF_NEXT_COMMENT: i32 = 955_006;
+pub const CMD_PDF_PREV_COMMENT: i32 = 955_007;
+pub const CMD_PDF_BACK: i32 = 955_008;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_PDF_VIEWER..=CMD_PDF_BACK).contains(&id)
+    (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
+        || (CMD_PDF_CONTENTS..=CMD_PDF_BACK).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -539,7 +541,7 @@ struct View {
 pub struct Pdfs {
     /// View > PDF Viewer.
     pub enabled: bool,
-    as_text: HashSet<u64>,
+    pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
     /// Whether the panel with the contents and the comments is open. None:
     /// where the file asks for it.

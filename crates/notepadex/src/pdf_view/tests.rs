@@ -468,3 +468,17 @@ fn comments_on_a_packed_page() {
     let words: Vec<_> = on(&d, 0).notes.into_iter().map(|n| n.text).collect();
     assert_eq!(words, ["first", "second"]);
 }
+
+#[test]
+fn no_other_command_has_the_same_number() {
+    let all = crate::app::palette_extras();
+    for (label, id) in palette_entries() {
+        let same: Vec<_> = all
+            .iter()
+            .filter(|e| e.action == crate::palette::Action::Command(id))
+            .map(|e| e.label.as_str())
+            .collect();
+        assert_eq!(same, [label.as_str()]);
+        assert!(handles(id));
+    }
+}

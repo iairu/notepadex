@@ -142,7 +142,8 @@ Principles:
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a
-  document removes it from the cloud. See [SYNC.md](SYNC.md).
+  document removes it from the cloud. Synced folders keep whole folders the same on every
+  desktop, with merging and older versions. See [SYNC.md](SYNC.md).
 
 ### Web app (done)
 
@@ -198,7 +199,8 @@ Sessions (`nex-session`): every window has a session that comes back at the next
 unsaved text included, so quitting the last window does not ask about unsaved documents. A
 second launch hands its files to the running NotepadEX, which adds them to its session; when
 NotepadEX is not running they join the previous session. Windows that were open at the last
-quit come back as windows of their own. Command line: the Notepad++ switches plus
+quit come back as windows of their own. The split views come back in their places and sizes, and
+each document as it was shown (log viewer, Live Markdown, hex, a drawing as its text). Command line: the Notepad++ switches plus
 `--session <id>` and `--new-window`.
 
 ### M6: panels and views (done)

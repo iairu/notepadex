@@ -10,6 +10,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 base64 = "0.22"
+# The names of files compare the same however their accents are written.
+unicode-normalization = "0.1"
 # Merging what two devices changed in the same document.
 similar = { version = "3", default-features = false, features = ["std", "text"] }
 
@@ -20,7 +22,7 @@ pollster = "0.4"
 # The ready-made hosts: a worker thread with blocking HTTP on the desktop,
 # fetch and localStorage in the browser.
 host = [
-    "dep:ureq", "dep:getrandom", "dep:pollster",
+    "dep:ureq", "dep:getrandom", "dep:pollster", "dep:ignore",
     "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:web-sys",
 ]
 
@@ -30,6 +32,8 @@ host = [
 ureq = { version = "2.12", optional = true, features = ["native-certs"] }
 getrandom = { version = "0.3", optional = true }
 pollster = { version = "0.4", optional = true }
+# Synced folders: their files without those that .gitignore names.
+ignore = { version = "0.4", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = { version = "0.2", optional = true }
