@@ -45,7 +45,12 @@ pub struct Access {
 }
 
 fn file() -> PathBuf {
-    crate::app::local_config_dir().join("fence.json")
+    #[cfg(not(target_arch = "wasm32"))]
+    let dir = crate::app::local_config_dir();
+    // (the web app starts no programs)
+    #[cfg(target_arch = "wasm32")]
+    let dir = crate::app::config_dir();
+    dir.join("fence.json")
 }
 
 fn parse(text: &str) -> Settings {
