@@ -10,6 +10,7 @@ use base64::Engine;
 
 pub const ID_FIRST: i32 = 22000;
 pub const ID_LAST: i32 = 22099;
+pub const ID_CONVERSION_PANEL: i32 = 22002;
 
 /// (submenu, entries: (id, title)); a title of "-" is a separator.
 pub const MENUS: &[(&str, &[(i32, &str)])] = &[

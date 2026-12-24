@@ -134,6 +134,7 @@ mod monitor;
 mod motion;
 mod multibuffer;
 mod multiwindow;
+mod native_for;
 mod native_lang;
 mod navigation;
 mod netpath;

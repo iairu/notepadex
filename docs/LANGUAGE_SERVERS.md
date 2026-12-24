@@ -15,13 +15,14 @@ Everything else the server offers is under **NPP Plug-Ins > Language Server**, w
 | Hierarchy Panel | Shows or hides that panel |
 | Rename Symbol... | Renames across the project; files that are not open are opened, unsaved, so the change can be reviewed and undone |
 | Code Actions... | Quick fixes, refactors and the line's code lenses |
-| Organize Imports, Format Document, Format Selection | Applied as one undo step |
+| Organize Imports | Applied as one undo step |
+| Format Document, Format Selection, Format on Save | The same as in Edit > Format: Prettier, else the language server, else a formatter program, or what `"formatter"` in settings.json says |
 | Show Parameter Info | Signature help with the current parameter in bold blue; it also opens on `(` and `,` (Edit > Auto-Completion > Function Parameters Hint shows the same tip) |
 | Expand Selection, Shrink Selection | Grows the selection by syntax node |
 | Open Link at Caret | The server's document links |
 | Edit Color at Caret... | A color picker, and the ways the server knows to write the color |
 | Show Problems | Every error and warning the servers report for the project, in the Search results panel; the status bar counts them |
-| Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save, Linked Editing, Document Colors | Switches (hints and lenses are drawn after the end of their line) |
+| Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors | Switches (hints and lenses are drawn after the end of their line) |
 
 Without any command: the Function List panel shows the server's outline, folding follows the server's folding ranges, the other occurrences of the symbol under the caret are marked in the Smart Highlighting style, and formatting on type runs where the server asks for it, also after Enter (not in C, C++ and Verilog, as in zedex). With linked editing the two names of an HTML or JSX element change together. Colors in the text are underlined with themselves. When a file or folder is renamed or moved in the Explorer or with File > Rename, the server updates the imports of it: the files it changes are opened, unsaved, like those of Rename Symbol.
 

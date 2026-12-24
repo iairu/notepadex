@@ -8,7 +8,8 @@
 //! * on Windows, Notepad++ plugin DLLs (crate::npp): nppPluginList is
 //!   their list, as in Notepad++, and they are installed into `plugins`
 //!   of the settings folder, loaded at the next start. Their ids here
-//!   start with `npp:`.
+//!   start with `npp:`. The ones that do what NotepadEX does itself
+//!   (crate::native_for) are listed as built in, and open that instead.
 
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
@@ -20,6 +21,10 @@ const LIST: &str = "#list";
 /// its own. In the place next to Activate.
 const APART: &str = "#apart";
 const INSIDE: &str = "#inside";
+/// Beyond Notepad++, for a plugin that does what NotepadEX does itself: opens
+/// that, or installs the DLL all the same.
+const OPEN: &str = "#open";
+const ANYWAY: &str = "#anyway";
 const TAB_NAMES: [&str; 4] = ["Available", "Updates", "Installed", "Incompatible"];
 const AVAILABLE: usize = 0;
 const UPDATES: usize = 1;
@@ -164,7 +169,16 @@ fn npp_rows(app: &App, tab: usize) -> Vec<Row> {
                         .any(|(f, _)| f.eq_ignore_ascii_case(&e.folder))
                 })
                 .filter(|e| list::compatible(&e.compatible, &npp))
-                .map(row)
+                .map(|e| {
+                    let mut row = row(e);
+                    if let Some(n) = crate::native_for::of(&e.folder) {
+                        row.about = format!(
+                            "NotepadEX has this built in: {}\r\n\r\n{}",
+                            n.place, row.about
+                        );
+                    }
+                    row
+                })
                 .collect(),
             UPDATES => installed
                 .iter()
@@ -274,6 +288,20 @@ pub fn template() -> &'static nex_rc::Dialog {
                 });
             }
         }
+        if let Some(b) = d.control("IDC_PLUGINADM_INSTALL").cloned() {
+            for (id, text, x) in [
+                (OPEN, "Open Built-In", b.x),
+                (ANYWAY, "Install Anyway", b.x - b.w - 4),
+            ] {
+                d.controls.push(nex_rc::Control {
+                    id_name: id.into(),
+                    id: 0,
+                    text: text.into(),
+                    x,
+                    ..b.clone()
+                });
+            }
+        }
         for c in &mut d.controls {
             if c.id_name == "IDC_PLUGINLIST_ADDR" {
                 c.kind = nex_rc::ControlKind::Custom;
@@ -294,10 +322,21 @@ pub fn open(app: &mut App, ctx: &egui::Context) {
     fill(app);
 }
 
+/// What does the same as the plugin with this id, on the Available tab.
+fn native_of(tab: usize, id: &str) -> Option<crate::native_for::Native> {
+    (tab == AVAILABLE)
+        .then(|| id.strip_prefix(NPP_PREFIX))
+        .flatten()
+        .and_then(crate::native_for::of)
+}
+
 impl Row {
-    /// The Type column: which of the two kinds this is.
-    fn kind(&self) -> &'static str {
-        if self.id.starts_with(NPP_PREFIX) {
+    /// The Type column: which of the two kinds this is, or that NotepadEX
+    /// does it itself.
+    fn kind(&self, tab: usize) -> &'static str {
+        if native_of(tab, &self.id).is_some() {
+            "Built In"
+        } else if self.id.starts_with(NPP_PREFIX) {
             "NPP Plug-In"
         } else {
             "Zed Extension"
@@ -523,7 +562,7 @@ fn fill(app: &mut App) {
     s.items.insert(
         LIST.into(),
         rows.iter()
-            .map(|r| format!("{}\t{}\t{}", r.name, r.kind(), r.version))
+            .map(|r| format!("{}\t{}\t{}", r.name, r.kind(tab), r.version))
             .collect(),
     );
     s.items
@@ -552,8 +591,18 @@ fn fill(app: &mut App) {
         .and_then(|&i| rows[i].id.strip_prefix(NPP_PREFIX))
         .and_then(npp_dll)
         .map_or("", |dll| if npp_apart(&dll) { "apart" } else { "inside" });
+    // one plugin chosen that NotepadEX does itself
+    let native = match chosen[..] {
+        [i] => match native_of(tab, &rows[i].id) {
+            Some(n) if n.command.is_some() => "open",
+            Some(_) => "says",
+            None => "",
+        },
+        _ => "",
+    };
     if let Some(s) = app.dialogs.generic_state(DIALOG) {
         s.set_text("#runs", runs);
+        s.set_text("#native", native);
         s.set_text(
             "#enabled",
             match enabled {
@@ -645,7 +694,15 @@ pub fn hidden(s: &DialogState) -> Vec<&'static str> {
     if tab != INSTALLED || s.text("#runs") != "apart" {
         out.push(INSIDE);
     }
+    let native = s.text("#native");
+    if tab != AVAILABLE || native != "open" {
+        out.push(OPEN);
+    }
+    if tab != AVAILABLE || native.is_empty() {
+        out.push(ANYWAY);
+    }
     let keep: &[&str] = match tab {
+        AVAILABLE if !native.is_empty() => &[],
         AVAILABLE => &["IDC_PLUGINADM_INSTALL"],
         UPDATES => &["IDC_PLUGINADM_UPDATE"],
         INSTALLED => match s.text("#enabled") {
@@ -656,6 +713,17 @@ pub fn hidden(s: &DialogState) -> Vec<&'static str> {
     };
     out.retain(|c| !keep.contains(c));
     out
+}
+
+/// What Install says of the plugins it leaves out.
+fn left_out(folders: &[String]) -> String {
+    let mut said = String::from("Not installed, because NotepadEX has them built in:");
+    for folder in folders {
+        if let Some(n) = crate::native_for::of(folder) {
+            said += &format!("\r\n{folder}: {}", n.place);
+        }
+    }
+    said
 }
 
 fn chosen_ids(s: &DialogState) -> Vec<String> {
@@ -684,10 +752,26 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
         .into_iter()
         .map(|id| id[NPP_PREFIX.len()..].to_string())
         .collect();
+    if ev.clicked.as_deref() == Some(OPEN) {
+        let native = npp_ids.first().and_then(|f| crate::native_for::of(f));
+        if let Some(native) = native {
+            crate::native_for::open(app, ctx, native);
+            return true;
+        }
+    }
     match ev.clicked.as_deref() {
-        Some("IDC_PLUGINADM_INSTALL" | "IDC_PLUGINADM_UPDATE") if !npp_ids.is_empty() => {
+        Some("IDC_PLUGINADM_INSTALL" | "IDC_PLUGINADM_UPDATE" | ANYWAY) if !npp_ids.is_empty() => {
+            // among several, what NotepadEX does itself is left out
+            let clicked = ev.clicked.as_deref();
+            let (built_in, npp_ids): (Vec<String>, Vec<String>) =
+                npp_ids.into_iter().partition(|f| {
+                    clicked == Some("IDC_PLUGINADM_INSTALL") && crate::native_for::of(f).is_some()
+                });
+            if npp_ids.is_empty() {
+                app.plugins_admin.status = Some(left_out(&built_in));
+            }
             #[cfg(not(target_arch = "wasm32"))]
-            {
+            if !npp_ids.is_empty() {
                 let entries: Vec<crate::npp::list::Entry> = app
                     .plugins_admin
                     .npp_list
@@ -701,7 +785,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
                     for e in &entries {
                         crate::npp::list::install(e, &root)?;
                     }
-                    Ok(Err(format!(
+                    let mut said = format!(
                         "Installed {}. Restart NotepadEX to load {}.",
                         entries
                             .iter()
@@ -709,7 +793,11 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
                             .collect::<Vec<_>>()
                             .join(", "),
                         if entries.len() == 1 { "it" } else { "them" }
-                    )))
+                    );
+                    if !built_in.is_empty() {
+                        said = format!("{said}\r\n\r\n{}", left_out(&built_in));
+                    }
+                    Ok(Err(said))
                 });
             }
             s.multi.insert(LIST.into(), Default::default());

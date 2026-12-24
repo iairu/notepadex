@@ -1049,8 +1049,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         CMD_FORMAT_ON_SAVE => {
-            app.formatters.on_save = !app.formatters.on_save;
-            let on = app.formatters.on_save;
+            // on by lsp.json counts as on
+            let server = crate::lsp_features::server_format_on_save(app, ctx);
+            let on = !(app.formatters.on_save || server);
+            app.formatters.on_save = on;
+            if !on {
+                crate::lsp_features::stop_format_on_save(app, ctx);
+            }
             app.notify(
                 ctx,
                 format!("Format on save {}", if on { "on" } else { "off" }),

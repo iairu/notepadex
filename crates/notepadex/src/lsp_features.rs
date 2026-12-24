@@ -482,10 +482,6 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 o.code_lens = !o.code_lens;
                 o.code_lens
             })),
-            CMD_LSP_TOGGLE_FORMAT_ON_SAVE => Some(("Format on save", {
-                o.format_on_save = !o.format_on_save;
-                o.format_on_save
-            })),
             CMD_LSP_TOGGLE_LINKED => Some(("Linked editing", {
                 o.linked_editing = !o.linked_editing;
                 o.linked_editing
@@ -734,6 +730,12 @@ pub fn hierarchy_at_caret(app: &mut App, ctx: &egui::Context, way: Way) {
 /// `lsp.json`'s `format_on_save` (or its palette toggle).
 pub fn server_format_on_save(app: &mut App, ctx: &egui::Context) -> bool {
     state(app, ctx).options.format_on_save
+}
+
+/// Edit > Format on Save was switched off: `lsp.json`'s goes with it, until
+/// the next start.
+pub fn stop_format_on_save(app: &mut App, ctx: &egui::Context) {
+    state(app, ctx).options.format_on_save = false;
 }
 
 /// The language server of tab `index` formats documents.
