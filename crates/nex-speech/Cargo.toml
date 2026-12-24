@@ -30,4 +30,4 @@ opus-pure = "0.2"
 # Not a newer cpal: from 0.17 on its loopback recording links functions of
 # macOS 14.2, and NotepadEX would not start on the older ones it supports.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-cpal = "0.16"
+cpal = "0.18"

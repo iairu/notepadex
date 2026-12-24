@@ -19,7 +19,7 @@ sonora = "0.3"
 # the microphone (nex_speech::microphone, which also tells why not a newer
 # cpal).
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-cpal = "0.16"
+cpal = "0.18"
 
 [target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
 libc = "0.2"
