@@ -406,8 +406,11 @@ mod desktop {
                         let ext = ext_host::load(info)?;
                         let cmd =
                             ext.context_server_command(&id, Arc::new(LocalProject(vec![])))?;
+                        let program = ext_host::program(info, &cmd.command);
+                        let named = program.to_string_lossy();
+                        crate::ext_permissions::ask_run(info, &named, &cmd.args, &cmd.env, None)?;
                         (
-                            ext_host::program(info, &cmd.command),
+                            program,
                             cmd.args,
                             cmd.env,
                             Some(ext_host::host().work_dir(&info.id)),
@@ -421,7 +424,8 @@ mod desktop {
                         cwd,
                     ),
                 };
-                let client = McpClient::start(&program, &args, &env, dir.as_deref())?;
+                let mut client = McpClient::start(&program, &args, &env, dir.as_deref())?;
+                client.watch(&id, dir.as_deref());
                 let tools = client.tools().unwrap_or_default();
                 let prompts = client.prompts().unwrap_or_default();
                 let resources = client.resources().unwrap_or_default();

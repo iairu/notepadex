@@ -8,7 +8,9 @@
 //! graphics card. When nothing works, a message says so.
 //!
 //! `-graphics=opengl|directx|software` begins with another one of these, for
-//! a driver that starts and then draws badly.
+//! a driver that starts and then draws badly. A safe start
+//! ([`crate::safe_start`]) begins with DirectX, as a driver's OpenGL can also
+//! end the whole program.
 
 use eframe::{AppCreator, NativeOptions};
 use std::cell::RefCell;
@@ -159,6 +161,10 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
         if started {
             break;
         }
+    }
+    // the message says what is wrong: the next start need not ask
+    if create.borrow().is_some() {
+        crate::safe_start::over();
     }
     // without a display there is nowhere to show a message either
     let no_display =

@@ -4,7 +4,7 @@
 //! caret are taken, a rare name counting more than a common one.
 //!
 //! Files that hold secrets by their name (`.env`, private keys) are left
-//! out.
+//! out, and secrets in the others are hidden.
 
 use super::predict::names;
 use nex_core::FrozenText;
@@ -40,6 +40,8 @@ pub struct Sources {
     pub skip: Vec<PathBuf>,
     /// The file's own text around the caret.
     pub text: String,
+    /// Hide the secrets in the parts.
+    pub hide: bool,
 }
 
 /// A file that is likely to hold passwords or keys.
@@ -66,7 +68,6 @@ pub fn is_secret(path: &Path) -> bool {
 
 impl Sources {
     pub fn find(self) -> Vec<Snippet> {
-        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut texts: Vec<(String, String)> = self
             .open
             .into_iter()
@@ -75,6 +76,13 @@ impl Sources {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(dir) = &self.folder {
             texts.extend(named_files(dir, &self.text, &self.skip));
+        }
+        if self.hide {
+            for (_, t) in &mut texts {
+                if let std::borrow::Cow::Owned(hidden) = crate::leaks::hide(t) {
+                    *t = hidden;
+                }
+            }
         }
         pick(&texts, &self.text)
     }

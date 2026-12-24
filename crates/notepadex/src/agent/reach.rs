@@ -4,7 +4,8 @@
 //! Allow" says: what a tool reads goes to the model, which may be on
 //! somebody else's computer.
 //!
-//! Secrets are told by their names ([`secret`]), not by their contents.
+//! Files with secrets are told by their names ([`secret`]). Those inside other
+//! files are hidden ([`super::hide`]).
 //! External agents and MCP servers are programs of their own, with their
 //! own rules.
 

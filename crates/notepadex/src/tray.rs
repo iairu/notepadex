@@ -86,6 +86,10 @@ pub fn intercept_close(app: &mut App, ctx: &Context) -> bool {
     {
         return false;
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::safe_start::leaving(app) {
+        return false;
+    }
     // with -systemtray even File > Exit only hides the window (WM_CLOSE
     // becomes SC_MINIMIZE there)
     let to_tray = app.tray.prelaunch || (!quitting && action(app).on_close());

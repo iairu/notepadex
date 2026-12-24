@@ -44,6 +44,10 @@ const QUIT_TIMEOUT: Duration = Duration::from_millis(2500);
 /// A server that crashes this often within [`CRASH_WINDOW`] stays down.
 const MAX_CRASHES: usize = 4;
 const CRASH_WINDOW: Duration = Duration::from_secs(180);
+/// One that was stopped for the memory it used starts again, unless that
+/// happened before within this time.
+#[cfg(not(target_arch = "wasm32"))]
+const CUT_OFF_WINDOW: Duration = Duration::from_secs(3600);
 
 /// The editor's name for an open document (a tab id).
 pub type DocId = u64;
@@ -445,6 +449,8 @@ impl LspManager {
             #[cfg(not(target_arch = "wasm32"))]
             quit: Default::default(),
             crashes: Default::default(),
+            cut_off: Default::default(),
+            down: Default::default(),
             errors: Default::default(),
             later: Later::default(),
             progress: HashMap::new(),
@@ -691,6 +697,11 @@ struct Worker {
     quit: Arc<AtomicBool>,
     /// When a server crashed lately, by server and root.
     crashes: HashMap<(String, PathBuf), Vec<Instant>>,
+    /// When a server was last stopped for the memory it used.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    cut_off: HashMap<(String, PathBuf), Instant>,
+    /// Servers that stay stopped until the user restarts them, and why.
+    down: HashMap<(String, PathBuf), String>,
     /// Why a built-in server's programs did not start, by server.
     errors: HashMap<String, String>,
     /// What waits for the typing to pause.
@@ -1555,6 +1566,8 @@ impl Worker {
                 // everything gets another chance
                 self.config.broken.clear();
                 self.crashes.clear();
+                self.cut_off.clear();
+                self.down.clear();
                 self.errors.clear();
                 let conns = self
                     .docs
@@ -1562,6 +1575,14 @@ impl Worker {
                     .map(|d| d.servers.clone())
                     .unwrap_or_default();
                 let mut docs: HashSet<DocId> = HashSet::from([doc]);
+                // the others whose server stays stopped
+                docs.extend(
+                    self.docs
+                        .iter()
+                        .filter(|(_, d)| d.servers.is_empty())
+                        .filter(|(_, d)| matches!(d.failure, Some(ServerState::Failed { .. })))
+                        .map(|(id, _)| *id),
+                );
                 for conn in conns {
                     if let Some(s) = self.servers.get(&conn) {
                         docs.extend(s.docs.iter().copied());
@@ -1575,6 +1596,8 @@ impl Worker {
             Command::SetConfig(config) => {
                 self.config = config;
                 self.crashes.clear();
+                self.cut_off.clear();
+                self.down.clear();
                 self.errors.clear();
                 self.launches.retain(|_, l| l.is_none());
                 let ids: Vec<u64> = self.servers.keys().copied().collect();
@@ -2258,6 +2281,16 @@ impl Worker {
                     .find(|(_, s)| s.id == r.id && s.root == root && s.single == scope.single)
                     .map(|(c, _)| *c)
             });
+            let stopped = self.down.get(&(r.id.clone(), root.clone()));
+            if let Some(error) = stopped.filter(|_| existing.is_none()) {
+                if i == 0 {
+                    failure = Some(ServerState::Failed {
+                        server: r.id.clone(),
+                        error: error.clone(),
+                    });
+                }
+                continue;
+            }
             let concrete;
             let r = match &r.launch {
                 Launch::Extension { language } if existing.is_none() => {
@@ -2862,6 +2895,7 @@ impl Worker {
                 crate::install::hide_console(&mut cmd);
                 let mut tree = Tree::spawn(&mut cmd)
                     .map_err(|e| format!("cannot start {}: {e}", program.display()))?;
+                tree.watch(nex_helpers::Kind::LanguageServer, &r.id, Some(root));
                 let child = tree.child();
                 let stdin = child.stdin.take().unwrap();
                 let stdout = child.stdout.take().unwrap();
@@ -3309,6 +3343,10 @@ impl Worker {
                 let Some(s) = self.servers.get_mut(&conn) else {
                     return;
                 };
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(why) = s.child.as_ref().and_then(Tree::ending) {
+                    return self.was_ended(conn, why);
+                }
                 let error = match last_words(s.stderr.iter()) {
                     w if w.is_empty() => "the server stopped".to_string(),
                     w => format!("the server stopped: {w}"),
@@ -3321,14 +3359,37 @@ impl Worker {
         }
     }
 
+    /// A server was ended for what it used, or by the user in Helper
+    /// Programs.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn was_ended(&mut self, conn: u64, why: nex_helpers::Ending) {
+        use nex_helpers::Ending;
+        let Some(s) = self.servers.get(&conn) else {
+            return;
+        };
+        let key = (s.id.clone(), s.root.clone());
+        let again = match why {
+            Ending::Restart => true,
+            Ending::Stopped => false,
+            // a fresh start may do with less, but not for ever
+            Ending::TooMuch { .. } | Ending::Scarce { .. } => self
+                .cut_off
+                .insert(key.clone(), Instant::now())
+                .is_none_or(|t| t.elapsed() > CUT_OFF_WINDOW),
+        };
+        let error = format!("{why}. \"Language Server: Restart\" starts it again");
+        if !again {
+            self.down.insert(key, error.clone());
+        }
+        self.gone(conn, error, again);
+    }
+
     /// A running server went away by itself: it is started again, unless
     /// that keeps happening.
     fn crashed(&mut self, conn: u64, error: String) {
-        let Some(s) = self.servers.remove(&conn) else {
+        let Some(s) = self.servers.get(&conn) else {
             return;
         };
-        #[cfg(target_arch = "wasm32")]
-        crate::web::stop(conn);
         let now = Instant::now();
         let crashes = self
             .crashes
@@ -3337,6 +3398,17 @@ impl Worker {
         crashes.retain(|t| now.duration_since(*t) < CRASH_WINDOW);
         crashes.push(now);
         let again = crashes.len() < MAX_CRASHES;
+        self.gone(conn, error, again);
+    }
+
+    /// Forgets a server that ended; its documents get a new one if it is to
+    /// start `again`.
+    fn gone(&mut self, conn: u64, error: String, again: bool) {
+        let Some(s) = self.servers.remove(&conn) else {
+            return;
+        };
+        #[cfg(target_arch = "wasm32")]
+        crate::web::stop(conn);
         // requests nobody will answer now
         for pending in s.pending.into_values() {
             self.unanswered(pending);

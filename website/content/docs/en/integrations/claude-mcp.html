@@ -15,6 +15,8 @@ description: Turn on NotepadEX's built-in MCP server so Claude Code and Claude D
 </ol>
 <p>The server is off by default, and nothing listens until you turn it on. It listens on your own computer only (127.0.0.1) and refuses requests that do not come from it, so other machines and web pages cannot reach it. Other programs on your computer need the server's <a href="#key">key</a>. Change <b>Port</b> if 39217 is taken. With several NotepadEX windows open, the first one answers.</p>
 
+<p>Passwords and keys that NotepadEX finds in a document reach the assistant as placeholders, and become the secrets again when it edits the document through NotepadEX. <a href="/docs/ai/agent-panel/#hidden-secrets">A setting</a> turns this off.</p>
+
 <h2 id="key" data-en>The key</h2>
 <p>Only a program that sends the server's key gets in. NotepadEX makes the key by itself, and the setups you copy from Preferences have it in them, so there is nothing to type. NotepadEX keeps it in the Windows Credential Manager, the macOS Keychain or the Linux keyring; without a keyring, in a file that only you can read.</p>
 <p>If you connected an assistant with version 0.6.7 or earlier, copy its setup again and replace the old one: NotepadEX refuses it until it has the key.</p>

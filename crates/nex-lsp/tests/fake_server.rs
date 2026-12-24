@@ -794,6 +794,59 @@ fn a_crashed_server_starts_again_but_not_for_ever() {
 }
 
 #[test]
+fn a_greedy_server_starts_again_once() {
+    nex_helpers::set_limit(nex_helpers::Limit::Bytes(200 << 20));
+    let (mut m, dir) = misbehaving("greedy", "--greedy");
+    let hover = |m: &mut LspManager| {
+        running(m);
+        let request = m.request_id();
+        let pos = Position::default();
+        m.send(Command::Hover {
+            doc: 1,
+            request,
+            pos,
+        });
+    };
+    hover(&mut m);
+    hover(&mut m);
+    let e = next(&m, |e| {
+        matches!(
+            e,
+            Event::Status {
+                state: ServerState::Failed { .. },
+                ..
+            }
+        )
+    });
+    assert!(format!("{e:?}").contains("the limit is 200 MB"), "{e:?}");
+    // opened again, its file does not bring it back, but the user does
+    let path = dir.join("a.tcl");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    let e = next(&m, |e| matches!(e, Event::Status { .. }));
+    assert!(format!("{e:?}").contains("Failed"), "{e:?}");
+    m.send(Command::Restart { doc: 1 });
+    running(&m);
+    // stopped and restarted by the user
+    let id = || {
+        nex_helpers::usage()
+            .iter()
+            .filter(|u| u.name == "fake")
+            .max_by_key(|u| u.id)
+            .map(|u| u.id)
+    };
+    nex_helpers::stop(id().expect("it is listed"), true);
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
 fn a_server_that_does_not_start_says_why() {
     let (m, dir) = misbehaving("broken", "--broken");
     let e = next(&m, |e| {

@@ -18,9 +18,19 @@ description: Fixes for common NotepadEX problems: the first start, a window that
 <li id="graphics">NotepadEX draws with OpenGL. On Windows without a working OpenGL driver, for example on a remote desktop, in a virtual machine or with an old driver, it uses DirectX 12 instead, if need be without a graphics card. <b>? &gt; Debug Info</b> shows which one it uses, after <b>Graphics</b>.</li>
 <li>If the window opens on Windows but looks wrong, close NotepadEX and start it with <code>notepadex -graphics=directx</code>, or with <code>notepadex -graphics=software</code> to draw without the graphics card, which is slower.</li>
 <li>If a message says that the window cannot be drawn, update the driver of the graphics card or of the virtual machine. The message lists what was tried.</li>
+<li>If a graphics driver makes NotepadEX close while it starts, <a href="#safe-start">start it safely</a>: on Windows, a safe start draws with DirectX instead of OpenGL.</li>
 <li>If NotepadEX opens off-screen after you changed monitors, start it with <code>notepadex -x0 -y0</code> to place it at the top left.</li>
 <li>If the title bar does not suit your desktop, tick <b>Use the system's title bar</b> in <a href="/docs/customize/title-bar-and-palette/">Preferences &gt; Title Bar</a>.</li>
 </ul>
+
+<h2 id="safe-start" data-en>NotepadEX closes or hangs right after it starts</h2>
+<p>Open it again. If NotepadEX crashed, or hung until you ended it, within its first 20 seconds, it asks how to start this time:</p>
+<ul>
+<li><b>Start Safely</b> leaves out plugins, startup scripts, Zed extensions and the last session. Nothing is deleted: the session and its unsaved text open at the next normal start. A safe start has no session of its own, so save what you write there. <b>Restart Normally</b> in its <b>Safe Start</b> window ends it.</li>
+<li><b>Return to</b> the previous version appears when NotepadEX was updated and the new version has not started well yet. See <a href="/docs/getting-started/updating/#return">Updating</a>.</li>
+<li><b>Start Normally</b> tries again with everything.</li>
+</ul>
+<p>On Windows the buttons are called <b>Yes</b>, <b>No</b>, <b>OK</b> and <b>Cancel</b>, and the text says what each one does. To start safely at any time, run <code>notepadex -safeStart</code>.</p>
 
 <h2 id="reset">Start with clean settings</h2>
 <p>To find out whether a setting causes a problem, start once with an empty settings folder, without touching your own:</p>

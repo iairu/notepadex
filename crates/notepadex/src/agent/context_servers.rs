@@ -258,6 +258,12 @@ impl Server {
             move || wake.request_repaint(),
         ) {
             Ok(mut peer) => {
+                #[cfg(not(target_arch = "wasm32"))]
+                peer.watch(
+                    nex_helpers::Kind::McpServer,
+                    &s.config.name,
+                    roots.first().map(|p| p.as_path()),
+                );
                 let id = peer.request(
                     "initialize",
                     json!({
