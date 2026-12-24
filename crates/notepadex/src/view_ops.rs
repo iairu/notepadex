@@ -164,15 +164,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             };
             let doc = app.doc();
             if doc.encoding != enc {
-                if enc == Encoding::Ansi {
-                    // what ANSI cannot hold becomes "?" now, as on saving
-                    let text = doc.text();
-                    let bytes = nex_core::encode(&text, Encoding::Ansi);
-                    let back = nex_core::decode_code_page(&bytes, nex_core::ansi_code_page());
-                    if back != text {
-                        doc.set_text(&back);
-                    }
-                }
+                // Notepad++ makes what ANSI cannot hold "?" now; here it
+                // stays, and saving asks (crate::lossy_save)
                 doc.encoding = enc;
                 doc.mark_dirty();
             }

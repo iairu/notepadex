@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 
 /// The settings stored in `config.xml` (the defaults where none are).
 fn stored_settings() -> super::Settings {
+    crate::good_copies::only_read();
     let mut dialogs = crate::dialogs::Dialogs::new();
     crate::config::apply_dialogs(&mut dialogs, &crate::config::read());
     super::settings(dialogs.preference_page(super::PAGE))

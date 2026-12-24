@@ -37,7 +37,10 @@ pub const CMD_CLIPPER: i32 = crate::resources::IDM_TOOL_INTEG_CLIPPER;
 /// The largest note taken.
 const MAX_CLIP: usize = 16 << 20;
 
-/// The receiver's settings, kept in `clipper.ini`.
+/// The pairing key's name in [`crate::passwords`].
+const KEY: &str = "clipper-key";
+
+/// The receiver's settings, kept in `clipper.ini`, without the pairing key.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     pub enabled: bool,
@@ -103,10 +106,31 @@ impl Settings {
         crate::settings_json::stores::read(SETTINGS_FILE)
             .map(|t| Settings::parse(&t))
             .unwrap_or_default()
+            .with_key()
+    }
+
+    /// Puts the pairing key in. One that an earlier version left in
+    /// `clipper.ini` moves out of it.
+    fn with_key(mut self) -> Settings {
+        if self.key.is_empty() {
+            self.key = crate::passwords::get(KEY).unwrap_or_default();
+        } else if crate::passwords::put(KEY, &self.key) {
+            // when it cannot be written now, the next start tries again
+            let _ = self.write_file(true);
+        }
+        self
+    }
+
+    fn write_file(&self, key_kept: bool) -> std::io::Result<()> {
+        let mut file = self.clone();
+        if key_kept {
+            file.key.clear();
+        }
+        crate::settings_json::stores::write(SETTINGS_FILE, &file.to_text())
     }
 
     fn store(&self) -> std::io::Result<()> {
-        crate::settings_json::stores::write(SETTINGS_FILE, &self.to_text())
+        self.write_file(crate::passwords::put(KEY, &self.key))
     }
 
     /// The clippings folder in use.
@@ -899,7 +923,8 @@ fn window(app: &mut App, ctx: &egui::Context) {
                         ui.label("Pairing key:");
                         ui.horizontal(|ui| {
                             if s.key.is_empty() {
-                                s.key = new_key();
+                                // one that is there may be readable again
+                                s.key = crate::passwords::get(KEY).unwrap_or_else(new_key);
                             }
                             let mut shown = if app.clipper.show_key {
                                 s.key.clone()

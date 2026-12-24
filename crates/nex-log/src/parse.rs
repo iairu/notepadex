@@ -386,7 +386,7 @@ impl Cursor<'_> {
             let Some(c) = self.peek().filter(u8::is_ascii_digit) else {
                 break;
             };
-            n = n * 10 + (c - b'0') as i64;
+            n = n.saturating_mul(10).saturating_add((c - b'0') as i64);
             self.i += 1;
         }
         (self.i - start >= min).then_some(n)

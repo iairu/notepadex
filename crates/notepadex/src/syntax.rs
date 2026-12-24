@@ -414,7 +414,7 @@ impl NppTheme {
         } else {
             format!("themes/{}.xml", self.name)
         };
-        if let Some(xml) = crate::app::read_config(&custom) {
+        if let Some(xml) = crate::good_copies::read_config(&custom) {
             return Ok(xml);
         }
         match &self.source {
@@ -442,10 +442,10 @@ impl NppTheme {
 /// dark mode, with the Style Configurator's changes.
 pub fn default_theme_xml(dark: bool) -> String {
     if dark {
-        crate::app::read_config("themes/DarkModeDefault.xml")
+        crate::good_copies::read_config("themes/DarkModeDefault.xml")
             .unwrap_or_else(|| nex_syntax::npp_style::DARK_THEME.to_string())
     } else {
-        crate::app::read_config("stylers.xml")
+        crate::good_copies::read_config("stylers.xml")
             .unwrap_or_else(|| nex_syntax::npp_style::DEFAULT_THEME.to_string())
     }
 }
