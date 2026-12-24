@@ -58,14 +58,13 @@ jobs:
             echo "Replaced the notes of $tag."
           done
           exit $failed
-      - name: Rebuild notepadex.com
-        if: always()
-        env:
-          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        run: |
-          if [ -z "$HOOK" ]; then
-            echo "::warning::No VERCEL_DEPLOY_HOOK secret, so notepadex.com shows the summaries after the next push to main."
-            exit 0
-          fi
-          curl -fsS --retry 3 -X POST "$HOOK" >/dev/null
-          echo "Asked Vercel to rebuild notepadex.com."
+
+  # notepadex.com reads the releases from GitHub when it is built, so a new
+  # build puts the summaries on its pages.
+  website:
+    name: Publish notepadex.com
+    needs: publish
+    if: always()
+    permissions:
+      contents: write
+    uses: ./.github/workflows/website.yml

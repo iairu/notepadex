@@ -12,6 +12,8 @@
 //!
 //! In code only comments and strings are checked, by default; in text,
 //! Markdown, LaTeX and HTML everything but code, links and tags is.
+//!
+//! Grammar and style, in the same menu and window, are crate::grammar's.
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -96,6 +98,8 @@ pub enum Page {
     Dictionaries,
     Options,
     UserDictionary,
+    /// Grammar and style (crate::grammar).
+    Grammar,
 }
 
 /// The spell checker's settings and dictionaries.
@@ -616,7 +620,7 @@ enum Mode {
 }
 
 /// Languages of prose: checked through, but for code, links and markup.
-fn is_prose(language: &Language) -> bool {
+pub(crate) fn is_prose(language: &Language) -> bool {
     if language.name.starts_with("udl:") {
         return true;
     }
@@ -630,7 +634,7 @@ fn is_prose(language: &Language) -> bool {
 }
 
 /// Highlight names that are not prose, in a prose language.
-fn not_prose(capture: &str) -> bool {
+pub(crate) fn not_prose(capture: &str) -> bool {
     let c = capture.split("|#").next().unwrap_or(capture);
     [
         "literal",
@@ -990,6 +994,7 @@ pub fn menu(
     state: &State,
     ui: &mut egui::Ui,
     entries: &[(i32, &str)],
+    on: &dyn Fn(i32) -> bool,
     shortcut: &dyn Fn(i32) -> Option<String>,
     clicked: &mut Option<i32>,
 ) {
@@ -1022,7 +1027,7 @@ pub fn menu(
                     }
                 });
             }
-            let mut button = egui::Button::new(check(checked(state, *id), title));
+            let mut button = egui::Button::new(check(checked(state, *id) || on(*id), title));
             if let Some(s) = shortcut(*id) {
                 button = button.shortcut_text(s);
             }
@@ -1095,7 +1100,9 @@ fn show_window(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut open = true;
-    let s = &mut app.spell;
+    let App {
+        spell: s, grammar, ..
+    } = app;
     let mut page_now = page;
     crate::os_window::simple(ctx, "dspellcheck", "DSpellCheck", 560.0, &mut open, |ui| {
         ui.horizontal(|ui| {
@@ -1103,6 +1110,7 @@ fn show_window(app: &mut App, ctx: &egui::Context) {
                 (Page::Dictionaries, "Dictionaries"),
                 (Page::Options, "Options"),
                 (Page::UserDictionary, "User Dictionary"),
+                (Page::Grammar, "Grammar and Style"),
             ] {
                 if ui.selectable_label(page_now == p, name).clicked() {
                     if p == Page::UserDictionary {
@@ -1117,6 +1125,7 @@ fn show_window(app: &mut App, ctx: &egui::Context) {
             Page::Dictionaries => dictionaries_page(s, ui, ctx),
             Page::Options => options_page(s, ui),
             Page::UserDictionary => user_page(s, ui),
+            Page::Grammar => crate::grammar::page(grammar, ui, &s.languages),
         }
         if !s.status.is_empty() {
             ui.separator();

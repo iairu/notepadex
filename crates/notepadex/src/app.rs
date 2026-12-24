@@ -462,6 +462,8 @@ pub struct App {
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
     /// NPP Plug-Ins > DSpellCheck.
     pub spell: crate::spell::State,
+    /// Its Check Grammar and Style.
+    pub grammar: crate::grammar::State,
     pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
@@ -1426,6 +1428,7 @@ impl App {
             views: Default::default(),
             conversion_panel: Default::default(),
             spell: Default::default(),
+            grammar: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
             clipboard_history: Default::default(),
@@ -3248,6 +3251,7 @@ impl App {
         let s = &self.settings;
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
+            crate::grammar::ID_AUTO => self.grammar.on,
             id if crate::npp::handles(id) => crate::npp::command_checked(self, id),
             id if crate::nexplugins::handles(id) => {
                 crate::nexplugins::command_state(self, id).is_some_and(|s| s.1)
@@ -4936,6 +4940,7 @@ impl App {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
+            crate::grammar::prepare(self, ui.ctx(), index, doc_index, language, large.is_some());
             // the errors of the tasks run
             #[cfg(not(target_arch = "wasm32"))]
             crate::build_errors::prepare(self, index, doc_index);
@@ -5079,10 +5084,14 @@ impl App {
         let live_keys = live.then_some(&self.shortcut_text);
         let spell = &mut self.spell;
         let mut spell_action = None;
-        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, word| {
+        let mut grammar_action = None;
+        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, under| {
             // over a misspelt word: its corrections first
-            if let Some(word) = word.filter(|_| spell.active()) {
+            if let Some(word) = under.word.filter(|_| spell.active()) {
                 spell_action = crate::spell::context_items(spell, ui, word);
+            }
+            if let Some(issue) = under.issue {
+                grammar_action = crate::grammar::context_items(ui, issue);
             }
             let enabled = |id: i32| {
                 entries
@@ -5115,6 +5124,9 @@ impl App {
         commands.extend(view.map.command.take());
         if let Some(action) = spell_action {
             crate::spell::apply(spell, doc, action);
+        }
+        if let Some(action) = grammar_action {
+            crate::grammar::apply(&mut self.grammar, doc, action);
         }
         if doc_index != index {
             let sel = doc.sel;
@@ -5161,6 +5173,7 @@ impl App {
             crate::bundled_plugins::show(self, &ctx)
         });
         part("spell", || crate::spell::frame(self, &ctx));
+        part("grammar", || crate::grammar::frame(self, &ctx));
         part("breadcrumbs", || crate::breadcrumbs::frame(self));
         part("compare", || crate::compare::frame(self));
         part("folder_compare", || {

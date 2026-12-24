@@ -641,7 +641,22 @@ pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Nativ
     })
 }
 
+/// The Edit menu's command that does the same as one of this menu: it asks
+/// the language server too, and knows other formatters.
+fn edit_command(id: i32) -> Option<i32> {
+    Some(match id {
+        CMD_LSP_FORMAT => crate::formatters::CMD_FORMAT,
+        CMD_LSP_FORMAT_SELECTION => crate::formatters::CMD_FORMAT_SELECTION,
+        CMD_LSP_TOGGLE_FORMAT_ON_SAVE => crate::formatters::CMD_FORMAT_ON_SAVE,
+        _ => return None,
+    })
+}
+
 fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str>) -> bool {
+    if let Some(id) = edit_command(id) {
+        crate::formatters::run(app, ctx, id);
+        return true;
+    }
     let tab = app.tab().id;
     if matches!(id, CMD_LSP_INSTALL | CMD_LSP_RESTART | CMD_LSP_DEFINITION) {
         let n = native(app, ctx);

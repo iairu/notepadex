@@ -92,6 +92,9 @@ fn builtin_python() {
         return;
     };
     check_python(&spec, cfg!(unix));
+    // a restarted kernel's runs are not taken for those of the one before
+    let run = || Kernel::start(&spec, None, Arc::new(|| {})).execute("1");
+    assert_ne!(run(), run());
 }
 
 #[test]

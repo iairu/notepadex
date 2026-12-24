@@ -52,12 +52,14 @@ pub struct Designer {
     focus_column: Option<u32>,
 }
 
+type ColumnsOf<'a> = dyn Fn(&str, &str) -> Vec<(String, bool)> + 'a;
+
 /// The tables a foreign key can go to.
 pub struct Known<'a> {
     /// (schema, table), those of the designer's own schema first.
     pub tables: Vec<(String, String)>,
     /// The columns of a table, and whether each is in its primary key.
-    pub columns: &'a dyn Fn(&str, &str) -> Vec<(String, bool)>,
+    pub columns: &'a ColumnsOf<'a>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

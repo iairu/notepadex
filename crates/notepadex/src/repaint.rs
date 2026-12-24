@@ -200,10 +200,13 @@ fn mesh_change(old: &ClippedShape, new: &ClippedShape, scale: f32) -> Option<Px>
     {
         return None;
     }
-    let corners = |m: &egui::Mesh, t: &[u32]| [0, 1, 2].map(|i| m.vertices[t[i] as usize]);
-    let (ta, tb) = (a.indices.chunks_exact(3), b.indices.chunks_exact(3));
+    let corners = |m: &egui::Mesh, t: &[u32; 3]| [0, 1, 2].map(|i| m.vertices[t[i] as usize]);
+    let (ta, tb) = (
+        a.indices.as_chunks().0.iter(),
+        b.indices.as_chunks().0.iter(),
+    );
     let least = ta.len().min(tb.len());
-    let equal = |(x, y): &(&[u32], &[u32])| corners(a, x) == corners(b, y);
+    let equal = |(x, y): &(&[u32; 3], &[u32; 3])| corners(a, x) == corners(b, y);
     let first = ta.clone().zip(tb.clone()).take_while(equal).count();
     let last = (ta.clone().rev().zip(tb.clone().rev()))
         .take(least - first)

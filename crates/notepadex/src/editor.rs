@@ -99,6 +99,8 @@ pub struct ViewState {
     /// NPP Plug-Ins > DSpellCheck: the misspelt words on screen (set before
     /// each frame by crate::spell) and the one right-clicked.
     pub spell: crate::spell::SpellView,
+    /// The same of its grammar and style checker (crate::grammar).
+    pub grammar: crate::grammar::GrammarView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -2161,7 +2163,7 @@ pub fn show(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
+    context_menu: impl FnOnce(&mut Ui, crate::grammar::Under),
 ) {
     let p = s.prefs;
     view.screen_rect = Some(ui.available_rect_before_wrap());
@@ -2200,7 +2202,7 @@ fn show_editor(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
+    context_menu: impl FnOnce(&mut Ui, crate::grammar::Under),
 ) {
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
@@ -3285,14 +3287,23 @@ fn show_editor(
         }
         // the misspelt word right-clicked: its suggestions head the menu
         if resp.secondary_clicked() || resp.long_touched() {
-            view.spell.context = resp
+            let at = resp
                 .interact_pointer_pos()
                 .map(flip)
                 .filter(|p| !in_margin(*p))
-                .and_then(|p| view.spell.word_at(doc, hit(p, doc)));
+                .map(|p| hit(p, doc));
+            view.spell.context = at.and_then(|p| view.spell.word_at(doc, p));
+            view.grammar.context = at.and_then(|p| view.grammar.issue_at(doc, p));
         }
         let word = view.spell.context.clone();
-        resp.scroll_context_menu(|ui| context_menu(ui, word.as_ref()));
+        let issue = view.grammar.context.clone();
+        resp.scroll_context_menu(|ui| {
+            let under = crate::grammar::Under {
+                word: word.as_ref(),
+                issue: issue.as_ref(),
+            };
+            context_menu(ui, under)
+        });
         if pressed || resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
@@ -4511,6 +4522,23 @@ fn show_editor(
                 live_spans,
             );
         }
+        for (style, colour) in crate::grammar::colours() {
+            if view.grammar.issues.is_empty() {
+                break;
+            }
+            crate::lsp_ui::paint_waves(
+                &painter,
+                doc,
+                &lay,
+                view.grammar.marks(style),
+                colour,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + (row + 1) as f32 * row_h,
+                live_spans,
+            );
+        }
         if !view.spell.misses.is_empty() {
             crate::lsp_ui::paint_waves(
                 &painter,
@@ -4625,7 +4653,10 @@ fn show_editor(
                     view.lsp.hover_sent = Some(pos);
                     view.lsp.hover_at = Some(pos);
                 }
-                if let Some(text) = crate::lsp_ui::tooltip_text(&view.lsp, pos) {
+                let remarks = view.grammar.tooltip(pos);
+                let texts = [crate::lsp_ui::tooltip_text(&view.lsp, pos), remarks];
+                let text = texts.into_iter().flatten().collect::<Vec<_>>().join("\n\n");
+                if !text.is_empty() {
                     resp.clone().on_hover_ui_at_pointer(|ui| {
                         ui.set_max_width(560.0);
                         ui.label(egui::RichText::new(text).monospace());
@@ -6466,6 +6497,7 @@ mod tests {
     #[test]
     fn ghost_text_is_taken_in_parts() {
         let mut doc = Document::from_bytes(b"let x = ");
+        doc.eol = nex_core::Eol::Unix;
         doc.set_caret(8, false);
         let mut view = ViewState {
             ghost: Some(Ghost {

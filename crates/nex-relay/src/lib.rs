@@ -337,7 +337,8 @@ async fn hosting(relay: Arc<Relay>, mut socket: WebSocket) {
         let mut heard = Instant::now();
         // a page in the background can hardly speak by itself, but the
         // browser answers these
-        let mut ask = tokio::time::interval(relay.limits.silence / 3);
+        let every = relay.limits.silence / 3;
+        let mut ask = tokio::time::interval_at(Instant::now() + every, every);
         loop {
             tokio::select! {
                 _ = ask.tick() => {

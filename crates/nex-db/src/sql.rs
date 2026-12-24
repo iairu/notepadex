@@ -113,7 +113,7 @@ fn batch(code: &[&Token], word: &dyn Fn(&Token) -> String) -> Vec<Range<usize>> 
             )
         });
     if makes || words.iter().any(|w| w == "DECLARE") {
-        return vec![first.start..last.end];
+        return std::iter::once(first.start..last.end).collect();
     }
     let mut out = Vec::new();
     let mut depth = 0usize;

@@ -93,6 +93,7 @@ mod freeze;
 mod front_matter;
 mod function_list;
 mod git;
+mod grammar;
 mod hash;
 mod helix;
 mod help;
@@ -133,6 +134,7 @@ mod monitor;
 mod motion;
 mod multibuffer;
 mod multiwindow;
+mod native_for;
 mod native_lang;
 mod navigation;
 mod netpath;
@@ -186,7 +188,6 @@ mod settings_json;
 mod sftp;
 #[cfg(windows)]
 mod shell_menu;
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod shells;
 mod shortcuts;
 mod shown_as;

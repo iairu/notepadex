@@ -112,7 +112,7 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX is first at 98%, ahead of VS Code and Zed, now with SSH projects and dev containers, real-time collaboration, a graph view and a full debugger</h1>
+<h1 id="top-title">NotepadEX is first at 97%, ahead of VS Code and Zed, now with SSH projects and dev containers, real-time collaboration, a graph view and a full debugger</h1>
 <p class="lede">Against Notepad++ and Sublime Text, NotepadEX has nearly everything, plus a web app, a command palette, language servers, a terminal, git, a debugger, a Markdown preview and an AI agent panel that runs on local Ollama models or on hosted ones with your own key. Since v0.6.0 it has closed most of the gaps this page listed: folders over SSH and in dev containers, documents edited together in real time, breakpoints with conditions, watches and exceptions, folding for each language, pictures inside Markdown notes, a graph view, tags and note queries, canvases, a web clipper, handwriting and recordings with a transcript inside notes, and text from pictures and speech. Still behind: there is no phone or tablet app of its own, only open documents sync between devices, and a screen reader gets the lines on screen rather than the whole document.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Share of each area built in, by product"></table></div>
@@ -124,13 +124,14 @@ wide: yes
 <h2>Typing speed</h2>
 <p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is the fastest in every test on both computers. VS Code was measured on the first one only; in the 50 MB file it is less than 1 ms behind.</p>
 <h3>Linux computer without a graphics card</h3>
+<p><b>These numbers are up to date for v0.6.8+.</b> Earlier versions do not have the faster drawing.</p>
 <div class="scroll"><table class="spd">
-<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
+<thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete on</small></th><td class="ex w">4.4 ms</td><td>7.7 ms</td><td>18.6 ms</td><td>+14.2 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete off</small></th><td class="ex w">4.5 ms</td><td>8.1 ms</td><td>19.4 ms</td><td>+14.9 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete on</small></th><td class="ex w">6.5 ms</td><td>7.0 ms</td><td>not steady</td><td>–</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete off</small></th><td class="ex w">6.3 ms</td><td>6.6 ms</td><td>not steady</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on</small></th><td class="ex w">4.4 ms</td><td>7.7 ms</td><td>18.6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off</small></th><td class="ex w">4.5 ms</td><td>8.1 ms</td><td>19.4 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on</small></th><td class="ex w">6.5 ms</td><td>7.0 ms</td><td>not steady</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off</small></th><td class="ex w">6.3 ms</td><td>6.6 ms</td><td>not steady</td></tr>
 </tbody></table></div>
 <ul>
 <li>Each number is the middle one of three runs of 50 keys, measured on 24 December 2026. The fastest in each row is bold.</li>
@@ -140,6 +141,7 @@ wide: yes
 <li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Windows laptop</h3>
+<p><b>These numbers are out of date, even against <code>develop</code>.</b> They are from before the faster autocomplete for large files and the faster drawing, which are already on <code>develop</code> and in the Linux numbers above. The laptop has not been measured again since.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
@@ -156,7 +158,6 @@ wide: yes
 <li>Each number is the middle one of three runs of 50 keys, measured on 23 December 2026.</li>
 <li>The 60 Hz screen changes only every 16.7 ms, so the difference in the Rust file is hard to notice.</li>
 <li>In the 50 MB file the Zed runs differed a lot: from 265 to 593 ms.</li>
-<li>This NotepadEX did not have the faster autocomplete for large files or the faster drawing yet; the one measured on Linux had both.</li>
 <li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
 </ul>
 </section>
@@ -244,7 +245,7 @@ const M=[
 ["Code tools","Debugger","ynyynnnnnn",{ex:"Debug adapters of Zed extensions: conditional breakpoints, logpoints, exceptions, watches, threads, changing values, launch scenarios and several sessions"}],
 ["Code tools","Integrated terminal","yxyyxnnnnn",{ex:"View > Terminal: your shell with tabs, split panes, search, clickable paths and pictures; desktop only",np:"NppExec console",st:"Terminus package"}],
 ["Code tools","Git","ynyypnxnnp",{ex:"Changed lines in the margin, inline blame, a Git panel to stage files or single hunks, commit graph, stashes, interactive rebase, worktrees, a merge-conflict resolver, and GitHub and GitLab pull requests and issues",st:"Gutter diffs and status; Sublime Merge for the rest",ob:"Obsidian Git plugin",lq:"Optional auto-commit"}],
-["Code tools","Remote development (SSH, containers)","ynyynnnnnn",{ex:"Folders over SSH, in WSL and in dev containers, with the terminal, tasks, git and language servers running there; the debugger runs on your computer"}],
+["Code tools","Remote development (SSH, containers)","ynyynnnnnn",{ex:"Folders over SSH, in WSL and in dev containers, with the terminal, tasks, git, language servers and the debugger running there"}],
 
 ["AI","Completions as you type","ynyynnxnnn",{ex:"AI Completion with GitHub Copilot, a local Ollama model, or a hosted Claude, OpenAI or OpenRouter model with your own key",zd:"Edit predictions",vs:"GitHub Copilot",ob:"Community plugins"}],
 ["AI","Chat and agents","ynyynnxynx",{ex:"View > Agent Panel, forked from Zed, on Ollama, Claude, OpenAI or OpenRouter models, or with external agents such as Claude Code; Allow or Deny on changes, checkpoints, MCP tools. A built-in MCP server also lets other agents work in the open documents. External agents and MCP tools are desktop only",zd:"Agent panel and external agents",vs:"Copilot agent mode",on:"Copilot in OneNote"}],
@@ -334,8 +335,8 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
  if(t)w.scrollTop=t.offsetTop-40}));
 sync();render();
 
-// gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "Preferences pages", "MISC.: rendering mode", "s", "S", "Greyed out: NotepadEX always draws with OpenGL, not with GDI or DirectWrite.", ""], ["np", "Plugins", "Notepad++ plugin API", "p", "S", "Plugins that put a view of their own in place of the editor work, such as the HexEditor DLL. One that paints straight onto the text, with no window of its own, is not seen.", ""], ["zed", "Language servers", "Language servers in the web app", "p", "L", "JavaScript and TypeScript, JSON, CSS, HTML, TOML and YAML servers and the built-in engine, over the opened folder. Other servers need the desktop program.", ""], ["zed", "Extensions", "Extension details", "p", "M", "Snippets of extensions are listed but not used yet. In the web app, extensions bring themes, icon themes and languages; what they run as programs needs the desktop program.", ""], ["zed", "Editing", "Keymap contexts", "p", "M", "VS Code, Sublime Text, JetBrains and Emacs keymaps and a which-key popup, but a shortcut cannot be limited to a context as in Zed's keymap.json.", ""], ["zed", "Editing", "Edit predictions and Copilot", "p", "L", "Completions and next edits come from GitHub Copilot, or from Ollama, Claude, OpenAI or OpenRouter models. Not from Zed's own edit prediction model.", ""], ["zed", "AI and collaboration", "Real-time collaboration", "p", "XL", "Open documents and whole project folders are shared, with carets and following. Voice calls and channels with shared notes, without a server. No screen sharing, calls on the desktop only, and no public relay yet.", ""], ["zed", "Workspace and UI", "Settings files and settings UI", "p", "M", "settings.json, with overrides per language and project, covers the editing settings; the rest is only in Preferences.", ""], ["zed", "Workspace and UI", "Remote development", "p", "M", "The debugger does not run on the server or in the container, and a folder on an SSH server cannot be opened in a dev container there.", ""]];
+// gap register, updated on 24 December 2026 on develop after PR 497
+const D=[["np", "Preferences pages", "MISC.: rendering mode", "s", "S", "Greyed out: NotepadEX always draws with OpenGL, not with GDI or DirectWrite.", ""], ["np", "Plugins", "Notepad++ plugin API", "p", "S", "Plugins that put a view of their own in place of the editor work, such as the HexEditor DLL. One that paints straight onto the text, with no window of its own, is not seen.", ""], ["zed", "Language servers", "Language servers in the web app", "p", "L", "JavaScript and TypeScript, JSON, CSS, HTML, TOML and YAML servers and the built-in engine, over the opened folder. Other servers need the desktop program.", ""], ["zed", "Extensions", "Extension details", "p", "M", "Snippets of extensions are listed but not used yet. In the web app, extensions bring themes, icon themes and languages; what they run as programs needs the desktop program.", ""], ["zed", "Editing", "Keymap contexts", "p", "S", "VS Code, Sublime Text, JetBrains and Emacs keymaps, a which-key popup, and shortcuts that work only in the editor, the terminal, the Explorer, the search results or the Agent Panel. No finer contexts, such as one language, as in Zed's keymap.json.", ""], ["zed", "Editing", "Edit predictions and Copilot", "p", "L", "Completions and next edits come from GitHub Copilot, or from Ollama, Claude, OpenAI or OpenRouter models. Not from Zed's own edit prediction model.", ""], ["zed", "AI and collaboration", "Real-time collaboration", "p", "L", "Open documents, project folders and a terminal are shared, with carets and following, and guests who may edit create, rename and delete files. The web app shares documents through your own relay. Voice calls, on the desktop only, and channels with shared notes. No screen sharing. A public relay is not planned.", ""]];
 const SL={m:"Missing",p:"Partial",s:"Stub"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";
