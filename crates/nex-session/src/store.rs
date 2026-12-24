@@ -10,6 +10,12 @@
 //! Earlier versions had the texts in the JSON; such a session is read as it
 //! is, and its texts get their files when it is stored next.
 //!
+//! With a [`Cipher`] the texts are encrypted, in `<text file>.sealed`. Text
+//! that is not encrypted yet stays readable, and is encrypted when its session
+//! is stored next. When the key cannot be had, new text is stored as before,
+//! and a session with encrypted texts is left alone ([`Store::is_locked`]):
+//! it opens once the key is there again.
+//!
 //! A window that shows a session holds `<id>.lock` locked for as long as it
 //! runs ([`Store::claim`]). The lock goes away with the process, even when it
 //! crashes, so "is this session open somewhere" is always answered by the
@@ -17,8 +23,30 @@
 
 use crate::{is_valid_id, Session, TabState};
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+/// Encrypts the texts of the sessions.
+pub trait Cipher: Send + Sync {
+    /// None when there is no key: the text is then stored as it is.
+    fn seal(&self, text: &[u8]) -> Option<Vec<u8>>;
+    /// None when it is damaged, or its key cannot be had.
+    fn open(&self, sealed: &[u8]) -> Option<Vec<u8>>;
+    /// Whether the key of a sealed text can be had, of which `head` is the
+    /// beginning. True for one that is damaged: no key would help it.
+    fn has_key(&self, head: &[u8]) -> bool;
+}
+
+/// The beginning of a sealed text that [`Cipher::has_key`] gets.
+const HEAD: u64 = 64;
+
+static CIPHER: OnceLock<Arc<dyn Cipher>> = OnceLock::new();
+
+/// What [`Store::open_default`] encrypts texts with, from now on.
+pub fn set_cipher(cipher: Arc<dyn Cipher>) {
+    let _ = CIPHER.set(cipher);
+}
 
 /// `%APPDATA%\NotepadEX`, `~/Library/Application Support/NotepadEX` or
 /// `$XDG_CONFIG_HOME/notepadex`; `NOTEPADEX_CONFIG_DIR` replaces it.
@@ -44,6 +72,7 @@ pub fn config_dir() -> Option<PathBuf> {
 #[derive(Clone)]
 pub struct Store {
     dir: PathBuf,
+    cipher: Option<Arc<dyn Cipher>>,
 }
 
 /// A session held by this process. Dropping it releases the session.
@@ -55,11 +84,17 @@ pub struct Claim {
 impl Store {
     /// The sessions folder in the configuration folder.
     pub fn open_default() -> Option<Store> {
-        Some(Store::at(config_dir()?.join("sessions")))
+        Some(Store {
+            cipher: CIPHER.get().cloned(),
+            ..Store::at(config_dir()?.join("sessions"))
+        })
     }
 
     pub fn at(dir: impl Into<PathBuf>) -> Store {
-        Store { dir: dir.into() }
+        Store {
+            dir: dir.into(),
+            cipher: None,
+        }
     }
 
     pub fn dir(&self) -> &Path {
@@ -79,9 +114,60 @@ impl Store {
         self.texts_dir(id).join(format!("{text_file}.txt"))
     }
 
+    /// The same text file when it is encrypted.
+    fn sealed_path(&self, id: &str, text_file: &str) -> PathBuf {
+        self.texts_dir(id).join(format!("{text_file}.sealed"))
+    }
+
+    /// The text file as it is on the disk, encrypted or not.
+    fn held_path(&self, id: &str, text_file: &str) -> Option<PathBuf> {
+        if !is_valid_id(id) || !is_valid_id(text_file) {
+            return None;
+        }
+        [
+            self.sealed_path(id, text_file),
+            self.text_path(id, text_file),
+        ]
+        .into_iter()
+        .find(|p| p.is_file())
+    }
+
     /// Whether the session's text file is there.
     pub fn holds(&self, id: &str, text_file: &str) -> bool {
-        is_valid_id(id) && is_valid_id(text_file) && self.text_path(id, text_file).is_file()
+        self.held_path(id, text_file).is_some()
+    }
+
+    /// Whether the text file is there and would be written the same way
+    /// again: not one that is still to be encrypted.
+    fn holds_as_written(&self, id: &str, text_file: &str) -> bool {
+        self.held_path(id, text_file)
+            .is_some_and(|p| self.cipher.is_none() || is_sealed(&p))
+    }
+
+    fn remove_text(&self, id: &str, text_file: &str) {
+        let _ = fs::remove_file(self.sealed_path(id, text_file));
+        let _ = fs::remove_file(self.text_path(id, text_file));
+    }
+
+    /// Whether a text of the session is encrypted and its key cannot be had
+    /// now. Such a session must not be opened: its texts would be missing.
+    pub fn is_locked(&self, session: &Session) -> bool {
+        let files = session.tabs.iter().filter_map(|t| t.text_file.as_ref());
+        files
+            .filter_map(|f| self.held_path(&session.id, f))
+            .filter(|p| is_sealed(p))
+            .any(|p| {
+                let mut head = Vec::new();
+                let read = File::open(&p).and_then(|f| f.take(HEAD).read_to_end(&mut head));
+                read.is_ok() && !self.cipher.as_ref().is_some_and(|c| c.has_key(&head))
+            })
+    }
+
+    /// The sessions that would come back at a launch, but are locked.
+    pub fn locked(&self) -> Vec<Session> {
+        let mut list = self.list();
+        list.retain(|s| s.open && !self.is_held(&s.id) && self.is_locked(s));
+        list
     }
 
     /// The text files of a session, oldest first.
@@ -92,7 +178,9 @@ impl Store {
             .flatten()
             .filter_map(|e| {
                 let name = e.file_name().into_string().ok()?;
-                let file = name.strip_suffix(".txt").filter(|f| is_valid_id(f))?;
+                let file = (name.strip_suffix(".txt"))
+                    .or_else(|| name.strip_suffix(".sealed"))
+                    .filter(|f| is_valid_id(f))?;
                 let changed = e.metadata().and_then(|m| m.modified()).ok();
                 Some((changed, file.to_owned()))
             })
@@ -116,9 +204,30 @@ impl Store {
             return None;
         }
         let json = fs::read(self.file(id)).ok()?;
-        match Session::from_json(&String::from_utf8_lossy(&json), id) {
-            Some(s) => Some(s).filter(|s| s.id == id),
+        let json = String::from_utf8_lossy(&json);
+        match Session::from_json(&json, id) {
+            Some(s) => Some(s).filter(|s| s.id == id).map(|mut s| {
+                self.bring_back_strays(&mut s, &json);
+                s
+            }),
             None => self.rebuilt(id),
+        }
+    }
+
+    /// An earlier version does not know encrypted texts: it stores the session
+    /// without them, and leaves their files. They come back as unsaved
+    /// documents.
+    fn bring_back_strays(&self, session: &mut Session, json: &str) {
+        let known = |f: &String| session.tabs.iter().any(|t| t.text_file.as_ref() == Some(f));
+        let strays: Vec<String> = (self.text_files(&session.id).into_iter())
+            .filter(|f| self.sealed_path(&session.id, f).is_file() && !known(f))
+            .collect();
+        // else they are what a crash left of an older state
+        if strays.is_empty() || crate::version_of(json) >= SEALS {
+            return;
+        }
+        for (i, file) in strays.into_iter().enumerate() {
+            session.tabs.push(recovered(i, file));
         }
     }
 
@@ -133,12 +242,7 @@ impl Store {
         (!files.is_empty()).then(|| Session {
             updated_ms,
             tabs: (files.into_iter().enumerate())
-                .map(|(i, file)| TabState {
-                    untitled: format!("recovered {}", i + 1),
-                    dirty: true,
-                    text_file: Some(file),
-                    ..Default::default()
-                })
+                .map(|(i, file)| recovered(i, file))
                 .collect(),
             ..Session::new(id)
         })
@@ -147,13 +251,19 @@ impl Store {
     fn with_texts(&self, mut session: Session) -> Session {
         for t in &mut session.tabs {
             if let (None, Some(file)) = (&t.text, &t.text_file) {
+                let path = self.held_path(&session.id, file);
+                let bytes = path.and_then(|p| {
+                    let bytes = fs::read(&p).ok()?;
+                    match is_sealed(&p) {
+                        true => self.cipher.as_ref()?.open(&bytes),
+                        false => Some(bytes),
+                    }
+                });
                 // what is left of a damaged text is better than nothing
-                t.text = fs::read(self.text_path(&session.id, file))
-                    .ok()
-                    .map(|bytes| match String::from_utf8(bytes) {
-                        Ok(text) => text,
-                        Err(e) => String::from_utf8_lossy(e.as_bytes()).into_owned(),
-                    });
+                t.text = bytes.map(|bytes| match String::from_utf8(bytes) {
+                    Ok(text) => text,
+                    Err(e) => String::from_utf8_lossy(e.as_bytes()).into_owned(),
+                });
             }
         }
         session
@@ -169,7 +279,7 @@ impl Store {
                 "bad session id",
             ));
         }
-        fs::create_dir_all(&self.dir)?;
+        create_private_dir(&self.dir)?;
         let mut new = Vec::new();
         let saved = self.write_texts(session, &mut new).and_then(|files| {
             self.write_json(session, &files)?;
@@ -179,7 +289,7 @@ impl Store {
             Ok(files) => {
                 for old in self.text_files(&session.id) {
                     if !files.iter().flatten().any(|f| *f == old) {
-                        let _ = fs::remove_file(self.text_path(&session.id, &old));
+                        self.remove_text(&session.id, &old);
                     }
                 }
                 // only when it is empty
@@ -188,7 +298,7 @@ impl Store {
             // a full disk: what was written gives its room back
             Err(_) => {
                 for file in new {
-                    let _ = fs::remove_file(self.text_path(&session.id, &file));
+                    self.remove_text(&session.id, &file);
                 }
             }
         }
@@ -204,15 +314,24 @@ impl Store {
     ) -> io::Result<Vec<Option<String>>> {
         let mut files = Vec::with_capacity(session.tabs.len());
         for t in &session.tabs {
-            let held = (t.text_file.as_ref()).filter(|f| self.holds(&session.id, f));
+            // a text at hand that is not encrypted yet is written again
+            let held = (t.text_file.as_ref()).filter(|f| match &t.text {
+                Some(_) => self.holds_as_written(&session.id, f),
+                None => self.holds(&session.id, f),
+            });
             files.push(match (held, &t.text) {
                 (Some(file), _) => Some(file.clone()),
                 (None, Some(text)) if !text.is_empty() => {
                     let file = crate::new_id();
-                    fs::create_dir_all(self.texts_dir(&session.id))?;
+                    create_private_dir(&self.texts_dir(&session.id))?;
                     new.push(file.clone());
-                    let mut f = File::create(self.text_path(&session.id, &file))?;
-                    f.write_all(text.as_bytes())?;
+                    let sealed = self.cipher.as_ref().and_then(|c| c.seal(text.as_bytes()));
+                    let (path, bytes) = match &sealed {
+                        Some(sealed) => (self.sealed_path(&session.id, &file), &sealed[..]),
+                        None => (self.text_path(&session.id, &file), text.as_bytes()),
+                    };
+                    let mut f = create_private(&path)?;
+                    f.write_all(bytes)?;
                     f.sync_all()?;
                     Some(file)
                 }
@@ -224,7 +343,7 @@ impl Store {
 
     fn write_json(&self, session: &Session, text_files: &[Option<String>]) -> io::Result<()> {
         let tmp = self.dir.join(format!("{}.json.tmp", session.id));
-        let written = File::create(&tmp)
+        let written = create_private(&tmp)
             .and_then(|mut f| {
                 f.write_all(session.to_json_with(text_files).as_bytes())?;
                 f.sync_all()
@@ -263,11 +382,11 @@ impl Store {
     /// Renames a text file that could not be read, so that the next
     /// [`Store::save`] leaves it. None when there is no such file.
     pub fn set_text_aside(&self, id: &str, text_file: &str) -> Option<PathBuf> {
-        if !self.holds(id, text_file) {
-            return None;
-        }
-        let file = self.text_path(id, text_file);
-        let kept = file.with_extension("txt.damaged");
+        let file = self.held_path(id, text_file)?;
+        let kept = file.with_extension(match is_sealed(&file) {
+            true => "sealed.damaged",
+            false => "txt.damaged",
+        });
         fs::rename(&file, &kept).ok().map(|()| kept)
     }
 
@@ -294,7 +413,7 @@ impl Store {
         if !is_valid_id(id) {
             return None;
         }
-        fs::create_dir_all(&self.dir).ok()?;
+        create_private_dir(&self.dir).ok()?;
         let file = OpenOptions::new()
             .create(true)
             .truncate(false)
@@ -325,7 +444,7 @@ impl Store {
     /// beside them ([`Store::others_to_reopen`]).
     pub fn previous(&self) -> Option<Session> {
         let mut list = self.list();
-        list.retain(|s| s.open && !self.is_held(&s.id));
+        list.retain(|s| s.open && !self.is_held(&s.id) && !self.is_locked(s));
         let i = list.iter().position(|s| s.folders.is_none()).unwrap_or(0);
         (i < list.len()).then(|| self.with_texts(list.swap_remove(i)))
     }
@@ -338,7 +457,32 @@ impl Store {
             .filter(|s| s.id != except && s.open && !self.is_held(&s.id))
             // a window with folders of its own is worth it without documents
             .filter(|s| !s.is_empty() || s.folders.as_ref().is_some_and(|f| !f.is_empty()))
+            .filter(|s| !self.is_locked(s))
             .collect()
+    }
+
+    /// Encrypts the texts of the closed sessions, which no window would
+    /// store again. The open ones do so by themselves.
+    pub fn seal_closed(&self) {
+        if self.cipher.is_none() {
+            return;
+        }
+        let is_plain = |id: &str, t: &TabState| match &t.text_file {
+            Some(f) => self.holds(id, f) && !self.holds_as_written(id, f),
+            None => t.text.as_deref().is_some_and(|t| !t.is_empty()),
+        };
+        for s in self.list() {
+            if s.open || !s.tabs.iter().any(|t| is_plain(&s.id, t)) {
+                continue;
+            }
+            let Some(_claim) = self.claim(&s.id) else {
+                continue;
+            };
+            // as it is now that nobody else has it
+            if let Some(s) = self.load(&s.id).filter(|s| !s.open) {
+                let _ = self.save(&s);
+            }
+        }
     }
 
     /// True when a window other than the one of `except` is running.
@@ -364,9 +508,166 @@ impl Store {
     }
 }
 
+/// The version of the JSON since which texts can be encrypted.
+const SEALS: u64 = 5;
+
+fn is_sealed(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "sealed")
+}
+
+/// A document of which only the text is left.
+fn recovered(i: usize, text_file: String) -> TabState {
+    TabState {
+        untitled: format!("recovered {}", i + 1),
+        dirty: true,
+        text_file: Some(text_file),
+        ..Default::default()
+    }
+}
+
+/// Creates (or empties) a file that other users of the computer cannot
+/// read. On Windows the settings folder is the user's own already.
+fn create_private(path: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(path)
+}
+
+fn create_private_dir(path: &Path) -> io::Result<()> {
+    fs::create_dir_all(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // one of an earlier version, too; a file system without
+        // permissions has none to set
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o700));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Not a cipher at all: it only tells whether it was used.
+    struct Turned {
+        key: std::sync::atomic::AtomicBool,
+    }
+
+    impl Turned {
+        fn has(&self) -> bool {
+            self.key.load(std::sync::atomic::Ordering::Relaxed)
+        }
+
+        fn set(&self, has: bool) {
+            self.key.store(has, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    impl Cipher for Turned {
+        fn seal(&self, text: &[u8]) -> Option<Vec<u8>> {
+            self.has().then(|| text.iter().map(|b| !b).collect())
+        }
+
+        fn open(&self, sealed: &[u8]) -> Option<Vec<u8>> {
+            self.seal(sealed)
+        }
+
+        fn has_key(&self, _: &[u8]) -> bool {
+            self.has()
+        }
+    }
+
+    fn sealing(name: &str) -> (Store, Store, Arc<Turned>) {
+        let plain = temp_store(name);
+        let cipher = Arc::new(Turned { key: true.into() });
+        let store = Store {
+            cipher: Some(cipher.clone()),
+            ..plain.clone()
+        };
+        (plain, store, cipher)
+    }
+
+    /// The files with the texts, by their ending.
+    fn endings(store: &Store) -> Vec<String> {
+        let mut all: Vec<String> = fs::read_dir(store.texts_dir(ID))
+            .into_iter()
+            .flatten()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .map(|n| n.split_once('.').unwrap().1.to_owned())
+            .collect();
+        all.sort();
+        all
+    }
+
+    #[test]
+    fn texts_of_an_earlier_version_are_encrypted_when_stored() {
+        let (plain, store, _) = sealing("sealed");
+        plain.save(&with_texts(&["one", "two"])).unwrap();
+        let s = store.previous().unwrap();
+        assert_eq!(texts(&s), [Some("one"), Some("two")]);
+        store.save(&s).unwrap();
+        assert_eq!(endings(&store), ["sealed", "sealed"]);
+        let again = store.previous().unwrap();
+        assert_eq!(texts(&again), texts(&s));
+        // and are not written again after that
+        let files = store.save(&again).unwrap();
+        assert_eq!(files[0], again.tabs[0].text_file);
+        let _ = fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn a_locked_session_waits_for_its_key() {
+        let (_, store, cipher) = sealing("locked");
+        store.save(&with_texts(&["one"])).unwrap();
+        cipher.set(false);
+        assert!(store.previous().is_none());
+        assert!(store.others_to_reopen("000000000000000b").is_empty());
+        assert_eq!(store.locked().len(), 1);
+        // files handed to it leave the text
+        store.append_files(ID, &["/x.txt".into()], 7).unwrap();
+        // a text of another session is stored as it is
+        let mut other = with_texts(&["two"]);
+        other.id = "000000000000000b".into();
+        store.save(&other).unwrap();
+        assert_eq!(texts(&store.previous().unwrap()), [Some("two")]);
+        cipher.set(true);
+        assert!(store.locked().is_empty());
+        assert_eq!(texts(&store.load(ID).unwrap()), [Some("one"), None]);
+        let _ = fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn an_earlier_version_in_between_costs_no_text() {
+        let (_, store, _) = sealing("earlier");
+        store.save(&with_texts(&["one"])).unwrap();
+        // it does not know the file, and leaves it
+        let v4 = r#"{"active":0,"id":"000000000000000a","open":true,"updated_ms":7,
+            "version":4,"tabs":[{"name":"/a.txt"}]}"#;
+        fs::write(store.file(ID), v4).unwrap();
+        let s = store.previous().unwrap();
+        assert_eq!(texts(&s), [None, Some("one")]);
+        assert_eq!(s.tabs[1].untitled, "recovered 1");
+        store.save(&s).unwrap();
+        assert_eq!(texts(&store.previous().unwrap()), texts(&s));
+        let _ = fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn closed_sessions_are_encrypted_too() {
+        let (plain, store, _) = sealing("closed");
+        let mut s = with_texts(&["one"]);
+        s.open = false;
+        plain.save(&s).unwrap();
+        store.seal_closed();
+        assert_eq!(endings(&store), ["sealed"]);
+        let s = store.load(ID).unwrap();
+        assert!(!s.open);
+        assert_eq!(texts(&s), [Some("one")]);
+        let _ = fs::remove_dir_all(store.dir());
+    }
 
     fn temp_store(name: &str) -> Store {
         let dir = std::env::temp_dir().join(format!("nex-session-{name}-{}", std::process::id()));

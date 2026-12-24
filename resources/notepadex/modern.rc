@@ -608,6 +608,7 @@ BEGIN
     LTEXT           "Claude Desktop: Settings > Developer > Edit Config, then add the copied server to ""mcpServers"" in claude_desktop_config.json and restart Claude.",IDC_MCP_CLAUDEDESKTOP_STATIC,8,132,384,16
     PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,8,151,120,14
     PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,136,151,120,14
+    PUSHBUTTON      "New Key",IDC_MCP_NEW_KEY_BUTTON,264,151,60,14
 END
 
 IDD_PREFERENCE_SUB_MISC DIALOGEX 115, 10, 400, 370

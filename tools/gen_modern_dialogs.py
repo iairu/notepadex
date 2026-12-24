@@ -883,7 +883,8 @@ page("IDD_PREFERENCE_SUB_MCP",
           fld("IDC_MCP_CLAUDECODE_EDIT"),
           Gap(0, 2),
           txt("IDC_MCP_CLAUDEDESKTOP_STATIC", h=16),
-          Row(btn("IDC_MCP_COPY_CODE_BUTTON", 120), btn("IDC_MCP_COPY_DESKTOP_BUTTON", 120), Gap(), gap=8)))
+          Row(btn("IDC_MCP_COPY_CODE_BUTTON", 120), btn("IDC_MCP_COPY_DESKTOP_BUTTON", 120),
+              btn("IDC_MCP_NEW_KEY_BUTTON", 60), Gap(), gap=8)))
 
 page("IDD_PREFERENCE_SUB_MISC",
      Cols(Card("IDC_FILEAUTODETECTION_STATIC",

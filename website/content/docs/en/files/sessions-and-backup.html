@@ -28,6 +28,16 @@ new: 0.6.8
 </div><!-- /os -->
 <p>Turn the snapshot off and NotepadEX behaves like a classic editor again: it asks about each unsaved document when you close it.</p>
 
+<h2 id="encryption" data-en>Unsaved text is encrypted</h2>
+<p>On the desktop, the text in the snapshot is encrypted. The key is in the Windows Credential Manager, the macOS Keychain or the Linux keyring. Other users of the computer, backups, and programs that look through your files see nothing readable. A program that runs under your own account can still ask for the key, as NotepadEX does.</p>
+<ul>
+<li>Text that an earlier version stored opens as before, and is encrypted when NotepadEX stores it again.</li>
+<li>If the key cannot be read when NotepadEX starts, for example because the keyring is locked, NotepadEX says so and leaves the text where it is. It opens at the next start at which the key can be read.</li>
+<li>The names of your files, and what you save to files yourself, are not encrypted. For that there are <a href="/docs/files/password-protected-files/">password-protected files</a>.</li>
+<li>Without a keyring (on Linux: <code>secret-tool</code> and a running keyring), and in a settings folder chosen with <code>-settingsDir</code>, which may move between computers, the text is not encrypted.</li>
+</ul>
+<p>The encrypted text opens only on the computer that stored it. Before you move to a new computer or reinstall the system, save your unsaved documents.</p>
+
 <h2 id="background-save" data-en>Saving in the background</h2>
 <p>When you save, NotepadEX takes the text as it is at that moment and writes it while you keep typing, so a large file or a slow network drive does not hold you up. The tab stays marked as modified until the file is written. If you close the tab or the window meanwhile, it closes once the file is saved; if the save fails, it stays open and tells you why.</p>
 
