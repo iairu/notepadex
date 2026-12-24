@@ -32,6 +32,7 @@ mod clipper;
 mod cloud;
 mod cmdline;
 mod collab;
+mod command_line_tools;
 mod commands;
 mod compare;
 mod config;
@@ -242,6 +243,10 @@ fn main() -> eframe::Result {
     }
     // `-action=convert`: UMLet diagrams to other formats, as UMLet does
     if let Some(code) = umlet::cli::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
+    }
+    // the installer's tick for the notepadex and nex commands
+    if let Some(code) = command_line_tools::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
         std::process::exit(code);
     }
     // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
