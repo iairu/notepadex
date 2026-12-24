@@ -5,13 +5,14 @@
 //! The window searches the document, its selection, all open documents or
 //! a folder, lists what it found, and with "Replace with" shows each change
 //! before it is made: only the ticked ones are. Open documents are changed
-//! in the editor (one undo step each, not saved);
-//! other files on disk, which the window warns of: only git can undo that.
+//! in the editor (one undo step each, not saved), other files on disk. All
+//! of it is undone together, like Replace in Files ([`crate::replace_files`]).
 
 use crate::app::App;
 use crate::find::to_chars;
 use crate::find_ops::{FileHits, Hit};
 use crate::motion::UiExt as _;
+use crate::replace_files::{edit_file, edit_tab};
 use egui::{Align2, Color32, FontId, Sense, Ui};
 use fancy_regex::Regex;
 use nex_syntax::structural::{edits, Edit, Match, Pattern, Template};
@@ -179,6 +180,8 @@ pub struct Structural {
     error: Option<String>,
     /// What was last done, until something is changed.
     done: Option<String>,
+    /// That replacement, to be undone in [`crate::replace_files`].
+    step: Option<u64>,
     /// The query and documents of the results, or of the search under way.
     searched: Option<(Query, u64)>,
     /// The query and documents last seen, and since when.
@@ -719,15 +722,14 @@ impl Results {
     }
 }
 
-/// `text` with the ticked changes made.
-fn changed(f: &FileResult) -> String {
-    let mut out = f.text.clone();
-    for (i, e) in f.edits.iter().enumerate().rev() {
-        if !f.unticked.contains(&i) {
-            out.replace_range(e.range.clone(), &e.text);
-        }
-    }
-    out
+/// The ticked changes.
+fn chosen(f: &FileResult) -> Vec<(Range<usize>, String)> {
+    f.edits
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| !f.unticked.contains(i))
+        .map(|(_, e)| (e.range.clone(), e.text.clone()))
+        .collect()
 }
 
 fn plural(n: usize, one: &str, many: &str) -> String {
@@ -736,34 +738,18 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 
 // ----- replacing ------------------------------------------------------------
 
-/// Changes a file that is not open, unless it is no longer as it was
-/// searched or its encoding cannot hold the new text.
-fn write_file(path: &std::path::Path, f: &FileResult) -> Result<(), String> {
-    let (now, encoding) = read(path).ok_or("it cannot be read")?;
-    if now != f.text {
-        return Err("it was changed since".into());
+fn replace_ticked(app: &mut App, ctx: &egui::Context) {
+    if app.replace_files.changing() {
+        app.notify(ctx, "Files are still being changed: try again in a moment");
+        return;
     }
-    let new = changed(f);
-    let bytes = nex_core::encode(&new, encoding);
-    if nex_core::decode_as(&bytes, encoding).0 != new {
-        return Err("its encoding cannot hold the new text".into());
-    }
-    nex_core::safe_write::write(path, bytes).map_err(|e| e.to_string())
-}
-
-fn replace_ticked(app: &mut App) {
     let results = std::mem::take(&mut app.structural.results);
-    let (mut matches, mut files, mut on_disk) = (0, 0, 0);
+    let (mut matches, mut on_disk) = (0, 0);
+    let mut undo = Vec::new();
     let mut skipped: Vec<String> = Vec::new();
     for f in &results.files {
-        let chosen: Vec<&Edit> = f
-            .edits
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| !f.unticked.contains(i))
-            .map(|(_, e)| e)
-            .collect();
-        if chosen.is_empty() {
+        let edits = chosen(f);
+        if edits.is_empty() {
             continue;
         }
         // a document opened since the search is changed in the editor
@@ -771,40 +757,35 @@ fn replace_ticked(app: &mut App) {
             !t.split.shadow && (Some(t.id) == f.tab || (f.path.is_some() && t.doc.path == f.path))
         });
         let done = match (tab, &f.path) {
-            (Some(tab), _) => {
-                if tab.view.read_only {
-                    Err("it is read-only".to_string())
-                } else if tab.doc.text() != f.text {
-                    Err("it was changed since".into())
+            (Some(tab), _) => edit_tab(tab, f.name.clone(), |text| {
+                if text == f.text {
+                    Ok(edits)
                 } else {
-                    let offsets: Vec<usize> = chosen
-                        .iter()
-                        .flat_map(|e| [e.range.start, e.range.end])
-                        .collect();
-                    let at = to_chars(&f.text, &offsets);
-                    tab.doc.begin_undo_group();
-                    for (e, r) in chosen.iter().zip(at.chunks(2)).rev() {
-                        tab.doc.replace_range(r[0], r[1], &e.text);
-                    }
-                    tab.doc.end_undo_group();
-                    Ok(())
+                    Err("it was changed since the search".into())
                 }
-            }
+            }),
             (None, Some(path)) if f.tab.is_none() => {
-                let r = write_file(path, f);
+                let r = edit_file(path, &f.name, &f.text, &edits);
                 on_disk += usize::from(r.is_ok());
                 r
             }
             _ => Err("it was closed".into()),
         };
         match done {
-            Ok(()) => {
-                matches += chosen.iter().map(|e| e.count).sum::<usize>();
-                files += 1;
+            Ok(u) => {
+                matches += f
+                    .edits
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| !f.unticked.contains(i))
+                    .map(|(_, e)| e.count)
+                    .sum::<usize>();
+                undo.push(u);
             }
             Err(e) => skipped.push(format!("{}: {e}", f.name)),
         }
     }
+    let files = undo.len();
     let mut text = format!(
         "Replaced {} in {}",
         plural(matches, "match", "matches"),
@@ -821,10 +802,18 @@ fn replace_ticked(app: &mut App) {
             plural(skipped.len(), "file", "files")
         );
     }
+    let pattern = one_line(&app.structural.query.pattern);
+    let step = (files > 0).then(|| app.replace_files.keep_structural(pattern, undo));
     let s = &mut app.structural;
     s.done = Some(text);
+    s.step = step;
     s.searched = None;
     s.seen = None;
+}
+
+/// A pattern as it is named in a line of text.
+fn one_line(pattern: &str) -> String {
+    pattern.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// The matches in the Search results window, where F4 goes through them.
@@ -842,13 +831,7 @@ fn show_in_results(app: &mut App) {
             notes: Vec::new(),
         })
         .collect();
-    let pattern: String = app
-        .structural
-        .query
-        .pattern
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let pattern = one_line(&app.structural.query.pattern);
     let title = format!(
         "Structural search \"{pattern}\" ({} in {} of {} searched)",
         plural(r.matches(), "hit", "hits"),
@@ -1035,6 +1018,7 @@ fn follow(app: &mut App, ctx: &egui::Context) {
 enum Act {
     Search,
     Replace,
+    Undo,
     Show,
     GoTo(usize, usize),
     Relist,
@@ -1055,6 +1039,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     follow(app, ctx);
     let mut s = std::mem::take(&mut app.structural);
+    if s.step.is_some_and(|id| !app.replace_files.remembers(id)) {
+        // it was undone
+        s.step = None;
+        s.done = None;
+    }
+    let undo = s.step.is_some_and(|id| app.replace_files.undoes(id));
     let before = (s.query.clone(), s.replacing, s.with.clone());
     let language = {
         let i = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
@@ -1081,7 +1071,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         .min_width(480.0)
         .min_height(320.0)
         .show(ctx, |ui| {
-            window(ui, &mut s, language.as_deref(), &look, &mut act)
+            window(ui, &mut s, language.as_deref(), undo, &look, &mut act)
         });
     s.on_top = shown.is_some_and(|w| ctx.top_layer_id() == Some(w.response.layer_id));
     if s.on_top && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
@@ -1106,7 +1096,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.structural.find_now = false;
     match act {
         Some(Act::Search) => start(app, ctx),
-        Some(Act::Replace) => replace_ticked(app),
+        Some(Act::Replace) => replace_ticked(app, ctx),
+        Some(Act::Undo) => crate::replace_files::run(app, ctx, crate::replace_files::CMD_UNDO),
         Some(Act::Show) => show_in_results(app),
         Some(Act::GoTo(f, i)) => go_to(app, f, i),
         Some(Act::Relist) => app.structural.results.list(),
@@ -1134,6 +1125,7 @@ fn window(
     ui: &mut Ui,
     s: &mut Structural,
     language: Option<&str>,
+    undo: bool,
     look: &Look,
     act: &mut Option<Act>,
 ) {
@@ -1278,15 +1270,22 @@ fn window(
                 *act = Some(Act::Replace);
             }
         }
+        if undo && s.done.is_some() {
+            let r = ui.button("Undo").on_hover_text(
+                "Take back the replacement in all its files. Also: Search > Undo Structural Replace",
+            );
+            if r.clicked() {
+                *act = Some(Act::Undo);
+            }
+        }
         if running {
             ui.busy();
         }
     });
     let on_disk = |f: &FileResult| f.tab.is_none() && f.unticked.len() < f.edits.len();
     if s.replacing && s.done.is_none() && s.results.files.iter().any(on_disk) {
-        let text = "Files that are not open are saved at once, and that cannot be undone here. Commit them to git first.";
-        let warning = egui::RichText::new(text).color(ui.visuals().warn_fg_color);
-        ui.add(egui::Label::new(warning).wrap());
+        let text = "Files that are not open are saved at once. You can undo this until NotepadEX is closed.";
+        ui.add(egui::Label::new(egui::RichText::new(text).weak()).wrap());
     }
     let wrong = s.error.as_ref().or(match &s.results.template {
         Some(Err(e)) => Some(e),
@@ -1592,7 +1591,8 @@ mod tests {
         assert_eq!(r.ticked(), (2, 1));
         r.files[0].unticked.insert(0);
         assert_eq!(r.ticked(), (1, 1));
-        assert_eq!(changed(&r.files[0]), "a();\n\tf(1, \n\t2); g(3);\n");
+        let new = crate::replace_files::make(&r.files[0].text, &chosen(&r.files[0])).0;
+        assert_eq!(new, "a();\n\tf(1, \n\t2); g(3);\n");
         r.set_replacement(Some("g($Y)"));
         assert!(!r.replacing() && r.ticked() == (0, 0));
     }
@@ -1624,15 +1624,23 @@ mod tests {
         assert_eq!(found(&r), ["f(1)", "f(2)", "f(1)", "f(7)"]);
         assert_eq!(r.searched, 3);
         r.set_replacement(Some("g($X,\n  0)"));
-        write_file(&dir.join("a.js"), &r.files[0]).unwrap();
+        let replace =
+            |n: &str, f: &FileResult| edit_file(&dir.join(n), &f.name, &f.text, &chosen(f));
+        let undo = replace("a.js", &r.files[0]).unwrap();
         // the BOM and the line ends stay
         assert_eq!(
             std::fs::read(dir.join("a.js")).unwrap(),
             b"\xEF\xBB\xBFg(1,\r\n  0);\r\ng(2,\r\n  0);\r\n"
         );
+        // and undo gives back every byte
+        crate::replace_files::take_back(&undo).unwrap();
+        assert_eq!(
+            std::fs::read(dir.join("a.js")).unwrap(),
+            b"\xEF\xBB\xBFf(1);\r\nf(2);\r\n"
+        );
         // changed since it was searched
         write("b.ts", b"f(2);\n");
-        assert!(write_file(&dir.join("b.ts"), &r.files[1]).is_err());
+        assert!(replace("b.ts", &r.files[1]).is_err());
         assert_eq!(std::fs::read(dir.join("b.ts")).unwrap(), b"f(2);\n");
         let _ = std::fs::remove_dir_all(&dir);
     }

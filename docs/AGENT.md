@@ -40,6 +40,15 @@ When a folder of the project is indexed for **Search > Search by Meaning**, the 
 
 A tool that changes something waits on a card that shows the change: the new file, or a diff. **Allow** runs it once. **Always Allow** runs that tool without asking from then on (Settings lists those tools and can take them back). **Deny** tells the model it was refused. Created and edited files open in tabs.
 
+What a tool reads goes to the model, so these wait for **Allow** too, in every profile and even for tools on the Always Allow list:
+
+- A file or folder outside the project that is not open in a tab. Links and `..` are followed first, and the card shows where the path really leads. A path on another computer (`\\server\share`) is not even looked at before you allow it.
+- A file that may hold passwords or keys, by its name: `.env` (not `.env.example`), `*.pem`, `*.key`, `id_rsa`, `credentials.json`, `secrets.yml`, `.npmrc`, `.git/config`, everything in `.ssh`, `.aws` and the like. The list is in `crates/notepadex/src/agent/reach.rs`. `grep` and `search` leave these files out and tell the model so.
+
+**Allow in This Thread** allows that file for the rest of the thread, until NotepadEX closes. A file the agent was allowed to open from elsewhere does not bring its folder into the project. Without a workspace, a file directly in the home folder or at the top of a drive does not make that whole folder the project. A rules file that is a link out of its project folder is not read.
+
+Secrets inside ordinary files are not noticed. External agents and MCP servers are programs of their own: what they read is up to them.
+
 The profile next to the model chooses the tools, as in Zed:
 
 | Profile | Tools |
