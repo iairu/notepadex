@@ -234,3 +234,69 @@ fn the_last_session() {
         assert_eq!(ui.text(), "one\ntwo\n");
     });
 }
+
+/// The files of some views come later than the window: the views still open
+/// where they were, the main one too.
+#[test]
+fn the_last_session_in_views() {
+    isolated("slow_files::the_last_session_in_views", || {
+        use nex_session::Layout;
+        let (fast, slow) = folders();
+        let tab = |path: PathBuf, view: usize| {
+            std::fs::write(&path, "text").unwrap();
+            TabState {
+                name: Some(path.display().to_string()),
+                encoding: "utf8".into(),
+                eol: "lf".into(),
+                shown: true,
+                view,
+                ..Default::default()
+            }
+        };
+        let split = |stacked, ratio, first, second| Layout::Split {
+            stacked,
+            ratio,
+            first: Box::new(first),
+            second: Box::new(second),
+        };
+        // the main view on the right, below view 2
+        let layout = split(
+            false,
+            0.3,
+            Layout::View(1),
+            split(true, 0.6, Layout::View(2), Layout::View(0)),
+        );
+        let session = Session {
+            active: 1,
+            tabs: vec![
+                tab(slow.join("main.txt"), 0),
+                tab(fast.join("left.txt"), 1),
+                tab(slow.join("top.txt"), 2),
+            ],
+            layout: Some(layout.clone()),
+            ..Default::default()
+        };
+        let mut ui = Ui::sized(false, &[], vec2(1000.0, 700.0));
+        set_slow(Some(slow));
+        assert!(crate::session::apply(ui.app(), &session));
+        ui.settle();
+        assert_eq!(names(&mut ui), ["left.txt"]);
+        assert!(!crate::views::is_split(ui.app()));
+        // closed now, the next session has them all in their places
+        assert_eq!(crate::session::snapshot(ui.app()).layout, Some(layout));
+        set_slow(None);
+        wait(&mut ui, "the session", |ui| ui.app().tabs.len() == 3);
+        ui.settle();
+        let app = ui.app();
+        let rect = |name: &str| {
+            let t = app.tabs.iter().find(|t| t.name() == name).unwrap();
+            let pane = app.views.panes.iter().find(|p| p.view == t.split.view);
+            pane.unwrap().rect
+        };
+        let (left, top, main) = (rect("left.txt"), rect("top.txt"), rect("main.txt"));
+        assert!(left.width() < top.width() && left.right() < top.left());
+        assert!(left.height() > 1.5 * main.height());
+        assert!(top.bottom() < main.top() && top.height() > main.height());
+        assert_eq!(top.left(), main.left());
+    });
+}

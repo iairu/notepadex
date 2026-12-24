@@ -20,7 +20,7 @@
 use egui::text::{CCursor, LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Stroke};
 use nex_core::Document;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 pub use crate::live_blocks::{Blocks, Callout, Drawing, Figure, Kind};
@@ -57,8 +57,11 @@ pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
 /// The settings, kept in config.xml.
 #[derive(Debug)]
 pub struct Live {
-    /// View > Live Markdown Editing.
+    /// View > Live Markdown Editing, as chosen last: for the documents
+    /// opened from now on.
     pub on: bool,
+    /// Whether it is on in each Markdown document seen so far, by tab id.
+    pub tabs: HashMap<u64, bool>,
     /// Lines wrap at the window's edge while it is on, whatever View > Word
     /// wrap says.
     pub wrap: bool,
@@ -66,10 +69,20 @@ pub struct Live {
     pub bar: bool,
 }
 
+#[cfg(test)]
+impl Live {
+    /// Turns it on or off in every document.
+    pub fn set_all(&mut self, on: bool) {
+        self.on = on;
+        self.tabs.clear();
+    }
+}
+
 impl Default for Live {
     fn default() -> Self {
         Live {
             on: false,
+            tabs: HashMap::new(),
             wrap: true,
             bar: true,
         }
@@ -81,27 +94,61 @@ pub fn run(app: &mut crate::app::App, id: i32) {
     match id {
         CMD_WRAP => live.wrap = !live.wrap,
         CMD_BAR => live.bar = !live.bar,
-        _ => live.on = !live.on,
+        _ => {
+            let on = !is_on(app);
+            // the others stay as they are
+            for i in 0..app.tabs.len() {
+                if crate::markdown::is_markdown(app, crate::views::document_index(app, i)) {
+                    let live = &mut app.live_markdown;
+                    live.tabs.entry(app.tabs[i].id).or_insert(live.on);
+                }
+            }
+            app.live_markdown.on = on;
+            if let Some(own) = active_id(app).and_then(|id| app.live_markdown.tabs.get_mut(&id)) {
+                *own = on;
+            }
+        }
     }
+}
+
+fn active_id(app: &crate::app::App) -> Option<u64> {
+    let last = app.tabs.len().checked_sub(1)?;
+    Some(app.tabs[app.active.min(last)].id)
+}
+
+/// Whether it is on in the active document; when that is not Markdown,
+/// whether it will be in the next one opened.
+fn is_on(app: &crate::app::App) -> bool {
+    let live = &app.live_markdown;
+    let own = active_id(app).and_then(|id| live.tabs.get(&id));
+    own.copied().unwrap_or(live.on)
 }
 
 pub fn checked(app: &crate::app::App, id: i32) -> bool {
     match id {
         CMD_WRAP => app.live_markdown.wrap,
         CMD_BAR => app.live_markdown.bar,
-        _ => app.live_markdown.on,
+        _ => is_on(app),
     }
 }
 
 /// Before the editor of tab `index` (showing the document of tab
 /// `doc_index`) is drawn: what it needs to draw the document rendered, or
-/// nothing when it is not Markdown or the setting is off.
+/// nothing when it is not Markdown or that is off for it.
 pub fn prepare(app: &mut crate::app::App, index: usize, doc_index: usize) {
-    let wanted = app.live_markdown.on
+    let markdown = crate::markdown::is_markdown(app, doc_index);
+    let id = app.tabs[index].id;
+    let live = &mut app.live_markdown;
+    // the tabs that were closed
+    if live.tabs.len() > app.tabs.len() {
+        live.tabs
+            .retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
+    }
+    let wanted = markdown
+        && *live.tabs.entry(id).or_insert(live.on)
         && !app.tabs[index].view.rtl
         && app.tabs[index].view.compare.is_none()
-        && app.tabs[doc_index].doc.len_lines() <= MAX_LINES
-        && crate::markdown::is_markdown(app, doc_index);
+        && app.tabs[doc_index].doc.len_lines() <= MAX_LINES;
     if !wanted {
         app.tabs[index].view.live_md = None;
         return;
