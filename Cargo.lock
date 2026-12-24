@@ -4863,6 +4863,7 @@ version = "0.6.0"
 dependencies = [
  "futures-util",
  "mysql",
+ "nex-core",
  "rusqlite",
  "rustls",
  "rustls-native-certs 0.8.5",
@@ -4896,6 +4897,7 @@ name = "nex-ext"
 version = "0.6.0"
 dependencies = [
  "flate2",
+ "nex-core",
  "serde",
  "serde_json",
  "tar",
@@ -5222,6 +5224,7 @@ dependencies = [
 name = "notepadex"
 version = "0.6.0"
 dependencies = [
+ "accesskit_consumer",
  "anthropic",
  "arboard",
  "base64 0.22.1",

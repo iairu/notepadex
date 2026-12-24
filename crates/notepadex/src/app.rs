@@ -1109,7 +1109,9 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
-        ctx.add_plugin(crate::a11y::FieldNames);
+        ctx.add_plugin(crate::a11y::Outputs::default());
+        #[cfg(target_arch = "wasm32")]
+        crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::motion::Wheel);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
@@ -4128,6 +4130,11 @@ impl eframe::App for App {
         crate::bench::input(self, ctx, raw_input);
     }
 
+    #[cfg(target_arch = "wasm32")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::a11y_web::input(raw_input);
+    }
+
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -4773,6 +4780,35 @@ impl App {
     }
 
     /// [`App::editor_pane`]: when it fails, the other tabs still work.
+    /// Finds the headings and functions of document `doc_index`, which the
+    /// web app's text for screen readers has as headings. AccessKit has none
+    /// in a text field, so elsewhere nobody would read them.
+    fn headings(&mut self, ctx: &egui::Context, index: usize, doc_index: usize) {
+        const MAX: usize = 4 << 20;
+        if !(crate::platform::IS_WEB || cfg!(test)) || !crate::a11y::enabled(ctx) {
+            return;
+        }
+        let language = crate::lsp::language_of(self, doc_index);
+        let (id, doc) = (self.tabs[doc_index].id, &self.tabs[doc_index].doc);
+        if doc.len_bytes() > MAX || self.pace.busy(id, doc) {
+            return;
+        }
+        let ask = crate::syntax::Ask::Soon;
+        let outline = self.syntax.outline(id, language, doc, ask);
+        let found = crate::a11y_text::Found {
+            revision: doc.revision(),
+            language: language.name,
+            outline: outline.map_or(0, |o| std::sync::Arc::as_ptr(&o) as usize),
+        };
+        let known = &self.tabs[index].view.headings;
+        if known.as_ref().is_some_and(|h| h.found == found) {
+            return;
+        }
+        let symbols = crate::panels::document_symbols(self, doc_index);
+        let headings = crate::a11y_text::Headings::of(found, &symbols);
+        self.tabs[index].view.headings = Some(std::sync::Arc::new(headings));
+    }
+
     fn guarded_pane(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let name = format!("editor of tab {}", self.tabs[index].id);
         crate::crash::area(ui, &name, |ui| self.editor_pane(ui, index, commands));
@@ -4947,6 +4983,7 @@ impl App {
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
         });
         crate::minimap::prepare(self, index, doc_index, smart);
+        self.headings(ui.ctx(), index, doc_index);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
         let plugin_entries = crate::nexplugins::context_menu(self);

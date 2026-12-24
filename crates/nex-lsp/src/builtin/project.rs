@@ -2,6 +2,8 @@
 
 use super::analyze::{is_word, Analysis, Role};
 use super::spec::{self, Keywords, Kind};
+use nex_core::fs;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::ops::Range;
 use std::path::{Component, Path, PathBuf};
@@ -42,6 +44,9 @@ pub struct Project {
     pub open: HashMap<PathBuf, Open>,
     files: HashMap<PathBuf, Cached>,
     lists: HashMap<String, FileList>,
+    /// A file or folder was asked for that has not been read yet (the web
+    /// app): what was found out without it is not the whole answer.
+    waiting: Cell<bool>,
 }
 
 /// A definition: the file and the index of its symbol.
@@ -74,13 +79,12 @@ fn clean(path: &Path) -> PathBuf {
     out
 }
 
-fn read(path: &Path) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
+fn decode(bytes: Vec<u8>) -> String {
     let plain = !bytes.starts_with(&[0xef, 0xbb, 0xbf]) && !bytes.contains(&0);
     match String::from_utf8(bytes) {
-        Ok(s) if plain => Some(s),
-        Ok(s) => Some(nex_core::Document::from_bytes(s.as_bytes()).text()),
-        Err(e) => Some(nex_core::Document::from_bytes(e.as_bytes()).text()),
+        Ok(s) if plain => s,
+        Ok(s) => nex_core::Document::from_bytes(s.as_bytes()).text(),
+        Err(e) => nex_core::Document::from_bytes(e.as_bytes()).text(),
     }
 }
 
@@ -92,7 +96,21 @@ impl Project {
             open: HashMap::new(),
             files: HashMap::new(),
             lists: HashMap::new(),
+            waiting: Cell::new(false),
         }
+    }
+
+    /// Whether something was not read yet since the last call.
+    pub fn take_waiting(&self) -> bool {
+        self.waiting.take()
+    }
+
+    /// The result, unless it is still to come.
+    fn arrived<T>(&self, result: std::io::Result<T>) -> Option<T> {
+        if result.as_ref().is_err_and(fs::is_pending) {
+            self.waiting.set(true);
+        }
+        result.ok()
     }
 
     pub fn set_text(&mut self, path: &Path, language: &str, text: String) -> bool {
@@ -115,23 +133,28 @@ impl Project {
         if let Some(o) = self.open.get(path) {
             return (o.language == language).then(|| o.analysis.clone());
         }
-        let meta = std::fs::metadata(path).ok()?;
-        if !meta.is_file() || meta.len() > MAX_FILE {
+        // (in the web app the size and the time come with the content)
+        if cfg!(target_arch = "wasm32") && !self.files.contains_key(path) {
+            self.arrived(fs::read(path))?;
+        }
+        let meta = self.arrived(fs::metadata(path))?;
+        if meta.dir || meta.len > MAX_FILE {
             return None;
         }
-        let time = meta.modified().ok();
+        let time = meta.modified;
         if let Some(c) = self.files.get(path) {
-            if c.time == time && c.len == meta.len() && c.analysis.spec().name == language {
+            if c.time == time && c.len == meta.len && c.analysis.spec().name == language {
                 return Some(c.analysis.clone());
             }
         }
         let lang = spec::lang(language, self.keywords.as_ref())?;
-        let analysis = Rc::new(Analysis::new(lang, &file_name(path), read(path)?));
+        let text = decode(self.arrived(fs::read(path))?);
+        let analysis = Rc::new(Analysis::new(lang, &file_name(path), text));
         self.files.insert(
             path.to_path_buf(),
             Cached {
                 time,
-                len: meta.len(),
+                len: meta.len,
                 analysis: analysis.clone(),
             },
         );
@@ -158,7 +181,15 @@ impl Project {
                 std::iter::once(d.join(&name)).chain(with_ext.as_ref().map(|n| d.join(n)))
             })
             .map(|p| clean(&p))
-            .find(|p| self.open.contains_key(p) || p.is_file())
+            .find(|p| {
+                let listed = p
+                    .parent()
+                    .is_none_or(|d| !fs::is_dir(d) || fs::is_listed(d));
+                if !listed {
+                    self.waiting.set(true);
+                }
+                self.open.contains_key(p) || fs::is_file(p)
+            })
     }
 
     /// `path` with the files it includes, and those include; whether all
@@ -212,36 +243,43 @@ impl Project {
             queue.push_back((self.root.clone(), 1));
         }
         let mut entries = 0;
+        let mut complete = true;
         while let Some((dir, level)) = queue.pop_front() {
-            let Ok(read) = std::fs::read_dir(&dir) else {
+            let Some(items) = self.arrived(fs::list(&dir)) else {
                 continue;
             };
-            for e in read.flatten() {
+            complete &= fs::is_listed(&dir);
+            for e in items {
                 entries += 1;
                 if entries > MAX_ENTRIES || list.len() >= MAX_FILES {
                     queue.clear();
                     break;
                 }
-                let name = e.file_name();
-                let name = name.to_string_lossy();
-                let Ok(kind) = e.file_type() else { continue };
-                if kind.is_dir() {
-                    let skip = name.starts_with('.') || name == "node_modules" || name == "target";
+                let name = e.name.as_str();
+                if e.dir {
+                    // a link may lead back up
+                    let skip = e.link
+                        || name.starts_with('.')
+                        || name == "node_modules"
+                        || name == "target";
                     if level < MAX_DEPTH && !skip {
-                        queue.push_back((e.path(), level + 1));
+                        queue.push_back((e.path, level + 1));
                     }
-                } else if nex_core::lang::detect(Path::new(&*name)).name == language {
-                    let p = e.path();
-                    if !self.open.contains_key(&p) {
-                        list.push(p);
-                    }
+                } else if nex_core::lang::detect(Path::new(name)).name == language
+                    && !self.open.contains_key(&e.path)
+                {
+                    list.push(e.path);
                 }
             }
         }
         list.sort();
         let list = Rc::new(list);
-        self.lists
-            .insert(language.to_string(), (Instant::now(), list.clone()));
+        if complete {
+            self.lists
+                .insert(language.to_string(), (Instant::now(), list.clone()));
+        } else {
+            self.waiting.set(true);
+        }
         list
     }
 

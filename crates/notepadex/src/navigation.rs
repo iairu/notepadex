@@ -1,6 +1,7 @@
 //! Beyond Notepad++: Go Back / Go Forward through the places the caret
-//! jumped from (Alt+Left / Alt+Right, as in VS Code and Zed), and Add
-//! Cursor Above / Below (Ctrl+Alt+Up / Ctrl+Alt+Down).
+//! jumped from (Alt+Left / Alt+Right, as in VS Code and Zed), Add Cursor
+//! Above / Below (Ctrl+Alt+Up / Ctrl+Alt+Down), and Next / Previous Heading
+//! or Function (Alt+Page Down / Alt+Page Up), which a screen reader says.
 //!
 //! The history is kept by watching the caret after every frame rather than
 //! by hooking each command: going to another document (Go to Definition,
@@ -9,12 +10,14 @@
 //! click far away, Ctrl+End) records where it was. Moving with the arrow
 //! and page keys, or typing, records nothing.
 //!
-//! Notepad++ binds none of these keys: Alt+Left/Right and Ctrl+Alt+Up/Down
-//! are free in its shortcuts.xml and Scintilla's key map. The Shortcut
-//! Mapper lists the four commands with the other ones beyond Notepad++.
+//! Notepad++ binds none of these keys: Alt+Left/Right, Alt+Page Up/Down and
+//! Ctrl+Alt+Up/Down are free in its shortcuts.xml and Scintilla's key map.
+//! (Ctrl+Alt with other keys is VoiceOver's and NVDA's.) The Shortcut Mapper
+//! lists the commands with the other ones beyond Notepad++.
 
 use crate::app::App;
 use crate::editor::{line_col, pos_at_col, ViewState};
+use crate::panels::Symbol;
 use egui::{Key, KeyboardShortcut, Modifiers};
 use nex_core::{Document, Selection};
 
@@ -22,6 +25,8 @@ pub const CMD_GO_BACK: i32 = 903_100;
 pub const CMD_GO_FORWARD: i32 = 903_101;
 pub const CMD_CURSOR_ABOVE: i32 = 903_102;
 pub const CMD_CURSOR_BELOW: i32 = 903_103;
+pub const CMD_NEXT_SYMBOL: i32 = 903_104;
+pub const CMD_PREVIOUS_SYMBOL: i32 = 903_105;
 
 /// A caret move of this many lines or more is a jump.
 pub const JUMP_LINES: usize = 10;
@@ -29,13 +34,18 @@ pub const JUMP_LINES: usize = 10;
 const LIMIT: usize = 50;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_GO_BACK..=CMD_CURSOR_BELOW).contains(&id)
+    (CMD_GO_BACK..=CMD_PREVIOUS_SYMBOL).contains(&id)
 }
 
 pub fn palette_entries() -> Vec<(String, i32)> {
     vec![
         ("Go: Go Back".to_string(), CMD_GO_BACK),
         ("Go: Go Forward".to_string(), CMD_GO_FORWARD),
+        ("Go: Next Heading or Function".to_string(), CMD_NEXT_SYMBOL),
+        (
+            "Go: Previous Heading or Function".to_string(),
+            CMD_PREVIOUS_SYMBOL,
+        ),
         ("Selection: Add Cursor Above".to_string(), CMD_CURSOR_ABOVE),
         ("Selection: Add Cursor Below".to_string(), CMD_CURSOR_BELOW),
     ]
@@ -48,6 +58,8 @@ pub fn default_key(id: i32) -> Option<KeyboardShortcut> {
         CMD_GO_FORWARD => k(Modifiers::ALT, Key::ArrowRight),
         CMD_CURSOR_ABOVE => k(Modifiers::CTRL | Modifiers::ALT, Key::ArrowUp),
         CMD_CURSOR_BELOW => k(Modifiers::CTRL | Modifiers::ALT, Key::ArrowDown),
+        CMD_NEXT_SYMBOL => k(Modifiers::ALT, Key::PageDown),
+        CMD_PREVIOUS_SYMBOL => k(Modifiers::ALT, Key::PageUp),
         _ => None,
     }
 }
@@ -225,9 +237,57 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.nav.column = Some(remember);
             }
         }
+        CMD_NEXT_SYMBOL | CMD_PREVIOUS_SYMBOL if !app.tabs.is_empty() => {
+            to_symbol(app, ctx, id == CMD_NEXT_SYMBOL);
+        }
         _ => {}
     }
     ctx.request_repaint();
+}
+
+/// The heading or function after the caret's line, or before it.
+fn beside(symbols: &[Symbol], line: usize, after: bool) -> Option<&Symbol> {
+    if after {
+        let later = symbols.iter().filter(|s| s.line > line);
+        later.min_by_key(|s| s.line)
+    } else {
+        // the first of those on the same line, as going forward
+        let earlier = symbols.iter().filter(|s| s.line < line);
+        earlier.min_by_key(|s| std::cmp::Reverse(s.line))
+    }
+}
+
+/// Moves the caret to the next heading or function of the document (what
+/// the Outline lists), or the previous one, and has a screen reader say it.
+fn to_symbol(app: &mut App, ctx: &egui::Context, after: bool) {
+    let index = app.active.min(app.tabs.len() - 1);
+    let from = {
+        let doc = &app.tabs[index].doc;
+        doc.line_of(doc.sel.caret)
+    };
+    let symbols = crate::panels::document_symbols(app, index);
+    let Some(symbol) = beside(&symbols, from, after) else {
+        let text = match (symbols.is_empty(), after) {
+            (true, _) => "This document has no headings or functions",
+            (_, true) => "No heading or function after the caret",
+            (_, false) => "No heading or function before the caret",
+        };
+        app.notify(ctx, text);
+        return;
+    };
+    let tab = &mut app.tabs[index];
+    let line = symbol.line.min(tab.doc.len_lines() - 1);
+    tab.view.ensure_visible(&mut tab.doc, line);
+    let text = tab.doc.line_text(line);
+    let indent = text.chars().take_while(|c| c.is_whitespace()).count();
+    let pos = (tab.doc.line_start(line) + indent).min(tab.doc.line_end(line));
+    tab.doc.set_caret(pos, false);
+    tab.view.rect = None;
+    tab.view.desired_col = None;
+    tab.view.reveal_caret = true;
+    tab.view.focus = true;
+    let said = format!("{}, line {}", symbol.name.trim(), line + 1);
+    crate::a11y::announce(ctx, said);
 }
 
 /// Adds a caret on the line under the lowest caret (`below`) or over the
@@ -388,6 +448,24 @@ mod tests {
     }
 
     #[test]
+    fn the_heading_beside_the_caret() {
+        let symbols: Vec<Symbol> = [("b", 7), ("a", 2), ("c", 7), ("d", 9)]
+            .into_iter()
+            .map(|(name, line)| Symbol {
+                name: name.to_string(),
+                line,
+            })
+            .collect();
+        let name = |line, after| beside(&symbols, line, after).map(|s| s.name.as_str());
+        assert_eq!(name(0, true), Some("a"));
+        assert_eq!(name(2, true), Some("b"));
+        assert_eq!(name(9, true), None);
+        assert_eq!(name(8, false), Some("b"));
+        assert_eq!(name(7, false), Some("a"));
+        assert_eq!(name(2, false), None);
+    }
+
+    #[test]
     fn keys_are_free_in_notepad_plus_plus() {
         let all = crate::shortcuts::menu_commands();
         for id in [
@@ -395,6 +473,8 @@ mod tests {
             CMD_GO_FORWARD,
             CMD_CURSOR_ABOVE,
             CMD_CURSOR_BELOW,
+            CMD_NEXT_SYMBOL,
+            CMD_PREVIOUS_SYMBOL,
         ] {
             let key = default_key(id).unwrap();
             let (_, listed, _) = all.iter().find(|c| c.0 == id).expect("in the mapper");

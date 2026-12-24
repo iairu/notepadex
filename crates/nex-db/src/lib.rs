@@ -6,19 +6,24 @@
 //! the window never waits for a server. [`Connection::cancel`] stops the
 //! statement that runs.
 
+mod complete;
 mod edit;
 mod export;
 mod mysql;
 mod pg;
+mod plan;
 mod schema;
 pub mod sql;
 mod sqlite;
 mod tls;
+mod tunnel;
 mod worker;
 
+pub use complete::{complete, Item, Suggestion, Suggestions};
 pub use edit::{typed, Changes};
 pub use export::{export, hex, literal, Format};
-pub use schema::{ColumnInfo, Details, Namespace, Table, TableKind};
+pub use plan::{can_measure, Plan, Step};
+pub use schema::{ColumnInfo, Columns, Details, Namespace, Table, TableKind};
 pub use worker::{ApplyError, Connection, Event};
 
 use serde::{Deserialize, Serialize};
@@ -100,6 +105,9 @@ pub struct Config {
     /// A PEM file with the authorities to trust besides the usual ones.
     pub ca_file: String,
     pub read_only: bool,
+    /// The SSH server to go through: `user@host:port`, or a name of
+    /// `~/.ssh/config`. The host is then the one it knows; empty: none.
+    pub ssh: String,
 }
 
 impl Config {
@@ -111,7 +119,33 @@ impl Config {
         }
     }
 
-    /// Whether the server is this computer.
+    /// The SSH server to go through, if there is one.
+    pub fn ssh_server(&self) -> Result<Option<nex_core::ssh::Server>> {
+        let text = self.ssh.trim();
+        if self.kind == Kind::Sqlite || text.is_empty() {
+            return Ok(None);
+        }
+        let bad = || {
+            Error::new(format!(
+                "\"{text}\" is not an SSH server. Write it as user@host, user@host:port or a name from ~/.ssh/config."
+            ))
+        };
+        let server = nex_core::ssh::Server::parse(text).filter(|s| !s.is_container());
+        let server = server.ok_or_else(bad)?;
+        if self.host.trim().starts_with('/') {
+            return Err(Error::new(
+                "A socket file cannot be reached through SSH: write the server's host name.",
+            ));
+        }
+        if self.kind == Kind::MySql && self.tls() == Tls::Verify {
+            return Err(Error::new(
+                "The certificate of a MySQL server cannot be checked through SSH. Set Encryption to \"On, accept any certificate\" or \"Off\". The way to the SSH server is encrypted either way.",
+            ));
+        }
+        Ok(Some(server))
+    }
+
+    /// Whether the server is this computer, or the SSH server itself.
     pub fn is_local(&self) -> bool {
         let h = self.host.trim();
         h.is_empty()
@@ -340,11 +374,12 @@ trait Backend {
     fn in_transaction(&self) -> Option<bool>;
 }
 
-fn connect(config: &Config, password: &str) -> Result<Box<dyn Backend>> {
+/// `via`: the port of this computer that stands in for the server.
+fn connect(config: &Config, password: &str, via: Option<u16>) -> Result<Box<dyn Backend>> {
     Ok(match config.kind {
         Kind::Sqlite => Box::new(sqlite::Sqlite::open(config)?),
-        Kind::Postgres => Box::new(pg::Pg::connect(config, password)?),
-        Kind::MySql => Box::new(mysql::My::connect(config, password)?),
+        Kind::Postgres => Box::new(pg::Pg::connect(config, password, via)?),
+        Kind::MySql => Box::new(mysql::My::connect(config, password, via)?),
     })
 }
 
@@ -382,6 +417,30 @@ mod tests {
         }
         assert_eq!(c("localhost", Tls::Verify).tls(), Tls::Verify);
         assert_eq!(c("db.example.com", Tls::Off).tls(), Tls::Off);
+    }
+
+    #[test]
+    fn servers_behind_ssh() {
+        let c = |kind, host: &str, ssh: &str, tls| Config {
+            kind,
+            host: host.into(),
+            ssh: ssh.into(),
+            tls,
+            ..Default::default()
+        };
+        let server = |c: Config| c.ssh_server().map(|s| s.map(|s| s.to_string()));
+        let (pg, my) = (Kind::Postgres, Kind::MySql);
+        assert_eq!(server(c(pg, "db", " ", Tls::Auto)), Ok(None));
+        let found = Ok(Some("ann@bastion:2222".to_string()));
+        assert_eq!(server(c(pg, "db", " ann@bastion:2222 ", Tls::Auto)), found);
+        for bad in ["-oProxyCommand=x", "a b", "docker-container:x"] {
+            assert!(server(c(pg, "db", bad, Tls::Auto)).is_err(), "{bad}");
+        }
+        assert!(server(c(pg, "/run/postgresql", "bastion", Tls::Auto)).is_err());
+        // its name would be checked against 127.0.0.1
+        assert!(server(c(my, "db", "bastion", Tls::Auto)).is_err());
+        assert!(server(c(my, "db", "bastion", Tls::Insecure)).is_ok());
+        assert!(server(c(my, "", "bastion", Tls::Auto)).is_ok());
     }
 
     #[test]

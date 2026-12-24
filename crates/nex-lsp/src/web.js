@@ -32,6 +32,11 @@ export function postToWorker(worker, text) {
   worker.postMessage(JSON.parse(text));
 }
 
+/** Whether the user is in this page: files may have changed when they return. */
+export function hasFocus() {
+  return globalThis.document?.hasFocus() ?? true;
+}
+
 export function stopWorker(worker) {
   worker.onmessage = null;
   worker.onerror = null;

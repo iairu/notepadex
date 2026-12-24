@@ -376,10 +376,14 @@ fn path_entries(_doc: &Document, _dir: &str, _partial: &str) -> Vec<String> {
     Vec::new()
 }
 
+/// An entry of the list: its text, its LSP kind and what is said about it.
+type Entry = (String, Option<u32>, Option<String>);
+
 /// The entries of `source` for the word before the caret, with the kind of
-/// those the language knows, and the word's start. `wait`: those of a
+/// those the language knows, and the word's start. In a SQL document the
+/// names of the connected database come first. `wait`: those of a
 /// long document are waited for too.
-fn entries(app: &mut App, source: Source, wait: bool) -> (usize, Vec<(String, Option<u32>)>) {
+fn entries(app: &mut App, source: Source, wait: bool) -> (usize, Vec<Entry>) {
     app.autocomplete.lacks_words = None;
     let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
     let doc = &tab.doc;
@@ -390,20 +394,25 @@ fn entries(app: &mut App, source: Source, wait: bool) -> (usize, Vec<(String, Op
         return match path_before(doc, caret) {
             Some((start, dir, partial)) => {
                 let found = path_entries(doc, &dir, &partial);
-                (start, found.into_iter().map(|e| (e, None)).collect())
+                (start, found.into_iter().map(|e| (e, None, None)).collect())
             }
             None => (caret, Vec::new()),
         };
     }
     let start = crate::lsp::word_start(doc, caret);
     let prefix = doc.slice(start, caret);
-    let mut list = Vec::new();
+    let names = crate::database::suggest(app);
+    if let Some(n) = names.as_ref().filter(|n| n.only) {
+        return (n.start, n.entries());
+    }
+    let doc = &app.tabs[app.active.min(app.tabs.len() - 1)].doc;
+    let mut list: Vec<Entry> = Vec::new();
     if matches!(source, Source::Functions | Source::Both) {
         let known = functions_at(&api_of(app), doc, start, caret);
         list.extend(
             known
                 .into_iter()
-                .map(|(n, f)| (n, Some(if f { FUNCTION } else { KEYWORD }))),
+                .map(|(n, f)| (n, Some(if f { FUNCTION } else { KEYWORD }), None)),
         );
     }
     if matches!(source, Source::Words | Source::Both) {
@@ -416,11 +425,19 @@ fn entries(app: &mut App, source: Source, wait: bool) -> (usize, Vec<(String, Op
             app.autocomplete.lacks_words = Some(state_of(app));
         }
         let words = words.unwrap_or_default();
-        list.extend(words.into_iter().map(|w| (w, None)));
+        list.extend(words.into_iter().map(|w| (w, None, None)));
     }
     // of a word and a function the function stays
-    list.sort_by_cached_key(|(w, kind)| (w.to_lowercase(), w.clone(), kind.unwrap_or(u32::MAX)));
+    list.sort_by_cached_key(|(w, kind, _)| (w.to_lowercase(), w.clone(), kind.unwrap_or(u32::MAX)));
     list.dedup_by(|b, a| a.0 == b.0);
+    if let Some(n) = names.filter(|n| n.start == start) {
+        let mut all = n.entries();
+        let known: std::collections::HashSet<String> =
+            all.iter().map(|e| e.0.to_lowercase()).collect();
+        list.retain(|e| !known.contains(&e.0.to_lowercase()));
+        all.append(&mut list);
+        list = all;
+    }
     (start, list)
 }
 
@@ -446,9 +463,9 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
     tab.view.lsp.completion = Some(CompletionList {
         entries: list
             .into_iter()
-            .map(|(label, kind)| CompletionEntry {
+            .map(|(label, kind, detail)| CompletionEntry {
                 label,
-                detail: None,
+                detail,
                 kind,
                 styled: None,
                 deprecated: false,
@@ -559,7 +576,7 @@ pub fn frame(app: &mut App) {
         }
         if let Some(c) = view.typed.take() {
             let src = app.autocomplete.source;
-            if is_word_char(c) || (src == Source::Path && c != ' ') {
+            if is_word_char(c) || (src == Source::Path && c != ' ') || names_after(app, c) {
                 show(app, src, false);
             } else {
                 app.tabs[index].view.lsp.completion = None;
@@ -583,7 +600,9 @@ pub fn frame(app: &mut App) {
     }
     // on each input, when no language server completes
     if let Some(c) = typed {
-        if auto && is_word_char(c) && !crate::lsp::server_running(app, tab_id) {
+        if auto && !crate::lsp::server_running(app, tab_id) && names_after(app, c) {
+            show(app, source, false);
+        } else if auto && is_word_char(c) && !crate::lsp::server_running(app, tab_id) {
             let doc = &app.tabs[index].doc;
             let caret = doc.sel.caret;
             let typed_len = caret - crate::lsp::word_start(doc, caret);
@@ -592,6 +611,12 @@ pub fn frame(app: &mut App) {
             }
         }
     }
+}
+
+/// Whether names of the connected database come after `c`, just typed:
+/// `orders.`.
+fn names_after(app: &mut App, c: char) -> bool {
+    c == '.' && crate::database::suggest(app).is_some_and(|n| n.only)
 }
 
 fn accept(app: &mut App, i: usize) {
@@ -604,7 +629,20 @@ fn accept(app: &mut App, i: usize) {
     };
     let caret = tab.doc.sel.caret;
     let start = list.word_start.min(caret);
-    tab.doc.replace_range(start, caret, &entry.label);
+    // a name in quotes brings its closing one, which may be there already
+    let mut end = caret;
+    let quoted = entry.label.starts_with(['"', '`']);
+    let close = match tab.doc.slice(start, caret).chars().next() {
+        Some('[') => Some(']'),
+        c => c,
+    };
+    if quoted && start < caret && close.is_some_and(|c| !is_word_char(c)) {
+        let next = tab.doc.slice(caret, (caret + 1).min(tab.doc.len_chars()));
+        if next.chars().next() == close {
+            end += 1;
+        }
+    }
+    tab.doc.replace_range(start, end, &entry.label);
     let to = start + entry.label.chars().count();
     tab.doc.set_caret(to, false);
     tab.view.reveal_caret = true;

@@ -201,7 +201,7 @@ rm -rf "$out/grammars"
 node "$repo/crates/nex-syntax/wasm/build-grammars.mjs" "$out/grammars"
 
 # ----- language servers -------------------------------------------------------
-# JSON, CSS, HTML, TOML and YAML: web workers in lsp/, each fetched when a
+# JSON, CSS, HTML, TypeScript, TOML and YAML: web workers in lsp/, each fetched when a
 # document of its language is first opened (crates/nex-lsp/web).
 servers="$repo/crates/nex-lsp/web"
 npm ci --prefix "$servers" --ignore-scripts --no-audit --no-fund --loglevel=error

@@ -8,10 +8,35 @@ import * as css from "../src/css.mjs";
 import * as html from "../src/html.mjs";
 import * as json from "../src/json.mjs";
 import * as toml from "../src/toml.mjs";
+import * as typescript from "../src/typescript.mjs";
 import { contextAt, parse, splitKey } from "../src/toml-tree.mjs";
 
-/** A server with one document; `|` in its text is where questions are asked. */
-async function open(server, uri, languageId, marked, settings) {
+/** The editor's side of web_project.rs: `files` by path, in the folder /w. */
+const answers = (files) => {
+  const path = (uri) => decodeURIComponent(uri.slice("file:///w/".length));
+  const skipped = (name) => /(^|\/)node_modules\//.test(name);
+  return {
+    "nex/files": () => ({
+      files: Object.keys(files).filter((f) => !skipped(f)).map((f) => ({ uri: `file:///w/${encodeURI(f)}`, stamp: null })),
+    }),
+    "nex/read": ({ uris }) => ({
+      files: uris.map((u) => (path(u) in files ? { text: files[path(u)], stamp: files[path(u)] } : null)),
+    }),
+    "nex/list": ({ uris }) => ({
+      folders: uris.map((u) => {
+        const inside = Object.keys(files).filter((f) => f.startsWith(`${path(u)}/`));
+        const names = inside.map((f) => f.slice(path(u).length + 1));
+        return inside.length ? Object.fromEntries(names.map((n) => [n.split("/")[0], n.includes("/")])) : null;
+      }),
+    }),
+  };
+};
+
+/**
+ * A server with one document; `|` in its text is where questions are asked.
+ * With `files` it is in the opened folder /w, which has them.
+ */
+async function open(server, uri, languageId, marked, settings, files) {
   const offset = marked.indexOf("|");
   const text = marked.replace("|", "");
   const before = text.slice(0, Math.max(offset, 0)).split("\n");
@@ -22,7 +47,12 @@ async function open(server, uri, languageId, marked, settings) {
   const port = {
     postMessage(m) {
       if (m.method === "textDocument/publishDiagnostics") published(m.params.diagnostics);
-      waiting.get(m.id)?.(m);
+      if (m.method?.startsWith("nex/")) {
+        const result = answers(files)[m.method](m.params);
+        setTimeout(() => port.onmessage({ data: { id: m.id, result } }));
+      } else {
+        waiting.get(m.id)?.(m);
+      }
     },
   };
   serve(server.create, port);
@@ -34,7 +64,7 @@ async function open(server, uri, languageId, marked, settings) {
       waiting.set(id, (m) => (m.error ? reject(new Error(m.error.message)) : resolve(m.result)));
       port.onmessage({ data: { id, method, params } });
     });
-  const { capabilities } = await request("initialize", {});
+  const { capabilities } = await request("initialize", files ? { rootUri: "file:///w" } : {});
   if (settings) notify("workspace/didChangeConfiguration", { settings });
   notify("textDocument/didOpen", { textDocument: { uri, languageId, version: 1, text } });
   const ask = (method, more) =>
@@ -42,6 +72,9 @@ async function open(server, uri, languageId, marked, settings) {
   return { capabilities, diagnostics, notify, request, ask, text, uri };
 }
 
+/** The places in `list` as "file:line", sorted. */
+const places = (list) =>
+  [list ?? []].flat().map((l) => `${l.uri.replace("file:///w/", "")}:${l.range.start.line + 1}`).sort();
 const labels = (list) => (list.items ?? list).map((i) => i.label);
 const apply = (text, edits) => {
   const lines = text.split("\n");
@@ -81,13 +114,18 @@ test("every capability has a handler", () => {
     referencesProvider: "references", renameProvider: "rename", codeActionProvider: "codeAction",
     documentFormattingProvider: "formatting", documentRangeFormattingProvider: "rangeFormatting",
     foldingRangeProvider: "foldingRange", selectionRangeProvider: "selectionRange",
+    signatureHelpProvider: "signatureHelp", typeDefinitionProvider: "typeDefinition",
+    implementationProvider: "implementation", inlayHintProvider: "inlayHint",
   };
-  for (const server of [json, css, html, toml]) {
+  const others = {
+    workspaceSymbolProvider: "workspace/symbol", workspace: "workspace/willRenameFiles",
+  };
+  for (const server of [json, css, html, toml, typescript]) {
     const { capabilities, requests } = server.create({});
     for (const key of Object.keys(capabilities)) {
-      assert.ok(requests[`textDocument/${methods[key]}`], key);
+      assert.ok(requests[others[key] ?? `textDocument/${methods[key]}`], key);
     }
-    assert.equal(Object.keys(requests).filter((r) => !r.endsWith("prepareRename")).length,
+    assert.equal(Object.keys(requests).filter((r) => !/prepareRename|resolve$/.test(r)).length,
       Object.keys(capabilities).length);
   }
 });
@@ -304,4 +342,140 @@ test("TOML context", () => {
   assert.deepEqual(at("[a]\nc = [\n  { d = 1 }, { |"), ["key", "a/c/[]"]);
   assert.deepEqual(at('x = """\n[no]\n"""\ny = |'), ["value", "y"]);
   assert.deepEqual(at("[a.|"), ["header", "a"]);
+});
+
+// ----- the files of the opened folder --------------------------------------------
+
+const SITE = {
+  "css/base.css": ":root { --accent: #f00; --gap: 4px }\n.card, #menu .item { color: var(--accent) }\n",
+  "css/page.css": "",
+  "index.html": '<link rel="stylesheet" href="css/base.css">\n<div class="card wide">\n<p id="menu"></p></div>\n',
+  "img/a.png": "",
+};
+
+test("CSS: names of other files", async () => {
+  const css1 = "a { color: var(--acc|ent) }\n.card { margin: var(--gap) }\n";
+  const s = await open(css, "file:///w/css/page.css", "css", css1, undefined, SITE);
+  assert.deepEqual(places(await s.ask("definition")), ["css/base.css:1"]);
+  assert.deepEqual(places(await s.ask("references")), ["css/base.css:1", "css/base.css:2", "css/page.css:1"]);
+  assert.match((await s.ask("hover")).contents.value, /--accent: #f00 {2}\(base\.css:1\)/);
+  const { changes } = await s.ask("rename", { newName: "--main" });
+  assert.deepEqual(Object.keys(changes).sort(), ["file:///w/css/base.css", "file:///w/css/page.css"]);
+  const at = { position: { line: 1, character: 3 } };
+  assert.deepEqual(places(await s.ask("references", at)), ["css/base.css:2", "css/page.css:2", "index.html:2"]);
+  const c = await open(css, "file:///w/css/page.css", "css", "a { color: var(|) }", undefined, SITE);
+  assert.ok(labels(await c.ask("completion")).includes("--gap"));
+});
+
+test("SCSS: variables, mixins and partials", async () => {
+  const files = {
+    "_vars.scss": "$size: 1px;\n@mixin round($r) { border-radius: $r }\n%box { margin: 0 }\n",
+    "main.scss": "",
+  };
+  const text = '@use "vars";\na { width: $si|ze; @include round(2px); $r: 1; height: $r; @extend %box; }\n';
+  const s = await open(css, "file:///w/main.scss", "scss", text, undefined, files);
+  const at = (character, line = 1) => s.ask("definition", { position: { line, character } });
+  assert.deepEqual(places(await s.ask("definition")), ["_vars.scss:1"]);
+  assert.deepEqual(places(await at(32)), ["_vars.scss:2"]);
+  assert.deepEqual(places(await at(text.split("\n")[1].replace("|", "").indexOf("%box") + 1)), ["_vars.scss:3"]);
+  assert.deepEqual(places(await at(8, 0)), ["_vars.scss:1"]);
+  // `$r` is this rule's own
+  assert.deepEqual(places(await at(text.split("\n")[1].replace("|", "").lastIndexOf("$r") + 1)), ["main.scss:2"]);
+  const c = await open(css, "file:///w/main.scss", "scss", "a { @include r| }", undefined, files);
+  assert.ok(labels(await c.ask("completion")).includes("round"));
+});
+
+test("HTML: classes, ids and files of the folder", async () => {
+  const s = await open(html, "file:///w/index.html", "html", SITE["index.html"].replace("card", "ca|rd"), undefined, SITE);
+  assert.deepEqual(places(await s.ask("definition")), ["css/base.css:2"]);
+  assert.deepEqual(places(await s.ask("references")), ["css/base.css:2", "index.html:2"]);
+  assert.deepEqual(places(await s.ask("definition", { position: { line: 0, character: 38 } })), ["css/base.css:1"]);
+  assert.deepEqual(places(await s.ask("definition", { position: { line: 2, character: 8 } })), ["css/base.css:2"]);
+  const c = await open(html, "file:///w/a.html", "html", '<div class="wide |">', undefined, SITE);
+  assert.deepEqual(labels(await c.ask("completion")).sort(), ["card", "item"]);
+  const f = await open(html, "file:///w/a.html", "html", '<img src="img/|">', undefined, SITE);
+  assert.ok(labels(await f.ask("completion")).includes("a.png"));
+});
+
+test("a schema that is a file of the folder", async () => {
+  const files = { "schema/a.json": JSON.stringify(SCHEMA) };
+  const j = await open(json, "file:///w/x.json", "json", '{"$schema": "./schema/a.json", "mode": 1}', undefined, files);
+  assert.match((await j.diagnostics).map((d) => d.message).join(), /not accepted|Incorrect type/);
+  const t = await open(toml, "file:///w/x.toml", "toml", "#:schema ./schema/a.json\nmode = 1\n", undefined, files);
+  assert.equal((await t.diagnostics).length, 1);
+});
+
+// ----- TypeScript --------------------------------------------------------------
+
+const APP = {
+  "tsconfig.json": '{ "compilerOptions": { "strict": true, "target": "es2022", "module": "esnext", "moduleResolution": "bundler" }, "include": ["src"] }',
+  "src/shape.ts": "export interface Shape { area(): number }\nexport function sum(shapes: Shape[]): number {\n  return shapes.reduce((n, s) => n + s.area(), 0);\n}\n",
+  "src/main.ts": "",
+  "src/other.ts": 'import { sum } from "./shape";\nsum([]);\n',
+  "node_modules/kit/package.json": '{ "name": "kit", "types": "lib/index.d.ts" }',
+  "node_modules/kit/lib/index.d.ts": 'export { Tool } from "./tool";\n',
+  "node_modules/kit/lib/tool.d.ts": "export declare class Tool { run(times: number): string }\n",
+};
+
+test("TypeScript: types from other files and from packages", async () => {
+  const text = 'import { sum } from "./shape";\nimport { Tool } from "kit";\nconst a: string = su|m([]);\nnew Tool().run("x");\n';
+  const s = await open(typescript, "file:///w/src/main.ts", "typescript", text, undefined, APP);
+  const found = (await s.diagnostics).filter((d) => d.severity === 1).map((d) => [d.range.start.line, d.code]);
+  assert.deepEqual(found, [[2, 2322], [3, 2345]]);
+  assert.deepEqual(places(await s.ask("definition")), ["src/shape.ts:2"]);
+  assert.deepEqual(places(await s.ask("references")),
+    ["src/main.ts:1", "src/main.ts:3", "src/other.ts:1", "src/other.ts:2", "src/shape.ts:2"]);
+  assert.match((await s.ask("hover")).contents.value, /sum\(shapes: Shape\[\]\): number/);
+  assert.deepEqual(places(await s.ask("definition", { position: { line: 3, character: 12 } })), ["node_modules/kit/lib/tool.d.ts:1"]);
+  const { changes } = await s.ask("rename", { newName: "total" });
+  // only here: the import gets another name
+  assert.deepEqual(Object.values(changes).flat().map((e) => e.newText), ["sum as total", "total"]);
+  const o = await open(typescript, "file:///w/src/shape.ts", "typescript", APP["src/shape.ts"].replace("sum", "su|m"), undefined,
+    { ...APP, "src/main.ts": 'import { sum } from "./shape";\n' });
+  assert.equal(Object.keys((await o.ask("rename", { newName: "total" })).changes).length, 3);
+  const all = await s.request("workspace/symbol", { query: "sum" });
+  assert.deepEqual(places(all.map((x) => x.location)), ["src/shape.ts:2"]);
+  const moved = await s.request("workspace/willRenameFiles", {
+    files: [{ oldUri: "file:///w/src/shape.ts", newUri: "file:///w/src/form.ts" }],
+  });
+  assert.deepEqual(Object.values(moved.changes).flat().map((e) => e.newText), ["./form", "./form"]);
+});
+
+test("TypeScript: completion imports what it needs", async () => {
+  const s = await open(typescript, "file:///w/src/main.ts", "typescript", "const a = 1;\nsu|", undefined, APP);
+  const item = (await s.ask("completion")).items.find((i) => i.label === "sum");
+  const { additionalTextEdits, detail } = await s.request("completionItem/resolve", item);
+  assert.match(detail, /function sum/);
+  assert.match(additionalTextEdits[0].newText, /import \{ sum \} from "\.\/shape"/);
+});
+
+test("TypeScript: a folder without its packages", async () => {
+  const files = { "a.tsx": "", "b.css": "" };
+  const text = 'import React, { useState } from "react";\nimport "./b.css";\nimport x from "./gone";\nexport const A = () => { const [n, set] = useState(0); return <p onClick={(e) => set(n + 1)}>{n}{x}</p>; };\nprocess.exit();\nconst n: number = "1";\n';
+  const s = await open(typescript, "file:///w/a.tsx", "typescriptreact", text, undefined, files);
+  const found = (await s.diagnostics).filter((d) => d.severity === 1).map((d) => d.range.start.line);
+  assert.deepEqual(found, [2, 5]);
+});
+
+test("JavaScript: single documents and plain scripts", async () => {
+  const s = await open(typescript, "file:///a.js", "javascript", "/** @param {string} a */\nfunction f(a) { return a.length }\nf(|1);\nlet x = ;\n");
+  assert.deepEqual((await s.diagnostics).filter((d) => d.severity === 1).map((d) => d.range.start.line), [3]);
+  const help = await s.ask("signatureHelp");
+  assert.equal(help.signatures[0].label, "f(a: string): number");
+  const files = { "a.js": "function shared() {}\n", "b.js": "" };
+  const p = await open(typescript, "file:///w/b.js", "javascript", "sha|red();\n", undefined, files);
+  assert.deepEqual(places(await p.ask("definition")), ["a.js:1"]);
+  const f = await open(typescript, "file:///a.js", "javascript", "function  a( ){\nreturn 1}");
+  assert.equal(apply(f.text, await f.ask("formatting", { options: { tabSize: 2, insertSpaces: true } })),
+    "function a() {\n  return 1\n}");
+});
+
+test("files that change are read again", async () => {
+  const files = { "a.css": ":root { --x: 1px }", "b.css": "" };
+  const s = await open(css, "file:///w/b.css", "css", "a { top: var(--|y) }", undefined, files);
+  assert.equal(await s.ask("definition"), null);
+  files["c.css"] = "\n:root { --y: 1px }";
+  s.notify("nex/changed", {});
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.deepEqual(places(await s.ask("definition")), ["c.css:2"]);
 });
