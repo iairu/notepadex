@@ -241,6 +241,7 @@ fn common(config: &Config, password: &str, schema: &str) {
         }
         Kind::Postgres => "select pg_sleep(25)",
         Kind::MySql => "select sleep(25), count(*) from nex_a",
+        Kind::MsSql => "waitfor delay '00:00:25'",
     };
     let started = Instant::now();
     db.conn

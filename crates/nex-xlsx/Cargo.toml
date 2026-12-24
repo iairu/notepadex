@@ -1,0 +1,12 @@
+[package]
+name = "nex-xlsx"
+description = "Excel workbooks: a sheet as texts, and changed cells written back with the rest of the file kept"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# The XML of the parts, with where each element is in them.
+roxmltree = "0.20"
+# .xlsx and .xlsm files are zip archives.
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }

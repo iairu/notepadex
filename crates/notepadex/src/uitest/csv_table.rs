@@ -394,3 +394,48 @@ fn many_rows() {
         assert!(!ui.seen().iter().any(|s| is(s, "Row 2")));
     });
 }
+
+/// Changes of two sheets of a workbook outlive a restart, and are in the
+/// file once it is saved.
+#[test]
+fn sheets_of_a_workbook_are_kept() {
+    super::isolated("csv_table::sheets_of_a_workbook_are_kept", || {
+        use crate::csv_view::excel;
+        let file = super::work_dir().join("budget.xlsx");
+        let budget = include_bytes!("../../../../website/shots/files/budget.xlsx");
+        std::fs::write(&file, budget).unwrap();
+        let mut ui = Ui::sized(true, &[file.clone()], egui::vec2(1500.0, 800.0));
+        ui.settle();
+        assert!(ui.text().contains("Travel,2026-01-15,450"), "{}", ui.text());
+        let doc = &mut ui.app().tabs[0].doc;
+        let at = doc.text().find("Travel").unwrap();
+        doc.replace_range(at, at + 6, "Trips");
+        excel::show_sheet(ui.app(), 0, 1);
+        ui.settle();
+        assert!(ui.text().starts_with("Who,What\nAda,"), "{}", ui.text());
+        let doc = &mut ui.app().tabs[0].doc;
+        doc.replace_range(9, 12, "Eva");
+        let session = crate::session::snapshot(ui.app());
+        drop(ui);
+
+        let mut ui = Ui::sized(true, &[], egui::vec2(1500.0, 800.0));
+        assert!(crate::session::apply(ui.app(), &session));
+        ui.settle();
+        assert!(ui.text().starts_with("Who,What\nEva,"), "{}", ui.text());
+        assert!(ui.app().tabs[0].doc.is_dirty());
+        assert_eq!(std::fs::read(&file).unwrap(), budget);
+        ui.app().tabs[0].doc.save().unwrap();
+        let saved = |sheet: usize| {
+            let doc = excel::load(&file).unwrap().unwrap();
+            let mut ui = Ui::sized(true, &[], egui::vec2(1500.0, 800.0));
+            ui.app().push_opened(doc);
+            let last = ui.app().tabs.len() - 1;
+            if sheet > 0 {
+                excel::show_sheet(ui.app(), last, sheet);
+            }
+            ui.app().tabs[last].doc.text()
+        };
+        assert!(saved(0).contains("Trips,2026-01-15,450"));
+        assert!(saved(1).starts_with("Who,What\nEva,"));
+    });
+}
