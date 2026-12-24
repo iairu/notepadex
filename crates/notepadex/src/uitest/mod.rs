@@ -14,6 +14,7 @@
 //! - `clones` shows a document in two views.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
@@ -70,6 +71,7 @@ mod clones;
 mod collab;
 mod compare;
 mod completion;
+mod copilot;
 mod csv_table;
 mod database;
 mod debugger;

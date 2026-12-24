@@ -2,7 +2,7 @@
 # of every page and checks what the finish page ticks do. Needs an elevated
 # shell on a desktop session, with NotepadEX not installed.
 #
-#   pwsh installer/test/wizard.ps1 dist/NotepadEX-dev-x64.msi target/installer/NotepadEX-old-x64.msi dist/wizard
+#   pwsh installer/test/wizard.ps1 dist/NotepadEX-dev-windows-x64.msi target/installer/NotepadEX-old-windows-x64.msi dist/wizard
 #
 # It runs the wizard twice: a first install of the older package with every
 # tick off, then this package, which upgrades it, with every tick on.

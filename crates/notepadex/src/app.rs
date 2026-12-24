@@ -1077,7 +1077,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     out
 }
 
-fn is_plugins_menu(item: &MenuItem) -> bool {
+pub(crate) fn is_plugins_menu(item: &MenuItem) -> bool {
     matches!(item, MenuItem::Popup { text, .. } if text == "&Plugins")
 }
 
@@ -4372,7 +4372,6 @@ impl App {
         };
         self.panels_ui(ui);
         use crate::crash::part;
-        part("plugin docks", || crate::npp::docks_ui(self, ui));
         if !bare {
             part("terminal", || crate::terminal::ui(self, ui));
             part("agent", || crate::agent::ui(self, ui));
@@ -4422,6 +4421,7 @@ impl App {
         let theme = self.theme;
         self.panels.dock.frame_end(&ctx, &theme);
         self.after_frame(&ctx, commands, bar);
+        part("plugin panels", || crate::npp::frame_end(self, &ctx));
         // config.xml: Preferences and View toggles that changed
         crate::config::Config::follow_json(self, &ctx);
         crate::config::Config::autosave(self, &ctx, close_requested);

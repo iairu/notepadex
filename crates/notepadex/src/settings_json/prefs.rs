@@ -1192,6 +1192,7 @@ const NOT_HERE: &[&str] = &[
     "NotepadEXView/docking",
     "NotepadEXView/helpPage",
     "DockingManager/",
+    "DockingManager/openPluginPanels",
     // done to the system at once, which keeps it
     "IDC_CHECK_COMMANDLINETOOLS",
     // "format_on_save"

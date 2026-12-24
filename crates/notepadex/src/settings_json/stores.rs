@@ -100,6 +100,7 @@ pub const STORES: &[Store] = &[
             ("predict_edits", "predictEdits", Bool, "Predict the next edit"),
             ("edit_model", "editModel", Text, "The model that predicts edits; empty: the one above"),
             ("edit_provider", "editProvider", Text, "Where that model is"),
+            ("source", "source", Text, "What completes: \"model\" or \"copilot\" (GitHub Copilot)"),
             ("related_files", "relatedFiles", Bool, "Give the model parts of related files"),
             ("related_files_hosted", "relatedFilesHosted", Bool, "Related files also for models on the internet"),
         ],
