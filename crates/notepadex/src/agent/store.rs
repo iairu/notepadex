@@ -6,6 +6,8 @@
 //! as interrupted, and Continue lets the model go on from there.
 
 use super::condense::Condensed;
+use super::copies::Tree;
+use super::jobs::Place;
 use super::{Call, CallState, Entry, Thread};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -41,6 +43,7 @@ pub(super) fn stamp(t: &Thread) -> u64 {
         &t.title,
         t.acp_busy,
         &t.session,
+        t.trees.iter().map(|t| &t.base).collect::<Vec<_>>(),
     )
         .hash(&mut h);
     h.finish()
@@ -91,6 +94,9 @@ pub(super) fn to_json(t: &Thread) -> Value {
         "session": t.session.as_ref().or(t.resume.as_ref()),
         "folder": t.folder,
         "contextSize": t.context_size,
+        "ownCopy": t.place == Some(Place::Copy),
+        "copy": t.copy_id,
+        "trees": t.trees.iter().map(Tree::to_json).collect::<Vec<_>>(),
     })
 }
 
@@ -152,8 +158,33 @@ pub(super) fn from_json(v: &Value) -> Option<Thread> {
         })
         .filter(|c| c.upto <= messages.len())
         .collect();
+    // (a folder's name of ours, not a path)
+    let copy_id = Some(s(&v["copy"]))
+        .filter(|c| c.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+        .unwrap_or_default();
+    let at = super::copies::root().join(&copy_id);
+    let trees: Vec<Tree> = v["trees"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Tree::from_json)
+        .collect();
+    let there = |t: &Tree| t.dir.starts_with(&at) && t.dir.is_dir() && t.repo.is_dir();
+    let trees = if copy_id.is_empty() || !trees.iter().all(there) {
+        Vec::new()
+    } else {
+        trees
+    };
     let mut t = Thread {
         title: s(&v["title"]),
+        place: Some(if v["ownCopy"] == true {
+            Place::Copy
+        } else {
+            Place::Project
+        }),
+        copy_id,
+        trees,
+        restored: true,
         // the system prompt is made anew, so Claude's thinking so far is
         // not sent again
         thinking_from: messages.len(),
@@ -225,10 +256,16 @@ pub(super) fn load(dir: &Path) -> Vec<Thread> {
         })
         .collect();
     out.sort_by_key(|t| std::cmp::Reverse(t.updated));
-    for t in out.iter().skip(MAX_THREADS) {
-        delete(dir, t);
-    }
-    out.truncate(MAX_THREADS);
+    let mut n = 0;
+    out.retain(|t| {
+        n += 1;
+        // (one with a copy may have changes to review)
+        let keep = n <= MAX_THREADS || !t.trees.is_empty();
+        if !keep {
+            delete(dir, t);
+        }
+        keep
+    });
     out
 }
 

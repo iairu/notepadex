@@ -12,6 +12,7 @@
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
@@ -19,6 +20,7 @@
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
+//! - `folders` syncs a folder with another device, through a Dropbox in memory.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
@@ -28,6 +30,7 @@
 //! - `motion` turns the animations off, and looks for any left.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `note_links` renames notes, and their links follow.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `session` types in a large document while the session is stored.
@@ -59,6 +62,7 @@ mod cells;
 mod clones;
 mod compare;
 mod completion;
+mod csv_table;
 mod database;
 mod debugger;
 mod diagram;
@@ -66,6 +70,7 @@ mod dialogs;
 mod driver;
 mod fields;
 mod find_files;
+mod folders;
 mod graph;
 mod help;
 mod large;
@@ -74,6 +79,7 @@ mod macros;
 mod many;
 mod menus;
 mod motion;
+mod note_links;
 mod plugin_popups;
 mod project;
 mod raster;

@@ -142,7 +142,7 @@ impl Drawing {
 #[derive(Default)]
 pub struct Boards {
     /// Tabs shown as XML (by tab id).
-    as_text: HashSet<u64>,
+    pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
     side: side::Side,
     /// The diagrams' font, once found.

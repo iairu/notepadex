@@ -154,8 +154,7 @@ pub fn live_key(id: i32) -> Option<String> {
 
 /// Whether the active editor shows a Markdown document rendered live.
 pub fn live(app: &App) -> bool {
-    app.live_markdown.on
-        && !app.tabs.is_empty()
+    !app.tabs.is_empty()
         && app.tabs[app.active.min(app.tabs.len() - 1)]
             .view
             .live_md
