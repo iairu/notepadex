@@ -12,7 +12,37 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::Arc;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
+
+/// How many kernels' threads there are.
+static RUNNING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
+/// Counts a kernel's thread as long as it is there.
+struct Counted;
+
+impl Counted {
+    fn new() -> Counted {
+        *RUNNING.0.lock().unwrap_or_else(|e| e.into_inner()) += 1;
+        Counted
+    }
+}
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        *RUNNING.0.lock().unwrap_or_else(|e| e.into_inner()) -= 1;
+        RUNNING.1.notify_all();
+    }
+}
+
+/// Waits until the kernels that were dropped have ended, at most `limit`:
+/// before the program ends, which would leave them running. False: some
+/// have not.
+pub fn wait_all(limit: Duration) -> bool {
+    let running = RUNNING.0.lock().unwrap_or_else(|e| e.into_inner());
+    let left = RUNNING.1.wait_timeout_while(running, limit, |n| *n > 0);
+    *left.unwrap_or_else(|e| e.into_inner()).0 == 0
+}
 
 /// What a kernel tells.
 #[derive(Debug, Clone, PartialEq)]
@@ -138,6 +168,7 @@ impl Kernel {
             launch: Launch::BuiltIn {
                 program: String::new(),
                 language: language.to_string(),
+                env: Default::default(),
             },
             dir: None,
             place: Place::On(server.clone()),
@@ -180,9 +211,13 @@ impl Kernel {
         };
         let here = spec.place == Place::Here;
         let cwd = cwd.filter(|d| !here || d.is_dir()).map(Path::to_path_buf);
+        let counted = Counted::new();
         let spawned = std::thread::Builder::new()
             .name(format!("kernel {}", spec.name))
-            .spawn(move || body(cwd, cmds, emit));
+            .spawn(move || {
+                let _counted = counted;
+                body(cwd, cmds, emit)
+            });
         if let Err(e) = spawned {
             let _ = etx.send(Event::Died {
                 message: e.to_string(),
@@ -256,9 +291,11 @@ fn launch(spec: KernelSpec, cwd: Option<PathBuf>, cmds: Receiver<Cmd>, emit: Emi
             }
             None => crate::jupyter::run(&spec.name, argv, env, interrupt_message, cwd, cmds, emit),
         },
-        Launch::BuiltIn { program, language } => {
-            crate::repl::run(server, &program, &language, cwd, cmds, emit)
-        }
+        Launch::BuiltIn {
+            program,
+            language,
+            env,
+        } => crate::repl::run(server, &program, &language, env, cwd, cmds, emit),
     }
 }
 

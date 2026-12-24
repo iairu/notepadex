@@ -8,6 +8,7 @@ use crate::kernel::{no_window, sigint, Cmd, Emit, Event, Tail};
 use crate::output::Output;
 use nex_core::ssh::{quote, Server};
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -131,6 +132,7 @@ pub(crate) fn run(
     server: Option<&Server>,
     program: &str,
     language: &str,
+    env: BTreeMap<String, String>,
     cwd: Option<PathBuf>,
     cmds: Receiver<Cmd>,
     emit: Emit,
@@ -153,7 +155,7 @@ pub(crate) fn run(
         }
         None => {
             let mut cmd = Command::new(program);
-            cmd.args(args).env("PYTHONIOENCODING", "utf-8");
+            cmd.args(args).envs(&env).env("PYTHONIOENCODING", "utf-8");
             if let Some(d) = &cwd {
                 cmd.current_dir(d);
             }

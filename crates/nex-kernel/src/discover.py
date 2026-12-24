@@ -18,14 +18,20 @@ def prefix(p):
         dirs.append(os.path.join(p, "share", "jupyter"))
 
 
+# the nearest folder with virtual environments, by any name
 here = os.getcwd()
 while True:
-    for name in (".venv", "venv", "env"):
+    usual = [".venv", "venv", ".env", "env"]
+    other = [os.path.basename(os.path.dirname(f)) for f in sorted(glob.glob(os.path.join(here, "*", "pyvenv.cfg")))]
+    for name in usual + [n for n in other if n not in usual]:
         prefix(os.path.join(here, name))
+    if pythons:
+        break
     up = os.path.dirname(here)
     if up == here:
         break
     here = up
+project = pythons[0] if pythons else None
 for k in ("VIRTUAL_ENV", "CONDA_PREFIX"):
     if env(k):
         prefix(env(k))
@@ -41,8 +47,28 @@ for d in ("miniconda3", "anaconda3", "miniforge3", "mambaforge"):
 if os.path.isdir("/opt/conda"):
     prefix("/opt/conda")
 
+
+def runs_kernels(python):
+    test = subprocess.run([python, "-c", "import ipykernel"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return test.returncode == 0
+
+
+def ipykernel(python, title):
+    argv = [python, "-m", "ipykernel_launcher", "-f", "{connection_file}"]
+    return {"argv": argv, "display_name": title, "language": "python"}
+
+
 out = []
 names = set()
+# the project's environment comes first, and "own" names it when it can only
+# run the built-in REPL
+if project:
+    title = os.path.basename(os.path.dirname(os.path.dirname(project)))
+    if runs_kernels(project):
+        out.append({"name": "env:" + project, "dir": "", "spec": ipykernel(project, "Python (%s)" % title)})
+        project = None
+    else:
+        project = title
 for d in dirs:
     for f in sorted(glob.glob(os.path.join(d, "kernels", "*", "kernel.json"))):
         folder = os.path.dirname(f)
@@ -63,9 +89,7 @@ for d in dirs:
         out.append({"name": name, "dir": folder, "spec": spec})
 if not any((k["spec"].get("language") or "").lower() == "python" for k in out):
     for p in dict.fromkeys(pythons):
-        test = subprocess.run([p, "-c", "import ipykernel"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if test.returncode == 0:
-            argv = [p, "-m", "ipykernel_launcher", "-f", "{connection_file}"]
-            out.append({"name": "python3", "dir": "", "spec": {"argv": argv, "display_name": "Python 3 (ipykernel)", "language": "python"}})
+        if runs_kernels(p):
+            out.append({"name": "python3", "dir": "", "spec": ipykernel(p, "Python 3 (ipykernel)")})
             break
-sys.stdout.write("\x1eNEX" + json.dumps({"kernels": out, "python": pythons[0], "node": shutil.which("node")}) + "\n")
+sys.stdout.write("\x1eNEX" + json.dumps({"kernels": out, "python": pythons[0], "own": project, "node": shutil.which("node")}) + "\n")

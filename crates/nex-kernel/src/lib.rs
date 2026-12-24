@@ -31,6 +31,8 @@ pub mod remote;
 #[cfg(not(target_arch = "wasm32"))]
 mod repl;
 #[cfg(not(target_arch = "wasm32"))]
+mod watch;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod web;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod zmtp;

@@ -96,6 +96,7 @@ mod notes_media;
 mod pdf;
 mod plugin_popups;
 mod project;
+mod python_env;
 mod raster;
 mod replace_files;
 mod saving;

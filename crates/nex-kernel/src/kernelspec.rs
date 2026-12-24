@@ -19,7 +19,11 @@ pub enum Launch {
         interrupt_message: bool,
     },
     /// NotepadEX's own REPL with this interpreter (`python3`, `node`).
-    BuiltIn { program: String, language: String },
+    BuiltIn {
+        program: String,
+        language: String,
+        env: BTreeMap<String, String>,
+    },
 }
 
 /// The computer a kernel runs on.
@@ -47,6 +51,43 @@ impl std::fmt::Debug for WebServer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("WebServer").field("url", &self.url).finish()
     }
+}
+
+/// What the names of the kernels of Python environments start with.
+const ENVIRONMENT: &str = "env:";
+
+/// Is ipykernel installed in the Python environment at `prefix`? Asks its
+/// interpreter when its files do not tell.
+fn has_ipykernel(prefix: &Path, interpreter: &Path) -> bool {
+    let has = |site: PathBuf| site.join("ipykernel").is_dir();
+    if has(prefix.join("Lib").join("site-packages")) {
+        return true;
+    }
+    let libs = std::fs::read_dir(prefix.join("lib")).into_iter().flatten();
+    let mut libs = libs.flatten().map(|e| e.path().join("site-packages"));
+    if libs.any(has) {
+        return true;
+    }
+    let cfg = std::fs::read_to_string(prefix.join("pyvenv.cfg")).unwrap_or_default();
+    let shares = |l: &str| l.contains("include-system-site-packages") && l.contains("true");
+    if !cfg.is_empty() && !cfg.lines().any(shares) {
+        return false;
+    }
+    let find =
+        "import importlib.util, sys; sys.exit(importlib.util.find_spec('ipykernel') is None)";
+    let mut cmd = std::process::Command::new(interpreter);
+    cmd.args(["-c", find])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    crate::kernel::no_window(&mut cmd);
+    cmd.status().is_ok_and(|s| s.success())
+}
+
+/// A name every Python kernel may have, so that it says nothing about which
+/// one a notebook wants.
+pub fn is_any_python(name: &str) -> bool {
+    matches!(name, "python" | "python2" | "python3")
 }
 
 /// A kernel that can be started.
@@ -99,6 +140,78 @@ impl KernelSpec {
             dir: dir.map(Path::to_path_buf),
             place: Place::Here,
         })
+    }
+
+    /// The kernel of the Python environment `label` in folder `prefix`:
+    /// its ipykernel, else the built-in REPL with its interpreter. `env`:
+    /// the variables that activate it.
+    pub fn of_environment(
+        label: &str,
+        prefix: &Path,
+        interpreter: &Path,
+        env: impl IntoIterator<Item = (String, String)>,
+    ) -> KernelSpec {
+        let program = interpreter.to_string_lossy().into_owned();
+        let env = env.into_iter().collect();
+        let jupyter = has_ipykernel(prefix, interpreter);
+        KernelSpec {
+            name: format!("{ENVIRONMENT}{program}"),
+            display_name: if jupyter {
+                label.to_string()
+            } else {
+                format!("{label}, built-in REPL")
+            },
+            language: "python".into(),
+            launch: if jupyter {
+                let args = ["-m", "ipykernel_launcher", "-f", "{connection_file}"];
+                Launch::Jupyter {
+                    argv: std::iter::once(program)
+                        .chain(args.map(String::from))
+                        .collect(),
+                    env,
+                    interrupt_message: false,
+                }
+            } else {
+                Launch::BuiltIn {
+                    program,
+                    language: "python".into(),
+                    env,
+                }
+            },
+            dir: None,
+            place: Place::Here,
+        }
+    }
+
+    /// It is a Python environment's of the project, no installed
+    /// kernelspec.
+    pub fn is_environment(&self) -> bool {
+        self.name.starts_with(ENVIRONMENT)
+    }
+
+    /// `python` in the command line of a kernel installed in an environment
+    /// is that environment's, whatever is on the `PATH`. `data`: the
+    /// `share/jupyter` it is in.
+    fn own_python(&mut self, data: &Path) {
+        let Launch::Jupyter { argv, .. } = &mut self.launch else {
+            return;
+        };
+        let Some(prefix) = data.parent().and_then(Path::parent) else {
+            return;
+        };
+        let bare = argv[0].strip_suffix(".exe").unwrap_or(&argv[0]);
+        if !matches!(bare, "python" | "python3") {
+            return;
+        }
+        let places = [
+            "bin/python",
+            "bin/python3",
+            "Scripts/python.exe",
+            "python.exe",
+        ];
+        if let Some(p) = places.iter().map(|p| prefix.join(p)).find(|p| p.is_file()) {
+            argv[0] = p.to_string_lossy().into_owned();
+        }
     }
 
     pub fn is_builtin(&self) -> bool {
@@ -187,7 +300,8 @@ pub fn find_in(dirs: &[PathBuf]) -> Vec<KernelSpec> {
             let Ok(json) = std::fs::read_to_string(dir.join("kernel.json")) else {
                 continue;
             };
-            if let Some(k) = KernelSpec::parse(&name, Some(&dir), &json) {
+            if let Some(mut k) = KernelSpec::parse(&name, Some(&dir), &json) {
+                k.own_python(d);
                 out.push(k);
             }
         }
@@ -212,6 +326,7 @@ pub fn builtins() -> Vec<KernelSpec> {
             launch: Launch::BuiltIn {
                 program: p.to_string(),
                 language: "python".into(),
+                env: Default::default(),
             },
             dir: None,
             place: Place::Here,
@@ -225,6 +340,7 @@ pub fn builtins() -> Vec<KernelSpec> {
             launch: Launch::BuiltIn {
                 program: "node".into(),
                 language: "javascript".into(),
+                env: Default::default(),
             },
             dir: None,
             place: Place::Here,
@@ -242,13 +358,19 @@ pub fn discover() -> Vec<KernelSpec> {
 }
 
 /// The kernel for a document in `language` (lowercase): the one a
-/// notebook names, else a Jupyter kernel of the language (`python3`
-/// first for Python), else a built-in REPL.
+/// notebook names, else that of the project's Python environment, else a
+/// Jupyter kernel of the language (`python3` first for Python), else a
+/// built-in REPL.
 pub fn pick<'a>(
     specs: &'a [KernelSpec],
     language: &str,
     named: Option<&str>,
 ) -> Option<&'a KernelSpec> {
+    let own = || specs.iter().find(|k| k.is_environment());
+    let asks_any = named.is_none_or(is_any_python);
+    if let Some(k) = own().filter(|k| asks_any && k.language == language) {
+        return Some(k);
+    }
     if let Some(n) = named {
         if let Some(k) = specs.iter().find(|k| k.name == n) {
             return Some(k);
@@ -258,10 +380,9 @@ pub fn pick<'a>(
         k.language == language
             || (language == "typescript" && k.language == "javascript" && !k.is_builtin())
     };
-    specs
-        .iter()
+    own()
         .filter(same)
-        .find(|k| k.name == "python3")
+        .or_else(|| specs.iter().filter(same).find(|k| k.name == "python3"))
         .or_else(|| specs.iter().filter(same).find(|k| !k.is_builtin()))
         .or_else(|| specs.iter().find(same))
 }
@@ -347,6 +468,7 @@ mod tests {
             launch: Launch::BuiltIn {
                 program: "python3".into(),
                 language: "python".into(),
+                env: Default::default(),
             },
             dir: None,
             place: Place::Here,

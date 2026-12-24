@@ -25,6 +25,8 @@ pub enum Kind {
     Conda,
     /// The environment the editor was started in (`VIRTUAL_ENV`).
     Active,
+    /// An interpreter the user linked that is in no environment.
+    Interpreter,
 }
 
 impl Kind {
@@ -35,6 +37,7 @@ impl Kind {
             Kind::Poetry => "Poetry",
             Kind::Conda => "conda",
             Kind::Active => "active",
+            Kind::Interpreter => "interpreter",
         }
     }
 }
@@ -74,10 +77,27 @@ impl PythonEnv {
         }
     }
 
+    /// What tells it from the others: its folder, for an interpreter in no
+    /// environment its program.
+    pub fn place(&self) -> &Path {
+        match self.kind {
+            Kind::Interpreter => &self.interpreter,
+            _ => &self.prefix,
+        }
+    }
+
     /// The folder holding its programs (`bin`, `Scripts`, or the prefix
     /// for conda on Windows), first on `PATH`.
     pub fn bin_dirs(&self) -> Vec<PathBuf> {
         let p = &self.prefix;
+        if self.kind == Kind::Interpreter {
+            // (Windows: python.exe in the prefix, pip.exe in Scripts)
+            let own = self.interpreter.parent().unwrap_or(p).to_path_buf();
+            let scripts = p.join("Scripts");
+            return std::iter::once(own)
+                .chain(scripts.is_dir().then_some(scripts))
+                .collect();
+        }
         if p.join("bin").is_dir() {
             return vec![p.join("bin")];
         }
@@ -104,6 +124,9 @@ impl PythonEnv {
             .unwrap_or_else(|_| base.to_string_lossy().into_owned());
         let prefix = self.prefix.to_string_lossy().into_owned();
         let mut vars = vec![("PATH".to_string(), path)];
+        if self.kind == Kind::Interpreter {
+            return vars;
+        }
         if self.kind == Kind::Conda {
             vars.push(("CONDA_PREFIX".into(), prefix));
             vars.push(("CONDA_DEFAULT_ENV".into(), self.name.clone()));
@@ -176,6 +199,74 @@ fn venv_at(dir: &Path, kind: Kind) -> Option<PythonEnv> {
         prefix: dir.to_path_buf(),
         interpreter,
         version: pyvenv_version(&cfg),
+    })
+}
+
+/// The folder names virtual environments usually have, the most usual first.
+pub const VENV_FOLDERS: [&str; 6] = [".venv", "venv", ".env", "env", "virtualenv", ".virtualenv"];
+
+/// The virtual environments in folder `dir`, by their folder: the usual
+/// names, then any other folder that is one.
+pub fn venvs_in(dir: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = VENV_FOLDERS
+        .iter()
+        .map(|n| dir.join(n))
+        .filter(|p| p.join("pyvenv.cfg").is_file())
+        .collect();
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let mut others: Vec<PathBuf> = entries
+        .map(|e| e.path())
+        .filter(|p| !found.contains(p) && p.join("pyvenv.cfg").is_file())
+        .collect();
+    others.sort();
+    found.extend(others);
+    found
+}
+
+/// The environment at `path`, which the user picked: the folder of one, or
+/// an interpreter, in an environment or not.
+pub fn at(path: &Path) -> Option<PythonEnv> {
+    let of = |prefix: &Path| venv_at(prefix, Kind::Venv).or_else(|| conda_at(prefix, None));
+    if path.is_dir() {
+        // (also its `bin` or `Scripts`, and the folder of the project)
+        let near = of(path).or_else(|| of(path.parent()?));
+        return near
+            .or_else(|| of(venvs_in(path).first()?))
+            .or_else(|| interpreter_at(&interpreter_of(path)?));
+    }
+    // <prefix>/bin/python, <prefix>\Scripts\python.exe, <prefix>\python.exe
+    let folder = path.parent()?;
+    of(folder)
+        .or_else(|| of(folder.parent()?))
+        .or_else(|| interpreter_at(path))
+}
+
+/// An interpreter in no environment: asked for its version, which also says
+/// that it is one.
+fn interpreter_at(path: &Path) -> Option<PythonEnv> {
+    let mut cmd = std::process::Command::new(path);
+    cmd.args([
+        "-c",
+        "import sys; print('%d.%d.%d' % sys.version_info[:3]); print(sys.prefix)",
+    ])
+    .stdin(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        // CREATE_NO_WINDOW
+        std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
+    }
+    let out = cmd.output().ok().filter(|o| o.status.success())?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut lines = text.lines().map(str::trim);
+    let version = lines
+        .next()
+        .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))?;
+    Some(PythonEnv {
+        kind: Kind::Interpreter,
+        name: path.display().to_string(),
+        prefix: PathBuf::from(lines.next()?),
+        interpreter: path.to_path_buf(),
+        version: Some(version.to_string()),
     })
 }
 
@@ -350,19 +441,8 @@ pub fn detect(root: &Path) -> Vec<PythonEnv> {
         let p = if p.is_absolute() { p } else { root.join(p) };
         push(venv_at(&p, Kind::Uv), &mut found);
     }
-    for dir in [".venv", "venv", ".env", "env", "virtualenv", ".virtualenv"] {
-        push(venv_at(&root.join(dir), local_kind), &mut found);
-    }
-    // any other folder of the project that is a virtual environment
-    if let Ok(entries) = std::fs::read_dir(root) {
-        let mut others: Vec<PathBuf> = entries
-            .filter_map(|e| e.ok().map(|e| e.path()))
-            .filter(|p| p.join("pyvenv.cfg").is_file())
-            .collect();
-        others.sort();
-        for p in others {
-            push(venv_at(&p, local_kind), &mut found);
-        }
+    for p in venvs_in(root) {
+        push(venv_at(&p, local_kind), &mut found);
     }
     if poetry {
         if let (Some(name), Some(cache)) = (&name, poetry_cache()) {

@@ -193,6 +193,41 @@ impl Output {
 
     /// The text rows the editor shows for it.
     pub fn rows(&self) -> Vec<Row> {
+        self.first_rows(usize::MAX).0
+    }
+
+    /// The first `most` rows, and how many there are: what shows of a long
+    /// output, without reading all of it each time it grows.
+    pub fn first_rows(&self, most: usize) -> (Vec<Row>, usize) {
+        if let Output::Stream { name, text } = self {
+            let text = text.strip_suffix('\n').unwrap_or(text);
+            let count = 1 + text.bytes().filter(|b| *b == b'\n').count();
+            let end = match most {
+                0 => 0,
+                n => text
+                    .match_indices('\n')
+                    .nth(n - 1)
+                    .map_or(text.len(), |m| m.0),
+            };
+            let kind = match name.as_str() {
+                "stderr" => RowKind::Stderr,
+                _ => RowKind::Stdout,
+            };
+            let first = if most == 0 {
+                Vec::new()
+            } else {
+                terminal_lines(&text[..end])
+            };
+            let rows = first.into_iter().map(|text| Row { text, kind });
+            return (rows.collect(), count);
+        }
+        let mut rows = self.all_rows();
+        let count = rows.len();
+        rows.truncate(most);
+        (rows, count)
+    }
+
+    fn all_rows(&self) -> Vec<Row> {
         let rows = |text: &str, kind| -> Vec<Row> {
             terminal_lines(text)
                 .into_iter()
@@ -200,14 +235,7 @@ impl Output {
                 .collect()
         };
         match self {
-            Output::Stream { name, text } => rows(
-                text.strip_suffix('\n').unwrap_or(text),
-                if name == "stderr" {
-                    RowKind::Stderr
-                } else {
-                    RowKind::Stdout
-                },
-            ),
+            Output::Stream { .. } => Vec::new(),
             Output::Data { data, .. } => {
                 let mut out = Vec::new();
                 if let Some((mime, size)) = self.image() {
