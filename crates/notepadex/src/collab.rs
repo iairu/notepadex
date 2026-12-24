@@ -211,6 +211,12 @@ impl Collab {
         self.relay = stored["relay"].as_str().unwrap_or(RELAY).into();
     }
 
+    /// The name to sign comments with.
+    pub fn author(&mut self) -> String {
+        self.load();
+        self.name.trim().to_string()
+    }
+
     fn store(&self) {
         // only a choice is kept: another version may offer another relay
         let relay = self.relay.trim();

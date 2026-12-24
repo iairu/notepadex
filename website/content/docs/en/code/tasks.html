@@ -15,6 +15,14 @@ description: Run build commands, tests and scripts as tasks in NotepadEX, with Z
 </ul>
 <p>The task's output appears in the <a href="/docs/code/terminal/">terminal</a> panel, marked ▶ while running, ✓ when it succeeded and ✗ when it failed.</p>
 
+<h2>Errors in the editor</h2>
+<p>When a task writes an error with a file and a line, NotepadEX underlines it in that file: red for errors, yellow for warnings. Rest the pointer on it for the message. <b>NPP Plug-Ins &gt; Language Server &gt; Show Problems</b> lists them for all files together with what the language servers report, and the status bar counts them.</p>
+<ul>
+<li>The forms of common tools are known: cargo and rustc, gcc, clang, MSVC and MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP and more.</li>
+<li>An underline moves with the text. It goes when you edit what it marks, when the task runs again, or with <b>Run &gt; Clear Build Errors</b>.</li>
+<li>Where a language server reports the same kind of problem on a line, the server's message is shown.</li>
+</ul>
+
 <h2>Run a one-off command</h2>
 <p>The task list works like Zed's task modal: type any command and press <kbd>Alt</kbd>+<kbd>Enter</kbd> (or <kbd>Enter</kbd> when no task matches) to run it as a one-off task. It is kept with the recent tasks, marked ↻, so you can run it again later.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Run build commands, tests and scripts as tasks in NotepadEX, with Z
   }
 ]</code></pre>
 <p>Commands can use Zed's variables, such as <code>$ZED_FILE</code> (the file's path), <code>$ZED_WORKTREE_ROOT</code> (the project folder), <code>$ZED_ROW</code> (the caret's line) and <code>${ZED_SELECTED_TEXT:default}</code>. A task whose variables have no value is not offered. A task with <code>"tags": ["rust-test"]</code> is also offered by the ▶ of Rust tests.</p>
+
+<h3>Tasks that run others first</h3>
+<p><code>depends_on</code> names the tasks that run before a task. When one of them fails, the task does not run. A task that only runs others needs no command.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>They run one after the other, or all at once with <code>"depends_order": "parallel"</code>. For a server or a watcher that goes on running, add <code>"background": true</code> to it: what depends on it does not wait for its end. In <code>.vscode/tasks.json</code>, <code>dependsOn</code>, <code>dependsOrder</code> and <code>isBackground</code> do the same, and tasks run all at once unless <code>dependsOrder</code> is <code>"sequence"</code>, as in VS Code.</p>
+
+<h3>Errors of other tools</h3>
+<p>For a tool whose errors are not recognized, <code>problem_matcher</code> describes them, as <code>problemMatcher</code> does in VS Code. <code>"problem_matcher": []</code> turns the underlines off for a task.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Tasks from extensions</h2>
 <p>An extension that adds a language can bring tasks for it in <code>languages/&lt;name&gt;/tasks.json</code>, in Zed's format. They are listed for documents in that language while the extension is enabled.</p>

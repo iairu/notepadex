@@ -11,8 +11,13 @@ use crate::store::{Entry, FileMeta, Store, WriteMode};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod folders;
 mod sessions;
 mod settings;
+use folders::Folders;
+#[cfg(all(feature = "host", not(target_arch = "wasm32")))]
+pub(crate) use folders::CHANGED;
+pub use folders::{FolderHere, FolderInfo, FolderState, LocalFolder};
 use sessions::{LocalSession, Merge, Scope};
 pub use sessions::{Manifest, SessionId, SessionInfo};
 pub use settings::MAX_SETTING_BYTES;
@@ -42,6 +47,9 @@ pub enum Action {
         /// run, if it was kept: a host that finds the document among its
         /// own tabs merges with it ([`merge_text`]).
         base: Option<Vec<u8>>,
+        /// The file of a synced folder of this device that has the same
+        /// name and content: what the document is here.
+        file: Option<String>,
     },
     /// Another device changed a document: replace the content. When this
     /// device had changed other lines of it, `bytes` has both changes.
@@ -73,6 +81,16 @@ pub enum Action {
     /// Another device changed a settings file ([`SyncEngine::set_setting`]):
     /// write this content to it and apply it.
     Setting { name: String, bytes: Vec<u8> },
+    /// A file of a synced folder was changed here and on another device in
+    /// a way that cannot be merged: this device's version is in `copy` now.
+    FolderConflict {
+        folder: String,
+        path: String,
+        copy: String,
+    },
+    /// A synced folder was removed from the cloud. Its files are still
+    /// here, and are no longer synced: the host stops naming the folder.
+    FolderGone { id: String, name: String },
 }
 
 #[derive(Debug, Default)]
@@ -93,6 +111,8 @@ pub struct Status {
     /// End of the last sync without an error, in milliseconds since 1970.
     pub last_sync_ms: Option<u64>,
     pub last_error: Option<String>,
+    /// Files of synced folders that wait for the next round.
+    pub files_left: usize,
 }
 
 /// The state of a document in the cloud when this device last agreed
@@ -157,6 +177,7 @@ impl Remote {
             || name.is_empty()
             || sessions::is_folder(id)
             || settings::is_folder(id)
+            || folders::is_folder(id)
         {
             return None;
         }
@@ -249,6 +270,8 @@ pub struct SyncEngine {
     /// The settings files taken from the cloud even when this device has
     /// none ([`SyncEngine::set_setting_scope`]).
     setting_scope: Vec<String>,
+    /// Synced folders ([`SyncEngine::set_folders`]).
+    folders: Folders,
 }
 
 /// A file name Dropbox accepts on every platform it syncs to.
@@ -315,6 +338,7 @@ impl SyncEngine {
             settings: BTreeMap::new(),
             remote_settings: BTreeMap::new(),
             setting_scope: Vec::new(),
+            folders: Folders::default(),
             merging: Vec::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
@@ -358,6 +382,7 @@ impl SyncEngine {
             documents: self.docs.len(),
             last_sync_ms: self.last_sync_ms,
             last_error: self.last_error.clone(),
+            files_left: self.folders.left(),
         }
     }
 
@@ -476,6 +501,9 @@ impl SyncEngine {
             auth::revoke(platform, self.client.provider, &tokens).await;
         }
         platform.drop_base(None);
+        if let Some(host) = platform.folders() {
+            host.drop_index(None);
+        }
         self.pending_auth = None;
         self.unlinked();
     }
@@ -498,6 +526,7 @@ impl SyncEngine {
         self.remote.clear();
         self.remote_sessions.clear();
         self.remote_settings.clear();
+        self.folders.forget_cloud();
         self.manifests.clear();
         for doc in self.docs.values_mut() {
             doc.base = None;
@@ -708,6 +737,9 @@ impl SyncEngine {
                     // The user removed the app in Dropbox.
                     self.tokens = None;
                     platform.drop_base(None);
+                    if let Some(host) = platform.folders() {
+                        host.drop_index(None);
+                    }
                     self.unlinked();
                 }
                 return Err(e);
@@ -732,6 +764,7 @@ impl SyncEngine {
             self.pull(platform, &token).await?;
             let mut first = self.sync_settings(platform, &token, actions).await?;
             if !self.documents {
+                self.sync_folders(platform, &token, actions).await?;
                 return Ok(first);
             }
             // Closed documents leave the cloud before the session's manifest
@@ -761,6 +794,8 @@ impl SyncEngine {
                     Err(e) => return Err(e),
                 }
             }
+            // Last: they can take long.
+            self.sync_folders(platform, &token, actions).await?;
             Ok(first)
         }
         .await;
@@ -779,6 +814,7 @@ impl SyncEngine {
                 self.remote.clear();
                 self.remote_sessions.clear();
                 self.remote_settings.clear();
+                self.folders.clear_listing();
             }
             let page = match self
                 .store
@@ -799,6 +835,8 @@ impl SyncEngine {
                             self.remote_sessions.insert(sid, remote);
                         } else if let Some((name, remote)) = settings::setting_meta(&meta) {
                             self.remote_settings.insert(name, remote);
+                        } else if self.folders.listed(&meta) {
+                            // (a file of a synced folder)
                         } else if let Some((id, remote)) = Remote::from_meta(&meta) {
                             self.remote.insert(id, remote);
                         }
@@ -806,6 +844,7 @@ impl SyncEngine {
                     Entry::Deleted(path) => {
                         if sessions::deleted(&mut self.remote_sessions, &path)
                             || settings::deleted(&mut self.remote_settings, &path)
+                            || self.folders.deleted(&path)
                         {
                             continue;
                         }
@@ -850,11 +889,14 @@ impl SyncEngine {
             }
             let base = platform.load_base(id);
             let (name, bytes) = self.fetch(platform, token, id, &remote).await?;
+            let hash = self.content_hash(&bytes);
+            let file = self.folder_file(platform, &name, &hash);
             actions.push(Action::Open {
                 id: id.to_owned(),
                 name,
                 bytes,
                 base,
+                file,
             });
             return Ok(());
         };
