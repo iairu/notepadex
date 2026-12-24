@@ -2021,6 +2021,7 @@ mod tests {
             python: "python3".into(),
             scratch: PathBuf::from("/s"),
             install: None,
+            allowed: Vec::new(),
             env: Vec::new(),
             there: None,
         };
@@ -2138,7 +2139,10 @@ mod tests {
             false,
         )
         .unwrap();
-        assert_eq!(p.fix.unwrap().1, "python3 -m pip install coverage");
+        let Some(Fix::Command(_, command)) = p.fix else {
+            panic!("no command");
+        };
+        assert_eq!(command, "python3 -m pip install coverage");
         assert!(missing("error: no such command: `llvm-cov`", "", false).is_some());
         assert!(missing("No module named pytester", "", false).is_none());
     }
