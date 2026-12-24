@@ -9,7 +9,7 @@ use crate::{
 };
 use futures_util::future::{select, Either};
 use futures_util::TryStreamExt;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 use tiberius::{
     AuthMethod, Client, ColumnData, ColumnType, EncryptionLevel, QueryItem, SqlBrowser,
@@ -30,6 +30,50 @@ pub struct Ms {
     open: bool,
     /// The connection cannot be used any more.
     broken: bool,
+    told: Arc<Told>,
+}
+
+/// What the server prints.
+type Told = Mutex<Vec<String>>;
+
+/// Hears it in the log of tiberius, which has no other way to tell (the
+/// target is one of our changes to it).
+struct Listener(Arc<Told>);
+
+impl tracing::Subscriber for Listener {
+    fn enabled(&self, m: &tracing::Metadata) -> bool {
+        *m.level() == tracing::Level::DEBUG && m.target() == "tiberius::info"
+    }
+
+    fn max_level_hint(&self) -> Option<tracing::level_filters::LevelFilter> {
+        Some(tracing::level_filters::LevelFilter::DEBUG)
+    }
+
+    fn event(&self, e: &tracing::Event) {
+        struct Text(String);
+        impl tracing::field::Visit for Text {
+            fn record_debug(&mut self, f: &tracing::field::Field, v: &dyn std::fmt::Debug) {
+                if f.name() == "message" {
+                    self.0 = format!("{v:?}");
+                }
+            }
+        }
+        let mut text = Text(String::new());
+        e.record(&mut text);
+        let mut list = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        // (a loop can print without end)
+        if list.len() < 1000 {
+            list.push(text.0);
+        }
+    }
+
+    fn new_span(&self, _: &tracing::span::Attributes) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+    fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record) {}
+    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+    fn enter(&self, _: &tracing::span::Id) {}
+    fn exit(&self, _: &tracing::span::Id) {}
 }
 
 fn error(e: tiberius::error::Error, sql: &str) -> Error {
@@ -145,12 +189,13 @@ impl Ms {
             stop: Arc::new(Notify::new()),
             open: false,
             broken: false,
+            told: Arc::default(),
         };
         // as the server's own tools have them; indexes on computed columns
         // need them
         ms.batch(
             "SET QUOTED_IDENTIFIER, ANSI_NULLS, ANSI_PADDING, ANSI_WARNINGS, ARITHABORT, CONCAT_NULL_YIELDS_NULL ON; \
-             SET NUMERIC_ROUNDABORT OFF; SET TEXTSIZE 2147483647",
+                 SET NUMERIC_ROUNDABORT OFF; SET TEXTSIZE 2147483647",
             Limit::rows(1),
         )?;
         let about = ms.batch(
@@ -175,6 +220,9 @@ impl Ms {
         }
         let stop = self.stop.clone();
         let client = &mut self.client;
+        let told = &self.told;
+        told.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        let hear = tracing::subscriber::set_default(Listener(told.clone()));
         let done = self.rt.block_on(async {
             let stopped = std::pin::pin!(stop.notified());
             let work = std::pin::pin!(read(client, text, limit));
@@ -183,6 +231,7 @@ impl Ms {
                 Either::Right(_) => None,
             }
         });
+        drop(hear);
         match done {
             Some(Ok(sets)) => Ok(sets),
             Some(Err(e)) => {
@@ -495,8 +544,13 @@ impl Backend for Ms {
                 return Err(e);
             }
         };
+        let list = &self.told;
+        let messages = std::mem::take(&mut *list.lock().unwrap_or_else(PoisonError::into_inner));
         // a plain query changes neither
         if first == "SELECT" && !sets.is_empty() {
+            if let Some(last) = sets.last_mut() {
+                last.messages = messages;
+            }
             return Ok(sets);
         }
         let n = self.state();
@@ -513,6 +567,9 @@ impl Backend for Ms {
             if let Some(last) = sets.last_mut() {
                 last.affected = n;
             }
+        }
+        if let Some(last) = sets.last_mut() {
+            last.messages = messages;
         }
         Ok(sets)
     }
