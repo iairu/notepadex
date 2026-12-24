@@ -3878,7 +3878,7 @@ mod tests {
 
     #[test]
     fn saving_loses_no_characters_unasked() {
-        let mut d = Document::from_text("a → b → 日\n");
+        let mut d = Document::with_text("a → b → 日\n", false);
         d.encoding = Encoding::CodePage(1252);
         let lost = d.lost_characters().unwrap();
         assert_eq!((lost.count, &lost.chars[..]), (3, &['→', '日'][..]));
