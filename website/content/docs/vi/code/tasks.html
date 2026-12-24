@@ -15,6 +15,14 @@ description: Chạy lệnh build, kiểm thử và script dưới dạng tác v�
 </ul>
 <p>Đầu ra của tác vụ xuất hiện trong bảng <a href="/docs/code/terminal/">terminal</a>, được đánh dấu ▶ khi đang chạy, ✓ khi thành công và ✗ khi thất bại.</p>
 
+<h2>Lỗi trong trình soạn thảo</h2>
+<p>Khi một tác vụ ghi ra lỗi kèm tệp và dòng, NotepadEX gạch chân lỗi đó trong tệp: lỗi màu đỏ, cảnh báo màu vàng. Để con trỏ lên đó để xem thông báo. <b>Trình cắm (NPP) &gt; Language Server &gt; Show Problems</b> liệt kê lỗi của mọi tệp cùng với những gì máy chủ ngôn ngữ báo, và thanh trạng thái đếm số lỗi.</p>
+<ul>
+<li>Dạng lỗi của các công cụ phổ biến đều được nhận ra: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP và nhiều công cụ khác.</li>
+<li>Đường gạch chân di chuyển theo văn bản. Nó mất đi khi bạn sửa chỗ được đánh dấu, khi tác vụ chạy lại, hoặc với <b>Chạy &gt; Clear Build Errors</b>.</li>
+<li>Nếu máy chủ ngôn ngữ báo cùng loại vấn đề trên một dòng, thông báo của máy chủ sẽ được hiển thị.</li>
+</ul>
+
 <h2>Chạy một lệnh một lần</h2>
 <p>Danh sách tác vụ hoạt động như hộp thoại tác vụ của Zed: gõ bất kỳ lệnh nào rồi nhấn <kbd>Alt</kbd>+<kbd>Enter</kbd> (hoặc <kbd>Enter</kbd> khi không có tác vụ nào khớp) để chạy nó như một tác vụ một lần. Lệnh được giữ cùng các tác vụ gần đây, đánh dấu ↻, để bạn có thể chạy lại sau.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Chạy lệnh build, kiểm thử và script dưới dạng tác v�
   }
 ]</code></pre>
 <p>Lệnh có thể dùng các biến của Zed, như <code>$ZED_FILE</code> (đường dẫn của tệp), <code>$ZED_WORKTREE_ROOT</code> (thư mục dự án), <code>$ZED_ROW</code> (dòng của con trỏ) và <code>${ZED_SELECTED_TEXT:default}</code>. Tác vụ có biến không có giá trị sẽ không được đề xuất. Tác vụ có <code>"tags": ["rust-test"]</code> cũng được đề xuất qua dấu ▶ của các bài kiểm thử Rust.</p>
+
+<h3>Tác vụ chạy tác vụ khác trước</h3>
+<p><code>depends_on</code> nêu các tác vụ chạy trước một tác vụ. Nếu một trong số đó thất bại, tác vụ sẽ không chạy. Tác vụ chỉ chạy các tác vụ khác thì không cần lệnh.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Chúng chạy lần lượt, hoặc chạy cùng lúc với <code>"depends_order": "parallel"</code>. Với máy chủ hay trình theo dõi chạy liên tục, hãy thêm <code>"background": true</code>: những gì phụ thuộc vào nó sẽ không chờ nó kết thúc. Trong <code>.vscode/tasks.json</code>, <code>dependsOn</code>, <code>dependsOrder</code> và <code>isBackground</code> làm điều tương tự, và các tác vụ chạy cùng lúc trừ khi <code>dependsOrder</code> là <code>"sequence"</code>, như trong VS Code.</p>
+
+<h3>Lỗi của công cụ khác</h3>
+<p>Với công cụ có lỗi không được nhận ra, <code>problem_matcher</code> mô tả dạng lỗi, giống như <code>problemMatcher</code> trong VS Code. <code>"problem_matcher": []</code> tắt gạch chân cho một tác vụ.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Tác vụ từ tiện ích mở rộng</h2>
 <p>Một tiện ích mở rộng thêm ngôn ngữ có thể mang theo các tác vụ cho ngôn ngữ đó trong <code>languages/&lt;name&gt;/tasks.json</code>, theo định dạng của Zed. Chúng được liệt kê cho các tài liệu thuộc ngôn ngữ đó khi tiện ích đang bật.</p>

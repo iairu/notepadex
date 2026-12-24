@@ -15,6 +15,14 @@ description: Zed와 VS Code의 tasks.json, 테스트와 main 옆의 재생 단�
 </ul>
 <p>작업의 출력은 <a href="/docs/code/terminal/">터미널</a> 패널에 나타나며, 실행 중에는 ▶, 성공하면 ✓, 실패하면 ✗로 표시됩니다.</p>
 
+<h2>편집기에 표시되는 오류</h2>
+<p>작업이 파일과 줄이 있는 오류를 출력하면 NotepadEX가 그 파일에 밑줄을 표시합니다. 오류는 빨간색, 경고는 노란색입니다. 포인터를 올려 두면 메시지가 보입니다. <b>플러그인 (NPP) &gt; Language Server &gt; Show Problems</b>에서 언어 서버가 보고한 내용과 함께 모든 파일의 오류를 볼 수 있고, 상태 표시줄에 개수가 표시됩니다.</p>
+<ul>
+<li>널리 쓰이는 도구의 형식을 인식합니다: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP 등.</li>
+<li>밑줄은 텍스트와 함께 이동합니다. 표시된 부분을 편집하거나, 작업을 다시 실행하거나, <b>실행 &gt; Clear Build Errors</b>를 선택하면 사라집니다.</li>
+<li>언어 서버가 같은 줄에서 같은 종류의 문제를 보고하면 서버의 메시지가 표시됩니다.</li>
+</ul>
+
 <h2>일회성 명령 실행</h2>
 <p>작업 목록은 Zed의 작업 모달처럼 동작합니다. 아무 명령이나 입력하고 <kbd>Alt</kbd>+<kbd>Enter</kbd>를 누르면(일치하는 작업이 없으면 <kbd>Enter</kbd>) 일회성 작업으로 실행됩니다. 실행한 명령은 ↻ 표시와 함께 최근 작업에 남아 나중에 다시 실행할 수 있습니다.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Zed와 VS Code의 tasks.json, 테스트와 main 옆의 재생 단�
   }
 ]</code></pre>
 <p>명령에는 <code>$ZED_FILE</code>(파일 경로), <code>$ZED_WORKTREE_ROOT</code>(프로젝트 폴더), <code>$ZED_ROW</code>(캐럿이 있는 줄), <code>${ZED_SELECTED_TEXT:default}</code> 같은 Zed 변수를 쓸 수 있습니다. 변수에 값이 없는 작업은 목록에 나오지 않습니다. <code>"tags": ["rust-test"]</code>가 붙은 작업은 Rust 테스트의 ▶에서도 제공됩니다.</p>
+
+<h3>다른 작업을 먼저 실행하는 작업</h3>
+<p><code>depends_on</code>에는 작업 전에 실행할 작업을 적습니다. 그중 하나라도 실패하면 작업은 실행되지 않습니다. 다른 작업만 실행하는 작업에는 명령이 필요 없습니다.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>작업은 차례로 실행되며, <code>"depends_order": "parallel"</code>을 쓰면 한꺼번에 실행됩니다. 계속 실행되는 서버나 감시 프로그램에는 <code>"background": true</code>를 추가하세요. 여기에 의존하는 작업은 끝나기를 기다리지 않습니다. <code>.vscode/tasks.json</code>에서는 <code>dependsOn</code>, <code>dependsOrder</code>, <code>isBackground</code>가 같은 역할을 하며, VS Code처럼 <code>dependsOrder</code>가 <code>"sequence"</code>가 아니면 한꺼번에 실행됩니다.</p>
+
+<h3>다른 도구의 오류</h3>
+<p>오류가 인식되지 않는 도구는 VS Code의 <code>problemMatcher</code>처럼 <code>problem_matcher</code>로 형식을 설명합니다. <code>"problem_matcher": []</code>는 그 작업의 밑줄을 끕니다.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>확장의 작업</h2>
 <p>언어를 추가하는 확장은 그 언어용 작업을 Zed 형식으로 <code>languages/&lt;name&gt;/tasks.json</code>에 담을 수 있습니다. 확장이 켜져 있는 동안 해당 언어의 문서에 표시됩니다.</p>

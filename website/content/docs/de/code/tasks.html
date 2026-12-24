@@ -15,6 +15,14 @@ description: Führen Sie Builds, Tests und Skripte als Tasks aus: tasks.json von
 </ul>
 <p>Die Ausgabe des Tasks erscheint im Fenster <a href="/docs/code/terminal/">Terminal</a>, markiert mit ▶ während er läuft, mit ✓ bei Erfolg und mit ✗ bei einem Fehler.</p>
 
+<h2>Fehler im Editor</h2>
+<p>Wenn ein Task einen Fehler mit Datei und Zeile ausgibt, unterstreicht NotepadEX ihn in dieser Datei: Fehler rot, Warnungen gelb. Halten Sie den Mauszeiger darauf, um die Meldung zu sehen. <b>Plugins (NPP) &gt; Language Server &gt; Show Problems</b> listet sie für alle Dateien auf, zusammen mit den Meldungen der Sprachserver, und die Statusleiste zählt sie.</p>
+<ul>
+<li>Die Formen gängiger Werkzeuge sind bekannt: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP und weitere.</li>
+<li>Eine Unterstreichung wandert mit dem Text. Sie verschwindet, wenn Sie die markierte Stelle bearbeiten, wenn der Task erneut läuft oder mit <b>Ausführen &gt; Clear Build Errors</b>.</li>
+<li>Meldet ein Sprachserver in einer Zeile dieselbe Art von Problem, wird die Meldung des Servers angezeigt.</li>
+</ul>
+
 <h2>Einen einmaligen Befehl ausführen</h2>
 <p>Die Taskliste funktioniert wie das Task-Fenster von Zed: Geben Sie einen beliebigen Befehl ein und drücken Sie <kbd>Alt</kbd>+<kbd>Enter</kbd> (oder <kbd>Enter</kbd>, wenn kein Task passt), um ihn als einmaligen Task auszuführen. Er bleibt mit ↻ markiert bei den zuletzt ausgeführten Tasks, sodass Sie ihn später erneut ausführen können.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Führen Sie Builds, Tests und Skripte als Tasks aus: tasks.json von
   }
 ]</code></pre>
 <p>Befehle können die Variablen von Zed verwenden, etwa <code>$ZED_FILE</code> (Pfad der Datei), <code>$ZED_WORKTREE_ROOT</code> (Projektordner), <code>$ZED_ROW</code> (Zeile des Cursors) und <code>${ZED_SELECTED_TEXT:default}</code>. Ein Task, dessen Variablen keinen Wert haben, wird nicht angeboten. Ein Task mit <code>"tags": ["rust-test"]</code> wird zusätzlich über das ▶ von Rust-Tests angeboten.</p>
+
+<h3>Tasks, die zuerst andere ausführen</h3>
+<p><code>depends_on</code> nennt die Tasks, die vor einem Task laufen. Schlägt einer davon fehl, läuft der Task nicht. Ein Task, der nur andere ausführt, braucht keinen Befehl.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Sie laufen nacheinander oder mit <code>"depends_order": "parallel"</code> alle gleichzeitig. Bei einem Server oder Beobachter, der weiterläuft, ergänzen Sie <code>"background": true</code>: Was davon abhängt, wartet dann nicht auf sein Ende. In <code>.vscode/tasks.json</code> bewirken <code>dependsOn</code>, <code>dependsOrder</code> und <code>isBackground</code> dasselbe, und Tasks laufen alle gleichzeitig, sofern <code>dependsOrder</code> nicht <code>"sequence"</code> ist, wie in VS Code.</p>
+
+<h3>Fehler anderer Werkzeuge</h3>
+<p>Für ein Werkzeug, dessen Fehler nicht erkannt werden, beschreibt <code>problem_matcher</code> sie, wie es <code>problemMatcher</code> in VS Code tut. <code>"problem_matcher": []</code> schaltet die Unterstreichungen für einen Task aus.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Tasks aus Erweiterungen</h2>
 <p>Eine Erweiterung, die eine Sprache hinzufügt, kann dafür Tasks in <code>languages/&lt;name&gt;/tasks.json</code> im Format von Zed mitbringen. Sie werden für Dokumente in dieser Sprache angezeigt, solange die Erweiterung aktiviert ist.</p>
