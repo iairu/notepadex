@@ -158,6 +158,7 @@ mod pace;
 mod palette;
 mod palette_live;
 mod panels;
+mod passwords;
 mod pdf_view;
 mod platform;
 mod plugins_admin;

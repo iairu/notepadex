@@ -1,6 +1,7 @@
 //! The keys this computer keeps for NotepadEX, and what is encrypted with
 //! them: unsaved text in the stored sessions, changed workbooks that are in
-//! no file yet, and the keys of channels.
+//! no file yet, the keys of channels, and the passwords in
+//! [`crate::passwords`].
 //!
 //! The keys are in the system's credential store ([`crate::agent::secrets`]),
 //! each under an account of its own that is never written again. A file in
@@ -95,6 +96,17 @@ fn dir() -> PathBuf {
 pub fn read_note(name: &str) -> Option<String> {
     let text = std::fs::read_to_string(dir().join(name)).ok()?;
     Some(text.trim().to_owned()).filter(|t| !t.is_empty())
+}
+
+/// There is such a file, even when it cannot be read.
+pub fn has_note(name: &str) -> bool {
+    !matches!(dir().join(name).try_exists(), Ok(false))
+}
+
+/// True when there is no such file any more.
+pub fn remove_note(name: &str) -> bool {
+    let gone = std::fs::remove_file(dir().join(name));
+    gone.is_ok() || !has_note(name)
 }
 
 /// Writes a file that only the user can read.

@@ -13,7 +13,8 @@
 //! uses, and the folders tied to one, stay on the device.
 //!
 //! The settings folder of Preferences > Cloud & Link belongs to each device
-//! and is not synced.
+//! and is not synced. Neither are passwords, such as the GitHub token of
+//! Preferences > Integrations: they are not in these files.
 
 use super::icons::{self, Icon};
 use super::Cloud;
@@ -81,7 +82,9 @@ impl Kind {
 
     fn hover(self) -> &'static str {
         match self {
-            Kind::Preferences => "config.xml, without the settings folder of Cloud & Link",
+            Kind::Preferences => {
+                "config.xml, without passwords and the settings folder of Cloud & Link"
+            }
             Kind::Shortcuts => "shortcuts.xml",
             Kind::Themes => "stylers.xml and the themes folder",
             Kind::Languages => "userDefineLang.xml and the userDefineLangs folder",
