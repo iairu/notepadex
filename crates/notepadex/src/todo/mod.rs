@@ -22,8 +22,7 @@
 //! something else: commands to run, crate::tasks.)
 //!
 //! A task of an open document is changed in the document, to be saved as
-//! any edit; one of a closed file is changed on disk, and the version
-//! before it is kept in Local History.
+//! any edit; one of a closed file is changed on disk.
 
 pub mod comments;
 pub mod date;
@@ -611,15 +610,13 @@ fn load(path: &Path) -> Result<nex_core::Document, String> {
     }
 }
 
-/// Writes a note that is not open, keeping its last version in Local
-/// History.
+/// Writes a note that is not open.
 fn save(app: &App, path: &Path, doc: &nex_core::Document) -> Result<(), String> {
     if crate::cmdline::saving_forbidden(app) {
         return Err("NotepadEX was started with -fullReadOnlySavingForbidden".into());
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        crate::local_history::before_change(app, path);
         doc.write_to(path).map_err(|e| e.to_string())
     }
     #[cfg(target_arch = "wasm32")]

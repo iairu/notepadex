@@ -18,6 +18,57 @@ const RED: Color32 = Color32::from_rgb(0xD0, 0x30, 0x30);
 
 // ----- what opens them -----------------------------------------------------
 
+/// The title of the job that makes a folder a repository.
+pub(super) const INIT: &str = "Initialize Git repository";
+
+/// Why a folder should be a git repository.
+pub(super) const WHY_GIT: &str = "To go back to earlier versions of your files, keep them in git. Every commit is a version of the whole folder, deleted files included, with a note on what changed. You can compare it, restore it, and copy it to a server such as GitHub.";
+
+/// Initialize Git Repository: says for which folder and why, and asks.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn open_init(app: &mut App, ctx: &egui::Context) {
+    let file = app.tab().doc.path.clone();
+    let folders = &app.panels.folders;
+    // the project's folder rather than one inside it
+    let folder = match &file {
+        Some(f) => (folders.iter().find(|d| f.starts_with(d)).cloned())
+            .or_else(|| f.parent().map(Path::to_path_buf)),
+        None => folders.first().cloned(),
+    };
+    let Some(folder) = folder else {
+        app.notify(ctx, "Git: open a folder or save the document first");
+        return;
+    };
+    let there = match &file {
+        Some(f) => app.git.root_of(f).map(Path::to_path_buf),
+        None => app.git.roots.get(&folder).cloned().flatten(),
+    };
+    if let Some(root) = there {
+        app.notify(
+            ctx,
+            format!("Git: {} is a git repository already", root.display()),
+        );
+        return;
+    }
+    // everything on a drive, or all of the user's own files
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+    let whole = folder.parent().is_none() || home.is_some_and(|h| folder == Path::new(&h));
+    let confirm = Confirm {
+        title: "Initialize Git Repository".into(),
+        text: format!(
+            "{}\n\n{WHY_GIT}\n\nThis adds a hidden .git folder and changes none of your files. Nothing is kept until your first commit, which you make in the Git Panel.",
+            folder.display()
+        ),
+        warning: whole.then(|| {
+            "This folder holds much more than one project. Open the project's own folder first.".into()
+        }),
+        button: "Initialize",
+        job: Job::Run(INIT, vec!["init".into()]),
+    };
+    app.git.dialog = Some((folder, Dialog::Confirm(confirm)));
+    app.git.dialog_new = true;
+}
+
 /// Undo Last Git Action: asks first.
 pub fn open_undo(app: &mut App, ctx: &egui::Context, root: &Path) {
     let some = app
