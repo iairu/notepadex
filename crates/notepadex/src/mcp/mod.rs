@@ -245,7 +245,12 @@ pub fn frame(app: &mut crate::app::App, ctx: &egui::Context) {
         None => return,
     };
     for call in calls {
-        let result = tools::call(app, ctx, &call.name, &call.args, s.allow_edit);
+        let result = crate::agent::hide::revealed(app, &call.name, &call.args).and_then(|args| {
+            let by = crate::agent::hide::Caller::Mcp {
+                allow_edit: s.allow_edit,
+            };
+            tools::call(app, ctx, &call.name, &args, by)
+        });
         let _ = call.reply.send(result);
     }
 }

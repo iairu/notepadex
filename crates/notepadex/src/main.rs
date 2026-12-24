@@ -116,6 +116,7 @@ mod integrations;
 mod kanban;
 mod keymap;
 mod lang_prefs;
+mod leaks;
 mod links;
 mod live_blocks;
 mod live_images;

@@ -2,6 +2,8 @@
 
 NotepadEX has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so that Claude (Claude Code, Claude Desktop) and other AI assistants that speak MCP can work with the documents open in the editor: the text as it is on screen, unsaved changes included.
 
+Passwords and keys that NotepadEX finds in a document are given as placeholders like `<HIDDEN_SECRET_1a2b3c4d>`. An edit made with these tools turns a placeholder back into the secret; one the assistant writes to the file itself would not be. **Hide passwords and keys in the text that models get** in the Agent Panel's Settings turns this off. See [AGENT.md](AGENT.md).
+
 It is **off by default**. Nothing listens until it is turned on in **Settings > Preferences > MCP Server**:
 
 | Control | What it does |
