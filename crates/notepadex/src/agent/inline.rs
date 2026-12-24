@@ -194,7 +194,26 @@ fn generate(app: &mut App, ctx: &egui::Context) {
     }
     let language = crate::lsp::language_of(app, i).short_name.to_string();
     let text = app.tabs[i].doc.text();
-    let prompt = content_prompt(&language, &text, il.start, il.end, il.prompt.trim());
+    let (mut text, mut start, mut end) = (text, il.start, il.end);
+    if app.agent.hides() {
+        let doc = &app.tabs[i].doc;
+        let (a, b) = (doc.char_to_offset(start), doc.char_to_offset(end));
+        if let Some(h) = crate::leaks::Hidden::of(text.clone()) {
+            if h.is_cut_at(a) || h.is_cut_at(b) {
+                if let Some(il) = app.agent.inline.as_mut() {
+                    il.state = State::Error(
+                        "The selection begins or ends inside a password or key. Select all of it, or none.".into(),
+                    );
+                }
+                return;
+            }
+            let (before, section) = (h.part(0..a), h.part(a..b));
+            start = before.chars().count();
+            end = start + section.chars().count();
+            text = before + &section + &h.part(b..text.len());
+        }
+    }
+    let prompt = content_prompt(&language, &text, start, end, il.prompt.trim());
     let a = &app.agent;
     // an edit wants the answer, not the thought process
     let think = (a.settings.provider.hosted() || a.model().is_some_and(|m| m.supports_thinking()))
@@ -238,8 +257,22 @@ fn accept(app: &mut App, ctx: &egui::Context) {
         app.agent.inline = None;
         return;
     };
-    let output = il.output();
+    let mut output = il.output();
     let doc = &mut app.tabs[i].doc;
+    if crate::leaks::has_placeholder(&output) {
+        // the secrets the model was not shown
+        let text = doc.text();
+        match crate::leaks::reveal(&output, &crate::leaks::secrets(&text)) {
+            Some(o) => output = o,
+            None => {
+                let msg = "The answer has a password or key in it that is not in the document; nothing was replaced.".to_string();
+                if let Some(il) = app.agent.inline.as_mut() {
+                    il.state = State::Error(msg);
+                }
+                return;
+            }
+        }
+    }
     if il.end > doc.len_chars() || doc.slice(il.start, il.end) != il.original {
         let msg = "The text changed since the prompt was opened; nothing was replaced.".to_string();
         if let Some(il) = app.agent.inline.as_mut() {

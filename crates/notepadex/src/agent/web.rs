@@ -370,7 +370,9 @@ fn search(app: &mut App, ctx: &egui::Context, serial: u64, i: usize, args: &Valu
     web_fs::for_each_file(
         files,
         move |app, path, _| {
-            if let Ok(text) = tools::read_text(app, path) {
+            let finds = |t: &String| looking.borrow().finds(t);
+            if let Some(text) = tools::read_text(app, path).ok().filter(finds) {
+                let text = super::hide::file(app, path, text);
                 let shown = tools::display(&roots, path);
                 looking.borrow_mut().look(shown, &text);
             }

@@ -3,7 +3,7 @@
 //! session.
 
 use super::call::{self, Place};
-use super::{cursors, open_doc, share_tab, sync, wake, Open};
+use super::{cursors, guard, open_doc, share_tab, sync, unshareable, wake, Open, Waiting};
 use crate::app::App;
 use crate::motion::UiExt as _;
 use egui::RichText;
@@ -54,6 +54,15 @@ pub struct Channels {
 }
 
 impl Channels {
+    /// The notes, while they are open.
+    pub(super) fn open(&self) -> impl Iterator<Item = &Open> {
+        self.open.values()
+    }
+
+    pub(super) fn open_mut(&mut self) -> impl Iterator<Item = &mut Open> {
+        self.open.values_mut()
+    }
+
     pub fn live(&self) -> Option<&Live> {
         self.live.as_ref()
     }
@@ -263,6 +272,7 @@ pub fn leave(app: &mut App) -> bool {
     }
     let notes = notes_tab(app).map(|i| app.tabs[crate::views::document_index(app, i)].id);
     let doc = notes.and_then(|id| app.tabs.iter_mut().find(|t| t.id == id));
+    let held = app.collab.channels.open().any(|o| o.guard.is_holding());
     let ch = &mut app.collab.channels;
     let Some(mut live) = ch.live.take() else {
         return false;
@@ -270,13 +280,14 @@ pub fn leave(app: &mut App) -> bool {
     // the last words typed go out first
     if let Some(tab) = doc {
         match live.notes() {
-            Some(id) => {
+            Some(id) if !held => {
                 if let Some(s) = live.session_mut() {
                     let _ = s.sync(id, &mut tab.doc);
                 }
                 live.settle(Some(&mut tab.doc));
             }
-            None => live.meanwhile(&tab.doc),
+            // (or was not to go out yet: it stays with the channel here)
+            _ => live.meanwhile(&tab.doc),
         }
     }
     let channel = live.leave();
@@ -488,8 +499,12 @@ fn post(app: &mut App) {
 }
 
 /// Shares the current document in a session of its own, for the channel.
-fn share_here(app: &mut App, ctx: &egui::Context) {
+pub(super) fn share_here(app: &mut App, ctx: &egui::Context) {
     if app.collab.session.is_none() {
+        let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+        if unshareable(app, index).is_empty() && guard::ask(app, index, Waiting::Channel) {
+            return;
+        }
         let relay = app
             .collab
             .channels
