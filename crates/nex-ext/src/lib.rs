@@ -36,11 +36,13 @@
 //!     state.json                          disabled extensions, chosen themes
 //! ```
 
+#[cfg(any(feature = "net", target_arch = "wasm32"))]
+pub mod archive;
 pub mod builtin;
 pub mod icon_theme;
 pub mod language;
 pub mod manifest;
-#[cfg(all(feature = "net", not(target_arch = "wasm32")))]
+#[cfg(any(feature = "net", target_arch = "wasm32"))]
 pub mod registry;
 pub mod snippets;
 pub mod store;

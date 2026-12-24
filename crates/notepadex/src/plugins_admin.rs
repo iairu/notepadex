@@ -760,7 +760,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
         Some("IDC_PLUGINADM_REMOVE") if !ids.is_empty() => {
             let mut errors = Vec::new();
             for id in &ids {
-                if let Err(e) = app.extensions.store.uninstall(id) {
+                if let Err(e) = crate::extensions::uninstall(&mut app.extensions.store, id) {
                     errors.push(format!("{id}: {e}"));
                 }
             }

@@ -43,10 +43,9 @@ fn texture(ctx: &Context, file: &Path) -> Option<TextureHandle> {
 }
 
 /// Draws an SVG file into a square image of `px` pixels.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn rasterize(file: &Path, px: u32) -> Option<egui::ColorImage> {
     use resvg::{tiny_skia, usvg};
-    let data = std::fs::read(file).ok()?;
+    let data = nex_core::fs::read(file).ok()?;
     let tree = usvg::Tree::from_data(
         &data,
         &usvg::Options::default(),
@@ -65,12 +64,6 @@ pub fn rasterize(file: &Path, px: u32) -> Option<egui::ColorImage> {
         [px as usize, px as usize],
         pixmap.data(),
     ))
-}
-
-/// The web app has no extensions with icon themes.
-#[cfg(target_arch = "wasm32")]
-pub fn rasterize(_file: &Path, _px: u32) -> Option<egui::ColorImage> {
-    None
 }
 
 /// The icon of a file of the icon theme, if there is one.

@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 #[cfg(any(test, target_arch = "wasm32"))]
+pub mod kept;
+#[cfg(any(test, target_arch = "wasm32"))]
 pub mod mem;
 
 /// Folders that searches of file names leave out: dependencies and build
@@ -188,12 +190,15 @@ mod host {
 
 #[cfg(target_arch = "wasm32")]
 mod host {
+    use super::kept::Kept;
     use super::mem::MemFs;
     use super::*;
     use std::cell::RefCell;
 
     thread_local! {
         static FS: RefCell<MemFs> = RefCell::new(MemFs::default());
+        /// The program's own files: installed extensions.
+        static KEPT: RefCell<Kept> = RefCell::new(Kept::default());
         static WAKER: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
     }
 
@@ -220,7 +225,16 @@ mod host {
         out
     }
 
+    /// The program's own files, which are always there at once (see
+    /// [`super::kept`]).
+    pub fn kept<T>(f: impl FnOnce(&mut Kept) -> T) -> T {
+        KEPT.with(|k| f(&mut k.borrow_mut()))
+    }
+
     pub fn read(path: &Path) -> io::Result<Vec<u8>> {
+        if let Some(bytes) = kept(|k| k.read(path)) {
+            return Ok(bytes);
+        }
         with(|fs| fs.read(&tidy(path)))
     }
 
@@ -249,15 +263,15 @@ mod host {
     }
 
     pub fn exists(path: &Path) -> bool {
-        with(|fs| fs.exists(&tidy(path)))
+        kept(|k| k.kind(path).is_some()) || with(|fs| fs.exists(&tidy(path)))
     }
 
     pub fn is_dir(path: &Path) -> bool {
-        with(|fs| fs.is_dir(path))
+        kept(|k| k.kind(path) == Some(true)) || with(|fs| fs.is_dir(path))
     }
 
     pub fn is_file(path: &Path) -> bool {
-        with(|fs| fs.exists(path) && !fs.is_dir(path))
+        kept(|k| k.kind(path) == Some(false)) || with(|fs| fs.exists(path) && !fs.is_dir(path))
     }
 
     pub fn metadata(path: &Path) -> io::Result<Meta> {
@@ -265,6 +279,9 @@ mod host {
     }
 
     pub fn list(dir: &Path) -> io::Result<Vec<Item>> {
+        if kept(|k| k.kind(dir) == Some(true)) {
+            return Ok(kept(|k| k.list(dir)));
+        }
         with(|fs| fs.list(dir))
     }
 

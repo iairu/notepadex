@@ -364,6 +364,7 @@ fn main() {
             .expect("the page has no <canvas id=\"notepadex\">");
         // the documents of the last visit
         platform::web_store::load().await;
+        platform::web_extensions::load().await;
         let runner = eframe::WebRunner::new();
         let result = runner
             .start(
