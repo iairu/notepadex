@@ -369,7 +369,9 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
         tab.name()
     };
     // encrypted when the document has a password (crate::encryption)
-    match tab.doc.file_bytes() {
+    let target = PathBuf::from(&name);
+    let bytes = crate::csv_view::excel::saved_to(app, index, &target, |doc| doc.file_bytes());
+    match bytes {
         Ok(bytes) => save_file(&name, &bytes),
         Err(e) => {
             app.dialogs
@@ -383,6 +385,7 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
         _ => PathBuf::from(name),
     };
     app.tabs[index].doc.mark_saved_as(&path);
+    crate::csv_view::excel::became(app, index);
     true
 }
 
@@ -398,8 +401,13 @@ pub fn save_copy(app: &mut App) {
     if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &tab.name()) {
         let name = clean_name(&name);
         if !name.is_empty() {
-            if let Ok(bytes) = tab.doc.file_bytes() {
-                save_file(&name, &bytes);
+            let index = app.active.min(app.tabs.len() - 1);
+            let target = PathBuf::from(&name);
+            let bytes =
+                crate::csv_view::excel::saved_to(app, index, &target, |doc| doc.file_bytes());
+            match bytes {
+                Ok(bytes) => save_file(&name, &bytes),
+                Err(e) => app.dialogs.message("Save failed", e.to_string()),
             }
         }
     }

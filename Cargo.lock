@@ -5398,6 +5398,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-xlsx"
+version = "0.6.0"
+dependencies = [
+ "roxmltree 0.20.0",
+ "zip",
+]
+
+[[package]]
 name = "nix"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5496,6 +5504,7 @@ dependencies = [
  "nex-syntax",
  "nex-umlet",
  "nex-voice",
+ "nex-xlsx",
  "notify",
  "ocrs",
  "portable-pty",

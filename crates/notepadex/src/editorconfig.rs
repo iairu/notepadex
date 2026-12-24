@@ -142,7 +142,8 @@ pub fn load(config: &EditorConfig, path: &Path) -> std::io::Result<Document> {
 /// target can be in another folder than the file).
 pub fn before_save(app: &mut App, index: usize, path: &Path) {
     // the bytes of a PDF are at places written down in it
-    if crate::pdf_view::is_pdf(path) {
+    // (and spaces in the cells of a workbook are its own)
+    if crate::pdf_view::is_pdf(path) || crate::csv_view::excel::is_excel(path) {
         return;
     }
     let config = app.editorconfig.get(path);

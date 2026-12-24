@@ -301,6 +301,7 @@ fn snapshot_tabs(
                 rtl: t.view.rtl,
                 disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
                 backup: None,
+                part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
                 text_file: None,
                 shown_as: Some(
                     (crate::shown_as::of(app, i).into_iter())
@@ -473,6 +474,7 @@ fn doc_of(app: &App, t: &TabState, files: &mut Files) -> Option<Document> {
             doc.encoding = encoding_from(&t.encoding);
             doc.path = t.name.as_ref().map(PathBuf::from);
             crate::repl::restored(&mut doc);
+            crate::csv_view::excel::restored(&mut doc, t.part.as_deref());
             if t.dirty {
                 doc.mark_dirty();
             }

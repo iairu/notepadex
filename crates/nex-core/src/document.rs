@@ -680,6 +680,14 @@ impl Document {
         *self = doc;
     }
 
+    /// Shows another part of the document's file: `text` in place of the
+    /// one it has, written by `format`. The undo history starts anew, since
+    /// its steps are of the other part; the document is modified if it was.
+    pub fn show_part(&mut self, text: &str, format: std::sync::Arc<dyn FileFormat>) {
+        self.start_over(text, self.encoding, [0, 0]);
+        self.format = Some(format);
+    }
+
     /// Opens a file. An encrypted file (see [`crate::age`]) needs its
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.

@@ -15,6 +15,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections, channels | none: beyond Notepad++ |
+| `nex-xlsx` | Excel workbooks: reads the sheets, and writes changed cells while the rest of the file stays | none: beyond Notepad++ |
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |

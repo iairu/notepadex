@@ -892,10 +892,9 @@ fn save(app: &mut App, args: &Value) -> Result<String, String> {
     let i = document(app, args)?;
     match save_as_target(args)? {
         Some(path) => {
-            app.tabs[i]
-                .doc
-                .save_as(&path)
+            crate::csv_view::excel::saved_to(app, i, &path, |doc| doc.save_as(&path))
                 .map_err(|e| format!("Cannot save {}: {e}", path.display()))?;
+            crate::csv_view::excel::became(app, i);
             Ok(format!("Saved as {}.", path.display()))
         }
         None => {
