@@ -450,7 +450,7 @@ struct View {
 pub struct Pdfs {
     /// View > PDF Viewer.
     pub enabled: bool,
-    as_text: HashSet<u64>,
+    pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
 }
 

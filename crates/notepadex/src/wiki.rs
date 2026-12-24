@@ -41,7 +41,7 @@ pub const TITLE: &str = "Backlinks";
 
 /// The extensions of notes: the files whose links are read, and the
 /// extension a link may leave out.
-const NOTE_EXTS: &[&str] = &[
+pub(crate) const NOTE_EXTS: &[&str] = &[
     "md", "markdown", "mdown", "mkd", "mkdn", "mdx", "txt", "org", "wiki",
 ];
 /// Notes larger than this are not read for links.
@@ -94,6 +94,8 @@ pub struct WikiLink {
     /// Where `[[` starts and `]]` ends, in chars of the line.
     pub start: usize,
     pub end: usize,
+    /// Where the note's name is as it is written, in chars of the line.
+    pub name: std::ops::Range<usize>,
     /// The note: `Name` of `[[Name#Heading|text]]`.
     pub target: String,
     /// `Heading` of `[[Name#Heading]]`.
@@ -127,16 +129,22 @@ pub fn parse_line(chars: &[char]) -> Vec<WikiLink> {
             }
             if let Some(c) = close {
                 let body: String = chars[inner..c].iter().collect();
-                let link = body.split('|').next().unwrap_or("");
+                let link = match body.split_once('|') {
+                    // (in a table the `|` is written `\|`)
+                    Some((l, _)) => l.strip_suffix('\\').unwrap_or(l),
+                    None => &body,
+                };
                 let (name, heading) = match link.split_once('#') {
                     Some((n, h)) => (n, Some(h.trim().to_string()).filter(|h| !h.is_empty())),
                     None => (link, None),
                 };
+                let at = inner + name.chars().take_while(|c| c.is_whitespace()).count();
                 let name = name.trim();
                 if !name.is_empty() {
                     out.push(WikiLink {
                         start: s,
                         end: c + 2,
+                        name: at..at + name.chars().count(),
                         target: name.to_string(),
                         heading,
                     });
@@ -186,11 +194,33 @@ fn may_link(text: &str) -> bool {
 /// The links of a note's text, those in code left out.
 pub fn refs(text: &str) -> Vec<Ref> {
     let mut out = Vec::new();
-    if !may_link(text) {
-        return out;
+    if may_link(text) {
+        each_line(text, |line, _, raw| {
+            for (l, path) in links_of(raw) {
+                out.push(Ref {
+                    line,
+                    col: l.start,
+                    target: l.target,
+                    heading: l.heading,
+                    snippet: snippet(raw),
+                    path,
+                });
+            }
+        });
     }
+    out
+}
+
+/// The lines of a note that are not in a code block: their number, the byte
+/// they start at, and their text.
+pub(crate) fn each_line(text: &str, mut f: impl FnMut(usize, usize, &str)) {
     let mut fence: Option<(char, usize)> = None;
-    for (line, raw) in text.lines().enumerate() {
+    let mut next = 0;
+    for (line, whole) in text.split_inclusive('\n').enumerate() {
+        let at = next;
+        next += whole.len();
+        let raw = whole.strip_suffix('\n').unwrap_or(whole);
+        let raw = raw.strip_suffix('\r').unwrap_or(raw);
         let t = raw.trim_start();
         let mark = t.chars().next().filter(|c| matches!(c, '`' | '~'));
         let run = mark.map_or(0, |m| t.chars().take_while(|c| *c == m).count());
@@ -205,27 +235,22 @@ pub fn refs(text: &str) -> Vec<Ref> {
             fence = Some((m, run));
             continue;
         }
-        if !may_link(raw) {
-            continue;
-        }
-        let mut chars: Vec<char> = raw.chars().collect();
-        blank_code(&mut chars);
-        let wiki = parse_line(&chars).into_iter().map(|l| (l, false));
-        let mut found: Vec<(WikiLink, bool)> = wiki.collect();
-        found.extend(parse_paths(&chars).into_iter().map(|l| (l, true)));
-        found.sort_by_key(|(l, _)| l.start);
-        for (l, path) in found {
-            out.push(Ref {
-                line,
-                col: l.start,
-                target: l.target,
-                heading: l.heading,
-                snippet: snippet(raw),
-                path,
-            });
-        }
+        f(line, at, raw);
     }
-    out
+}
+
+/// The links of a line in their order, and whether each is a Markdown link.
+pub(crate) fn links_of(raw: &str) -> Vec<(WikiLink, bool)> {
+    if !may_link(raw) {
+        return Vec::new();
+    }
+    let mut chars: Vec<char> = raw.chars().collect();
+    blank_code(&mut chars);
+    let wiki = parse_line(&chars).into_iter().map(|l| (l, false));
+    let mut found: Vec<(WikiLink, bool)> = wiki.collect();
+    found.extend(parse_paths(&chars).into_iter().map(|l| (l, true)));
+    found.sort_by_key(|(l, _)| l.start);
+    found
 }
 
 /// Spaces in place of the `code` of a line.
@@ -326,6 +351,7 @@ fn parse_paths(chars: &[char]) -> Vec<WikiLink> {
             out.push(WikiLink {
                 start,
                 end: end + 1,
+                name: begin..begin + path.chars().count(),
                 target,
                 heading: heading.map(decode).filter(|h| !h.is_empty()),
             });
@@ -346,7 +372,7 @@ fn snippet(line: &str) -> String {
 
 // ----- resolving -------------------------------------------------------------
 
-fn ext_of(name: &str) -> Option<String> {
+pub(crate) fn ext_of(name: &str) -> Option<String> {
     let file = name.rsplit('/').next().unwrap_or(name);
     file.rsplit_once('.')
         .filter(|(stem, ext)| !stem.is_empty() && !ext.is_empty() && !ext.contains(' '))
@@ -362,7 +388,7 @@ pub fn is_note_path(path: &Path) -> bool {
 
 /// A link's name as the keys of [`Resolver`] spell it: lower case, `/`
 /// between folders, no `./` in front.
-fn normalize(name: &str) -> String {
+pub(crate) fn normalize(name: &str) -> String {
     let n = name.trim().replace('\\', "/").to_lowercase();
     let n = n.trim_start_matches("./").trim_start_matches('/');
     n.to_string()
@@ -429,19 +455,30 @@ impl Resolver {
         self.targets.push(t);
     }
 
+    pub(crate) fn has(&self, path: &Path) -> bool {
+        self.paths.contains_key(path)
+    }
+
     /// The file the link `r` of the note at `from` goes to.
     pub fn resolve_ref(&self, r: &Ref, from: Option<&Path>) -> Option<&Target> {
-        if !r.path {
-            return self.resolve(&r.target, from);
+        if r.path {
+            self.resolve_path(&r.target, from)
+        } else {
+            self.resolve(&r.target, from)
         }
+    }
+
+    /// The file the Markdown link to `target` goes to from the note at
+    /// `from`.
+    pub(crate) fn resolve_path(&self, target: &str, from: Option<&Path>) -> Option<&Target> {
         if let Some(dir) = from.and_then(Path::parent) {
-            let path = join(dir, &r.target);
+            let path = join(dir, target);
             if let Some(&i) = self.paths.get(&path) {
                 return Some(&self.targets[i]);
             }
         }
         // as Obsidian does: from the workspace's folder, or by its name
-        let name = r.target.replace('\\', "/");
+        let name = target.replace('\\', "/");
         self.resolve(name.trim_start_matches("../"), from)
     }
 
@@ -460,7 +497,7 @@ impl Resolver {
 }
 
 /// `rel` from the folder `dir`, its `.` and `..` followed.
-fn join(dir: &Path, rel: &str) -> PathBuf {
+pub(crate) fn join(dir: &Path, rel: &str) -> PathBuf {
     let mut out = dir.to_path_buf();
     for part in rel.replace('\\', "/").split('/') {
         match part {
@@ -541,8 +578,7 @@ pub struct Index {
 /// The path a tab opened at `path` gets (`App::open_path`): links are
 /// followed, and on Windows it starts with `\\?\`. Folders keep the path
 /// they were opened with, which may be another one for the same place.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn tab_path(path: &Path) -> PathBuf {
+pub(crate) fn tab_path(path: &Path) -> PathBuf {
     // a remote folder is no folder here
     if nex_core::ssh::locate(path).is_some() {
         return path.to_path_buf();
@@ -551,21 +587,30 @@ fn tab_path(path: &Path) -> PathBuf {
     nex_core::wsl::normalize(&real)
 }
 
-/// Reads the files of `roots` and the links of their notes. The files have
-/// the paths their tabs have, so that an open note is not taken for another.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub fn scan(roots: &[PathBuf]) -> Index {
-    let real_roots: Vec<PathBuf> = roots.iter().map(|r| tab_path(r)).collect();
+/// The files of `roots`, under the paths their tabs have.
+pub(crate) fn files_of(
+    roots: &[PathBuf],
+    real_roots: &[PathBuf],
+) -> Vec<crate::palette::FileEntry> {
     let mut files = crate::file_finder::list_files(roots);
     for f in &mut files {
         let real = roots
             .iter()
-            .zip(&real_roots)
+            .zip(real_roots)
             .find_map(|(root, real)| Some(real.join(f.path.strip_prefix(root).ok()?)));
         if let Some(real) = real {
             f.path = real;
         }
     }
+    files
+}
+
+/// Reads the files of `roots` and the links of their notes. The files have
+/// the paths their tabs have, so that an open note is not taken for another.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn scan(roots: &[PathBuf]) -> Index {
+    let real_roots: Vec<PathBuf> = roots.iter().map(|r| tab_path(r)).collect();
+    let files = files_of(roots, &real_roots);
     let mut notes = Vec::new();
     #[cfg(not(target_arch = "wasm32"))]
     let utc_offset = crate::platform::utc_offset_secs();
@@ -964,8 +1009,8 @@ fn set_index(app: &mut App, index: Index) {
     app.wiki.index_generation += 1;
 }
 
-/// Asks for the workspace to be read again (a note was created).
-fn rescan_soon(app: &mut App) {
+/// Asks for the workspace to be read again (a note was created or moved).
+pub(crate) fn rescan_soon(app: &mut App) {
     app.wiki.asked_at = None;
 }
 
@@ -1636,11 +1681,13 @@ mod tests {
             vec![("a/b".into(), Some("Head".into())), ("c".into(), None)]
         );
         assert!(parse("[[]] [[#only heading]] [[ unclosed").is_empty());
+        // in a table
+        assert_eq!(parse("| [[a\\|b]] |"), vec![("a".into(), None)]);
         assert_eq!(parse("[[[x]]]"), vec![("x".into(), None)]);
         assert_eq!(parse("[[a [[b]]"), vec![("b".into(), None)]);
         let chars: Vec<char> = "ab [[Cé]] z".chars().collect();
         let l = &parse_line(&chars)[0];
-        assert_eq!((l.start, l.end), (3, 9));
+        assert_eq!((l.start, l.end, l.name.clone()), (3, 9, 5..7));
     }
 
     #[test]

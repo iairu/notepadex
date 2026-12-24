@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// Clicks what has this label, or starts with it.
-fn press(ui: &mut Ui, label: &str) {
+pub fn press(ui: &mut Ui, label: &str) {
     let seen = ui.seen();
     let at = seen
         .iter()
@@ -21,7 +21,7 @@ fn press(ui: &mut Ui, label: &str) {
     ui.click_at(at);
 }
 
-fn wait(ui: &mut Ui, text: &str) {
+pub fn wait(ui: &mut Ui, text: &str) {
     let started = Instant::now();
     loop {
         ui.settle();
@@ -41,7 +41,7 @@ fn wait(ui: &mut Ui, text: &str) {
 }
 
 /// With NOTEPADEX_SHOTS set, pictures of the steps (PPM) go to that folder.
-fn picture(ui: &mut Ui, name: &str, dark: bool) {
+pub fn picture(ui: &mut Ui, name: &str, dark: bool) {
     let Some(dir) = std::env::var_os("NOTEPADEX_SHOTS") else {
         return;
     };

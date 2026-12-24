@@ -133,6 +133,7 @@ mod native_lang;
 mod navigation;
 mod netpath;
 mod nexplugins;
+mod note_links;
 mod note_meta;
 mod note_props;
 mod note_query;
@@ -180,6 +181,7 @@ mod shell_menu;
 #[cfg(not(target_arch = "wasm32"))]
 mod shells;
 mod shortcuts;
+mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
 mod spell;

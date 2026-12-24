@@ -48,7 +48,7 @@ The profile next to the model chooses the tools, as in Zed:
 | Ask | Only the ones that read and search |
 | Minimal | None: a plain chat |
 
-Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts over, and **History** goes back to the earlier threads.
+Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts another one, and **History** goes back to the earlier threads.
 
 Settings also has the **context window**, the most context an Ollama model is asked for (`num_ctx`, 16,384 tokens by default). A larger window needs more memory.
 
@@ -58,6 +58,27 @@ Settings also has the **context window**, the most context an Ollama model is as
 - **Condensing.** When a conversation takes three quarters of the model's context window, the model first writes a summary of its older part, and goes on with the summary and the recent messages. The thread shows where that happened, with the summary folded, and keeps every message. **Condense**, beside the token count, does it at once. A provider that refuses a conversation as too long is asked again after condensing.
 - **Long results.** The results of one round take at most about a third of the window; the middle of a longer one is left out, and the model is told so.
 - **After closing.** The latest 100 threads are kept in `agentThreads` in the settings folder, on this computer only (Cloud Sync leaves them out). They include what the agent read from your files. **✕** in History deletes a thread, and Settings can turn keeping them off. A tool call that waited or ran when NotepadEX closed is marked as interrupted. **Restore Checkpoint** is there only for messages sent since NotepadEX started. An external agent opens its earlier session again if it can; if not, the thread says that it does not remember the conversation.
+
+## Several jobs at once
+
+**New Thread** no longer stops the thread before it: every thread goes on with its job while you work in another one. A list at the top of the panel shows the threads that work, need your answer, or have changes to review; click one to go to it. The status bar says when a thread you are not looking at needs you or is done. Each thread keeps its own model and profile. How many answers an Ollama server gives at the same time is its own setting (`OLLAMA_NUM_PARALLEL`).
+
+A new thread has a choice under the message box:
+
+- **In the project**: the agent works in your files, and each change waits for Allow.
+- **In its own copy**: the agent works in a copy of the project, without asking for each change, and you review all its changes at the end. This is what a thread gets by itself when it is started while another one works. **Settings > Start every thread in its own copy of the project** makes it the choice for all.
+
+The copy is a git worktree of each repository of the project, in `agentCopies` (in `%LOCALAPPDATA%\NotepadEX` on Windows, else in the settings folder of this computer). It starts as your project is at that moment: uncommitted changes, new files and the unsaved text of open documents included. What git ignores (build output, `node_modules`, `.env`) is not in it, nor new files over 50 MB. Your branches, index and files are left alone. The copy needs a repository on this computer with at least one commit; folders on servers and in WSL are worked in directly, and so are folders of the project that are not in git, where each change asks as before.
+
+When the job is done, **Review the agent's changes** lists the files with their diffs:
+
+- **Apply to Project** merges the checked files into the project, and into open documents with unsaved changes without saving them. Where you changed the same lines meanwhile, the file gets conflict markers, with the editor's Accept buttons. A file that cannot be merged is left alone and stays in the review.
+- **Discard** drops the changes.
+- **Undo** takes back the last Apply or Discard, until the thread's next message.
+
+Nothing is committed: the changes are yours to commit. Changes not reviewed yet are still there after a restart, and a thread that has some cannot be deleted. When nothing is left to review, the thread's next message starts from the project as it is then.
+
+In its copy the built-in agent has the file tools only: it can read the open documents, but not change them. MCP tools still ask, and so does any change outside the copy. External agents run in the copy too; their edits inside it are allowed by themselves, and commands and everything else ask as the agent words it.
 
 ## External agents: Claude Code, Gemini CLI, Codex
 
@@ -98,7 +119,7 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
-The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds` and `keepThreads` among them).
+The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads` and `ownCopy` among them).
 
 ## Completions as you type
 
