@@ -14,6 +14,8 @@ mod web;
 #[cfg(target_arch = "wasm32")]
 pub use web::*;
 #[cfg(target_arch = "wasm32")]
+pub mod web_extensions;
+#[cfg(target_arch = "wasm32")]
 pub mod web_fs;
 #[cfg(target_arch = "wasm32")]
 pub mod web_store;

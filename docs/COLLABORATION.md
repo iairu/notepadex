@@ -52,6 +52,35 @@ Choose **File > Collaborate > Join Session…**, paste the invitation and press 
 - What others write above the lines you see does not move your text.
 - When a connection drops, both sides can go on editing. NotepadEX tries to reconnect for about three minutes, and then both get what they missed. After that the session is over for the one who was cut off, whose text stays as an unsaved document.
 
+## Voice calls
+
+Everybody in a session or a [channel](#channels) can talk. Press **Start Call** in the Collaborate or the Channels window, or choose **File > Collaborate > Join or Leave Voice Call**. The others see that a call is on and press **Join Call** when they want to; nobody is put into a call.
+
+- **Mute** closes your microphone; the system no longer shows it as in use. **Sound Off** silences everybody for you, and **Silence** one person.
+- A green dot fills while somebody speaks. The status bar shows a telephone while you are in a call.
+- **Microphone and loudspeakers** chooses the devices. A device that is unplugged is tried again every few seconds.
+- The echo of your loudspeakers and steady noise around you are taken out before anything is sent, and quiet voices are raised.
+- A call takes about 5 KB a second for each person who speaks, and next to nothing in silence.
+
+The voices go the same way as the edits: through the computer of the person who shares, or through your relay, and always encrypted. Every person in the call must have a version of NotepadEX with calls. On Linux, calls use PulseAudio, PipeWire or ALSA through `pacat`, `pw-play` or `aplay`. The web app has no calls. There is no video and no screen sharing.
+
+## Channels
+
+A session ends when the person who shares it stops. A channel stays: it is a place where the same people meet again, to talk, to write notes together and to show each other what they work on. No server keeps it. Whoever comes first opens it, and when that person leaves, somebody else who is there takes over by themselves.
+
+1. Choose **File > Collaborate > Channels…**, give the channel a name and press **Create Channel**. Enter a [relay](#a-relay) when the members are not all on one network or VPN; it cannot be added later.
+2. Press **Copy Invitation** and send the line that starts with `notepadex-channel:` to the members. It works until somebody is removed.
+3. They paste it under "Add a channel you were invited to". From then on the channel is in their list, and **Enter** goes into it.
+
+In a channel:
+
+- **Notes** are a document that everybody in the channel can write in. Every member keeps a copy, so they are there whoever comes first. Notes that were written apart are merged when the members meet; where two changed the same line, both versions stay.
+- **Share "…" Here** shares the current document and shows it to the channel, where the others press **Join**. "Show what I share to this channel" does so with a session you already have.
+- **More > Enter When NotepadEX Starts** goes in by itself.
+- The person who made the channel can **Remove** a member. The channel gets new keys then, and those who are there get them at once. Members who are away need a new invitation.
+
+You are in one channel at a time, and can be in a session besides. Without a relay, the members look for each other at the addresses in the invitation and at those where they met before. The web app has no channels.
+
 ## Who can connect
 
 The person who shares must be reachable for the others:
@@ -100,12 +129,14 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 - An invitation holds the addresses of the computer that shares and a random 128-bit secret made for the session. Whoever has it can join, so send it only to people you trust.
 - Connections use the Noise protocol (`Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s`) with that secret: nobody without the invitation can connect, read along or change anything.
 - That holds for a relay, too: the encryption is between the participants, and the secret never goes to the relay. It sees the internet addresses of those who connect, when, and how much they send. It could cut a connection, but not read or change what is sent. It keeps no log.
+- Voices are encrypted like everything else. The computer of the person who shares passes them on and could listen in, as it takes part in the session anyway; a relay cannot. Nothing is recorded.
+- The invitation of a channel is the key to it for good, not only for one session. Everybody who has it can come in at any time. The keys and your copy of the notes are in `channels.json` in the configuration folder, not encrypted.
 - "Only watch" is enforced by the computer that shares.
 - So is what a shared folder gives away: every file that somebody asks for is looked up in the list made there, and links are checked again when it is opened. Whoever can edit can change the files of the folder, also those that you run later, such as build scripts: share it only with people you trust, or let them only watch.
 - Somebody who joins gets the shared text as it was when it was shared and every edit since, so text deleted during the session does reach them. What was deleted before does not.
 
 ## How it works
 
-Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app) and the messages (`wire.rs`). `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, and `collab/panel.rs` is the Shared Project panel.
+Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app) and the messages (`wire.rs`), and the channels (`channel.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, and `collab/panel.rs` is the Shared Project panel.
 
 `NOTEPADEX_COLLAB_SHARE=file` shares the document opened at the start and writes the invitation to `file`, and with `NOTEPADEX_COLLAB_FOLDER=folder` shares that folder instead; `NOTEPADEX_COLLAB_JOIN=file` joins with it. Together with `NOTEPADEX_CONFIG_DIR` they run several people on one computer, for tests.

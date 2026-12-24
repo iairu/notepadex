@@ -2,10 +2,10 @@
 
 import { getLanguageService } from "vscode-json-languageservice";
 import { plain } from "./plain.mjs";
-import { SCHEMAS, serve, wholeRange } from "./server.mjs";
+import { schemas, serve, wholeRange } from "./server.mjs";
 
-export function create() {
-  const service = getLanguageService(SCHEMAS);
+export function create(host) {
+  const service = getLanguageService(schemas(host, (uri) => service.resetSchema(uri)));
   let validate = true;
   // the parsed form of each document, for the version it was made from
   const parsed = new WeakMap();

@@ -11,9 +11,17 @@ description: NotepadEX works with screen readers (Narrator, NVDA, JAWS, VoiceOve
 <div data-os="windows" data-label="Windows"><p>NotepadEX speaks UI Automation, which Narrator, NVDA and JAWS read.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>NotepadEX speaks NSAccessibility, which VoiceOver reads.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>NotepadEX speaks AT-SPI, which Orca reads.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web app"><p>The web app draws on a canvas. Its support for screen readers is more limited than the desktop program's; use the desktop program with a screen reader.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The web app draws on a canvas. A web page cannot tell whether a screen reader is running, so support is turned on by a button: the first thing on the page is <b>Turn on screen reader support</b>. Your browser remembers it.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Buttons, check boxes, edit fields and menus describe themselves. NotepadEX also describes what it paints itself: the editor's text and caret, the tabs, the window buttons and the texts of the dialogs. The description is only built once a screen reader asks for it, so it costs nothing when none is running.</p>
+
+<h2 id="reading" data-en>Reading a document</h2>
+<p>A screen reader gets the whole document, not only what is on the screen: it reads on through the file, and by character, word, line or paragraph with its own keys.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> goes to the next heading or function and <kbd>Alt+Page Up</kbd> to the previous one, and its name and line are said. They work in every document that has an <a href="/docs/code/outline-and-breadcrumbs/">outline</a>, with or without a screen reader.</li>
+<li>In the web app, headings and functions are headings of the page too, for the screen reader's own heading keys. Activating a line puts the caret there.</li>
+<li>Of a very long document (200,000 lines; 50,000 in the web app) the screen reader gets the part around the caret, which moves along with it.</li>
+</ul>
 
 <h2 id="keyboard">Keyboard</h2>
 <ul>
