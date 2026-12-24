@@ -46,7 +46,7 @@ fn tokens(text: &str) -> Result<Vec<Token>, String> {
             at += end + 2;
             continue;
         }
-        let next_digit = rest[1.min(rest.len())..].starts_with(|c: char| c.is_ascii_digit());
+        let next_digit = rest.chars().nth(1).is_some_and(|c| c.is_ascii_digit());
         if c.is_ascii_digit() || (c == '.' && next_digit) {
             let n = rest
                 .find(|c: char| !(c.is_ascii_digit() || c == '.'))
