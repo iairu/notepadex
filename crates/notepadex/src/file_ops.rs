@@ -128,9 +128,7 @@ fn rename(app: &mut App, ctx: &egui::Context) {
                     });
                     match moved {
                         Ok(()) => {
-                            crate::lsp_features::file_renamed(app, &old, &new);
-                            let tab = app.tab();
-                            tab.doc.path = Some(new);
+                            crate::folder_ops::moved(app, &old, &new);
                             app.syntax.forget(id);
                         }
                         Err(e) => app.dialogs.message("Rename failed", e.to_string()),
