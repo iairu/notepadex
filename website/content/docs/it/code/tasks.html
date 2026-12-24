@@ -15,6 +15,14 @@ description: Esegui comandi di build, test e script come task in NotepadEX, con 
 </ul>
 <p>L'output del task compare nel pannello del <a href="/docs/code/terminal/">terminale</a>, segnato con ▶ durante l'esecuzione, ✓ se è riuscito e ✗ se è fallito.</p>
 
+<h2>Errori nell'editor</h2>
+<p>Quando un task scrive un errore con un file e una riga, NotepadEX lo sottolinea in quel file: in rosso gli errori, in giallo gli avvisi. Fermi il puntatore sopra per leggere il messaggio. <b>Plugin (NPP) &gt; Language Server &gt; Show Problems</b> li elenca per tutti i file insieme a ciò che segnalano i server di linguaggio, e la barra di stato li conta.</p>
+<ul>
+<li>I formati degli strumenti comuni sono noti: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP e altri.</li>
+<li>La sottolineatura si sposta con il testo. Scompare quando si modifica ciò che segna, quando il task viene eseguito di nuovo o con <b>Esegui &gt; Clear Build Errors</b>.</li>
+<li>Se un server di linguaggio segnala lo stesso tipo di problema su una riga, viene mostrato il messaggio del server.</li>
+</ul>
+
 <h2>Eseguire un comando una tantum</h2>
 <p>L'elenco delle attività funziona come la finestra delle attività di Zed: digitate un comando qualsiasi e premete <kbd>Alt</kbd>+<kbd>Enter</kbd> (oppure <kbd>Enter</kbd> quando nessuna attività corrisponde) per eseguirlo come attività una tantum. Resta tra le attività recenti, contrassegnato da ↻, così potete eseguirlo di nuovo in seguito.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Esegui comandi di build, test e script come task in NotepadEX, con 
   }
 ]</code></pre>
 <p>I comandi possono usare le variabili di Zed, come <code>$ZED_FILE</code> (il percorso del file), <code>$ZED_WORKTREE_ROOT</code> (la cartella del progetto), <code>$ZED_ROW</code> (la riga del cursore) e <code>${ZED_SELECTED_TEXT:default}</code>. Un task le cui variabili non hanno valore non viene proposto. Un task con <code>"tags": ["rust-test"]</code> viene proposto anche dal ▶ dei test Rust.</p>
+
+<h3>Task che ne eseguono prima altri</h3>
+<p><code>depends_on</code> indica i task da eseguire prima di un task. Se uno di essi fallisce, il task non viene eseguito. Un task che esegue solo altri task non ha bisogno di un comando.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Vengono eseguiti uno dopo l’altro, o tutti insieme con <code>"depends_order": "parallel"</code>. A un server o a un processo di controllo che resta in esecuzione si aggiunge <code>"background": true</code>: ciò che ne dipende non ne attende la fine. In <code>.vscode/tasks.json</code>, <code>dependsOn</code>, <code>dependsOrder</code> e <code>isBackground</code> fanno lo stesso, e i task vengono eseguiti tutti insieme a meno che <code>dependsOrder</code> sia <code>"sequence"</code>, come in VS Code.</p>
+
+<h3>Errori di altri strumenti</h3>
+<p>Per uno strumento i cui errori non sono riconosciuti, <code>problem_matcher</code> li descrive, come fa <code>problemMatcher</code> in VS Code. <code>"problem_matcher": []</code> disattiva le sottolineature per un task.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Attività dalle estensioni</h2>
 <p>Un'estensione che aggiunge un linguaggio può portare attività per esso in <code>languages/&lt;name&gt;/tasks.json</code>, nel formato di Zed. Sono elencate per i documenti in quel linguaggio finché l'estensione è attiva.</p>

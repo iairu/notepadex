@@ -5268,6 +5268,7 @@ dependencies = [
  "egui_commonmark",
  "egui_extras",
  "egui_kittest",
+ "egui_system_font_provider",
  "embed-resource",
  "fancy-regex 0.21.0",
  "flate2",

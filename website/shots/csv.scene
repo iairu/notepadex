@@ -1,0 +1,9 @@
+sh cp $SHOTS_DIR/files/trips.csv .
+open dark 1200x760 trips.csv
+palette View: CSV Table View
+sleep 0.5
+drag 600,457 600,290
+sleep 0.3
+drag 371,451 371,631
+sleep 0.3
+shot csv-table

@@ -1,0 +1,6 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/src/geometry.rs shapes/src/main.rs
+select "Polygon"
+run IDM_SEARCH_REPLACE
+shot replace-dialog
+run IDM_SEARCH_FINDINFILES

@@ -1,0 +1,17 @@
+sh python3 -c "import sqlite3; c=sqlite3.connect('shop.db'); c.executescript('create table customers(id integer primary key, name text not null, city text, since int); create table orders(id integer primary key, customer int references customers(id), item text, price real); create index by_city on customers(city); create view regulars as select * from customers where since < 2024;'); c.executemany('insert into customers values(?,?,?,?)', [(1,'Ada','London',2021),(2,'Bruno','Lisbon',2023),(3,'Chiara','Milan',2022),(4,'Dana','Brno',2025),(5,'Emil','Oslo',2024),(6,'Fatou','Dakar',2023)]); c.executemany('insert into orders values(?,?,?,?)', [(1,1,'Notebook',4.5),(2,2,'Pencil',1.2),(3,1,'Ruler',2.8)]); c.commit()"
+open dark 1200x760 shop.db
+double-click customers
+wait Chiara
+double-click Lisbon
+sleep 0.2
+key Ctrl+A
+sleep 0.2
+type Porto
+key Enter
+right-click Dana
+click "Delete Row"
+sleep 0.3
+shot database-grid
+click "Commit Changes*"
+sleep 0.3
+shot database-review

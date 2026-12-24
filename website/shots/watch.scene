@@ -1,0 +1,11 @@
+sh cp -r $SHOTS_DIR/files/shapes . && python3 $SHOTS_DIR/files/logs.py
+open dark 1100x700 shapes/README.md app.log
+run IDM_VIEW_MONITORING
+sleep 0.5
+sh printf '2026-12-24 09:31:07.120 INFO  http: GET /items 200 in 4 ms\n' >> app.log
+sleep 1.5
+shot monitoring
+tab 1
+sh sed -i 's/small/tiny/' shapes/README.md
+sleep 2.5
+shot file-modified-prompt

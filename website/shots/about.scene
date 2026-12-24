@@ -1,0 +1,4 @@
+open dark 1100x700
+palette Help: About NotepadEX
+sleep 0.3
+shot about-notepadex

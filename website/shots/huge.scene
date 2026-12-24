@@ -1,0 +1,6 @@
+sh python3 $SHOTS_DIR/files/measurements.py
+open dark 1100x700 measurements.csv
+run 917000
+sleep 3
+shot huge-file
+sh rm measurements.csv
