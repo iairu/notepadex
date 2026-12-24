@@ -325,6 +325,7 @@ fn run(app: &mut App, ctx: &egui::Context, i: usize, call: Call) -> Result<Value
                 no_redirect: true,
                 no_cookies: true,
                 timeout: Some(60.0),
+                ..Default::default()
             };
             let p = &app.nexplugins.list[i];
             let r = Request::send(p, id, prepared, 0, ctx.clone())?;

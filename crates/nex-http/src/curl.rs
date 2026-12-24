@@ -1,7 +1,7 @@
 //! cURL commands: read into a request, and written from one.
 
-use crate::parse::{Body, BodyPart};
-use crate::prepare::Prepared;
+use crate::parse::{Body, BodyPart, Version};
+use crate::prepare::{Kind, Prepared};
 
 /// What a cURL command sends.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -11,6 +11,7 @@ pub struct Curl {
     pub headers: Vec<(String, String)>,
     pub body: Body,
     pub timeout: Option<f32>,
+    pub version: Version,
     /// Options that change what is sent and are not known here.
     pub ignored: Vec<String>,
 }
@@ -358,6 +359,8 @@ pub fn from_curl(command: &str) -> Result<Curl, String> {
                 }
                 "I" | "head" => head = true,
                 "G" | "get" => get = true,
+                "http2" | "http2-prior-knowledge" => c.version = Version::Http2,
+                "http1.1" | "http1.0" | "0" => c.version = Version::Http1,
                 "k" | "insecure" => c.ignored.push("--insecure".into()),
                 n if LONG_WITH_VALUE.contains(&n)
                     || n.chars().count() == 1 && WITH_VALUE.contains(n) =>
@@ -492,9 +495,14 @@ impl Curl {
         }
         let one_line = |s: &str| s.replace(['\r', '\n'], " ");
         out.push_str(&format!(
-            "{} {}\n",
+            "{} {}{}\n",
             self.method,
-            self.url.replace(' ', "%20").replace(['\r', '\n'], "")
+            self.url.replace(' ', "%20").replace(['\r', '\n'], ""),
+            match self.version {
+                Version::Any => "",
+                Version::Http1 => " HTTP/1.1",
+                Version::Http2 => " HTTP/2",
+            }
         ));
         for (n, v) in &self.headers {
             out.push_str(&format!("{}: {}\n", one_line(n), one_line(v)));
@@ -530,6 +538,11 @@ fn quote(s: &str) -> String {
 
 /// The cURL command that sends the same.
 pub fn to_curl(p: &Prepared) -> Result<String, String> {
+    match p.kind {
+        Kind::Http => {}
+        Kind::WebSocket => return Err("cURL has no command for a WebSocket request.".into()),
+        Kind::Grpc(_) => return Err("cURL has no command for a gRPC request.".into()),
+    }
     let mut lines = Vec::new();
     let mut first = "curl".to_string();
     let usual = if p.body.is_empty() { "GET" } else { "POST" };
@@ -540,6 +553,12 @@ pub fn to_curl(p: &Prepared) -> Result<String, String> {
     }
     if !p.no_redirect {
         first.push_str(" -L");
+    }
+    match p.version {
+        Version::Any => {}
+        Version::Http1 => first.push_str(" --http1.1"),
+        Version::Http2 if p.url.starts_with("http:") => first.push_str(" --http2-prior-knowledge"),
+        Version::Http2 => first.push_str(" --http2"),
     }
     lines.push(format!("{first} {}", quote(&p.url)));
     if let Some(t) = p.timeout {
