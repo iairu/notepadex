@@ -1,0 +1,44 @@
+title: Code signing policy
+summary: How NotepadEX releases are built, approved and signed, who may do it, and how to check that a download is genuine.
+seotitle: NotepadEX code signing policy
+updated: 2026-12-24
+---
+<h1 class="title">Code signing policy</h1>
+<p>This page says who can release NotepadEX, how the packages are built and signed, and how you can check a download.</p>
+
+<div class="notice">
+  <p class="label">Status: applying</p>
+  <p>NotepadEX is applying to SignPath Foundation for the signature on its Windows packages. Until it is accepted, those packages have no Windows signature, and Windows warns about an unknown publisher. The signature for updates, described below, does not depend on it.</p>
+</div>
+
+<h2 class="heading" id="windows">Signature on the Windows packages</h2>
+<p>For signed packages: free code signing provided by <a href="https://signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>. Windows then shows SignPath Foundation as the publisher.</p>
+<ul>
+  <li>Signed are the installer (<code>.msi</code>), <code>notepadex.exe</code> in the installer and in the portable <code>.zip</code>, and <code>notepadex_shell.dll</code>, the entry in the Explorer menu.</li>
+  <li>Only files that GitHub Actions built from the source code in the <a href="{{repo}}">public repository</a> are signed. The <a href="{{repo}}/blob/develop/.github/workflows/release.yml">release workflow</a> is part of that repository.</li>
+  <li>Every release is approved by hand before it is signed.</li>
+  <li>NotepadEX signs only its own programs, not those of other projects.</li>
+</ul>
+
+<h2 class="heading" id="roles">Team roles</h2>
+<ul>
+  <li>Committers and reviewers: <a href="https://github.com/iairu">iairu</a>. Changes proposed by anybody else are reviewed before they are merged.</li>
+  <li>Approvers: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>Everybody with one of these roles must use multi-factor authentication for GitHub and for SignPath.</p>
+
+<h2 class="heading" id="updates">Signature on updates</h2>
+<p>The checksum of each package is also signed with a separate key, for Windows, macOS and Linux. The key is on the maintainer's own computer and not on GitHub, so somebody who took over the GitHub account could not sign with it. Versions after 0.6.8 check this signature before they install an update.</p>
+
+<h2 class="heading" id="check">Check a download</h2>
+<p>Each package has a <code>.sha256</code> file beside it, and that file has a signature that ends in <code>.minisig</code>. With <a href="https://jedisct1.github.io/minisign/">minisign</a>, check the signature first:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Then compare the checksum of the package with the one in the file. In PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>These signatures start with version 0.6.8.</p>
+
+<h2 class="heading" id="privacy">Privacy</h2>
+<p>NotepadEX has no account, no advertising and no telemetry. The <a href="/privacy/">privacy policy</a> lists what it sends, and when.</p>
+
+<h2 class="heading" id="report">Report a problem</h2>
+<p>If a file claims to be NotepadEX and its signature does not match, do not run it, and <a href="{{repo}}/issues/new/choose">open an issue</a>. To report misuse of a SignPath Foundation certificate, write to SignPath at <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>
