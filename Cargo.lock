@@ -4907,6 +4907,7 @@ version = "0.6.0"
 dependencies = [
  "anyhow",
  "flate2",
+ "nex-core",
  "nex-lsp",
  "semver",
  "serde",

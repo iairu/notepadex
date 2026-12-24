@@ -22,6 +22,7 @@ fn host(root: &Path, settings: Option<&str>) -> (ExtensionHost, Arc<WasmExtensio
         work_dir: root.join("work"),
         install_dir: root.join("lsp"),
         settings_file,
+        server: None,
         on_status: Arc::new(|_, _| {}),
     });
     let ext = host

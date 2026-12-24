@@ -22,6 +22,7 @@ pub mod safe_write;
 mod search;
 mod search_text;
 pub mod ssh;
+pub mod there;
 mod words;
 pub mod wsl;
 
