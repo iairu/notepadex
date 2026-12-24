@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+# The screen that the output of a terminal draws; in the browser, that of a
+# terminal somebody shares.
+vt100 = "0.18"
 nex-core = { path = "../nex-core" }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
@@ -148,10 +151,8 @@ webbrowser = "1"
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
-# View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows) and the
-# screen its output draws.
+# View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
 portable-pty = "0.9"
-vt100 = "0.18"
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
 trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other
