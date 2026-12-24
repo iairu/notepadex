@@ -831,6 +831,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ("no_underline", "IDC_CHECK_CLICKABLELINK_NOUNDERLINE", Bool),
             ("full_box", "IDC_CHECK_CLICKABLELINK_FULLBOXMODE", Bool),
             ("schemes", "IDC_URISCHEMES_EDIT", List(' ')),
+            ("show_web_pictures", "IDC_CHECK_WEBPICTURES", Bool),
         ],
     ),
     (
