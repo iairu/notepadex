@@ -1,7 +1,8 @@
 //! The plugins Notepad++ ships with, as entries of the Plugins menu:
 //! MIME Tools (Base64, Quoted-printable, URL encoding, SAML), Converter
 //! (ASCII ⇄ HEX and the Conversion Panel), NppExport (RTF and HTML),
-//! HEX-Editor (crate::hex_view) and DSpellCheck (crate::spell).
+//! HEX-Editor (crate::hex_view) and DSpellCheck (crate::spell, and
+//! crate::grammar beside it).
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -35,6 +36,11 @@ pub const MENUS: &[(&str, &[(i32, &str)])] = &[
             (22045, "Manage Dictionaries..."),
             (22046, "Settings..."),
             (22047, "Reload Dictionaries"),
+            (0, "-"),
+            (22050, "Check Grammar and Style"),
+            (22051, "Next Grammar or Style Issue"),
+            (22052, "Previous Grammar or Style Issue"),
+            (22053, "Grammar and Style Settings..."),
             (0, "-"),
             (22048, "About"),
         ],
@@ -111,7 +117,7 @@ pub fn menu(
 ) {
     for (name, entries) in MENUS {
         if *name == "DSpellCheck" {
-            crate::spell::menu(spell, ui, entries, shortcut, clicked);
+            crate::spell::menu(spell, ui, entries, checked, shortcut, clicked);
             continue;
         }
         ui.scroll_menu_button(*name, |ui| {
@@ -611,7 +617,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     if !(ID_FIRST..=ID_LAST).contains(&id) {
         return false;
     }
-    if crate::spell::run(app, ctx, id) {
+    if crate::spell::run(app, ctx, id) || crate::grammar::run(app, ctx, id) {
         return true;
     }
     let lossy = |v: Vec<u8>| String::from_utf8_lossy(&v).to_string();

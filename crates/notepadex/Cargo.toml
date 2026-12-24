@@ -36,6 +36,8 @@ nex-log = { path = "../nex-log" }
 nex-http = { path = "../nex-http" }
 # Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
 nex-spell = { path = "../nex-spell" }
+# Its grammar and style checker: Harper's rules, for English.
+nex-grammar = { path = "../nex-grammar" }
 # Syntax highlighting. The web app has the smaller set of grammars.
 nex-syntax = { path = "../nex-syntax", default-features = false }
 # UMLet diagrams

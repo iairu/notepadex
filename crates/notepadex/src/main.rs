@@ -93,6 +93,7 @@ mod freeze;
 mod front_matter;
 mod function_list;
 mod git;
+mod grammar;
 mod hash;
 mod helix;
 mod help;

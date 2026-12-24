@@ -1,0 +1,13 @@
+# NPP Plug-Ins > DSpellCheck > Check Grammar and Style
+sh printf '# Notes for the meeting\n\nThe the first draft was read by everyone. We should of started with an shorter\nintroduction, because their is a lot of new people in the group.\n\nThe second part explains the basic fundamentals of the plan. Its goals are clear,\nand it says what each of us has to do until March.\n' > notes.md
+open dark 1100x700 notes.md
+run 22050
+sleep 4
+frames 10
+sleep 1
+frames 10
+hover "430,221"
+sleep 1
+frames 5
+sleep 0.3
+shot grammar
