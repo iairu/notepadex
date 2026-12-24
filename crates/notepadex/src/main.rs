@@ -40,6 +40,8 @@ mod context_menu;
 mod convert_ui;
 mod crash;
 mod csv_view;
+#[cfg(test)]
+mod damaged;
 mod data_view;
 mod database;
 mod debugger;
@@ -63,6 +65,8 @@ mod explorer;
 mod ext_host;
 #[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_permissions;
 mod ext_tools;
 mod extensions;
 mod field_keys;
@@ -112,6 +116,7 @@ mod integrations;
 mod kanban;
 mod keymap;
 mod lang_prefs;
+mod leaks;
 mod links;
 mod live_blocks;
 mod live_images;
@@ -162,6 +167,7 @@ mod pace;
 mod palette;
 mod palette_live;
 mod panels;
+mod passwords;
 mod pdf_view;
 mod platform;
 mod plugins_admin;

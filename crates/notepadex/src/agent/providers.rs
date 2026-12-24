@@ -129,6 +129,30 @@ pub struct ChatRequest {
     pub max_tokens: u64,
     /// What is known of the model.
     pub info: Option<Model>,
+    /// Hide the secrets in the messages, but not these; `None` sends them as
+    /// they are.
+    pub hide: Option<std::collections::HashSet<String>>,
+}
+
+impl ChatRequest {
+    /// Placeholders for the secrets in what the model did not write itself
+    /// (that has none but those it knows).
+    fn hide_secrets(mut self) -> Self {
+        if let Some(shown) = &self.hide {
+            for m in &mut self.messages {
+                if m["role"] == "assistant" {
+                    continue;
+                }
+                if let Value::String(s) = &mut m["content"] {
+                    let hidden = crate::leaks::hide_but(s, |x| shown.contains(x));
+                    if let std::borrow::Cow::Owned(hidden) = hidden {
+                        *s = hidden;
+                    }
+                }
+            }
+        }
+        self
+    }
 }
 
 /// Asks for one answer, which comes to `tx` until it is done or `cancel` is
@@ -140,9 +164,9 @@ pub fn start(
     wake: impl Fn() + Send + 'static,
 ) {
     #[cfg(not(target_arch = "wasm32"))]
-    std::thread::spawn(move || stream_chat(make(), &cancel, &tx, &wake));
+    std::thread::spawn(move || stream_chat(make().hide_secrets(), &cancel, &tx, &wake));
     #[cfg(target_arch = "wasm32")]
-    super::web::stream_chat(&make(), cancel, tx, wake);
+    super::web::stream_chat(&make().hide_secrets(), cancel, tx, wake);
 }
 
 /// Asks a provider for its models; `done` gets them.

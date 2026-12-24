@@ -12,7 +12,7 @@ pulldown-cmark = { version = "0.13", default-features = false, features = ["html
 html5ever = "0.35"
 markup5ever_rcdom = "0.35"
 # The XML of Word documents and of EPUB packages.
-roxmltree = "0.20"
+roxmltree = "0.21.3"
 # LaTeX math, as the Markdown Preview reads it.
 ratex-parser = "0.1.16"
 ratex-font = "0.1.16"

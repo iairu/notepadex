@@ -32,8 +32,10 @@ pub mod checkpoints;
 pub(crate) mod condense;
 pub mod context_servers;
 mod copies;
+pub mod hide;
 pub mod inline;
 mod jobs;
+mod keep;
 pub mod ollama;
 pub mod providers;
 pub mod reach;
@@ -225,6 +227,8 @@ pub struct Settings {
     /// Every new thread works in its own copy of the project, not only
     /// one started while another works.
     pub own_copy: bool,
+    /// Placeholders stand for the secrets in what models get.
+    pub hide_secrets: bool,
 }
 
 /// The settings file, in the settings folder.
@@ -247,6 +251,7 @@ impl Default for Settings {
             max_rounds: DEFAULT_ROUNDS,
             keep_threads: true,
             own_copy: false,
+            hide_secrets: true,
         }
     }
 }
@@ -299,6 +304,7 @@ impl Settings {
                 .clamp(1, 10_000),
             keep_threads: v["keepThreads"].as_bool().unwrap_or(d.keep_threads),
             own_copy: v["ownCopy"].as_bool().unwrap_or(d.own_copy),
+            hide_secrets: v["hideSecrets"].as_bool().unwrap_or(d.hide_secrets),
         }
     }
 
@@ -318,6 +324,7 @@ impl Settings {
             "maxToolRounds": self.max_rounds,
             "keepThreads": self.keep_threads,
             "ownCopy": self.own_copy,
+            "hideSecrets": self.hide_secrets,
         })
     }
 
@@ -325,7 +332,30 @@ impl Settings {
         crate::settings_json::stores::read(FILE)
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .map(|v| Settings::from_json(&v))
+            .map(Settings::secured)
             .unwrap_or_default()
+    }
+
+    /// Moves the keys that are still in `agent.json` out of it. What the
+    /// user wrote into `settings.json` stays as it is written there.
+    fn secured(mut self) -> Settings {
+        let root = crate::settings_json::root();
+        let by_hand = |key: &str| root["agent"].get(key).is_some_and(|v| !v.is_null());
+        let mut moved = false;
+        if !by_hand("external_agents") {
+            for a in &mut self.agents {
+                moved |= keep::secure(&a.args, &a.env, &mut a.saved);
+            }
+        }
+        if !by_hand("context_servers") {
+            for s in &mut self.servers {
+                moved |= keep::secure(&s.args, &s.env, &mut s.saved);
+            }
+        }
+        if moved {
+            self.save();
+        }
+        self
     }
 
     fn save(&self) {
@@ -562,6 +592,10 @@ struct Thread {
     /// The files outside the project, or with secrets, that the user
     /// allowed for the whole thread, until NotepadEX closes.
     granted: Vec<std::path::PathBuf>,
+    /// Files with secrets it was allowed to read, at least once, and their
+    /// secrets: the model knows them.
+    opened: Vec<std::path::PathBuf>,
+    shown: std::collections::HashSet<String>,
     /// Every message's checkpoint.
     checkpoints: Vec<Mark>,
     /// The external agent of the thread (its id), fixed at its first
@@ -957,6 +991,7 @@ impl Agent {
             num_ctx: self.num_ctx(),
             max_tokens: 64_000,
             info: self.model().cloned(),
+            hide: self.hides().then(|| self.thread.shown.clone()),
         }
     }
 
@@ -1100,10 +1135,15 @@ fn base_prompt(app: &App, profile: Profile) -> String {
             passwords or keys (such as .env), is only read after the user allows it. Ask for one only when \
             the task needs it, and don't try another way when it is denied.",
     };
+    let hidden = match profile {
+        Profile::Minimal => "",
+        _ if !app.agent.hides() => "",
+        _ => hide::PROMPT,
+    };
     format!(
         "You are a highly skilled software engineer and writer working in NotepadEX, a text and code editor. \
          Be concise and direct. Use Markdown, and put code in fenced blocks with the language.\n\n\
-         {tools}{limits}\n\n{project}\nThe open documents:\n{docs}"
+         {tools}{limits}{hidden}\n\n{project}\nThe open documents:\n{docs}"
     )
 }
 
@@ -1568,6 +1608,7 @@ fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
         .map(|(_, p)| p.clone())
         .collect();
     app.agent.from_outside.extend(outside);
+    hide::allowed(app, i);
     let (name, args) = {
         let c = &app.agent.thread.calls[i];
         (c.name.clone(), c.args.clone())
@@ -1603,7 +1644,8 @@ fn run_now(app: &mut App, ctx: &egui::Context, name: &str, args: &Value) -> Call
     if tools::writes(name) {
         keep_before(app, name, args);
     }
-    match tools::call(app, ctx, name, args) {
+    let r = hide::revealed(app, name, args);
+    match r.and_then(|args| tools::call(app, ctx, name, &args)) {
         Ok(r) => CallState::Done(r),
         Err(e) => CallState::Failed(e),
     }
@@ -2127,7 +2169,12 @@ fn call_preview(roots: &[std::path::PathBuf], ui: &mut Ui, i: usize, c: &Call) {
                 Some(old) => diff_ui(
                     ui,
                     ("agent_diff", i),
-                    &diff_lines(&old, &s("content"), 3),
+                    // (as the model wrote it)
+                    &if crate::leaks::has_placeholder(&s("content")) {
+                        diff_lines(&crate::leaks::hide(&old), &s("content"), 3)
+                    } else {
+                        diff_lines(&old, &s("content"), 3)
+                    },
                     260.0,
                 ),
                 None => code_box(ui, ("agent_new", i), &s("content"), 260.0),
@@ -2830,6 +2877,21 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             }
             if ui
                 .checkbox(
+                    &mut a.settings.hide_secrets,
+                    crate::native_lang::ui("Hide passwords and keys in the text that models get").as_ref(),
+                )
+                .on_hover_text(
+                    crate::native_lang::ui(
+                        "A placeholder stands for each one that is found. For AI completions and programs connected to the MCP server too, but not for external agents.",
+                    )
+                    .as_ref(),
+                )
+                .changed()
+            {
+                actions.push(Action::SaveSettings);
+            }
+            if ui
+                .checkbox(
                     &mut a.settings.thinking,
                     crate::native_lang::ui("Let models think before answering").as_ref(),
                 )
@@ -2961,6 +3023,20 @@ fn rules_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     );
 }
 
+/// The keys of a program that could not be read.
+fn missing_ui(ui: &mut Ui, missing: &[String]) {
+    if missing.is_empty() {
+        return;
+    }
+    let text = format!(
+        "{}: could not be read from {}. If it stays so, remove this and add it again with the key.",
+        missing.join(", "),
+        crate::passwords::store_name()
+    );
+    let colour = ui.visuals().error_fg_color;
+    ui.add(egui::Label::new(RichText::new(text).small().color(colour)).wrap());
+}
+
 /// Agent Settings > External agents.
 fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     let tr = |s: &str| crate::native_lang::ui(s).into_owned();
@@ -2990,6 +3066,7 @@ fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 remove = Some(i - presets);
             }
         });
+        missing_ui(ui, &keep::missing(&spec.args, &spec.env, &spec.saved));
         if let Some(acp::ConnState::Failed(e)) = a.connections.get(&spec.id).map(|c| &c.state) {
             ui.add(
                 egui::Label::new(
@@ -3003,7 +3080,7 @@ fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     }
     if let Some(i) = remove {
         let id = a.settings.agents[i].id.clone();
-        a.settings.agents.remove(i);
+        keep::forget(&a.settings.agents.remove(i).saved);
         if a.settings.external == id {
             a.settings.external.clear();
         }
@@ -3030,13 +3107,16 @@ fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         if ui.add_enabled(ok, egui::Button::new(tr("Add"))).clicked() {
             let name = std::mem::take(name).trim().to_string();
             line.clear();
-            a.settings.agents.push(acp::AgentSpec {
+            let mut spec = acp::AgentSpec {
                 id: format!("custom:{name}"),
                 name,
                 command: argv[0].clone(),
                 args: argv[1..].to_vec(),
                 env: Vec::new(),
-            });
+                saved: Vec::new(),
+            };
+            keep::secure(&spec.args, &spec.env, &mut spec.saved);
+            a.settings.agents.push(spec);
             actions.push(Action::SaveSettings);
         }
     });
@@ -3063,7 +3143,10 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         ui.horizontal_wrapped(|ui| {
             changed |= ui
                 .checkbox(&mut cfg.enabled, &cfg.name)
-                .on_hover_text(rpc::join_command(&cfg.command, &cfg.args))
+                .on_hover_text(rpc::join_command(
+                    &cfg.command,
+                    &keep::shown_args(&cfg.args, &cfg.saved),
+                ))
                 .changed();
             match running.map(|s| (&s.status, &s.tools)) {
                 Some((context_servers::Status::Ready, tools)) => {
@@ -3090,6 +3173,7 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 remove = Some(i);
             }
         });
+        missing_ui(ui, &keep::missing(&cfg.args, &cfg.env, &cfg.saved));
         if let Some(context_servers::Status::Failed(e)) = running.map(|s| &s.status) {
             ui.add(
                 egui::Label::new(
@@ -3102,7 +3186,7 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         }
     }
     if let Some(i) = remove {
-        a.settings.servers.remove(i);
+        keep::forget(&a.settings.servers.remove(i).saved);
         changed = true;
     }
     let (name, line, env) = &mut a.new_server;
@@ -3137,13 +3221,16 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 .iter()
                 .any(|s| s.name.eq_ignore_ascii_case(name.trim()));
         if ui.add_enabled(ok, egui::Button::new(tr("Add"))).clicked() {
-            a.settings.servers.push(context_servers::ServerConfig {
+            let mut server = context_servers::ServerConfig {
                 name: std::mem::take(name).trim().to_string(),
                 command: argv[0].clone(),
                 args: argv[1..].to_vec(),
                 env: rpc::parse_env(env),
+                saved: Vec::new(),
                 enabled: true,
-            });
+            };
+            keep::secure(&server.args, &server.env, &mut server.saved);
+            a.settings.servers.push(server);
             line.clear();
             env.clear();
             changed = true;
@@ -3792,6 +3879,8 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 if tab.view.read_only {
                     app.notify(&ctx, "The document is read-only");
                 } else {
+                    let secrets = crate::leaks::secrets(&tab.doc.text());
+                    let code = crate::leaks::reveal(&code, &secrets).unwrap_or(code);
                     tab.doc.begin_undo_group();
                     tab.doc.insert(&code);
                     tab.doc.end_undo_group();
@@ -3890,17 +3979,20 @@ mod tests {
                 command: "goose".into(),
                 args: vec!["acp".into()],
                 env: vec![],
+                saved: vec![],
             }],
             servers: vec![context_servers::ServerConfig {
                 name: "github".into(),
                 command: "npx".into(),
                 args: vec!["-y".into(), "@modelcontextprotocol/server-github".into()],
                 env: vec![("GITHUB_TOKEN".into(), "t".into())],
+                saved: vec![],
                 enabled: true,
             }],
             rules: false,
             max_rounds: 40,
             keep_threads: false,
+            hide_secrets: false,
             own_copy: true,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);

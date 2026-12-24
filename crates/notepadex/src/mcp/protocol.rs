@@ -22,7 +22,10 @@ const INSTRUCTIONS: &str = "NotepadEX is a text editor (a Notepad++ recreation) 
 These tools see and change the documents open in it, including unsaved changes. \
 Documents are named by the `id` that list_documents returns, by their path, or by their tab name; \
 without one a tool works on the document the user has in front of them. \
-Lines and columns count from 1. Edits are undoable in the editor (Ctrl+Z) and are not saved until save_document.";
+Lines and columns count from 1. Edits are undoable in the editor (Ctrl+Z) and are not saved until save_document. \
+A placeholder like <HIDDEN_SECRET_1a2b3c4d> stands for a password or key that you are not shown. Edit the \
+document with these tools and leave the placeholder as it is: it becomes the secret again. Never write one \
+to a file in another way.";
 
 /// Where tool calls go: the window's queue and what wakes it.
 pub struct Window {
