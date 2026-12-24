@@ -12,10 +12,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
-static SECONDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(100);
-fn limit() -> Duration {
-    Duration::from_secs(SECONDS.load(std::sync::atomic::Ordering::Relaxed))
-}
+const LIMIT: Duration = Duration::from_secs(100);
 
 /// Outside the home folder; made on Windows only.
 const SHARED: &str = if cfg!(windows) {
@@ -88,7 +85,7 @@ fn finish(mut child: Child) -> (bool, String) {
     let ok = loop {
         match child.try_wait() {
             Ok(Some(s)) => break s.success(),
-            Ok(None) if start.elapsed() < limit() => std::thread::sleep(Duration::from_millis(30)),
+            Ok(None) if start.elapsed() < LIMIT => std::thread::sleep(Duration::from_millis(30)),
             _ => {
                 let _ = child.kill();
                 break false;
@@ -146,7 +143,7 @@ fn talk(mut child: Child, then: Then) -> (bool, String) {
         }
     });
     let (ok, mut text) = rx
-        .recv_timeout(limit())
+        .recv_timeout(LIMIT)
         .unwrap_or((false, "no answer".into()));
     std::thread::sleep(Duration::from_millis(200));
     let _ = child.kill();
@@ -257,7 +254,6 @@ fn main() {
         start_in(&project, fenced, id, program, args)
     };
 
-    let whole = Instant::now();
     let mut failed = 0;
     let exe = std::env::current_exe().unwrap();
     // It ends with the process that was started, which NotepadEX kills. It
@@ -272,17 +268,10 @@ fn main() {
     ) {
         Ok(mut c) => {
             let began = Instant::now();
-            while !file.exists() && began.elapsed() < limit() {
+            while !file.exists() && began.elapsed() < LIMIT {
                 std::thread::sleep(Duration::from_millis(50));
             }
             println!("first start: {:.1} s", began.elapsed().as_secs_f32());
-            if cfg!(windows) {
-                let ask = "\"me: $PID\"; Get-CimInstance Win32_Process -Filter \"Name='check.exe'\" | Format-Table ProcessId,ParentProcessId,WorkingSetSize,CommandLine | Out-String -Width 250; Get-LocalUser | Format-Table | Out-String";
-                let out = Command::new("powershell")
-                    .args(["-NoProfile", "-Command", ask])
-                    .output();
-                println!("{}", String::from_utf8_lossy(&out.unwrap().stdout));
-            }
             let _ = c.kill();
             std::thread::sleep(Duration::from_secs(1));
             let then = std::fs::read(&file).ok();
@@ -308,17 +297,6 @@ fn main() {
             Err(e) => (false, e),
         };
         println!("--- the rules, fenced: {fenced}\n{out}");
-        if fenced && cfg!(windows) {
-            for variant in ["account", "write"] {
-                std::env::set_var("NEX_FENCE_TRY", variant);
-                let out = match start(true, "probe", &exe, &["probe", &place]) {
-                    Ok(c) => finish(c).1,
-                    Err(e) => e,
-                };
-                println!("    variant {variant}:\n{out}");
-            }
-            std::env::remove_var("NEX_FENCE_TRY");
-        }
         if !fenced {
             continue;
         }
@@ -421,21 +399,17 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
             }
             if fenced && plain && !ok {
                 failed += 1;
-                if cfg!(windows) && whole.elapsed().as_secs() < 1500 {
-                    SECONDS.store(30, std::sync::atomic::Ordering::Relaxed);
-                    for variant in ["account", "write"] {
-                        std::env::set_var("NEX_FENCE_TRY", variant);
-                        let (ok, out) = match start(true, id, &path, args) {
-                            Ok(c) => match then {
-                                Then::Finish => finish(c),
-                                t => talk(c, *t),
-                            },
-                            Err(e) => (false, e),
-                        };
-                        println!("    variant {variant}: {ok}\n{out}");
-                    }
+                if cfg!(windows) {
+                    std::env::set_var("NEX_FENCE_TRY", "1");
+                    let (ok, out) = match start(true, id, &path, args) {
+                        Ok(c) => match then {
+                            Then::Finish => finish(c),
+                            t => talk(c, *t),
+                        },
+                        Err(e) => (false, e),
+                    };
                     std::env::remove_var("NEX_FENCE_TRY");
-                    SECONDS.store(100, std::sync::atomic::Ordering::Relaxed);
+                    println!("    with the account alone: {ok}\n{out}");
                 }
             }
             plain = ok;

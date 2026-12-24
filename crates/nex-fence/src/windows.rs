@@ -593,12 +593,7 @@ fn restricted(sids: &[Sid], user: &Sid) -> Result<Handle, String> {
         check(
             CreateRestrictedToken(
                 token.0,
-                DISABLE_MAX_PRIVILEGE
-                    | if std::env::var_os("NEX_FENCE_TRY").is_some() {
-                        WRITE_RESTRICTED
-                    } else {
-                        0
-                    },
+                DISABLE_MAX_PRIVILEGE,
                 0,
                 null(),
                 0,
@@ -873,7 +868,7 @@ fn inner() -> Result<u32, String> {
         // RESTRICTED: Windows lets it read the user's part of the registry
         Sid::new(5, &[12]),
     ]);
-    let token = if std::env::var("NEX_FENCE_TRY").is_ok_and(|v| v == "account") {
+    let token = if std::env::var_os("NEX_FENCE_TRY").is_some() {
         own_token()?
     } else {
         restricted(&sids, &sid(&spec["user"]))?
