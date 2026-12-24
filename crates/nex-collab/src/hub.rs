@@ -24,7 +24,11 @@ type Conn = u64;
 
 /// What the person who shares asks of the hub.
 pub enum Control {
-    Share(DocState),
+    /// With its path in the shared folder, if it is one of its files.
+    Share(DocState, Option<String>),
+    Locate(DocId, String),
+    Project(Option<ProjectInfo>),
+    Answer(PersonId, u32, Answer),
     Unshare(DocId),
     Remove(PersonId),
     Message(ToHub),
@@ -43,6 +47,16 @@ pub struct Hub {
     door: Arc<Door>,
     ids: Arc<AtomicUsize>,
     port: u16,
+}
+
+/// Tells the hub something from another thread.
+#[derive(Clone)]
+pub struct Line(mpsc::Sender<Event>);
+
+impl Line {
+    pub fn control(&self, c: Control) {
+        let _ = self.0.send(Event::Control(c));
+    }
 }
 
 /// What the listening threads share with the hub.
@@ -88,9 +102,11 @@ impl Hub {
             conn: Some((0, out)),
             left_at: None,
             cursor: (None, Vec::new()),
+            protocol: PROTOCOL,
         };
         let state = State {
             can_edit,
+            project: None,
             members: BTreeMap::from([(HOST, host)]),
             next: HOST + 1,
             docs: BTreeMap::new(),
@@ -145,6 +161,10 @@ impl Hub {
 
     pub fn control(&self, c: Control) {
         let _ = self.events.send(Event::Control(c));
+    }
+
+    pub fn line(&self) -> Line {
+        Line(self.events.clone())
     }
 }
 
@@ -258,10 +278,15 @@ struct Member {
     conn: Option<(Conn, mpsc::Sender<ToPeer>)>,
     left_at: Option<Instant>,
     cursor: (Option<DocId>, Vec<Sel>),
+    protocol: u16,
 }
 
 struct Doc {
     info: DocInfo,
+    /// Where it is in the shared folder.
+    path: Option<String>,
+    /// It opens only for those who ask for it, not for everybody.
+    quiet: bool,
     base: String,
     ops: Vec<Op>,
     version: BTreeMap<PersonId, u32>,
@@ -285,6 +310,7 @@ impl Doc {
 
 struct State {
     can_edit: bool,
+    project: Option<ProjectInfo>,
     members: BTreeMap<PersonId, Member>,
     next: PersonId,
     docs: BTreeMap<DocId, Doc>,
@@ -344,6 +370,29 @@ impl State {
         }
     }
 
+    /// The guests whose NotepadEX knows shared folders.
+    fn with_folders(&self) -> impl Iterator<Item = PersonId> + '_ {
+        self.members
+            .iter()
+            .filter(|(id, m)| **id != HOST && m.protocol >= WITH_FOLDERS)
+            .map(|(id, _)| *id)
+    }
+
+    /// Sends a document, and before it where it is in the shared folder.
+    /// An older NotepadEX would open every quiet one: it gets none.
+    fn open(&self, to: PersonId, id: DocId, doc: &Doc, seen: Option<&Version>) {
+        let knows = self
+            .members
+            .get(&to)
+            .is_some_and(|m| m.protocol >= WITH_FOLDERS);
+        match &doc.path {
+            Some(path) if knows => self.send(to, ToPeer::Located(id, path.clone(), doc.quiet)),
+            _ if doc.quiet => return,
+            _ => {}
+        }
+        self.send(to, ToPeer::Opened(doc.state(id, seen)));
+    }
+
     fn away(&mut self, id: PersonId) {
         let Some(m) = self.members.get_mut(&id) else {
             return;
@@ -379,17 +428,37 @@ impl State {
 
     fn control(&mut self, c: Control) {
         match c {
-            Control::Share(d) => {
+            Control::Share(d, path) => {
                 let doc = Doc {
                     info: d.info,
+                    quiet: path.is_some(),
+                    path,
                     base: d.base.unwrap_or_default(),
                     ops: d.ops,
                     version: BTreeMap::new(),
                 };
-                let state = doc.state(d.id, None);
+                for to in self.members.keys().filter(|to| **to != HOST) {
+                    self.open(*to, d.id, &doc, None);
+                }
                 self.docs.insert(d.id, doc);
-                self.others(HOST, &ToPeer::Opened(state));
             }
+            Control::Locate(id, path) => {
+                let Some(doc) = self.docs.get_mut(&id) else {
+                    return;
+                };
+                doc.path = Some(path.clone());
+                let quiet = doc.quiet;
+                for to in self.with_folders() {
+                    self.send(to, ToPeer::Located(id, path.clone(), quiet));
+                }
+            }
+            Control::Project(p) => {
+                self.project = p;
+                for to in self.with_folders() {
+                    self.send(to, ToPeer::Project(self.project.clone()));
+                }
+            }
+            Control::Answer(to, n, answer) => self.send(to, ToPeer::Answer(n, answer)),
             Control::Unshare(id) => {
                 self.docs.remove(&id);
                 self.others(HOST, &ToPeer::Closed(id));
@@ -433,6 +502,19 @@ impl State {
                 }
             }
             ToHub::Bye => self.leave(id),
+            ToHub::Ask(n, ask) => {
+                let why = match &ask {
+                    _ if id == HOST => return,
+                    Ask::Close(_) | Ask::StopSearch => None,
+                    _ if self.project.is_none() => Some("No folder is shared any more."),
+                    Ask::Save(_) if !self.can_edit => Some("You can only watch."),
+                    _ => None,
+                };
+                match why {
+                    Some(why) => self.send(id, ToPeer::Answer(n, Answer::Failed(why.into()))),
+                    None => self.send(HOST, ToPeer::Asked(id, n, ask)),
+                }
+            }
             ToHub::Ping | ToHub::Hello { .. } => {}
         }
     }
@@ -473,7 +555,7 @@ impl State {
         let refuse = |why: &str| {
             let _ = tx.send(ToPeer::Ended(why.into()));
         };
-        if protocol != PROTOCOL {
+        if !(OLDEST..=PROTOCOL).contains(&protocol) {
             return refuse(
                 "The other NotepadEX is another version: update both to the latest one.",
             );
@@ -514,6 +596,7 @@ impl State {
             conn: Some((conn, tx)),
             left_at: None,
             cursor: (None, Vec::new()),
+            protocol,
         };
         self.members.insert(id, member);
         self.send(
@@ -528,15 +611,23 @@ impl State {
                     .filter(|m| m.info.id != id)
                     .map(|m| m.info.clone())
                     .collect(),
-                docs: self.docs.keys().copied().collect(),
+                docs: self
+                    .docs
+                    .iter()
+                    .filter(|(_, d)| !d.quiet || protocol >= WITH_FOLDERS)
+                    .map(|(id, _)| *id)
+                    .collect(),
             },
         );
+        if protocol >= WITH_FOLDERS {
+            self.send(id, ToPeer::Project(self.project.clone()));
+        }
         for (doc, d) in &self.docs {
             let seen = resume
                 .as_ref()
                 .and_then(|r| r.docs.iter().find(|(i, _)| i == doc))
                 .map(|(_, v)| v);
-            self.send(id, ToPeer::Opened(d.state(*doc, seen)));
+            self.open(id, *doc, d, seen);
         }
         for (other, m) in &self.members {
             if *other != id && m.cursor.0.is_some() {

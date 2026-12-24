@@ -4786,10 +4786,12 @@ dependencies = [
  "gloo-timers",
  "if-addrs",
  "igd-next",
+ "ignore",
  "js-sys",
  "nex-core",
  "nex-relay",
  "postcard",
+ "regex",
  "rustls",
  "rustls-native-certs 0.8.5",
  "serde",
@@ -5221,6 +5223,7 @@ dependencies = [
 name = "notepadex"
 version = "0.6.0"
 dependencies = [
+ "accesskit_consumer",
  "anthropic",
  "arboard",
  "base64 0.22.1",
