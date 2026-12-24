@@ -937,6 +937,8 @@ fn save(app: &mut App, args: &Value) -> Result<String, String> {
             crate::csv_view::excel::saved_to(app, i, &path, |doc| doc.save_as(&path))
                 .map_err(|e| format!("Cannot save {}: {e}", path.display()))?;
             crate::csv_view::excel::became(app, i);
+            let id = app.tabs[i].id;
+            app.watch.synced(id, path.clone());
             Ok(format!("Saved as {}.", path.display()))
         }
         None => {
@@ -945,6 +947,11 @@ fn save(app: &mut App, args: &Value) -> Result<String, String> {
             }
             if app.save_tab(i, false) {
                 Ok(format!("Saved {}.", app.tabs[i].full_name()))
+            } else if crate::overwrite::asks(app, i) {
+                Err(format!(
+                    "{} was not saved yet: another program changed the file, and the user is asked what to do.",
+                    app.tabs[i].full_name()
+                ))
             } else if let Some(lost) = app.tabs[i].doc.lost_characters() {
                 Err(format!(
                     "{} was not saved yet, the user is asked first. {lost}",
