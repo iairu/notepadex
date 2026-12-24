@@ -1,8 +1,10 @@
 //! Finding server programs, and installing them the way zedex does:
 //! release downloads from GitHub (rust-analyzer, clangd, LuaLS...), npm
 //! packages with NotepadEX's own Node.js when none is installed, or the
-//! user's go, cargo, dotnet, pip or gem.
+//! user's go, cargo, dotnet, pip or gem. All of it in the versions, and
+//! with the checksums, of [`crate::pins`].
 
+use crate::pins;
 use crate::servers::{Download, Install, ServerSpec};
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -169,53 +171,64 @@ pub fn install_command(spec: &ServerSpec, install_dir: &Path) -> Option<(String,
     let own = install_dir.join(spec.id);
     let prefix = own.to_string_lossy().into_owned();
     let bin = own.join("bin").to_string_lossy().into_owned();
+    let version = pins::version(spec.id)?;
     Some(match spec.install {
         Install::Npm(packages) => {
-            let mut args = vec![
-                s("install"),
-                s("--no-fund"),
-                s("--no-audit"),
-                s("--prefix"),
-                prefix,
-            ];
-            args.extend(packages.iter().map(|p| s(p)));
+            // the packages are those of the package-lock.json that `install`
+            // writes there; none of them needs its install script
+            let _ = packages;
+            let args = ["ci", "--ignore-scripts", "--no-fund", "--no-audit", "--prefix"];
+            let mut args = args.map(String::from).to_vec();
+            args.push(prefix);
             (s("npm"), args)
         }
         // GOBIN says where to (see `install`)
-        Install::Go(module) => (s("go"), vec![s("install"), format!("{module}@latest")]),
+        Install::Go(module) => (s("go"), vec![s("install"), format!("{module}@{version}")]),
         Install::Cargo(krate) => (
             s("cargo"),
-            vec![s("install"), s("--locked"), s("--root"), prefix, s(krate)],
+            vec![
+                s("install"),
+                s("--locked"),
+                s("--root"),
+                prefix,
+                format!("{krate}@{version}"),
+            ],
         ),
         // `update` also installs, and does not fail on a second run
         Install::Dotnet(tool) => (
             s("dotnet"),
-            vec![s("tool"), s("update"), s("--tool-path"), bin, s(tool)],
-        ),
-        Install::Pip(packages) => {
-            let mut args = vec![s("-m"), s("pip"), s("install"), s("--upgrade")];
-            args.extend(packages.iter().map(|p| s(p)));
-            (venv_python(&own).to_string_lossy().into_owned(), args)
-        }
-        Install::Gem(gem) => (
-            s("gem"),
             vec![
-                s("install"),
-                s("--no-document"),
-                s("--install-dir"),
-                prefix,
-                s("--bindir"),
+                s("tool"),
+                s("update"),
+                s("--tool-path"),
                 bin,
-                s(gem),
+                s(tool),
+                s("--version"),
+                s(version),
             ],
         ),
+        Install::Pip(packages) => {
+            let _ = packages;
+            let args = ["-m", "pip", "install", "--require-hashes", "-r"];
+            let mut args = args.map(String::from).to_vec();
+            args.push(own.join(REQUIREMENTS).to_string_lossy().into_owned());
+            (venv_python(&own).to_string_lossy().into_owned(), args)
+        }
+        // every gem it needs is named, so none is looked for
+        Install::Gem(_) => {
+            let args = ["install", "--no-document", "--ignore-dependencies"];
+            let mut args = args.map(String::from).to_vec();
+            args.extend([s("--install-dir"), prefix, s("--bindir"), bin]);
+            args.extend(pins::gems(spec.id)?.iter().map(|g| s(g)));
+            (s("gem"), args)
+        }
         Install::Nix(package) => (
             s("nix"),
             vec![
                 s("--extra-experimental-features"),
                 s("nix-command flakes"),
                 s("build"),
-                s(package),
+                package.replace("nixpkgs#", &format!("github:NixOS/nixpkgs/{version}#")),
                 s("--out-link"),
                 own.join("result").to_string_lossy().into_owned(),
             ],
@@ -223,6 +236,9 @@ pub fn install_command(spec: &ServerSpec, install_dir: &Path) -> Option<(String,
         Install::Manual | Install::BuiltIn | Install::GitHub(_) | Install::Url(_) => return None,
     })
 }
+
+/// The pinned packages of a pip server, in its folder.
+const REQUIREMENTS: &str = "requirements.txt";
 
 /// The interpreter of the Python environment in server folder `own`.
 fn venv_python(own: &Path) -> PathBuf {
@@ -341,8 +357,7 @@ pub fn install(spec: &ServerSpec, install_dir: &Path) -> Result<(), String> {
             if let Some(missing) = missing_runtime(d) {
                 return Err(format!("{missing} is not installed."));
             }
-            let github = matches!(spec.install, Install::GitHub(_));
-            return download(spec.id, d, install_dir, github);
+            return download(spec.id, d, install_dir);
         }
         _ => {}
     }
@@ -355,6 +370,13 @@ pub fn install(spec: &ServerSpec, install_dir: &Path) -> Result<(), String> {
             .args(["-m", "venv", "--clear"])
             .arg(own.join("venv")))
         .map_err(|e| format!("cannot make a Python environment: {e}"))?;
+        let pinned = pins::requirements(spec.id).ok_or_else(|| unpinned(spec.id))?;
+        std::fs::write(own.join(REQUIREMENTS), pinned).map_err(|e| e.to_string())?;
+    }
+    if let Install::Npm(_) = spec.install {
+        let (project, lock) = pins::npm(spec.id).ok_or_else(|| unpinned(spec.id))?;
+        std::fs::write(own.join("package.json"), project).map_err(|e| e.to_string())?;
+        std::fs::write(own.join("package-lock.json"), lock).map_err(|e| e.to_string())?;
     }
     let (program, args) =
         install_command(spec, install_dir).ok_or_else(|| spec.hint.to_string())?;
@@ -398,6 +420,54 @@ pub fn install(spec: &ServerSpec, install_dir: &Path) -> Result<(), String> {
     run(&mut cmd).map(|_| ())
 }
 
+fn unpinned(id: &str) -> String {
+    format!("this NotepadEX does not know which {id} to install")
+}
+
+/// What installing `spec` would fetch and from where, for the question
+/// before: "rust-analyzer 2026-12-14 from github.com/rust-lang/rust-analyzer".
+pub fn offer(spec: &ServerSpec, install_dir: Option<&Path>) -> String {
+    let from = match spec.install {
+        Install::GitHub(d) => format!("github.com/{}", d.repo),
+        Install::Url(_) => pins::file(spec.id, platform())
+            .and_then(|f| f.url.split('/').nth(2))
+            .unwrap_or_default()
+            .to_string(),
+        Install::Npm(_) => "npm".into(),
+        Install::Go(module) => format!("{module} (go)"),
+        Install::Cargo(_) => "crates.io".into(),
+        Install::Dotnet(_) => "nuget.org".into(),
+        Install::Pip(_) => "PyPI".into(),
+        Install::Gem(_) => "rubygems.org".into(),
+        Install::Nix(_) => "nixpkgs".into(),
+        Install::Manual | Install::BuiltIn => String::new(),
+    };
+    // a commit of nixpkgs is no version to show
+    let version = match (spec.install, pins::version(spec.id)) {
+        (Install::Nix(_), _) | (_, None) => String::new(),
+        (_, Some(v)) => format!(" {v}"),
+    };
+    let mut text = format!("{}{version} from {from}", spec.id);
+    match spec.install {
+        Install::Npm(_)
+            if system_npm().is_none()
+                && install_dir.is_none_or(|d| private_node_dir(d).is_none()) =>
+        {
+            let version = pins::version(NODE).unwrap_or_default();
+            text += &format!(", and Node.js {version} from nodejs.org to run it");
+        }
+        Install::GitHub(Download { java: Some(v), .. })
+        | Install::Url(Download { java: Some(v), .. })
+            if find_java(install_dir, *v).is_none() =>
+        {
+            let major = JAVA.min(v.1);
+            text += &format!(", and Java {major} (Eclipse Temurin) to run it");
+        }
+        _ => {}
+    }
+    text
+}
+
 /// What a download needs to run that NotepadEX does not bring.
 fn missing_runtime(d: &Download) -> Option<&'static str> {
     (d.bin.ends_with(".ps1") && powershell().is_none()).then_some("PowerShell")
@@ -413,7 +483,7 @@ pub fn can_install(spec: &ServerSpec) -> bool {
     match spec.install {
         Install::Npm(_) => true,
         Install::GitHub(d) | Install::Url(d) => {
-            asset_for(d).is_some() && missing_runtime(d).is_none()
+            pins::file(spec.id, platform()).is_some() && missing_runtime(d).is_none()
         }
         Install::Go(_) => which("go", None, "").is_some(),
         Install::Cargo(_) => which("cargo", None, "").is_some(),
@@ -436,20 +506,6 @@ pub fn platform() -> &'static str {
         ("windows", "aarch64") => "windows-arm64",
         _ => "other",
     }
-}
-
-/// The asset of `d` for this machine.
-pub fn asset_for(d: &Download) -> Option<&'static str> {
-    asset_on(d, platform())
-}
-
-/// The asset of `d` for a platform named as [`platform`] does.
-fn asset_on(d: &Download, p: &str) -> Option<&'static str> {
-    d.assets
-        .iter()
-        .find(|(plat, _)| *plat == p)
-        .or_else(|| d.assets.iter().find(|(plat, _)| *plat == "any"))
-        .map(|(_, a)| *a)
 }
 
 /// `*` matches any run of characters.
@@ -482,14 +538,7 @@ fn agent() -> ureq::Agent {
 }
 
 pub(crate) fn get(url: &str) -> Result<Vec<u8>, String> {
-    let mut request = agent().get(url);
-    // CI runs share their address with many others: a token has its own limit
-    if url.starts_with("https://api.github.com/") {
-        if let Some(t) = std::env::var("GITHUB_TOKEN").ok().filter(|t| !t.is_empty()) {
-            request = request.set("Authorization", &format!("Bearer {t}"));
-        }
-    }
-    let resp = request.call().map_err(|e| format!("{url}: {e}"))?;
+    let resp = agent().get(url).call().map_err(|e| format!("{url}: {e}"))?;
     let mut body = Vec::new();
     resp.into_reader()
         .take(1 << 30)
@@ -520,81 +569,10 @@ pub(crate) fn get_with(url: &str, progress: impl Fn(u64, u64)) -> Result<Vec<u8>
     }
 }
 
-/// The first asset of a release (GitHub's JSON) matching `pattern`.
-fn asset_in(release: &serde_json::Value, pattern: &str) -> Option<(String, String)> {
-    release["assets"].as_array()?.iter().find_map(|a| {
-        let name = a["name"].as_str()?;
-        let url = a["browser_download_url"].as_str()?;
-        glob(pattern, name).then(|| (name.to_string(), url.to_string()))
-    })
-}
-
-/// The asset matching `pattern` in the page GitHub shows of a release's
-/// assets (links to `/owner/name/releases/download/<tag>/<asset>`).
-fn asset_in_page(html: &str, pattern: &str) -> Option<(String, String)> {
-    html.split("href=\"").skip(1).find_map(|rest| {
-        let href = rest.split('"').next()?;
-        let name = href.rsplit('/').next()?;
-        (href.contains("/releases/download/") && glob(pattern, name))
-            .then(|| (name.to_string(), format!("https://github.com{href}")))
-    })
-}
-
-/// The name and download address of the newest release asset of `repo`
-/// matching `pattern`.
-pub fn github_asset(repo: &str, pattern: &str) -> Result<(String, String), String> {
-    // a fixed name needs no lookup
-    if !pattern.contains('*') {
-        let url = format!("https://github.com/{repo}/releases/latest/download/{pattern}");
-        if agent().head(&url).call().is_ok() {
-            return Ok((pattern.to_string(), url));
-        }
-    }
-    // The API lists the releases, but only answers 60 times an hour per
-    // address without an account; the web page has no such limit.
-    let api = format!("https://api.github.com/repos/{repo}/releases");
-    let lookup = |url: &str| -> Result<serde_json::Value, String> {
-        serde_json::from_slice(&get(url)?).map_err(|e| e.to_string())
-    };
-    let error = match lookup(&format!("{api}/latest")) {
-        Ok(latest) => match asset_in(&latest, pattern) {
-            Some(found) => return Ok(found),
-            // the newest release may still be building, or be of another
-            // part of the project
-            None => match lookup(&format!("{api}?per_page=30")) {
-                Ok(all) => {
-                    let found = all
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter(|r| r["prerelease"].as_bool() != Some(true))
-                        .find_map(|r| asset_in(r, pattern));
-                    return found.ok_or_else(|| format!("no {pattern} in the releases of {repo}"));
-                }
-                Err(e) => e,
-            },
-        },
-        Err(e) => e,
-    };
-    let page = || -> Option<(String, String)> {
-        let latest = agent()
-            .get(&format!("https://github.com/{repo}/releases/latest"))
-            .call()
-            .ok()?;
-        let tag = latest.get_url().split("/releases/tag/").nth(1)?.to_string();
-        let html = get(&format!(
-            "https://github.com/{repo}/releases/expanded_assets/{tag}"
-        ))
-        .ok()?;
-        asset_in_page(&String::from_utf8_lossy(&html), pattern)
-    };
-    page().ok_or(error)
-}
-
 /// Downloads and unpacks a server to `<install_dir>/<id>` and notes its
 /// program there.
-pub fn download(id: &str, d: &Download, install_dir: &Path, github: bool) -> Result<(), String> {
-    download_for(platform(), id, d, install_dir, github)
+pub fn download(id: &str, d: &Download, install_dir: &Path) -> Result<(), String> {
+    download_for(platform(), id, d, install_dir)
 }
 
 /// [`download`] for another system than this one, named as [`platform`]
@@ -604,54 +582,29 @@ pub fn download_for(
     id: &str,
     d: &Download,
     install_dir: &Path,
-    github: bool,
 ) -> Result<(), String> {
     let windows = platform.starts_with("windows");
-    let pattern = asset_on(d, platform)
+    let file = pins::file(id, platform)
         .ok_or_else(|| format!("{id} has no download for this system ({platform})"))?;
-    let (name, url) = if github {
-        github_asset(d.repo, pattern)?
-    } else {
-        // the address may hold the version of the latest GitHub release
-        let url = if pattern.contains("${version}") {
-            pattern.replace("${version}", &latest_version(d.repo)?)
-        } else {
-            pattern.to_string()
-        };
-        (url.rsplit('/').next().unwrap_or(&url).to_string(), url)
-    };
     let bin = d
         .bin
         .replace("${script}", if windows { "bat" } else { "sh" });
-    fetch(id, &name, &url, &bin, install_dir, windows).map(|_| ())
+    fetch(id, file, &bin, install_dir, windows).map(|_| ())
 }
 
-/// The version of the latest release of `repo` ("0.38.3" of tag v0.38.3).
-fn latest_version(repo: &str) -> Result<String, String> {
-    let url = format!("https://github.com/{repo}/releases/latest");
-    let resp = agent()
-        .get(&url)
-        .call()
-        .map_err(|e| format!("{url}: {e}"))?;
-    resp.get_url()
-        .split("/releases/tag/")
-        .nth(1)
-        .map(|t| t.trim_start_matches('v').to_string())
-        .ok_or_else(|| format!("no release of {repo} found"))
-}
-
-/// Downloads `url` (a file `name`) to `<install_dir>/<id>` and notes the
-/// program `bin` in it. It is unpacked beside the folder first, so a
+/// Downloads `file` to `<install_dir>/<id>`, if it is what was pinned, and
+/// notes the program `bin` in it. It is unpacked beside the folder first, so a
 /// download that fails half way leaves the older version alone.
 fn fetch(
     id: &str,
-    name: &str,
-    url: &str,
+    file: pins::File,
     bin: &str,
     install_dir: &Path,
     windows: bool,
 ) -> Result<PathBuf, String> {
-    let bytes = get(url)?;
+    let name = file.url.rsplit('/').next().unwrap_or(file.url);
+    let bytes = get(file.url)?;
+    pins::check(name, &bytes, file.sha256)?;
     let dir = install_dir.join(id);
     let new = install_dir.join(format!("{id}.new"));
     let _ = std::fs::remove_dir_all(&new);
@@ -819,34 +772,27 @@ pub fn npm_cli(install_dir: &Path) -> Option<PathBuf> {
     .find(|p| p.is_file())
 }
 
-/// NotepadEX's own Node.js (the current LTS from nodejs.org), downloaded
-/// the first time an npm server is installed without npm on the machine.
+/// NotepadEX's own Node.js: its folder and its name in [`crate::pins`].
+pub const NODE: &str = "node";
+
+/// How the names of Node.js' downloads end, for each platform.
+pub const NODE_FILES: [(&str, &str); 6] = [
+    ("linux-x64", "linux-x64.tar.gz"),
+    ("linux-arm64", "linux-arm64.tar.gz"),
+    ("macos-x64", "darwin-x64.tar.gz"),
+    ("macos-arm64", "darwin-arm64.tar.gz"),
+    ("windows-x64", "win-x64.zip"),
+    ("windows-arm64", "win-arm64.zip"),
+];
+
+/// NotepadEX's own Node.js (an LTS from nodejs.org), downloaded the first
+/// time an npm server is installed without npm on the machine.
 pub fn ensure_node(install_dir: &Path) -> Result<PathBuf, String> {
     if let Some(dir) = private_node_dir(install_dir) {
         return Ok(dir.join(if cfg!(windows) { "node.exe" } else { "node" }));
     }
-    let index = get("https://nodejs.org/dist/index.json")?;
-    let v: serde_json::Value = serde_json::from_slice(&index).map_err(|e| e.to_string())?;
-    let version = v
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|r| r["lts"].is_string())
-        .and_then(|r| r["version"].as_str())
-        .ok_or("no Node.js LTS release found")?
-        .to_string();
-    let (os, ext) = match std::env::consts::OS {
-        "windows" => ("win", "zip"),
-        "macos" => ("darwin", "tar.gz"),
-        _ => ("linux", "tar.gz"),
-    };
-    let arch = match std::env::consts::ARCH {
-        "aarch64" => "arm64",
-        _ => "x64",
-    };
-    let name = format!("node-{version}-{os}-{arch}.{ext}");
-    let url = format!("https://nodejs.org/dist/{version}/{name}");
-    fetch("node", &name, &url, "node", install_dir, cfg!(windows))
+    let file = pins::file(NODE, platform()).ok_or("Node.js has no download for this system")?;
+    fetch(NODE, file, "node", install_dir, cfg!(windows))
 }
 
 /// The Java NotepadEX downloads (a long-term release).
@@ -901,28 +847,9 @@ pub fn java(install_dir: &Path, versions: (u32, u32)) -> Result<PathBuf, String>
     if let Some(java) = find_java(Some(install_dir), versions) {
         return Ok(java);
     }
-    let (os, ext) = match std::env::consts::OS {
-        "windows" => ("windows", "zip"),
-        "macos" => ("mac", "tar.gz"),
-        _ => ("linux", "tar.gz"),
-    };
-    let arch = match std::env::consts::ARCH {
-        "aarch64" => "aarch64",
-        _ => "x64",
-    };
-    let version = JAVA.min(versions.1);
-    let url = format!(
-        "https://api.adoptium.net/v3/binary/latest/{version}/ga/{os}/{arch}/jre/hotspot/normal/eclipse"
-    );
-    let id = format!("java-{version}");
-    fetch(
-        &id,
-        &format!("jre.{ext}"),
-        &url,
-        "java",
-        install_dir,
-        cfg!(windows),
-    )
+    let id = format!("java-{}", JAVA.min(versions.1));
+    let file = pins::file(&id, platform()).ok_or("Java has no download for this system")?;
+    fetch(&id, file, "java", install_dir, cfg!(windows))
 }
 
 /// The program and first arguments that run `program` when it is not an
@@ -1145,26 +1072,12 @@ mod tests {
     }
 
     #[test]
-    fn finds_assets_without_the_api() {
-        let html = r#"<a href="/o/r/releases/download/v1.2/tool-1.2-linux.zip.sha256" x>
-            <a href="/o/r/releases/download/v1.2/tool-1.2-linux.zip" rel="nofollow">"#;
-        assert_eq!(
-            asset_in_page(html, "tool-*-linux.zip"),
-            Some((
-                "tool-1.2-linux.zip".to_string(),
-                "https://github.com/o/r/releases/download/v1.2/tool-1.2-linux.zip".to_string()
-            ))
-        );
-        assert_eq!(asset_in_page(html, "tool-*-mac.zip"), None);
-    }
-
-    #[test]
     fn install_lines() {
         let dir = Path::new("/data/lsp");
         let spec = crate::servers::by_id("yaml-language-server").unwrap();
         let (p, a) = install_command(spec, dir).unwrap();
         assert_eq!(p, "npm");
-        assert_eq!(a.last().unwrap(), "yaml-language-server");
+        assert_eq!(a[..2], ["ci", "--ignore-scripts"]);
         // The prefix is the install directory joined with the server id, with
         // the platform's separator ("\\" on Windows).
         let prefix = dir

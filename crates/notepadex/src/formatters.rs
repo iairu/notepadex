@@ -634,23 +634,6 @@ fn which(_: &str, _: &[(String, String)]) -> Option<PathBuf> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-/// Prettier, installed as zedex installs its npm servers.
-const PRETTIER: nex_lsp::servers::ServerSpec = nex_lsp::servers::ServerSpec {
-    id: "prettier",
-    command: "prettier",
-    args: &[],
-    languages: &[],
-    root_markers: &[],
-    install: nex_lsp::servers::Install::Npm(&["prettier"]),
-    hint: "Install Prettier with `npm install -g prettier`.",
-    tcp_port: None,
-    addon: false,
-    requires_marker: false,
-    initialization_options: None,
-    settings: None,
-};
-
-#[cfg(not(target_arch = "wasm32"))]
 /// `PATH` with NotepadEX's own Node.js first, when it has one.
 fn node_path() -> Option<std::ffi::OsString> {
     let dir = nex_lsp::install::private_node_dir(&install_dir()?)?;
@@ -754,6 +737,9 @@ pub struct Formatters {
     /// settings.json says nothing.
     pub on_save: bool,
     jobs: Vec<Job>,
+    /// The user was asked whether to install Prettier, and agreed.
+    prettier_asked: bool,
+    prettier_allowed: bool,
 }
 
 fn grammar(app: &App, index: usize) -> Option<&'static str> {
@@ -879,6 +865,68 @@ fn format_on_save(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
     e.format_on_save.unwrap_or(app.formatters.on_save || server)
 }
 
+/// A document to format once Prettier may be installed.
+pub struct Waiting {
+    tab: u64,
+    then_save: bool,
+    range: bool,
+}
+
+/// Whether `steps` have to wait for the user to let Prettier be installed;
+/// asks then.
+#[cfg(not(target_arch = "wasm32"))]
+fn ask_for_prettier(app: &mut App, ctx: &egui::Context, steps: &[StepKind], w: Waiting) -> bool {
+    use nex_lsp::config::MayInstall;
+    let missing = steps
+        .iter()
+        .any(|s| matches!(s, StepKind::Prettier { root, .. } if find_prettier(Some(root)).is_none()));
+    if !missing || app.formatters.prettier_allowed {
+        return false;
+    }
+    match crate::lsp::install_config(app, ctx).may_install(PRETTIER.id) {
+        MayInstall::Yes => return false,
+        // a save goes ahead without it; asked for by hand, it is offered
+        MayInstall::No if w.then_save => return true,
+        _ if w.then_save && app.formatters.prettier_asked => return true,
+        _ => {}
+    }
+    app.formatters.prettier_asked = true;
+    let offer = nex_lsp::install::offer(&PRETTIER, install_dir().as_deref());
+    let of = crate::lsp_features::Offered::Prettier(w);
+    crate::lsp_features::ask_install(app, ctx, of, &offer);
+    true
+}
+
+#[cfg(target_arch = "wasm32")]
+fn ask_for_prettier(_: &mut App, _: &egui::Context, _: &[StepKind], _: Waiting) -> bool {
+    false
+}
+
+/// What the user said to installing Prettier: the document that waited is
+/// formatted (and saved again, if it was a save).
+pub fn prettier_answer(
+    app: &mut App,
+    ctx: &egui::Context,
+    waiting: Waiting,
+    answer: nex_lsp::Consent,
+) {
+    use nex_lsp::Consent;
+    let config = crate::lsp::install_config(app, ctx);
+    match answer {
+        Consent::NotNow => return,
+        Consent::Never => return config.set_declined("prettier", true),
+        Consent::Install => config.set_declined("prettier", false),
+    }
+    app.formatters.prettier_allowed = true;
+    let Some(index) = tab_index(app, waiting.tab) else {
+        return;
+    };
+    app.notify(ctx, "Installing Prettier");
+    if let Err(e) = start(app, ctx, index, waiting.then_save, waiting.range) {
+        app.notify(ctx, format!("Not formatted: {e}"));
+    }
+}
+
 /// Formats tab `index` (and saves it after, with `then_save`). False when
 /// nothing formats it.
 fn start(
@@ -904,6 +952,15 @@ fn start(
             }
         }
         return Ok(false);
+    }
+    let waiting = Waiting {
+        tab: app.tabs[index].id,
+        then_save,
+        range,
+    };
+    if ask_for_prettier(app, ctx, &p.steps, waiting) {
+        // a save does not wait for the answer
+        return Ok(!then_save);
     }
     let (tx, rx) = channel();
     let text = app.tabs[index].doc.text();

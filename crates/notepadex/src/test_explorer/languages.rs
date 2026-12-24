@@ -3,6 +3,7 @@
 
 use super::coverage::Format;
 use super::model::{Case, CaseId, Framework, Project};
+use super::run::Fix;
 use super::run::{
     by_container, chunks, strings, title_pattern_exact, Files, Plan, Problem, Reads, Step, Tools,
 };
@@ -857,7 +858,7 @@ fn php_script(project: &Project) -> Result<String, Problem> {
                 project.framework.name(),
                 crate::remote::shown(&project.dir)
             ),
-            fix: Some(("Install Packages".into(), "composer install".into())),
+            fix: Some(Fix::Command("Install Packages".into(), "composer install".into())),
         });
     }
     Ok(script.into())

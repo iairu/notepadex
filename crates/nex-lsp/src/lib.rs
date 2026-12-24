@@ -23,6 +23,8 @@ pub mod features;
 #[cfg_attr(target_arch = "wasm32", path = "install_web.rs")]
 pub mod install;
 mod manager;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod pins;
 pub mod position;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod process;
@@ -42,7 +44,7 @@ mod web;
 pub use config::Config;
 pub use features::{Answer, HierarchyItem, Query, Triggers, Way, WorkspaceEdit};
 pub use manager::{
-    Command, CompletionItem, Diagnostic, DocId, Event, Exit, Location, LspManager, Position, Range,
+    Command, CompletionItem, Consent, Diagnostic, DocId, Event, Exit, Location, LspManager, Position, Range,
     ServerState, Severity, Text, TextEdit,
 };
 pub use servers::{ServerSpec, SERVERS};

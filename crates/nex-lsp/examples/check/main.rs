@@ -485,19 +485,28 @@ fn row(o: &Outcome) -> String {
     )
 }
 
-/// Looks up the download of every server for every system.
+/// Asks for the pinned download of every server for every system, without
+/// fetching it.
 fn assets() -> bool {
     let mut ok = true;
-    for s in SERVERS {
-        let Install::GitHub(d) = s.install else {
-            continue;
-        };
-        for (system, pattern) in d.assets {
-            match nex_lsp::install::github_asset(d.repo, pattern) {
-                Ok((name, _)) => println!("ok      {} {system}: {name}", s.id),
+    let servers = SERVERS.iter().filter_map(|s| match s.install {
+        Install::GitHub(d) | Install::Url(d) => Some((s.id, d)),
+        _ => None,
+    });
+    let debuggers = nex_lsp::servers::DEBUGGERS.iter().map(|(id, d)| (*id, d));
+    for (id, d) in servers.chain(debuggers) {
+        for (system, _) in d.assets {
+            let Some(file) = nex_lsp::pins::file(id, system) else {
+                ok = false;
+                println!("MISSING {id} {system}: not in pins.json");
+                continue;
+            };
+            let agent = ureq::AgentBuilder::new().try_proxy_from_env(true).build();
+            match agent.head(file.url).call() {
+                Ok(_) => println!("ok      {id} {system}: {}", file.url),
                 Err(e) => {
                     ok = false;
-                    println!("MISSING {} {system}: {e}", s.id);
+                    println!("MISSING {id} {system}: {e}");
                 }
             }
         }

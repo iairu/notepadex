@@ -1,6 +1,6 @@
 //! The worker thread that owns the language servers.
 
-use crate::config::{Config, Launch, Resolved};
+use crate::config::{Config, Launch, MayInstall, Resolved};
 use crate::features::{self, Answer, Legend, Query, Triggers, WorkspaceEdit};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::process::Tree;
@@ -164,6 +164,16 @@ pub enum Exit {
     Killed,
 }
 
+/// An answer to the question whether a tool may be installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Consent {
+    Install,
+    /// Not in this session.
+    NotNow,
+    /// Do not ask again.
+    Never,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     /// Replaces the document's diagnostics.
@@ -202,6 +212,10 @@ pub enum Event {
         text: String,
         choices: Vec<String>,
     },
+    /// `server` is missing and may be installed, if the user agrees:
+    /// answered by [`Command::InstallAnswer`]. `offer` names the version
+    /// and where it comes from.
+    AskInstall { server: String, offer: String },
     /// An install finished; the error says why it failed.
     Installed {
         server: String,
@@ -277,6 +291,11 @@ impl std::fmt::Debug for Text {
 
 #[derive(Debug)]
 pub enum Command {
+    /// What the user said to [`Event::AskInstall`].
+    InstallAnswer {
+        server: String,
+        answer: Consent,
+    },
     Open {
         doc: DocId,
         path: PathBuf,
@@ -413,6 +432,7 @@ impl LspManager {
             next_question: 1,
             installs: Default::default(),
             installing: Default::default(),
+            asked: Default::default(),
             launches: Default::default(),
             stopping: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -653,6 +673,8 @@ struct Worker {
     installs: std::collections::HashSet<String>,
     /// Downloads running now.
     installing: std::collections::HashSet<String>,
+    /// The servers the user was asked about in this session.
+    asked: std::collections::HashSet<String>,
     /// How extension servers start, per server and root; `None` while the
     /// extension is being asked.
     launches: HashMap<(String, PathBuf), Option<Result<crate::config::ExtensionLaunch, String>>>,
@@ -1521,6 +1543,7 @@ impl Worker {
                 }
             }
             Command::Install { doc } => self.install(doc),
+            Command::InstallAnswer { server, answer } => self.install_answer(&server, answer),
             Command::Restart { doc } => {
                 // everything gets another chance
                 self.config.broken.clear();
@@ -2148,17 +2171,24 @@ impl Worker {
                 return;
             }
             let state = self.missing_state(language, &path);
-            // like zedex, fetch a missing server the first time a file
-            // needs it, unless lsp.json says "auto_install": false
+            // the first time a file needs a missing server, offer it
+            // (lsp.json's "auto_install": installed without a question, or
+            // not at all)
             if let ServerState::Missing {
                 server,
                 installable: true,
                 ..
             } = &state
             {
-                if self.config.auto_install() && !self.installs.contains(server) {
-                    self.install(doc);
-                    return;
+                if !self.installs.contains(server) {
+                    match self.config.may_install(server) {
+                        MayInstall::Yes => {
+                            self.install(doc);
+                            return;
+                        }
+                        MayInstall::Ask => self.ask_install(&server.clone()),
+                        MayInstall::No => {}
+                    }
                 }
             }
             // one is installed but does not start: say why
@@ -2447,12 +2477,50 @@ impl Worker {
         program.is_some_and(|p| self.config.broken.insert(p))
     }
 
-    /// Downloads the linters that `path`'s project is set up for and that
-    /// are not installed yet, as zedex does.
-    fn install_addons(&mut self, language: &str, path: &Path, resolved: &[Resolved]) {
-        if !self.config.auto_install() {
+    /// Offers `server`, once, if its installer can run here.
+    fn ask_install(&mut self, server: &str) {
+        let Some(spec) = servers::by_id(server).filter(|s| crate::install::can_install(s)) else {
             return;
+        };
+        if self.asked.insert(server.to_string()) {
+            self.emit(Event::AskInstall {
+                server: server.to_string(),
+                offer: crate::install::offer(spec, self.config.install_dir.as_deref()),
+            });
         }
+    }
+
+    fn install_answer(&mut self, server: &str, answer: Consent) {
+        match answer {
+            Consent::NotNow => {}
+            Consent::Never => self.config.set_declined(server, true),
+            Consent::Install => {
+                let Some(spec) = servers::by_id(server) else {
+                    return;
+                };
+                self.start_install(spec);
+                let waiting: Vec<DocId> = self
+                    .docs
+                    .iter()
+                    .filter(|(_, d)| d.servers.is_empty())
+                    .filter(|(_, d)| {
+                        matches!(self.missing_state(d.language(), &d.path),
+                            ServerState::Missing { server: s, .. } if s == server)
+                    })
+                    .map(|(id, _)| *id)
+                    .collect();
+                for doc in waiting {
+                    let server = server.to_string();
+                    let state = ServerState::Installing { server };
+                    self.emit(Event::Status { doc, state });
+                }
+            }
+        }
+    }
+
+    /// Installs or offers the linters that `path`'s project is set up for
+    /// and that are not installed yet.
+    fn install_addons(&mut self, language: &str, path: &Path, resolved: &[Resolved]) {
         for id in self.config.candidates(language) {
             let Some(spec) = servers::by_id(&id).filter(|s| s.addon && s.install.downloads())
             else {
@@ -2475,7 +2543,11 @@ impl Worker {
             {
                 continue;
             }
-            self.start_install(spec);
+            match self.config.may_install(&id) {
+                MayInstall::Yes => self.start_install(spec),
+                MayInstall::Ask => self.ask_install(&id),
+                MayInstall::No => {}
+            }
         }
     }
 
@@ -3082,6 +3154,7 @@ impl Worker {
             return;
         }
         self.installs.insert(server.clone());
+        self.config.set_declined(&server, false);
         // a new copy may work where the old one did not
         if let Some(own) = self.config.own_dir(spec.id) {
             self.config.broken.retain(|p| !p.starts_with(&own));
