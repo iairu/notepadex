@@ -14,6 +14,10 @@ use nex_core::{decode, Document, Encoding};
 use nex_sync::host::{Command, Event, Host};
 use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
+#[cfg(not(target_arch = "wasm32"))]
+mod folders;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use folders::file_changed;
 mod sessions;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use sessions::ago;
@@ -234,10 +238,11 @@ fn valid_app_key(key: &str) -> bool {
 }
 
 /// What decides whether a tab has to be sent again.
-type Key = (u64, Encoding);
+type Key = (u64, u64, Encoding);
 
 fn key(doc: &Document) -> Key {
-    (doc.revision(), doc.encoding)
+    // (A file that is read again is another text, which counts from 0.)
+    (doc.lineage(), doc.revision(), doc.encoding)
 }
 
 fn bytes(doc: &Document) -> Vec<u8> {
@@ -251,6 +256,9 @@ struct Tracked {
     name: String,
     /// A newer state, and when it was first seen.
     changed: Option<(Key, f64)>,
+    /// The state in which its text was that of another device.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    from_cloud: Option<Key>,
 }
 
 /// Remembers which document a tab was, so that a file opened again (or a
@@ -470,6 +478,9 @@ pub struct Cloud {
     max_mb: u32,
     /// Settings Sync: what is synced besides the documents.
     settings: settings::SettingsSync,
+    /// Synced folders (desktop).
+    #[cfg(not(target_arch = "wasm32"))]
+    folders: folders::FolderSync,
     /// A close was sent that no sync has carried to the cloud yet.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     unsynced_close: bool,
@@ -551,6 +562,8 @@ impl Cloud {
         let host = Host::with_client(client, wake);
         sessions::start(self, &host);
         settings::start(self, &host);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.folders.reset();
         self.max_mb = load_max_mb();
         host.send(Command::SetMaxDocBytes {
             bytes: self.max_mb as usize * MB,
@@ -675,6 +688,7 @@ impl Cloud {
                 sent: key(&tab.doc),
                 name: tab.name(),
                 changed: None,
+                from_cloud: None,
             },
         );
     }
@@ -748,6 +762,8 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     cloud.tracked.clear();
                     cloud.detached.clear();
                     cloud.sent_session = None;
+                    #[cfg(not(target_arch = "wasm32"))]
+                    cloud.folders.reset();
                 }
                 // After a sync: something still to send means that
                 // commands arrived after the round started, so go again
@@ -757,7 +773,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     cloud.next_sync = now
                         + if status.last_error.is_some() {
                             POLL_AFTER_ERROR
-                        } else if status.pending > 0 {
+                        } else if status.pending > 0 || status.files_left > 0 {
                             0.2
                         } else if cloud.active != Some(Provider::Dropbox)
                             && ctx.input(|i| i.focused)
@@ -791,6 +807,11 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Event::Sessions(list) => sessions::arrived(app, &mut cloud, list),
+            #[cfg(not(target_arch = "wasm32"))]
+            Event::Folders(list) => cloud.folders.arrived(list),
+            // Folders are synced by the desktop program.
+            #[cfg(target_arch = "wasm32")]
+            Event::Folders(_) => {}
             Event::Previews(list) => sessions::previews_arrived(&mut cloud, list),
         }
     }
@@ -824,6 +845,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
         if settings::report(&mut cloud, now) {
+            cloud.next_sync = cloud.next_sync.min(now + 0.2);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if folders::report(app, &mut cloud, now) {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
         if cloud.links != cloud.saved_links {
@@ -998,6 +1023,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             name,
             bytes,
             base,
+            file,
         } => {
             if cloud.tab_of(&id).is_some() {
                 return;
@@ -1008,6 +1034,8 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             let path = link
                 .as_ref()
                 .and_then(|l| l.path.clone())
+                // A new document that is a file of a synced folder here.
+                .or_else(|| file.filter(|_| link.is_none()))
                 .filter(|_| cfg!(not(target_arch = "wasm32")))
                 .map(std::path::PathBuf::from);
             let seen = link.as_ref().map(|l| l.hash.as_str()).unwrap_or_default();
@@ -1067,7 +1095,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             if push_local {
                 // The tab is newer than the cloud: have it sent.
                 if let Some(tracked) = cloud.tracked.get_mut(&tab.id) {
-                    tracked.sent.0 = u64::MAX;
+                    tracked.sent.1 = u64::MAX;
                 }
             }
         }
@@ -1104,10 +1132,11 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
                 if arrived == Arrived::Taken {
                     tracked.sent = state;
                     tracked.changed = None;
+                    tracked.from_cloud = Some(state);
                 } else {
                     // Reported in this frame, before the next sync: the
                     // engine has the content that arrived.
-                    tracked.sent.0 = u64::MAX;
+                    tracked.sent.1 = u64::MAX;
                     tracked.changed = Some((state, f64::NEG_INFINITY));
                 }
             }
@@ -1169,6 +1198,17 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             }
         }
         Action::Setting { name, bytes } => settings::arrived(app, cloud, ctx, &name, bytes),
+        Action::FolderConflict { folder, path, copy } => app.notify(
+            ctx,
+            format!(
+                "\"{path}\" of {folder} was changed on two devices: this device's version is \
+                 in \"{copy}\""
+            ),
+        ),
+        #[cfg(not(target_arch = "wasm32"))]
+        Action::FolderGone { id, name } => folders::gone(app, cloud, ctx, &id, &name),
+        #[cfg(target_arch = "wasm32")]
+        Action::FolderGone { .. } => {}
         Action::Conflict { name, bytes, .. } => open_conflict(app, ctx, &name, &bytes),
     }
 }
@@ -1275,6 +1315,8 @@ pub fn open_sessions(app: &mut App) {
 /// The "Cloud Sync" window.
 pub fn show(app: &mut App, ctx: &egui::Context) {
     sessions::show_manager_window(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    folders::show_versions(app, ctx);
     if !app.cloud.window_open {
         return;
     }
@@ -1311,7 +1353,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             "The documents that are open are kept {}, and open on every device where \
                  NotepadEX is linked to the same account. Closing a document removes it \
                  from {provider} and closes it on the other devices. Nothing else is \
-                 uploaded, unless Settings Sync below is on.",
+                 uploaded, unless Settings Sync or a synced folder below says so.",
             folder_text(provider)
         ));
         ui.add_space(8.0);
@@ -1347,6 +1389,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             }
         });
         ui.add_space(6.0);
+        #[cfg_attr(target_arch = "wasm32", allow(unused_assignments, unused_variables))]
+        let mut unlink = false;
         if !cloud.ready {
             ui.label("Starting...");
         } else if cloud.status.linked {
@@ -1380,6 +1424,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 }
                 if ui.button("Unlink").clicked() {
                     host.send(Command::Unlink);
+                    unlink = true;
                 }
             });
         } else if let Some(url) = cloud.auth_url.clone() {
@@ -1451,6 +1496,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 cloud.link_error = None;
                 cloud.paste_code = !host.begin_link() && provider.shows_code();
             }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if unlink {
+            folders::stop_all(cloud);
+        } else if cloud.status.linked {
+            ui.add_space(8.0);
+            ui.separator();
+            folders::ui(ui, cloud);
         }
         ui.add_space(8.0);
         ui.separator();

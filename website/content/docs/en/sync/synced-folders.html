@@ -1,0 +1,37 @@
+<!--
+title: Synced folders
+seo: Sync whole folders between computers
+description: Keep whole folders the same on every computer through Dropbox, Google Drive or OneDrive, with changes merged and older versions kept.
+new: 0.6.8
+-->
+<p>Cloud Sync keeps the documents you have <i>open</i> on every device, and closing one removes it from the cloud. <b>Synced folders</b> are for the files you want everywhere all the time: a folder of notes, a set of scripts. They are synced whether they are open or not. This works in the desktop program, not in the web app.</p>
+
+<h2 id="add">Sync a folder</h2>
+<ol class="steps" data-howto="Sync a folder between computers with NotepadEX">
+<li>Link a service in <b>Settings &gt; Cloud Sync...</b>, as described in <a href="/docs/sync/dropbox-sync/">Dropbox sync</a> or <a href="/docs/sync/google-drive-onedrive/">Google Drive and OneDrive</a>.</li>
+<li>Under <b>Synced Folders</b>, click <b>Add Folder...</b> and pick the folder.</li>
+<li>On your other computers, linked to the same account, the folder is listed in the same window. Click <b>Sync Here...</b> and pick where it goes. If that place has other files in it, the folder gets a new folder of its own there.</li>
+</ol>
+<p>Files are synced while NotepadEX runs. A large folder takes a while the first time; the window says how many files are left.</p>
+
+<h2 id="both">Changes on two computers</h2>
+<p>Changes in different lines of a text are merged. When both computers changed the same lines, nothing is lost: one version keeps the name, and the other is beside it as <code>name (conflicted copy, computer)</code>. A file changed on one computer and deleted on another stays.</p>
+<p>If the file is open, its tab takes the new text without asking, and merges it with what you have not saved yet.</p>
+
+<h2 id="versions">Older versions</h2>
+<p><b>Older Versions...</b> lists the files of the folder, deleted ones too. Pick one to open an older version, compare it with the file, or restore it. Versions are kept on each computer for 30 days, up to 50 for each file. Files over 4 MB and files that are not text are kept only before they are replaced or deleted.</p>
+
+<h2 id="left-out">What stays out</h2>
+<ul>
+<li><code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> and <code>node_modules</code> folders, and everything the folder's <code>.gitignore</code> names.</li>
+<li>Files over the size limit set in the window, and names that not every system allows, such as <code>a:b.txt</code>. The window lists them under <b>Not synced</b>.</li>
+<li>Empty folders and links.</li>
+</ul>
+
+<h2 id="stop">Stop syncing</h2>
+<ul>
+<li><b>Stop Syncing</b> ends it on this computer. The files stay here and in the cloud.</li>
+<li><b>Remove...</b> takes the folder out of the cloud. Every computer keeps its files and stops syncing them.</li>
+<li><b>Unlink</b> stops all synced folders of this computer.</li>
+</ul>
+<p>If a drive is not connected, nothing is deleted. If all files of a folder are suddenly gone, NotepadEX asks whether to bring them back or delete them everywhere.</p>

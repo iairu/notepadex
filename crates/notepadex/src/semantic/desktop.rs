@@ -470,7 +470,8 @@ pub fn agent_search(
     if question.is_empty() {
         return Err("Missing \"query\" (text).".into());
     }
-    let roots = crate::agent::tools::roots(app);
+    // the index is the project's, also for a job in a copy of it
+    let roots = crate::agent::tools::project_roots(app);
     let within = match args["path"].as_str().map(str::trim) {
         None | Some("") => None,
         Some(p) => Some(crate::agent::tools::resolve(&roots, p)?),

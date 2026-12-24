@@ -682,7 +682,7 @@ fn answered(app: &mut App, ctx: &egui::Context, e: Event) {
         Op::MakeDir(p) => ("create", p),
         Op::Remove(p) => ("delete", p),
         Op::Rename(p, to) => {
-            crate::folder_ops::follow(app, to, p);
+            crate::folder_ops::moved(app, to, p);
             ("move", p)
         }
         Op::Copy(p, _) => ("copy", p),
