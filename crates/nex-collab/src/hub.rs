@@ -5,10 +5,11 @@
 use crate::link;
 use crate::relay::{self, Registration, Relay};
 use crate::secure::{self, Secret, Wire};
+use crate::session::Ear;
 use crate::wire::*;
 use crate::{Through, Wake};
 use std::collections::BTreeMap;
-use std::net::{Ipv4Addr, Ipv6Addr, TcpListener};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, TcpListener};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -32,6 +33,28 @@ pub enum Control {
     Unshare(DocId),
     Remove(PersonId),
     Message(ToHub),
+    /// Tells everybody that they have this version of a document.
+    Mark(DocId),
+    /// Ends the session, with this for the others.
+    End(&'static str),
+}
+
+/// What the others read when the session was ended.
+pub const OVER: &str = "The session was ended by the person who shared.";
+/// The same, when the members of a channel find each other elsewhere.
+pub const MOVED: &str = "The channel moved.";
+pub const REMOVED: &str = "The person who shares removed you from the session.";
+
+/// How a hub is started.
+pub struct Setup<'a> {
+    /// The person who shares.
+    pub name: &'a str,
+    pub can_edit: bool,
+    pub secret: Secret,
+    /// The port tried first.
+    pub port: u16,
+    /// The hub of a channel, and the channel's seal.
+    pub channel: Option<[u8; 16]>,
 }
 
 enum Event {
@@ -72,14 +95,14 @@ impl Hub {
     /// Starts the hub, and the person who shares as its first participant:
     /// what the others send arrives in `out`.
     pub fn start(
-        name: &str,
-        can_edit: bool,
+        setup: Setup,
         out: mpsc::Sender<ToPeer>,
+        ear: Ear,
         wake: Wake,
     ) -> std::io::Result<Hub> {
-        let (listeners, port) = listen()?;
+        let (listeners, port) = listen(setup.port, setup.channel.is_some())?;
         let door = Arc::new(Door {
-            secrets: Mutex::new(vec![secure::random()]),
+            secrets: Mutex::new(vec![setup.secret]),
             closed: AtomicBool::new(false),
             waiting: AtomicUsize::new(0),
         });
@@ -94,7 +117,7 @@ impl Hub {
         let host = Member {
             info: PersonInfo {
                 id: HOST,
-                name: clean_name(name, "Host"),
+                name: clean_name(setup.name, "Host"),
                 host: true,
                 away: false,
             },
@@ -103,9 +126,15 @@ impl Hub {
             left_at: None,
             cursor: (None, Vec::new()),
             protocol: PROTOCOL,
+            call: None,
+            posting: None,
+            voice: Allowance::new(),
         };
         let state = State {
-            can_edit,
+            can_edit: setup.can_edit,
+            channel: setup.channel,
+            reach: Vec::new(),
+            ear,
             project: None,
             members: BTreeMap::from([(HOST, host)]),
             next: HOST + 1,
@@ -139,10 +168,11 @@ impl Hub {
         &self,
         relay: &Relay,
         key: [u8; 32],
+        yields: Option<relay::Yields>,
         tell: impl Fn(Through) + Send + Sync + 'static,
     ) -> Registration {
         let (door, events, ids) = (self.door.clone(), self.events.clone(), self.ids.clone());
-        relay::host(relay, key, tell, move |pipe| {
+        relay::host(relay, key, yields, tell, move |pipe| {
             welcome(Wire::Relay(pipe), &door, &events, &ids);
         })
     }
@@ -175,9 +205,15 @@ impl Drop for Hub {
     }
 }
 
-fn listen() -> std::io::Result<(Vec<TcpListener>, u16)> {
+fn listen(first: u16, insist: bool) -> std::io::Result<(Vec<TcpListener>, u16)> {
     let mut last = None;
-    for port in [PORT, 0] {
+    // the hub of a channel is looked for at this port: when another one on
+    // this computer just closed, it is free in a moment
+    let again = if insist { 4 } else { 0 };
+    for (i, port) in std::iter::repeat_n(first, 1 + again).chain([0]).enumerate() {
+        if i > 0 && port != 0 {
+            std::thread::sleep(Duration::from_millis(40));
+        }
         // On Linux and macOS the IPv6 listener takes IPv4 too, and the
         // second one finds the port taken; Windows needs both.
         let six = TcpListener::bind((Ipv6Addr::UNSPECIFIED, port));
@@ -187,7 +223,7 @@ fn listen() -> std::io::Result<(Vec<TcpListener>, u16)> {
             .and_then(|l| l.local_addr().ok())
             .map_or(port, |a| a.port());
         let four = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port));
-        if cfg!(windows) && port == PORT && four.is_err() {
+        if cfg!(windows) && port == first && four.is_err() {
             // another program has it
             last = four.err();
             continue;
@@ -279,7 +315,46 @@ struct Member {
     left_at: Option<Instant>,
     cursor: (Option<DocId>, Vec<Sel>),
     protocol: u16,
+    call: Option<CallInfo>,
+    posting: Option<Posting>,
+    voice: Allowance,
 }
+
+/// How many pieces of a voice a member may still send: 50 a second are
+/// usual, and some more at once when they begin to speak.
+struct Allowance {
+    left: f32,
+    since: Instant,
+}
+
+impl Allowance {
+    const RATE: f32 = 70.0;
+    const MOST: f32 = 150.0;
+
+    fn new() -> Allowance {
+        Allowance {
+            left: Self::MOST,
+            since: Instant::now(),
+        }
+    }
+
+    fn take(&mut self) -> bool {
+        let now = Instant::now();
+        let more = (now - self.since).as_secs_f32() * Self::RATE;
+        (self.left, self.since) = ((self.left + more).min(Self::MOST), now);
+        let ok = self.left >= 1.0;
+        if ok {
+            self.left -= 1.0;
+        }
+        ok
+    }
+}
+
+/// The largest piece of a voice, the notes a member may bring, and the
+/// addresses of members that are kept.
+const MAX_VOICE: usize = 1400;
+const MAX_NOTES: usize = 8 << 20;
+pub const MAX_REACH: usize = 48;
 
 struct Doc {
     info: DocInfo,
@@ -310,6 +385,11 @@ impl Doc {
 
 struct State {
     can_edit: bool,
+    /// The seal of the channel this is the hub of.
+    channel: Option<[u8; 16]>,
+    reach: Vec<IpAddr>,
+    /// Where the voices for the person who shares go.
+    ear: Ear,
     project: Option<ProjectInfo>,
     members: BTreeMap<PersonId, Member>,
     next: PersonId,
@@ -331,13 +411,21 @@ impl State {
                 Ok(Event::Gone(conn)) => {
                     self.waiting.remove(&conn);
                     if let Some(id) = self.member_of(conn) {
-                        self.away(id);
+                        if self.channel.is_some() {
+                            // they come back as somebody new
+                            self.leave(id);
+                        } else {
+                            self.away(id);
+                        }
                     }
                 }
                 Ok(Event::Control(Control::Message(ToHub::Bye))) => {
-                    let over = "The session was ended by the person who shared.";
-                    self.others(HOST, &ToPeer::Ended(over.into()));
+                    self.others(HOST, &ToPeer::Ended(OVER.into()));
                     // the connections close when everything is sent
+                    return;
+                }
+                Ok(Event::Control(Control::End(why))) => {
+                    self.others(HOST, &ToPeer::Ended(why.into()));
                     return;
                 }
                 Ok(Event::Control(c)) => self.control(c),
@@ -400,10 +488,102 @@ impl State {
         m.conn = None;
         m.left_at = Some(Instant::now());
         m.info.away = true;
+        let called = m.call.take().is_some();
         m.cursor = (None, Vec::new());
         let info = m.info.clone();
         self.others(id, &ToPeer::Person(info));
         self.others(id, &ToPeer::Cursor(id, None, Vec::new()));
+        if called {
+            self.to_callers(id, &ToPeer::Call(id, None));
+        }
+    }
+
+    /// Sends to everybody else whose NotepadEX knows calls.
+    fn to_callers(&self, but: PersonId, m: &ToPeer) {
+        for (id, member) in &self.members {
+            if *id != but && member.protocol >= WITH_CALLS {
+                self.send(*id, m.clone());
+            }
+        }
+    }
+
+    /// Passes a piece of a voice on to those in the call.
+    fn voice(&mut self, from: PersonId, piece: Vec<u8>) {
+        let Some(m) = self.members.get_mut(&from) else {
+            return;
+        };
+        if m.call.is_none() || piece.len() > MAX_VOICE || !m.voice.take() {
+            return;
+        }
+        for (id, m) in &self.members {
+            let hears = m.call.is_some_and(|c| !c.deafened);
+            if *id == from || !hears {
+                continue;
+            }
+            if *id == HOST {
+                self.ear.hear(from, piece.clone());
+            } else if let Some((_, tx)) = &m.conn {
+                let _ = tx.send(ToPeer::Voice(from, piece.clone()));
+            }
+        }
+    }
+
+    /// What only the members of a channel send. False when it is wrong.
+    fn channel(&mut self, id: PersonId, m: ToHub) -> bool {
+        let Some(seal) = self.channel else {
+            return true;
+        };
+        match m {
+            ToHub::Post(p) => {
+                let p = p.filter(|p| p.invitation.len() <= 4096).map(|p| Posting {
+                    about: clean_name(&p.about, "Shared documents"),
+                    ..p
+                });
+                if let Some(m) = self.members.get_mut(&id) {
+                    m.posting = p.clone();
+                }
+                self.to_callers(id, &ToPeer::Posted(id, p));
+            }
+            ToHub::Bring(notes) => {
+                let texts = notes.marks.iter().filter_map(|m| m.text.as_ref());
+                let size = notes.text.len() + texts.map(String::len).sum::<usize>();
+                if size + notes.marks.len() * 16 > MAX_NOTES {
+                    return false;
+                }
+                self.send(HOST, ToPeer::Brought(id, notes));
+            }
+            ToHub::Reach(new) => {
+                // the newest first
+                let old = std::mem::take(&mut self.reach);
+                for ip in new.into_iter().take(8).chain(old) {
+                    if !self.reach.contains(&ip) {
+                        self.reach.push(ip);
+                    }
+                }
+                self.reach.truncate(MAX_REACH);
+                let reach = ToPeer::Reach(self.reach.clone());
+                self.others(0, &reach);
+            }
+            ToHub::Rekey(token, who, keys) => {
+                if crate::channel::seal(&token) != seal {
+                    return false;
+                }
+                if who != HOST {
+                    self.send(who, ToPeer::Ended(REMOVED.into()));
+                    self.leave(who);
+                }
+                // the one who is the hub and sent away is told last: the
+                // others are gone by then
+                for to in self.members.keys().filter(|to| **to != who) {
+                    self.send(*to, ToPeer::Rekeyed(keys.clone()));
+                }
+                if who == HOST {
+                    self.send(HOST, ToPeer::Ended(REMOVED.into()));
+                }
+            }
+            _ => {}
+        }
+        true
     }
 
     fn leave(&mut self, id: PersonId) {
@@ -464,11 +644,17 @@ impl State {
                 self.others(HOST, &ToPeer::Closed(id));
             }
             Control::Remove(id) if id != HOST => {
-                let over = "The person who shares removed you from the session.";
-                self.send(id, ToPeer::Ended(over.into()));
+                self.send(id, ToPeer::Ended(REMOVED.into()));
                 self.leave(id);
             }
             Control::Remove(_) => {}
+            Control::Mark(id) => {
+                if let Some(d) = self.docs.get(&id) {
+                    let version = d.version.iter().map(|(a, b)| (*a, *b)).collect();
+                    self.to_callers(0, &ToPeer::Marked(id, version));
+                }
+            }
+            Control::End(_) => {}
             Control::Message(m) => self.message(0, m),
         }
     }
@@ -515,7 +701,21 @@ impl State {
                     None => self.send(HOST, ToPeer::Asked(id, n, ask)),
                 }
             }
+            ToHub::Call(call) => {
+                if let Some(m) = self.members.get_mut(&id) {
+                    m.call = call;
+                }
+                self.to_callers(id, &ToPeer::Call(id, call));
+            }
+            ToHub::Voice(piece) => self.voice(id, piece),
             ToHub::Ping | ToHub::Hello { .. } => {}
+            m => {
+                if !self.channel(id, m) {
+                    let over = "NotepadEX could not make sense of what it was sent.";
+                    self.send(id, ToPeer::Ended(over.into()));
+                    self.leave(id);
+                }
+            }
         }
     }
 
@@ -597,6 +797,9 @@ impl State {
             left_at: None,
             cursor: (None, Vec::new()),
             protocol,
+            call: None,
+            posting: None,
+            voice: Allowance::new(),
         };
         self.members.insert(id, member);
         self.send(
@@ -632,6 +835,16 @@ impl State {
         for (other, m) in &self.members {
             if *other != id && m.cursor.0.is_some() {
                 self.send(id, ToPeer::Cursor(*other, m.cursor.0, m.cursor.1.clone()));
+            }
+        }
+        if protocol >= WITH_CALLS {
+            for (other, m) in self.members.iter().filter(|(other, _)| **other != id) {
+                if m.call.is_some() {
+                    self.send(id, ToPeer::Call(*other, m.call));
+                }
+                if m.posting.is_some() {
+                    self.send(id, ToPeer::Posted(*other, m.posting.clone()));
+                }
             }
         }
         self.others(id, &ToPeer::Person(info));
