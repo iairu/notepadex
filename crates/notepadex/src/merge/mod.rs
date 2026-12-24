@@ -195,6 +195,19 @@ pub fn open_files(app: &mut App, files: &Files) -> Result<(), String> {
     Ok(())
 }
 
+/// Merges the unsaved text of tab `index` with what another program put in
+/// its file. Without the text both began from (`base`), whatever differs is
+/// a conflict.
+pub fn open_changed(app: &mut App, index: usize, base: Option<&str>, theirs: Document) {
+    let di = crate::views::document_index(app, index);
+    let ours = crate::compare::doc_of(&app.tabs[di].doc.text());
+    let base = base.map_or_else(Document::new, crate::compare::doc_of);
+    let names = ["Your text", "Before", "File on disk"].map(String::from);
+    start(app, index, names, [ours, base, theirs], None);
+    // whatever the result is, it is not in the file yet
+    app.tabs[di].doc.mark_dirty();
+}
+
 /// The names git gave the sides in the markers it left: "HEAD" and the
 /// branch say more than git's temporary files.
 fn from_markers(doc: &Document, names: &mut [String; 3]) {
