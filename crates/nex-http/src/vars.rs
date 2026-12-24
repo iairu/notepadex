@@ -107,6 +107,9 @@ impl Environments {
 
 /// Where the variables of a request come from.
 pub struct Scope<'a> {
+    /// What scripts set (`request.variables`, then `client.global`):
+    /// before all others.
+    pub script: &'a [(String, Value)],
     pub file: &'a [(String, String)],
     pub env: &'a [Var],
     /// The last exchange of a named request.
@@ -115,7 +118,8 @@ pub struct Scope<'a> {
     pub is_request: &'a dyn Fn(&str) -> bool,
     pub host: &'a dyn Host,
     /// Leaves secrets as `{{name}}`: private variables, those of the
-    /// process and `.env`, and what earlier responses said.
+    /// process and `.env`, what scripts set and what earlier responses
+    /// said.
     pub mask: bool,
 }
 
@@ -167,10 +171,20 @@ impl Scope<'_> {
                 return self.exchanged(request, path);
             }
         }
+        if let Some((_, v)) = self.script.iter().find(|(n, _)| n == name) {
+            if self.mask {
+                return masked();
+            }
+            return Ok(match v {
+                Value::String(s) => s.clone(),
+                v => v.to_string(),
+            });
+        }
         let (value, private) = match self.file.iter().rev().find(|(n, _)| n == name) {
             Some((_, v)) => (v.as_str(), false),
             None => match self.env.iter().find(|v| v.name == name) {
                 Some(v) => (v.value.as_str(), v.private),
+                None if self.mask => return masked(),
                 None => {
                     return Err(format!(
                         "The variable {{{{{name}}}}} has no value: define it with \"@{name} = …\" in the file, or in the environment."
@@ -496,6 +510,7 @@ pub(crate) mod tests {
         assert_eq!(envs.names().collect::<Vec<_>>(), ["dev", "prod"]);
         assert_eq!(envs.variables(Some("prod")).len(), 2);
         f(&Scope {
+            script: &[],
             file: &list(file),
             env: &envs.variables(Some("dev")),
             exchange: &login,

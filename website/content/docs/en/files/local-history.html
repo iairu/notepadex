@@ -1,26 +1,31 @@
 <!--
-title: Local history
-seo: Local history: every save of a file, kept
-description: NotepadEX keeps a copy of every save of a file, git or not. Browse the versions, compare one with the document, restore it, or turn local history off.
+title: File history with git
+seo: File history with git
+description: NotepadEX leaves the history of your files to git. Make a folder a git repository with one command, commit your work, and go back to earlier versions.
 -->
-<p>Every time you save a file, NotepadEX keeps a copy of it, as VS Code's local history does. It works for any file, whether or not it is in git, so an earlier version is there even when you never committed it.</p>
-<figure><img src="/docs-img/local-history.webp" alt="The Local History list of a file, with its saved versions newest first and buttons to compare, restore or delete one"><figcaption>File &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+<p>NotepadEX does not keep copies of your saves itself: <a href="/docs/code/git/">git</a> does that better. <b>Initialize Git Repository</b> sets a folder up for it.</p>
 
-<h2>Browse the versions of a file</h2>
-<ol class="steps" data-howto="Restore an earlier version of a file in NotepadEX">
-<li>Open the file and choose <b>File &gt; Local History &gt; Show Versions of This File…</b>.</li>
-<li>The list shows its saved versions, newest first, with when each was saved.</li>
-<li>Pick one and choose <b>Compare with Document</b> to see it beside the document in <a href="/docs/code/compare/">Compare</a>, <b>Restore</b> to put its text back in the document, or <b>Delete</b> to remove it.</li>
-</ol>
-<p>A restore is one step you can undo with <kbd>Ctrl+Z</kbd>, and the document is not saved until you save it.</p>
-<p><b>File &gt; Local History &gt; Compare with Previous Version</b> goes straight to a comparison with the save before the last one: the quickest way to see what you changed last time.</p>
-
-<h2>What is kept</h2>
+<h2 data-en>Why git</h2>
 <ul>
-<li>Each file keeps its 50 most recent versions.</li>
-<li>Saves within 10 seconds of the previous one replace it, so saving over and over does not push older versions out.</li>
-<li>Files over 1 MB are not kept.</li>
-<li>The versions are in the <code>history</code> folder of the settings folder, one folder per file.</li>
+<li>A commit is a version of the whole folder, deleted files included, not of one file.</li>
+<li>You choose what a version is and write down what changed.</li>
+<li>Versions do not expire and have no size limit of NotepadEX's.</li>
+<li>You can copy the history to a server such as GitHub, and other programs read it too.</li>
 </ul>
-<p>To stop keeping versions, untick <b>File &gt; Local History &gt; Keep Local History</b>. The commands are in the <a href="/docs/customize/title-bar-and-palette/">command palette</a> too: type <code>history</code>.</p>
-<div class="callout"><p>Local history needs the settings folder on your computer, so it is in the desktop program and not in the web app.</p></div>
+
+<h2 data-en>Start a history</h2>
+<ol class="steps">
+<li>Install <a href="https://git-scm.com/downloads">git</a> if you do not have it.</li>
+<li>Open a file of the folder, or the folder itself with <b>File &gt; Open Folder as Workspace</b>.</li>
+<li>Choose <b>File &gt; Initialize Git Repository...</b>. The button is also in the Git panel and under <b>Timeline</b> in the Explorer.</li>
+<li>Check the folder in the window and click <b>Initialize</b>. This adds a hidden <code>.git</code> folder and changes none of your files.</li>
+<li>In the Git panel, type a message and click <b>Commit All</b>. That is your first version.</li>
+</ol>
+<p>Nothing is kept until you commit, so commit whenever you would like to be able to come back.</p>
+
+<h2 data-en>See earlier versions</h2>
+<p><b>View &gt; Git &gt; History of Current File</b> lists the commits that changed a file, and <b>Diff of Current File</b> shows what you changed since the last one. <a href="/docs/code/git/">Git</a> describes the rest.</p>
+
+<h2 data-en>Versions kept by older NotepadEX</h2>
+<p>Up to 0.6.7, NotepadEX kept a copy of every save, called Local History. Those copies are not deleted: they are ordinary files in the <code>history</code> folder of the settings folder. In each folder there, <code>entries.json</code> names the file the copies are of. Delete <code>history</code> when you do not need them.</p>
+<div class="callout"><p>Git is a program on your computer, so this is in the desktop program and not in the web app.</p></div>

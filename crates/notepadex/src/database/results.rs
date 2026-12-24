@@ -49,10 +49,21 @@ impl Browse {
                 .filter(|k| self.sort.as_ref().is_none_or(|(c, _)| c != *k))
                 .map(quote),
         );
+        // SQL Server has pages only of rows in an order
+        let pages = kind == Kind::MsSql && !all;
+        if pages && order.is_empty() {
+            order.push("(SELECT NULL)".into());
+        }
         if !order.is_empty() {
             q.push_str(&format!("\nORDER BY {}", order.join(", ")));
         }
-        if !all {
+        if pages {
+            q.push_str(&format!(
+                "\nOFFSET {} ROWS FETCH NEXT {} ROWS ONLY",
+                self.page * PAGE,
+                PAGE + 1
+            ));
+        } else if !all {
             q.push_str(&format!("\nLIMIT {}", PAGE + 1));
             if self.page > 0 {
                 q.push_str(&format!(" OFFSET {}", self.page * PAGE));

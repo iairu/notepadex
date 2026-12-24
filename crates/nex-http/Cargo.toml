@@ -10,3 +10,13 @@ serde = "1"
 serde_json = "1"
 base64 = "0.22"
 encoding_rs = "0.8"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The scripts of a request: JavaScript in QuickJS, built from its C source
+# with the app. The web app has the browser's.
+rquickjs = "0.15"
+# gRPC: messages from JSON and back, by .proto files (compiled in pure
+# Rust, without protoc) or by what the server says of itself.
+prost = "0.14"
+prost-reflect = { version = "0.16", features = ["serde"] }
+protox = "0.10"

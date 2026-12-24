@@ -17,15 +17,21 @@
 //! * Copy Request as cURL, and Paste cURL as HTTP Request. A `curl`
 //!   command in a `.http` file can be sent as it is, too.
 //!
-//! Scripts of the JetBrains client (`> {% … %}`) are not run.
+//! * WebSockets stay open for more messages, typed in the panel, and gRPC
+//!   services are called with JSON (crate::http_net).
+//! * Scripts before a request and on its response (`> {% … %}`, crate
+//!   `nex-http`) set variables and check the answers; the panel's Tests
+//!   page has the results.
 
 use crate::app::App;
 use crate::editor::{AnnotationLook, AnnotationRun, PluginDecor};
 use crate::http_net::{Call, Client};
+use crate::http_script::Running;
 use nex_core::{Document, LineMark};
+use nex_http::script::{Code, Done, Input, Test};
 use nex_http::vars::{Environments, Host, Scope};
-use nex_http::{Exchange, HttpFile, Prepared};
-use serde_json::{json, Value};
+use nex_http::{Exchange, HttpFile, Kind, Prepared, Script};
+use serde_json::{json, Map, Value};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -148,7 +154,17 @@ pub struct Entry {
     pub error: Option<String>,
     pub millis: u64,
     pub size: usize,
-    /// What to say about it besides: scripts that are not run.
+    /// The status code of a gRPC call.
+    pub grpc: Option<u32>,
+    /// How many tests its scripts have, and how many of them passed.
+    pub tests: usize,
+    pub passed: usize,
+    /// While NotepadEX runs: the tests, what the scripts said, and what is
+    /// wrong with a script.
+    pub results: Vec<Test>,
+    pub log: Vec<String>,
+    pub script_error: Option<String>,
+    /// What to say about it besides: parts that are left out.
     pub notes: Vec<String>,
     /// While NotepadEX runs.
     pub exchange: Option<Arc<Exchange>>,
@@ -158,13 +174,29 @@ pub struct Entry {
 
 impl Entry {
     pub fn ok(&self) -> bool {
-        self.error.is_none() && (100..400).contains(&self.status)
+        self.answered_well() && self.script_error.is_none() && self.passed == self.tests
+    }
+
+    fn answered_well(&self) -> bool {
+        self.error.is_none()
+            && (100..400).contains(&self.status)
+            && self.grpc.unwrap_or(0) == 0
+            && self
+                .exchange
+                .as_ref()
+                .is_none_or(|x| x.response.trouble.is_none())
     }
 
     /// `200 OK`, or that it failed.
     pub fn outcome(&self) -> String {
         if self.error.is_some() {
             return "Failed".into();
+        }
+        if let Some(code) = self.grpc {
+            return format!("{code} {}", nex_http::grpc_code(code));
+        }
+        if self.method == "WEBSOCKET" && self.status == 101 {
+            return "Closed".into();
         }
         let said = self
             .exchange
@@ -175,11 +207,36 @@ impl Entry {
         format!("{} {said}", self.status).trim_end().to_string()
     }
 
+    /// `3 of 4 tests passed`
+    pub fn tests_said(&self) -> Option<String> {
+        if self.script_error.is_some() {
+            return Some("a script failed".into());
+        }
+        match (self.passed, self.tests) {
+            (_, 0) => None,
+            (1, 1) => Some("1 test passed".into()),
+            (p, t) if p == t => Some(format!("{t} tests passed")),
+            (p, t) => Some(format!("{p} of {t} tests passed")),
+        }
+    }
+
+    /// Takes in what scripts did.
+    fn ran(&mut self, done: &Done) {
+        self.tests += done.tests.len();
+        self.passed += done.tests.iter().filter(|t| t.error.is_none()).count();
+        self.results.extend(done.tests.iter().cloned());
+        self.log.extend(done.log.iter().cloned());
+        if self.script_error.is_none() {
+            self.script_error.clone_from(&done.error);
+        }
+    }
+
     fn to_json(&self) -> Value {
         json!({
             "when": self.when, "method": self.method, "url": self.url,
             "file": self.file, "name": self.name, "env": self.env,
             "status": self.status, "failed": self.error.is_some(), "millis": self.millis, "size": self.size,
+            "grpc": self.grpc, "tests": self.tests, "passed": self.passed,
         })
     }
 
@@ -197,6 +254,9 @@ impl Entry {
             error: (v["failed"] == true).then(|| "The request failed.".to_string()),
             millis: v["millis"].as_u64().unwrap_or(0),
             size: v["size"].as_u64().unwrap_or(0) as usize,
+            grpc: v["grpc"].as_u64().map(|c| c as u32),
+            tests: v["tests"].as_u64().unwrap_or(0) as usize,
+            passed: v["passed"].as_u64().unwrap_or(0) as usize,
             ..Default::default()
         })
     }
@@ -205,19 +265,58 @@ impl Entry {
 /// How the last request of a line went, shown after the line.
 struct Badge {
     mark: LineMark,
-    /// The history entry; none while it is on its way.
+    /// The number of the request that is on its way.
+    pending: u64,
+    /// The history entry, once it ended.
     entry: Option<u64>,
 }
 
 /// A request on its way.
 pub struct Pending {
+    pub id: u64,
     tab: u64,
     pub label: String,
-    /// Its `# @name`.
-    name: Option<String>,
-    entry: Entry,
+    file: Arc<HttpFile>,
+    /// Which one of the file.
+    ri: usize,
+    /// Of Send All: a WebSocket ends after its messages.
+    all: bool,
+    pub entry: Entry,
+    /// What `request.variables` holds.
+    variables: Map<String, Value>,
     request: Prepared,
-    call: Call,
+    /// A WebSocket that was told to close.
+    pub closing: bool,
+    pub stage: Stage,
+}
+
+/// Where a request is.
+pub enum Stage {
+    /// Between two of the others.
+    Ready,
+    /// Its scripts run before it is sent.
+    Before(Running),
+    Sent(Call),
+    /// Its scripts look at the response.
+    After(Running),
+}
+
+impl Pending {
+    /// The call of an open WebSocket.
+    pub fn open(&self) -> Option<&Call> {
+        match &self.stage {
+            Stage::Sent(c) if c.open => Some(c),
+            _ => None,
+        }
+    }
+
+    /// The call, when it has messages to show or takes some.
+    pub fn live(&self) -> Option<&Call> {
+        match &self.stage {
+            Stage::Sent(c) if c.open || !c.messages.is_empty() => Some(c),
+            _ => None,
+        }
+    }
 }
 
 /// Send All: the requests still to send.
@@ -247,6 +346,8 @@ pub struct HttpClient {
     files: HashMap<u64, (u64, Arc<HttpFile>)>,
     /// The last exchange of each named request, by tab.
     named: HashMap<(u64, String), Arc<Exchange>>,
+    /// `client.global` of the scripts, while NotepadEX runs.
+    pub globals: Map<String, Value>,
     pub pending: Vec<Pending>,
     queue: Option<Queue>,
     badges: HashMap<u64, Vec<Badge>>,
@@ -519,7 +620,13 @@ pub fn request_lines(app: &mut App, index: usize) -> Option<BTreeSet<usize>> {
 
 /// Request `ri` of `file` with its variables filled in, and its address
 /// without secrets.
-fn fill_in(app: &App, di: usize, file: &HttpFile, ri: usize) -> (Result<Prepared, String>, String) {
+fn fill_in(
+    app: &App,
+    di: usize,
+    file: &HttpFile,
+    ri: usize,
+    variables: &Map<String, Value>,
+) -> (Result<Prepared, String>, String) {
     let r = &file.requests[ri];
     let machine = Machine::of(app, di);
     let envs = environments(&machine);
@@ -532,7 +639,13 @@ fn fill_in(app: &App, di: usize, file: &HttpFile, ri: usize) -> (Result<Prepared
             .get(&(tab, name.to_string()))
             .map(|x| (**x).clone())
     };
+    let script: Vec<(String, Value)> = variables
+        .iter()
+        .chain(&app.http.globals)
+        .map(|(n, v)| (n.clone(), v.clone()))
+        .collect();
     let mut scope = Scope {
+        script: &script,
         file: &file.variables,
         env: &vars,
         exchange: &exchange,
@@ -556,23 +669,108 @@ fn fill_in(app: &App, di: usize, file: &HttpFile, ri: usize) -> (Result<Prepared
     (filled, nex_http::prepare::without_secrets(&url))
 }
 
-/// Sends request `ri` of tab `di`. False when it could not be sent.
+/// The scripts of a request, those in files read.
+fn codes(app: &App, di: usize, scripts: &[Script]) -> Result<Vec<Code>, String> {
+    let machine = Machine::of(app, di);
+    scripts
+        .iter()
+        .map(|s| match s {
+            Script::Inline { text, line } => Ok(Code {
+                text: text.clone(),
+                line: *line,
+                ..Default::default()
+            }),
+            Script::File(path) => {
+                let text = String::from_utf8(machine.read(path)?)
+                    .map_err(|_| format!("The script {path} is not UTF-8."))?;
+                Ok(Code {
+                    name: path.clone(),
+                    text: text.trim_start_matches('\u{FEFF}').to_string(),
+                    line: 0,
+                })
+            }
+        })
+        .collect()
+}
+
+/// Starts the scripts of a pending request: those before it, or with
+/// `response` those after it.
+fn run_scripts(
+    app: &App,
+    ctx: &egui::Context,
+    di: usize,
+    p: &Pending,
+    response: Option<&nex_http::Response>,
+) -> Result<Running, String> {
+    let r = &p.file.requests[p.ri];
+    let scripts = codes(
+        app,
+        di,
+        if response.is_some() {
+            &r.after
+        } else {
+            &r.before
+        },
+    )?;
+    let mut environment = Map::new();
+    // a mistake in the environments is told when the request is filled in
+    if let Ok(envs) = environments(&Machine::of(app, di)) {
+        for v in envs.variables(app.http.env.as_deref()) {
+            environment.insert(v.name, v.value.into());
+        }
+    }
+    let mut known = environment.clone();
+    for (n, v) in &p.file.variables {
+        known.insert(n.clone(), v.clone().into());
+    }
+    let request = if response.is_some() {
+        p.request.clone()
+    } else {
+        // as it is written
+        let text = r.body.iter().map(|b| match b {
+            nex_http::BodyPart::Text(t) => t.clone(),
+            nex_http::BodyPart::File { path, variables } => {
+                format!("<{} {path}", if *variables { "@" } else { "" })
+            }
+        });
+        Prepared {
+            method: r.method.clone(),
+            url: r.url.clone(),
+            headers: r.headers.clone(),
+            body: text.collect::<String>().into_bytes(),
+            ..Default::default()
+        }
+    };
+    let program = nex_http::script::program(&Input {
+        scripts: &scripts,
+        globals: app.http.globals.clone(),
+        variables: p.variables.clone(),
+        environment,
+        known,
+        request,
+        response,
+    });
+    Ok(Running::start(program, ctx))
+}
+
+/// Starts request `ri` of tab `di`: with its scripts, if it has some.
+/// `all`: it is one of Send All.
 fn send(
     app: &mut App,
     ctx: &egui::Context,
     di: usize,
-    file: &HttpFile,
+    file: &Arc<HttpFile>,
     ri: usize,
     mark: LineMark,
-) -> bool {
+    all: bool,
+) {
     app.http.load();
     let r = &file.requests[ri];
     let tab = app.tabs[di].id;
-    let (filled, url) = fill_in(app, di, file, ri);
     let mut entry = Entry {
         when: now_ms() / 1000,
         method: r.method.clone(),
-        url,
+        url: nex_http::prepare::without_secrets(&r.url),
         file: app.tabs[di].doc.path.clone(),
         name: r.name.clone(),
         env: app.http.env.clone(),
@@ -582,45 +780,173 @@ fn send(
     if !r.ignored.is_empty() {
         entry.notes = vec![format!("Left out: {}.", r.ignored.join(", "))];
     }
+    app.http.next_id += 1;
+    let id = app.http.next_id;
     // one badge a line: the latest
     let line = app.tabs[di].doc.line_of_mark(&mark);
     let doc = &app.tabs[di].doc;
     let badges = app.http.badges.entry(tab).or_default();
     badges.retain(|b| doc.line_of_mark(&b.mark) != line);
+    badges.push(Badge {
+        mark,
+        pending: id,
+        entry: None,
+    });
     app.panels.show(crate::panels::Panel::Http);
-    let request = match filled {
-        Ok(p) => p,
-        Err(e) => {
-            entry.error = Some(e);
-            let id = app.http.record(entry);
-            badge(app, tab, mark, Some(id));
-            app.http.panel.show(id);
-            return false;
-        }
-    };
-    let wake = ctx.clone();
-    let call = app
-        .http
-        .client
-        .send(request.clone(), move || wake.request_repaint());
-    badge(app, tab, mark, None);
-    app.http.pending.push(Pending {
+    app.http.panel.live = Some(id);
+    let mut p = Pending {
+        id,
         tab,
         label: r.label(),
-        name: r.name.clone(),
+        file: file.clone(),
+        ri,
+        all,
         entry,
-        request,
-        call,
-    });
-    true
+        variables: Map::new(),
+        request: Prepared::default(),
+        closing: false,
+        stage: Stage::Ready,
+    };
+    if r.before.is_empty() {
+        dispatch(app, ctx, p);
+        return;
+    }
+    match run_scripts(app, ctx, di, &p, None) {
+        Ok(running) => {
+            p.stage = Stage::Before(running);
+            app.http.pending.push(p);
+        }
+        Err(e) => {
+            p.entry.error = Some(e);
+            finish(app, ctx, p);
+        }
+    }
 }
 
-fn badge(app: &mut App, tab: u64, mark: LineMark, entry: Option<u64>) {
-    app.http
+/// Fills in the variables of a request and sends it.
+fn dispatch(app: &mut App, ctx: &egui::Context, mut p: Pending) {
+    let Some(di) = app.tabs.iter().position(|t| t.id == p.tab) else {
+        return;
+    };
+    let (filled, url) = fill_in(app, di, &p.file, p.ri, &p.variables);
+    p.entry.url = url;
+    match filled {
+        Ok(mut request) => {
+            if request.kind != Kind::Http {
+                p.entry.method.clone_from(&request.method);
+            }
+            request.hang_up = p.all;
+            let wake = ctx.clone();
+            let call = app
+                .http
+                .client
+                .send(request.clone(), move || wake.request_repaint());
+            p.request = request;
+            p.stage = Stage::Sent(call);
+            app.http.pending.push(p);
+        }
+        Err(e) => {
+            p.entry.error = Some(e);
+            finish(app, ctx, p);
+        }
+    }
+}
+
+/// The outcome of a request: its scripts get the response.
+fn answered(app: &mut App, ctx: &egui::Context, mut p: Pending, outcome: crate::http_net::Outcome) {
+    let response = match outcome {
+        Ok(r) => r,
+        Err(e) => {
+            p.entry.error = Some(e);
+            finish(app, ctx, p);
+            return;
+        }
+    };
+    p.entry.status = response.status;
+    p.entry.millis = response.millis;
+    p.entry.grpc = response.grpc.as_ref().map(|g| g.code);
+    p.entry.size = if response.messages.is_empty() {
+        response.body.len()
+    } else {
+        response.messages.iter().map(|m| m.data.len()).sum()
+    };
+    let x = Arc::new(Exchange {
+        request: p.request.clone(),
+        response,
+    });
+    let r = &p.file.requests[p.ri];
+    if let Some(name) = &r.name {
+        app.http.named.insert((p.tab, name.clone()), x.clone());
+    }
+    p.entry.exchange = Some(x.clone());
+    let di = app.tabs.iter().position(|t| t.id == p.tab);
+    if let (false, Some(di)) = (r.after.is_empty(), di) {
+        match run_scripts(app, ctx, di, &p, Some(&x.response)) {
+            Ok(running) => {
+                p.stage = Stage::After(running);
+                app.http.pending.push(p);
+                return;
+            }
+            Err(e) => p.entry.script_error = Some(e),
+        }
+    }
+    finish(app, ctx, p);
+}
+
+/// The scripts of a request ended.
+fn scripts_ran(
+    app: &mut App,
+    ctx: &egui::Context,
+    mut p: Pending,
+    outcome: crate::http_script::Outcome,
+) {
+    let before = matches!(p.stage, Stage::Before(_));
+    p.stage = Stage::Ready;
+    match outcome {
+        Ok(done) => {
+            p.entry.ran(&done);
+            app.http.globals = done.globals;
+            p.variables = done.variables;
+        }
+        Err(e) => p.entry.script_error = Some(e),
+    }
+    match &p.entry.script_error {
+        Some(e) if before => {
+            p.entry.error = Some(format!(
+                "The script before the request failed, so it was not sent.\n\n{e}"
+            ));
+            finish(app, ctx, p);
+        }
+        _ if before => dispatch(app, ctx, p),
+        _ => finish(app, ctx, p),
+    }
+}
+
+/// Puts a request that ended in the history and shows it.
+fn finish(app: &mut App, ctx: &egui::Context, p: Pending) {
+    if p.entry.error.is_some() {
+        // the others would need its answer
+        app.http.queue = None;
+    }
+    let mut said = format!("{}: {}", p.label, p.entry.outcome());
+    if let Some(t) = p.entry.tests_said() {
+        said.push_str(&format!(", {t}"));
+    }
+    let id = app.http.record(p.entry);
+    if let Some(b) = app
+        .http
         .badges
-        .entry(tab)
-        .or_default()
-        .push(Badge { mark, entry });
+        .get_mut(&p.tab)
+        .and_then(|b| b.iter_mut().find(|b| b.pending == p.id))
+    {
+        b.entry = Some(id);
+    }
+    // a connection that is looked at stays in view
+    let looked_at = app.http.panel.live.filter(|l| *l != p.id);
+    if !looked_at.is_some_and(|l| app.http.pending.iter().any(|p| p.id == l)) {
+        app.http.panel.show(id);
+    }
+    app.notify(ctx, said);
 }
 
 /// Sends the request that `line` of tab `index` belongs to.
@@ -630,20 +956,53 @@ pub fn send_at(app: &mut App, ctx: &egui::Context, index: usize, line: usize) {
     match file.at_line(line) {
         Some(ri) => {
             let mark = app.tabs[di].doc.line_mark(file.requests[ri].line);
-            send(app, ctx, di, &file, ri, mark);
+            send(app, ctx, di, &file, ri, mark, false);
         }
         None => app.notify(ctx, "There is no request in this file"),
     }
 }
 
-/// Gives up what is on its way.
+/// Gives up what is on its way. An open WebSocket is closed, and what it
+/// said stays.
 fn cancel(app: &mut App) {
     app.http.queue = None;
-    for p in std::mem::take(&mut app.http.pending) {
-        p.call.cancel();
-    }
+    let mut given_up = Vec::new();
+    app.http.pending.retain_mut(|p| {
+        if p.open().is_some() && !p.closing {
+            close(p);
+            return true;
+        }
+        if let Stage::Sent(c) = &p.stage {
+            c.cancel();
+        }
+        given_up.push(p.id);
+        false
+    });
     for b in app.http.badges.values_mut() {
-        b.retain(|b| b.entry.is_some());
+        b.retain(|b| !given_up.contains(&b.pending));
+    }
+}
+
+/// Says goodbye to an open WebSocket.
+fn close(p: &mut Pending) {
+    if let Stage::Sent(c) = &mut p.stage {
+        c.close();
+        p.closing = true;
+    }
+}
+
+/// Disconnect: closes the WebSocket of a pending request.
+pub fn disconnect(app: &mut App, id: u64) {
+    if let Some(p) = app.http.pending.iter_mut().find(|p| p.id == id) {
+        close(p);
+    }
+}
+
+/// Sends what was typed in the panel into an open WebSocket.
+pub fn say(app: &mut App, id: u64, text: String) {
+    let p = app.http.pending.iter().find(|p| p.id == id);
+    if let Some(c) = p.and_then(Pending::open) {
+        c.say(text);
     }
 }
 
@@ -657,57 +1016,53 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if h.queue.as_ref().is_some_and(|q| !ids.contains(&q.tab)) {
         h.queue = None;
     }
+    for p in &mut h.pending {
+        // its document was closed
+        if !p.closing && !ids.contains(&p.tab) && p.open().is_some() {
+            close(p);
+        }
+    }
+    enum Came {
+        Answer(crate::http_net::Outcome),
+        Scripts(crate::http_script::Outcome),
+    }
+    let mut ended = Vec::new();
     let mut i = 0;
     while i < app.http.pending.len() {
-        let Some(outcome) = app.http.pending[i].call.poll() else {
-            i += 1;
-            continue;
+        let came = match &mut app.http.pending[i].stage {
+            Stage::Ready => None,
+            Stage::Sent(c) => c.poll().map(Came::Answer),
+            Stage::Before(r) | Stage::After(r) => r.poll().map(Came::Scripts),
         };
-        let p = app.http.pending.remove(i);
-        let mut entry = p.entry;
-        match outcome {
-            Ok(response) => {
-                entry.status = response.status;
-                entry.millis = response.millis;
-                entry.size = response.body.len();
-                let x = Arc::new(Exchange {
-                    request: p.request,
-                    response,
-                });
-                if let Some(name) = p.name {
-                    app.http.named.insert((p.tab, name), x.clone());
-                }
-                entry.exchange = Some(x);
-            }
-            Err(e) => {
-                entry.error = Some(e);
-                // the others would need its answer
-                app.http.queue = None;
-            }
+        match came {
+            Some(c) => ended.push((app.http.pending.remove(i), c)),
+            None => i += 1,
         }
-        let said = format!("{}: {}", p.label, entry.outcome());
-        let id = app.http.record(entry);
-        if let Some(b) = app
-            .http
-            .badges
-            .get_mut(&p.tab)
-            .and_then(|b| b.iter_mut().find(|b| b.entry.is_none()))
-        {
-            b.entry = Some(id);
-        }
-        app.http.panel.show(id);
-        app.notify(ctx, said);
     }
-    if app.http.pending.is_empty() {
+    for (p, came) in ended {
+        match came {
+            Came::Answer(o) => answered(app, ctx, p, o),
+            Came::Scripts(o) => scripts_ran(app, ctx, p, o),
+        }
+    }
+    // a WebSocket that is open for the panel does not hold up the others
+    let busy = |p: &Pending| p.all || p.open().is_none();
+    if !app.http.pending.iter().any(busy) {
         if let Some(mut q) = app.http.queue.take() {
             let di = app.tabs.iter().position(|t| t.id == q.tab);
             if let (Some(di), Some(ri)) = (di, q.next.pop_front()) {
-                let mark = q.marks[ri].clone();
-                if send(app, ctx, di, &q.file, ri, mark) && !q.next.is_empty() {
+                let (file, mark) = (q.file.clone(), q.marks[ri].clone());
+                if !q.next.is_empty() {
                     app.http.queue = Some(q);
                 }
+                send(app, ctx, di, &file, ri, mark, true);
+                ctx.request_repaint();
             }
         }
+    }
+    if crate::platform::IS_WEB && !app.http.pending.is_empty() {
+        // nothing wakes the page when a time is up
+        ctx.request_repaint_after(std::time::Duration::from_millis(500));
     }
 }
 
@@ -722,7 +1077,14 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
     let dark = app.theme.is_dark();
     for b in badges {
         let (text, fore) = match b.entry {
-            None => ("Sending…".to_string(), app.theme.dim_text),
+            None => {
+                let p = app.http.pending.iter().find(|p| p.id == b.pending);
+                let text = match p.and_then(Pending::open) {
+                    Some(c) => format!("Connected · {}", messages(c.messages.len())),
+                    None => "Sending…".into(),
+                };
+                (text, app.theme.dim_text)
+            }
             Some(id) => match app.http.entry(id) {
                 Some(e) => (summary(e), colour(e, dark)),
                 None => continue,
@@ -744,18 +1106,48 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
     }
 }
 
-/// Outcome, time and size on one line.
+/// `3 messages`
+pub fn messages(n: usize) -> String {
+    match n {
+        1 => "1 message".into(),
+        n => format!("{n} messages"),
+    }
+}
+
+/// Outcome, time and size on one line, and how the tests went.
 pub fn summary(e: &Entry) -> String {
     use nex_http::format::{duration, size};
     if e.error.is_some() {
         return e.outcome();
     }
-    format!(
+    let mut out = format!(
         "{} · {} · {}",
         e.outcome(),
         duration(e.millis),
         size(e.size)
-    )
+    );
+    if let Some(t) = e.tests_said() {
+        out.push_str(&format!(" · {t}"));
+    }
+    out
+}
+
+/// The colour of what went well.
+pub fn pass(dark: bool) -> egui::Color32 {
+    if dark {
+        egui::Color32::from_rgb(0x6A, 0xC9, 0x6A)
+    } else {
+        egui::Color32::from_rgb(0x2E, 0x7D, 0x32)
+    }
+}
+
+/// The colour of what did not.
+pub fn fail(dark: bool) -> egui::Color32 {
+    if dark {
+        egui::Color32::from_rgb(0xF4, 0x6A, 0x6A)
+    } else {
+        egui::Color32::from_rgb(0xC6, 0x28, 0x28)
+    }
 }
 
 /// Green when it went well, amber for a redirect, red for an error.
@@ -764,16 +1156,14 @@ pub fn colour(e: &Entry, dark: bool) -> egui::Color32 {
     match (e.ok(), e.status, dark) {
         (true, 300..=399, true) => rgb(0xE5, 0xA5, 0x0A),
         (true, 300..=399, false) => rgb(0x9A, 0x57, 0x00),
-        (true, _, true) => rgb(0x6A, 0xC9, 0x6A),
-        (true, _, false) => rgb(0x2E, 0x7D, 0x32),
-        (false, _, true) => rgb(0xF4, 0x6A, 0x6A),
-        (false, _, false) => rgb(0xC6, 0x28, 0x28),
+        (true, ..) => pass(dark),
+        (false, ..) => fail(dark),
     }
 }
 
 // ---- commands -------------------------------------------------------------------
 
-const SAMPLE: &str = "@host = https://httpbin.org\n\n### Get something\nGET {{host}}/get?name=NotepadEX\nAccept: application/json\n\n### Send JSON\n# @name send\nPOST {{host}}/post\nContent-Type: application/json\n\n{\n  \"id\": \"{{$uuid}}\",\n  \"sent\": \"{{$isoTimestamp}}\"\n}\n\n### Use the response of the request above\nGET {{host}}/anything/{{send.response.body.$.json.id}}\n";
+const SAMPLE: &str = "@host = https://httpbin.org\n\n### Get something\nGET {{host}}/get?name=NotepadEX\nAccept: application/json\n\n### Send JSON\n# @name send\nPOST {{host}}/post\nContent-Type: application/json\n\n{\n  \"id\": \"{{$uuid}}\",\n  \"sent\": \"{{$isoTimestamp}}\"\n}\n\n### Use the response of the request above\nGET {{host}}/anything/{{send.response.body.$.json.id}}\n\n> {%\n  client.test(\"The answer is OK\", () => {\n    client.assert(response.status === 200, `The status is ${response.status}`);\n  });\n%}\n";
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     app.http.load();
@@ -828,7 +1218,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                         app.notify(ctx, "There is no request in this file");
                         return;
                     };
-                    let (filled, _) = fill_in(app, di, &file, ri);
+                    let (filled, _) = fill_in(app, di, &file, ri, &Map::new());
                     match filled.and_then(|p| nex_http::curl::to_curl(&p)) {
                         Ok(text) => {
                             ctx.copy_text(text);
@@ -1023,7 +1413,9 @@ fn show_request(app: &mut App, ctx: &egui::Context, e: &Entry) {
     let file = file_of(app, di);
     let found = e.name.as_deref().and_then(|n| file.named(n)).or_else(|| {
         (0..file.requests.len()).find(|&ri| {
-            file.requests[ri].method == e.method && fill_in(app, di, &file, ri).1 == e.url
+            let method = &file.requests[ri].method;
+            (*method == e.method || matches!(e.method.as_str(), "WEBSOCKET" | "GRPC"))
+                && fill_in(app, di, &file, ri, &Map::new()).1 == e.url
         })
     });
     match found {

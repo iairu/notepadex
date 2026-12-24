@@ -1,6 +1,6 @@
 [package]
 name = "nex-db"
-description = "NotepadEX database panel: SQLite, PostgreSQL and MySQL connections on a worker thread, a SQL statement splitter and result export"
+description = "NotepadEX database panel: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a SQL statement splitter, table designs and result export"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,11 +13,16 @@ nex-core = { path = "../nex-core" }
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 tokio-postgres = "0.7.19"
 tokio-postgres-rustls = { version = "0.14", features = ["aws-lc-rs"] }
-tokio = { version = "1", features = ["rt", "net", "time"] }
+tokio = { version = "1", features = ["rt", "net", "sync", "time"] }
 futures-util = { version = "0.3", default-features = false }
 mysql = { version = "28", default-features = false, features = ["minimal-rust", "rustls-tls"] }
+# SQL Server. "winauth" logs in with a Windows account, on Windows.
+tiberius = { version = "0.13", default-features = false, features = ["tds73", "rustls", "winauth", "sql-browser-tokio"] }
+tokio-util = { version = "0.7", features = ["compat"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 rustls-native-certs = "0.8"
 webpki-roots = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The plans of SQL Server.
+roxmltree = "0.21"

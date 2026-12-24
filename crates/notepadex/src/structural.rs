@@ -5,8 +5,8 @@
 //! The window searches the document, its selection, all open documents or
 //! a folder, lists what it found, and with "Replace with" shows each change
 //! before it is made: only the ticked ones are. Open documents are changed
-//! in the editor (one undo step each, not saved); other files on disk,
-//! where the version before goes into the local history.
+//! in the editor (one undo step each, not saved);
+//! other files on disk, which the window warns of: only git can undo that.
 
 use crate::app::App;
 use crate::find::to_chars;
@@ -738,7 +738,7 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 
 /// Changes a file that is not open, unless it is no longer as it was
 /// searched or its encoding cannot hold the new text.
-fn write_file(path: &std::path::Path, f: &FileResult, history: bool) -> Result<(), String> {
+fn write_file(path: &std::path::Path, f: &FileResult) -> Result<(), String> {
     let (now, encoding) = read(path).ok_or("it cannot be read")?;
     if now != f.text {
         return Err("it was changed since".into());
@@ -747,9 +747,6 @@ fn write_file(path: &std::path::Path, f: &FileResult, history: bool) -> Result<(
     let bytes = nex_core::encode(&new, encoding);
     if nex_core::decode_as(&bytes, encoding).0 != new {
         return Err("its encoding cannot hold the new text".into());
-    }
-    if history {
-        crate::local_history::keep_before_change(path);
     }
     nex_core::safe_write::write(path, bytes).map_err(|e| e.to_string())
 }
@@ -794,7 +791,7 @@ fn replace_ticked(app: &mut App) {
                 }
             }
             (None, Some(path)) if f.tab.is_none() => {
-                let r = write_file(path, f, !app.local_history.disabled);
+                let r = write_file(path, f);
                 on_disk += usize::from(r.is_ok());
                 r
             }
@@ -1285,6 +1282,12 @@ fn window(
             ui.busy();
         }
     });
+    let on_disk = |f: &FileResult| f.tab.is_none() && f.unticked.len() < f.edits.len();
+    if s.replacing && s.done.is_none() && s.results.files.iter().any(on_disk) {
+        let text = "Files that are not open are saved at once, and that cannot be undone here. Commit them to git first.";
+        let warning = egui::RichText::new(text).color(ui.visuals().warn_fg_color);
+        ui.add(egui::Label::new(warning).wrap());
+    }
     let wrong = s.error.as_ref().or(match &s.results.template {
         Some(Err(e)) => Some(e),
         _ => None,
@@ -1621,7 +1624,7 @@ mod tests {
         assert_eq!(found(&r), ["f(1)", "f(2)", "f(1)", "f(7)"]);
         assert_eq!(r.searched, 3);
         r.set_replacement(Some("g($X,\n  0)"));
-        write_file(&dir.join("a.js"), &r.files[0], false).unwrap();
+        write_file(&dir.join("a.js"), &r.files[0]).unwrap();
         // the BOM and the line ends stay
         assert_eq!(
             std::fs::read(dir.join("a.js")).unwrap(),
@@ -1629,7 +1632,7 @@ mod tests {
         );
         // changed since it was searched
         write("b.ts", b"f(2);\n");
-        assert!(write_file(&dir.join("b.ts"), &r.files[1], false).is_err());
+        assert!(write_file(&dir.join("b.ts"), &r.files[1]).is_err());
         assert_eq!(std::fs::read(dir.join("b.ts")).unwrap(), b"f(2);\n");
         let _ = std::fs::remove_dir_all(&dir);
     }

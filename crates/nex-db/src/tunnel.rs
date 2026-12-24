@@ -95,7 +95,7 @@ impl Drop for Tunnel {
 
 /// The database server, as the SSH server sees it.
 fn target(config: &Config) -> String {
-    let host = config.host.trim().trim_matches(['[', ']']);
+    let host = config.address().host.trim_matches(['[', ']']);
     match host {
         "" => format!("localhost:{}", config.port()),
         h if h.contains(':') => format!("[{h}]:{}", config.port()),

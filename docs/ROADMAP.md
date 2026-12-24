@@ -15,10 +15,11 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections, channels | none: beyond Notepad++ |
+| `nex-xlsx` | Excel workbooks: reads the sheets, and writes changed cells while the rest of the file stays | none: beyond Notepad++ |
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
-| `nex-db` | Databases: SQLite, PostgreSQL and MySQL connections on a worker thread, a splitter of SQL scripts, export of results | none: beyond Notepad++ |
+| `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
@@ -107,7 +108,7 @@ Principles:
   shared one, and holds no text of the files. Each folder is indexed only after the user's click, which names
   the place its text goes to when that is not this computer. The agent has the same search
   as `semantic_search`. Desktop only (`crates/notepadex/src/semantic`).
-- Database panel (View > Database): SQLite files, PostgreSQL and MySQL or MariaDB servers.
+- Database panel (View > Database): SQLite files, PostgreSQL, MySQL or MariaDB, and SQL Server.
   Browse tables, page through their rows, run the SQL of a document (`Ctrl+Shift+Enter` in a
   SQL document) and export results as CSV, TSV, JSON, Markdown or INSERT statements.
   Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
@@ -115,6 +116,10 @@ Principles:
   `Connection::apply`). Changing and deleting need a primary key.
   Auto-completion in a SQL document offers the tables and columns of the connected database
   (`nex-db`'s `complete`: it reads the words of an unfinished statement, not its grammar).
+  Tables are made, changed and dropped in a window: the difference between the table and
+  its design becomes SQL for each database (`design`), shown before it runs. SQLite tables
+  are made anew where it cannot change them in place. A diagram shows the tables of a schema
+  and their foreign keys (`database/diagram.rs`); its places are in `database-diagrams.json`.
   Explain shows a statement's plan as a tree, measured when asked (`plan`). A server is
   reached through another one with the system's `ssh -W` (`tunnel`).
   Connections are in `databases.json` without passwords; a password is saved only in the
@@ -151,8 +156,10 @@ Principles:
   other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - File > Collaborate: several people edit the same documents at once, with everybody's
   carets and selections, connected directly with an invitation, or through a relay
-  (`nex-relay`), which the web app joins with, too. A whole project folder can be shared:
-  the others browse, open, search and save its files in the Shared Project panel. Voice calls,
+  (`nex-relay`), which the web app joins with and shares documents through, too. A whole project
+  folder can be shared: the others browse, open, search and save its files in the Shared Project
+  panel, and create, rename and delete them. The one who shares can show a terminal and let the
+  others type in it. Voice calls,
   and channels where the same people meet again and keep notes, need no server either. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
@@ -247,8 +254,8 @@ Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed ext
 debugger, NotepadEX's own WebAssembly plugins with a plugin SDK, git with gutter marks, inline blame, a branch picker, staging single hunks,
 interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
-viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
-history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
+viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save,
+WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
 Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files, checkpoints and several jobs at once, each in a git worktree of its own), Dropbox sync with synced sessions, UMLet diagrams
 (crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
 Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas), and conversion between those

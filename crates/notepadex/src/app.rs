@@ -321,8 +321,6 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// What failed, and the Crash Reports window (crate::crash).
     pub crash: crate::crash::State,
-    /// File > Local History (crate::local_history).
-    pub local_history: crate::local_history::LocalHistory,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -891,12 +889,6 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
-        for (label, id) in crate::local_history::palette_entries() {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
         for (label, id) in crate::test_explorer::palette_entries() {
             out.push(Entry {
                 label,
@@ -1357,7 +1349,6 @@ impl App {
             structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
-            local_history: Default::default(),
             crash: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
@@ -1679,7 +1670,9 @@ impl App {
         if crate::encryption::intercept_bytes(self, name, bytes) {
             return;
         }
-        if crate::repl::intercept_bytes(self, name, bytes) {
+        if crate::repl::intercept_bytes(self, name, bytes)
+            || crate::csv_view::excel::intercept_bytes(self, name, bytes)
+        {
             return;
         }
         let mut doc = Document::from_bytes(bytes);
@@ -2611,30 +2604,11 @@ impl App {
                             });
                         }
                         if file_menu && !crate::platform::IS_WEB {
-                            // Beyond Notepad++: VS Code's local history
+                            // Beyond Notepad++: earlier versions of files are git's
                             ui.separator();
-                            ui.scroll_menu_button("Local History", |ui| {
-                                for (title, id) in [
-                                    (
-                                        "Show Versions of This File…",
-                                        crate::local_history::CMD_SHOW,
-                                    ),
-                                    (
-                                        "Compare with Previous Version",
-                                        crate::local_history::CMD_COMPARE_PREVIOUS,
-                                    ),
-                                    ("Keep Local History", crate::local_history::CMD_TOGGLE),
-                                ] {
-                                    let title = if self.command_checked(id) {
-                                        format!("✔ {title}")
-                                    } else {
-                                        title.to_string()
-                                    };
-                                    if ui.button(title).clicked() {
-                                        *clicked = Some(id);
-                                    }
-                                }
-                            });
+                            if ui.button("Initialize Git Repository...").clicked() {
+                                *clicked = Some(crate::git::CMD_GIT_INIT);
+                            }
                         }
                         if edit_menu {
                             // Beyond Notepad++: Markdown formatting and
@@ -3311,7 +3285,6 @@ impl App {
             id if crate::kanban::handles(id) => crate::kanban::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
-            id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
             id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
             id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             id if crate::test_explorer::handles(id) => crate::test_explorer::checked(self, id),
@@ -4400,6 +4373,7 @@ impl App {
         use crate::crash::part;
         if !bare {
             part("terminal", || crate::terminal::ui(self, ui));
+            part("shared terminal", || crate::collab::terminal_ui(self, ui));
             part("agent", || crate::agent::ui(self, ui));
             part("debugger", || crate::debugger::panel_ui(self, ui));
             part("cloud", || crate::cloud::panel_ui(self, ui));
@@ -5147,6 +5121,7 @@ impl App {
             doc.sel = live_sel;
             self.tabs[index].split.saved_sel = Some(sel);
         }
+        crate::repl::overlay(self, ui, index);
         if live {
             crate::ink::overlay(self, ui, index);
             #[cfg(not(target_arch = "wasm32"))]
@@ -5224,7 +5199,6 @@ impl App {
         part("collab", || crate::collab::frame(self, &ctx));
         part("formatters", || crate::formatters::frame(self, &ctx));
         part("cmdline", || crate::cmdline::frame(self, &ctx));
-        part("local_history", || crate::local_history::show(self, &ctx));
         part("git", || crate::git::dialogs::show(self, &ctx));
         part("wiki", || crate::wiki::frame(self, &ctx));
         crate::md_images::frame(&ctx);

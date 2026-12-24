@@ -1,0 +1,8 @@
+sh cp $SHOTS_DIR/files/budget.xlsx .
+open dark 1200x760 budget.xlsx
+sleep 0.5
+drag 600,457 600,320
+sleep 0.3
+click "Label:-33.75"
+sleep 0.3
+shot excel

@@ -1,6 +1,6 @@
 [package]
 name = "nex-kernel"
-description = "NotepadEX REPL: code cells (# %%), Jupyter notebooks (.ipynb) and the kernels that run them (Jupyter's protocol over ZeroMQ, or a built-in Python and Node.js REPL)"
+description = "NotepadEX REPL: code cells (# %%), Jupyter notebooks (.ipynb) and the kernels that run them (Jupyter's protocol over ZeroMQ or a Jupyter server's WebSocket, or a built-in Python and Node.js REPL)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -15,3 +15,13 @@ base64 = "0.22"
 hmac = "0.13"
 sha2 = "0.11"
 getrandom = "0.3"
+# Kernels on SSH servers, in dev containers and in WSL (nex_core::ssh).
+nex-core = { path = "../nex-core" }
+# A running Jupyter server: its REST API, and a WebSocket to each kernel.
+ureq = { version = "2.12", features = ["native-certs"] }
+url = "2"
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect", "handshake", "__rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-native-certs = "0.8"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

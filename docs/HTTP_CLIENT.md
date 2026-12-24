@@ -38,6 +38,8 @@ have a key of its own in the Shortcut Mapper.
   | `# @no-redirect` | shows a redirect instead of following it |
   | `# @timeout 5` | seconds to wait (120 without it) |
   | `# @no-cookie-jar` | sends and keeps no cookies |
+  | `# @proto ./api.proto` | describes a [gRPC](#grpc) service |
+  | `# @import-path ./protos` | where the imports of that file are looked for |
 
 - `< ./file.json` as a line of the body sends that file; `<@ ./file.json` fills in its variables first.
 - `Authorization: Basic user:password` is encoded for you.
@@ -46,8 +48,104 @@ have a key of its own in the Shortcut Mapper.
   line and the variables as JSON.
 - A `curl …` command in place of a request is sent as it is.
 
-Scripts of the JetBrains client (`< {% … %}`, `> {% … %}`) and `>> file` are left out, and the
-panel says so.
+`>> file` and `<> file` of the JetBrains client are left out, and the panel says so.
+
+### HTTP/2
+
+An `https` server that has HTTP/2 is spoken to with it, others with HTTP/1.1. The version after the
+address decides otherwise: `GET {{host}}/items HTTP/1.1`, or `HTTP/2` for nothing else, which also
+works for `http://` addresses (without an upgrade, "prior knowledge"). The panel shows which one
+was used.
+
+## WebSocket
+
+```http
+### Chat
+WEBSOCKET ws://localhost:3000/chat
+Authorization: Bearer {{token}}
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}
+```
+
+`===` on a line stands between messages. `=== wait-for-server` waits for an answer before the next
+one; write it twice for two answers. A request to a `ws://` or `wss://` address is a WebSocket
+without the word, too.
+
+The panel shows the messages of both sides as they come. The connection stays open: type more in
+the box below them (`Ctrl+Enter` sends), and press *Disconnect* when you are done. *Send All
+Requests in File* closes it after the last message of the file, so end with
+`=== wait-for-server` when that one gets an answer.
+
+`{{chat.response.body.$.id}}` reads the last message of the server, once the connection is closed.
+
+## gRPC
+
+```http
+### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+Authorization: Bearer {{token}}
+
+{"id": 7}
+```
+
+The address ends with `package.Service/Method`, the headers are the metadata, and the message is
+JSON. `grpcs://` or `https://` before the address encrypts the connection.
+
+Without `# @proto` the server is asked to describe itself (server reflection). Several messages for
+a method that takes a stream stand between `===`, with `=== wait-for-server` as above. The answers
+of a method that returns a stream show as they come, and are a JSON list in the end.
+
+## Scripts
+
+JavaScript in `> {% … %}` after a request checks its answer, and in `< {% … %}` before the request
+line it runs before the request is sent. `> ./check.js` and `< ./prepare.js` run a file.
+
+```http
+### Log in
+< {%
+  request.variables.set("user", "me" + Date.now());
+%}
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "{{user}}"}
+
+> {%
+  client.test("Logged in", () => {
+    client.assert(response.status === 200, `The status is ${response.status}`);
+    client.assert(response.body.token, "There is no token");
+  });
+  client.global.set("token", response.body.token);
+%}
+```
+
+The *Tests* page has the tests, what `client.log` wrote and the variables that scripts set. How many
+passed also stands after the line of the request. *Send All Requests in File* goes on after a failed
+test, and stops at a request that gets no answer.
+
+| Name | What it is |
+| --- | --- |
+| `client.test(name, function)` | a test; it fails when the function throws |
+| `client.assert(condition, message)` | throws when the condition is false |
+| `client.log(…)`, `console.log(…)` | writes to the *Tests* page |
+| `client.global.set(name, value)` | a variable for all later requests, until NotepadEX is closed; also `get`, `clear`, `clearAll`, `isEmpty` |
+| `client.exit()` | ends the scripts |
+| `response.status`, `response.version`, `response.millis` | the answer |
+| `response.body` | an object when it is JSON, a text otherwise |
+| `response.headers.valueOf(name)`, `valuesOf(name)` | its headers; `response.trailers` too |
+| `response.contentType.mimeType`, `.charset` | |
+| `response.messages` | of a WebSocket: a list of `{sent, text, binary, millis}` |
+| `response.grpc` | `{code, status, message}`, such as `5`, `"NOT_FOUND"` |
+| `request.variables.set(name, value)`, `get(name)` | a variable for this request only |
+| `request.environment.get(name)` | a variable of the environment |
+| `request.method`, `request.url`, `request.headers`, `request.body` | the request: `url.getRaw()`, `url.tryGetSubstituted()`, `headers.findByName(name)` |
+
+What scripts set wins over the variables of the file and the environment. Scripts reach no files and
+no network, and are stopped after 10 seconds. `import` and the `crypto` object of the JetBrains
+client are not there.
 
 ## Variables
 
@@ -104,8 +202,9 @@ themselves are kept only while NotepadEX runs.
 
 ## Limits
 
-- HTTP/1.1 only. Certificates have to be valid (`curl --insecure` has no counterpart).
+- No HTTP/3. Certificates have to be valid (`curl --insecure` has no counterpart).
 - 50 MB of a body are kept.
 - A redirect to another server does not take `Authorization`, cookies and other secret headers along.
 - In the web app the browser sends the requests, so they only reach servers that allow it (CORS).
-  Environments and body files are the ones open in tabs.
+  Environments, scripts and body files are the ones open in tabs. A browser sends no gRPC, no headers
+  with a WebSocket (only `Sec-WebSocket-Protocol`), and picks the version of HTTP itself.

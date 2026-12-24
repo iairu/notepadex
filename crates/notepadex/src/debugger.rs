@@ -5,7 +5,8 @@
 //! to start sessions, from the project's `debug.json` scenarios or a
 //! configuration of its own, several at once; which exceptions to stop on;
 //! stepping, the threads, the call stack, variables that can be changed and
-//! output; and a Watch panel.
+//! output; a Watch panel; and, for native programs, breakpoints on values
+//! and the Memory and Disassembly panels.
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -94,13 +95,20 @@ pub const CMD_ADD_WATCH: i32 = 910_031;
 pub const CMD_NEW_SESSION: i32 = 910_032;
 pub const CMD_STOP_ALL: i32 = 910_033;
 pub const CMD_EDIT_SCENARIOS: i32 = 910_034;
+pub const CMD_MEMORY: i32 = 910_035;
+pub const CMD_DISASSEMBLY: i32 = 910_036;
+pub const CMD_STEP_OVER_INSTRUCTION: i32 = 910_037;
+pub const CMD_STEP_INTO_INSTRUCTION: i32 = 910_038;
+pub const CMD_PAUSE_WHEN_CHANGED: i32 = 910_039;
 /// The last debug command id (they run from CMD_DEBUGGER to this one).
-pub const CMD_LAST: i32 = CMD_EDIT_SCENARIOS;
+pub const CMD_LAST: i32 = CMD_PAUSE_WHEN_CHANGED;
 
 /// The commands for the Zed Extensions > Debug menu and the command palette.
 pub const COMMANDS: &[(i32, &str)] = &[
     (CMD_DEBUGGER, "Debugger..."),
     (CMD_WATCH, "Watch"),
+    (CMD_MEMORY, "Memory"),
+    (CMD_DISASSEMBLY, "Disassembly"),
     (CMD_EDIT_SCENARIOS, "Edit Debug Scenarios (debug.json)"),
     (CMD_BREAKPOINT, "Toggle Breakpoint"),
     (CMD_EDIT_BREAKPOINT, "Edit Breakpoint..."),
@@ -108,12 +116,15 @@ pub const COMMANDS: &[(i32, &str)] = &[
     (CMD_ENABLE_BREAKPOINT, "Enable / Disable Breakpoint"),
     (CMD_REMOVE_BREAKPOINTS, "Remove All Breakpoints"),
     (CMD_ADD_WATCH, "Add Selection to Watch"),
+    (CMD_PAUSE_WHEN_CHANGED, "Pause When Selection Changes"),
     (CMD_CONTINUE, "Start / Continue"),
     (CMD_NEW_SESSION, "Start Another Session"),
     (CMD_PAUSE, "Pause"),
     (CMD_STEP_OVER, "Step Over"),
     (CMD_STEP_INTO, "Step Into"),
     (CMD_STEP_OUT, "Step Out"),
+    (CMD_STEP_OVER_INSTRUCTION, "Step Over Instruction"),
+    (CMD_STEP_INTO_INSTRUCTION, "Step Into Instruction"),
     (CMD_STOP, "Stop Debugging"),
     (CMD_STOP_ALL, "Stop All Sessions"),
 ];
@@ -407,6 +418,13 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
         let (running, stopped, live) = desktop::status(app);
         #[cfg(target_arch = "wasm32")]
         let (running, stopped, live) = (false, false, 0usize);
+        #[cfg(not(target_arch = "wasm32"))]
+        let (data, instructions) = {
+            let can = desktop::abilities(app);
+            (can.data_breakpoints, can.step_instructions)
+        };
+        #[cfg(target_arch = "wasm32")]
+        let (data, instructions) = (false, false);
         let any = !app.debugger.breakpoints.is_empty();
         for &(id, text) in COMMANDS {
             let enabled = match id {
@@ -417,6 +435,8 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
                 CMD_STOP_ALL => live > 0,
                 CMD_REMOVE_BREAKPOINTS => desktop && any,
                 CMD_STEP_OVER | CMD_STEP_INTO | CMD_STEP_OUT => stopped,
+                CMD_STEP_OVER_INSTRUCTION | CMD_STEP_INTO_INSTRUCTION => instructions,
+                CMD_PAUSE_WHEN_CHANGED => data,
                 _ => desktop,
             };
             if matches!(id, CMD_BREAKPOINT | CMD_CONTINUE | CMD_STEP_OVER | CMD_STOP) {
@@ -431,6 +451,18 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
             }
         }
     });
+}
+
+/// The selected text, or the word at the caret, when it is one line.
+fn selected_expression(app: &App) -> Option<String> {
+    let doc = &app.tabs[app.active].doc;
+    let mut text = doc.selected_text();
+    if text.trim().is_empty() {
+        let (a, b) = doc.word_at(doc.sel.caret);
+        text = doc.slice(a, b);
+    }
+    let text = text.trim().to_string();
+    (!text.is_empty() && !text.contains('\n')).then_some(text)
 }
 
 /// Runs a debug command.
@@ -462,15 +494,21 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
                 changed(app, &p);
             }
         }
-        CMD_ADD_WATCH => {
-            let doc = &app.tabs[app.active].doc;
-            let mut text = doc.selected_text();
-            if text.trim().is_empty() {
-                let (a, b) = doc.word_at(doc.sel.caret);
-                text = doc.slice(a, b);
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_PAUSE_WHEN_CHANGED => {
+            // the palette offers it at any time
+            if !desktop::abilities(app).data_breakpoints {
+                app.dialogs.message(
+                    "Debug",
+                    "This needs a paused program and a debug adapter that can stop when a \
+                     value changes, such as CodeLLDB or GDB.",
+                );
+            } else if let Some(text) = selected_expression(app) {
+                desktop::pause_when_changed(app, text);
             }
-            let text = text.trim().to_string();
-            if !text.is_empty() && !text.contains('\n') {
+        }
+        CMD_ADD_WATCH => {
+            if let Some(text) = selected_expression(app) {
                 set_watches(app, {
                     let mut w = app.debugger.watches.clone();
                     w.push(text);

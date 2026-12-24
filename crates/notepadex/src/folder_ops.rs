@@ -444,6 +444,15 @@ pub fn colour_of(code: Option<&char>) -> Option<Color32> {
     })
 }
 
+/// Moves a file that is about to be replaced to the trash. An error keeps
+/// it from being replaced.
+pub fn to_trash(path: &Path) -> Result<(), String> {
+    #[cfg(target_arch = "wasm32")]
+    return Err(format!("{}: there is no trash here", path.display()));
+    #[cfg(not(target_arch = "wasm32"))]
+    trash::delete(path).map_err(|e| format!("{} could not go to the trash: {e}", path.display()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -325,13 +325,6 @@ pub const VIEW: &[Setting] = &[
         get: |a| crate::help::page(a),
         set: |a, v| crate::help::set_page(a, v),
     },
-    // File > Local History > Keep Local History (crate::local_history)
-    Setting {
-        gui_config: "NotepadEXView",
-        attribute: "localHistory",
-        get: |a| yes_no(!a.local_history.disabled).into(),
-        set: |a, v| a.local_history.disabled = !is_true(v),
-    },
     // Edit > Format on Save (crate::formatters)
     Setting {
         gui_config: "NotepadEXView",

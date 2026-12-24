@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+# The screen that the output of a terminal draws; in the browser, that of a
+# terminal somebody shares.
+vt100 = "0.18"
 nex-core = { path = "../nex-core" }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
@@ -78,6 +81,8 @@ resvg = { version = "0.51", default-features = false, features = ["text", "fontd
 pulldown-cmark = { version = "0.13", default-features = false }
 # View > CSV Table View: the grid of a CSV or TSV file.
 egui_extras = { version = "0.38", default-features = false }
+# Excel workbooks in the CSV table (desktop and web app).
+nex-xlsx = { path = "../nex-xlsx" }
 # The PDF viewer: hayro draws PDF pages in pure Rust (no native library
 # to ship), on the desktop and in the web app.
 hayro = "0.10"
@@ -124,11 +129,20 @@ nex-speech = { path = "../nex-speech" }
 # File > Collaborate: voice calls.
 nex-voice = { path = "../nex-voice" }
 getrandom = "0.3"
-# "cookies": the HTTP client keeps the cookies servers set.
-ureq = { version = "2.12", features = ["native-certs", "cookies"] }
+ureq = { version = "2.12", features = ["native-certs"] }
+# The HTTP client: HTTP/1.1 and HTTP/2, the cookies servers set, and the
+# connections of WebSockets and gRPC.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "cookies", "gzip", "brotli", "deflate"] }
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 # The Agent Panel's Claude models: the official Anthropic SDK.
 anthropic = { version = "0.3", default-features = false, features = ["rustls"] }
-tokio = { version = "1", features = ["rt"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "net"] }
 # Plugins Admin: the zips of Notepad++ plugins.
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
@@ -148,10 +162,8 @@ webbrowser = "1"
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
-# View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows) and the
-# screen its output draws.
+# View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
 portable-pty = "0.9"
-vt100 = "0.18"
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
 trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other

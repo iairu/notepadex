@@ -82,6 +82,10 @@ pub fn kind(content_type: Option<&str>, body: &[u8]) -> Kind {
     if sub == "json" || sub.ends_with("+json") || sub == "x-ndjson" {
         return text(Kind::Json);
     }
+    // the messages of gRPC are JSON by the time they get here
+    if t == "application/grpc" || t.starts_with("application/grpc+") {
+        return Kind::Json;
+    }
     if t == "image/svg+xml" || sub == "xml" || sub.ends_with("+xml") && sub != "xhtml+xml" {
         return text(Kind::Xml);
     }
