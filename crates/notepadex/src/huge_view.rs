@@ -858,6 +858,25 @@ impl Huge {
     pub fn wanted(&self) -> (HashSet<PathBuf>, HashSet<PathBuf>) {
         (self.in_editor.clone(), self.on_demand.clone())
     }
+
+    /// Whether the user wants `path` on demand (true) or in the editor
+    /// (false). None: its size decides.
+    pub fn choice(&self, path: &std::path::Path) -> Option<bool> {
+        if self.on_demand.contains(path) {
+            return Some(true);
+        }
+        self.in_editor.contains(path).then_some(false)
+    }
+
+    pub fn choose(&mut self, path: &std::path::Path, on_demand: bool) {
+        let (to, from) = if on_demand {
+            (&mut self.on_demand, &mut self.in_editor)
+        } else {
+            (&mut self.in_editor, &mut self.on_demand)
+        };
+        from.remove(path);
+        to.insert(path.to_path_buf());
+    }
 }
 
 // ----- the tabs ------------------------------------------------------------------------
@@ -1533,11 +1552,9 @@ fn switch(app: &mut App, ctx: &egui::Context, index: usize) {
             );
             return;
         }
-        app.huge.on_demand.remove(&path);
-        app.huge.in_editor.insert(path);
+        app.huge.choose(&path, false);
     } else {
-        app.huge.in_editor.remove(&path);
-        app.huge.on_demand.insert(path);
+        app.huge.choose(&path, true);
     }
     if !crate::file_watch::reload(app, index, false) {
         app.notify(ctx, "The file could not be read");

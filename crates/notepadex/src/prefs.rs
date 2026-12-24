@@ -172,7 +172,7 @@ const PRINT_PARTS: [(&str, &str); 6] = [
     ("IDC_EDIT_FRIGHT", "Footer Right part"),
 ];
 
-/// Texts [`sync_page`] writes, which are not settings.
+/// What [`sync_page`] writes, which is not a setting to keep.
 pub const COMPUTED: &[&str] = &[
     "IDD_DATETIMEFORMAT_RESULT_STATIC",
     "IDC_SETTINGSONCLOUD_WARNING_STATIC",
@@ -187,6 +187,9 @@ pub const COMPUTED: &[&str] = &[
     crate::integrations::COMPUTED[2],
     crate::integrations::COMPUTED[3],
     crate::font_prefs::STATUS,
+    // the system's PATH is the setting
+    crate::command_line_tools::SETTING,
+    crate::command_line_tools::STATUS,
 ];
 
 pub fn grey(d: &mut DialogState, id: &str, off: bool) {
@@ -302,6 +305,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
                 crate::platform::IS_WEB,
             );
             grey(d, "IDC_COMBO_AUTOUPDATE", crate::platform::IS_WEB);
+            crate::command_line_tools::sync_page(d);
         }
         _ => {}
     }
@@ -354,7 +358,10 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
                 }
             }
         }
-        "MISC." => symlink_warning(app, events),
+        "MISC." => {
+            symlink_warning(app, events);
+            crate::command_line_tools::page_events(app, events);
+        }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
         crate::integrations::PAGE => crate::integrations::page_events(app, ctx, events),
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
@@ -793,6 +800,7 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::Properties
         | Panel::Http
         | Panel::Help
+        | Panel::SharedProject
         | Panel::Plugin(_)
         | Panel::Npp(_)
         | Panel::Todo => "IDC_CHECK_PLUGINPANEL",

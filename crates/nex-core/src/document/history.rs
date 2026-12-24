@@ -449,7 +449,7 @@ impl Document {
 
 impl Change {
     /// This change and then `next`, as one.
-    pub(super) fn then(&self, next: &Change) -> Change {
+    pub fn then(&self, next: &Change) -> Change {
         type At = (usize, usize);
         // `from`, further on by what lies between `a` and `b`
         let on = |from: At, a: At, b: At| {

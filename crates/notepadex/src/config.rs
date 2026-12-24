@@ -340,6 +340,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.pdfs.enabled).into(),
         set: |a, v| a.pdfs.enabled = is_true(v),
     },
+    // the panel with the contents and comments of a PDF
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfPanel",
+        get: |a| crate::pdf_view::sidebar_setting(a).into(),
+        set: |a, v| a.pdfs.sidebar = (v != "auto").then(|| is_true(v)),
+    },
     // View > Live Markdown Editing (crate::live_markdown)
     Setting {
         gui_config: "NotepadEXView",
