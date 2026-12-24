@@ -302,7 +302,7 @@ pub(super) fn begin(app: &mut App, ctx: &egui::Context, then: Then) {
         t.copy_id = format!(
             "{:x}-{:x}-{}",
             super::store::now(),
-            std::process::id(),
+            super::process_id(),
             t.serial
         );
     }
@@ -503,6 +503,7 @@ pub(super) fn apply(app: &mut App, ctx: &egui::Context) {
     if let Some((_, path)) = conflicts.first() {
         app.open_path(path);
     }
+    #[cfg(not(target_arch = "wasm32"))]
     app.git.ask_again();
 }
 

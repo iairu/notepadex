@@ -15,7 +15,7 @@
 //! * The agent has the same search as its tool `semantic_search`, in the
 //!   folders that are indexed.
 //!
-//! The web app has none of it: it has no folders and no Ollama server.
+//! The web app has none of it.
 
 #[cfg(not(target_arch = "wasm32"))]
 mod chunk;
@@ -67,10 +67,37 @@ mod web {
         let Semantic = app.semantic;
     }
 
+    // the agent has no tool for it
+
+    pub const TOOL: &str = "semantic_search";
+
+    pub fn agent_offers(_: &App) -> bool {
+        false
+    }
+
+    pub fn agent_tool() -> serde_json::Value {
+        serde_json::Value::Null
+    }
+
+    pub fn agent_search(
+        _: &mut App,
+        _: &egui::Context,
+        _: &serde_json::Value,
+        _: (u64, usize),
+    ) -> Result<(), String> {
+        Err(DESKTOP_ONLY.into())
+    }
+
+    pub fn agent_results(_: &mut App) -> Vec<((u64, usize), Result<String, String>)> {
+        Vec::new()
+    }
+
     pub fn panel_ui(_: &mut App, ui: &mut egui::Ui) {
         ui.add_space(6.0);
         ui.label(DESKTOP_ONLY);
     }
 }
 #[cfg(target_arch = "wasm32")]
-pub use web::{frame, panel_ui, run, Semantic};
+pub use web::{
+    agent_offers, agent_results, agent_search, agent_tool, frame, panel_ui, run, Semantic, TOOL,
+};

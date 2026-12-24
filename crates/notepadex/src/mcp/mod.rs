@@ -40,7 +40,8 @@ pub mod bridge;
 pub(crate) mod http;
 #[cfg(not(target_arch = "wasm32"))]
 mod protocol;
-#[cfg(not(target_arch = "wasm32"))]
+// (the web app has no server, but its agent uses the tools)
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub mod tools;
 
 /// The settings of the page.

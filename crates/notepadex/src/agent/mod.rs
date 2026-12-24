@@ -21,6 +21,8 @@
 //! - Long jobs: a conversation that nears the model's context window is
 //!   condensed ([`condense`]), a job pauses after many tool rounds or when
 //!   it goes in circles, and threads are kept between runs ([`store`]).
+//! - The web app ([`web`]) has the models, the tools and the threads, not
+//!   what are programs: external agents, MCP servers and copies.
 //! - Several jobs at once ([`jobs`]): each can work in its own copy of the
 //!   project ([`copies`]), reviewed at the end.
 
@@ -38,11 +40,14 @@ pub mod rules;
 pub mod secrets;
 mod store;
 pub mod tools;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 use crate::app::App;
 use crate::motion::UiExt as _;
 use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
+use nex_core::fs;
 use ollama::{Event, Model};
 use providers::{ChatRequest, Provider};
 use serde_json::{json, Value};
@@ -242,9 +247,7 @@ impl Default for Settings {
 }
 
 impl Settings {
-    fn file() -> std::path::PathBuf {
-        crate::app::config_dir().join("agent.json")
-    }
+    const FILE: &str = "agent.json";
 
     pub fn from_json(v: &Value) -> Settings {
         let d = Settings::default();
@@ -316,22 +319,15 @@ impl Settings {
     }
 
     fn load() -> Settings {
-        std::fs::read_to_string(Self::file())
-            .ok()
+        crate::app::read_raw(Self::FILE)
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .map(|v| Settings::from_json(&v))
             .unwrap_or_default()
     }
 
     fn save(&self) {
-        let path = Self::file();
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = nex_core::safe_write::write(
-            path,
-            serde_json::to_string_pretty(&self.to_json()).unwrap_or_default(),
-        );
+        let text = serde_json::to_string_pretty(&self.to_json()).unwrap_or_default();
+        let _ = crate::app::write_raw(Self::FILE, &text);
     }
 
     /// The address to use: the setting, `OLLAMA_HOST`, or the default.
@@ -746,7 +742,7 @@ pub struct Agent {
     /// The threads of earlier runs, being read.
     saved_rx: Option<Receiver<Vec<Thread>>>,
     /// When a thread was last saved.
-    last_save: Option<std::time::Instant>,
+    last_save: Option<web_time::Instant>,
     input: String,
     show_settings: bool,
     show_history: bool,
@@ -765,6 +761,18 @@ pub struct Agent {
     /// The external agent and MCP server being added in the settings.
     new_agent: (String, String),
     new_server: (String, String, String),
+    /// The tool calls waiting for their files.
+    #[cfg(target_arch = "wasm32")]
+    queue: web::Queue,
+}
+
+/// (A page has no process.)
+fn process_id() -> u32 {
+    if crate::platform::IS_WEB {
+        0
+    } else {
+        std::process::id()
+    }
 }
 
 impl Agent {
@@ -817,6 +825,13 @@ impl Agent {
             self.context.sync(&self.settings.servers, ctx, &[]);
             let (tx, rx) = std::sync::mpsc::channel();
             let wake = ctx.clone();
+            #[cfg(target_arch = "wasm32")]
+            wasm_bindgen_futures::spawn_local(async move {
+                let saved = web::threads().await;
+                let _ = tx.send(store::from_saved(&store::dir(), saved.into_iter()));
+                wake.request_repaint();
+            });
+            #[cfg(not(target_arch = "wasm32"))]
             std::thread::spawn(move || {
                 let threads = store::load(&store::dir());
                 let known: Vec<String> = threads.iter().map(|t| t.copy_id.clone()).collect();
@@ -853,7 +868,7 @@ impl Agent {
             }
             return;
         }
-        self.last_save = Some(std::time::Instant::now());
+        self.last_save = Some(web_time::Instant::now());
         let dir = store::dir();
         for t in std::iter::once(&mut self.thread).chain(self.history.iter_mut()) {
             store::save(&dir, t);
@@ -869,8 +884,8 @@ impl Agent {
         self.models_pending = ready.len();
         for p in ready {
             let (tx, url, wake) = (tx.clone(), url.clone(), ctx.clone());
-            std::thread::spawn(move || {
-                let _ = tx.send((p, providers::models(p, &url)));
+            providers::find_models(p, url, move |found| {
+                let _ = tx.send((p, found));
                 wake.request_repaint();
             });
         }
@@ -1230,11 +1245,13 @@ fn stream(
 ) {
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
-    let c = cancel.clone();
     let wake = ctx.clone();
-    std::thread::spawn(move || {
-        providers::stream_chat(req, &c, &tx, &|| wake.request_repaint());
-    });
+    providers::start(
+        move || req,
+        cancel.clone(),
+        tx,
+        move || wake.request_repaint(),
+    );
     a.thread.stream = Some(Stream {
         rx,
         cancel,
@@ -1272,6 +1289,9 @@ fn send(app: &mut App, ctx: &egui::Context) {
     if text.is_empty() || a.busy() || a.thread.waiting() > 0 {
         return;
     }
+    #[cfg(target_arch = "wasm32")]
+    web::unlock(app);
+    let a = &mut app.agent;
     // an external agent chosen: its thread (a new one when the thread was
     // another's)
     let chosen = (!a.settings.external.is_empty()).then(|| a.settings.external.clone());
@@ -1316,7 +1336,13 @@ fn start_job(app: &mut App, ctx: &egui::Context) {
     t.rounds = 0;
     t.repeated = (0, 0);
     t.system_for = None;
+    #[cfg(not(target_arch = "wasm32"))]
     request(app, ctx);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let ctx = ctx.clone();
+        web::with_rules(app, move |app| request(app, &ctx));
+    }
 }
 
 /// Goes on with a job that paused, was stopped or failed.
@@ -1376,7 +1402,7 @@ fn keep_before(app: &mut App, name: &str, args: &Value) {
                 .filter(|p| !p.is_empty())
             {
                 let p = std::path::PathBuf::from(p);
-                let p = if p.is_absolute() {
+                let p = if fs::is_absolute(&p) {
                     Some(p)
                 } else {
                     app.tabs
@@ -1426,7 +1452,11 @@ fn keep_before(app: &mut App, name: &str, args: &Value) {
 
 /// Restores checkpoints, the open documents too.
 fn put_back(app: &mut App, cps: &[checkpoints::Checkpoint]) -> checkpoints::Restored {
-    let r = checkpoints::restore(cps);
+    #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))]
+    let mut r = checkpoints::restore(cps);
+    // (a file that is gone again has nothing to reload)
+    #[cfg(target_arch = "wasm32")]
+    r.files.retain(|p| fs::is_file(p));
     for p in &r.files {
         if let Some(i) = tools::tab_of(app, p) {
             jobs::reload(app, i, p);
@@ -1524,14 +1554,24 @@ fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
             };
         return;
     }
-    if tools::writes(&name) {
-        keep_before(app, &name, &args);
+    #[cfg(target_arch = "wasm32")]
+    web::queue(app, ctx, i);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let state = run_now(app, ctx, &name, &args);
+        app.agent.thread.calls[i].state = state;
     }
-    let state = match tools::call(app, ctx, &name, &args) {
+}
+
+/// Runs one of the agent's own tools.
+fn run_now(app: &mut App, ctx: &egui::Context, name: &str, args: &Value) -> CallState {
+    if tools::writes(name) {
+        keep_before(app, name, args);
+    }
+    match tools::call(app, ctx, name, args) {
         Ok(r) => CallState::Done(r),
         Err(e) => CallState::Failed(e),
-    };
-    app.agent.thread.calls[i].state = state;
+    }
 }
 
 /// The streamed answer is complete.
@@ -1751,6 +1791,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     for serial in streaming {
         jobs::on(app, serial, |app| take_answer(app, ctx));
     }
+    #[cfg(target_arch = "wasm32")]
+    web::frame(app, ctx);
     jobs::frame(app, ctx);
 }
 
@@ -1861,7 +1903,7 @@ fn call_title(app: &App, c: &Call) -> String {
         "read_file" => format!("Read file {first}"),
         "write_file" => {
             let exists = tools::resolve(&tools::roots(app), s("path"))
-                .map(|p| p.exists())
+                .map(|p| fs::exists(&p))
                 .unwrap_or(false);
             if exists {
                 format!("Overwrite {first}")
@@ -2033,7 +2075,7 @@ fn call_preview(roots: &[std::path::PathBuf], ui: &mut Ui, i: usize, c: &Call) {
         "write_file" => {
             let old = tools::resolve(roots, &s("path"))
                 .ok()
-                .and_then(|p| std::fs::read_to_string(p).ok());
+                .and_then(|p| fs::read_to_string(&p).ok());
             match old {
                 Some(old) => diff_ui(
                     ui,
@@ -2387,7 +2429,7 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
         .width(width)
         .height(400.0)
         .show_ui(ui, |ui| {
-            if agents {
+            if agents && !crate::platform::IS_WEB {
                 ui.label(
                     RichText::new(crate::native_lang::ui("External Agents").as_ref())
                         .small()
@@ -2515,7 +2557,9 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
 /// The API keys of the hosted providers.
 fn keys_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     ui.label(RichText::new(crate::native_lang::ui("Hosted models").as_ref()).strong());
-    let store = if secrets::file_only() {
+    let store = if crate::platform::IS_WEB {
+        crate::native_lang::ui("Keys are kept in this browser's storage and are sent only to their provider. Do not save one on a shared computer.")
+    } else if secrets::file_only() {
         crate::native_lang::ui("No system keychain was found: keys are kept in apiKeys.json in the settings folder, readable only by you.")
     } else if cfg!(windows) {
         crate::native_lang::ui("Keys are kept in the Windows Credential Manager.")
@@ -2619,6 +2663,19 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                     actions.push(Action::Refresh);
                 }
             });
+            if let Some(origin) = crate::ai_complete::page_origin() {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(format!(
+                            "{} OLLAMA_ORIGINS={origin}",
+                            crate::native_lang::ui("Ollama has to allow this page. Start it with:")
+                        ))
+                        .small()
+                        .weak(),
+                    )
+                    .wrap(),
+                );
+            }
             ui.horizontal(|ui| {
                 ui.label(crate::native_lang::ui("Context window:").as_ref());
                 if ui
@@ -2664,16 +2721,18 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                     crate::native_lang::ui("Keep threads after closing NotepadEX").as_ref(),
                 )
                 .on_hover_text(
-                    crate::native_lang::ui(
-                        "In the agentThreads folder of the settings folder, on this computer only. ✕ in History deletes a thread.",
-                    )
+                    crate::native_lang::ui(if crate::platform::IS_WEB {
+                        "In this browser only. ✕ in History deletes a thread."
+                    } else {
+                        "In the agentThreads folder of the settings folder, on this computer only. ✕ in History deletes a thread."
+                    })
                     .as_ref(),
                 )
                 .changed()
             {
                 actions.push(Action::SaveSettings);
             }
-            if ui
+            if !crate::platform::IS_WEB && ui
                 .checkbox(
                     &mut a.settings.own_copy,
                     crate::native_lang::ui("Start every thread in its own copy of the project").as_ref(),
@@ -2733,9 +2792,24 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             ui.add_space(4.0);
             rules_ui(ui, a, actions);
             ui.add_space(4.0);
-            agents_ui(ui, a, actions);
-            ui.add_space(4.0);
-            servers_ui(ui, a, actions);
+            if crate::platform::IS_WEB {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(
+                            crate::native_lang::ui(
+                                "External agents and MCP servers are programs: they need the desktop app.",
+                            )
+                            .as_ref(),
+                        )
+                        .weak(),
+                    )
+                    .wrap(),
+                );
+            } else {
+                agents_ui(ui, a, actions);
+                ui.add_space(4.0);
+                servers_ui(ui, a, actions);
+            }
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(crate::native_lang::ui("Pull models with").as_ref()).weak());
@@ -2775,12 +2849,6 @@ fn rules_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             .clicked()
         {
             let f = rules::user_file();
-            if !f.exists() {
-                if let Some(d) = f.parent() {
-                    let _ = std::fs::create_dir_all(d);
-                }
-                let _ = std::fs::write(&f, "");
-            }
             actions.push(Action::OpenFile(f));
         }
         for f in &a.thread.rules_found {
@@ -2797,6 +2865,9 @@ fn rules_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             }
         }
     });
+    if crate::platform::IS_WEB {
+        return;
+    }
     ui.add(
         egui::Label::new(
             RichText::new(tr(
@@ -3549,6 +3620,9 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             Action::Permission(i, option) => acp::choose(app, i, &option),
             Action::Auth(method) => acp::authenticate(app, &ctx, &method),
             Action::Retry => acp::retry(app, &ctx),
+            Action::OpenFile(path) if path == rules::user_file() => {
+                crate::notes::open_or_make(app, &path, "")
+            }
             Action::OpenFile(path) => app.open_path(&path),
             Action::SetKey(p, key) => {
                 let removing = key.trim().is_empty();

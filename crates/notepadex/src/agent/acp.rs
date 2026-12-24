@@ -394,6 +394,7 @@ pub fn choose(app: &mut App, i: usize, option: &str) {
 /// Signs in with one of the agent's methods: in a terminal for a
 /// `terminal` method (the agent's own command with the method's
 /// arguments), else by asking the agent.
+#[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
 pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
     let Some(id) = app.agent.thread.external.clone() else {
         return;
@@ -402,6 +403,7 @@ pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
     let Some(spec) = find(&app.agent.settings.agents, &id) else {
         return;
     };
+    #[cfg(not(target_arch = "wasm32"))]
     if method["type"].as_str() == Some("terminal") {
         let mut argv = vec![spec.command.clone()];
         argv.extend(spec.args.iter().cloned());

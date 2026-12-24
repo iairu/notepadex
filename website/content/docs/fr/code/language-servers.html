@@ -83,7 +83,8 @@ description: NotepadEX exécute et installe des serveurs de langage pour la comp
 <p>Un serveur présent dans votre <code>PATH</code> est utilisé en premier. Les applications lancées depuis le Dock ou le menu des applications peuvent recevoir un <code>PATH</code> plus court que celui de votre terminal ; si un serveur installé dans <code>~/.cargo/bin</code>, <code>~/go/bin</code> ou avec nvm est introuvable, indiquez son chemin complet comme <code>command</code> dans <code>lsp.json</code>, ou lancez NotepadEX depuis un terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>L’application web n’a pas de serveurs de langage : un navigateur ne peut pas lancer de programmes. La coloration, la Liste des fonctions issue de l’arbre syntaxique et la complétion de mots fonctionnent quand même.</p>
+<p>L’application web a des serveurs de langage pour <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> et <b>TypeScript</b>, <b>TOML</b> et <b>YAML</b>. Ils font partie de l’application et s’exécutent dans le navigateur : il n’y a rien à installer et votre texte n’est envoyé nulle part. Un serveur est téléchargé la première fois que vous ouvrez un fichier de son langage, puis fonctionne hors connexion. Pour des fichiers comme <code>package.json</code> et <code>Cargo.toml</code>, le serveur télécharge aussi le schéma du fichier depuis <code>schemastore.org</code>.</p>
+<p>Si vous ouvrez le dossier du projet comme espace de travail, les serveurs regardent aussi dans ses autres fichiers : définitions, références et renommage passent d’un fichier à l’autre, et TypeScript lit les types des paquets de <code>node_modules</code>. Un fichier ouvert seul reste isolé. Les autres langages nécessitent le programme de bureau, car un navigateur ne peut pas lancer de programmes.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

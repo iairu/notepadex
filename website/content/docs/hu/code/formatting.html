@@ -28,4 +28,4 @@ description: Dokumentumok formázása Prettierrel, a nyelvi szerverrel vagy egy 
 }</code></pre>
 <p>A <code>"formatter"</code> értéke <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, egy külső parancs (a szöveget a szabványos bemenetén kapja, és az argumentumaiban a <code>{buffer_path}</code> a fájl elérési útja), vagy ezek listája, amelyeket egymás után futtat.</p>
 <p>A formázás egyetlen visszavonási lépés: a <kbd>Ctrl+Z</kbd> visszavonja.</p>
-<div class="callout"><p>A formázáshoz az asztali program kell; a webalkalmazásban nincsenek formázók.</p></div>
+<div class="callout"><p>A webalkalmazás a beépített <a href="/docs/code/language-servers/">nyelvi szervereivel</a> formáz: JSON, CSS, HTML, JavaScript, TypeScript és YAML. A Prettierhez és a többi formázóprogramhoz az asztali program kell.</p></div>

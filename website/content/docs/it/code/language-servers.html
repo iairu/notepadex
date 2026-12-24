@@ -83,7 +83,8 @@ description: NotepadEX esegue e installa i language server per completamento, ho
 <p>Viene usato per primo un server presente nel tuo <code>PATH</code>. Le app avviate dal Dock o dal menu delle applicazioni possono ricevere un <code>PATH</code> più corto di quello del terminale; se un server che hai installato in <code>~/.cargo/bin</code>, <code>~/go/bin</code> o con nvm non viene trovato, indica il suo percorso completo come <code>command</code> in <code>lsp.json</code>, oppure avvia NotepadEX da un terminale.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>L'app web non ha language server: un browser non può avviare programmi. L'evidenziazione, l'Elenco funzioni basato sull'albero sintattico e il completamento delle parole funzionano comunque.</p>
+<p>L'app web ha language server per <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> e <b>TypeScript</b>, <b>TOML</b> e <b>YAML</b>. Fanno parte dell'app e girano nel browser, quindi non c'è nulla da installare e il tuo testo non viene inviato da nessuna parte. Un server viene scaricato la prima volta che apri un file del suo linguaggio e poi funziona anche offline. Per file come <code>package.json</code> e <code>Cargo.toml</code> il server scarica anche lo schema del file da <code>schemastore.org</code>.</p>
+<p>Se apri la cartella del progetto come area di lavoro, i server guardano anche negli altri file: definizioni, riferimenti e ridenominazione passano da un file all'altro, e TypeScript legge i tipi dei pacchetti in <code>node_modules</code>. Un file aperto da solo resta a sé. Gli altri linguaggi richiedono il programma desktop, perché un browser non può avviare programmi.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

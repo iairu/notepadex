@@ -29,4 +29,5 @@ description: Use AI in NotepadEX with models on your own computer or your own AP
 <tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
 </tbody>
 </table>
-<p>Keys are kept in the system's credential store: the Windows Credential Manager, the macOS Keychain or the Secret Service on Linux. On a Linux system without one they go to a file in the settings folder that only you can read. <b>Remove</b> deletes a saved key.</p>
+<p>Keys are kept in the system's credential store: the Windows Credential Manager, the macOS Keychain or the Secret Service on Linux. On a Linux system without one they go to a file in the settings folder that only you can read. The web app keeps keys in the browser's storage for the page. <b>Remove</b> deletes a saved key.</p>
+<p>In the web app, Ollama has to allow the page: start it with <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

@@ -28,4 +28,4 @@ description: NotepadEX では、Prettier、言語サーバー、または rustfm
 }</code></pre>
 <p><code>"formatter"</code> には、<code>"auto"</code>、<code>"language_server"</code>、<code>"prettier"</code>、外部コマンド（テキストを標準入力で受け取り、引数中の <code>{buffer_path}</code> がファイルのパスになります）、またはこれらのリスト（順に実行されます）を指定します。</p>
 <p>整形は 1 回の元に戻す操作にまとまるので、<kbd>Ctrl+Z</kbd> で取り消せます。</p>
-<div class="callout"><p>整形にはデスクトップ版が必要です。Web アプリには整形ツールがありません。</p></div>
+<div class="callout"><p>Web アプリは組み込みの<a href="/docs/code/language-servers/">言語サーバー</a>で整形します。対象は JSON、CSS、HTML、JavaScript、TypeScript、YAML です。Prettier などの整形プログラムにはデスクトップ版が必要です。</p></div>

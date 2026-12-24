@@ -83,10 +83,16 @@ pub fn parse(line: &str) -> Option<Incoming> {
 
 /// `program` as found on `PATH` (with Windows' `.cmd` and `.exe`, and the
 /// folders a program started from the desktop misses, like Homebrew's).
-fn find_program(program: &str) -> String {
+#[cfg(not(target_arch = "wasm32"))]
+pub fn find_program(program: &str) -> String {
     nex_lsp::install::which(program, None, "")
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|| program.to_string())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn find_program(program: &str) -> String {
+    program.to_string()
 }
 
 /// A running program spoken to in JSON-RPC.
@@ -107,6 +113,9 @@ impl Peer {
         cwd: Option<&std::path::Path>,
         wake: impl Fn() + Send + Sync + 'static,
     ) -> Result<Peer, String> {
+        if crate::platform::IS_WEB {
+            return Err(format!("{program} is a program: it needs the desktop app."));
+        }
         let found = find_program(program);
         let mut cmd = Command::new(&found);
         // a script's interpreter (npx's node) is beside it: put its folder

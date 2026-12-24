@@ -83,7 +83,8 @@ description: NotepadEX ejecuta e instala servidores de lenguaje para autocomplet
 <p>Primero se usa un servidor que esté en tu <code>PATH</code>. Las aplicaciones iniciadas desde el Dock o desde el menú de aplicaciones pueden recibir un <code>PATH</code> más corto que tu terminal; si no se encuentra un servidor que instalaste en <code>~/.cargo/bin</code>, <code>~/go/bin</code> o con nvm, indica su ruta completa como <code>command</code> en <code>lsp.json</code>, o inicia NotepadEX desde un terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>La aplicación web no tiene servidores de lenguaje: un navegador no puede iniciar programas. El resaltado, la Lista de funciones a partir del árbol sintáctico y el autocompletado de palabras siguen funcionando.</p>
+<p>La aplicación web tiene servidores de lenguaje para <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> y <b>TypeScript</b>, <b>TOML</b> y <b>YAML</b>. Forman parte de la aplicación y se ejecutan en el navegador, así que no hay nada que instalar y su texto no se envía a ningún sitio. Cada servidor se descarga la primera vez que abre un archivo de su lenguaje y después funciona sin conexión. Para archivos como <code>package.json</code> y <code>Cargo.toml</code>, el servidor también descarga el esquema del archivo de <code>schemastore.org</code>.</p>
+<p>Si abre la carpeta del proyecto como espacio de trabajo, los servidores también miran en sus otros archivos: las definiciones, las referencias y el cambio de nombre pasan de un archivo a otro, y TypeScript lee los tipos de los paquetes de <code>node_modules</code>. Un archivo abierto por separado se trata por sí solo. Los demás lenguajes necesitan el programa de escritorio, porque un navegador no puede iniciar programas.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

@@ -6,12 +6,9 @@ mod a11y;
 mod a11y_text;
 #[cfg(any(test, target_arch = "wasm32"))]
 mod a11y_web;
-// Zed's agent panel and inline assistant with Ollama (the desktop app;
-// the web app has the same commands, which do nothing).
-#[cfg(not(target_arch = "wasm32"))]
-mod agent;
-#[cfg(target_arch = "wasm32")]
-#[path = "agent/web.rs"]
+// Zed's agent panel and inline assistant. (Programs, which external agents
+// and MCP servers are, do not run in the web app.)
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod agent;
 mod ai_complete;
 mod api_list;
