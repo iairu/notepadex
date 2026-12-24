@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Contributing](../CONTRIBUTING.md) · [Build from source](BUILDING.md)
 
-Every push to `main` is released automatically by the [release workflow](../.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
+Every push to `main` is released automatically by the [release workflow](../.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails. The Windows packages and the web app are not built a second time: they are the ones that CI built and tested in the pull request, from exactly the same files and with the same version. Only when there are none, or when SignPath signs the packages, the release builds them itself.
 
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
