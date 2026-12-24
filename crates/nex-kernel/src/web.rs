@@ -67,6 +67,9 @@ impl WebServer {
                 .timeout(Duration::from_secs(60))
                 // a login page is no answer, and the token is for this server
                 .redirects(0)
+                // straight to the server, as the WebSocket goes: a proxy
+                // cannot reach this computer, and would see the token
+                .try_proxy_from_env(false)
                 .build()
         });
         let mut req = agent
