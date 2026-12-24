@@ -24,6 +24,7 @@ pub fn choice(page: &DialogState, id: &str) -> usize {
 /// Notepad++'s defaults for the pages of this module, put into `d`.
 pub fn defaults(title: &str, d: &mut DialogState) {
     crate::mcp::defaults(title, d);
+    crate::agent::defaults(title, d);
     crate::integrations::defaults(title, d);
     crate::keymap::defaults(title, d);
     match title {
@@ -266,6 +267,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             }
         }
         crate::mcp::PAGE => crate::mcp::sync_page(d),
+        crate::agent::PAGE => crate::agent::sync_page(d),
         crate::integrations::PAGE => crate::integrations::sync_page(d),
         crate::keymap::PAGE => crate::keymap::sync_page(d),
         "Search Engine" => {
@@ -348,6 +350,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         }
         "MISC." => symlink_warning(app, events),
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
+        crate::agent::PAGE => crate::agent::page_events(app, ctx, events),
         crate::integrations::PAGE => crate::integrations::page_events(app, ctx, events),
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
         _ => {}
@@ -772,7 +775,8 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::TableView
         | Panel::Backlinks
         | Panel::Graph
-        | Panel::Tags => "IDC_CHECK_PLUGINPANEL",
+        | Panel::Tags
+        | Panel::Agent => "IDC_CHECK_PLUGINPANEL",
     }
 }
 

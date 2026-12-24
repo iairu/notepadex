@@ -3462,7 +3462,9 @@ impl App {
         crate::npp::docks_ui(self, ui);
         if !bare {
             crate::terminal::ui(self, ui);
-            crate::agent::ui(self, ui);
+            if !self.agent.settings.dock_grouped {
+                crate::agent::ui(self, ui);
+            }
             crate::debugger::panel_ui(self, ui);
             crate::cloud::panel_ui(self, ui);
         }

@@ -33,6 +33,8 @@ pub enum Panel {
     Tags,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: Agents > Agent Panel (when docked with other panels).
+    Agent,
 }
 
 impl Panel {
@@ -53,6 +55,7 @@ impl Panel {
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::Agent => "Agent",
         }
     }
 
@@ -71,6 +74,7 @@ impl Panel {
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::Agent => crate::agent::CMD_AGENT_PANEL,
         }
     }
 
@@ -91,6 +95,7 @@ impl Panel {
             Panel::Graph,
             Panel::Tags,
             Panel::TableView,
+            Panel::Agent,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -612,6 +617,7 @@ impl App {
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                Panel::Agent => crate::agent::ui_contents(self, ui),
             }
         });
         if place == Place::Float {

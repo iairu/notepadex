@@ -108,6 +108,51 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_RAINBOW_GB_STATIC 27300\n",
     "#define IDC_CHECK_RAINBOWBRACKETS 27301\n",
     "#define IDC_CHECK_AUTOC_LANGPAIRS 27302\n",
+    // Preferences > AI Agent (see agent/mod.rs)
+    "#define IDD_PREFERENCE_SUB_AGENT 27400\n",
+    "#define IDC_AGENT_PROVIDER_GB_STATIC 27401\n",
+    "#define IDC_AGENT_PROVIDER_STATIC 27402\n",
+    "#define IDC_AGENT_PROVIDER_COMBO 27403\n",
+    "#define IDC_AGENT_OPEN_BUTTON 27404\n",
+    "#define IDC_AGENT_PROFILE_STATIC 27405\n",
+    "#define IDC_AGENT_PROFILE_COMBO 27406\n",
+    "#define IDC_CHECK_AGENT_THINKING 27407\n",
+    "#define IDC_AGENT_CONN_GB_STATIC 27408\n",
+    "#define IDC_AGENT_URL_STATIC 27409\n",
+    "#define IDC_AGENT_URL_EDIT 27410\n",
+    "#define IDC_AGENT_KEY_STATIC 27411\n",
+    "#define IDC_AGENT_KEY_EDIT 27412\n",
+    "#define IDC_AGENT_KEYENV_STATIC 27413\n",
+    "#define IDC_AGENT_KEYENV_EDIT 27414\n",
+    "#define IDC_AGENT_MODEL_STATIC 27415\n",
+    "#define IDC_AGENT_MODEL_EDIT 27416\n",
+    "#define IDC_AGENT_REFRESH_BUTTON 27417\n",
+    "#define IDC_AGENT_CTX_STATIC 27418\n",
+    "#define IDC_AGENT_CTX_EDIT 27419\n",
+    "#define IDC_AGENT_CTX_UNIT_STATIC 27420\n",
+    "#define IDC_AGENT_STATUS_STATIC 27421\n",
+    "#define IDC_AGENT_CLI_GB_STATIC 27422\n",
+    "#define IDC_AGENT_CLI_CMD_STATIC 27423\n",
+    "#define IDC_AGENT_CLI_CMD_EDIT 27424\n",
+    "#define IDC_AGENT_CLI_DETECT_BUTTON 27425\n",
+    "#define IDC_AGENT_CLI_ARGS_STATIC 27426\n",
+    "#define IDC_AGENT_CLI_ARGS_EDIT 27427\n",
+    "#define IDC_AGENT_CLI_KEEPALIVE_CHECK 27428\n",
+    "#define IDC_AGENT_BEHAVIOR_GB_STATIC 27429\n",
+    "#define IDC_AGENT_DOCK_GROUPED_CHECK 27430\n",
+    "#define IDC_AGENT_NOTIFY_CHECK 27431\n",
+    "#define IDC_AGENT_FONT_STATIC 27432\n",
+    "#define IDC_AGENT_FONT_EDIT 27433\n",
+    "#define IDC_AGENT_COMPACT_CHECK 27434\n",
+    "#define IDC_AGENT_COMPACT_PCT_EDIT 27435\n",
+    "#define IDC_AGENT_COMPACT_UNIT_STATIC 27436\n",
+    "#define IDC_AGENT_TOOLS_POS_STATIC 27437\n",
+    "#define IDC_AGENT_TOOLS_POS_COMBO 27438\n",
+    "#define IDC_AGENT_TOOLS_HEIGHT_STATIC 27439\n",
+    "#define IDC_AGENT_TOOLS_HEIGHT_EDIT 27440\n",
+    "#define IDC_AGENT_TOOLS_HEIGHT_UNIT 27441\n",
+    "#define IDC_AGENT_RULES_CHECK 27442\n",
+    "#define IDC_AGENT_EDIT_RULES_BUTTON 27443\n",
 );
 
 /// NotepadEX's own dialog templates, in the Notepad++ resource script
@@ -199,6 +244,53 @@ BEGIN
     GROUPBOX        "Command Palette",IDC_PALETTE_GB_STATIC,134,63,186,64,BS_CENTER
     CONTROL         "&Disable",IDC_CHECK_DISABLEPALETTE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,75,174,10
     LTEXT           "Ctrl+Shift+P and the title bar's search box no longer open it. Go to Symbol and Slash Commands keep their lists, and every command stays in the menus.",IDC_DISABLEPALETTE_STATIC,140,88,174,34
+END
+
+IDD_PREFERENCE_SUB_AGENT DIALOGEX 115, 10, 460, 290
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "AI Provider",IDC_AGENT_PROVIDER_GB_STATIC,6,2,376,48,BS_CENTER
+    LTEXT           "Provider:",IDC_AGENT_PROVIDER_STATIC,18,15,58,10
+    COMBOBOX        IDC_AGENT_PROVIDER_COMBO,80,13,194,90,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Open Panel",IDC_AGENT_OPEN_BUTTON,282,12,88,14
+    LTEXT           "Profile:",IDC_AGENT_PROFILE_STATIC,18,32,58,10
+    COMBOBOX        IDC_AGENT_PROFILE_COMBO,80,30,194,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "Thinking",IDC_CHECK_AGENT_THINKING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,282,32,88,10
+
+    GROUPBOX        "Connection / Model",IDC_AGENT_CONN_GB_STATIC,6,54,376,100,BS_CENTER
+    LTEXT           "Base URL:",IDC_AGENT_URL_STATIC,18,67,58,10
+    EDITTEXT        IDC_AGENT_URL_EDIT,80,65,290,12,ES_AUTOHSCROLL
+    LTEXT           "API Key:",IDC_AGENT_KEY_STATIC,18,83,58,10
+    EDITTEXT        IDC_AGENT_KEY_EDIT,80,81,164,12,ES_AUTOHSCROLL | ES_PASSWORD
+    LTEXT           "env:",IDC_AGENT_KEYENV_STATIC,250,83,22,10
+    EDITTEXT        IDC_AGENT_KEYENV_EDIT,274,81,96,12,ES_AUTOHSCROLL
+    LTEXT           "Model:",IDC_AGENT_MODEL_STATIC,18,99,58,10
+    COMBOBOX        IDC_AGENT_MODEL_EDIT,80,97,194,110,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Refresh",IDC_AGENT_REFRESH_BUTTON,282,96,88,14
+    LTEXT           "Context:",IDC_AGENT_CTX_STATIC,18,115,58,10
+    EDITTEXT        IDC_AGENT_CTX_EDIT,80,113,66,12,ES_NUMBER
+    LTEXT           "tokens",IDC_AGENT_CTX_UNIT_STATIC,152,115,54,10
+    LTEXT           "",IDC_AGENT_STATUS_STATIC,18,130,352,20
+
+    GROUPBOX        "CLI Agents",IDC_AGENT_CLI_GB_STATIC,6,158,376,48,BS_CENTER
+    LTEXT           "Path:",IDC_AGENT_CLI_CMD_STATIC,18,171,58,10
+    EDITTEXT        IDC_AGENT_CLI_CMD_EDIT,80,169,194,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...",IDC_AGENT_CLI_DETECT_BUTTON,282,168,88,14
+    LTEXT           "Args:",IDC_AGENT_CLI_ARGS_STATIC,18,188,58,10
+    EDITTEXT        IDC_AGENT_CLI_ARGS_EDIT,80,186,194,12,ES_AUTOHSCROLL
+    CONTROL         "Keep alive",IDC_AGENT_CLI_KEEPALIVE_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,282,188,92,10
+
+    GROUPBOX        "Panel / Behavior",IDC_AGENT_BEHAVIOR_GB_STATIC,6,210,376,74,BS_CENTER
+    CONTROL         "Group with panels (tabs)",IDC_AGENT_DOCK_GROUPED_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,223,164,10
+    CONTROL         "Notify when done",IDC_AGENT_NOTIFY_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,196,223,174,10
+    LTEXT           "Font:",IDC_AGENT_FONT_STATIC,18,239,58,10
+    EDITTEXT        IDC_AGENT_FONT_EDIT,80,237,40,12,ES_NUMBER
+    CONTROL         "Auto-compact at",IDC_AGENT_COMPACT_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,136,239,120,10
+    EDITTEXT        IDC_AGENT_COMPACT_PCT_EDIT,260,237,34,12,ES_NUMBER
+    LTEXT           "% ctx",IDC_AGENT_COMPACT_UNIT_STATIC,300,239,46,10
+    CONTROL         "Follow rules (.md)",IDC_AGENT_RULES_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,18,259,164,10
+    PUSHBUTTON      "Edit My Rules",IDC_AGENT_EDIT_RULES_BUTTON,196,256,130,14
 END
 "#;
 
@@ -708,9 +800,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // Integrations, Title Bar and Keymap, and the layouts of the Find
-        // dialog's 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 79);
+        // AI Agent, Integrations, Title Bar and Keymap, and the layouts of
+        // the Find dialog's 5 tabs
+        assert_eq!(n.resources.dialogs.len(), 80);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

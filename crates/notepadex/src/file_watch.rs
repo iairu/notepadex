@@ -165,7 +165,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         };
         match look(&mut app.watch, id, &path) {
             Change::None => {}
-            Change::Modified if detect.silent && !dirty => {
+            Change::Modified if (detect.silent && !dirty) || app.agent.busy() => {
                 reload(app, i, detect.go_to_end);
             }
             Change::Modified => {
