@@ -27,7 +27,9 @@ use text::{
 mod history;
 pub use history::{set_undo_limit, undo_limit, DEFAULT_UNDO_LIMIT};
 
-/// The text of a document at one moment ([`Document::frozen_text`]).
+/// The text of a document at one moment ([`Document::frozen_text`]). A clone
+/// shares the text.
+#[derive(Clone)]
 pub struct FrozenText {
     rope: Rope,
     cr_breaks: bool,

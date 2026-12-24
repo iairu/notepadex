@@ -503,6 +503,8 @@ pub struct App {
     /// Recent files, last used folder and the other state of Preferences >
     /// New Document to Backup.
     pub file_prefs: crate::file_prefs::State,
+    /// Documents closed without saving that can come back.
+    pub closed_unsaved: crate::closed_unsaved::State,
     /// `config.xml`: Preferences and View toggles kept between launches.
     pub config: crate::config::Config,
     /// Notepad++ plugins (DLLs, Windows only).
@@ -1493,6 +1495,7 @@ impl App {
             convert: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
+            closed_unsaved: Default::default(),
             config: Default::default(),
             npp: Default::default(),
             nexplugins: Default::default(),
@@ -2232,8 +2235,10 @@ impl App {
                     }
                     self.close_queue.pop_front();
                     // discard: drop the tab even though it is dirty
+                    let copy = crate::closed_unsaved::take(self, i);
                     let tab_id = self.tabs[i].id;
                     self.close_tab(tab_id);
+                    crate::closed_unsaved::keep(self, copy);
                 }
                 Some(SaveOrNot::Cancel) => {
                     self.close_queue.clear();
@@ -4285,6 +4290,7 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
+        crate::closed_unsaved::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
@@ -5324,6 +5330,7 @@ impl App {
         part("database", || crate::database::frame(self, &ctx));
         part("scripts", || crate::scripts::frame(self, &ctx));
         part("http_client", || crate::http_client::frame(self, &ctx));
+        part("closed_unsaved", || crate::closed_unsaved::frame(self));
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));
         part("wrap_column", || crate::wrap_column::frame(self, &ctx));
