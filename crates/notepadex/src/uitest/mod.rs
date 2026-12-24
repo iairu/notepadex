@@ -14,6 +14,7 @@
 //! - `clones` shows a document in two views.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
@@ -62,6 +63,7 @@ mod build_errors;
 mod cases;
 mod cells;
 mod clones;
+mod collab;
 mod compare;
 mod completion;
 mod csv_table;
