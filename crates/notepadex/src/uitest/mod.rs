@@ -28,6 +28,7 @@
 //! - `motion` turns the animations off, and looks for any left.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `note_links` renames notes, and their links follow.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `session` types in a large document while the session is stored.
@@ -74,6 +75,7 @@ mod macros;
 mod many;
 mod menus;
 mod motion;
+mod note_links;
 mod plugin_popups;
 mod project;
 mod raster;

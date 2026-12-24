@@ -69,6 +69,7 @@ struct Meta {
     view: (usize, bool, bool),
     /// Read-only, pinned, colour, RTL.
     flags: (bool, bool, Option<u8>, bool),
+    shown_as: Vec<&'static str>,
 }
 
 /// The session of this window and what was last written of it.
@@ -83,6 +84,8 @@ pub struct Local {
     pub shared_folders: Option<String>,
     /// Those folders as last written.
     stored_folders: Option<Vec<String>>,
+    /// The layout of the views as last written.
+    stored_layout: Option<nex_session::Layout>,
     stored: Option<(Vec<Print>, usize)>,
     /// Time of the last change that is not stored yet.
     changed_at: Option<f64>,
@@ -115,6 +118,7 @@ impl Local {
             persist: true,
             shared_folders: None,
             stored_folders: None,
+            stored_layout: None,
             stored: None,
             changed_at: None,
             waiting: Vec::new(),
@@ -296,6 +300,11 @@ fn snapshot_tabs(
                 disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
                 backup: None,
                 text_file: None,
+                shown_as: Some(
+                    (crate::shown_as::of(app, i).into_iter())
+                        .map(str::to_owned)
+                        .collect(),
+                ),
             };
             (i, state)
         })
@@ -310,7 +319,12 @@ pub fn snapshot(app: &App) -> Session {
 }
 
 fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session {
-    let (tabs, active) = snapshot_tabs(app, text_of);
+    let (mut tabs, active) = snapshot_tabs(app, text_of);
+    let (numbers, layout) = layout(app);
+    for (i, t) in &mut tabs {
+        let view = app.tabs[*i].split.view;
+        t.view = numbers.iter().find(|x| x.0 == view).map_or(0, |x| x.1);
+    }
     Session {
         id: app.session.id.clone(),
         updated_ms: now_ms(),
@@ -319,7 +333,20 @@ fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session
         tabs: tabs.into_iter().map(|(_, t)| t).collect(),
         byte_offsets: false,
         folders: own_folders(app),
+        layout,
     }
+}
+
+/// How the views share the editor area, with the places of the documents
+/// that are still to come, and the number of each view.
+fn layout(
+    app: &App,
+) -> (
+    Vec<(crate::views::ViewId, usize)>,
+    Option<nex_session::Layout>,
+) {
+    let late: Vec<usize> = app.session.waiting.iter().map(|t| t.view).collect();
+    crate::views::stored(app, &late)
 }
 
 /// From now on this window's folders are its own.
@@ -542,6 +569,9 @@ fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
         let id = tab.id;
         app.watch.restored(id, path, disk);
     }
+    if let Some(names) = &t.shown_as {
+        crate::shown_as::restore(app, i, names);
+    }
 }
 
 /// Unsaved text of a file that is not to be opened (Network Path Warning):
@@ -572,6 +602,11 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
 /// be opened. Otherwise next to them: a file already open keeps its tab
 /// and takes the session's state. Returns how many documents are open.
 fn open(app: &mut App, session: &Session, replace: bool) -> usize {
+    for t in &session.tabs {
+        if let (Some(name), Some(shown_as)) = (&t.name, &t.shown_as) {
+            crate::shown_as::before_reading(app, Path::new(name), shown_as);
+        }
+    }
     // the files are read at once, those there is no question about
     let names = (session.tabs.iter())
         .filter(|t| t.text.is_none())
@@ -629,6 +664,7 @@ fn came_late(app: &mut App, session: &Session, tabs: &mut Vec<(usize, u64)>, rea
         active: place(session.active).unwrap_or(usize::MAX),
         tabs: own,
         byte_offsets: session.byte_offsets,
+        layout: session.layout.clone(),
         ..Default::default()
     };
     let waited_for = crate::opening::is_waited_for(app);
@@ -671,8 +707,9 @@ fn put_in_order(app: &mut App, tabs: &[(usize, u64)], k: usize, id: u64) {
     app.move_tab(from, to);
 }
 
-/// Opens the document of one tab of a session after the others.
-fn add(app: &mut App, t: &TabState, mut files: Files, bytes: bool) {
+/// Opens the document of one tab of a session after the others. `planned`:
+/// the session has a layout, where the tab has its place.
+fn add(app: &mut App, t: &TabState, mut files: Files, bytes: bool, planned: bool) {
     if let (Some(name), None) = (&t.name, &t.text) {
         if files.is_locked(app, Path::new(name)) {
             return;
@@ -682,6 +719,10 @@ fn add(app: &mut App, t: &TabState, mut files: Files, bytes: bool) {
         push(app, doc, t.untitled.clone(), t.sync.clone());
         let i = app.tabs.len() - 1;
         apply_state(app, i, t, bytes);
+        if planned {
+            let id = app.tabs[i].id;
+            crate::views::restore(app, &[(id, t.view)], &[], id, true);
+        }
     }
 }
 
@@ -695,6 +736,7 @@ fn open_tabs(
     is_late: &dyn Fn(&Path) -> bool,
 ) -> (usize, Vec<(usize, u64)>) {
     let bytes = session.byte_offsets;
+    let planned = session.layout.is_some();
     // a tab that can show its twin's document waits for it
     let is_clone = |t: &TabState| {
         t.clone_of.is_some_and(|j| {
@@ -748,13 +790,13 @@ fn open_tabs(
                             };
                             let path = match (&t.name, &t.text) {
                                 (Some(name), None) => PathBuf::from(name),
-                                _ => return add(app, &t, Files::default(), bytes),
+                                _ => return add(app, &t, Files::default(), bytes, planned),
                             };
                             app.session.waiting.push(t.clone());
                             crate::opening::read_then(app, &path, Why::Session, move |app, it| {
                                 app.session.waiting.retain(|w| *w != t);
                                 let files = Files(HashMap::from([(it.path.clone(), it)]));
-                                add(app, &t, files, bytes);
+                                add(app, &t, files, bytes, planned);
                             });
                         },
                     );
@@ -798,6 +840,10 @@ fn open_tabs(
             }
         }
     }
+    if replace {
+        // (also when all of the documents come later)
+        crate::views::lay_out(app, session.layout.as_ref());
+    }
     if docs.is_empty() && reused.is_empty() {
         return (asked, Vec::new());
     }
@@ -808,6 +854,9 @@ fn open_tabs(
         && app.tabs[0].doc.len_chars() == 0;
     if replace || blank {
         app.tabs.clear();
+    }
+    if replace && planned {
+        app.views.layout = crate::views::Layout::View(crate::views::MAIN);
     }
     let start = app.tabs.len();
     // session index of each tab
@@ -887,7 +936,7 @@ fn open_tabs(
         .or_else(|| ids.iter().find(|(k, _)| session.tabs[*k].shown))
         .or(ids.first())
         .map_or(0, |(_, id)| *id);
-    crate::views::restore(app, &new, &shown, focus);
+    crate::views::restore(app, &new, &shown, focus, planned);
     if replace {
         app.session.id = session.id.clone();
     }
@@ -918,6 +967,7 @@ fn print(app: &App) -> Vec<Print> {
                         t.split.shadow,
                     ),
                     flags: (t.view.read_only, t.pinned, t.colour, t.view.rtl),
+                    shown_as: crate::shown_as::of(app, i),
                 },
             }
         })
@@ -937,13 +987,14 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
         return false;
     }
     let print = print(app);
-    let same_folders = own_folders(app) == app.session.stored_folders;
+    let same_window = own_folders(app) == app.session.stored_folders
+        && layout(app).1 == app.session.stored_layout;
     let state = &mut app.session;
     let text = print.iter().map(|p| (p.id, p.revision));
     if !text.clone().eq(state.text.0.iter().copied()) {
         state.text = (text.clone().collect(), now);
     }
-    if same_folders && state.stored.as_ref() == Some(&(print.clone(), app.active)) {
+    if same_window && state.stored.as_ref() == Some(&(print.clone(), app.active)) {
         state.changed_at = None;
         if !state.failed || now < state.retry_at {
             if state.failed {
@@ -954,7 +1005,7 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     }
     // Preferences > Backup: unsaved text is stored every N seconds; a tab
     // opened, closed or saved is stored right away
-    let text_only = same_folders
+    let text_only = same_window
         && state.stored.as_ref().is_some_and(|(old, active)| {
             *active == app.active
                 && old.len() == print.len()
@@ -1010,8 +1061,10 @@ fn begin(app: &mut App, print: Vec<Print>, new_text: bool) {
     let begun = crate::startup::uptime();
     let end = store_open(app);
     let folders = own_folders(app);
+    let layout = layout(app).1;
     let state = &mut app.session;
     state.stored_folders = folders;
+    state.stored_layout = layout;
     state.with_text = new_text || state.stored.is_none();
     if state.with_text {
         state.cost = (crate::startup::uptime() - begun).as_secs_f64();
@@ -1079,7 +1132,9 @@ pub fn flush(app: &mut App, ctx: &egui::Context) -> bool {
     let now = ctx.input(|i| i.time);
     settle(app, ctx, now);
     let print = print(app);
-    if app.session.stored.as_ref() != Some(&(print.clone(), app.active)) {
+    if app.session.stored.as_ref() != Some(&(print.clone(), app.active))
+        || layout(app).1 != app.session.stored_layout
+    {
         begin(app, print, false);
         settle(app, ctx, now);
     }

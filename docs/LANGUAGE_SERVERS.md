@@ -173,29 +173,40 @@ Typing never waits for a server. Servers run with a lower priority than the edit
 | XML | `lemminx` | downloaded |
 | YAML | `yaml-language-server` | npm |
 | HTTP | none known (add one in `lsp.json`) | |
-
-Languages that zedex extensions add (enabled in Zed Extensions > Zed Extensions Manager):
-
-| Language | Servers, best first | Installed by NotepadEX |
-|---|---|---|
+| Astro | `astro-ls` | npm |
+| Bicep | `bicep-langserver` | no: Install the Bicep language server (https://github.com/Azure/bicep). |
 | Clojure | `clojure-lsp` | downloaded |
 | Dart | `dart` | no: The Dart language server comes with the Dart SDK (https://dart.dev/get-dart). |
 | Dockerfile | `dockerfile-language-server` | npm |
 | Elixir | `elixir-ls` | downloaded |
 | Elm | `elm-language-server` | npm |
+| F# | `fsautocomplete` | dotnet |
+| Fish | `fish-lsp` | npm |
 | Gleam | `gleam` | downloaded |
-| Graphql | `graphql` | npm |
+| GLSL | `glsl_analyzer` | no: Install glsl_analyzer (https://github.com/nolanderc/glsl_analyzer). |
+| GraphQL | `graphql` | npm |
+| Groovy | `groovy-language-server` | no: Install groovy-language-server (https://github.com/GroovyLanguageServer/groovy-language-server). |
+| Julia | `julia-language-server` | no: In Julia run `using Pkg; Pkg.add("LanguageServer")`. |
 | Kotlin | `kotlin-language-server` | downloaded |
+| Less | `vscode-css-language-server` | npm |
 | Markdown | `marksman` | downloaded |
 | Nix | `nil` | nix |
+| Odin | `ols` | no: Install ols (https://github.com/DanielGavin/ols). |
 | Prisma | `prisma-language-server` | npm |
+| Protocol Buffers | `protols` | cargo |
+| reStructuredText | `esbonio` | pip |
+| Scala | `metals` | no: Run `cs install metals` (https://scalameta.org/metals/). |
+| SCSS | `vscode-css-language-server` | npm |
+| Solidity | `solidity-language-server` | npm |
+| Starlark | `starpls` | no: Install starpls (https://github.com/withered-magic/starpls). |
 | Svelte | `svelte-language-server` | npm |
 | Terraform | `terraform-ls` | downloaded |
 | Typst | `tinymist` | downloaded |
-| Vue.js | `vue-language-server` | npm |
+| Vue | `vue-language-server` | npm |
+| WGSL | `wgsl-analyzer` | no: Install wgsl-analyzer (https://github.com/wgsl-analyzer/wgsl-analyzer). |
 | Zig | `zls` | downloaded |
 
-72 servers; 109 languages have one, 97 of them installed by NotepadEX.
+86 servers; 125 languages have one, 105 of them installed by NotepadEX.
 
 On Windows, `elp` (Erlang) loads a project only when `rebar3` is on `PATH`.
 

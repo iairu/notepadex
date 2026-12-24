@@ -962,7 +962,7 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             match result {
                 Ok(Some(to)) => {
                     if cut {
-                        crate::folder_ops::follow(app, &from, &to);
+                        crate::folder_ops::moved(app, &from, &to);
                         app.panels.explorer.clip = None;
                     }
                     app.panels.watch.invalidate();
@@ -1040,7 +1040,7 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
                 let at = match &action {
                     Action::Rename(from) => {
                         let to = from.with_file_name(text.trim());
-                        crate::folder_ops::follow(app, from, &to);
+                        crate::folder_ops::moved(app, from, &to);
                         Some(to)
                     }
                     Action::NewFile(d) | Action::NewFolder(d) => Some(d.join(text.trim())),
