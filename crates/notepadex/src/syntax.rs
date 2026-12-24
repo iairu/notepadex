@@ -605,7 +605,7 @@ impl Syntax {
             for name in ext.manifest.grammars.keys() {
                 // compiled when the extension was packaged
                 let wasm = ext.dir.join("grammars").join(format!("{name}.wasm"));
-                if wasm.is_file() {
+                if nex_core::fs::is_file(&wasm) {
                     self.registry.add_extension_grammar(name, &wasm);
                 }
             }
@@ -652,6 +652,15 @@ impl Syntax {
             if !lang.name.starts_with("ext:") {
                 return self.registry.builtin_nowait(g.name);
             }
+        }
+        // the grammar of an extension that is still being started
+        let named = lang.name.strip_prefix("ext:").map(str::to_string);
+        let language = named.or_else(|| {
+            let ext = doc_file(doc)?.rsplit_once('.')?.1;
+            self.registry.extension_language_of(ext)
+        });
+        if language.is_some_and(|l| self.registry.extension_loading(&l)) {
+            return Loading::Pending;
         }
         Loading::Ready(self.config_for_now(lang, doc))
     }

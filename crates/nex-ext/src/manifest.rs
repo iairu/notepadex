@@ -4,6 +4,7 @@
 //! parts NotepadEX does not run yet (grammars, language servers...) are kept
 //! as their names, so the Extensions Manager can list them.
 
+use nex_core::fs;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -358,9 +359,9 @@ impl Manifest {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let mut manifest = if let Ok(text) = std::fs::read_to_string(dir.join("extension.toml")) {
+        let mut manifest = if let Ok(text) = fs::read_to_string(&dir.join("extension.toml")) {
             Manifest::from_toml(&text)?
-        } else if let Ok(text) = std::fs::read_to_string(dir.join("extension.json")) {
+        } else if let Ok(text) = fs::read_to_string(&dir.join("extension.json")) {
             Manifest::from_json(&text, &id)?
         } else {
             return Err(ManifestError(format!(
@@ -374,12 +375,12 @@ impl Manifest {
             });
         }
         if manifest.languages.is_empty() {
-            manifest.languages = list(dir, "languages", |p| dir.join(p).is_dir());
+            manifest.languages = list(dir, "languages", |p| fs::is_dir(&dir.join(p)));
         }
-        if manifest.snippets.is_empty() && dir.join("snippets.json").is_file() {
+        if manifest.snippets.is_empty() && fs::is_file(&dir.join("snippets.json")) {
             manifest.snippets.push("snippets.json".into());
         }
-        manifest.has_wasm |= dir.join("extension.wasm").is_file();
+        manifest.has_wasm |= fs::is_file(&dir.join("extension.wasm"));
         Ok(manifest)
     }
 
@@ -406,11 +407,10 @@ impl Manifest {
 
 /// The entries of `dir/sub` that `keep` accepts, relative to `dir`.
 fn list(dir: &Path, sub: &str, keep: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = std::fs::read_dir(dir.join(sub))
+    let mut out: Vec<PathBuf> = fs::list(&dir.join(sub))
+        .unwrap_or_default()
         .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| Path::new(sub).join(e.file_name()))
+        .map(|e| Path::new(sub).join(e.name))
         .filter(|p| keep(p))
         .collect();
     out.sort();

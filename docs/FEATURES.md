@@ -22,7 +22,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Together:** several people edit documents or a whole project folder at once and see each other's carets, connected directly and encrypted, without an account, or through a relay of your own that cannot read along. The web app can join. See [docs/COLLABORATION.md](COLLABORATION.md).
 - **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, Markdown exported to and imported from Word, EPUB and HTML without Pandoc, an image viewer, and a PDF viewer with contents, links, highlights, comments and forms.
 - **Synced folders:** whole folders kept the same on every desktop through your Dropbox, Google Drive or OneDrive, open or not, with changes merged and older versions kept for 30 days. See [docs/SYNC.md](SYNC.md#synced-folders).
-- **Extending:** NotepadEX's own sandboxed WebAssembly plugins on every platform and in the web app ([docs/PLUGIN_SDK.md](PLUGIN_SDK.md)), Lua scripts with a console, events and shortcuts, Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
+- **Extending:** NotepadEX's own sandboxed WebAssembly plugins on every platform and in the web app ([docs/PLUGIN_SDK.md](PLUGIN_SDK.md)), Lua scripts with a console, events and shortcuts, Zed extensions of all nine kinds (themes, icon themes and languages in the web app too), Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
 
 ## How it compares
 

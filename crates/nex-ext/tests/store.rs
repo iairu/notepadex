@@ -204,7 +204,7 @@ fn the_web_app_gets_its_choices_back() {
     store.set_theme(Some("Catppuccin Mocha")).unwrap();
     let kept = serde_json::to_string(&store.state).unwrap();
 
-    let mut store = Store::builtin_with(serde_json::from_str(&kept).unwrap());
+    let mut store = Store::in_browser(serde_json::from_str(&kept).unwrap());
     assert_eq!(store.theme().unwrap().name, "Catppuccin Mocha");
     store.use_default_theme().unwrap();
     store.dark = true;
@@ -214,5 +214,5 @@ fn the_web_app_gets_its_choices_back() {
 
     let mut state = store.state.clone();
     state.disabled.insert(store.extensions[0].id().to_string());
-    assert!(Store::builtin_with(state).theme().is_none());
+    assert!(Store::in_browser(state).theme().is_none());
 }

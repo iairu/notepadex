@@ -116,7 +116,7 @@ impl LanguageConfig {
 
     /// Reads `dir/config.toml`.
     pub fn load(dir: &Path) -> Result<LanguageConfig, String> {
-        let text = std::fs::read_to_string(dir.join("config.toml"))
+        let text = nex_core::fs::read_to_string(&dir.join("config.toml"))
             .map_err(|e| format!("{}: {e}", dir.join("config.toml").display()))?;
         LanguageConfig::parse(&text, dir)
     }
@@ -138,11 +138,10 @@ impl LanguageConfig {
 
     /// The tree-sitter query files (`highlights.scm`, `brackets.scm`...).
     pub fn queries(&self) -> Vec<PathBuf> {
-        let mut out: Vec<PathBuf> = std::fs::read_dir(&self.dir)
+        let mut out: Vec<PathBuf> = nex_core::fs::list(&self.dir)
+            .unwrap_or_default()
             .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
+            .map(|e| e.path)
             .filter(|p| p.extension().is_some_and(|e| e == "scm"))
             .collect();
         out.sort();

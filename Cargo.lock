@@ -4896,6 +4896,7 @@ name = "nex-ext"
 version = "0.6.0"
 dependencies = [
  "flate2",
+ "nex-core",
  "serde",
  "serde_json",
  "tar",
