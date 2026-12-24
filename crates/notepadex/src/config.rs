@@ -463,7 +463,7 @@ fn kept(id: &str) -> bool {
             || id == crate::window_prefs::FONT_CHOSEN
             || id.ends_with("#picker");
     }
-    !crate::prefs::COMPUTED.contains(&id)
+    !crate::prefs::COMPUTED.contains(&id) && !crate::integrations::is_password(id)
 }
 
 /// The page, the kind of control and the control of a `Preferences/...`
@@ -769,9 +769,11 @@ pub fn folders_value(app: &App) -> String {
 pub const EXPLORER_FOLDERS: &str = "GUIConfig/NotepadEXView/explorerFolders";
 
 /// True for values that belong to this device and are not synced to the
-/// others (Settings Sync): the settings folder of Preferences > Cloud & Link.
+/// others (Settings Sync): the settings folder of Preferences > Cloud & Link,
+/// and passwords, which only a `config.xml` of an earlier version has.
 pub fn device_only(key: &str) -> bool {
     key.starts_with("Preferences/Cloud & Link/")
+        || split_preference(key).is_some_and(|(_, _, id)| crate::integrations::is_password(id))
 }
 
 /// `config.xml` as Settings Sync sends it: without the values of this
@@ -871,6 +873,7 @@ impl Config {
             ..Config::default()
         };
         app.config.take_json(crate::settings_json::root());
+        crate::integrations::read_passwords(app);
     }
 
     /// `settings.json` is applied as it is now.
@@ -994,6 +997,7 @@ impl Config {
     /// Call it once a frame; `closing` writes at once.
     pub fn autosave(app: &mut App, ctx: &egui::Context, closing: bool) {
         let now = ctx.input(|i| i.time);
+        crate::integrations::store_passwords(app, ctx, closing);
         if let Some(left) = app.config.looked.map(|at| at + LOOK - now) {
             if !closing && left > 0.0 {
                 ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.01));
@@ -1086,6 +1090,12 @@ mod tests {
         ));
         assert!(device_only(
             "Preferences/Cloud & Link/Text/IDC_CLOUDPATH_EDIT"
+        ));
+        assert!(device_only(
+            "Preferences/Integrations/Text/IDC_INTEG_GIST_TOKEN_EDIT"
+        ));
+        assert!(!device_only(
+            "Preferences/Integrations/Check/IDC_CHECK_INTEG_GIST_PUBLIC"
         ));
         assert_eq!(from_xml(&xml), v);
     }
