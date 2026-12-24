@@ -7,6 +7,8 @@ license.workspace = true
 
 # The desktop only: a browser has no database files and no raw TCP.
 [dependencies]
+# The system's `ssh`, for servers reached through another one.
+nex-core = { path = "../nex-core" }
 # SQLite itself is compiled in ("bundled"), so nothing has to be installed.
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 tokio-postgres = "0.7.19"

@@ -16,6 +16,16 @@ brings the part of one that parsers use; this directory has the rest:
 
 Native builds are not affected by any of this.
 
+## Grammars of extensions
+
+Zed extensions bring their grammars as WebAssembly side modules. In the web
+app each runs in a memory of its own (`src/sandbox.js`), as it comes from a
+stranger and the app's memory holds the user's documents and keys: the
+tables of the grammar are copied into the app's memory for tree-sitter, and
+its lexer and scanner are called through small functions that copy what they
+need in and out. The C library they import is `grammars/stdlib.wasm`, which
+`build-grammars.mjs` takes out of tree-sitter's own sources.
+
 ## Grammars fetched on demand
 
 The desktop program links in every built-in grammar (feature `full`). The

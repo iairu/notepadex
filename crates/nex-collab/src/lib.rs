@@ -19,10 +19,23 @@
 //! the CRDT goes into the document. So saving, undo, reloading and every
 //! editing command work on a shared document as on any other.
 //!
+//! A whole folder can be shared too ([`project`]): the others see the
+//! names of its files and ask the one who shares to open, search and save
+//! them. Nothing but that computer ever touches the folder, and it checks
+//! what it is asked for.
+//!
+//! Those in a session can talk to each other: the hub passes voices on,
+//! which go past the interface ([`VoiceLine`]) to be on time.
+//!
+//! A channel ([`channel`]) is a session without an end: whoever of its
+//! members comes first is the hub, and when they leave, another one is.
+//!
 //! Connections are encrypted and authenticated with the invitation's
 //! secret ([`secure`]). A participant whose connection drops goes on
 //! editing, and both sides exchange what they missed when it is back.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod channel;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod hub;
 #[cfg(target_arch = "wasm32")]
@@ -31,6 +44,8 @@ pub mod hub;
 pub mod invite;
 #[cfg(not(target_arch = "wasm32"))]
 mod link;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod project;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod reach;
 #[cfg(not(target_arch = "wasm32"))]
@@ -44,6 +59,8 @@ pub mod shared;
 pub mod wire;
 
 pub use invite::{Invite, Meeting, Relay};
+#[cfg(not(target_arch = "wasm32"))]
+pub use session::VoiceLine;
 pub use session::{Event, Options, Person, Session, State};
 pub use shared::Shared;
 

@@ -7,7 +7,7 @@
 // and the JSON language service checks it.
 
 import { getLanguageService } from "vscode-json-languageservice";
-import { SCHEMAS, serve } from "./server.mjs";
+import { schemas, serve } from "./server.mjs";
 import { plain } from "./plain.mjs";
 import { contextAt, parse as parseText } from "./toml-tree.mjs";
 
@@ -15,8 +15,8 @@ const ERROR = 1;
 const KIND = { property: 10, value: 12, table: 9 };
 const SYMBOL = { object: 19, array: 18, string: 15, number: 16, boolean: 17 };
 
-export function create() {
-  const service = getLanguageService(SCHEMAS);
+export function create(host) {
+  const service = getLanguageService(schemas(host, (uri) => service.resetSchema(uri)));
   let settings = {};
 
   const parsed = new WeakMap();
@@ -40,7 +40,7 @@ export function create() {
   };
   const schemaOf = (document) => {
     const url = directive(document);
-    return url && { $ref: url };
+    return url && { $ref: url.startsWith(".") ? new URL(url, document.uri).href : url };
   };
 
   /** The schemas of the whole document, resolved. */

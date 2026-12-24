@@ -68,6 +68,8 @@ impl Edit {
         c.path = c.path.trim().to_string();
         c.host = c.host.trim().to_string();
         c.name = c.name.trim().to_string();
+        c.ssh = c.ssh.trim().to_string();
+        c.ssh_server().map_err(|e| e.message)?;
         Ok(c)
     }
 }
@@ -140,7 +142,11 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                         });
                         ui.end_row();
                     } else {
-                        text(ui, "Host:", &mut c.host, "localhost");
+                        let hint = match c.ssh.trim() {
+                            "" => "localhost",
+                            _ => "localhost (as the SSH server sees it)",
+                        };
+                        text(ui, "Host:", &mut c.host, hint);
                         text(ui, "Port:", &mut e.port, &c.kind.default_port().to_string());
                         text(ui, "User:", &mut c.user, "");
                         let l = ui.label("Password:");
@@ -192,6 +198,15 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                             });
                             ui.end_row();
                         }
+                        let l = ui.label("Through SSH:");
+                        ui.add(
+                            TextEdit::singleline(&mut c.ssh)
+                                .hint_text("no, or user@server")
+                                .desired_width(W),
+                        )
+                        .on_hover_text("For a database that only another server can reach: user@server, user@server:port, or a name from ~/.ssh/config. Your SSH keys and agent are used; a password is asked for when the server wants one.")
+                        .labelled_by(l.id);
+                        ui.end_row();
                     }
                     ui.label("");
                     ui.checkbox(&mut c.read_only, "Read-only")
@@ -220,9 +235,12 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
     act
 }
 
-/// Asks for the password of a connection.
+/// Asks for the password of a connection, or of the SSH server it goes
+/// through.
 pub struct Ask {
     pub conn: String,
+    /// The SSH server, and what it said.
+    pub ssh: Option<(nex_core::ssh::Server, String)>,
     pub title: String,
     pub password: String,
     pub focus: bool,
@@ -243,7 +261,18 @@ pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
         .collapsible(false)
         .resizable(false)
         .show(ctx, |ui| {
-            let l = ui.label(format!("Password for {}:", a.title));
+            if let Some((_, said)) = &a.ssh {
+                ui.set_max_width(420.0);
+                ui.label(format!("The SSH server for {} refused the login:", a.title));
+                ui.weak(said);
+                ui.add_space(4.0);
+            }
+            let l = ui.label(match &a.ssh {
+                Some((server, _)) => {
+                    format!("Password for {server}, or the passphrase of your key:")
+                }
+                None => format!("Password for {}:", a.title),
+            });
             let r = ui
                 .add(
                     TextEdit::singleline(&mut a.password)
@@ -524,6 +553,16 @@ pub fn review(ctx: &Context, r: &Review) -> Option<ReviewAct> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_ssh_server_is_checked() {
+        let mut e = Edit::new();
+        e.config.kind = Kind::Postgres;
+        e.config.ssh = " ann@bastion ".into();
+        assert_eq!(e.checked().unwrap().ssh, "ann@bastion");
+        e.config.ssh = "-oProxyCommand=x".into();
+        assert!(e.checked().unwrap_err().contains("not an SSH server"));
+    }
 
     #[test]
     fn what_is_typed_is_checked() {

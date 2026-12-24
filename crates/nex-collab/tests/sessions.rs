@@ -1,6 +1,6 @@
 //! Whole sessions over real connections on this computer.
 
-use nex_collab::wire::DocInfo;
+use nex_collab::wire::{Answer, Ask, DocInfo, Query};
 use nex_collab::{Event, Invite, Options, Relay, Session, State, Through};
 use nex_core::Document;
 use std::io::{Read, Write};
@@ -281,6 +281,220 @@ fn a_lost_connection_comes_back_with_what_was_missed() {
     until(&mut [&mut a, &mut b], "and go on", |s| {
         same(s) && s[0].text().contains('x')
     });
+}
+
+/// A folder with a file to share and one that is not for others.
+fn project(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("nex-shared-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/main.rs"), "fn main() {}\n").unwrap();
+    std::fs::write(dir.join(".env"), "PASSWORD=main").unwrap();
+    dir
+}
+
+/// Does what the app of the one who shares does with what is asked.
+fn serve(a: &mut Side, dir: &std::path::Path) {
+    let asked: Vec<_> = a
+        .events
+        .extract_if(.., |e| matches!(e, Event::Asked(..)))
+        .collect();
+    for e in asked {
+        let Event::Asked(who, n, ask) = e else {
+            continue;
+        };
+        match ask {
+            Ask::Open(path) => {
+                let found = a.session.folder().unwrap().files().find_text(&path);
+                let answer = match found {
+                    Ok(file) => {
+                        assert_eq!(file, dir.join(&path));
+                        let doc = Document::load(&file).unwrap();
+                        let info = DocInfo {
+                            name: "main.rs".into(),
+                            eol: "lf".into(),
+                            language: None,
+                        };
+                        let id = a.session.share_at(info, &doc, Some(path)).unwrap();
+                        a.doc = Some((id, doc));
+                        Answer::Opened(id)
+                    }
+                    Err(why) => Answer::Failed(why),
+                };
+                a.session.answer(who, n, answer);
+            }
+            Ask::Search(q) => a.session.search(who, n, &q, Default::default()),
+            Ask::Save(id) => a.session.answer(who, n, Answer::Saved(id)),
+            _ => {}
+        }
+    }
+}
+
+/// What came back for the question `n`.
+fn answers(s: &Side, n: u32) -> Vec<Answer> {
+    s.events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Answered(m, a) if *m == n => Some(a.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_folder_is_browsed_opened_and_searched() {
+    let dir = project("folder");
+    let mut a = host("alone\n", true);
+    a.session.share_folder(&dir).unwrap();
+    let mut b = guest(invite(&a), "Bob");
+    let mut c = guest(invite(&a), "Cleo");
+    let listed = |s: &Side| s.session.project.as_ref().map(|p| p.files.clone());
+    until(&mut [&mut a, &mut b, &mut c], "the files are listed", |s| {
+        s[1..]
+            .iter()
+            .all(|s| listed(s).is_some_and(|f| f == ["src/main.rs"]) && s.doc.is_some())
+    });
+    let asks = |what: Ask, a: &mut Side, b: &mut Side, c: &mut Side| {
+        let n = b.session.ask(what).unwrap();
+        let start = Instant::now();
+        loop {
+            for s in [&mut *a, &mut *b, &mut *c] {
+                s.turn();
+            }
+            serve(a, &dir);
+            let got = answers(b, n);
+            if got.last().is_some_and(|l| !matches!(l, Answer::Found(_))) {
+                return got;
+            }
+            assert!(start.elapsed() < Duration::from_secs(30), "no answer");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    // nothing but what is listed
+    for no in [".env", "../x", "src/../.env", "/etc/passwd", "src"] {
+        let got = asks(Ask::Open(no.into()), &mut a, &mut b, &mut c);
+        assert!(matches!(&got[..], [Answer::Failed(_)]), "{no}: {got:?}");
+    }
+    let query = |text: &str| {
+        Ask::Search(Query {
+            text: text.into(),
+            ..Default::default()
+        })
+    };
+    let got = asks(query("MAIN"), &mut a, &mut b, &mut c);
+    let [Answer::Found(f), Answer::Searched(false)] = &got[..] else {
+        panic!("{got:?}");
+    };
+    assert_eq!(
+        (f.len(), f[0].path.as_str(), f[0].line),
+        (1, "src/main.rs", 0)
+    );
+
+    // it opens for the one who asked only, and is edited by all
+    let opened = |s: &Side| {
+        s.events
+            .iter()
+            .filter(|e| matches!(e, Event::Opened(_)))
+            .count()
+    };
+    let got = asks(Ask::Open("src/main.rs".into()), &mut a, &mut b, &mut c);
+    let Answer::Opened(id) = got[0] else {
+        panic!("{got:?}");
+    };
+    assert_eq!((opened(&b), opened(&c)), (1, 1));
+    assert_eq!(b.session.path(id), Some("src/main.rs"));
+    let text = b.session.docs[&id].text();
+    let doc = Document::from_bytes(text.as_bytes());
+    b.session.docs.get_mut(&id).unwrap().attach(&doc);
+    b.doc = Some((id, doc));
+    b.doc().type_text("// Bob\n");
+    until(&mut [&mut a, &mut b, &mut c], "the edit arrives", |s| {
+        s[0].text() == "// Bob\nfn main() {}\n"
+    });
+    let got = asks(Ask::Save(id), &mut a, &mut b, &mut c);
+    assert_eq!(got, [Answer::Saved(id)]);
+
+    // somebody who comes later has it too, without it opening
+    let mut d = guest(invite(&a), "Dan");
+    until(&mut [&mut a, &mut d], "Dan joins", |s| {
+        s[1].session.docs.len() == 2 && s[1].session.project.is_some()
+    });
+    assert_eq!(opened(&d), 1);
+    assert_eq!(d.session.at_path("src/main.rs"), Some(id));
+
+    // a new file shows up
+    std::fs::write(dir.join("new.txt"), "x").unwrap();
+    until(&mut [&mut a, &mut b, &mut c], "the new file", |s| {
+        listed(s[1]).is_some_and(|f| f.len() == 2)
+    });
+    // no longer shared: nothing can be asked for
+    a.session.unshare_folder();
+    until(&mut [&mut a, &mut b, &mut c], "it is taken back", |s| {
+        s[1].session.project.is_none()
+    });
+    assert_eq!(b.session.ask(query("x")), None);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn viewers_save_nothing() {
+    let dir = project("viewer");
+    let mut a = host("alone\n", false);
+    a.session.share_folder(&dir).unwrap();
+    let mut b = guest(invite(&a), "Bob");
+    until(&mut [&mut a, &mut b], "Bob sees it", |s| {
+        s[1].session.project.is_some()
+    });
+    let n = b.session.ask(Ask::Save(1)).unwrap();
+    until(&mut [&mut a, &mut b], "it is refused", |s| {
+        matches!(&answers(s[1], n)[..], [Answer::Failed(_)])
+    });
+    assert!(!a.events.iter().any(|e| matches!(e, Event::Asked(..))));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A NotepadEX from before folders could be shared gets nothing it does
+/// not know.
+#[test]
+fn an_older_version_still_joins() {
+    use nex_collab::secure::{connect, Wire};
+    use nex_collab::wire::{decode, encode, ToHub, ToPeer};
+    let dir = project("older");
+    let mut a = host("alone\n", true);
+    a.session.share_folder(&dir).unwrap();
+    let doc = Document::from_bytes(b"in the folder");
+    let info = DocInfo {
+        name: "main.rs".into(),
+        eol: "lf".into(),
+        language: None,
+    };
+    let quiet = a.session.share_at(info, &doc, Some("src/main.rs".into()));
+    let i = invite(&a);
+    let stream = TcpStream::connect(i.addresses[0]).unwrap();
+    let (mut from, mut to) = connect(Wire::Tcp(stream), &i.secret).unwrap();
+    to.send(&encode(&ToHub::Hello {
+        protocol: 1,
+        name: "Old".into(),
+        resume: None,
+    }))
+    .unwrap();
+    let mut next = || decode::<ToPeer>(&from.receive().unwrap()).unwrap();
+    assert!(matches!(next(), ToPeer::Welcome { docs, .. } if docs == [1]));
+    assert!(matches!(next(), ToPeer::Opened(d) if d.id == 1));
+    // what comes next is the end: nothing of the folder before it
+    std::fs::write(dir.join("new.txt"), "x").unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    a.session.unshare(quiet.unwrap());
+    a.session.leave();
+    let rest: Vec<ToPeer> = std::iter::from_fn(|| Some(next()))
+        .take_while(|m| !matches!(m, ToPeer::Ended(_)))
+        .collect();
+    assert!(
+        rest.iter()
+            .all(|m| matches!(m, ToPeer::Closed(_) | ToPeer::Ping)),
+        "{rest:?}"
+    );
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 // ----- through a relay ------------------------------------------------------
