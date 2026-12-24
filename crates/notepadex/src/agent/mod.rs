@@ -7,8 +7,9 @@
 //! - View > Agent Panel: threads with a model that works in the project
 //!   with Zed's tools ([`tools`]): it reads, searches, edits and creates
 //!   files, and works on the open documents. Like Zed, a tool that changes
-//!   something waits for Allow, Deny or Always Allow; Zed's profiles
-//!   (Write, Ask, Minimal) choose which tools the model has.
+//!   something waits for Allow, Deny or Always Allow, and so does one that
+//!   reads outside the project or a file with secrets ([`reach`]); Zed's
+//!   profiles (Write, Ask, Minimal) choose which tools the model has.
 //! - Edit > Inline Assist ([`inline`]): a prompt over the selection (or
 //!   at the caret) whose answer replaces it after Accept.
 //! - External agents ([`acp`]): Claude Code, Gemini CLI, Codex and any
@@ -35,6 +36,7 @@ pub mod inline;
 mod jobs;
 pub mod ollama;
 pub mod providers;
+pub mod reach;
 pub mod rpc;
 pub mod rules;
 pub mod secrets;
@@ -473,6 +475,8 @@ struct Call {
     diffs: Vec<(String, String, String)>,
     /// The files it works on.
     locations: Vec<std::path::PathBuf>,
+    /// What it asks for beyond the project, or that may hold secrets.
+    reach: Vec<reach::Reason>,
 }
 
 impl Default for Call {
@@ -489,6 +493,7 @@ impl Default for Call {
             output: String::new(),
             diffs: Vec::new(),
             locations: Vec::new(),
+            reach: Vec::new(),
         }
     }
 }
@@ -554,6 +559,9 @@ struct Thread {
     saved: u64,
     /// Tells the thread apart from the others (for answers arriving late).
     serial: u64,
+    /// The files outside the project, or with secrets, that the user
+    /// allowed for the whole thread, until NotepadEX closes.
+    granted: Vec<std::path::PathBuf>,
     /// Every message's checkpoint.
     checkpoints: Vec<Mark>,
     /// The external agent of the thread (its id), fixed at its first
@@ -757,6 +765,9 @@ pub struct Agent {
     connections: acp::Connections,
     /// The MCP servers running.
     context: context_servers::ContextServers,
+    /// The files outside the project the agent was allowed: their folders
+    /// do not become the project when they open.
+    from_outside: std::collections::HashSet<std::path::PathBuf>,
     /// The last thread serial given.
     serials: u64,
     /// The project's folders, and whether they can be copied.
@@ -1083,10 +1094,16 @@ fn base_prompt(app: &App, profile: Profile) -> String {
             them: show changes as code blocks in your answer.",
         Profile::Minimal => "You have no tools: answer from the conversation, and show code in fenced blocks.",
     };
+    let limits = match profile {
+        Profile::Minimal => "",
+        _ => " Stay in the project and the open documents: a file outside of them, or one that may hold \
+            passwords or keys (such as .env), is only read after the user allows it. Ask for one only when \
+            the task needs it, and don't try another way when it is denied.",
+    };
     format!(
         "You are a highly skilled software engineer and writer working in NotepadEX, a text and code editor. \
          Be concise and direct. Use Markdown, and put code in fenced blocks with the language.\n\n\
-         {tools}\n\n{project}\nThe open documents:\n{docs}"
+         {tools}{limits}\n\n{project}\nThe open documents:\n{docs}"
     )
 }
 
@@ -1545,6 +1562,12 @@ fn restore_checkpoint(app: &mut App, ctx: &egui::Context, k: usize) {
 }
 
 fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
+    let outside = app.agent.thread.calls[i].reach.iter();
+    let outside: Vec<_> = outside
+        .filter(|(why, _)| *why == reach::Why::Outside)
+        .map(|(_, p)| p.clone())
+        .collect();
+    app.agent.from_outside.extend(outside);
     let (name, args) = {
         let c = &app.agent.thread.calls[i];
         (c.name.clone(), c.args.clone())
@@ -1668,7 +1691,14 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
             a.settings.profile.allows(&c.name)
         };
         let own = !a.thread.trees.is_empty();
-        let stays = own && tools::stays_in_copy(app, &c.args);
+        // (an MCP server's tools have their own arguments)
+        let reach = if !allowed || a.context.has(&c.name) {
+            Vec::new()
+        } else {
+            reach::check(app, &c.name, &c.args)
+        };
+        let reaches = !reach.is_empty();
+        let stays = own && !reaches && tools::stays_in_copy(app, &c.args);
         if own && !tools::in_copies(&c.name) {
             app.agent.thread.calls[i].state = CallState::Failed(format!(
                 "{} is not available: you work in your own copy of the project. Use the file tools.",
@@ -1680,6 +1710,9 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
                 app.agent.settings.profile.name(),
                 c.name
             ));
+        } else if reaches {
+            // whatever is always allowed: it waits
+            app.agent.thread.calls[i].reach = reach;
         } else if !asks(a, &c.name)
             || tools::writes(&c.name) && stays
             // (Always Allow is for the project; from a copy, a change
@@ -1914,9 +1947,10 @@ fn call_title(app: &App, c: &Call) -> String {
     match c.name.as_str() {
         "read_file" => format!("Read file {first}"),
         "write_file" => {
-            let exists = tools::resolve(&tools::roots(app), s("path"))
-                .map(|p| fs::exists(&p))
-                .unwrap_or(false);
+            let roots = tools::roots(app);
+            let exists = tools::resolve(&roots, s("path")).is_ok_and(|p| {
+                !reach::far(roots.iter().map(|r| r.as_path()), &p) && fs::exists(&p)
+            });
             if exists {
                 format!("Overwrite {first}")
             } else {
@@ -2087,6 +2121,7 @@ fn call_preview(roots: &[std::path::PathBuf], ui: &mut Ui, i: usize, c: &Call) {
         "write_file" => {
             let old = tools::resolve(roots, &s("path"))
                 .ok()
+                .filter(|p| !reach::far(roots.iter().map(|r| r.as_path()), p))
                 .and_then(|p| fs::read_to_string(&p).ok());
             match old {
                 Some(old) => diff_ui(
@@ -2121,6 +2156,28 @@ fn call_preview(roots: &[std::path::PathBuf], ui: &mut Ui, i: usize, c: &Call) {
                 code_box(ui, ("agent_args", i), &shown, 120.0);
             }
         }
+    }
+}
+
+/// Why a call asks although it may only read: what it wants, and where
+/// that goes.
+fn reach_ui(ui: &mut Ui, a: &Agent, c: &Call, t: &crate::theme::Theme) {
+    if c.reach.is_empty() {
+        return;
+    }
+    for (why, path) in &c.reach {
+        let text = crate::native_lang::ui(why.text());
+        ui.add(egui::Label::new(RichText::new(text.as_ref()).color(t.error)).wrap());
+        // (as Windows shows it)
+        let shown = path.display().to_string();
+        let shown = shown.strip_prefix(r"\\?\").unwrap_or(&shown);
+        ui.add(egui::Label::new(RichText::new(shown).monospace()).wrap());
+    }
+    let p = a.settings.provider;
+    if p.hosted() && !tools::writes(&c.name) {
+        let text = crate::native_lang::ui("What it reads is sent to {}.");
+        let text = text.replacen("{}", p.title(), 1);
+        ui.add(egui::Label::new(RichText::new(text).small().color(t.dim_text)).wrap());
     }
 }
 
@@ -2163,6 +2220,8 @@ enum Action {
     Refresh,
     Allow(usize),
     AlwaysAllow(usize),
+    /// Allows a call, and what it reads for the rest of the thread.
+    AllowInThread(usize),
     Deny(usize),
     AllowAll,
     NewTab(String),
@@ -2353,6 +2412,7 @@ fn entries_ui(
                                 }
                             }
                             CallState::Waiting => {
+                                reach_ui(ui, a, c, t);
                                 call_preview(roots, ui, *i, c);
                                 ui.horizontal_wrapped(|ui| {
                                     if ui
@@ -2362,7 +2422,16 @@ fn entries_ui(
                                     {
                                         actions.push(Action::Allow(*i));
                                     }
-                                    if ui
+                                    if !c.reach.is_empty() {
+                                        if !tools::writes(&c.name)
+                                            && ui
+                                                .button(crate::native_lang::ui("Allow in This Thread").as_ref())
+                                                .on_hover_text(crate::native_lang::ui("Don't ask for this file or folder again in this thread, until NotepadEX closes").as_ref())
+                                                .clicked()
+                                        {
+                                            actions.push(Action::AllowInThread(*i));
+                                        }
+                                    } else if ui
                                         .button(format!("Always Allow {}", c.name))
                                         .on_hover_text("Run this tool without asking from now on (the agent's settings can take it back)")
                                         .clicked()
@@ -3424,7 +3493,10 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                         actions.push(Action::Continue);
                     }
                     jobs::review_ui(ui, &mut a, &t, &mut actions);
+                    // (what reaches beyond the project is allowed one by one)
+                    let reaches = |c: &Call| c.state == CallState::Waiting && !c.reach.is_empty();
                     if a.thread.waiting() > 1
+                        && !a.thread.calls.iter().any(reaches)
                         && ui
                             .button(crate::native_lang::ui("Allow All").as_ref())
                             .clicked()
@@ -3659,13 +3731,37 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     // the other waiting calls of that tool too
                     for k in 0..app.agent.thread.calls.len() {
                         let c = &app.agent.thread.calls[k];
-                        if k != i && c.state == CallState::Waiting && c.name == name {
+                        if k != i
+                            && c.state == CallState::Waiting
+                            && c.name == name
+                            && c.reach.is_empty()
+                        {
                             run_tool(app, &ctx, k);
                         }
                     }
                 }
                 if app.agent.thread.calls[i].state == CallState::Waiting {
                     run_tool(app, &ctx, i);
+                }
+                continue_round(app, &ctx);
+            }
+            Action::AllowInThread(i) => {
+                let t = &mut app.agent.thread;
+                let paths: Vec<_> = t.calls[i].reach.iter().map(|r| r.1.clone()).collect();
+                t.granted.extend(paths);
+                for k in 0..app.agent.thread.calls.len() {
+                    let c = &app.agent.thread.calls[k];
+                    if c.state != CallState::Waiting || c.external {
+                        continue;
+                    }
+                    // the other reads of the same file too
+                    let more = k != i
+                        && !c.reach.is_empty()
+                        && !tools::writes(&c.name)
+                        && reach::check(app, &c.name, &c.args).is_empty();
+                    if k == i || more {
+                        run_tool(app, &ctx, k);
+                    }
                 }
                 continue_round(app, &ctx);
             }

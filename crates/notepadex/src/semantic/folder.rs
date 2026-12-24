@@ -60,6 +60,7 @@ fn reads(name: &str) -> bool {
     let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
     !SKIPPED_EXTS.contains(&ext)
         && !SKIPPED_NAMES.contains(&name.as_str())
+        && !crate::agent::reach::secret_name(&name)
         && !name.ends_with(".min.js")
         && !name.ends_with(".min.css")
 }

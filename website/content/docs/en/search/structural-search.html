@@ -34,8 +34,9 @@ description: Find and replace code by its syntax in NotepadEX: patterns with met
 <li>Tick <b>Replace with</b> and write the new code with the same metavariables: <code>log.debug($$$ARGS)</code>. Leave it empty to remove the code.</li>
 <li>Look through the changes. The old lines are red and the new ones green. Untick a change, or a whole file, to leave it out.</li>
 <li>Click <b>Replace</b>.</li>
+<li>To take it back, click <b>Undo</b>, or choose <b>Search &gt; Undo Structural Replace</b> later. It restores all the files at once.</li>
 </ol>
-<p>Open documents are changed in the editor, where <kbd>Ctrl+Z</kbd> takes it back, and are not saved yet. Files that are not open are changed on disk, which NotepadEX cannot undo: commit them <a href="/docs/files/local-history/">to git</a> first. A file that changed since the search is left out.</p>
+<p>Open documents are changed in the editor and are not saved yet; <kbd>Ctrl+Z</kbd> takes it back in one of them. Files that are not open are saved at once. Undo works until you close NotepadEX. To be able to go back after that, commit your files <a href="/docs/files/local-history/">to git</a> first. A file is left out when it changed since the search, is write-protected, or cannot hold the new text in its encoding, and Undo leaves out a file that you changed after the replacement.</p>
 
 <h2>Narrow the matches</h2>
 <p>Open <b>Only where</b> and write one condition on each line:</p>

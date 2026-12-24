@@ -522,7 +522,16 @@ impl ExtensionImports for WasmState {
                 "download failed with status {}",
                 response.status
             );
-            crate::archive::extract(kind, response.body, &destination)
+            // what GitHub listed has to be what arrived
+            let mut body = response.body;
+            if let Some(sha256) = crate::github::digest(&url) {
+                let mut bytes = Vec::new();
+                std::io::Read::read_to_end(&mut body, &mut bytes)?;
+                let name = url.rsplit('/').next().unwrap_or(&url);
+                nex_lsp::pins::check(name, &bytes, &sha256).map_err(anyhow::Error::msg)?;
+                body = Box::new(std::io::Cursor::new(bytes));
+            }
+            crate::archive::extract(kind, body, &destination)
                 .with_context(|| format!("unpacking {url} into {path}"))
         })()
         .to_wasmtime_result()
