@@ -20,7 +20,7 @@
 //! - Drag the background to move around, Ctrl+wheel to zoom.
 //!
 //! Every change is written back into the document as XML, so saving, undo,
-//! Local History and the dirty marker work as for any file. "Open as Text"
+//! and the dirty marker work as for any file. "Open as Text"
 //! shows the XML.
 
 #[cfg(not(target_arch = "wasm32"))]

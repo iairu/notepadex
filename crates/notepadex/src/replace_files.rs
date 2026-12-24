@@ -5,8 +5,7 @@
 //! and the changes run in the background and can be stopped.
 //!
 //! * Open documents are changed in the editor, one undo step each, and not
-//!   saved. Other files are changed on disk, after Local History has kept
-//!   what was in them.
+//!   saved. Other files are changed on disk.
 //! * A file that was changed after the search is left out, and so is one
 //!   that could not be written back byte for byte or whose encoding cannot
 //!   hold the new text.
@@ -14,7 +13,7 @@
 //!   (crate::remote), many at a time, under the same rules.
 //! * Undo (in the window, and Search > Undo Replace in Files) takes back the
 //!   whole replacement, the one before it the next time. It works until
-//!   NotepadEX is closed; after that Local History has the files.
+//!   NotepadEX is closed.
 //!
 //! The same window lists the links of notes that are to follow a renamed or
 //! moved file (crate::note_links). Its undo also takes back the rename.
@@ -41,6 +40,8 @@ pub const UNDO_TITLE: &str = "Undo Replace in Files";
 const MAX_LISTED: usize = 20_000;
 /// Larger files are not searched, as in Find in Files.
 const MAX_BYTES: u64 = 100 * 1024 * 1024;
+/// A file of a server larger than this is changed alone, not in a batch.
+const LARGE: usize = 1024 * 1024;
 /// Lines shown of a match and of what replaces it.
 const MAX_LINES: usize = 12;
 /// Characters shown before a change, of it and after it.
@@ -196,7 +197,7 @@ struct FileChange {
     collapsed: bool,
     /// It is changed in the editor (as it was when it was searched).
     open: bool,
-    /// Too large for Local History.
+    /// Goes to its server alone ([`LARGE`]).
     large: bool,
 }
 
@@ -649,7 +650,7 @@ impl Search {
         if nex_core::encode(&text, encoding) != bytes {
             return left_out("it has bytes that are no text, which would be lost");
         }
-        let large = bytes.len() > crate::local_history::MAX_BYTES;
+        let large = bytes.len() > LARGE;
         self.found(real, name, &text, &edits, false, large)
     }
 
@@ -726,24 +727,10 @@ fn changed(f: &FileChange, job: &Job, bytes: &[u8]) -> Result<(Vec<u8>, Undo), S
     Ok((out, undo))
 }
 
-/// Puts what is in a file in Local History.
-fn keep(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    crate::local_history::keep_bytes(path, bytes, "replace")
-        .map_err(|e| format!("Local History could not keep it: {e}"))
-}
-
 /// Changes a file that is not open.
-fn change_file(
-    f: &FileChange,
-    job: &Job,
-    bytes: std::io::Result<Vec<u8>>,
-    history: bool,
-) -> Result<Undo, String> {
+fn change_file(f: &FileChange, job: &Job, bytes: std::io::Result<Vec<u8>>) -> Result<Undo, String> {
     let bytes = bytes.map_err(|e| e.to_string())?;
     let (new, undo) = changed(f, job, &bytes)?;
-    if history {
-        keep(&f.path, &bytes)?;
-    }
     nex_core::safe_write::write_quick(&f.path, new).map_err(|e| e.to_string())?;
     Ok(undo)
 }
@@ -801,7 +788,7 @@ fn change_tab(tab: &mut crate::app::Tab, f: &FileChange, job: &Job) -> Result<Un
         edits: make(&text, &edits).1,
         before: f.stamp,
         after: stamp(&tab.doc.text()),
-        large: text.len() > crate::local_history::MAX_BYTES,
+        large: text.len() > LARGE,
     })
 }
 
@@ -996,7 +983,6 @@ mod there {
     pub struct Replacing {
         pub file: FileChange,
         pub job: Arc<Job>,
-        pub history: bool,
     }
 
     impl Task for Replacing {
@@ -1012,9 +998,6 @@ mod there {
             let f = self.file;
             let made = bytes.map_err(|e| e.to_string()).and_then(|old| {
                 let (new, undo) = changed(&f, &self.job, &old)?;
-                if self.history {
-                    keep(&f.path, &old)?;
-                }
                 Ok((old, new, undo))
             });
             let (old, new, undo) = match made {
@@ -1471,14 +1454,12 @@ fn replace(app: &mut App, ctx: &egui::Context) {
             None => on_disk.push(f),
         }
     }
-    let history = !app.local_history.disabled && !crate::platform::IS_WEB;
     // they are all of the one folder that was searched
     #[cfg(not(target_arch = "wasm32"))]
     if on_disk.iter().any(|f: &FileChange| there::is(&f.path)) {
         let task = |file| there::Replacing {
             file,
             job: job.clone(),
-            history,
         };
         let tasks = on_disk.into_iter().map(task).collect();
         launch(app, ctx, Kind::Replace, move |stop, progress, send| {
@@ -1493,7 +1474,7 @@ fn replace(app: &mut App, ctx: &egui::Context) {
         move || on_disk,
         |f: &FileChange| f.path.as_path(),
         move |f: FileChange, read| {
-            Some(match change_file(&f, &job, read(), history) {
+            Some(match change_file(&f, &job, read()) {
                 Ok(undo) => Msg::Changed(undo),
                 Err(e) => Msg::LeftOut(f.name, e),
             })
@@ -1823,7 +1804,6 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         dim: app.theme.dim_text,
         text: app.theme.text,
     };
-    let history = !app.local_history.disabled && !crate::platform::IS_WEB;
     let mut s = std::mem::take(&mut app.replace_files);
     let mut open = true;
     let mut act = None;
@@ -1839,7 +1819,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut spec = crate::os_window::Spec::new("replace-files", title, egui::vec2(760.0, 520.0));
     spec.resizable = true;
     let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
-        window(ui, &mut s, history, &look, &mut act)
+        window(ui, &mut s, &look, &mut act)
     });
     app.replace_files = s;
     if shown.escape || matches!(act, Some(Act::Close)) {
@@ -1870,7 +1850,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-fn window(ui: &mut Ui, s: &mut ReplaceFiles, history: bool, look: &Look, act: &mut Option<Act>) {
+fn window(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
     let kind = s.work.as_ref().map(|w| w.kind);
     let listing = kind == Some(Kind::Search) || (kind.is_none() && s.done.is_none());
     if let Some(job) = s.job.as_ref().filter(|_| listing) {
@@ -1964,35 +1944,14 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, history: bool, look: &Look, act: &m
         }
     });
     if s.done.is_none() && !s.files.is_empty() {
-        let large = s.files.iter().filter(|f| f.large).count();
         let mut note = String::new();
         if s.files.iter().any(|f| !f.open) {
-            note += match history {
-                true => "Files that are not open are saved at once. Local History keeps what was in them.",
-                false => "Files that are not open are saved at once.",
-            };
+            note += "Files that are not open are saved at once. You can undo this until NotepadEX is closed.";
         }
         if s.files.iter().any(|f| f.open) {
             note += " Open documents are changed in the editor and not saved.";
         }
         ui.add(egui::Label::new(egui::RichText::new(note.trim()).weak()).wrap());
-        let warning = if !history && s.files.iter().any(|f| !f.open) {
-            Some(
-                "Local History is off: you can undo this only until NotepadEX is closed."
-                    .to_string(),
-            )
-        } else if large > 0 {
-            Some(format!(
-                "Too large for Local History (over 1 MB): {}. You can undo them only until NotepadEX is closed.",
-                files_text(large)
-            ))
-        } else {
-            None
-        };
-        if let Some(w) = warning {
-            let color = ui.visuals().warn_fg_color;
-            ui.add(egui::Label::new(egui::RichText::new(w).color(color)).wrap());
-        }
     }
     if !s.left_out.is_empty() {
         let title = format!("Left out ({})", s.left_out.len());
@@ -2291,7 +2250,7 @@ mod tests {
             assert_eq!(f.ticked(), 3);
             f.unticked.insert(1);
             assert_eq!(f.ticked(), 2);
-            let undo = change_file(&f, &j, std::fs::read(&path), false).unwrap();
+            let undo = change_file(&f, &j, std::fs::read(&path)).unwrap();
             assert_eq!(std::fs::read(&path).unwrap(), new, "{name}");
             assert!(undo_file(&undo, std::fs::read(&path)).is_ok());
             assert_eq!(std::fs::read(&path).unwrap(), old, "{name}");
@@ -2310,10 +2269,10 @@ mod tests {
         let j = job("cat", "dog", Mode::Normal);
         let f = find(&mut search(&j), &path).unwrap();
         std::fs::write(&path, "cat, mine").unwrap();
-        assert!(change_file(&f, &j, std::fs::read(&path), false).is_err());
+        assert!(change_file(&f, &j, std::fs::read(&path)).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"cat, mine");
         std::fs::write(&path, "cat").unwrap();
-        let undo = change_file(&f, &j, std::fs::read(&path), false).unwrap();
+        let undo = change_file(&f, &j, std::fs::read(&path)).unwrap();
         std::fs::write(&path, "dog, mine").unwrap();
         let e = undo_file(&undo, std::fs::read(&path)).unwrap_err();
         assert!(!e.again);
@@ -2340,9 +2299,7 @@ mod tests {
         // a cat that ANSI cannot write
         let ansi = write("ansi.txt", b"caf\xE9 cat");
         let f = find(&mut s, &ansi).unwrap();
-        let e = change_file(&f, &j, std::fs::read(&ansi), false)
-            .err()
-            .unwrap();
+        let e = change_file(&f, &j, std::fs::read(&ansi)).err().unwrap();
         assert!(e.contains("encoding"), "{e}");
         assert_eq!(std::fs::read(&ansi).unwrap(), b"caf\xE9 cat");
         // passed over without a word

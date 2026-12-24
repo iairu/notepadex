@@ -848,6 +848,20 @@ pub fn backup(app: &App, path: &Path) -> Option<Backup> {
     })
 }
 
+/// "2026-12-11 14:03:22", local time.
+pub fn when(timestamp_ms: i64) -> String {
+    #[cfg(not(target_arch = "wasm32"))]
+    let offset = crate::platform::utc_offset_secs();
+    #[cfg(target_arch = "wasm32")]
+    let offset = 0;
+    let s = stamp(timestamp_ms.div_euclid(1000) + offset);
+    // YYYY-MM-DD_HHMMSS
+    match s.split_once('_') {
+        Some((d, t)) if t.len() == 6 => format!("{d} {}:{}:{}", &t[..2], &t[2..4], &t[4..]),
+        _ => s,
+    }
+}
+
 /// `YYYY-MM-DD_HHMMSS` of a local time in seconds since 1970.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn stamp(secs: i64) -> String {

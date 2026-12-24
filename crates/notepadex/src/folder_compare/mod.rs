@@ -7,7 +7,7 @@
 //! A double click (or Enter) compares a file in the compare view, where
 //! changes can be copied one by one either way. Copy to Right and Copy to
 //! Left copy the selected files and folders, asking first; what they
-//! replace is kept in the local history. Delete moves to the trash.
+//! replace moves to the trash. Delete moves to the trash.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code, unused_variables))]
 
 pub mod scan;
@@ -919,7 +919,7 @@ fn size_text(len: u64) -> String {
 fn time_text(m: &Meta) -> String {
     m.modified
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| crate::local_history::when(d.as_millis() as i64))
+        .map(|d| crate::file_prefs::when(d.as_millis() as i64))
         // minutes are enough here
         .map(|s| s.get(..16).unwrap_or(&s).to_string())
         .unwrap_or_default()
@@ -1141,9 +1141,14 @@ fn binary_file(path: &Path) -> bool {
         && scan::is_binary(&head)
 }
 
+const TRASH: &str = if cfg!(windows) {
+    "Recycle Bin"
+} else {
+    "trash"
+};
+
 /// Asks before copying or deleting.
 fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
-    let keep = !app.local_history.disabled;
     let Some(f) = app.folder_compare.open.get_mut(&id) else {
         return;
     };
@@ -1170,9 +1175,7 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
                     (_, 1) => "\n\n1 of them replaces the one there.".to_string(),
                     (_, n) => format!("\n\n{n} of them replace the ones there."),
                 });
-                if keep {
-                    text.push_str(" What is replaced is kept in the local history.");
-                }
+                text.push_str(&format!(" What is replaced goes to the {TRASH}."));
             }
             if *cannot > 0 {
                 text.push_str(&format!(
@@ -1198,11 +1201,7 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
                 "Move {} from {} to the {}?\n",
                 items(paths.len()),
                 shown_path(f.root(*right)),
-                if cfg!(windows) {
-                    "Recycle Bin"
-                } else {
-                    "trash"
-                }
+                TRASH
             );
             for p in paths.iter().take(8) {
                 text.push_str(&format!("\n{}", last_name(p)));
@@ -1247,18 +1246,13 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
                 f.root(to_right).to_path_buf(),
             );
             f.work(ctx, move || {
-                let keep_old = |p: &Path| {
-                    if keep {
-                        crate::local_history::keep(p, "folder-compare");
-                    }
-                };
                 let mut done = Done {
                     what: "Copied",
                     count: 0,
                     errors: Vec::new(),
                 };
                 for c in &ops {
-                    match scan::copy(&from, &to, c, &keep_old) {
+                    match scan::copy(&from, &to, c, &crate::folder_ops::to_trash) {
                         Ok(()) => done.count += (c.kind != Kind::Folder) as usize,
                         Err(e) => done.errors.push(e),
                     }

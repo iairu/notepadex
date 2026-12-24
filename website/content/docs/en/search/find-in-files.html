@@ -26,7 +26,7 @@ new: 0.6.7
 <li>Click <b>Replace … matches in … files</b>. <b>Stop</b> ends it early, and what was changed so far can be undone.</li>
 <li>To take it back, click <b>Undo</b>, or choose <b>Search &gt; Undo Replace in Files</b> later. It restores all the files at once. Choose it again for the replacement before that.</li>
 </ol>
-<p>Documents that are open are changed in the editor and not saved. Other files are saved at once, and <b>File &gt; Local History</b> keeps what was in them, up to 1 MB per file. Undo works until you close NotepadEX. After that, open a file and restore it from its Local History.</p>
+<p>Documents that are open are changed in the editor and not saved. Other files are saved at once. Undo works until you close NotepadEX. To be able to go back after that, commit your files <a href="/docs/files/local-history/">to git</a> first.</p>
 <p>A file is left out, and the window says why, when it was changed after the search, when it is write-protected, or when its encoding cannot hold the new text.</p>
 
 <p>In a <a href="/docs/files/sftp/">remote folder</a> the files are changed on the server, under the same rules. All the new text is sent before the first file is changed, so a lost connection leaves no file half written.</p>
