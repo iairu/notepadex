@@ -117,6 +117,7 @@ mod live_blocks;
 mod live_images;
 mod live_markdown;
 mod log_viewer;
+mod lossy_save;
 mod lsp;
 mod lsp_features;
 mod lsp_ui;

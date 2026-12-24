@@ -303,6 +303,8 @@ pub struct App {
     /// Files being saved.
     #[cfg(not(target_arch = "wasm32"))]
     pub saves: crate::saving::Saves,
+    /// Saves that would lose characters, and wait for an answer.
+    pub lossy: crate::lossy_save::Questions,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -1340,6 +1342,7 @@ impl App {
             huge: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             saves: Default::default(),
+            lossy: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -2083,6 +2086,10 @@ impl App {
             if crate::huge_view::saving(self, i) {
                 return;
             }
+            // so is one whose encoding cannot hold it, once that is answered
+            if crate::lossy_save::asks(self, i) {
+                return;
+            }
             // and what is being saved is closed once it is written
             if crate::saving::of_tab(self, i) {
                 crate::saving::wait_box(self, ctx);
@@ -2158,7 +2165,7 @@ impl App {
                     if a == SaveOrNot::YesToAll {
                         self.close_all_answer = Some(SaveOrNot::Yes);
                     }
-                    if !self.save_in_background(i, false) {
+                    if !self.save_in_background(i, false) && !crate::lossy_save::asks(self, i) {
                         self.stop_closing();
                     }
                 }
@@ -2169,6 +2176,8 @@ impl App {
                         }
                         self.close_queue.pop_front();
                         self.close_tab(id);
+                    } else if crate::lossy_save::asks(self, i) {
+                        return;
                     } else {
                         crate::platform::close_once_saved(id);
                         self.close_queue.clear();
@@ -2268,6 +2277,9 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = wait;
+            if crate::lossy_save::before_web_save(self, index, ask) {
+                return false;
+            }
             let saved = crate::platform::save_tab(self, index, ask);
             crate::npp::saving(self, index, Some(saved));
             if saved {
@@ -4257,6 +4269,7 @@ impl App {
 
         // files that were saved in the background
         crate::crash::part("saving", || crate::saving::frame(self, &ctx));
+        crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
 
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
