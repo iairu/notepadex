@@ -22,7 +22,7 @@ mod icons;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use folders::file_changed;
 mod sessions;
-pub(crate) use sessions::ago;
+pub(crate) use sessions::{ago, now_ms};
 mod settings;
 use std::collections::HashMap;
 

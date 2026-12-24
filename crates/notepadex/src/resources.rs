@@ -223,6 +223,8 @@ const NOTEPADEX_IDS: &str = concat!(
     // Cloud & Link > Pictures in Documents (see doc_sources.rs)
     "#define IDC_WEBPICTURES_GB_STATIC 27313\n",
     "#define IDC_CHECK_WEBPICTURES 27314\n",
+    // Backup > Keep documents closed without saving (see closed_unsaved.rs)
+    "#define IDC_CHECK_KEEPCLOSED 27315\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -433,6 +435,13 @@ BEGIN
     LTEXT           "Undo memory per document:",IDC_STATIC_PERFORMANCE_UNDO,79,162,118,8
     EDITTEXT        IDC_EDIT_PERFORMANCE_UNDO,201,160,24,12,ES_RIGHT | ES_NUMBER
     LTEXT           "MB   (1 - 4096, 0: no limit)",IDC_STATIC_PERFORMANCE_UNDO_MB,228,162,140,8
+END
+
+IDD_PREFERENCE_SUB_BACKUP DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Keep documents closed without saving for 7 days, encrypted",IDC_CHECK_KEEPCLOSED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,92,270,10
 END
 
 IDD_PREFERENCE_SUB_CLOUD_LINK DIALOGEX 115, 10, 460, 205

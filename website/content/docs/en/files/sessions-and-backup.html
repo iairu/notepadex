@@ -28,9 +28,19 @@ new: 0.6.8
 </div><!-- /os -->
 <p>Turn the snapshot off and NotepadEX behaves like a classic editor again: it asks about each unsaved document when you close it.</p>
 
+<h2 id="closed-without-saving" data-en>Documents closed without saving</h2>
+<p>If you close a document and answer <b>No</b> when NotepadEX asks whether to save it, you can still get the text back for 7 days:</p>
+<ul>
+<li><b>File &gt; Restore Recent Closed File</b> (<kbd>Ctrl+Shift+T</kbd>) brings back what you closed last, with the changes you did not save.</li>
+<li><b>File &gt; Closed Without Saving</b> lists all these documents with the time you closed them. <b>Delete All</b> at its end deletes them for good.</li>
+</ul>
+<p>The text and the names are kept encrypted on this computer. Where NotepadEX cannot encrypt them, for example without a keyring on Linux, nothing is written to the disk and the documents can come back only until you close the window. In the web app, they can come back until you leave the page. <a href="/docs/files/password-protected-files/">Password-protected documents</a> and files too large to load are not kept.</p>
+<p>To turn this off, clear <b>Preferences &gt; Backup &gt; Keep documents closed without saving for 7 days, encrypted</b>. Documents that were kept before stay until their time is over or you delete them.</p>
+
 <h2 id="encryption" data-en>Unsaved text is encrypted</h2>
 <p>On the desktop, the text in the snapshot is encrypted. The key is in the Windows Credential Manager, the macOS Keychain or the Linux keyring. Other users of the computer, backups, and programs that look through your files see nothing readable. A program that runs under your own account can still ask for the key, as NotepadEX does.</p>
 <ul>
+<li>What NotepadEX keeps to <a href="/docs/search/find-in-files/#undo">undo Replace in Files after a restart</a> is encrypted the same way.</li>
 <li>Text that an earlier version stored opens as before, and is encrypted when NotepadEX stores it again.</li>
 <li>If the key cannot be read when NotepadEX starts, for example because the keyring is locked, NotepadEX says so and leaves the text where it is. It opens at the next start at which the key can be read.</li>
 <li>The names of your files, and what you save to files yourself, are not encrypted. For that there are <a href="/docs/files/password-protected-files/">password-protected files</a>.</li>

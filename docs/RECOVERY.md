@@ -38,7 +38,26 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
 - Unsaved changes to password-protected documents and to files too large to load are never put
   in the session. Save those yourself.
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
-  runs.
+  runs, except in documents [closed without saving](#documents-closed-without-saving).
+
+### Documents closed without saving
+
+When you close a document and answer **No** to "Save file?", its text stays for 7 days. **File > Restore
+Recent Closed File** (`Ctrl+Shift+T`) brings back what you closed last, with the changes you didn't save.
+**File > Closed Without Saving** lists all of them, and its **Delete All** deletes them at once.
+
+Each document is a file in `closed` in the settings folder of this computer. The text and the document's
+name are encrypted with the key described below. The file is deleted once the document is open again and
+stored in the session, saved or closed.
+
+- At most 50 documents and 200 MB are kept. The oldest go first.
+- Text that can't be encrypted (no credential store, or a settings folder chosen with `-settingsDir`) is
+  not written to the disk. Such a document can come back until you close the window. The same goes for
+  the web app, until you leave the page, and for windows started with `-nosession`.
+- Password-protected documents and files too large to load are not kept.
+- If the file is open again, the unsaved text opens beside it as a document of its own.
+- **Preferences > Backup > Keep documents closed without saving** turns this off. Documents that were
+  kept before stay until their 7 days are over or you delete them.
 
 ### Encryption
 
@@ -60,6 +79,23 @@ its own. Changed Excel workbooks that are in no file yet (`workbooks`) and the l
   text, so save unsaved documents before you move.
 - Texts in `recovered` and `saves`, which are there to be opened by hand or for a moment only, are not
   encrypted, nor are file names.
+
+## Replace in Files
+
+What takes back a replacement (Replace in Files or Projects, Structural Replace, links that follow a renamed
+file) is kept in `replacements` in the settings folder, so its undo also works after a restart or a crash.
+Each replacement has one file there. What takes back the changes of a file is written before the file is
+changed, so a crash in the middle leaves a way back. The next start then says that the replacement was cut short.
+
+- The last 20 replacements are kept, for 30 days. One that was undone is removed.
+- They are encrypted with the key of unsaved text, and stored unencrypted where that is.
+- Changes to password-protected documents are not kept. Changes to documents that are in no file are kept only
+  while the session snapshot is on.
+- A file that was changed after the replacement is left out of the undo.
+- After a power cut, the last files changed may be missing: the disk is not waited for at each file.
+- The web app keeps nothing after its page is closed.
+
+`crates/notepadex/src/undo_log/mod.rs` has the details.
 
 ## Settings
 
@@ -83,7 +119,12 @@ on, and the last five are kept.
 
 To go back to an earlier day yourself, close NotepadEX and copy that day's file over the one in the
 settings folder. The copies of `config.xml` leave out the GitHub token and the webhook address of
-Preferences > Integrations. The web app keeps no copies.
+Preferences > Integrations.
+
+**In the web app** the settings are in the browser's `localStorage` and the copies in its IndexedDB,
+which browsers store separately. Damaged settings are replaced in the same way, and the damaged text
+opens as a new document. If the browser loses the whole `localStorage`, all copied settings come back.
+Clearing the site's data in the browser removes both.
 
 ## When a part of NotepadEX fails
 

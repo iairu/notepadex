@@ -114,7 +114,7 @@ pub(super) fn device_name() -> String {
     }
 }
 
-pub(super) fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     #[cfg(target_arch = "wasm32")]
     {
         js_sys::Date::now() as u64

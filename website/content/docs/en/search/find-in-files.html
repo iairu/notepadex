@@ -26,10 +26,19 @@ new: 0.6.7
 <li>Click <b>Replace … matches in … files</b>. <b>Stop</b> ends it early, and what was changed so far can be undone.</li>
 <li>To take it back, click <b>Undo</b>, or choose <b>Search &gt; Undo Replace in Files</b> later. It restores all the files at once. Choose it again for the replacement before that.</li>
 </ol>
-<p>Documents that are open are changed in the editor and not saved. Other files are saved at once. Undo works until you close NotepadEX. To be able to go back after that, commit your files <a href="/docs/files/local-history/">to git</a> first.</p>
+<p>Documents that are open are changed in the editor and not saved. Other files are saved at once.</p>
 <p>A file is left out, and the window says why, when it was changed after the search, when it is write-protected, or when its encoding cannot hold the new text.</p>
 
 <p>In a <a href="/docs/files/sftp/">remote folder</a> the files are changed on the server, under the same rules. All the new text is sent before the first file is changed, so a lost connection leaves no file half written.</p>
+
+<h2 id="undo" data-en>Undo a replacement after a restart</h2>
+<p>You can undo a replacement for 30 days, also after you closed NotepadEX or it crashed. For one from before a restart, NotepadEX first says what was replaced, in how many files and when, and undoes it when you click <b>Undo</b>. If NotepadEX was closed in the middle of a replacement, it tells you at the next start.</p>
+<ul>
+<li>The last 20 replacements are kept. Files that you changed after the replacement are left out.</li>
+<li>What is needed for the undo includes the text that was replaced. It is <a href="/docs/files/sessions-and-backup/#encryption">encrypted like unsaved text</a>.</li>
+<li>Changes to open <a href="/docs/files/password-protected-files/">password-protected documents</a> can only be undone until you close NotepadEX.</li>
+<li>In the web app, Undo works until you close the page.</li>
+</ul>
 
 <h2>Find in Projects</h2>
 <p>The <b>Find in Projects</b> tab searches the files of the <a href="/docs/files/workspace-and-projects/">Project Panels</a> instead of a folder. Tick Project Panel 1, 2 or 3, then <b>Find All</b> or <b>Replace in Projects</b>.</p>
