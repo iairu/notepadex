@@ -1125,7 +1125,9 @@ fn load_all(app: &mut App, npp: HWND) {
 /// The name and the menu entries of a plugin that was loaded in a process
 /// of its own.
 fn loaded_apart(answer: Option<&[u8]>) -> Result<(String, Vec<Item>), String> {
-    let mut r = wire::Reader(answer.ok_or("It crashed while it was loaded.")?);
+    let mut r = wire::Reader(answer.ok_or(
+        "It crashed while it was loaded. If it keeps doing so, try Run Inside in Plugins Admin.",
+    )?);
     let read = |r: &mut wire::Reader| {
         if r.number()? == 0 {
             return Some(Err(r.text()?));
@@ -1289,12 +1291,65 @@ pub fn message_to(app: &mut App, module: &str, msg: u32, w: WPARAM, l: LPARAM) -
             .find(|p| p.module.eq_ignore_ascii_case(module))
             .map(Plugin::target)
     });
-    let Some(Target::Inside(index, _, f)) = target else {
-        return false;
+    let (index, f) = match target {
+        Some(Target::Inside(index, _, f)) => (index, f),
+        Some(Target::Apart(pid)) => {
+            needs_inside(app, pid, "");
+            return false;
+        }
+        None => return false,
     };
     // SAFETY: the plugin's messageProc.
     call(app, Some(index), || unsafe { f(msg, w, l) });
     true
+}
+
+/// The plugin in process `pid` does something that only works inside
+/// NotepadEX: from the next start on it runs there, as does the plugin
+/// called `partner` it has a message for. Without that one nothing is
+/// missing.
+pub fn needs_inside(app: &mut App, pid: u32, partner: &str) {
+    let Some(h) = app.npp.host.as_ref() else {
+        return;
+    };
+    let partner = match partner {
+        "" => None,
+        module => match h.plugins.iter().find(|p| p.is(module)) {
+            None => return,
+            found => found,
+        },
+    };
+    let own = |p: &&Plugin| matches!(p.body, Body::Apart(id) if id == pid);
+    let root = super::user_plugin_dir();
+    let mut places = guard::places(&root);
+    let mut moved = Vec::new();
+    let both: Vec<&Plugin> = h
+        .plugins
+        .iter()
+        .find(own)
+        .into_iter()
+        .chain(partner)
+        .collect();
+    // one alone would gain nothing inside
+    if both.iter().any(|p| places.chosen_apart(&p.path)) {
+        return;
+    }
+    for p in both {
+        if places.needs_inside(&p.path) {
+            moved.push(p.name.replace('&', ""));
+        }
+    }
+    if moved.is_empty() || places.store(&root).is_err() {
+        return;
+    }
+    let Some(ctx) = app.npp.ctx.clone() else {
+        return;
+    };
+    let names = moved.join(", ");
+    app.notify(
+        &ctx,
+        format!("Restart NotepadEX to use all of {names}: it has to run inside NotepadEX"),
+    );
 }
 
 pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {

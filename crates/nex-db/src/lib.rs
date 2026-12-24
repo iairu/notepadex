@@ -7,6 +7,7 @@
 //! statement that runs.
 
 mod complete;
+mod danger;
 pub mod design;
 mod edit;
 mod export;
@@ -22,6 +23,7 @@ mod tunnel;
 mod worker;
 
 pub use complete::{complete, Item, Suggestion, Suggestions};
+pub use danger::{dangers, Danger, Harm};
 pub use edit::{typed, Changes};
 pub use export::{export, hex, literal, Format};
 pub use plan::{can_measure, Plan, Step};
@@ -110,6 +112,9 @@ pub struct Config {
     /// A PEM file with the authorities to trust besides the usual ones.
     pub ca_file: String,
     pub read_only: bool,
+    /// It matters: every statement that may change something is asked about
+    /// first, see [`dangers`].
+    pub production: bool,
     /// The SSH server to go through: `user@host:port`, or a name of
     /// `~/.ssh/config`. The host is then the one it knows; empty: none.
     pub ssh: String,

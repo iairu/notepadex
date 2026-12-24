@@ -517,16 +517,17 @@ pub fn detect_charset(bytes: &[u8]) -> Option<u16> {
 /// page when the detector only fell back to Windows-1252 or when the text
 /// reads the same in it.
 fn detect_charset_for(bytes: &[u8], ansi: u16) -> Option<u16> {
-    let mut det = chardetng::EncodingDetector::new();
+    use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
+    let mut det = EncodingDetector::new(Iso2022JpDetection::Allow);
     let sample = &bytes[..bytes.len().min(DETECT_SAMPLE)];
     det.feed(sample, sample.len() == bytes.len());
     // UTF-8 is not allowed: the bytes failed to decode as UTF-8, and
     // reading them as such would lose the invalid bytes on save
-    let mut guess = det.guess(None, false);
+    let mut guess = det.guess(None, Utf8Detection::Deny);
     if let (Some(tld), Some(ansi_enc)) = (country_of(ansi), codec(ansi)) {
         let non_ascii = sample.iter().filter(|b| !b.is_ascii()).count();
         if non_ascii < SHORT_SAMPLE {
-            let local = det.guess(Some(tld), false);
+            let local = det.guess(Some(tld), Utf8Detection::Deny);
             if local != guess && reads_plausibly(local, sample) {
                 guess = local;
             }

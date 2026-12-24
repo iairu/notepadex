@@ -310,7 +310,7 @@ pub fn left_out(dll: &std::path::Path) -> Option<guard::Why> {
 /// Whether the plugin `dll` runs in a process of its own.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn runs_apart(dll: &std::path::Path) -> bool {
-    guard::apart(&user_plugin_dir()).has(dll)
+    guard::places(&user_plugin_dir()).apart(dll)
 }
 
 /// Leaves out the plugin that ended the last run, and says so.

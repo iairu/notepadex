@@ -11,6 +11,8 @@
 //! * A tab or the window that closes waits for its saves. When one fails,
 //!   nothing is closed; when the document is gone all the same, its text
 //!   comes back in a new tab.
+//! * A file that another program changed since it was read is not written
+//!   over: the user is asked first ([`crate::overwrite`]).
 //! * What needs the file on the disk (Run, a macro's next step, a plugin
 //!   that saves, Reload, Rename...) waits for it: [`wait_all`].
 //!
@@ -46,6 +48,7 @@ mod web {
 mod desktop {
     use crate::app::App;
     use crate::file_prefs::Backup;
+    use crate::file_watch::Stamp;
     use nex_core::{FileContent, SaveMark};
     use std::io;
     use std::path::{Path, PathBuf};
@@ -55,6 +58,10 @@ mod desktop {
 
     /// A save that takes longer than this is told of.
     const SLOW: Duration = Duration::from_millis(500);
+
+    /// A larger file that another program changed is not read to see what
+    /// it has: the user is asked, without Compare and Merge.
+    const MAX_READ: u64 = 16 * 1024 * 1024;
 
     #[derive(Default)]
     pub struct Saves {
@@ -83,6 +90,8 @@ mod desktop {
         /// Save As: the document's file from now on.
         becomes: bool,
         backup: Option<Backup>,
+        /// The user chose to write over the file as it was with this stamp.
+        over: Option<Stamp>,
         asked: Instant,
         /// The status bar says that it is being saved.
         told: bool,
@@ -100,6 +109,9 @@ mod desktop {
     enum Outcome {
         /// The size and time of the file as it was written.
         Saved(Option<(SystemTime, u64)>),
+        /// Another program changed the file, which has this stamp and (when
+        /// it can be read) these bytes; nothing was written.
+        Changed(Stamp, Option<Vec<u8>>),
         /// The previous version could not be copied to this place; nothing
         /// was written.
         NoBackup(PathBuf),
@@ -140,9 +152,34 @@ mod desktop {
             .wait_timeout_while(n, Duration::from_secs(10), |n| *n > 0);
     }
 
-    fn write(content: &FileContent, path: &Path, backup: Option<Backup>) -> Outcome {
+    /// What becomes of the save when `path` no longer has the stamp
+    /// `held`. None: it is written.
+    fn changed(content: &FileContent, path: &Path, held: Stamp) -> Option<Outcome> {
+        let now = crate::app::file_stamp(path);
+        // (a file that is gone is written again)
+        let (_, size) = now.filter(|_| now != held)?;
+        let there = (size <= MAX_READ).then(|| nex_core::fs::read(path).ok());
+        let there = there.flatten();
+        if there.is_some() && content.to_bytes().ok() == there {
+            // the same change was made here
+            return Some(Outcome::Saved(now));
+        }
+        Some(Outcome::Changed(now, there))
+    }
+
+    /// `held`: the stamp the file has when nobody else changed it, if that
+    /// is known.
+    fn write(
+        content: &FileContent,
+        path: &Path,
+        backup: Option<Backup>,
+        held: Option<Stamp>,
+    ) -> Outcome {
         #[cfg(test)]
         let _disk = SLOW_DISK.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(outcome) = held.and_then(|held| changed(content, path, held)) {
+            return outcome;
+        }
         if let Some(Err(target)) = backup.map(|b| b.copy()) {
             return Outcome::NoBackup(target);
         }
@@ -159,7 +196,7 @@ mod desktop {
 
     /// Starts the saves that wait for no earlier one.
     fn begin_waiting(app: &mut App) {
-        let saves = &mut app.saves;
+        let (saves, tabs, watch) = (&mut app.saves, &app.tabs, &app.watch);
         for k in 0..saves.jobs.len() {
             let (before, rest) = saves.jobs.split_at_mut(k);
             let job = &mut rest[0];
@@ -170,12 +207,20 @@ mod desktop {
             job.done = Some(rx);
             let content = job.content.clone();
             let (path, backup) = (job.path.clone(), job.backup.clone());
+            // (known only now: an earlier save may just have written it; the
+            // Save As dialog has asked already)
+            let held = job.over.or_else(|| {
+                let lineage = job.mark.lineage();
+                let tab = tabs.iter().find(|t| t.doc.lineage() == lineage);
+                tab.filter(|_| !job.becomes)
+                    .and_then(|t| watch.held(t.id, &path))
+            });
             let (ctx, answer) = (saves.ctx.clone(), tx.clone());
             let writing = Writing::begin();
             let started = std::thread::Builder::new()
                 .name("save".into())
                 .spawn(move || {
-                    let outcome = write(&content, &path, backup);
+                    let outcome = write(&content, &path, backup, held);
                     drop(writing);
                     let _ = answer.send(outcome);
                     // (a panic is an answer too: the channel is closed)
@@ -237,6 +282,29 @@ mod desktop {
         becomes: bool,
         backs_up: bool,
     ) -> Option<u64> {
+        begin(app, index, path, becomes, backs_up, None)
+    }
+
+    /// Saves tab `index` over its file `path`, which another program
+    /// changed: the user has seen that it did, when the file had `stamp`.
+    pub fn start_over(
+        app: &mut App,
+        index: usize,
+        path: PathBuf,
+        backs_up: bool,
+        stamp: Stamp,
+    ) -> Option<u64> {
+        begin(app, index, path, false, backs_up, Some(stamp))
+    }
+
+    fn begin(
+        app: &mut App,
+        index: usize,
+        path: PathBuf,
+        becomes: bool,
+        backs_up: bool,
+        over: Option<Stamp>,
+    ) -> Option<u64> {
         let taken = crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.begin_save());
         let (content, mark) = match taken {
             Ok(taken) => taken,
@@ -255,7 +323,7 @@ mod desktop {
             }
         };
         // Ctrl+S pressed twice
-        let same = |j: &&Job| j.path == path && j.mark == mark;
+        let same = |j: &&Job| j.path == path && j.mark == mark && j.over == over;
         if let Some(j) = app.saves.jobs.iter().find(same) {
             return Some(j.id);
         }
@@ -277,6 +345,7 @@ mod desktop {
             path,
             becomes,
             backup,
+            over,
             asked: Instant::now(),
             told: false,
             done: None,
@@ -291,7 +360,8 @@ mod desktop {
     }
 
     /// Takes note of how `job` went, the `k`th before it was taken out.
-    /// None: it goes on, without a backup.
+    /// None: it goes on, without a backup or over a file whose text did not
+    /// change.
     fn finish(app: &mut App, k: usize, mut job: Job, outcome: Outcome) -> Option<bool> {
         let lineage = job.mark.lineage();
         // (a document can move between the two tabs that show it)
@@ -320,6 +390,45 @@ mod desktop {
                 crate::npp::saving(app, i, Some(true));
                 app.after_save(i);
                 return Some(true);
+            }
+            Outcome::Changed(stamp, there) => {
+                let same = |i: usize| {
+                    let tab = &app.tabs[i];
+                    app.watch.is_based(tab.id)
+                        && there
+                            .as_ref()
+                            .is_some_and(|b| crate::overwrite::has_saved_text(&tab.doc, b))
+                };
+                if index.is_some_and(same) {
+                    // only touched: nobody's change is lost
+                    job.over = Some(stamp);
+                    job.done = None;
+                    app.saves.jobs.insert(k, job);
+                    return None;
+                }
+                // a change of another device in a synced folder, which the
+                // text has taken now: that is saved
+                if index.is_some_and(|i| crate::cloud::file_changed(app, i)) {
+                    let taken = index.map(|i| app.tabs[i].doc.begin_save());
+                    if let Some(Ok((content, mark))) = taken {
+                        job.content = Arc::new(content);
+                        job.mark = mark;
+                        job.over = Some(stamp);
+                        job.done = None;
+                        app.saves.jobs.insert(k, job);
+                        return None;
+                    }
+                }
+                let exits = std::mem::take(&mut app.saves.exit);
+                let i = index.unwrap_or_else(|| {
+                    // closed meanwhile
+                    let doc = job.content.to_document(&job.path);
+                    app.push_tab(doc, String::new());
+                    app.tabs.len() - 1
+                });
+                let backs_up = job.backup.is_some();
+                crate::overwrite::ask(app, i, job.path, backs_up, stamp, there, exits);
+                return Some(false);
             }
             Outcome::NoBackup(target) => {
                 let go_on = rfd::MessageDialog::new()
@@ -387,8 +496,14 @@ mod desktop {
         }
     }
 
+    /// The window closes once all is written, as it was to before a question
+    /// came between.
+    pub fn exit_once_saved(app: &mut App) {
+        app.saves.exit = true;
+    }
+
     /// Waits for the `k`th save, which has begun: its number, and whether
-    /// it went well (None: it goes on without a backup).
+    /// it went well (None: it goes on, see [`finish`]).
     fn take(app: &mut App, k: usize) -> (u64, Option<bool>) {
         let job = app.saves.jobs.remove(k);
         let outcome = match &job.done {
