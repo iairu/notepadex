@@ -40,16 +40,19 @@ if ($NewKey) {
     # Newer versions of minisign make another kind of key unless they get
     # -E, and the older ones do not know -E.
     $old = (& minisign -v) -match '^minisign 0\.([0-9]|1[0-2])(\.|$)'
-    $kind = if ($old) { @() } else { @('-E') }
-    & minisign -G @kind -p $public -s $Key
-    if ($LASTEXITCODE -ne 0) { Stop-With 'minisign did not make the key.' }
+    $options = @('-G', '-p', $public, '-s', $Key)
+    if (-not $old) { $options += '-E' }
+    & minisign @options
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Key) -or -not (Test-Path $public)) { Stop-With 'minisign did not make the key.' }
+    $line = @(Get-Content $public)[1]
+    if ($line -cnotmatch '^RW[A-Za-z0-9+/]{54}$') { Stop-With "minisign made another kind of key than NotepadEX reads: $line" }
     Write-Host ''
     Write-Host "The secret key is $Key"
     Write-Host 'Keep a copy of it and its password somewhere else, such as a password manager.'
     Write-Host 'Do not put either on GitHub. Without them, installed copies cannot be updated.'
     Write-Host ''
     Write-Host 'The public key, which goes into crates/notepadex/src/update/keys.txt:'
-    Write-Host (Get-Content $public)[1] -ForegroundColor Green
+    Write-Host $line -ForegroundColor Green
     exit 0
 }
 
