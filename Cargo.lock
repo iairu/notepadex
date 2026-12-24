@@ -4863,6 +4863,7 @@ version = "0.6.0"
 dependencies = [
  "futures-util",
  "mysql",
+ "nex-core",
  "rusqlite",
  "rustls",
  "rustls-native-certs 0.8.5",

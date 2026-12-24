@@ -9,7 +9,10 @@ use crate::motion::UiExt as _;
 use crate::panels::Panel;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use egui::{pos2, vec2, Align2, Context, FontId, Rect, RichText, Sense};
-use nex_db::{sql, Config, Connection, Details, Event, Format, Kind, Limit, Namespace, TableKind};
+use nex_db::{
+    sql, ColumnInfo, Columns, Config, Connection, Details, Event, Format, Item, Kind, Limit,
+    Namespace, TableKind,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -42,6 +45,8 @@ enum Job {
         format: Format,
         table: String,
     },
+    /// The plan of a statement.
+    Explain(Statement),
 }
 
 /// A connection in use.
@@ -54,6 +59,8 @@ struct Open {
     schema_error: Option<String>,
     /// By schema and table.
     details: HashMap<(String, String), Result<Details, String>>,
+    /// Those of every table, once they are known: for the SQL editor.
+    columns: Option<Columns>,
     asked: HashSet<(String, String)>,
     in_transaction: bool,
     jobs: HashMap<u64, Job>,
@@ -72,6 +79,7 @@ impl Open {
         self.asked.clear();
         self.schema_error = None;
         self.conn.load_schema();
+        self.conn.load_columns();
     }
 }
 
@@ -110,6 +118,8 @@ pub struct Database {
     /// The results tab shown; none: Messages.
     active: Option<u64>,
     next_tab: u64,
+    /// The plans shown so far, for their names.
+    plans: usize,
     log: Vec<Line>,
     edit: Option<Edit>,
     ask: Option<Ask>,
@@ -141,8 +151,12 @@ enum Act {
     Definition(String, String, String),
     NewDocument(String, String),
     Run(bool),
+    /// The plan of the statement at the caret; measured or not.
+    ExplainCaret(bool),
     /// Statements for a connection.
     Execute(String, Vec<Statement>),
+    /// Their plans.
+    Explain(String, Vec<Statement>, bool),
     Stop,
     Go(u64, usize),
     CloseTab(u64),
@@ -204,12 +218,15 @@ impl Database {
     fn target(&mut self, tab: Option<u64>) -> Option<String> {
         let picked = tab.and_then(|t| self.picked.get(&t).cloned());
         let wanted = picked.or_else(|| self.current.clone());
+        // when nothing is picked: the only one in use
+        let mut used = self.open.keys();
+        let used = used.next().cloned().filter(|_| used.next().is_none());
         let list = &self.settings().connections;
         match wanted {
             Some(id) if list.iter().any(|c| c.config.id == id) => Some(id),
             _ => match list.as_slice() {
                 [only] => Some(only.config.id.clone()),
-                _ => None,
+                _ => used,
             },
         }
     }
@@ -227,6 +244,7 @@ impl Database {
         if s.config.kind != Kind::Sqlite && typed.is_none() && !s.password_saved {
             self.ask = Some(Ask {
                 conn: id.to_string(),
+                ssh: None,
                 title: s.config.title(),
                 password: String::new(),
                 focus: true,
@@ -246,6 +264,7 @@ impl Database {
         let repaint = ctx.clone();
         let conn = Connection::open(s.config, password, move || repaint.request_repaint());
         conn.load_schema();
+        conn.load_columns();
         self.open.insert(
             id.to_string(),
             Open {
@@ -255,6 +274,7 @@ impl Database {
                 schema: None,
                 schema_error: None,
                 details: HashMap::new(),
+                columns: None,
                 asked: HashSet::new(),
                 in_transaction: false,
                 jobs: HashMap::new(),
@@ -299,7 +319,7 @@ impl Database {
                         r.error = Some(text);
                     }
                 }
-                Job::Script(_) => {
+                Job::Script(_) | Job::Explain(_) => {
                     self.say(Level::Error, format!("{title}: {why}"), None);
                     self.active = None;
                 }
@@ -400,6 +420,36 @@ impl Database {
                 self.failed.insert(id.to_string(), e.message);
                 self.abandon(id, o.jobs, "Not connected.");
             }
+            Event::SshRefused(said) => {
+                let mut o = self.open.remove(id).expect("open");
+                let server = self.saved(id).and_then(|s| s.config.ssh_server().ok()?);
+                let Some(server) = server else {
+                    return;
+                };
+                self.say(Level::Error, format!("{title}: SSH: {said}"), None);
+                self.failed.insert(id.to_string(), said.clone());
+                // what it was wanted for goes on after the password
+                let again = o.jobs.keys().copied().min().and_then(|run| {
+                    if let Some(Job::Script(list)) = o.jobs.get(&run) {
+                        let list = list.clone();
+                        o.jobs.remove(&run);
+                        Some(Act::Execute(id.to_string(), list))
+                    } else {
+                        None
+                    }
+                });
+                let browsing = self.tabs.iter().find(|t| t.busy && t.conn == id);
+                let again = again.or(browsing.map(|t| Act::Reload(t.id)));
+                self.abandon(id, o.jobs, "Not connected.");
+                self.after_ask = again.map(Box::new);
+                self.ask = Some(Ask {
+                    conn: id.to_string(),
+                    ssh: Some((server, said)),
+                    title,
+                    password: String::new(),
+                    focus: true,
+                });
+            }
             Event::Reconnected => {
                 o.in_transaction = false;
                 self.say(
@@ -418,6 +468,8 @@ impl Database {
                 o.schema = Some(s);
             }
             Event::Schema(Err(e)) => o.schema_error = Some(e.message),
+            // without them the tables are asked about one by one
+            Event::Columns(c) => o.columns = Some(c.unwrap_or_default()),
             Event::Details {
                 schema,
                 table,
@@ -499,8 +551,8 @@ impl Database {
                         }
                         self.active = None;
                     }
-                    // has an event of its own
-                    Job::Apply(..) => {}
+                    // have an event of their own
+                    Job::Apply(..) | Job::Explain(_) => {}
                     Job::Script(list) => {
                         let Some(s) = list.get(index).cloned() else {
                             return;
@@ -508,6 +560,20 @@ impl Database {
                         let kind = o.kind;
                         self.statement(id, kind, s, seconds, result);
                     }
+                }
+            }
+            Event::Plan {
+                run,
+                seconds,
+                result,
+            } => {
+                let Some(Job::Explain(s)) = o.jobs.get(&run) else {
+                    return;
+                };
+                let (s, kind) = (s.clone(), o.kind);
+                match result {
+                    Ok(plan) => self.show_plan(id, kind, s, seconds, plan),
+                    Err(e) => self.refused(&s, e),
                 }
             }
             Event::Applied {
@@ -681,6 +747,45 @@ impl Database {
         }
     }
 
+    /// The database did not run a statement: why, and the place it is about.
+    fn refused(&mut self, s: &Statement, e: nex_db::Error) {
+        let at = s.at.map(|(tab, start)| {
+            let offset = e.offset.filter(|o| s.text.is_char_boundary(*o));
+            let more = offset.map_or(0, |o| s.text[..o].chars().count());
+            (tab, start + more)
+        });
+        let short = one_line(&s.text, 80);
+        self.say(Level::Error, format!("{}\n    {short}", e.message), at);
+        self.active = None;
+    }
+
+    /// A plan has a tab of its own, which stays: to be compared with the
+    /// next one.
+    fn show_plan(&mut self, id: &str, kind: Kind, s: Statement, seconds: f32, plan: nex_db::Plan) {
+        let plans: Vec<u64> = self
+            .tabs
+            .iter()
+            .filter(|t| t.plan.is_some())
+            .map(|t| t.id)
+            .collect();
+        if plans.len() >= MAX_TABS {
+            self.close_tab(plans[0]);
+        }
+        self.plans += 1;
+        self.next_tab += 1;
+        let mut t = Tab::new(
+            self.next_tab,
+            format!("Plan {}", self.plans),
+            id.to_string(),
+            kind,
+        );
+        t.sql = s.text;
+        t.seconds = seconds;
+        t.plan = Some(plan);
+        self.active = Some(t.id);
+        self.tabs.push(t);
+    }
+
     /// A statement of a script ended.
     fn statement(
         &mut self,
@@ -692,15 +797,7 @@ impl Database {
     ) {
         let short = one_line(&s.text, 80);
         match result {
-            Err(e) => {
-                let at = s.at.map(|(tab, start)| {
-                    let offset = e.offset.filter(|o| s.text.is_char_boundary(*o));
-                    let more = offset.map_or(0, |o| s.text[..o].chars().count());
-                    (tab, start + more)
-                });
-                self.say(Level::Error, format!("{}\n    {short}", e.message), at);
-                self.active = None;
-            }
+            Err(e) => self.refused(&s, e),
             Ok(sets) => {
                 let mut affected = None;
                 for mut set in sets {
@@ -713,7 +810,7 @@ impl Database {
                     if set.columns.is_empty() {
                         continue;
                     }
-                    let scripts = self.tabs.iter().filter(|t| t.browse.is_none()).count();
+                    let scripts = self.tabs.iter().filter(|t| t.is_result()).count();
                     if scripts >= MAX_TABS {
                         self.say(
                             Level::Info,
@@ -796,6 +893,7 @@ pub fn run(app: &mut App, ctx: &Context, id: i32) {
     match id {
         CMD_DATABASE => app.panels.toggle(Panel::Database),
         CMD_DB_RUN | CMD_DB_RUN_ALL => act(app, ctx, Act::Run(id == CMD_DB_RUN_ALL)),
+        CMD_DB_EXPLAIN | CMD_DB_MEASURE => act(app, ctx, Act::ExplainCaret(id == CMD_DB_MEASURE)),
         CMD_DB_STOP => act(app, ctx, Act::Stop),
         CMD_DB_NEW => act(app, ctx, Act::New),
         CMD_DB_OPEN_FILE => act(app, ctx, Act::OpenFile),
@@ -964,7 +1062,30 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
             new_document(app, &text);
             act(app, ctx, Act::Pick(id));
         }
-        Act::Run(all) => run_document(app, ctx, all),
+        Act::Run(all) => {
+            if let Some((id, list)) = document_statements(app, ctx, all) {
+                act(app, ctx, Act::Execute(id, list));
+            }
+        }
+        Act::ExplainCaret(measure) => {
+            if let Some((id, list)) = document_statements(app, ctx, false) {
+                act(app, ctx, Act::Explain(id, list, measure));
+            }
+        }
+        Act::Explain(id, list, measure) => {
+            let db = &mut app.database;
+            let after = Act::Explain(id.clone(), list.clone(), measure);
+            if !db.connect(ctx, &id, Some(after)) {
+                return;
+            }
+            db.active = None;
+            if let Some(o) = db.open.get_mut(&id) {
+                for s in list.into_iter().take(MAX_TABS) {
+                    let run = o.conn.explain(s.text.clone(), measure);
+                    o.jobs.insert(run, Job::Explain(s));
+                }
+            }
+        }
         Act::Execute(id, list) => {
             let db = &mut app.database;
             if !db.connect(ctx, &id, Some(Act::Execute(id.clone(), list.clone()))) {
@@ -972,7 +1093,7 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
             }
             let limit = Limit::rows(db.settings().rows);
             // the results of the script before make room
-            db.tabs.retain(|t| t.browse.is_some());
+            db.tabs.retain(|t| !t.is_result());
             db.active = None;
             if let Some(o) = db.open.get_mut(&id) {
                 let texts = list.iter().map(|s| s.text.clone()).collect();
@@ -1009,11 +1130,90 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
     }
 }
 
-/// Run > SQL > Run Statement or Selection, and Run All Statements.
-fn run_document(app: &mut App, ctx: &Context, all: bool) {
-    let Some(i) = document(app) else {
-        return;
+/// The names that can come at the caret of the active SQL document, from
+/// the database it runs on. Nothing connects for it.
+pub fn suggest(app: &mut App) -> Option<Names> {
+    // the text around the caret that is read of a long document
+    const AROUND: usize = 1 << 16;
+    if app.database.open.is_empty() || !is_sql(app) {
+        return None;
+    }
+    let tab = app.tabs[document(app)?].id;
+    let id = app.database.target(Some(tab))?;
+    let doc = &app.tabs[app.active.min(app.tabs.len() - 1)].doc;
+    let o = app.database.open.get_mut(&id)?;
+    let schemas = o.schema.as_deref()?;
+    let caret = doc.sel.caret;
+    let mut from = 0;
+    let text = if doc.len_bytes() < 4 * AROUND {
+        doc.text()
+    } else {
+        from = caret.saturating_sub(AROUND);
+        let mut part = doc.slice(from, (caret + AROUND).min(doc.len_chars()));
+        // it starts in the middle of something: from the next statement on
+        if let Some(i) = part.find(";\n").filter(|_| from > 0) {
+            let skipped = part[..i + 2].chars().count();
+            if from + skipped <= caret {
+                from += skipped;
+                part.drain(..i + 2);
+            }
+        }
+        part
     };
+    let at = text
+        .char_indices()
+        .nth(caret - from)
+        .map_or(text.len(), |(i, _)| i);
+    let missing = std::cell::RefCell::new(Vec::new());
+    let columns = |schema: &str, table: &str| -> Option<&[ColumnInfo]> {
+        let key = (schema.to_string(), table.to_string());
+        let all = o.columns.as_ref()?;
+        if let Some(c) = all.get(&key) {
+            return Some(c);
+        }
+        if let Some(d) = o.details.get(&key) {
+            return d.as_ref().ok().map(|d| d.columns.as_slice());
+        }
+        missing.borrow_mut().push(key);
+        None
+    };
+    let found = nex_db::complete(&text, at, schemas, &columns, o.kind);
+    // of another database of the server: there for the next letter
+    for (schema, table) in missing.into_inner().into_iter().take(8) {
+        o.details(&schema, &table);
+    }
+    let found = found?;
+    Some(Names {
+        start: from + text[..found.start].chars().count(),
+        only: found.only,
+        list: found
+            .list
+            .into_iter()
+            .map(|s| Name {
+                text: s.text,
+                name: s.name,
+                detail: s.detail,
+                // field, class, interface, module, variable
+                kind: match s.item {
+                    Item::Column => 5,
+                    Item::Table => 7,
+                    Item::View => 8,
+                    Item::Schema => 9,
+                    Item::Alias => 6,
+                },
+            })
+            .collect(),
+    })
+}
+
+/// The statements of the document to run, and the connection to run them
+/// on; nothing after it said what is missing.
+fn document_statements(
+    app: &mut App,
+    ctx: &Context,
+    all: bool,
+) -> Option<(String, Vec<Statement>)> {
+    let i = document(app)?;
     app.panels.show(Panel::Database);
     let tab = app.tabs[i].id;
     let Some(id) = app.database.target(Some(tab)) else {
@@ -1028,7 +1228,7 @@ fn run_document(app: &mut App, ctx: &Context, all: bool) {
             },
             None,
         );
-        return;
+        return None;
     };
     let kind = app
         .database
@@ -1049,12 +1249,12 @@ fn run_document(app: &mut App, ctx: &Context, all: bool) {
         .collect();
     if list.is_empty() {
         app.notify(ctx, "There is no SQL statement to run");
-        return;
+        return None;
     }
     // from now on this is the document's connection
     app.database.picked.insert(tab, id.clone());
     app.database.current = Some(id.clone());
-    act(app, ctx, Act::Execute(id, list));
+    Some((id, list))
 }
 
 fn export(app: &mut App, ctx: &Context, tab: u64, format: Format, to: Target) {
@@ -1240,7 +1440,12 @@ fn windows(app: &mut App, ctx: &Context) {
             None => db.ask = Some(a),
             Some(false) => db.after_ask = None,
             Some(true) => {
-                db.passwords.insert(a.conn.clone(), a.password);
+                match &a.ssh {
+                    Some((server, _)) => nex_core::ssh::set_password(server, &a.password),
+                    None => {
+                        db.passwords.insert(a.conn.clone(), a.password);
+                    }
+                }
                 if db.after_ask.is_none() {
                     db.after_ask = Some(Box::new(Act::Connect(a.conn)));
                 }
@@ -1287,7 +1492,8 @@ fn save(db: &mut Database, e: &Edit) -> Result<String, String> {
     // a password saved for one server is not sent to another
     let before = db.saved(&id).map(|s| s.config);
     let moved = before.is_some_and(|b| {
-        (b.kind, b.host.as_str(), b.port()) != (config.kind, config.host.as_str(), config.port())
+        let at = |c: &Config| (c.kind, c.host.clone(), c.port(), c.ssh.clone());
+        at(&b) != at(&config)
     });
     if e.had_password && moved && keep && e.password.is_empty() {
         return Err("The server changed: type its password again.".into());
@@ -1454,6 +1660,29 @@ fn bar(db: &mut Database, ui: &mut Ui, doc: Option<u64>, acts: &mut Vec<Act>) {
         {
             acts.push(Act::Run(true));
         }
+        let kind = target.as_deref().and_then(|id| db.saved(id)).map(|s| s.config.kind);
+        ui.add_enabled_ui(ready, |ui| {
+            ui.scroll_menu_button("Explain ⏷", |ui| {
+                if ui
+                    .button("Show Plan")
+                    .on_hover_text("How the database runs the statement at the caret, without running it")
+                    .clicked()
+                {
+                    acts.push(Act::ExplainCaret(false));
+                }
+                if ui
+                    .add_enabled(
+                        kind.is_some_and(nex_db::can_measure),
+                        egui::Button::new("Run and Measure"),
+                    )
+                    .on_hover_text("Runs the query, and shows how long each step took")
+                    .on_disabled_hover_text("SQLite does not measure the steps of a plan.")
+                    .clicked()
+                {
+                    acts.push(Act::ExplainCaret(true));
+                }
+            });
+        });
         if ui.add_enabled(running, egui::Button::new("Stop")).clicked() {
             acts.push(Act::Stop);
         }
@@ -1930,6 +2159,12 @@ fn results_ui(db: &mut Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mu
         messages(db, ui, t, acts);
         return;
     };
+    if let Some(p) = &tab.plan {
+        if let Some(text) = super::plan::show(ui, tab.id, p, tab.seconds, t) {
+            acts.push(Act::NewDocument(tab.conn.clone(), text));
+        }
+        return;
+    }
     // the SQL in review is of the changes as they are
     let editable = tab.browse.is_some()
         && tab.locked.is_none()
