@@ -150,6 +150,10 @@ pub enum ServerState {
         server: String,
         error: String,
     },
+    /// It would start, but its project's folder is not trusted.
+    Untrusted {
+        server: String,
+    },
 }
 
 /// How a server that was told to stop ended.
@@ -212,6 +216,9 @@ pub enum Event {
         text: String,
         choices: Vec<String>,
     },
+    /// `server` did not start, as `folder` is not trusted
+    /// ([`Config::trust`]).
+    Untrusted { folder: PathBuf, server: String },
     /// `server` is missing and may be installed, if the user agrees:
     /// answered by [`Command::InstallAnswer`]. `offer` names the version
     /// and where it comes from.
@@ -2128,12 +2135,35 @@ impl Worker {
         let wsl = nex_core::wsl::locate(&path).map(|(distro, _)| distro);
         // a file of a remote folder: the servers of its server, run there
         let ssh = nex_core::ssh::locate(&path);
-        let resolved = match (&wsl, &ssh) {
+        let mut resolved = match (&wsl, &ssh) {
             (Some(distro), _) => self.config.resolve_all_in_wsl(language, &distro.name),
             (None, Some((server, _))) => self.config.resolve_all_remote(language, server),
             (None, None) => self.config.resolve_all(language),
         };
-        if resolved.is_empty() {
+        let folder = self.folders.holding(&path);
+        // before anything is downloaded: a server runs what the project's
+        // files say, such as build scripts and plugins
+        if let Some((held, server)) = self.held_back(
+            language,
+            &path,
+            folder.as_deref(),
+            &mut resolved,
+            wsl.is_some(),
+            &ssh,
+        ) {
+            self.emit(Event::Untrusted {
+                folder: held,
+                server: server.clone(),
+            });
+            if resolved.is_empty() {
+                let state = ServerState::Untrusted { server };
+                if let Some(d) = self.docs.get_mut(&doc) {
+                    d.failure = Some(state.clone());
+                }
+                self.emit(Event::Status { doc, state });
+                return;
+            }
+        } else if resolved.is_empty() {
             if let Some((host, _)) = &ssh {
                 let state = match self.missing_state(language, &path) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
@@ -2205,10 +2235,9 @@ impl Worker {
             self.emit(Event::Status { doc, state });
             return;
         }
-        if wsl.is_none() && ssh.is_none() {
+        if wsl.is_none() && ssh.is_none() && self.allowed(&path, folder.as_deref()) {
             self.install_addons(language, &path, &resolved);
         }
-        let folder = self.folders.holding(&path);
         let library = folder.is_none() && ssh.is_none() && scope::is_library(&path);
         let mut conns = Vec::new();
         let mut failure = None;
@@ -2348,6 +2377,69 @@ impl Worker {
             }
         }
         self.emit_status(doc);
+    }
+
+    /// Whether servers may be downloaded for `path`: in an opened folder
+    /// that is trusted, or for a file by itself.
+    fn allowed(&self, path: &Path, folder: Option<&Path>) -> bool {
+        folder.is_none() || self.config.trusts(path.parent().unwrap_or(path))
+    }
+
+    /// Takes the servers out of `resolved` that would work in a folder that
+    /// is not trusted: that folder, and the first of them. NotepadEX's own
+    /// engine takes the place of the main one. A server given a file by
+    /// itself runs in an empty folder, where the project has no say.
+    fn held_back(
+        &self,
+        language: &str,
+        path: &Path,
+        folder: Option<&Path>,
+        resolved: &mut Vec<Resolved>,
+        wsl: bool,
+        ssh: &Option<(nex_core::ssh::Server, String)>,
+    ) -> Option<(PathBuf, String)> {
+        self.config.trust.as_ref()?;
+        let dir = path.parent().unwrap_or(path);
+        let trusted = self.config.trusts(dir);
+        // the source of a library goes to the server of the project it was
+        // reached from
+        let library = folder.is_none() && ssh.is_none() && scope::is_library(path);
+        let mut held = None;
+        let main = resolved.first().filter(|r| !r.addon).map(|r| r.id.clone());
+        resolved.retain(|r| {
+            let program = matches!(r.launch, Launch::Process { .. } | Launch::Extension { .. });
+            if !program || (library && self.library_host(&r.id).is_some()) {
+                return true;
+            }
+            let Some(s) = self.scope(r, path, folder, wsl, ssh.as_ref()) else {
+                return true;
+            };
+            if s.single && !dir.starts_with(&s.root) {
+                return true;
+            }
+            // (the project may start above a folder that is trusted)
+            let place = if !trusted {
+                dir
+            } else if !self.config.trusts(&s.root) {
+                s.root.as_path()
+            } else {
+                return true;
+            };
+            held.get_or_insert_with(|| (place.to_path_buf(), r.id.clone()));
+            false
+        });
+        // none is installed: it is not offered here either
+        if resolved.is_empty() && held.is_none() && !self.allowed(path, folder) {
+            if let ServerState::Missing { server, .. } = self.missing_state(language, path) {
+                held = Some((dir.to_path_buf(), server));
+            }
+        }
+        if held.is_some() && main.is_none_or(|m| resolved.first().is_none_or(|r| r.id != m)) {
+            if let Some(own) = self.config.resolve_built_in(language) {
+                resolved.insert(0, own);
+            }
+        }
+        held
     }
 
     /// A running server `id` of this machine that a library's source file

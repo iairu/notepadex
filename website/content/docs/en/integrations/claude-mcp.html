@@ -13,17 +13,22 @@ description: Turn on NotepadEX's built-in MCP server so Claude Code and Claude D
 <li>Tick <b>Enable the MCP server for Claude and other AI assistants</b>. The page shows the address it listens on, <code>http://127.0.0.1:39217/mcp</code> by default.</li>
 <li>Untick <b>Allow changes to documents (edit, save, run commands)</b> if the assistant should only read, search and open documents.</li>
 </ol>
-<p>The server is off by default, and nothing listens until you turn it on. It listens on your own computer only (127.0.0.1) and refuses requests that do not come from it, so other machines and web pages cannot reach it. Change <b>Port</b> if 39217 is taken. With several NotepadEX windows open, the first one answers.</p>
+<p>The server is off by default, and nothing listens until you turn it on. It listens on your own computer only (127.0.0.1) and refuses requests that do not come from it, so other machines and web pages cannot reach it. Other programs on your computer need the server's <a href="#key">key</a>. Change <b>Port</b> if 39217 is taken. With several NotepadEX windows open, the first one answers.</p>
+
+<h2 id="key" data-en>The key</h2>
+<p>Only a program that sends the server's key gets in. NotepadEX makes the key by itself, and the setups you copy from Preferences have it in them, so there is nothing to type. NotepadEX keeps it in the Windows Credential Manager, the macOS Keychain or the Linux keyring; without a keyring, in a file that only you can read.</p>
+<p>If you connected an assistant with version 0.6.7 or earlier, copy its setup again and replace the old one: NotepadEX refuses it until it has the key.</p>
+<p>The assistant keeps the key in its own settings file, so do not share that file or put it into a project's repository. <b>New Key</b> on the MCP Server page makes another key and shuts out everything that has the old one. Copy the setup to your assistants again after that.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Click <b>Copy Claude Code Command</b> and run it in a terminal, or type it yourself:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>Add <code>--scope user</code> to have NotepadEX in every project. In Claude Code, <code>/mcp</code> shows whether it is connected.</p>
+<p>Click <b>Copy Claude Code Command</b> and run it in a terminal. It looks like this, with your key in the place of <code>&lt;key&gt;</code>:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>If NotepadEX is already set up there, run <code>claude mcp remove notepadex</code> first. Add <code>--scope user</code> to have NotepadEX in every project. In Claude Code, <code>/mcp</code> shows whether it is connected.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop starts its local servers as programs, and <code>notepadex --mcp-stdio</code> is that program: it passes Claude's messages to the running NotepadEX, and starts NotepadEX when it is not running.</p>
 <ol class="steps" data-howto="Connect Claude Desktop to NotepadEX">
-<li>Click <b>Copy Claude Desktop Config</b>. It copies the entry below with the path of your NotepadEX.</li>
+<li>Click <b>Copy Claude Desktop Config</b>. It copies the entry below with the path of your NotepadEX and the key.</li>
 <li>In Claude Desktop, choose <b>Settings &gt; Developer &gt; Edit Config</b> to open <code>claude_desktop_config.json</code>.</li>
 <li>Add the entry under <code>mcpServers</code>, save, and restart Claude Desktop.</li>
 </ol>
@@ -33,7 +38,8 @@ description: Turn on NotepadEX's built-in MCP server so Claude Code and Claude D
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +49,8 @@ description: Turn on NotepadEX's built-in MCP server so Claude Code and Claude D
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +60,8 @@ description: Turn on NotepadEX's built-in MCP server so Claude Code and Claude D
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +97,7 @@ description: Turn on NotepadEX's built-in MCP server so Claude Code and Claude D
 <h2 id="troubleshooting">If it does not connect</h2>
 <ul>
 <li>Check that the page says the server is on. <b>Cannot listen on port</b> means another program, or another NotepadEX, has the port: pick another one and update the address in your client.</li>
+<li>If NotepadEX says that a program without the key was refused, copy the setup of your assistant again. See <a href="#key">The key</a>.</li>
 <li>Claude Code must run on the same computer as NotepadEX.</li>
 <li>For Claude Desktop, check that the path in the config is where NotepadEX is installed, and restart Claude Desktop after editing it.</li>
 </ul>

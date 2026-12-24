@@ -7,7 +7,11 @@
 //! When NotepadEX is not running and its MCP server is enabled, the
 //! bridge starts it. When the server is off, every request is answered
 //! with an error that says how to turn it on.
+//!
+//! The client gives the server's key in [`VARIABLE`], from the copied setup.
+//! The bridge never looks the key up by itself: every program can start it.
 
+use super::key::VARIABLE;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
@@ -25,6 +29,7 @@ pub fn run() -> i32 {
     let settings = stored_settings();
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
+    let key = std::env::var(VARIABLE).unwrap_or_default();
     let mut launched = false;
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
@@ -32,11 +37,11 @@ pub fn run() -> i32 {
         if line.is_empty() {
             continue;
         }
-        let mut answer = post(settings.port, line);
-        if answer.is_err() && settings.enabled && !launched {
+        let mut answer = post(settings.port, &key, line);
+        if answer.as_ref().is_err_and(|e| !is_refusal(e)) && settings.enabled && !launched {
             launched = true;
             if launch() {
-                answer = wait_and_post(settings.port, line);
+                answer = wait_and_post(settings.port, &key, line);
             }
         }
         let out = match answer {
@@ -47,7 +52,9 @@ pub fn run() -> i32 {
                 .and_then(|m| m.get("id").filter(|_| m.get("method").is_some()).cloned())
             {
                 Some(id) => {
-                    let why = if settings.enabled {
+                    let why = if is_refusal(&e) {
+                        e.to_string()
+                    } else if settings.enabled {
                         format!("NotepadEX is not running or its MCP server cannot be reached at {} ({e}). Start NotepadEX and try again.", super::url(settings.port))
                     } else {
                         "The MCP server of NotepadEX is off. Turn it on in NotepadEX: Settings > Preferences > MCP Server > Enable the MCP server.".to_string()
@@ -73,6 +80,7 @@ fn launch() -> bool {
         return false;
     };
     std::process::Command::new(exe)
+        .env_remove(VARIABLE)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -81,11 +89,11 @@ fn launch() -> bool {
 }
 
 /// Posts once NotepadEX listens, for up to 20 seconds.
-fn wait_and_post(port: u16, body: &str) -> std::io::Result<Option<String>> {
+fn wait_and_post(port: u16, key: &str, body: &str) -> std::io::Result<Option<String>> {
     let start = Instant::now();
     loop {
-        match post(port, body) {
-            Err(e) if start.elapsed() < Duration::from_secs(20) => {
+        match post(port, key, body) {
+            Err(e) if !is_refusal(&e) && start.elapsed() < Duration::from_secs(20) => {
                 let _ = e;
                 std::thread::sleep(Duration::from_millis(250));
             }
@@ -94,16 +102,23 @@ fn wait_and_post(port: u16, body: &str) -> std::io::Result<Option<String>> {
     }
 }
 
+/// NotepadEX runs, and does not let this client in.
+fn is_refusal(e: &std::io::Error) -> bool {
+    e.kind() == std::io::ErrorKind::PermissionDenied
+}
+
 /// Posts one message; the answer's body, none for 202 Accepted.
-fn post(port: u16, body: &str) -> std::io::Result<Option<String>> {
+fn post(port: u16, key: &str, body: &str) -> std::io::Result<Option<String>> {
     let mut s = TcpStream::connect_timeout(
         &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
         Duration::from_secs(2),
     )?;
     s.set_read_timeout(Some(Duration::from_secs(60)))?;
+    // no line break in it may add a header
+    let key: String = key.chars().filter(char::is_ascii_graphic).collect();
     write!(
         s,
-        "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+        "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {key}\r\nContent-Type: application/json\r\nAccept: application/json, text/event-stream\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     )?;
     s.flush()?;
@@ -144,6 +159,10 @@ fn post(port: u16, body: &str) -> std::io::Result<Option<String>> {
     match code {
         202 => Ok(None),
         200 => Ok(Some(String::from_utf8_lossy(&out).trim().to_string())),
+        401 | 503 => Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            String::from_utf8_lossy(&out).into_owned(),
+        )),
         _ => Err(std::io::Error::other(format!(
             "HTTP {code}: {}",
             String::from_utf8_lossy(&out)
@@ -170,9 +189,13 @@ mod tests {
             .port();
         let _server =
             super::super::http::Server::start(port, tx, std::sync::Arc::new(|| {})).unwrap();
-        let answer = post(port, r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#)
-            .unwrap()
-            .unwrap();
+        let answer = post(
+            port,
+            "test-key",
+            r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,
+        )
+        .unwrap()
+        .unwrap();
         // compared as JSON: the key order depends on serde_json's
         // preserve_order feature, which other crates can turn on
         let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
@@ -182,9 +205,12 @@ mod tests {
         );
         let none = post(
             port,
+            "test-key",
             r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
         )
         .unwrap();
         assert!(none.is_none());
+        let refused = post(port, "", r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#);
+        assert!(is_refusal(&refused.unwrap_err()));
     }
 }

@@ -37,6 +37,27 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
   runs.
 
+### Encryption
+
+The texts are encrypted (XChaCha20-Poly1305), as `<text>.sealed` in the session's folder. The keys are
+in the Windows Credential Manager, the macOS Keychain or the Secret Service on Linux; `keys/text-key`
+in the settings folder names the one in use. No key is ever replaced or deleted, and every file names
+its own. Changed Excel workbooks that are in no file yet (`workbooks`) and the list of channels
+(`channels.sealed`) are encrypted the same way. `crates/notepadex/src/vault.rs` has the details.
+
+- Text stored by an earlier version stays readable and is encrypted when it is stored again.
+- Without a credential store, or when it doesn't answer within 30 seconds, new text is stored
+  unencrypted, as before. So is text in a settings folder chosen with `-settingsDir`, which may
+  be moved to another computer.
+- If the key of a session can't be read, the session is left as it is and NotepadEX goes on with a
+  new one, and says so. The session opens at the next start at which the key can be read.
+- An earlier version can't read encrypted text. It leaves the files, and the text comes back as
+  "recovered 1" and so on when a newer version opens the session.
+- The key is only on this computer. A copy of the settings folder on another one doesn't open the
+  text, so save unsaved documents before you move.
+- Texts in `recovered` and `saves`, which are there to be opened by hand or for a moment only, are not
+  encrypted, nor are file names.
+
 ## When a part of NotepadEX fails
 
 An error in a panel, a dialog, a command or the editor of one tab stops only that part. After

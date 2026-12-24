@@ -49,7 +49,10 @@ pub fn rasterize(file: &Path, px: u32) -> Option<egui::ColorImage> {
     let tree = usvg::Tree::from_data(
         &data,
         &usvg::Options::default(),
-        &usvg::Resolvers::default(),
+        &usvg::Resolvers {
+            image_href: crate::md_images::no_files(),
+            ..Default::default()
+        },
     )
     .ok()?;
     let mut pixmap = tiny_skia::Pixmap::new(px, px)?;

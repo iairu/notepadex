@@ -46,6 +46,17 @@ impl std::fmt::Debug for Launcher {
     }
 }
 
+/// Whether what is in a folder may start programs. Asked on the manager's
+/// thread.
+#[derive(Clone)]
+pub struct Trust(pub Arc<dyn Fn(&Path) -> bool + Send + Sync>);
+
+impl std::fmt::Debug for Trust {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Trust")
+    }
+}
+
 /// The [`crate::builtin::Keywords`] of a [`Config`].
 #[derive(Clone)]
 pub struct KeywordSource(pub crate::builtin::Keywords);
@@ -92,6 +103,9 @@ pub struct Config {
     pub options: HashMap<String, bool>,
     /// Starts the servers of zedex extensions.
     pub launcher: Option<Launcher>,
+    /// The folders whose projects get language servers; all without it.
+    /// NotepadEX's own engine starts no program and serves the others too.
+    pub trust: Option<Trust>,
     /// Notepad++'s keywords, for the built-in engine.
     pub keywords: Option<KeywordSource>,
     /// The Python environment chosen for each project folder: Python
@@ -253,6 +267,20 @@ impl Config {
             .iter()
             .filter(|id| !self.is_addon(id))
             .find_map(|id| self.resolve_server(id))
+    }
+
+    /// Whether the project in `folder` may have language servers.
+    pub fn trusts(&self, folder: &Path) -> bool {
+        self.trust.as_ref().is_none_or(|t| (t.0)(folder))
+    }
+
+    /// NotepadEX's own engine, when it serves `language`.
+    pub fn resolve_built_in(&self, language: &str) -> Option<Resolved> {
+        self.candidates(language)
+            .iter()
+            .filter(|id| !self.is_addon(id))
+            .filter_map(|id| self.resolve_server_with(id, &|_| None, false))
+            .find(|r| r.launch == Launch::BuiltIn)
     }
 
     /// Whether server `id` runs beside the main one rather than instead.

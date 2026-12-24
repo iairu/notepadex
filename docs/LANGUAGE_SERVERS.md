@@ -30,6 +30,8 @@ The Hierarchy panel starts at the function or type at the caret. Each branch ask
 
 The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project (see [Files and folders](#files-and-folders)), and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or how to install one.
 
+In a folder that is not trusted (File > Trusted Folders) no server is started or installed: NotepadEX asks about the folder first, and its own engine serves the file meanwhile. A file that is in no opened folder gets its servers, which run in an empty folder.
+
 When a file needs a server that is not installed, NotepadEX asks before it installs it. The question names the server, its version and where it comes from: **Install** installs it and starts it when it is ready, **Not Now** asks again after the next start of NotepadEX, and **Don't Ask Again** leaves that server out until you install it with "Language Server: Install for This Language". How a server is installed:
 
 - "downloaded": the release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS and terraform-ls, from their own sites) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed. Eclipse JDT LS and the Kotlin server run on Java: when the machine has none that is recent enough, NotepadEX downloads one (Eclipse Temurin) to `lsp-servers/java`.
