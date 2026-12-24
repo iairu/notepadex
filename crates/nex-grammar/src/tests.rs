@@ -122,7 +122,7 @@ fn latex_without_commands() {
 fn names_are_no_words() {
     assert_eq!(
         texts(
-            "Open main.rs and/or call run_it() in src/lib now, e.g. here.",
+            "Open main.rs and/or call run_it() in crates/app/src now, e.g. here.",
             Format::Plain
         ),
         ["Open \u{FFFC} and/or call \u{FFFC} in \u{FFFC} now, e.g. here."]
