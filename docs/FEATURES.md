@@ -21,6 +21,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Diagrams:** UMLet's `.uxf` files open, change and save in the editor: 18 palettes of UML and other elements, described in plain text, on a grid where relations stay attached, with export to SVG, PDF, PNG, JPEG, GIF, BMP and EPS, also from the command line. Excalidraw drawings (`.excalidraw`) and draw.io diagrams (`.drawio`) open, change and save in editors of their own, written in Rust. **Convert** makes any of these, or a canvas, out of any other.
 - **Together:** several people edit a document at once and see each other's carets, connected directly and encrypted, without an account, or through a relay of your own that cannot read along. The web app can join. See [docs/COLLABORATION.md](COLLABORATION.md).
 - **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, Markdown exported to and imported from Word, EPUB and HTML without Pandoc, an image viewer and a PDF viewer.
+- **Synced folders:** whole folders kept the same on every desktop through your Dropbox, Google Drive or OneDrive, open or not, with changes merged and older versions kept for 30 days. See [docs/SYNC.md](SYNC.md#synced-folders).
 - **Extending:** NotepadEX's own sandboxed WebAssembly plugins on every platform and in the web app ([docs/PLUGIN_SDK.md](PLUGIN_SDK.md)), Lua scripts with a console, events and shortcuts, Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
 
 ## How it compares
@@ -40,4 +41,4 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
 | Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX has 70 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on four: a phone and tablet app of its own, syncing more than the open documents between devices, pen input and audio recordings in notes, and giving screen readers the whole document.
+NotepadEX has 70 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on four: a phone and tablet app of its own, syncing more than the open documents between devices (synced folders came after this count, for the desktop), pen input and audio recordings in notes, and giving screen readers the whole document.

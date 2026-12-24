@@ -142,7 +142,8 @@ Principles:
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a
-  document removes it from the cloud. See [SYNC.md](SYNC.md).
+  document removes it from the cloud. Synced folders keep whole folders the same on every
+  desktop, with merging and older versions. See [SYNC.md](SYNC.md).
 
 ### Web app (done)
 
