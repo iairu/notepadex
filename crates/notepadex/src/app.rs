@@ -4529,10 +4529,12 @@ impl App {
         }
     }
 
-    /// egui's fonts, the localization's script font after them, and the
+    /// egui's fonts, those of the app's symbols and the localization's
+    /// script font after them, and the
     /// dialog font's family (the dialog font first).
     fn font_definitions(&self) -> egui::FontDefinitions {
         let mut defs = egui::FontDefinitions::default();
+        crate::symbol_fonts::add_to(&mut defs);
         if let Some(face) = &self.script_face {
             defs.font_data.insert("script".into(), face.clone());
             for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {

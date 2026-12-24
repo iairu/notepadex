@@ -196,6 +196,7 @@ mod sticky;
 mod structural;
 mod styler;
 mod switcher;
+mod symbol_fonts;
 mod syntax;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
