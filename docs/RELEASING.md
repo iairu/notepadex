@@ -13,3 +13,54 @@ The website follows on its own: [`website/build.mjs`](../website/build.mjs) read
 When started by hand (it does not run on releases), the [winget workflow](../.github/workflows/winget.yml) submits a release's .msi to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `iairu.notepadex` (it needs the `WINGET_TOKEN` secret); see [packaging/winget/README.md](../packaging/winget/README.md).
 
 A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
+
+## Signing updates
+
+NotepadEX updates itself from GitHub releases. The packages and their checksums both come from there, so somebody who took over the GitHub account could publish a fake update with a matching checksum. A signature prevents that: installed copies only accept packages that are signed with a key that GitHub never sees.
+
+The public key is in `crates/notepadex/src/update/keys.txt`. In a build where that file has no key, updates are not checked for a signature.
+
+**Do not put the secret key or its password on GitHub**, not as an Actions secret either. Whoever controls the account can start a workflow that uses or copies every secret, and the signature would protect nothing. That is why a release is signed by hand.
+
+### Make the key, once
+
+This is done. The steps are here for a new key.
+
+1. Install [minisign](https://jedisct1.github.io/minisign/), for example with `scoop install minisign`.
+2. In PowerShell, in a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1 -NewKey` and choose a password. It writes `notepadex-update.key` (secret) and `notepadex-update.pub` to your user folder.
+3. Keep a copy of `notepadex-update.key` and the password somewhere else, such as a password manager. If both are lost, installed copies refuse every later update, and everybody has to install a new version by hand.
+4. Add the public key that the script shows, a line that starts with `RW`, to `crates/notepadex/src/update/keys.txt`, and release that.
+
+The first version with the key is still installed the old way, because the older versions (0.6.8 and before) do not know about signatures. They keep updating as they always did. From that version on, every release has to be signed.
+
+Sign the release before it too, with `-Tag` (for example `-Tag v0.6.8`). When an update does not start, NotepadEX offers to return to the previous version. With the Windows installer and the .deb it downloads that version again, and that also needs a signature.
+
+### Sign each release
+
+1. Wait until the release is on the [releases page](https://github.com/iairu/notepadex/releases).
+2. Run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1`. It takes the newest release, checks that the release workflow uploaded the files and that the checksums belong to them, shows what it is about to sign and asks for the password.
+3. It uploads the signatures with `gh`. Without `gh`, it opens their folder and the release's page, where you drop them.
+
+Sign only a release you expected. The script cannot know whether somebody else changed the code or the workflow that built it.
+
+Until a release is signed, copies that check signatures do not install or announce it, and **? > Update NotepadEX** says that it is not signed yet. When the macOS packages are added later (`macos.yml`), run the script again: it signs only what is missing.
+
+What is signed is each package's `.sha256` file, which names the package and its version, so an old package cannot be passed off as a new one. The signature is `<package>.sha256.minisig`. Anybody can check it: `minisign -Vm <package>.sha256 -P <public key>`.
+
+### Replace the key
+
+Add the new public key to `keys.txt` and leave the old one there. Sign that release with the old key, and the ones after it with the new one. Somebody who skipped that release does not know the new key and has to update by hand, so keep signing with the old key for as long as you can. If the old key was stolen, remove it in the same release.
+
+## Signing the Windows packages
+
+Windows shows an "unknown publisher" warning for the installer until it is signed with a certificate that Windows knows. This is separate from the signature above: the updater does not look at it, and one works without the other.
+
+The release workflow is ready for [SignPath Foundation](https://signpath.org/), which signs open source projects for free. Windows then shows "SignPath Foundation" as the publisher. The part is skipped until the variable below exists.
+
+1. Read the [conditions](https://signpath.org/terms) and [apply](https://signpath.org/apply). Among them are two-factor sign-in on GitHub and SignPath, a "Code signing policy" on the project's home page with a privacy statement, and a certain reputation of the project, which they judge.
+2. When they accept, create in SignPath a project with the slug `notepadex`, with [`packaging/windows/signpath.xml`](../packaging/windows/signpath.xml) as its artifact configuration and the signing policy `release-signing`. Link the trusted build system "GitHub.com" to it and install SignPath's GitHub App on this repository.
+3. In this repository's Settings > Secrets and variables > Actions, add the secret `SIGNPATH_API_TOKEN` (the token of a SignPath user who may submit requests) and the variable `SIGNPATH_ORGANIZATION_ID`.
+
+From then on, each release waits up to five hours for you to approve the signing request on SignPath's website. If you miss it, the release is not published; start the failed jobs of the run again. To release unsigned packages again, delete the variable.
+
+A signed installer can still show a SmartScreen warning at first: Microsoft also goes by how often a file was downloaded.
