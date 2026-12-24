@@ -18,13 +18,26 @@ use std::time::SystemTime;
 /// Seconds between two looks at the files.
 const EVERY: f64 = 1.0;
 
-type Stamp = Option<(SystemTime, u64)>;
+pub type Stamp = Option<(SystemTime, u64)>;
+
+/// The file a document's text goes with. Unlike what is known of the file,
+/// this stays as it is when the file changes: the text still goes with the
+/// one before.
+struct Held {
+    path: PathBuf,
+    stamp: Stamp,
+    /// [`nex_core::Document::saved_text`] is what was in the file.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    based: bool,
+}
 
 #[derive(Default)]
 pub struct Watch {
     /// Per tab: the file and its stamp when last read or written. A stamp
     /// of None is a file that did not exist.
     known: HashMap<u64, (PathBuf, Stamp)>,
+    /// Per tab: what a save may write over without a question.
+    held: HashMap<u64, Held>,
     /// Tabs whose stamp is that of the last session: their files were not
     /// looked at yet.
     restored: HashSet<u64>,
@@ -44,6 +57,14 @@ enum Ask {
     Reload(u64),
     /// Deleted: keep it in the editor?
     Keep(u64),
+}
+
+impl Ask {
+    fn tab(self) -> u64 {
+        match self {
+            Ask::Reload(id) | Ask::Keep(id) => id,
+        }
+    }
 }
 
 /// A file as another thread saw it: tab, file, what was known of it when
@@ -76,14 +97,53 @@ impl Watch {
     /// The document of `tab` was just written to or read from `path`.
     pub fn synced(&mut self, tab: u64, path: PathBuf) {
         let stamp = file_stamp(&path);
-        self.known.insert(tab, (path, stamp));
+        self.hold(tab, path, stamp, true);
         self.restored.remove(&tab);
+    }
+
+    /// The document of `tab` goes with `path` as it was with `stamp`.
+    /// `based`: that is what [`nex_core::Document::saved_text`] gives.
+    pub fn hold(&mut self, tab: u64, path: PathBuf, stamp: Stamp, based: bool) {
+        self.known.insert(tab, (path.clone(), stamp));
+        self.held.insert(tab, Held { path, stamp, based });
+    }
+
+    /// The file of `tab` has another name now.
+    pub fn renamed(&mut self, tab: u64, to: &std::path::Path) {
+        if let Some((path, _)) = self.known.get_mut(&tab) {
+            *path = to.to_path_buf();
+        }
+        if let Some(h) = self.held.get_mut(&tab) {
+            h.path = to.to_path_buf();
+        }
+    }
+
+    /// The stamp `path` has when nobody but the document of `tab` changed
+    /// it. None when that is not known.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn held(&self, tab: u64, path: &std::path::Path) -> Option<Stamp> {
+        let h = self.held.get(&tab)?;
+        (h.path == path).then_some(h.stamp)
+    }
+
+    /// Whether the document of `tab` knows the text its file had.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn is_based(&self, tab: u64) -> bool {
+        self.held.get(&tab).is_some_and(|h| h.based)
+    }
+
+    /// The user is asked elsewhere about the change of `path` to `stamp`
+    /// ([`crate::overwrite`]), so not here too.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn told(&mut self, tab: u64, path: PathBuf, stamp: Stamp) {
+        self.known.insert(tab, (path, stamp));
+        self.asking.take_if(|a| a.tab() == tab);
     }
 
     /// The document of `tab` was written to `path`, which had `stamp` then.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn wrote(&mut self, tab: u64, path: PathBuf, stamp: Stamp) {
-        self.known.insert(tab, (path, stamp));
+        self.hold(tab, path, stamp, true);
     }
 
     /// The document went from tab `from` to its clone `to`.
@@ -92,11 +152,15 @@ impl Watch {
             Some(known) => self.known.insert(to, known),
             None => self.known.remove(&to),
         };
+        match self.held.remove(&from) {
+            Some(held) => self.held.insert(to, held),
+            None => self.held.remove(&to),
+        };
     }
 
     /// The document of `tab` was read from `path` when that had `stamp`.
     pub fn known_as(&mut self, tab: u64, path: PathBuf, stamp: (SystemTime, u64)) {
-        self.known.insert(tab, (path, Some(stamp)));
+        self.hold(tab, path, Some(stamp), true);
         self.restored.remove(&tab);
     }
 
@@ -121,7 +185,7 @@ impl Watch {
 
     /// The file the document of `tab` goes with, for the session.
     pub fn stamp(&self, tab: u64) -> Option<(u64, u64)> {
-        let (time, size) = self.known.get(&tab)?.1?;
+        let (time, size) = self.held.get(&tab)?.stamp?;
         let time = time.duration_since(SystemTime::UNIX_EPOCH).ok()?;
         Some((u64::try_from(time.as_nanos()).ok()?, size))
     }
@@ -130,7 +194,8 @@ impl Watch {
     /// is asked about, or saving would undo the change unseen.
     pub fn restored(&mut self, tab: u64, path: PathBuf, (time, size): (u64, u64)) {
         let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_nanos(time);
-        self.known.insert(tab, (path, Some((time, size))));
+        // (the text the file had is not in the session)
+        self.hold(tab, path, Some((time, size)), false);
         // (whether it is there is seen at the first look: it can be on a
         // slow drive)
         self.restored.insert(tab);
@@ -173,7 +238,12 @@ fn compare(watch: &mut Watch, tab: u64, path: &std::path::Path, now: Stamp) -> C
         // first look, or saved under another name: what is there now is
         // what the document holds
         _ => {
-            watch.known.insert(tab, (path.to_path_buf(), now));
+            match watch.held.get(&tab) {
+                Some(h) if h.path == path => {
+                    watch.known.insert(tab, (path.to_path_buf(), now));
+                }
+                _ => watch.hold(tab, path.to_path_buf(), now, false),
+            }
             Change::None
         }
     }
@@ -252,6 +322,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if app.watch.known.len() > app.tabs.len() {
         let open: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
         app.watch.known.retain(|id, _| open.contains(id));
+        app.watch.held.retain(|id, _| open.contains(id));
     }
     if app.watch.asking.is_some() {
         ask(app, ctx);
@@ -394,6 +465,12 @@ fn react(app: &mut App, i: usize, change: Change, detect: Detection) -> bool {
     // what another device changed in a synced folder is no surprise
     #[cfg(not(target_arch = "wasm32"))]
     if change == Change::Modified && crate::cloud::file_changed(app, i) {
+        // the text has the change in it, or is newer
+        let known = app.watch.known.get(&id).cloned();
+        if let Some((path, stamp)) = known {
+            let based = !app.tabs[i].doc.is_dirty();
+            app.watch.hold(id, path, stamp, based);
+        }
         return true;
     }
     let ask = match change {
@@ -426,9 +503,7 @@ fn ask(app: &mut App, ctx: &egui::Context) {
     let Some(asking) = app.watch.asking else {
         return;
     };
-    let id = match asking {
-        Ask::Reload(id) | Ask::Keep(id) => id,
-    };
+    let id = asking.tab();
     let Some(index) = app.tabs.iter().position(|t| t.id == id) else {
         app.watch.asking = None;
         return;

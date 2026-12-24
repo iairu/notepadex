@@ -305,6 +305,8 @@ pub struct App {
     pub saves: crate::saving::Saves,
     /// Saves that would lose characters, and wait for an answer.
     pub lossy: crate::lossy_save::Questions,
+    /// Files another program changed before they were saved.
+    pub overwrites: crate::overwrite::Questions,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -1367,6 +1369,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             saves: Default::default(),
             lossy: Default::default(),
+            overwrites: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -1530,6 +1533,8 @@ impl App {
         crate::crash::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::startup(&mut app, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::replace_files::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
@@ -2124,6 +2129,10 @@ impl App {
             }
             // so is one whose encoding cannot hold it, once that is answered
             if crate::lossy_save::asks(self, i) {
+                return;
+            }
+            // and one whose file another program changed
+            if crate::overwrite::asks(self, i) {
                 return;
             }
             // and what is being saved is closed once it is written
@@ -4320,6 +4329,7 @@ impl App {
         // files that were saved in the background
         crate::crash::part("saving", || crate::saving::frame(self, &ctx));
         crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
+        crate::crash::part("overwrite", || crate::overwrite::frame(self, &ctx));
 
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())

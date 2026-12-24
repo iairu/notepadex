@@ -431,15 +431,13 @@ fn save(p: &Profile) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Removes a file of a profile's folder (the web app: empties it).
+/// Removes a file of a profile's folder.
 fn remove(name: &str) {
     crate::good_copies::forget(name);
     #[cfg(not(target_arch = "wasm32"))]
     let _ = std::fs::remove_file(crate::app::config_dir().join(name));
     #[cfg(target_arch = "wasm32")]
-    if read_raw(name).is_some_and(|t| !t.is_empty()) {
-        let _ = write_raw(name, "");
-    }
+    crate::platform::storage_remove(&format!("notepadex:{name}"));
 }
 
 /// Every file name a profile's folder can hold.

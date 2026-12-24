@@ -909,7 +909,6 @@ pub fn save(app: &App) {
     let xml = write(&current(app));
     if let Err(e) = crate::app::write_config(FILE, &xml) {
         eprintln!("{FILE}: {e}");
-        #[cfg(not(target_arch = "wasm32"))]
         crate::good_copies::note(format!("The shortcuts and macros were not saved: {e}"));
     }
 }

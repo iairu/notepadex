@@ -478,7 +478,6 @@ fn value_of(text: &str) -> Result<Value, String> {
 }
 
 /// Whether a `settings.json` is free of mistakes, for the copies kept of it.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn is_valid(text: &str) -> bool {
     parse_global(text).is_ok()
 }

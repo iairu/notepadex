@@ -5,6 +5,11 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    ignore:
+      # From 0.17 on it needs macOS 14.2; NotepadEX supports macOS 11
+      # (crates/nex-speech/Cargo.toml).
+      - dependency-name: cpal
+        versions: [">=0.17"]
   # The workflows name each action by commit, with its version in a comment;
   # this updates both. A version is proposed a week after it came out, because
   # a hijacked one is usually found within days.

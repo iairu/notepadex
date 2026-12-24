@@ -792,7 +792,6 @@ pub fn synced_text() -> Option<String> {
 
 /// A `config.xml` for the copies kept of it: without the token and the
 /// address that let others in.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn without_secrets(text: &str) -> String {
     use crate::integrations::{GIST_TOKEN, HOOK_URL, PAGE};
     let secret = [GIST_TOKEN, HOOK_URL].map(|id| format!("Preferences/{PAGE}/Text/{id}"));
