@@ -1382,7 +1382,8 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
 /// When to ask, and for how much: the rows of whatever completes.
 fn pace_rows(ui: &mut egui::Ui, s: &mut Settings) {
     ui.label("Pause before asking:");
-    ui.add(
+    crate::theme::slider(
+        ui,
         egui::Slider::new(&mut s.delay_ms, 100..=3000)
             .suffix(" ms")
             .step_by(50.0),
@@ -1390,7 +1391,7 @@ fn pace_rows(ui: &mut egui::Ui, s: &mut Settings) {
     ui.end_row();
 
     ui.label("Lines at most:");
-    ui.add(egui::Slider::new(&mut s.max_lines, 1..=40));
+    crate::theme::slider(ui, egui::Slider::new(&mut s.max_lines, 1..=40));
     ui.end_row();
 }
 

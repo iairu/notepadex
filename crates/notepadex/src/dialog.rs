@@ -825,7 +825,10 @@ pub fn show_controls(
                     let resp = ui
                         .scope_builder(UiBuilder::new().max_rect(r), |ui| {
                             ui.spacing_mut().slider_width = r.width() - 8.0;
-                            ui.add(egui::Slider::new(value, 0.0..=100.0).show_value(false))
+                            crate::theme::slider(
+                                ui,
+                                egui::Slider::new(value, 0.0..=100.0).show_value(false),
+                            )
                         })
                         .inner;
                     // screen readers: a slider has no text of its own
