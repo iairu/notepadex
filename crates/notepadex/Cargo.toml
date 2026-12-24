@@ -115,6 +115,8 @@ ignore = "0.4"
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
+# File > Helper Programs: what language servers, agents and MCP servers use.
+nex-helpers = { path = "../nex-helpers" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
 # The crate rfd (native file dialogs), which the interface tests answer.

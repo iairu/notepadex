@@ -373,6 +373,7 @@ fn serve(
             install::hide_console(&mut cmd);
             let mut tree =
                 Tree::spawn(&mut cmd).map_err(|e| format!("{}: {e}", program.display()))?;
+            tree.watch(nex_helpers::Kind::LanguageServer, "GitHub Copilot", None);
             let child = tree.child();
             let (Some(out), Some(input), Some(err)) =
                 (child.stdout.take(), child.stdin.take(), child.stderr.take())
@@ -414,7 +415,10 @@ fn serve(
     let result = loop {
         match inbox.recv() {
             Ok(Msg::Ask(a)) => server.ask(a),
-            Ok(Msg::In(Inbound::Closed { .. })) => break Err(server.last_words.clone()),
+            Ok(Msg::In(Inbound::Closed { .. })) => {
+                let ending = tree.as_ref().and_then(Tree::ending);
+                break Err(ending.map_or(server.last_words.clone(), |e| e.to_string()));
+            }
             Ok(Msg::In(m)) => server.receive(m),
             Ok(Msg::Quit) | Err(_) => break Ok(()),
         }

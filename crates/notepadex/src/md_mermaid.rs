@@ -4,14 +4,29 @@
 //! laid out to SVG in pure Rust (mermaid-rs-renderer) and drawn with resvg,
 //! so it needs no browser engine: the same on every platform and in the
 //! web app. It follows the light or dark theme.
+//!
+//! The layout can take seconds, so the window never waits for it: a thread
+//! has the diagrams laid out one after another (in a process of their own
+//! that has a time limit, see [`crate::mermaid_apart`]), and they show once
+//! they are ready. The web app has no threads: it refuses the diagrams that
+//! take long.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::{Arc, OnceLock};
 
 use egui::{Color32, Pos2, Rect, Sense, Ui, Vec2};
 
-/// A diagram as SVG, laid out once per source and theme.
-type Svg = Result<std::sync::Arc<resvg::usvg::Tree>, String>;
+type Svg = Result<Arc<resvg::usvg::Tree>, String>;
+
+/// A diagram, laid out once per source and theme.
+struct Diagram {
+    source: String,
+    dark: bool,
+    svg: OnceLock<Svg>,
+    #[cfg(not(target_arch = "wasm32"))]
+    turn: line::Turn,
+}
 
 struct Drawn {
     texture: egui::TextureHandle,
@@ -20,7 +35,7 @@ struct Drawn {
 
 #[derive(Default)]
 struct Cache {
-    svgs: HashMap<(String, bool), (Svg, u64)>,
+    diagrams: HashMap<(String, bool), (Arc<Diagram>, u64)>,
     drawn: HashMap<(String, bool, u32), Drawn>,
 }
 
@@ -28,12 +43,36 @@ thread_local! {
     static CACHE: RefCell<Cache> = RefCell::new(Cache::default());
 }
 
-/// The diagram `source` as SVG, in the dark or the light theme.
+/// The diagram `source` as SVG, in the dark or the light theme. Waits for
+/// it: not for the window's thread.
 pub fn to_svg(source: &str, dark: bool) -> Result<String, String> {
-    draw(source, dark, true)
+    laid_out(source, dark, true)
 }
 
-fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
+#[cfg(not(target_arch = "wasm32"))]
+use crate::mermaid_apart::draw as laid_out;
+
+#[cfg(target_arch = "wasm32")]
+fn laid_out(source: &str, dark: bool, filled: bool) -> Result<String, String> {
+    /// More arrows than this can stop the page for many seconds.
+    const MOST: usize = 100;
+    use mermaid_rs_renderer::DiagramKind;
+    let parsed = nex_core::panics::quietly(|| mermaid_rs_renderer::parse_mermaid(source));
+    if let Some(Ok(parsed)) = parsed {
+        // (messages are laid out in no time)
+        let graph = &parsed.graph;
+        if graph.kind != DiagramKind::Sequence && graph.edges.len() > MOST {
+            return Err(format!(
+                "the web app draws diagrams of up to {MOST} arrows, this one has {}",
+                graph.edges.len()
+            ));
+        }
+    }
+    draw(source, dark, filled)
+}
+
+/// Lays the diagram out here and now, however long it takes.
+pub fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
     let mut options = mermaid_rs_renderer::RenderOptions::default();
     if dark {
         options.theme = mermaid_rs_renderer::Theme::dark();
@@ -50,69 +89,179 @@ fn draw(source: &str, dark: bool, filled: bool) -> Result<String, String> {
 
 fn parse(source: &str, dark: bool) -> Svg {
     // (on the editor's or the preview's own background)
-    let svg = draw(source, dark, false)?;
-    crate::md_images::parse_svg(svg.as_bytes()).map(std::sync::Arc::new)
+    let svg = laid_out(source, dark, false)?;
+    nex_core::panics::quietly(|| crate::md_images::parse_svg(svg.as_bytes()))
+        .unwrap_or_else(|| Err("the diagram could not be drawn".into()))
+        .map(Arc::new)
 }
 
-/// The diagram `source`, laid out once.
-fn tree(cache: &mut Cache, source: &str, dark: bool, pass: u64) -> Svg {
-    let (svg, used) = cache
-        .svgs
-        .entry((source.to_string(), dark))
-        .or_insert_with(|| (parse(source, dark), pass));
-    *used = pass;
-    svg.clone()
+/// The diagrams that wait to be laid out.
+#[cfg(not(target_arch = "wasm32"))]
+mod line {
+    use super::Diagram;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{mpsc, Arc, Mutex, OnceLock};
+    use std::time::{Duration, Instant};
+
+    /// A diagram's place in the line.
+    pub struct Turn {
+        waits: AtomicBool,
+        /// When a view last asked for it.
+        asked: Mutex<Instant>,
+    }
+
+    impl Default for Turn {
+        fn default() -> Self {
+            Self {
+                waits: AtomicBool::new(false),
+                asked: Mutex::new(Instant::now()),
+            }
+        }
+    }
+
+    /// When a view last asked for any diagram that was not ready.
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    /// A diagram not asked for in this long, while others were, is no
+    /// longer shown: most often it was typed in since.
+    const STALE: Duration = Duration::from_secs(1);
+
+    type Waiting = (Arc<Diagram>, egui::Context, egui::ViewportId);
+
+    /// A view shows `diagram`, which is not ready: it gets in line, unless
+    /// it is there already.
+    pub fn ask(ctx: &egui::Context, diagram: &Arc<Diagram>) {
+        static LINE: OnceLock<Mutex<mpsc::Sender<Waiting>>> = OnceLock::new();
+        let now = Instant::now();
+        *diagram.turn.asked.lock().unwrap_or_else(|e| e.into_inner()) = now;
+        *LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(now);
+        if diagram.turn.waits.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let line = LINE.get_or_init(|| {
+            let (send, receive) = mpsc::channel();
+            let _ = std::thread::Builder::new()
+                .name("diagrams".into())
+                .spawn(move || receive.into_iter().for_each(work));
+            Mutex::new(send)
+        });
+        let waiting = (diagram.clone(), ctx.clone(), ctx.viewport_id());
+        let line = line.lock().unwrap_or_else(|e| e.into_inner());
+        if line.send(waiting).is_err() {
+            let _ = diagram.svg.set(Err("no thread could be started".into()));
+        }
+    }
+
+    fn work((diagram, ctx, viewport): Waiting) {
+        let asked = *diagram.turn.asked.lock().unwrap_or_else(|e| e.into_inner());
+        let last = *LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if last.is_some_and(|last| last.saturating_duration_since(asked) > STALE) {
+            // a view that does show it asks again
+            diagram.turn.waits.store(false, Ordering::Release);
+        } else {
+            let _ = diagram.svg.set(super::parse(&diagram.source, diagram.dark));
+        }
+        ctx.request_repaint_of(viewport);
+    }
 }
 
-/// The diagram's own size, in points. Nothing is drawn yet.
-pub fn natural_size(ctx: &egui::Context, source: &str, dark: bool) -> Result<Vec2, String> {
+impl Cache {
+    /// The diagram `source`; None while it is laid out. The view is drawn
+    /// again when it is ready.
+    fn tree(&mut self, ctx: &egui::Context, source: &str, dark: bool, pass: u64) -> Option<Svg> {
+        let (diagram, used) = self
+            .diagrams
+            .entry((source.to_string(), dark))
+            .or_insert_with(|| {
+                let diagram = Diagram {
+                    source: source.to_string(),
+                    dark,
+                    svg: OnceLock::new(),
+                    #[cfg(not(target_arch = "wasm32"))]
+                    turn: Default::default(),
+                };
+                (Arc::new(diagram), pass)
+            });
+        *used = pass;
+        #[cfg(not(target_arch = "wasm32"))]
+        if diagram.svg.get().is_none() {
+            line::ask(ctx, diagram);
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = ctx;
+            diagram
+                .svg
+                .get_or_init(|| parse(&diagram.source, diagram.dark));
+        }
+        let svg = diagram.svg.get().cloned();
+        if self.diagrams.len() > 128 {
+            self.diagrams
+                .retain(|_, (_, u)| pass.saturating_sub(*u) < 300);
+        }
+        svg
+    }
+}
+
+/// The diagram's own size, in points; None while it is laid out. Nothing is
+/// drawn yet.
+pub fn natural_size(ctx: &egui::Context, source: &str, dark: bool) -> Option<Result<Vec2, String>> {
     let pass = ctx.cumulative_pass_nr();
-    let tree = CACHE.with_borrow_mut(|cache| tree(cache, source, dark, pass))?;
-    Ok(Vec2::new(tree.size().width(), tree.size().height()))
+    let tree = CACHE.with_borrow_mut(|cache| cache.tree(ctx, source, dark, pass))?;
+    Some(tree.map(|t| Vec2::new(t.size().width(), t.size().height())))
 }
 
 /// The diagram drawn to fit `avail` points of width, and the size to show
-/// it at.
+/// it at; None while it is laid out.
 pub fn texture(
     ctx: &egui::Context,
     source: &str,
     dark: bool,
     avail: f32,
-) -> Result<(egui::TextureId, Vec2), String> {
+) -> Option<Result<(egui::TextureId, Vec2), String>> {
     let pass = ctx.cumulative_pass_nr();
-    let ppp = ctx.pixels_per_point();
     CACHE.with_borrow_mut(|cache| {
-        let tree = tree(cache, source, dark, pass)?;
+        let tree = cache.tree(ctx, source, dark, pass)?;
+        Some(tree.and_then(|tree| cache.fitted(ctx, source, dark, &tree, avail, pass)))
+    })
+}
+
+impl Cache {
+    fn fitted(
+        &mut self,
+        ctx: &egui::Context,
+        source: &str,
+        dark: bool,
+        tree: &resvg::usvg::Tree,
+        avail: f32,
+        pass: u64,
+    ) -> Result<(egui::TextureId, Vec2), String> {
         let natural = Vec2::new(tree.size().width(), tree.size().height());
         // fit to the panel, never larger than the diagram's own size
         let fit = (avail / natural.x).min(1.0);
         let size = natural * fit;
         // drawn again only when the size changes by an eighth or more
-        let scale = fit * ppp;
+        let scale = fit * ctx.pixels_per_point();
         let step = (scale.max(0.05).log2() * 8.0).round() as i32;
         let key = (source.to_string(), dark, step as u32);
-        if let Some(d) = cache.drawn.get_mut(&key) {
+        if let Some(d) = self.drawn.get_mut(&key) {
             d.used = pass;
             return Ok((d.texture.id(), size));
         }
-        let image = crate::md_images::rasterize_svg(&tree, 2f32.powf(step as f32 / 8.0))?;
+        let image = crate::md_images::rasterize_svg(tree, 2f32.powf(step as f32 / 8.0))?;
         let texture = ctx.load_texture("md-mermaid", image, egui::TextureOptions::LINEAR);
         let id = texture.id();
-        cache.drawn.insert(
+        self.drawn.insert(
             key,
             Drawn {
                 texture,
                 used: pass,
             },
         );
-        if cache.drawn.len() > 32 {
-            cache.drawn.retain(|_, d| pass.saturating_sub(d.used) < 30);
-        }
-        if cache.svgs.len() > 128 {
-            cache.svgs.retain(|_, (_, u)| pass.saturating_sub(*u) < 300);
+        if self.drawn.len() > 32 {
+            self.drawn.retain(|_, d| pass.saturating_sub(d.used) < 30);
         }
         Ok((id, size))
-    })
+    }
 }
 
 /// Shows the diagram of a ```` ```mermaid ```` block, fit to the width.
@@ -122,11 +271,24 @@ pub fn show(ui: &mut Ui, source: &str) {
     let dark = ui.visuals().dark_mode;
     let avail = ui.available_width().max(40.0);
 
-    let drawn = texture(&ctx, source, dark, avail);
+    // while a diagram is typed in, its last drawing stays until the new one
+    // is ready
+    let place = ui.next_auto_id().with("mermaid");
+    let drawn = match texture(&ctx, source, dark, avail) {
+        Some(drawn) => {
+            if drawn.is_ok() {
+                ctx.data_mut(|d| d.insert_temp(place, source.to_string()));
+            }
+            Some(drawn)
+        }
+        None => ctx
+            .data(|d| d.get_temp::<String>(place))
+            .and_then(|before| texture(&ctx, &before, dark, avail)),
+    };
 
     ui.add_space(4.0);
     match drawn {
-        Ok((texture, size)) => {
+        Some(Ok((texture, size))) => {
             let (rect, _) = ui.allocate_exact_size(Vec2::new(avail, size.y), Sense::hover());
             let left = rect.left() + ((avail - size.x) / 2.0).max(0.0);
             ui.painter().image(
@@ -136,22 +298,29 @@ pub fn show(ui: &mut Ui, source: &str) {
                 Color32::WHITE,
             );
         }
-        Err(error) => {
-            egui::Frame::new()
-                .fill(ui.visuals().extreme_bg_color)
-                .inner_margin(egui::Margin::same(6))
-                .corner_radius(3.0)
-                .show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.label(
-                        egui::RichText::new(format!("Mermaid: {error}"))
-                            .color(ui.visuals().error_fg_color),
-                    );
-                    ui.label(egui::RichText::new(source).monospace());
-                });
+        Some(Err(error)) => {
+            let colour = ui.visuals().error_fg_color;
+            as_text(ui, &format!("Mermaid: {error}"), colour, source);
+        }
+        None => {
+            let colour = ui.visuals().weak_text_color();
+            as_text(ui, "Drawing the diagram...", colour, source);
         }
     }
     ui.add_space(4.0);
+}
+
+/// The source of a diagram that can't be shown, under what there is to say.
+fn as_text(ui: &mut Ui, note: &str, colour: Color32, source: &str) {
+    egui::Frame::new()
+        .fill(ui.visuals().extreme_bg_color)
+        .inner_margin(egui::Margin::same(6))
+        .corner_radius(3.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(egui::RichText::new(note).color(colour));
+            ui.label(egui::RichText::new(source).monospace());
+        });
 }
 
 #[cfg(test)]

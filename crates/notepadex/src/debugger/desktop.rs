@@ -335,6 +335,8 @@ pub struct Scenario {
     /// A task to run first; a debug locator may find what to launch in
     /// what it built.
     pub build: Option<Build>,
+    /// The extension that thought of `build`.
+    pub by: Option<ExtensionInfo>,
 }
 
 /// The Edit Breakpoint dialog.
@@ -687,6 +689,7 @@ pub fn parse_debug_json(text: &str, source: &str) -> Result<Vec<Scenario>, Strin
                 config: Value::Object(config),
                 source: source.to_string(),
                 build,
+                by: None,
             })
         })
         .collect())
@@ -745,6 +748,7 @@ pub fn parse_launch_json(text: &str, source: &str) -> Result<Vec<Scenario>, Stri
                 config,
                 source: source.to_string(),
                 build,
+                by: None,
             })
         })
         .collect())
@@ -919,6 +923,7 @@ fn locate_scenarios(app: &mut App, ctx: &egui::Context) {
                     config,
                     source: format!("{} (debug locator {locator})", info.name),
                     build,
+                    by: Some(info.clone()),
                 });
             }
         }
@@ -1104,13 +1109,13 @@ fn start(app: &mut App, ctx: &egui::Context) {
     let path = app.tab().doc.path.clone();
     let activated = crate::toolchains::activated_for(app, path.as_deref());
     // the scenario's build task, filled in
-    let build = {
+    let (build, by) = {
         let state = &app.debugger.state;
-        state
-            .scenario
-            .and_then(|i| state.scenarios.get(i))
-            .and_then(|s| s.build.clone())
+        let scenario = state.scenario.and_then(|i| state.scenarios.get(i));
+        scenario.map_or((None, None), |s| (s.build.clone(), s.by.clone()))
     };
+    // (one of the project's own tasks is not the extension's)
+    let by = by.filter(|_| matches!(build, Some(Build::Template { .. })));
     let build = match build {
         None => None,
         Some(Build::Task(label)) => {
@@ -1189,6 +1194,19 @@ fn start(app: &mut App, ctx: &egui::Context) {
             let ext = ext_host::load_on(server, &info)?;
             let mut config = config;
             if let Some((task, locator)) = &build {
+                if let Some(by) = &by {
+                    // the shell line it runs as
+                    let argv = match server {
+                        Some(_) => {
+                            let line = crate::tasks::command_line(task, false);
+                            vec!["sh".to_string(), "-c".to_string(), line]
+                        }
+                        None => crate::tasks::argv(task, cfg!(windows)),
+                    };
+                    if let Some((shell, args)) = argv.split_first() {
+                        crate::ext_permissions::ask_run(by, shell, args, &task.env, server)?;
+                    }
+                }
                 let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
                 ctx.request_repaint();
                 dap_ext::run_build(task, &activated, there.as_ref())?;
@@ -1228,6 +1246,15 @@ fn start(app: &mut App, ctx: &egui::Context) {
             };
             let worktree = ext_host::worktree_on(server, &root);
             let mut bin = ext.get_dap_binary(&adapter, task, None, worktree)?;
+            if let Some(c) = &bin.command {
+                // before it is copied to a server
+                let program = match server {
+                    Some(_) => ext_host::own_program(server, &info, c)?,
+                    None => ext_host::program(&info, c),
+                };
+                let named = program.to_string_lossy();
+                crate::ext_permissions::ask_run(&info, &named, &bin.arguments, &bin.envs, server)?;
+            }
             let request = match bin.request_args.request {
                 StartDebuggingRequestArgumentsRequest::Attach => "attach",
                 StartDebuggingRequestArgumentsRequest::Launch => match kind {
@@ -1251,13 +1278,14 @@ fn start(app: &mut App, ctx: &egui::Context) {
                     c.timeout.map(std::time::Duration::from_millis),
                 )
             });
+            let program = bin.command.as_deref().map(|c| match server {
+                Some(_) => PathBuf::from(c),
+                None => ext_host::program(&info, c),
+            });
             let start = SessionStart {
                 adapter_id: adapter.clone(),
                 adapter: AdapterStart {
-                    program: bin.command.as_deref().map(|c| match server {
-                        Some(_) => PathBuf::from(c),
-                        None => ext_host::program(&info, c),
-                    }),
+                    program,
                     args: bin.arguments,
                     env: {
                         // the adapter's own variables come first

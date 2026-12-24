@@ -52,6 +52,8 @@ Every NotepadEX installs fixed versions, listed in [`crates/nex-lsp/pins.json`](
 
 A file that differs is not unpacked or run, and the message says so. Servers installed by an earlier NotepadEX stay as they are; to get the listed version, delete the server's folder in `lsp-servers`. Two things are not fixed to a version: the language server of GitHub Copilot, because GitHub stops serving old ones (it must match the checksum npm lists), and what Zed extensions download, which the extension chooses (files from GitHub releases must match the checksum GitHub lists).
 
+A Zed extension asks before it downloads, sends data or starts a program, its language server included, whatever `"auto_install"` says. **Zed Extensions > Extension Permissions...** lists the answers.
+
 To move to newer versions, run `cargo run -p nex-lsp --example pins -- <date>`, or the workflow "Language servers" with "pins", which takes releases that are at least a week old where the source says when they were made. Then check the servers with the same workflow and commit `pins.json`.
 
 For a Python file the status bar has a list of the project's environments, and for JavaScript, TypeScript, Rust, Go and Java files one of the versions installed on the machine. rust-analyzer and gopls run with the version picked, and Eclipse JDT LS gets the JDK as the default of `java.configuration.runtimes`. The JavaScript servers run on NotepadEX's own Node.js. The choice is kept per project in `python-envs.json` and `toolchains.json` in the settings folder.
@@ -61,6 +63,14 @@ For a Python file the status bar has a list of the project's environments, and f
 A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. If it does not exit, it is ended together with everything it started.
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
+
+### Memory
+
+A server that uses more than half of the computer's memory, together with everything it started, is stopped, and NotepadEX says so. It starts again by itself once. If the same happens within an hour, it stays stopped until "Language Server: Restart". When the computer is almost out of memory, the largest helper program is stopped.
+
+File > Helper Programs lists the language servers, agents and MCP servers with the memory and processor time they use, stops and restarts them, and changes the limit. The limit is kept in `helpers.json` in this computer's settings folder: `{ "memory_limit_gb": 4 }`, `"automatic"` or `false` for none. It does not apply to agents, whose builds may need more, except when memory runs out. A server on another computer, in a container or in WSL is not measured.
+
+The code is in `crates/nex-helpers`.
 
 ### Files and folders
 

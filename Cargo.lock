@@ -7069,6 +7069,7 @@ dependencies = [
  "base64 0.22.1",
  "flate2",
  "nex-core",
+ "nex-helpers",
  "nex-lsp",
  "semver",
  "serde",
@@ -7098,6 +7099,14 @@ name = "nex-grammar"
 version = "0.6.0"
 dependencies = [
  "harper-core",
+]
+
+[[package]]
+name = "nex-helpers"
+version = "0.6.0"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7156,6 +7165,7 @@ dependencies = [
  "lzma-rs",
  "nex-core",
  "nex-fence",
+ "nex-helpers",
  "regex",
  "serde_json",
  "sha2 0.11.3",
@@ -7494,6 +7504,7 @@ dependencies = [
  "nex-ext-host",
  "nex-fence",
  "nex-grammar",
+ "nex-helpers",
  "nex-http",
  "nex-kernel",
  "nex-log",

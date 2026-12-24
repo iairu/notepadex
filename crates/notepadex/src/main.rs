@@ -65,6 +65,8 @@ mod explorer;
 mod ext_host;
 #[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_permissions;
 mod ext_tools;
 mod extensions;
 mod field_keys;
@@ -102,6 +104,8 @@ mod grammar;
 mod hash;
 mod helix;
 mod help;
+#[cfg(not(target_arch = "wasm32"))]
+mod helpers;
 mod hex_view;
 mod hierarchy;
 mod http_client;
@@ -115,6 +119,7 @@ mod integrations;
 mod kanban;
 mod keymap;
 mod lang_prefs;
+mod leaks;
 mod links;
 mod live_blocks;
 mod live_images;
@@ -135,6 +140,8 @@ mod md_mermaid;
 mod md_table;
 mod menu_state;
 mod merge;
+#[cfg(not(target_arch = "wasm32"))]
+mod mermaid_apart;
 mod minimap;
 mod monitor;
 mod motion;
@@ -184,6 +191,8 @@ mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
+#[cfg(not(target_arch = "wasm32"))]
+mod safe_start;
 mod saving;
 mod script_fonts;
 mod scripts;
@@ -254,6 +263,10 @@ fn main() -> eframe::Result {
     npp::apart::run_if_asked();
     // a program that is kept to the project (see fence.rs)
     nex_fence::run_if_asked();
+    // the process that lays out Mermaid diagrams
+    if let Some(code) = mermaid_apart::run_if_asked() {
+        std::process::exit(code);
+    }
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()
@@ -282,7 +295,7 @@ fn main() -> eframe::Result {
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
-    let launch = platform::Launch::parse(args);
+    let mut launch = platform::Launch::parse(args);
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
         let dir = nex_session::instance::absolute(dir);
@@ -298,6 +311,10 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // the last start failed: how to start this time
+    if safe_start::begin(&mut launch) {
+        return Ok(());
+    }
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
     fence::start();
@@ -370,6 +387,9 @@ fn main() -> eframe::Result {
             Ok(app)
         }),
     );
+    if result.is_ok() {
+        safe_start::over();
+    }
     // `--wait --merge`: git asks whether the merge was completed
     let code = merge::exit_code();
     if result.is_ok() && code != 0 {

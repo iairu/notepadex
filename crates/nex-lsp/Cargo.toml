@@ -17,6 +17,8 @@ globset = "0.4"
 toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Stopping servers that use too much memory.
+nex-helpers = { path = "../nex-helpers" }
 # Downloading servers and Node.js (as zedex does), and unpacking them.
 ureq = { version = "2.12", features = ["native-certs", "proxy-from-env"] }
 flate2 = "1"

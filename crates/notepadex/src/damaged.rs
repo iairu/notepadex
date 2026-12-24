@@ -102,7 +102,7 @@ fn readers() -> Vec<Reader> {
             if source.lines().count() > 25 {
                 return false;
             }
-            crate::md_mermaid::to_svg(&source, false).is_ok()
+            crate::md_mermaid::draw(&source, false, true).is_ok()
         }),
         Reader::new("hex", samples(&[HEX]), |b| {
             crate::hex_view::parse_hex(&text(b)).is_some()
