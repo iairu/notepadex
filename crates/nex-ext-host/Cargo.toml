@@ -9,6 +9,7 @@ repository.workspace = true
 [dependencies]
 nex-core = { path = "../nex-core" }
 nex-lsp = { path = "../nex-lsp" }
+nex-helpers = { path = "../nex-helpers" }
 anyhow = "1"
 semver = "1"
 serde = { version = "1", features = ["derive"] }

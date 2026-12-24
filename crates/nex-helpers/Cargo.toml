@@ -1,0 +1,18 @@
+[package]
+name = "nex-helpers"
+description = "The programs that work for NotepadEX (language servers, agents, MCP servers): what each one uses, and stopping those that use too much"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }

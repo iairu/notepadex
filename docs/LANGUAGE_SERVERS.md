@@ -62,6 +62,14 @@ A server that crashes is started again, up to three times in three minutes; "Lan
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
 
+### Memory
+
+A server that uses more than half of the computer's memory, together with everything it started, is stopped, and NotepadEX says so. It starts again by itself once. If the same happens within an hour, it stays stopped until "Language Server: Restart". When the computer is almost out of memory, the largest helper program is stopped.
+
+File > Helper Programs lists the language servers, agents and MCP servers with the memory and processor time they use, stops and restarts them, and changes the limit. The limit is kept in `helpers.json` in this computer's settings folder: `{ "memory_limit_gb": 4 }`, `"automatic"` or `false` for none. It does not apply to agents, whose builds may need more, except when memory runs out. A server on another computer, in a container or in WSL is not measured.
+
+The code is in `crates/nex-helpers`.
+
 ### Files and folders
 
 What a server looks at depends on whether the file is in a folder opened with File > Open Folder as Workspace:

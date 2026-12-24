@@ -368,6 +368,9 @@ pub struct App {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub devcontainers: crate::devcontainer::DevContainers,
     pub trust: crate::trust::Trust,
+    /// File > Helper Programs (crate::helpers).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub helpers: crate::helpers::Helpers,
     /// Questions before secrets are shared (crate::leaks).
     pub leaks: crate::leaks::Leaks,
     /// File > Collaborate (crate::collab).
@@ -958,6 +961,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::helpers::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::devcontainer::palette_entries() {
         out.push(Entry {
             label,
@@ -1368,6 +1378,8 @@ impl App {
             sftp: Default::default(),
             devcontainers: Default::default(),
             trust: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            helpers: Default::default(),
             leaks: Default::default(),
             semantic: Default::default(),
             replace_files: Default::default(),
@@ -2475,6 +2487,10 @@ impl App {
                             && ui.button(crate::trust::MANAGE_TITLE).clicked()
                         {
                             *clicked = Some(crate::trust::CMD_MANAGE);
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if ui.button(crate::helpers::TITLE).clicked() {
+                            *clicked = Some(crate::helpers::CMD_SHOW);
                         }
                     }
                     if *id == cmd::IDM_LANG_USER {
@@ -5291,6 +5307,8 @@ impl App {
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("helpers", || crate::helpers::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("ext_permissions", || {
             crate::ext_permissions::frame(self, &ctx)

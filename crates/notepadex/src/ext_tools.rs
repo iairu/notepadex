@@ -424,7 +424,8 @@ mod desktop {
                         cwd,
                     ),
                 };
-                let client = McpClient::start(&program, &args, &env, dir.as_deref())?;
+                let mut client = McpClient::start(&program, &args, &env, dir.as_deref())?;
+                client.watch(&id, dir.as_deref());
                 let tools = client.tools().unwrap_or_default();
                 let prompts = client.prompts().unwrap_or_default();
                 let resources = client.resources().unwrap_or_default();
