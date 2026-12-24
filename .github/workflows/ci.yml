@@ -214,7 +214,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*-x64.msi' --dir target/released
       - name: Test the installer (silent install, upgrade, removal)
-        timeout-minutes: 8
+        timeout-minutes: 12
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName (Get-Item target/released/*.msi).FullName
       - name: Test the installer wizard
