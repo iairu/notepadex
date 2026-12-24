@@ -8,7 +8,7 @@ description: Windows पर WSL के अंदर की फ़ाइलों
 
 <h2>फ़ाइलें खोलें</h2>
 <ul>
-<li><b>WSL शेल से:</b> <code>notepadex file.txt</code> टाइप करें, या मौजूदा फ़ोल्डर को प्रोजेक्ट के रूप में खोलने के लिए <code>nex .</code> (<code>nex</code>, <code>notepadex</code> का छोटा रूप है)। इंस्टॉलर NotepadEX का <code>bin</code> फ़ोल्डर Windows के <code>PATH</code> में डालता है, जिसे WSL हर distro के <code>PATH</code> में जोड़ देता है; वहाँ की <code>notepadex</code> स्क्रिप्ट Linux पाथ को Windows पाथ में बदलती है और शेल को रोके बिना NotepadEX शुरू करती है। पोर्टेबल .zip के साथ, उसका <code>bin</code> फ़ोल्डर खुद <code>PATH</code> में जोड़ें।</li>
+<li><b>WSL शेल से:</b> <code>notepadex file.txt</code> टाइप करें, या मौजूदा फ़ोल्डर को प्रोजेक्ट के रूप में खोलने के लिए <code>nex .</code> (<code>nex</code>, <code>notepadex</code> का छोटा रूप है)। इंस्टॉलर NotepadEX का <code>bin</code> फ़ोल्डर Windows के <code>PATH</code> में डालता है, जिसे WSL हर distro के <code>PATH</code> में जोड़ देता है; वहाँ की <code>notepadex</code> स्क्रिप्ट Linux पाथ को Windows पाथ में बदलती है और शेल को रोके बिना NotepadEX शुरू करती है। पोर्टेबल .zip के साथ, उसका <code>bin</code> फ़ोल्डर खुद <code>PATH</code> में जोड़ें। पहले कमांड चालू करें; देखें <a href="/docs/getting-started/command-line/">कमांड लाइन</a>।</li>
 <li><b>Windows से:</b> फाईल &gt; खोलें, फोल्डर वर्कस्पेस की तरह और कमांड लाइन <code>\\wsl.localhost\&lt;distro&gt;\…</code> और <code>\\wsl$\&lt;distro&gt;\…</code> पाथ स्वीकार करते हैं। ये आपके कंप्यूटर पर ही हैं, इसलिए इनके लिए Network Path Warning नहीं दिखती।</li>
 </ul>
 <p>सेव करने पर फ़ाइल अपनी जगह पर ही लिखी जाती है, इसलिए उसका मालिक और अनुमतियाँ, जैसे किसी स्क्रिप्ट का executable bit, पहले जैसी रहती हैं, और उसके लाइन एंडिंग भी।</p>
