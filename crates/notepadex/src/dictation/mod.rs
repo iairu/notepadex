@@ -236,7 +236,7 @@ impl Dictation {
         self.read = false;
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "linux"))]
     pub fn choose(&mut self, model: &str) {
         self.load();
         self.settings.model = model.to_string();

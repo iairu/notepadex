@@ -39,6 +39,7 @@ fn press(ui: &mut Ui, label: &str) {
 }
 
 /// Whether something on the screen is called `label`.
+#[cfg(target_os = "linux")]
 fn has(ui: &Ui, label: &str) -> bool {
     ui.seen()
         .iter()

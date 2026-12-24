@@ -4,6 +4,7 @@
 use super::driver::{Seen, Ui};
 use super::{isolated, work_dir};
 use std::path::{Path, PathBuf};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 /// An installation of Node.js that only says its version: one that the
