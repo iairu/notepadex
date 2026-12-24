@@ -1843,10 +1843,28 @@ mod tests {
     }
 
     #[test]
-    fn the_web_app_only_joins() {
-        let joins: Vec<i32> = WEB.iter().map(|&i| MENU[i].1).collect();
-        assert_eq!(joins, [CMD_JOIN, CMD_WINDOW, CMD_PANEL, 0, CMD_LEAVE]);
-        assert!(MENU[..4].iter().all(|m| is_sharing(m.1)));
+    fn the_web_app_shares_documents_only() {
+        let web: Vec<i32> = WEB.iter().map(|&i| MENU[i].1).collect();
+        assert_eq!(
+            web,
+            [
+                CMD_SHARE,
+                CMD_STOP_SHARING,
+                CMD_COPY_INVITE,
+                0,
+                CMD_JOIN,
+                CMD_WINDOW,
+                CMD_PANEL,
+                CMD_TERMINAL,
+                0,
+                CMD_LEAVE
+            ]
+        );
+        // everything else is what the web app says it does not have
+        for (i, (title, id)) in MENU.iter().enumerate() {
+            let missing = !WEB.contains(&i) && *id != 0;
+            assert_eq!(is_sharing(*id) || is_calling(*id), missing, "{title}");
+        }
     }
 
     #[test]

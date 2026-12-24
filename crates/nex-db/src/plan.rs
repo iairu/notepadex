@@ -246,7 +246,11 @@ fn operator(n: roxmltree::Node) -> Step {
         title.push_str(&format!(" ({logical})"));
     }
     let mut step = Step {
-        rows: number(n, "EstimateRows"),
+        // (it says the rows of each run)
+        rows: number(n, "EstimateRows").map(|r| {
+            let more = |k| number(n, k).unwrap_or(0.0);
+            r * (1.0 + more("EstimateRebinds") + more("EstimateRewinds"))
+        }),
         cost: number(n, "EstimatedTotalSubtreeCost"),
         full_scan: matches!(name, "Table Scan" | "Clustered Index Scan"),
         ..Default::default()
@@ -300,7 +304,8 @@ fn operator(n: roxmltree::Node) -> Step {
 
 /// Works out each step's own part of the time, or else of the cost.
 fn shares(steps: &mut [Step], own: bool) {
-    let timed = steps.iter().any(|s| s.ms.is_some());
+    // SQL Server counts whole milliseconds: a quick query took none
+    let timed = steps.iter().any(|s| s.ms.is_some_and(|m| m > 0.0));
     let value = |s: &Step| if timed { s.ms } else { s.cost };
     // with its parts; a step that does not say has theirs
     let mut whole = vec![0.0f64; steps.len()];
