@@ -4500,11 +4500,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
 dependencies = [
  "cfg-if",
- "js-sys",
  "libc",
  "r-efi 5.3.0",
  "wasip2",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -6930,7 +6928,6 @@ dependencies = [
  "base64 0.22.1",
  "futures-channel",
  "futures-util",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "gloo-timers",
  "if-addrs",
@@ -6984,7 +6981,7 @@ dependencies = [
  "chardetng",
  "clock",
  "encoding_rs",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "hkdf",
  "hmac",
  "lz4_flex",
@@ -7147,7 +7144,7 @@ version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "hmac",
  "libc",
  "nex-core",
@@ -7233,7 +7230,7 @@ version = "0.6.0"
 dependencies = [
  "axum",
  "futures-util",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "hyper",
  "hyper-util",
  "sha2 0.11.3",
@@ -7245,7 +7242,7 @@ dependencies = [
 name = "nex-session"
 version = "0.6.0"
 dependencies = [
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "roxmltree",
  "serde_json",
 ]
@@ -7289,7 +7286,7 @@ version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "chacha20poly1305",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "hkdf",
  "hmac",
  "ignore",
@@ -7493,7 +7490,7 @@ dependencies = [
  "flate2",
  "fontique 0.14.0",
  "futures-util",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "hayro",
  "http",
  "http-body",
