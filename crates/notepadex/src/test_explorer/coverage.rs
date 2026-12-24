@@ -1,5 +1,6 @@
 //! Code coverage: what LCOV files (cargo-llvm-cov, Jest, Vitest), Go's
-//! cover profiles and coverage.py's JSON say about each line.
+//! cover profiles, coverage.py's JSON, JaCoCo's and Cobertura's XML and
+//! Ruby's counts say about each line.
 
 use super::place::Place;
 use super::LineCoverage;
@@ -13,6 +14,12 @@ pub enum Format {
     Lcov,
     GoProfile,
     CoveragePy,
+    /// Maven and Gradle.
+    Jacoco,
+    /// dotnet and PHPUnit.
+    Cobertura,
+    /// What our script in RSpec and Minitest writes.
+    Ruby,
 }
 
 /// The coverage of a file, and the lines it had then: the lines that are
@@ -67,11 +74,21 @@ pub fn on_lines(file: &FileCoverage, now: &[u64]) -> Lines {
         .collect()
 }
 
-pub fn parse(format: Format, text: &str, of: &Place, module: &str) -> HashMap<PathBuf, Lines> {
+/// `name`: the report's own path.
+fn parse(
+    format: Format,
+    name: &str,
+    text: &str,
+    of: &Place,
+    module: &str,
+) -> HashMap<PathBuf, Lines> {
     match format {
         Format::Lcov => lcov(text, of),
         Format::GoProfile => go_profile(text, of, module),
         Format::CoveragePy => coverage_py(text, of),
+        Format::Jacoco => jacoco(name, text, of),
+        Format::Cobertura => cobertura(text, of),
+        Format::Ruby => ruby(text, of),
     }
 }
 
@@ -206,15 +223,151 @@ fn coverage_py(text: &str, of: &Place) -> HashMap<PathBuf, Lines> {
     out
 }
 
-/// Reads the text of a coverage file and the files it is about. Files that
-/// are gone are left out.
+/// JaCoCo names a file by its package: it is looked for in the source
+/// folders of the project whose report this is. Those that are not there
+/// are left out by [`load`].
+fn jacoco(name: &str, text: &str, of: &Place) -> HashMap<PathBuf, Lines> {
+    const SOURCES: &[&str] = &[
+        "src/main/java",
+        "src/main/kotlin",
+        "src/main/groovy",
+        "src/main/scala",
+        "src",
+    ];
+    let mut out = HashMap::new();
+    let Some(d) = super::xml::parse_xml(text) else {
+        return out;
+    };
+    let name = name.replace('\\', "/");
+    let module = ["target/site/", "build/reports/"]
+        .iter()
+        .find_map(|p| name.rfind(p).map(|i| name[..i].trim_end_matches('/')))
+        .unwrap_or("");
+    let packages = d.descendants().filter(|n| n.has_tag_name("package"));
+    for file in packages.flat_map(|p| p.children().filter(|n| n.has_tag_name("sourcefile"))) {
+        let package = file.parent().and_then(|p| p.attribute("name"));
+        let own = file.attribute("name").unwrap_or("");
+        let number = |n: &roxmltree::Node, a: &str| -> u64 {
+            n.attribute(a).and_then(|v| v.parse().ok()).unwrap_or(0)
+        };
+        let lines: Lines = file
+            .children()
+            .filter(|n| n.has_tag_name("line"))
+            .filter_map(|n| {
+                let line = (number(&n, "nr") as usize).checked_sub(1)?;
+                let hits = u64::from(number(&n, "ci") > 0);
+                let partial = hits > 0 && number(&n, "mb") > 0;
+                Some((line, LineCoverage { hits, partial }))
+            })
+            .collect();
+        for s in SOURCES {
+            let parts = [module, s, package.unwrap_or(""), own];
+            let parts: Vec<&str> = parts.into_iter().filter(|p| !p.is_empty()).collect();
+            out.insert(of.file(&parts.join("/")), lines.clone());
+        }
+    }
+    out
+}
+
+/// Files are named from one of the source folders the report lists.
+fn cobertura(text: &str, of: &Place) -> HashMap<PathBuf, Lines> {
+    let mut out: HashMap<PathBuf, Lines> = HashMap::new();
+    let Some(d) = super::xml::parse_xml(text) else {
+        return out;
+    };
+    let sources: Vec<&str> = d
+        .descendants()
+        .filter(|n| n.has_tag_name("source"))
+        .filter_map(|n| n.text())
+        .filter(|t| !t.trim().is_empty())
+        // coverlet: "/" alone, the rest is in the file's name
+        .map(|t| t.trim().trim_end_matches(['/', '\\']))
+        .collect();
+    for class in d.descendants().filter(|n| n.has_tag_name("class")) {
+        let Some(name) = class.attribute("filename") else {
+            continue;
+        };
+        let mut files = vec![of.file(name)];
+        files.extend(sources.iter().map(|s| of.file(&format!("{s}/{name}"))));
+        files.dedup();
+        // the lines of the class, not again those of its methods
+        let lines = class.children().filter(|n| n.has_tag_name("lines"));
+        for l in lines
+            .flat_map(|n| n.children())
+            .filter(|n| n.has_tag_name("line"))
+        {
+            let number = l.attribute("number").and_then(|n| n.parse::<usize>().ok());
+            let Some(line) = number.and_then(|n| n.checked_sub(1)) else {
+                continue;
+            };
+            let hits: u64 = l
+                .attribute("hits")
+                .and_then(|h| h.parse().ok())
+                .unwrap_or(0);
+            let part = l
+                .attribute("condition-coverage")
+                .is_some_and(|c| !c.starts_with("100"));
+            for f in &files {
+                let c = out.entry(f.clone()).or_default().entry(line).or_default();
+                c.hits = c.hits.max(hits);
+                c.partial |= part && hits > 0;
+            }
+        }
+    }
+    out
+}
+
+fn ruby(text: &str, of: &Place) -> HashMap<PathBuf, Lines> {
+    let mut out = HashMap::new();
+    let v: serde_json::Value = serde_json::from_str(text).unwrap_or_default();
+    for (file, found) in v.as_object().into_iter().flatten() {
+        let mut lines = Lines::new();
+        for (i, hits) in found["lines"].as_array().into_iter().flatten().enumerate() {
+            if let Some(hits) = hits.as_u64() {
+                lines.insert(
+                    i,
+                    LineCoverage {
+                        hits,
+                        partial: false,
+                    },
+                );
+            }
+        }
+        for l in found["partial"].as_array().into_iter().flatten() {
+            let line = l.as_u64().and_then(|l| (l as usize).checked_sub(1));
+            if let Some(c) = line.and_then(|l| lines.get_mut(&l)) {
+                c.partial = c.hits > 0;
+            }
+        }
+        out.insert(of.file(file), lines);
+    }
+    out
+}
+
+/// Reads the texts of coverage files, by their paths, and the files they
+/// are about. Files that are gone are left out.
 pub fn load(
     format: Format,
-    text: &str,
+    texts: &[(String, String)],
     of: &Place,
     module: &str,
 ) -> Result<HashMap<PathBuf, FileCoverage>, String> {
-    let mut found = parse(format, text, of, module);
+    let mut found: HashMap<PathBuf, Lines> = HashMap::new();
+    for (name, text) in texts {
+        for (file, lines) in parse(format, name, text, of, module) {
+            let all = found.entry(file).or_default();
+            for (l, new) in lines {
+                let c = all.entry(l).or_insert(LineCoverage {
+                    hits: 0,
+                    partial: new.partial,
+                });
+                // a run may have taken the branches another left out
+                c.partial = (c.partial || c.hits == 0) && (new.partial || new.hits == 0);
+                c.hits = c.hits.saturating_add(new.hits);
+                c.partial &= c.hits > 0;
+            }
+        }
+    }
     found.retain(|_, lines| !lines.is_empty());
     of.read_ahead(found.keys())?;
     Ok(found
@@ -241,7 +394,7 @@ mod tests {
     #[test]
     fn lcov_lines_and_branches() {
         let text = "TN:\nSF:src/cart.js\nFNDA:3,sum\nDA:2,3\nDA:8,1\nDA:9,0\nBRDA:8,0,0,0\nBRDA:8,0,1,1\nend_of_record\nSF:/abs/x.rs\nDA:1,2\nDA:1,1\n";
-        let f = parse(Format::Lcov, text, &Place::local(Path::new("/p")), "");
+        let f = parse(Format::Lcov, "", text, &Place::local(Path::new("/p")), "");
         assert_eq!(
             show(&f[Path::new("/p/src/cart.js")]),
             ["2:3", "8:1~", "9:0"]
@@ -254,6 +407,7 @@ mod tests {
         let text = "mode: set\nexample.com/m/a/a.go:4.2,5.1 1 1\nexample.com/m/a/a.go:8.2,8.12 1 0\nexample.com/m/a/a.go:8.12,10.3 1 1\nexample.com/m/a/a.go:4.2,5.1 1 0\n";
         let f = parse(
             Format::GoProfile,
+            "",
             text,
             &Place::local(Path::new("/p")),
             "example.com/m",
@@ -267,7 +421,13 @@ mod tests {
     #[test]
     fn coverage_py_json() {
         let text = r#"{"files": {"shop.py": {"executed_lines": [1, 2], "missing_lines": [3], "missing_branches": [[2, 3]]}}}"#;
-        let f = parse(Format::CoveragePy, text, &Place::local(Path::new("/p")), "");
+        let f = parse(
+            Format::CoveragePy,
+            "",
+            text,
+            &Place::local(Path::new("/p")),
+            "",
+        );
         assert_eq!(show(&f[Path::new("/p/shop.py")]), ["1:1", "2:1~", "3:0"]);
     }
 

@@ -105,6 +105,16 @@ fn toolbar(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
             any && !running,
         );
         button(
+            if app.tests.on_save {
+                "✔ On Save"
+            } else {
+                "On Save"
+            },
+            "Run the tests a file affects each time it is saved",
+            CMD_ON_SAVE,
+            true,
+        );
+        button(
             "⟳",
             "Look for tests again",
             CMD_REFRESH,
@@ -248,8 +258,8 @@ fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
             ui.label("No tests were found.");
             ui.add_space(4.0);
             ui.label(
-                "Open a folder with a Rust, Python, JavaScript, TypeScript or Go project: \
-                 the tests of cargo test, pytest, Jest, Vitest and go test are listed here.",
+                "Open a folder with a Rust, Python, JavaScript, TypeScript, Go, Java, C#, C++, \
+                 PHP or Ruby project: its tests are listed here.",
             );
         } else if !t.projects.is_empty() {
             ui.label("No test matches.");
@@ -324,7 +334,9 @@ fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
                 let mut right = r.right() - 2.0;
                 let mut on_button = false;
                 if hot && t.running.is_none() {
-                    let debugs = n.test && n.id.as_ref().is_some_and(|i| i.container != "doc");
+                    let debugs = n.test
+                        && p.framework.debugs()
+                        && n.id.as_ref().is_some_and(|i| debugged(&i.container));
                     let buttons = [
                         ("▶", "Run", Mode::Run, true),
                         ("🐞", "Debug", Mode::Debug, debugs),
@@ -407,10 +419,17 @@ fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
         });
 }
 
+/// Rust's doc tests and the programs only CTest knows cannot be debugged.
+fn debugged(container: &str) -> bool {
+    !matches!(container, "doc" | "CTest")
+}
+
 fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
     let free = app.tests.running.is_none();
     let what = if n.test { "Test" } else { "Tests" };
     let doc = n.id.as_ref().is_some_and(|i| i.container == "doc");
+    let debugs = app.tests.projects[n.project].framework.debugs()
+        && n.id.as_ref().is_some_and(|i| debugged(&i.container));
     let entries = [
         (format!("Run {what}"), Mode::Run, free),
         (
@@ -421,7 +440,7 @@ fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
         (
             "Debug Test".to_string(),
             Mode::Debug,
-            free && n.test && !doc,
+            free && n.test && debugs,
         ),
     ];
     for (label, mode, on) in entries {
