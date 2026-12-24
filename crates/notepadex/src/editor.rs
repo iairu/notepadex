@@ -166,6 +166,8 @@ pub struct ViewState {
     /// An AI completion offered at the caret (crate::ai_complete), shown
     /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
     pub ghost: Option<Ghost>,
+    /// Some of it was just taken with a key.
+    pub ghost_taken: bool,
     /// The edit predicted to come next, maybe elsewhere in the document
     /// (crate::ai_complete): Tab goes there, Tab again makes it, Esc drops
     /// it.
@@ -213,6 +215,9 @@ pub struct Ghost {
     /// The document revision it was made for: any other edit drops it.
     pub revision: u64,
     pub text: String,
+    /// How many characters after the caret go when all of it is taken:
+    /// closing brackets that `text` has in its middle.
+    pub over: usize,
 }
 
 impl Ghost {
@@ -253,7 +258,8 @@ impl Ghost {
 }
 
 /// Puts the first `n` characters of the ghost text into the document as
-/// one undo step; the rest stays offered.
+/// one undo step; the rest stays offered. With the last of it go the
+/// characters it takes the place of.
 pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
     let Some(g) = view.ghost.take() else {
         return;
@@ -262,8 +268,14 @@ pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
     let rest: String = g.text.chars().skip(n).collect();
     let part = part.replace('\n', doc.eol.as_str());
     doc.begin_undo_group();
+    if rest.is_empty() && g.over > 0 {
+        let end = (g.at + g.over).min(doc.line_end(doc.line_of(g.at)));
+        doc.replace_range(g.at, end, "");
+        doc.set_caret(g.at, false);
+    }
     doc.insert(&part);
     doc.end_undo_group();
+    view.ghost_taken = true;
     view.desired_col = None;
     view.reveal_caret = true;
     if !rest.is_empty() {
@@ -271,6 +283,7 @@ pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
             at: doc.sel.caret,
             revision: doc.revision(),
             text: rest,
+            over: g.over,
         });
     }
 }
@@ -4783,6 +4796,19 @@ fn show_editor(
                 let mut lines = g.text.split('\n');
                 let first_line = lines.next().unwrap_or_default();
                 let shown = expand_tabs(&before, first_line, tab);
+                if g.over > 0 {
+                    // what it takes the place of is not shown twice
+                    let over = doc.slice(caret, caret + g.over);
+                    let cols = expand_tabs(&before, &over, tab).chars().count();
+                    let x = caret_x + shown.chars().count() as f32 * char_w;
+                    let r =
+                        Rect::from_min_size(pos2(x, caret_y), vec2(cols as f32 * char_w, caret_h))
+                            .intersect(clip);
+                    painter.rect_filled(r, 0.0, k.bg);
+                    if pf.current_line == LineIndicator::Highlight {
+                        painter.rect_filled(r, 0.0, k.current_line);
+                    }
+                }
                 if !shown.is_empty() {
                     painter.text(
                         pos2(caret_x, caret_y),
@@ -6277,6 +6303,7 @@ mod tests {
                 at: 8,
                 revision: doc.revision(),
                 text: "foo_bar(1);\nnext".into(),
+                over: 0,
             }),
             ..Default::default()
         };
@@ -6298,8 +6325,24 @@ mod tests {
             at: 3,
             revision: doc.revision(),
             text: "x".into(),
+            over: 0,
         };
         assert!(!g.live(&doc, &view));
+        // brackets after the caret that the completion has in its middle
+        let mut doc = Document::from_bytes(b"if ()\nend");
+        doc.set_caret(4, false);
+        view.ghost = Some(Ghost {
+            at: 4,
+            revision: doc.revision(),
+            text: "x) {".into(),
+            over: 1,
+        });
+        take_ghost(&mut doc, &mut view, 1);
+        assert_eq!(doc.text(), "if (x)\nend");
+        take_ghost(&mut doc, &mut view, 3);
+        assert_eq!(doc.text(), "if (x) {\nend");
+        doc.undo();
+        assert_eq!(doc.text(), "if (x)\nend");
     }
 
     #[test]

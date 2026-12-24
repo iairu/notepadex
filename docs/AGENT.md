@@ -161,6 +161,24 @@ ollama pull qwen2.5-coder:1.5b
 Other models get the document with the caret marked and are asked for the
 missing text alone; they are slower.
 
+**GitHub Copilot.** On the desktop, AI Completion Settings can take the
+completions from GitHub Copilot instead of a model. **Install and Sign In**
+downloads GitHub's own language server for editors
+(`@github/copilot-language-server` on npm, about 150 MB, into `lsp-servers`
+in the settings folder; one on `PATH` is used if there is one) and then
+shows a code to enter on GitHub. The account needs a Copilot plan; there is
+a free one. The keys, the pause and the most lines are the same. The
+documents you complete in are sent to GitHub, which also hears which
+completions were shown and taken; the server's telemetry setting is off.
+Files that hold secrets by their name (`.env`, keys, passwords) and encrypted
+documents are never sent. Copilot learns of your other open files and the
+project's folders only when you tick **Let Copilot use other open files and
+the project's folders**. For
+Copilot on a GitHub Enterprise server, enter its address in the settings
+window. NotepadEX looks for a newer language server once a day and uses it at
+the next start. Predict the Next Edit works with Copilot too. The web app has
+no Copilot.
+
 **Web app.** The page talks to Ollama from your browser, so Ollama has to
 allow the page's origin. Start it with
 `OLLAMA_ORIGINS=https://www.notepadex.com ollama serve` (the settings
