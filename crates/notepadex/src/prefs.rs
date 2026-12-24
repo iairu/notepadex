@@ -669,7 +669,11 @@ pub fn save_all_confirm(app: &mut App) {
 
 pub fn save_all(app: &mut App) {
     for i in 0..app.tabs.len() {
-        if app.tabs[i].doc.is_dirty() && !app.save_in_background(i, false) {
+        // (one that waits for an answer does not hold up the others)
+        if app.tabs[i].doc.is_dirty()
+            && !app.save_in_background(i, false)
+            && !crate::lossy_save::asks(app, i)
+        {
             break;
         }
     }

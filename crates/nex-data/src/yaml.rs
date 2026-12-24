@@ -345,7 +345,9 @@ impl Builder<'_> {
             .and_then(|f| self.tree.nodes[f.id].children.last())
             .map_or(0, |c| self.tree.nodes[*c].entry.end);
         let flow = self.stack.last().is_some_and(|f| f.flow);
-        let line = gaps::line_start(self.text, range.start).max(floor);
+        let line = gaps::line_start(self.text, range.start)
+            .max(floor)
+            .min(range.start);
         let lead = &self.text[line..range.start];
         let mark = lead.trim_end();
         let start = if !flow && mark.ends_with('?') {

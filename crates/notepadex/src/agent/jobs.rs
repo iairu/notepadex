@@ -311,7 +311,7 @@ pub(super) fn begin(app: &mut App, ctx: &egui::Context, then: Then) {
         .tabs
         .iter()
         .filter(|t| !t.split.shadow && t.doc.is_dirty() && !t.doc.is_encrypted())
-        .filter_map(|t| Some((t.doc.path.clone()?, t.doc.file_bytes().ok()?)))
+        .filter_map(|t| Some((t.doc.path.clone()?, t.doc.whole_bytes().ok()?)))
         .collect();
     let (tx, rx) = std::sync::mpsc::channel();
     let wake = ctx.clone();

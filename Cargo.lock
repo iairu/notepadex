@@ -4078,7 +4078,7 @@ version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "371ed091fc542446597d799cc6fe2839f763edd49b89208b4cad2973674452dd"
 dependencies = [
- "roxmltree 0.21.2",
+ "roxmltree",
 ]
 
 [[package]]
@@ -4122,7 +4122,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parlance",
  "read-fonts 0.46.0",
- "roxmltree 0.21.2",
+ "roxmltree",
  "smallvec",
  "windows 0.62.2",
  "windows-core 0.62.2",
@@ -4144,7 +4144,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parlance",
  "read-fonts 0.47.0",
- "roxmltree 0.21.2",
+ "roxmltree",
  "smallvec",
  "windows 0.62.2",
  "windows-core 0.62.2",
@@ -6962,7 +6962,7 @@ dependencies = [
  "pulldown-cmark",
  "ratex-font",
  "ratex-parser",
- "roxmltree 0.20.0",
+ "roxmltree",
  "sha1 0.11.0",
  "unicode-width 0.2.3",
  "zip 9.10.0",
@@ -6994,6 +6994,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-damaged"
+version = "0.6.0"
+dependencies = [
+ "nex-convert",
+ "nex-core",
+ "nex-data",
+ "nex-diagram",
+ "nex-ext",
+ "nex-http",
+ "nex-kernel",
+ "nex-log",
+ "nex-redraw",
+ "nex-session",
+ "nex-spell",
+ "nex-syntax",
+ "nex-umlet",
+ "nex-xlsx",
+ "zip 9.10.0",
+]
+
+[[package]]
 name = "nex-data"
 version = "0.6.0"
 dependencies = [
@@ -7010,7 +7031,7 @@ dependencies = [
  "futures-util",
  "mysql",
  "nex-core",
- "roxmltree 0.21.2",
+ "roxmltree",
  "rusqlite",
  "rustls",
  "rustls-native-certs 0.8.5",
@@ -7031,7 +7052,7 @@ version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "miniz_oxide 0.8.9",
- "roxmltree 0.20.0",
+ "roxmltree",
  "serde_json",
 ]
 
@@ -7201,7 +7222,7 @@ name = "nex-session"
 version = "0.6.0"
 dependencies = [
  "getrandom 0.3.4",
- "roxmltree 0.20.0",
+ "roxmltree",
  "serde_json",
 ]
 
@@ -7243,9 +7264,13 @@ name = "nex-sync"
 version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
+ "chacha20poly1305",
  "getrandom 0.3.4",
+ "hkdf",
+ "hmac",
  "ignore",
  "js-sys",
+ "nex-core",
  "pollster 0.4.0",
  "serde",
  "serde_json",
@@ -7264,7 +7289,7 @@ version = "0.6.0"
 dependencies = [
  "js-sys",
  "nex-core",
- "roxmltree 0.20.0",
+ "roxmltree",
  "streaming-iterator",
  "tree-sitter",
  "tree-sitter-ada",
@@ -7353,7 +7378,7 @@ dependencies = [
 name = "nex-umlet"
 version = "0.6.0"
 dependencies = [
- "roxmltree 0.20.0",
+ "roxmltree",
 ]
 
 [[package]]
@@ -7371,7 +7396,7 @@ dependencies = [
 name = "nex-xlsx"
 version = "0.6.0"
 dependencies = [
- "roxmltree 0.20.0",
+ "roxmltree",
  "zip 9.10.0",
 ]
 
@@ -7464,6 +7489,7 @@ dependencies = [
  "nex-collab",
  "nex-convert",
  "nex-core",
+ "nex-damaged",
  "nex-data",
  "nex-db",
  "nex-diagram",
@@ -7498,7 +7524,7 @@ dependencies = [
  "raw-window-handle",
  "reqwest 0.13.5",
  "resvg",
- "roxmltree 0.20.0",
+ "roxmltree",
  "rten",
  "rustybuzz",
  "serde",
@@ -9740,15 +9766,9 @@ dependencies = [
 
 [[package]]
 name = "roxmltree"
-version = "0.20.0"
+version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
-
-[[package]]
-name = "roxmltree"
-version = "0.21.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
+checksum = "4a9cd7b33b8883867a277a43930e18c9ba8a6e0c4950fddc95e4bab50609787a"
 dependencies = [
  "memchr",
 ]
@@ -13216,7 +13236,7 @@ dependencies = [
  "kurbo",
  "log",
  "pico-args",
- "roxmltree 0.21.2",
+ "roxmltree",
  "simplecss",
  "siphasher",
  "skrifa 0.50.0",

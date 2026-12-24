@@ -278,7 +278,7 @@ fn rescue_unsaved(app: &App) {
         if !d.is_dirty() || t.split.shadow || d.is_outside() || (in_session && !d.is_encrypted()) {
             continue;
         }
-        let Ok(bytes) = d.file_bytes() else { continue };
+        let Ok(bytes) = d.whole_bytes() else { continue };
         let name: String = t
             .name()
             .chars()

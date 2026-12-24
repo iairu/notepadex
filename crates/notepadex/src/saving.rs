@@ -224,9 +224,31 @@ mod desktop {
     pub fn start(app: &mut App, index: usize, ask: bool) -> Option<u64> {
         let (path, becomes) = target(app, index, ask)?;
         crate::editorconfig::before_save(app, index, &path);
+        start_to(app, index, path, becomes, !ask)
+    }
+
+    /// Begins to save tab `index` to `path`. When characters would be lost,
+    /// nothing begins but a question ([`crate::lossy_save`]). `backs_up`:
+    /// as Preferences > Backup says.
+    pub fn start_to(
+        app: &mut App,
+        index: usize,
+        path: PathBuf,
+        becomes: bool,
+        backs_up: bool,
+    ) -> Option<u64> {
         let taken = crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.begin_save());
         let (content, mark) = match taken {
             Ok(taken) => taken,
+            Err(e) if nex_core::Lost::is_reason(&e) => {
+                let then = crate::lossy_save::Then::Save {
+                    path,
+                    becomes,
+                    backs_up,
+                };
+                crate::lossy_save::ask(app, index, then);
+                return None;
+            }
             Err(e) => {
                 failed(app, &path, &e);
                 return None;
@@ -238,7 +260,7 @@ mod desktop {
             return Some(j.id);
         }
         // Preferences > Backup: Backup on save
-        let backup = (!ask && app.tabs[index].doc.path.is_some())
+        let backup = (backs_up && app.tabs[index].doc.path.is_some())
             .then(|| crate::file_prefs::backup(app, &path))
             .flatten();
         let saves = &mut app.saves;

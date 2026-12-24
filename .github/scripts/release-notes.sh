@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints the notes of a release: the list GitHub makes of the merged pull
-# requests, then a thank you that names every contributor. A summary replaces
+# requests, then a thank you that names every person who contributed (not
+# Claude, dependabot or other bots). A summary replaces
 # the list later (.github/release-notes/README.md).
 #
 #   .github/scripts/release-notes.sh <tag> <commit>
@@ -17,12 +18,12 @@ sha="${2:?usage: release-notes.sh <tag> <commit>}"
 changes=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
   -f tag_name="$tag" -f target_commitish="$sha" --jq .body)
 
-# People are mentioned, so GitHub shows their pictures on the release. An app
-# (dependabot) cannot be mentioned and gets a link.
+# People are mentioned, so GitHub shows their pictures on the release. Claude
+# and bots such as dependabot are not named.
 names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/contributors?per_page=100" \
-  --jq '.[] | if .type == "Bot" then "[\(.login)](\(.html_url))" else "@\(.login)" end')
+  --jq '.[] | select(.type != "Bot" and .login != "claude") | "@\(.login)"')
 if [ -z "$names" ]; then
-  echo "error: GitHub listed no contributors of $GITHUB_REPOSITORY" >&2
+  echo "error: GitHub listed no people who contributed to $GITHUB_REPOSITORY" >&2
   exit 1
 fi
 # a, b and c
