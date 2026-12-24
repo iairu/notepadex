@@ -34,7 +34,7 @@ pub fn plain(s: &str) -> String {
 }
 
 /// A failure's place, with the text its line has now.
-fn place(of: &Place, file: PathBuf, line: usize) -> Option<(PathBuf, usize, String)> {
+pub fn place(of: &Place, file: PathBuf, line: usize) -> Option<(PathBuf, usize, String)> {
     let line = line.checked_sub(1)?;
     let text = of.text(&file)?;
     let text = text.lines().nth(line)?.to_string();
@@ -56,7 +56,7 @@ fn first_place(of: &Place, text: &str) -> Option<(PathBuf, usize, String)> {
         })
 }
 
-fn first_line(text: &str) -> String {
+pub fn first_line(text: &str) -> String {
     text.lines()
         .map(str::trim)
         .find(|l| !l.is_empty())

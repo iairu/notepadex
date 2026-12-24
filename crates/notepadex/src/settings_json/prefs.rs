@@ -1098,6 +1098,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "run_affected_tests_on_save",
+        "NotepadEXView/testsOnSave",
+        Bool,
+        "Run > Tests > Run Affected Tests on Save",
+    ),
+    (
+        "view",
         "image_viewer",
         "NotepadEXView/imageViewer",
         Bool,
