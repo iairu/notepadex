@@ -99,7 +99,7 @@ pub fn download(install_dir: &Path, progress: impl Fn(u64, u64)) -> Result<PathB
     let dir = own.join(version);
     let _ = std::fs::remove_dir_all(&new);
     std::fs::create_dir_all(&new).map_err(|e| e.to_string())?;
-    let done = install::unpack("server.tgz", &bytes, &new, PROGRAM).and_then(|_| {
+    let done = install::unpack("server.tgz", &bytes, &new, PROGRAM, cfg!(windows)).and_then(|_| {
         let _ = std::fs::remove_dir_all(&dir);
         install::rename(&new, &dir)
     });

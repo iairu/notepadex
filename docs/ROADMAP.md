@@ -95,6 +95,11 @@ Principles:
   `syntax_errors` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
+- Everything in Preferences, the View menu and the windows with settings of their own is in
+  `settings.json` too, and a change made in the program is written there. Preferences > All
+  settings lists it all.
+- Shortcuts that work in one place only (editor, terminal, Explorer, Search results, Agent
+  Panel): Settings > Shortcut Mapper > Modify > Works in.
 - Search by Meaning (Search > Search by Meaning): questions in plain language over the
   workspace folders and the notes folder. An embedding model (the user's Ollama; OpenAI or
   OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning

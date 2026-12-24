@@ -30,6 +30,7 @@ pub mod guard;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod list;
 pub mod msgs;
+pub mod panels;
 pub mod popup;
 pub mod sci;
 #[cfg(any(windows, test))]
@@ -41,6 +42,10 @@ pub mod apart;
 mod host;
 #[cfg(windows)]
 mod link;
+#[cfg(windows)]
+mod menubar;
+#[cfg(windows)]
+mod place;
 #[cfg(windows)]
 mod win;
 
@@ -115,6 +120,10 @@ pub struct NppPlugins {
     /// The sizes of the plugin panels' docks and frames, kept in
     /// config.xml.
     pub docking: PluginDocking,
+    /// The plugin panels that are open, as config.xml has them.
+    pub open_panels: String,
+    /// Where the plugin panels shown in docks were drawn this frame.
+    pub bodies: Vec<(u16, egui::Rect)>,
     /// What plugins were told of lists and call tips.
     #[cfg(test)]
     pub told: Vec<popup::Notice>,
@@ -134,11 +143,19 @@ pub struct PluginDocking {
     /// Floating panels' frames by panel name: x, y, width, height in
     /// screen pixels.
     pub floats: std::collections::BTreeMap<String, [i32; 4]>,
+    /// The panels open at the last exit, until the plugins are loaded
+    /// ([`panels::open_value`]).
+    pub reopen: Option<String>,
 }
 
 impl PluginDocking {
     /// The sizes the docks start at: left, right, top, bottom.
     pub const DEFAULT: [f32; 4] = [260.0, 260.0, 180.0, 180.0];
+
+    /// The size a dock has when a plugin's panel opens it.
+    pub fn size(&self, side: usize) -> f32 {
+        self.sizes[side].unwrap_or(Self::DEFAULT[side])
+    }
 
     /// A dock's size for config.xml: empty while it has its first size.
     pub fn size_value(&self, side: usize) -> String {
@@ -185,6 +202,14 @@ impl PluginDocking {
                 self.floats.insert(name.to_string(), [x, y, w, h]);
             }
         }
+    }
+}
+
+impl NppPlugins {
+    /// The plugins' panels that are open, for config.xml.
+    pub fn open_panels_value(&self) -> String {
+        let pending = self.docking.reopen.clone();
+        pending.unwrap_or_else(|| self.open_panels.clone())
     }
 }
 
@@ -307,12 +332,35 @@ pub fn failures(app: &App) -> Vec<(std::path::PathBuf, String)> {
     Vec::new()
 }
 
-/// The docks of the plugins' panels, around the editor.
-pub fn docks_ui(app: &mut App, ui: &mut egui::Ui) {
+/// The room of plugin panel `n` in its dock: its window is put there at
+/// the end of the frame ([`frame_end`]).
+pub fn panel_ui(app: &mut App, ui: &mut egui::Ui, n: u16) {
+    let body = ui.available_rect_before_wrap();
+    ui.allocate_rect(body, egui::Sense::hover());
+    app.npp.bodies.push((n, body));
+}
+
+/// After everything is drawn: puts the windows of plugins where their
+/// panels are, below the menus and dialogs over them.
+pub fn frame_end(app: &mut App, ctx: &egui::Context) {
+    let bodies = std::mem::take(&mut app.npp.bodies);
     #[cfg(windows)]
-    win::docks(app, ui);
+    place::sync(app, ctx, bodies);
     #[cfg(not(windows))]
-    let _ = (app, ui);
+    let _ = (bodies, ctx);
+}
+
+/// Gives a command of NotepadEX to the plugins that took over the window's
+/// messages, as Notepad++'s menu does. True when that ran it, or a plugin
+/// had something else in mind for it.
+pub fn intercept(app: &mut App, id: i32) -> bool {
+    #[cfg(windows)]
+    return menubar::intercept(app, id);
+    #[cfg(not(windows))]
+    {
+        let _ = (app, id);
+        false
+    }
 }
 
 /// The plugins' submenus in the Plugins menu.
@@ -491,6 +539,7 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
             return 0;
         };
         let data = app.npp.docs.entry(tab.id).or_default();
+        data.bytes = true;
         let mut sci = sci::Sci {
             doc: &mut tab.doc,
             view: &mut tab.view,
@@ -499,6 +548,27 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
         };
         let mut effects = Vec::new();
         let r = sci.message(msg, w, l, &mut effects);
+        for e in effects {
+            match e {
+                sci::Effect::Copy(text) => {
+                    if let Some(ctx) = &app.npp.ctx {
+                        ctx.copy_text(text);
+                    }
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                sci::Effect::Paste => {
+                    if let Some(text) = crate::platform::clipboard_text() {
+                        sci.message(
+                            msgs::SCI_ADDTEXT,
+                            text.len(),
+                            text.as_ptr() as isize,
+                            &mut Vec::new(),
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
         // it is not drawn, and neither would its lists be
         tab.view.popups = Default::default();
         return r;
@@ -513,6 +583,15 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
         let e = &app.theme.editor;
         (colorref(e.fg), colorref(e.bg))
     };
+    #[cfg(windows)]
+    let replaced = place::is_replaced(app, view);
+    #[cfg(not(windows))]
+    let replaced = false;
+    if replaced {
+        if let Some(i) = holder {
+            show_bytes(app, i);
+        }
+    }
     let npp = &mut app.npp;
     let extra = &mut npp.views[view.min(1)];
     extra.tab_width = tab_width;
@@ -525,6 +604,7 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
         None => npp.blank.get_or_insert_with(|| blank_tab(u64::MAX)),
     };
     let data = npp.docs.entry(tab.id).or_default();
+    data.bytes = replaced;
     let mut sci = sci::Sci {
         doc: &mut tab.doc,
         view: &mut tab.view,
@@ -572,6 +652,25 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
         ctx.request_repaint();
     }
     result
+}
+
+/// A plugin shows the bytes of document `i` in place of its text. Those of
+/// a file in a code page are not the ones of the text in UTF-8, which is
+/// all Scintilla has: the document is its bytes until the plugin is done
+/// (`NPPM_ENCODESCI`). It asks for UTF-16 and byte order marks itself.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn show_bytes(app: &mut App, i: usize) {
+    use nex_core::Encoding::{Ansi, CodePage};
+    let tab = &app.tabs[i];
+    let raw = app.npp.docs.get(&tab.id).is_some_and(|d| d.raw.is_some());
+    if raw || !matches!(tab.doc.encoding, Ansi | CodePage(_)) {
+        return;
+    }
+    // a save on its way knows the document by its text
+    crate::saving::wait_all(app);
+    let tab = &mut app.tabs[i];
+    let data = app.npp.docs.entry(tab.id).or_default();
+    data.show_bytes(&mut tab.doc);
 }
 
 /// Tab `shown` lends its lists and call tips to `holder`, which has its

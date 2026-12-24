@@ -173,6 +173,8 @@ mod profiles;
 mod python_env;
 mod redraw;
 mod remote;
+#[cfg(not(target_arch = "wasm32"))]
+mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
@@ -332,6 +334,7 @@ fn main() -> eframe::Result {
     }
     let options = eframe::NativeOptions {
         viewport,
+        dithering: repaint::DITHERING,
         ..Default::default()
     };
     startup::mark("window icon");

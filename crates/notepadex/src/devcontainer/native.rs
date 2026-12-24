@@ -1,7 +1,7 @@
 //! File > Dev Containers: the commands and the window.
 
 use super::up::{self, Event, Request, Up};
-use super::{config, ports};
+use super::{config, host, ports};
 use super::{CMD_LOCAL, CMD_LOG, CMD_OPEN, CMD_REBUILD, CMD_START, CMD_STOP};
 use crate::app::App;
 use crate::motion::UiExt as _;
@@ -58,6 +58,8 @@ struct Choice {
 struct Running {
     rx: Receiver<Event>,
     cancel: Arc<AtomicBool>,
+    /// The SSH server the folder and its configuration are on.
+    via: Option<Server>,
     folder: PathBuf,
     config: PathBuf,
 }
@@ -65,12 +67,28 @@ struct Running {
 /// Another thread's work whose end is told in a message.
 type Side = Receiver<Result<String, String>>;
 
+/// A folder of a server that is looked at on a thread: its path, and the
+/// configurations in it.
+type Look = Receiver<Result<(String, Vec<Choice>), String>>;
+
+/// The folder [`State::choices`] is of.
+struct Place {
+    via: Option<Server>,
+    folder: PathBuf,
+}
+
 #[derive(Default)]
 pub struct State {
     open: bool,
     folder: String,
     /// The folder [`State::choices`] is of.
     read: Option<String>,
+    /// That folder, once it is known to be there.
+    place: Option<Place>,
+    /// One of a server is still being read.
+    looking: Option<Look>,
+    /// Why it could not be.
+    look_error: Option<String>,
     choices: Vec<Choice>,
     chosen: usize,
     template: usize,
@@ -85,6 +103,8 @@ pub struct State {
     seen: Vec<PathBuf>,
     servers: Vec<Server>,
     offered: HashSet<PathBuf>,
+    /// Folders of servers being asked whether they have a dev container.
+    offers: Vec<Receiver<PathBuf>>,
     /// The open files of containers that are files of this computer.
     mirrored: HashMap<PathBuf, Mirrored>,
     /// When they are looked at next.
@@ -111,48 +131,139 @@ impl State {
         self.log.push((text, step));
     }
 
-    /// Reads the configurations of the folder typed, when it changed.
-    fn look(&mut self) {
+    /// Reads the configurations of the folder typed, when it changed; those
+    /// of a folder on a server on a thread, `now` or once the typing ends.
+    fn look(&mut self, ctx: &egui::Context, now: bool) {
+        if let Some(found) = self.looking.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.looking = None;
+            match found {
+                Ok((folder, choices)) => {
+                    let via = server_folder(&self.folder).map(|(s, _)| s);
+                    self.place = Some(Place {
+                        via,
+                        folder: folder.into(),
+                    });
+                    self.choices = choices;
+                }
+                Err(e) => self.look_error = Some(e),
+            }
+        }
         if self.read.as_deref() == Some(self.folder.as_str()) {
             return;
         }
-        self.read = Some(self.folder.clone());
         self.chosen = 0;
-        let folder = PathBuf::from(self.folder.trim());
         self.choices.clear();
-        if self.folder.trim().is_empty() {
+        self.place = None;
+        self.looking = None;
+        self.look_error = None;
+        let Some((via, path)) = server_folder(&self.folder) else {
+            self.read = Some(self.folder.clone());
+            let folder = PathBuf::from(self.folder.trim());
+            if !self.folder.trim().is_empty() && folder.is_dir() {
+                self.choices = config::find(&folder)
+                    .into_iter()
+                    .map(|path| {
+                        let cfg = config::read(&path);
+                        choice(None, &folder, path, cfg)
+                    })
+                    .collect();
+                self.place = Some(Place { via: None, folder });
+            }
+            return;
+        };
+        if !now {
             return;
         }
-        for path in config::find(&folder) {
-            let file = path
-                .strip_prefix(&folder)
-                .unwrap_or(&path)
-                .display()
-                .to_string();
-            let choice = match config::read(&path) {
-                Ok(cfg) => {
-                    let (what, notes) = up::summary(&cfg);
-                    Choice {
-                        label: match config::text(&cfg, "name") {
-                            Some(n) => format!("{n} ({file})"),
-                            None => file,
-                        },
-                        path,
-                        what,
-                        notes,
-                        error: false,
-                    }
-                }
-                Err(e) => Choice {
-                    path,
-                    label: file,
-                    what: e,
-                    notes: Vec::new(),
-                    error: true,
+        self.read = Some(self.folder.clone());
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.looking = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let found = host::look(&via, &path).map(|(folder, found)| {
+                let choices = found
+                    .into_iter()
+                    .map(|(path, text)| {
+                        let cfg =
+                            config::parse(&text).map_err(|e| format!("{}: {e}", path.display()));
+                        choice(Some(&via), Path::new(&folder), path, cfg)
+                    })
+                    .collect();
+                (folder, choices)
+            });
+            let _ = tx.send(found);
+            ctx.request_repaint();
+        });
+    }
+}
+
+/// Configuration `path` of `folder` as the window shows it.
+fn choice(
+    via: Option<&Server>,
+    folder: &Path,
+    path: PathBuf,
+    cfg: Result<Value, String>,
+) -> Choice {
+    let file = path
+        .strip_prefix(folder)
+        .unwrap_or(&path)
+        .display()
+        .to_string();
+    match cfg {
+        Ok(cfg) => {
+            let (what, notes) = up::summary(&cfg, via);
+            Choice {
+                label: match config::text(&cfg, "name") {
+                    Some(n) => format!("{n} ({file})"),
+                    None => file,
                 },
-            };
-            self.choices.push(choice);
+                path,
+                what,
+                notes,
+                error: false,
+            }
         }
+        Err(e) => Choice {
+            path,
+            label: file,
+            what: e,
+            notes: Vec::new(),
+            error: true,
+        },
+    }
+}
+
+/// `sftp://user@host/folder` typed in the window.
+fn server_folder(text: &str) -> Option<(Server, String)> {
+    let (server, path) = crate::sftp::parse_url(text)?;
+    let trimmed = path.trim_end_matches('/');
+    Some((
+        server,
+        if trimmed.is_empty() { "/" } else { trimmed }.to_string(),
+    ))
+}
+
+/// Folder `folder` of `via` as the window's field has it.
+fn shown(via: Option<&Server>, folder: &Path) -> String {
+    match via {
+        Some(via) => via.url(&folder.to_string_lossy().replace('%', "%25")),
+        None => config::plain_path(folder),
+    }
+}
+
+/// A folder of the workspace that is not in a container, in the field.
+fn shown_folder(root: &Path) -> Option<String> {
+    match nex_core::ssh::locate(root) {
+        Some((server, _)) if server.is_container() => None,
+        Some((server, path)) => Some(shown(Some(&server), Path::new(&path))),
+        None => Some(shown(None, root)),
+    }
+}
+
+/// Where folder `folder` of `via` is in the workspace.
+fn in_workspace(via: Option<&Server>, folder: &Path) -> PathBuf {
+    match via {
+        Some(via) => nex_core::ssh::local_of(via, &folder.to_string_lossy()),
+        None => folder.to_path_buf(),
     }
 }
 
@@ -176,7 +287,8 @@ fn current(app: &App) -> Option<(PathBuf, Server, String)> {
         .or_else(|| app.panels.folders.iter().find_map(of))
 }
 
-/// The folder and configuration of this computer `server` was made from.
+/// The folder and configuration `server` was made from, on the computer it
+/// runs on.
 fn origin(server: &Server) -> Option<(PathBuf, PathBuf)> {
     let from = |folder: &str, config: &str| {
         (!folder.is_empty() && !config.is_empty())
@@ -230,34 +342,42 @@ const NONE_OPEN: &str = "No folder of the workspace is in a dev container";
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_OPEN => {
-            // the workspace's folder that has a configuration, else the first
-            let local: Vec<PathBuf> = app
-                .panels
-                .folders
+            // the workspace's folder that has a configuration, else that of
+            // the active file, else the first
+            let of_file = app
+                .tabs
+                .get(app.active)
+                .and_then(|t| t.doc.path.as_deref())
+                .and_then(nex_core::ssh::root_of);
+            let folders = &app.panels.folders;
+            let here = |f: &&PathBuf| nex_core::ssh::locate(f).is_none();
+            let folder = folders
                 .iter()
-                .filter(|f| nex_core::ssh::locate(f).is_none())
-                .cloned()
-                .collect();
-            let folder = local
-                .iter()
+                .filter(here)
+                .filter(|_| of_file.is_none())
                 .find(|f| !config::find(f).is_empty())
-                .or(local.first());
+                .and_then(|f| shown_folder(f))
+                .or_else(|| shown_folder(of_file.as_deref()?))
+                .or_else(|| folders.iter().find_map(|f| shown_folder(f)));
             let s = &mut app.devcontainers.native;
             s.open = true;
             if s.running.is_none() {
                 if let Some(f) = folder {
-                    s.folder = config::plain_path(f);
+                    s.folder = f;
                 }
                 s.read = None;
                 s.error = None;
             }
         }
         CMD_LOG => {
-            let folder = current(app).and_then(|(_, server, _)| origin(&server));
+            let folder = current(app).and_then(|(_, server, _)| {
+                let (folder, _) = origin(&server)?;
+                Some(shown(server.via.as_deref(), &folder))
+            });
             let s = &mut app.devcontainers.native;
             s.open = true;
-            if let Some((folder, _)) = folder.filter(|_| s.running.is_none()) {
-                s.folder = config::plain_path(&folder);
+            if let Some(folder) = folder.filter(|_| s.running.is_none()) {
+                s.folder = folder;
             }
         }
         CMD_LOCAL => reopen_locally(app, ctx),
@@ -285,7 +405,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             {
                 return;
             }
-            start(app, ctx, folder, config, rebuild);
+            let via = server.via.map(|v| *v);
+            start(app, ctx, via, folder, config, rebuild);
         }
         CMD_STOP => {
             let Some((_, server, _)) = current(app) else {
@@ -309,14 +430,22 @@ fn stop(app: &mut App, ctx: &egui::Context, server: Server) {
     });
 }
 
-/// Brings the container of `folder` up on a thread.
-fn start(app: &mut App, ctx: &egui::Context, folder: PathBuf, config: PathBuf, rebuild: bool) {
+/// Brings the container of `folder` (of server `via`, or here) up on a
+/// thread.
+fn start(
+    app: &mut App,
+    ctx: &egui::Context,
+    via: Option<Server>,
+    folder: PathBuf,
+    config: PathBuf,
+    rebuild: bool,
+) {
     let s = &mut app.devcontainers.native;
     s.open = true;
     if s.running.is_some() {
         return;
     }
-    s.folder = config::plain_path(&folder);
+    s.folder = shown(via.as_ref(), &folder);
     s.log.clear();
     s.error = None;
     let (tx, rx) = std::sync::mpsc::channel();
@@ -324,11 +453,13 @@ fn start(app: &mut App, ctx: &egui::Context, folder: PathBuf, config: PathBuf, r
     s.running = Some(Running {
         rx,
         cancel: cancel.clone(),
+        via: via.clone(),
         folder: folder.clone(),
         config: config.clone(),
     });
     let up = Up {
         req: Request {
+            via,
             folder,
             config,
             rebuild,
@@ -348,8 +479,21 @@ pub fn dev_open(app: &mut App, ctx: &egui::Context, folder: &str, open: bool) {
     s.open = true;
     s.folder = folder.to_string();
     if open {
-        if let Some(config) = config::find(Path::new(folder)).into_iter().next() {
-            start(app, ctx, PathBuf::from(folder), config, false);
+        let (via, folder, found) = match server_folder(folder) {
+            Some((via, path)) => match host::look(&via, &path) {
+                Ok((folder, found)) => {
+                    let found = found.into_iter().map(|(p, _)| p).collect();
+                    (Some(via), PathBuf::from(folder), found)
+                }
+                Err(e) => {
+                    s.error = Some(e);
+                    return;
+                }
+            },
+            None => (None, PathBuf::from(folder), config::find(Path::new(folder))),
+        };
+        if let Some(config) = found.into_iter().next() {
+            start(app, ctx, via, folder, config, false);
         }
     }
 }
@@ -401,8 +545,10 @@ fn opened(app: &mut App, ctx: &egui::Context, server: &Server, folder: &str) {
     let Some(run) = &app.devcontainers.native.running else {
         return;
     };
-    let (local, config) = (run.folder.clone(), run.config.clone());
-    remember(server, &local, &config);
+    let via = run.via.clone();
+    let (from, config) = (run.folder.clone(), run.config.clone());
+    remember(server, &from, &config);
+    let local = in_workspace(via.as_ref(), &from);
     let root = nex_core::ssh::local_of(server, folder);
     let _ = std::fs::create_dir_all(&root);
     swap_folder(app, &local, root.clone());
@@ -417,10 +563,15 @@ fn opened(app: &mut App, ctx: &egui::Context, server: &Server, folder: &str) {
     );
     // the folder is the same one there when its devcontainer.json is:
     // with a volume or a folder of the image it is not
-    let canonical = std::fs::canonicalize(&local).unwrap_or(local);
-    let rel_config = std::fs::canonicalize(&config)
-        .ok()
-        .and_then(|c| c.strip_prefix(&canonical).map(slashes).ok());
+    let (canonical, config) = match &via {
+        // both are written alike: the server gave them (`host::look`)
+        Some(_) => (from, Some(config)),
+        None => (
+            std::fs::canonicalize(&local).unwrap_or(local),
+            std::fs::canonicalize(&config).ok(),
+        ),
+    };
+    let rel_config = config.and_then(|c| c.strip_prefix(&canonical).map(slashes).ok());
     let mounted = rel_config.is_some_and(|rel| {
         nex_core::ssh::run(
             server,
@@ -433,7 +584,14 @@ fn opened(app: &mut App, ctx: &egui::Context, server: &Server, folder: &str) {
     });
     if mounted {
         move_tabs(app, |p| {
-            let rel = slashes(p.strip_prefix(&canonical).ok()?);
+            let rel = match &via {
+                Some(via) => {
+                    let (s, path) = nex_core::ssh::locate(p)?;
+                    let path = Path::new(&path).strip_prefix(&canonical).map(slashes);
+                    path.ok().filter(|_| s == *via)?
+                }
+                None => slashes(p.strip_prefix(&canonical).ok()?),
+            };
             Some(nex_core::ssh::local_of(server, &format!("{folder}/{rel}")))
         });
     }
@@ -452,9 +610,15 @@ fn reopen_locally(app: &mut App, ctx: &egui::Context) {
     let Some((root, server, folder)) = current(app) else {
         return app.notify(ctx, NONE_OPEN);
     };
-    let Some((local, _)) = origin(&server).filter(|(l, _)| l.is_dir()) else {
+    let via = server.via.as_deref();
+    let gone = |l: &Path| via.is_none() && !l.is_dir();
+    let Some((from, _)) = origin(&server).filter(|(l, _)| !gone(l)) else {
         return app.notify(ctx, "The folder this container was made from is gone");
     };
+    let local = in_workspace(via, &from);
+    if via.is_some() {
+        let _ = std::fs::create_dir_all(&local);
+    }
     app.devcontainers.native.ports.stop(&server);
     swap_folder(app, &root, local.clone());
     crate::file_finder::remember(app, &local);
@@ -465,7 +629,11 @@ fn reopen_locally(app: &mut App, ctx: &egui::Context) {
             return None;
         }
         let rel = path.strip_prefix(folder.trim_end_matches('/'))?;
-        let here = local.join(rel.strip_prefix('/')?);
+        let rel = rel.strip_prefix('/')?;
+        if via.is_some() {
+            return Some(in_workspace(via, &host::join(via, &from, rel)));
+        }
+        let here = local.join(rel);
         here.is_file().then_some(here)
     });
     if container::was_started(&server) {
@@ -565,7 +733,11 @@ fn folders(app: &mut App, ctx: &egui::Context) {
         for f in now {
             match nex_core::ssh::locate(&f) {
                 Some((server, _)) if server.is_container() => s.servers.push(server),
-                Some(_) => {}
+                Some((server, path)) => {
+                    if s.offered.insert(f.clone()) {
+                        s.offers.push(ask(ctx, f, server, path));
+                    }
+                }
                 None => {
                     if s.offered.insert(f.clone()) && !config::find(&f).is_empty() {
                         offer = Some(f);
@@ -583,12 +755,10 @@ fn folders(app: &mut App, ctx: &egui::Context) {
         gone.iter().for_each(|g| s.ports.stop(g));
         if let Some(f) = offer.filter(|_| s.running.is_none()) {
             let name = config::base_name(&f.to_string_lossy()).to_string();
-            app.notify(
-                ctx,
-                format!("{name} has a dev container: File > Dev Containers > Open Folder in Dev Container"),
-            );
+            tell(app, ctx, &name);
         }
     }
+    answers(app, ctx);
     let s = &mut app.devcontainers.native;
     for server in &s.servers {
         if s.ports.open.contains_key(server) {
@@ -596,6 +766,51 @@ fn folders(app: &mut App, ctx: &egui::Context) {
         }
         if let Some(info) = container::cached(server) {
             s.ports.start(server, &info.forward_ports);
+        }
+    }
+}
+
+fn tell(app: &mut App, ctx: &egui::Context, name: &str) {
+    app.notify(
+        ctx,
+        format!("{name} has a dev container: File > Dev Containers > Open Folder in Dev Container"),
+    );
+}
+
+/// Looks on a thread whether folder `path` of `server`, `root` in the
+/// workspace, has a dev container; answers `root` when it has.
+fn ask(ctx: &egui::Context, root: PathBuf, server: Server, path: String) -> Receiver<PathBuf> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        if host::look(&server, &path).is_ok_and(|(_, found)| !found.is_empty()) {
+            let _ = tx.send(root);
+            ctx.request_repaint();
+        }
+    });
+    rx
+}
+
+/// What the threads of [`ask`] found.
+fn answers(app: &mut App, ctx: &egui::Context) {
+    use std::sync::mpsc::TryRecvError;
+    let mut found = Vec::new();
+    app.devcontainers
+        .native
+        .offers
+        .retain(|rx| match rx.try_recv() {
+            Ok(root) => {
+                found.push(root);
+                false
+            }
+            Err(e) => e == TryRecvError::Empty,
+        });
+    for root in found {
+        // it may have been closed, or opened in its container, meanwhile
+        if app.devcontainers.native.running.is_none() && app.panels.folders.contains(&root) {
+            if let Some((_, path)) = nex_core::ssh::locate(&root) {
+                tell(app, ctx, config::base_name(&path));
+            }
         }
     }
 }
@@ -686,7 +901,11 @@ fn show(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut action = None;
     let s = &mut app.devcontainers.native;
-    s.look();
+    let field = egui::Id::unique("dev_container_folder");
+    // a server is not asked at every letter typed
+    let typing =
+        ctx.memory(|m| m.has_focus(field)) && !ctx.input(|i| i.key_pressed(egui::Key::Enter));
+    s.look(ctx, !typing);
     egui::Window::new("Dev Container")
         .id(egui::Id::unique("dev_container"))
         .open(&mut open)
@@ -699,7 +918,8 @@ fn show(app: &mut App, ctx: &egui::Context) {
                     ui.label("Folder:");
                     ui.add(
                         egui::TextEdit::singleline(&mut s.folder)
-                            .hint_text("a folder of this computer")
+                            .id(field)
+                            .hint_text("a folder, or sftp://user@server/folder")
                             .desired_width((ui.available_width() - 90.0).max(120.0)),
                     );
                     if ui.button("Browse...").clicked() {
@@ -770,33 +990,39 @@ fn show(app: &mut App, ctx: &egui::Context) {
             }
         }
         Some(Action::Open(rebuild)) => {
-            let folder = PathBuf::from(s.folder.trim());
-            if let Some(c) = s.choices.get(s.chosen) {
-                let config = c.path.clone();
-                start(app, ctx, folder, config, rebuild);
+            if let (Some(c), Some(p)) = (s.choices.get(s.chosen), &s.place) {
+                let (via, folder, config) = (p.via.clone(), p.folder.clone(), c.path.clone());
+                start(app, ctx, via, folder, config, rebuild);
             }
         }
         Some(Action::Create) => {
-            let dir = PathBuf::from(s.folder.trim()).join(".devcontainer");
+            let Some(place) = &s.place else { return };
+            let via = place.via.clone();
+            let dir = host::join(via.as_ref(), &place.folder, ".devcontainer");
             let (name, image) = TEMPLATES[s.template];
-            let file = dir.join("devcontainer.json");
+            let file = host::join(via.as_ref(), &dir, "devcontainer.json");
             let text = format!(
                 "// The properties: https://containers.dev/implementors/json_reference/\n{{\n\t\"name\": {},\n\t\"image\": \"{image}\"\n\n\t// Tools added to the image: https://containers.dev/features\n\t// \"features\": {{}},\n\n\t// Ports of the container to reach on this computer.\n\t// \"forwardPorts\": [],\n\n\t// Runs once, when the container was made.\n\t// \"postCreateCommand\": \"\"\n}}\n",
                 json!(name)
             );
             // comments between the last property and the brace want no comma
-            let written = std::fs::create_dir_all(&dir).and_then(|_| {
-                use std::io::Write;
-                std::fs::OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .open(&file)?
-                    .write_all(text.as_bytes())
-            });
+            let written = match &via {
+                Some(via) => host::create(via, &file, &text),
+                None => std::fs::create_dir_all(&dir)
+                    .and_then(|_| {
+                        use std::io::Write;
+                        std::fs::OpenOptions::new()
+                            .write(true)
+                            .create_new(true)
+                            .open(&file)?
+                            .write_all(text.as_bytes())
+                    })
+                    .map_err(|e| e.to_string()),
+            };
             match written {
                 Ok(()) => {
                     s.read = None;
-                    app.open_path(&file);
+                    app.open_path(&in_workspace(via.as_ref(), &file));
                 }
                 Err(e) => s.error = Some(format!("{}: {e}", file.display())),
             }
@@ -820,8 +1046,24 @@ fn choose(s: &mut State, ui: &mut egui::Ui, action: &mut Option<Action>) {
         return;
     }
     let Some(c) = s.choices.get(s.chosen) else {
-        if !Path::new(s.folder.trim()).is_dir() {
-            ui.label("There is no such folder.");
+        if let Some(e) = &s.look_error {
+            ui.colored_label(ui.visuals().error_fg_color, e);
+            if ui.button("Try Again").clicked() {
+                s.read = None;
+            }
+            return;
+        }
+        if s.place.is_none() {
+            if s.looking.is_some() {
+                ui.horizontal(|ui| {
+                    ui.busy();
+                    ui.label("Looking on the server...");
+                });
+            } else if server_folder(&s.folder).is_some() {
+                ui.label("Press Enter to look on the server.");
+            } else {
+                ui.label("There is no such folder.");
+            }
             return;
         }
         ui.label("This folder has no devcontainer.json. Make one from:");

@@ -11,10 +11,13 @@
 const API = "https://api.github.com/repos/iairu/notepadex/releases?per_page=100";
 const FEED = "https://github.com/iairu/notepadex/releases.atom";
 
+// Up to 0.6.7 the names of the Windows packages did not say "windows".
+const windows = (v, ext) => `NotepadEX-${v}-${older("0.6.7", v) ? "windows-" : ""}x64.${ext}`;
+
 // Every package a release can have, in the order the download table lists them.
 export const PACKAGES = [
-  { key: "windows-msi", file: (v) => `NotepadEX-${v}-x64.msi`, platform: "Windows x64", label: "Installer (.msi)", button: "Windows installer (.msi)", how: "Run the installer. It is not code-signed yet, so SmartScreen may warn once: choose More info, then Run anyway." },
-  { key: "windows-zip", file: (v) => `NotepadEX-${v}-x64.zip`, platform: "Windows x64, portable", label: "Portable (.zip)", how: "Unzip anywhere and run <code>notepadex.exe</code>." },
+  { key: "windows-msi", file: (v) => windows(v, "msi"), platform: "Windows x64", label: "Installer (.msi)", button: "Windows installer (.msi)", how: "Run the installer. It is not code-signed yet, so SmartScreen may warn once: choose More info, then Run anyway." },
+  { key: "windows-zip", file: (v) => windows(v, "zip"), platform: "Windows x64, portable", label: "Portable (.zip)", how: "Unzip anywhere and run <code>notepadex.exe</code>." },
   { key: "macos-dmg", file: (v) => `NotepadEX-${v}-macos-universal.dmg`, platform: "macOS (Apple silicon and Intel)", label: "Disk image (.dmg)", button: "macOS (.dmg)", how: "Drag NotepadEX to Applications. It is not notarized, so the first time right-click it and choose Open." },
   { key: "macos-zip", file: (v) => `NotepadEX-${v}-macos-universal.zip`, platform: "macOS (Apple silicon and Intel)", label: "App (.zip)", how: "Unzip and drag NotepadEX to Applications. The first time, right-click it and choose Open." },
   { key: "linux-deb", file: (v) => `notepadex_${v}_amd64.deb`, platform: "Linux x64 (Debian, Ubuntu)", label: "Package (.deb)", button: "Linux (.deb)", how: (v) => `<code>sudo apt install ./notepadex_${v}_amd64.deb</code>` },
@@ -71,10 +74,13 @@ export async function fetchReleases() {
 }
 
 // GitHub's generated notes: "* Title by @user in https://.../pull/12" lines,
-// then "**Full Changelog**: https://...". Turned into a list of changes.
+// then "**Full Changelog**: https://...", then the thank you to the
+// contributors (.github/scripts/release-notes.sh). Turned into a list of
+// changes, the thanks and the link.
 export function notesToHtml(md) {
   const items = [];
   let changelog = "";
+  let thanks = "";
   for (const raw of md.split(/\r?\n/)) {
     const line = raw.trim();
     const item = line.match(/^[*-]\s+(.*)$/);
@@ -85,20 +91,27 @@ export function notesToHtml(md) {
       items.push(`<li>${esc(t)}${pr ? ` (<a href="${esc(pr[1])}">#${pr[2]}</a>)` : ""}</li>`);
       continue;
     }
+    if (line.startsWith("Thank you to ")) {
+      const link = (all, name, url, user) => `<a href="${url ?? `https://github.com/${user}`}">${name ?? all}</a>`;
+      thanks = `<p>${esc(line).replace(/\[(.+?)\]\((https:\/\/github\.com\/[^)\s]+)\)|@([\w-]+)/g, link)}</p>\n`;
+      continue;
+    }
     const full = line.match(/^\*\*Full Changelog\*\*:\s*(https:\/\/\S+)/);
     if (full) changelog = `<p><a href="${esc(full[1])}">Every change since the previous release</a></p>`;
   }
-  return (items.length ? `<ul>\n  ${items.join("\n  ")}\n</ul>\n` : "") + changelog;
+  return (items.length ? `<ul>\n  ${items.join("\n  ")}\n</ul>\n` : "") + thanks + changelog;
 }
 
-// The feed has the notes already as HTML: keep the list, drop the mentions.
+// The feed has the notes already as HTML: keep the list without the mentions,
+// and the thank you.
 function cleanFeedHtml(html) {
   const items = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, li]) => {
     const pr = li.match(/href="(https:\/\/github\.com\/[^"]+\/pull\/(\d+))"/);
     const t = li.replace(/\s+in\s+<a[\s\S]*$/, "").replace(/\s+by\s+<a[\s\S]*?<\/a>\s*$/, "").replace(/<[^>]+>/g, "").trim();
     return `<li>${t}${pr ? ` (<a href="${esc(pr[1])}">#${pr[2]}</a>)` : ""}</li>`;
   });
-  return items.length ? `<ul>\n  ${items.join("\n  ")}\n</ul>\n` : "";
+  const thanks = (html.match(/<p>(Thank you to [\s\S]*?)<\/p>/) ?? [])[1];
+  return (items.length ? `<ul>\n  ${items.join("\n  ")}\n</ul>\n` : "") + (thanks ? `<p>${thanks.replace(/<[^>]+>/g, "")}</p>\n` : "");
 }
 
 const older = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;

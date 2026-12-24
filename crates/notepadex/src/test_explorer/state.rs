@@ -71,8 +71,6 @@ pub struct TestExplorer {
     /// The folders and documents `roots` was worked out from.
     roots_of: Option<(Vec<PathBuf>, Vec<PathBuf>)>,
     pub searching: Option<Receiver<Found>>,
-    /// Folders in WSL, whose tests cannot run here.
-    pub elsewhere: bool,
     /// Why remote folders could not be searched.
     pub unread: Vec<String>,
     /// A command that waits for the tests to be found.
@@ -111,7 +109,6 @@ impl Default for TestExplorer {
             roots: None,
             roots_of: None,
             searching: None,
-            elsewhere: false,
             unread: Vec::new(),
             waiting: None,
             running: None,
@@ -377,14 +374,6 @@ fn start(app: &mut App, ctx: &egui::Context, runs: Vec<(Selection, Mode)>) {
         app.notify(ctx, "Tests are running: stop them first");
         return;
     }
-    let debugs = runs.iter().any(|(_, m)| *m == Mode::Debug);
-    if debugs && runs.iter().any(|(s, _)| in_remote_folder(&s.dir)) {
-        app.notify(
-            ctx,
-            "The debugger does not run on servers yet: the test can be run, not debugged",
-        );
-        return;
-    }
     if !app.panels.is_open(Panel::Tests) {
         app.panels.toggle(Panel::Tests);
     }
@@ -438,7 +427,7 @@ fn next(app: &mut App, ctx: &egui::Context) {
     };
     let python = match s.framework {
         // a server's own is looked for there
-        Framework::Pytest if !in_remote_folder(&s.dir) => python(app, &s.dir),
+        Framework::Pytest if !elsewhere(&s.dir) => python(app, &s.dir),
         _ => String::new(),
     };
     let env = crate::toolchains::activated(app, &s.dir);
@@ -607,24 +596,30 @@ fn in_wsl(path: &Path) -> bool {
     nex_core::wsl::locate(path).is_some()
 }
 
-fn in_remote_folder(path: &Path) -> bool {
-    nex_core::ssh::locate(path).is_some()
+/// Whether the tools of `path` run on a server or in WSL.
+fn elsewhere(path: &Path) -> bool {
+    nex_core::there::locate(path).is_some()
 }
 
 /// Starts a search when the folders changed, and takes in its result.
 fn search(app: &mut App, ctx: &egui::Context) {
     let paths: Vec<PathBuf> = app.tabs.iter().filter_map(|t| t.doc.path.clone()).collect();
-    let of = (app.panels.folders.clone(), paths);
+    let mut folders = app.panels.folders.clone();
+    // the repository of a document in WSL, once it is known: its folders
+    // are slow to look through from here
+    let in_wsl = paths.iter().filter(|p| in_wsl(p));
+    folders.extend(in_wsl.filter_map(|p| crate::tasks::known_root(app, p)));
+    folders.sort();
+    folders.dedup();
+    let of = (folders, paths);
     let known = app.tests.roots_of.as_ref() == Some(&of);
     if (!known || app.tests.roots.is_none()) && app.tests.searching.is_none() {
         let mut roots: Vec<PathBuf> = of.0.clone();
         roots.extend(
             of.1.iter()
-                .filter(|p| !in_wsl(p) && !in_remote_folder(p))
+                .filter(|p| !elsewhere(p))
                 .filter_map(|p| project_folder(p)),
         );
-        app.tests.elsewhere = of.0.iter().chain(&of.1).any(|p| in_wsl(p));
-        roots.retain(|r| !in_wsl(r));
         // a folder in another is searched with it
         let all = roots.clone();
         roots.retain(|r| !all.iter().any(|o| o != r && r.starts_with(o)));
@@ -638,13 +633,13 @@ fn search(app: &mut App, ctx: &egui::Context) {
             let ctx = ctx.clone();
             std::thread::spawn(move || {
                 let (there, here): (Vec<PathBuf>, Vec<PathBuf>) =
-                    roots.into_iter().partition(|r| in_remote_folder(r));
+                    roots.into_iter().partition(|r| elsewhere(r));
                 // a server takes its time: what is here is shown first
                 let _ = tx.send(Found::Here(model::scan(&here)));
                 ctx.request_repaint();
                 let (mut found, mut unread) = (Vec::new(), Vec::new());
                 for root in there {
-                    let Some((server, path)) = nex_core::ssh::locate(&root) else {
+                    let Some((server, path)) = nex_core::there::locate(&root) else {
                         continue;
                     };
                     match super::place::list(&server, &path) {

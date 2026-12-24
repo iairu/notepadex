@@ -55,6 +55,7 @@ pub fn npm_install(
     dir: &Path,
     package: &str,
     version: &str,
+    platform: Option<&str>,
 ) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut cmd = npm(install_dir)?;
@@ -68,6 +69,11 @@ pub fn npm_install(
     .arg(dir)
     .arg(format!("{package}@{version}"))
     .current_dir(dir);
+    // for another system: packages with programs in them have one of each
+    if let Some((os, cpu)) = platform.and_then(|p| p.split_once('-')) {
+        let os = if os == "macos" { "darwin" } else { os };
+        cmd.arg(format!("--os={os}")).arg(format!("--cpu={cpu}"));
+    }
     crate::hide_console(&mut cmd);
     let out = cmd.output().map_err(|e| e.to_string())?;
     if out.status.success() {

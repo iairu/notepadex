@@ -5,7 +5,7 @@
 #
 # Takes notepadex.exe (cargo also builds the fake servers of the tests, which
 # do not belong in the package), adds LICENSE and README.md,
-# and writes dist/NotepadEX-<version>-<arch>.zip with a .sha256 beside it.
+# and writes dist/NotepadEX-<version>-windows-<arch>.zip with a .sha256 beside it.
 set -euo pipefail
 
 target="${1:?usage: package.sh <target triple> <version>}"
@@ -19,7 +19,7 @@ case "$target" in
 esac
 
 release="target/$target/release"
-name="NotepadEX-$version-$arch"
+name="NotepadEX-$version-windows-$arch"
 stage="dist/$name"
 
 rm -rf "$stage" "dist/$name.zip" "dist/$name.zip.sha256"

@@ -217,6 +217,11 @@ pub struct Dictation {
     used: f64,
 }
 
+#[cfg(test)]
+pub fn default_text() -> String {
+    Settings::default().to_json().to_string()
+}
+
 /// The folder the models are downloaded into.
 fn models_dir() -> PathBuf {
     match std::env::var_os("NOTEPADEX_SPEECH_MODELS") {
@@ -226,6 +231,11 @@ fn models_dir() -> PathBuf {
 }
 
 impl Dictation {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.read = false;
+    }
+
     #[cfg(test)]
     pub fn choose(&mut self, model: &str) {
         self.load();
@@ -236,14 +246,16 @@ impl Dictation {
         if std::mem::replace(&mut self.read, true) {
             return;
         }
-        if let Some(v) = crate::app::read_config(FILE).and_then(|t| serde_json::from_str(&t).ok()) {
+        if let Some(v) =
+            crate::settings_json::stores::read(FILE).and_then(|t| serde_json::from_str(&t).ok())
+        {
             self.settings = Settings::from_json(&v);
         }
     }
 
     fn save(&self) {
         let text = serde_json::to_string_pretty(&self.settings.to_json()).unwrap_or_default();
-        let _ = crate::app::write_config(FILE, &(text + "\n"));
+        let _ = crate::settings_json::stores::write(FILE, &(text + "\n"));
     }
 
     /// The model chosen, when it is there.

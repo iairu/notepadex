@@ -367,6 +367,8 @@ pub struct Document {
     group: Option<(TransactionId, Selection, Vec<Selection>)>,
     /// Counts every change of the text, see [`Document::revision`].
     revision: u64,
+    /// See [`Document::last_step`].
+    last_step: (u64, StepKind),
     /// Bookmarked lines, as anchors on their line starts, so that they
     /// follow their lines through edits, undo and redo.
     bookmarks: Vec<Anchor>,
@@ -399,6 +401,15 @@ pub struct Document {
     outside: Option<u64>,
     /// See [`Document::lineage`].
     lineage: u64,
+}
+
+/// What a change of the text came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum StepKind {
+    #[default]
+    Edit,
+    Undo,
+    Redo,
 }
 
 /// A new [`Document::lineage`].
@@ -508,6 +519,7 @@ impl Document {
             open_groups: 0,
             group: None,
             revision: 0,
+            last_step: Default::default(),
             encryption: None,
             format: None,
             bookmarks: Vec::new(),
@@ -571,6 +583,101 @@ impl Document {
         doc.eol = crate::detect_eol(&text).unwrap_or_else(Eol::platform_default);
         doc.encoding = encoding;
         doc
+    }
+
+    /// The encoding of a document whose characters are the bytes of its
+    /// file, one each: the only code page here that has all 256.
+    pub fn raw_encoding() -> Encoding {
+        match crate::encoding::ansi_code_page() {
+            1252 => Encoding::Ansi,
+            _ => Encoding::CodePage(1252),
+        }
+    }
+
+    /// Makes every byte of the file a character of its own, byte order
+    /// mark included, for a host that edits the bytes (Notepad++'s
+    /// `NPPM_DECODESCI`). What would be saved does not change; the undo
+    /// history starts anew, since its steps are of the other text. False
+    /// for a document that is not plain text in memory.
+    pub fn enter_raw(&mut self) -> bool {
+        if self.is_outside() || self.format.is_some() {
+            return false;
+        }
+        if self.encoding != Self::raw_encoding() || self.cr_breaks {
+            let text = |pos| external(self.slice(0, pos), self.cr_breaks);
+            // with the byte order mark before all of the text
+            let at = |pos| encode(&text(pos), self.encoding).len();
+            let sel = [at(self.sel.anchor), at(self.sel.caret)];
+            let bytes = self.to_bytes();
+            let text = crate::encoding::decode_code_page(&bytes, 1252);
+            self.start_over(&text, Self::raw_encoding(), sel);
+        }
+        true
+    }
+
+    /// Undoes [`Document::enter_raw`]: reads the bytes as text again, by
+    /// their byte order mark, else in `was`, the encoding before, if they
+    /// still are that. Bytes that are neither stay as they are.
+    pub fn leave_raw(&mut self, was: Encoding) {
+        if self.encoding != Self::raw_encoding() {
+            return;
+        }
+        let bytes = self.to_bytes();
+        let bom = [&[0xEF, 0xBB, 0xBF][..], &[0xFF, 0xFE], &[0xFE, 0xFF]]
+            .iter()
+            .any(|b| bytes.starts_with(b));
+        let same = |(text, e): (String, Encoding)| (encode(&text, e) == bytes).then_some((text, e));
+        let decoded = if bom {
+            same(decode(&bytes))
+        } else {
+            let as_was = matches!(was, Encoding::Ansi | Encoding::CodePage(_))
+                .then(|| same(crate::encoding::decode_as(&bytes, was)))
+                .flatten();
+            as_was.or_else(|| {
+                let text = std::str::from_utf8(&bytes).ok()?;
+                Some((text.to_owned(), Encoding::Utf8))
+            })
+        };
+        let Some((text, encoding)) = decoded.filter(|(_, e)| *e != self.encoding) else {
+            return;
+        };
+        let at = |pos: usize| {
+            let part = encode(&self.slice(0, pos), self.encoding);
+            let text = match encoding {
+                Encoding::Utf8 | Encoding::Utf8Bom => String::from_utf8_lossy(&part).into_owned(),
+                e => crate::encoding::decode_as(&part, e).0,
+            };
+            let mark = text.starts_with('\u{FEFF}') as usize;
+            text.chars().count() - mark
+        };
+        let sel = [at(self.sel.anchor), at(self.sel.caret)];
+        self.start_over(&text, encoding, sel);
+    }
+
+    /// Another text for the same file content: with a history of its own,
+    /// and modified if it was.
+    fn start_over(&mut self, text: &str, encoding: Encoding, sel: [usize; 2]) {
+        let mut doc = Document::with_text(text, false);
+        doc.encoding = encoding;
+        doc.eol = self.eol;
+        doc.path = self.path.take();
+        doc.encryption = self.encryption.take();
+        doc.revision = self.revision + 1;
+        doc.marks_revision = self.marks_revision + 1;
+        doc.fold_revision = self.fold_revision + 1;
+        doc.unsaved_marks = self.unsaved_marks;
+        if self.is_dirty() {
+            doc.saved_top = None;
+        }
+        for line in self.bookmarks() {
+            if line < doc.len_lines() {
+                doc.toggle_bookmark(line);
+            }
+        }
+        let [anchor, caret] = sel;
+        doc.sel = Selection { anchor, caret };
+        doc.clamp_sel();
+        *self = doc;
     }
 
     /// Opens a file. An encrypted file (see [`crate::age`]) needs its
@@ -759,6 +866,14 @@ impl Document {
     /// they last stored or sent it.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// Whether the last change of the text was made by undoing or redoing.
+    pub fn last_step(&self) -> StepKind {
+        match self.last_step {
+            (at, step) if at == self.revision => step,
+            _ => StepKind::Edit,
+        }
     }
 
     pub fn is_dirty(&self) -> bool {
@@ -2536,6 +2651,7 @@ impl Document {
         self.clamp_sel();
         self.mergeable = None;
         self.revision += 1;
+        self.last_step = (self.revision, StepKind::Undo);
         true
     }
 
@@ -2561,6 +2677,7 @@ impl Document {
         self.clamp_sel();
         self.mergeable = None;
         self.revision += 1;
+        self.last_step = (self.revision, StepKind::Redo);
         true
     }
 
@@ -2672,6 +2789,62 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn raw_bytes_and_back() {
+        for (bytes, encoding) in [
+            (&b"\xEF\xBB\xBFh\xC3\xA9\r\nb"[..], Encoding::Utf8Bom),
+            (b"\xFF\xFEh\0\xE9\0\n\0", Encoding::Utf16LeBom),
+            (b"h\xC3\xA9\nb", Encoding::Utf8),
+        ] {
+            let mut doc = Document::from_bytes(bytes);
+            assert_eq!(doc.encoding, encoding);
+            doc.set_caret(2, false);
+            let revision = doc.revision();
+            assert!(doc.enter_raw());
+            assert_eq!(doc.len_chars(), bytes.len(), "{encoding:?}");
+            assert_eq!(doc.to_bytes(), bytes);
+            assert!(!doc.is_dirty() && doc.revision() > revision);
+            assert!(!doc.can_undo());
+            doc.leave_raw(encoding);
+            assert_eq!((doc.to_bytes(), doc.encoding), (bytes.to_vec(), encoding));
+            assert_eq!(doc.sel.caret, 2, "{encoding:?}");
+            assert!(!doc.is_dirty());
+        }
+    }
+
+    #[test]
+    fn raw_keeps_what_is_no_text() {
+        let mut doc = Document::from_bytes(b"\xEF\xBB\xBFab\rc");
+        assert!(doc.enter_raw());
+        // the byte order mark is gone, and a byte that is not UTF-8 is there
+        doc.replace_range(0, 3, "");
+        doc.leave_raw(Encoding::Utf8Bom);
+        assert_eq!(doc.encoding, Encoding::Utf8);
+        assert!(doc.enter_raw());
+        doc.replace_range(0, 1, "\u{FF}");
+        doc.replace_range(1, 2, "\n");
+        assert!(doc.is_dirty());
+        doc.leave_raw(Encoding::Utf8);
+        assert_eq!(doc.to_bytes(), b"\xFF\n\rc");
+        assert_eq!(doc.encoding, Document::raw_encoding());
+        assert!(doc.undo());
+        assert_eq!(doc.last_step(), StepKind::Undo);
+        assert_eq!(doc.to_bytes(), b"\xFFb\rc");
+        assert!(doc.redo());
+        assert_eq!(doc.last_step(), StepKind::Redo);
+        doc.insert("x");
+        assert_eq!(doc.last_step(), StepKind::Edit);
+    }
+
+    #[test]
+    fn every_byte_is_a_raw_character() {
+        let all: Vec<u8> = (0..=255).collect();
+        let mut doc = Document::from_bytes_as(&all, Some(Document::raw_encoding()));
+        assert!(doc.enter_raw());
+        assert_eq!(doc.len_chars(), 256);
+        assert_eq!(doc.to_bytes(), all);
+    }
 
     /// Puts it to sleep, as the program does.
     fn sleep(doc: &mut Document) {

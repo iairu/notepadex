@@ -341,6 +341,11 @@ pub struct Hex {
 }
 
 impl Hex {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.loaded = false;
+    }
+
     /// Tab `id` is of a session, which had it in hex or not: Options >
     /// Autostart does not decide again.
     pub fn restore(&mut self, id: u64, on: bool) {
@@ -356,14 +361,14 @@ impl Hex {
 fn load_options(app: &mut App) {
     if !app.hex.loaded {
         app.hex.loaded = true;
-        if let Some(text) = crate::app::read_config(CONFIG) {
+        if let Some(text) = crate::settings_json::stores::read(CONFIG) {
             app.hex.options = Options::parse(&text);
         }
     }
 }
 
 fn save_options(app: &mut App, ctx: &egui::Context) {
-    if let Err(e) = crate::app::write_config(CONFIG, &app.hex.options.to_ini()) {
+    if let Err(e) = crate::settings_json::stores::write(CONFIG, &app.hex.options.to_ini()) {
         app.notify(
             ctx,
             format!("The HEX-Editor options could not be saved: {e}"),

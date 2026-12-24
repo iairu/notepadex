@@ -317,7 +317,8 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
 
                     ui.label("Write after a pause of:");
-                    ui.add(
+                    crate::theme::slider(
+                        ui,
                         egui::Slider::new(&mut d.settings.pause, 0.3..=3.0)
                             .suffix(" s")
                             .fixed_decimals(1)

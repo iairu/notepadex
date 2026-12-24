@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">版本驗證</h2>
 <p>每個發行檔案（安裝程式和 zip）旁都有一個 <code>.sha256</code> 檔案。兩者都下載後，請在 PowerShell 中比對摘要值：</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>輸出必須與 <code>.sha256</code> 檔案的內容相符。目前的版本尚未進行程式碼簽署，也還沒有 GPG 發行金鑰。</p>
 
 <h2 class="heading sub">二進位翻譯</h2>

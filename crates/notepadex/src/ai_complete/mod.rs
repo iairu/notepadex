@@ -490,6 +490,11 @@ impl Default for AiComplete {
 }
 
 impl AiComplete {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.loaded = false;
+    }
+
     /// GitHub Copilot completes: never in the web app.
     fn by_copilot(&self) -> bool {
         self.settings.copilot && !crate::platform::IS_WEB
@@ -498,7 +503,7 @@ impl AiComplete {
     fn load(&mut self) {
         if !self.loaded {
             self.loaded = true;
-            self.settings = crate::app::read_config(FILE)
+            self.settings = crate::settings_json::stores::read(FILE)
                 .and_then(|t| serde_json::from_str::<Value>(&t).ok())
                 .map(|v| Settings::from_json(&v))
                 .unwrap_or_default();
@@ -507,7 +512,7 @@ impl AiComplete {
 
     fn save(&self) {
         let text = serde_json::to_string_pretty(&self.settings.to_json()).unwrap_or_default();
-        let _ = crate::app::write_config(FILE, &text);
+        let _ = crate::settings_json::stores::write(FILE, &text);
     }
 
     fn list_models(&mut self, ctx: &egui::Context, url: &str) {
@@ -1377,7 +1382,8 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
 /// When to ask, and for how much: the rows of whatever completes.
 fn pace_rows(ui: &mut egui::Ui, s: &mut Settings) {
     ui.label("Pause before asking:");
-    ui.add(
+    crate::theme::slider(
+        ui,
         egui::Slider::new(&mut s.delay_ms, 100..=3000)
             .suffix(" ms")
             .step_by(50.0),
@@ -1385,7 +1391,7 @@ fn pace_rows(ui: &mut egui::Ui, s: &mut Settings) {
     ui.end_row();
 
     ui.label("Lines at most:");
-    ui.add(egui::Slider::new(&mut s.max_lines, 1..=40));
+    crate::theme::slider(ui, egui::Slider::new(&mut s.max_lines, 1..=40));
     ui.end_row();
 }
 

@@ -19,6 +19,9 @@ description: Use NotepadEX on Windows with files inside WSL: open them from a Li
 <h2>Language servers</h2>
 <p>A file inside a distro gets the language servers installed <i>in that distro</i>, started there with the <code>PATH</code> of your login shell, so <code>~/.cargo/bin</code>, <code>~/go/bin</code> and nvm's Node are found. File paths are translated both ways. When a server is missing, the status bar says what to install in the distro; NotepadEX's own downloads are Windows programs, so they are not used there.</p>
 
+<h2 data-en>Debugging and tests</h2>
+<p>For a project inside a distro, the <a href="/docs/code/debugger/#elsewhere">debugger</a> and your program run in the distro, and the <a href="/docs/code/test-explorer/">Test Explorer</a> runs and debugs the project's tests with the tools installed there.</p>
+
 <h2>Terminal</h2>
 <ul>
 <li><b>View &gt; Terminal &gt; New WSL Terminal</b> opens the default distro's shell in the current folder; the command palette has <b>New WSL Terminal (&lt;distro&gt;)</b> for each installed distro.</li>

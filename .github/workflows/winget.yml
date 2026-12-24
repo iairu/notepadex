@@ -62,9 +62,11 @@ jobs:
             $release = gh release view --repo $env:GITHUB_REPOSITORY --json tagName,isPrerelease,publishedAt | ConvertFrom-Json
           }
           $version = $release.tagName.TrimStart('v')
-          gh release download $release.tagName --repo $env:GITHUB_REPOSITORY --pattern "NotepadEX-$version-x64.msi" --dir msi
+          # 0.6.7 and older have no "windows" in the name.
+          $msi = if ([version]($version -replace '-.*') -le [version]'0.6.7') { "NotepadEX-$version-x64.msi" } else { "NotepadEX-$version-windows-x64.msi" }
+          gh release download $release.tagName --repo $env:GITHUB_REPOSITORY --pattern $msi --dir msi
           $date = ([datetime]$release.publishedAt).ToUniversalTime().ToString('yyyy-MM-dd')
-          $dir = ./packaging/winget/New-WingetManifests.ps1 -Version $version -MsiPath "msi/NotepadEX-$version-x64.msi" `
+          $dir = ./packaging/winget/New-WingetManifests.ps1 -Version $version -MsiPath "msi/$msi" `
             -OutDir winget-out -ReleaseDate $date -Repository $env:GITHUB_REPOSITORY
           Get-ChildItem $dir | ForEach-Object { Write-Output "--- $($_.Name)"; Get-Content $_.FullName }
           "version=$version" >> $env:GITHUB_OUTPUT
