@@ -147,6 +147,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "",
     ),
     (
+        "terminal.warn_before_paste",
+        "Ask before pasted text runs at once in the terminal or has hidden characters",
+        "",
+    ),
+    (
         "sleep_tabs_after",
         "Minutes after which a tab out of sight frees its memory (0: never)",
         "",
@@ -221,6 +226,7 @@ impl Overrides {
 pub struct Terminal {
     pub shell_integration: bool,
     pub restore: bool,
+    pub warn_before_paste: bool,
 }
 
 impl Default for Terminal {
@@ -228,6 +234,7 @@ impl Default for Terminal {
         Terminal {
             shell_integration: true,
             restore: true,
+            warn_before_paste: true,
         }
     }
 }
@@ -250,6 +257,7 @@ fn parse_terminal(v: &Value) -> Result<Terminal, String> {
             for (key, to) in [
                 ("shell_integration", &mut t.shell_integration),
                 ("restore", &mut t.restore),
+                ("warn_before_paste", &mut t.warn_before_paste),
             ] {
                 match o.get(key) {
                     None | Some(Value::Null) => {}
@@ -1016,7 +1024,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "format_on_save": "off",
   // "formatter": "auto",
   // "sleep_tabs_after": 10,         // minutes, 0: never
-  // "terminal": { "shell_integration": true, "restore": true },
+  // "terminal": { "shell_integration": true, "restore": true, "warn_before_paste": true },
   // "tab_bar": { "vertical": true },
   // "dark_mode": { "mode": "system" },
   // "view": { "minimap": true, "word_wrap": false },

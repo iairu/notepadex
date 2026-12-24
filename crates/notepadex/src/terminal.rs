@@ -7,6 +7,7 @@
 //!
 //! * [`desktop`]: the panel, its tabs, panes and commands
 //! * [`view`]: one terminal: its text, keys, mouse, search and links
+//! * [`paste`]: the question before pasted text that would run at once
 //! * [`session`]: the program in the pseudo-terminal
 //! * [`screen`]: what it wrote: the text, the commands run, links, pictures
 //! * [`integration`]: the scripts that make shells mark their commands
@@ -20,6 +21,7 @@ mod integration;
 mod layout;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod links;
+mod paste;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod pictures;
 #[cfg(not(target_arch = "wasm32"))]
