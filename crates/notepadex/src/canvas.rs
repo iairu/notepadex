@@ -1743,6 +1743,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
 
     // --- pointer: drags -------------------------------------------------
     let can_edit = !read_only;
+    crate::autoscroll::taken(&resp);
     if resp.drag_started_by(egui::PointerButton::Middle)
         || resp.drag_started_by(egui::PointerButton::Secondary)
     {

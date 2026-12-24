@@ -136,6 +136,10 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_AUTOC_LANGPAIRS 27302\n",
     // MISC. > Disable all animations (see motion.rs)
     "#define IDC_CHECK_NOANIMATIONS 27303\n",
+    // MISC. > Disable smooth-scrolling, Middle-click scrolling (see
+    // motion.rs, autoscroll.rs)
+    "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
+    "#define IDC_CHECK_MIDDLECLICKSCROLL 27310\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -305,6 +309,8 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
+    CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
+    CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
 END
 "#;
 

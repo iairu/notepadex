@@ -77,7 +77,10 @@ Principles:
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
-  signs of waiting and, on Windows, the system's window effects.
+  signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
+  next to it does only the scrolling.
+- Middle-click scrolling, as in web browsers, in the text, lists and panels; Preferences >
+  MISC. > Middle-click scrolling turns it off.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never

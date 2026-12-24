@@ -1103,6 +1103,7 @@ impl App {
         let ctx = &cc.egui_ctx;
         ctx.add_plugin(crate::a11y::FieldNames);
         ctx.add_plugin(crate::motion::Wheel);
+        ctx.add_plugin(crate::autoscroll::Autoscroll::default());
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -3683,6 +3684,7 @@ impl App {
                     }
                 }
 
+                crate::autoscroll::taken(&resp);
                 if resp.middle_clicked() || (tb.double_click_close && resp.double_clicked()) {
                     close = Some(tab.id);
                 } else if resp.clicked() {
@@ -4150,7 +4152,8 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
-        // Preferences > MISC. > Disable all animations
+        // Preferences > MISC. > Disable all animations, Disable
+        // smooth-scrolling, Middle-click scrolling
         crate::motion::sync(&self.dialogs, &ctx);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);

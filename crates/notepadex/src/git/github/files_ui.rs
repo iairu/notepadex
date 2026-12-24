@@ -740,7 +740,7 @@ fn row_ui(ui: &mut Ui, row: &Row, look: &Look, t: &Theme) -> Did {
         r.on_hover_text("Comment on this line. Shift+click to comment on several.");
     }
     if ui.rect_contains_pointer(rect) {
-        let dx = ui.input(|i| i.smooth_scroll_delta().x);
+        let dx = crate::autoscroll::wheel(ui, [true, false]).x;
         if dx != 0.0 {
             did.scrolled = Some(dx);
         }

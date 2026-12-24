@@ -1,7 +1,7 @@
-//! Preferences > MISC. > Disable all animations.
+//! Preferences > MISC. > Disable all animations, Disable smooth-scrolling.
 
 use super::driver::Ui;
-use crate::motion::SETTING;
+use crate::motion::{NO_SMOOTH, SETTING};
 use egui::{pos2, vec2, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, Rect};
 
 fn open(off: bool) -> Ui {
@@ -138,5 +138,45 @@ fn found_in_preferences() {
         let check = find(&ui, egui::accesskit::Role::CheckBox).unwrap();
         ui.click_at(check.rect.left_center() + vec2(6.0, 0.0));
         assert!(!crate::motion::off());
+    });
+}
+
+/// Only the scrolling: the wheel is done at once, the caret blinks on.
+#[test]
+fn without_smooth_scrolling() {
+    super::isolated("motion::without_smooth_scrolling", || {
+        let mut ui = open(false);
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.set_checked(NO_SMOOTH, true);
+        ui.settle();
+        frames(&mut ui, 60);
+        let caret = Rect::from_min_max(pos2(50.0, 130.0), pos2(150.0, 150.0));
+        assert!(!at_once(&mut ui, caret, 0), "the caret stands still");
+        ui.hover(pos2(500.0, 400.0));
+        let before = ui.app().tabs[0].view.scroll_top;
+        turn(&mut ui);
+        frames(&mut ui, 2);
+        let after = ui.app().tabs[0].view.scroll_top;
+        assert!(after > before, "the wheel did nothing");
+        frames(&mut ui, 30);
+        assert_eq!(ui.app().tabs[0].view.scroll_top, after);
+
+        ui.app()
+            .dialogs
+            .set_preferences("open=MISC.;search=smooth-scrolling");
+        ui.settle();
+        let boxes = |ui: &Ui, label: &str| {
+            let role = egui::accesskit::Role::CheckBox;
+            let all = ui.seen().into_iter();
+            all.filter(|s| s.role == role && s.label.contains(label))
+                .collect::<Vec<_>>()
+        };
+        let own = &boxes(&ui, "Disable smooth-scrolling")[0];
+        assert_eq!((own.toggled, own.enabled), (Some(true), true));
+        ui.shot("smooth-scrolling-setting");
+        // all animations: this one is part of it
+        let all = boxes(&ui, "Disable all animations")[0].rect;
+        ui.click_at(all.left_center() + vec2(6.0, 0.0));
+        assert!(!boxes(&ui, "Disable smooth-scrolling")[0].enabled);
     });
 }

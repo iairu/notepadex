@@ -48,7 +48,7 @@ description: The Preferences window of NotepadEX: every Notepad++ page plus Titl
 <tr><td>Integrations</td><td>AI assistants, GitHub Gist, chat webhooks and Dropbox in one place (NotepadEX; see <a href="/docs/integrations/">Integrations</a>)</td></tr>
 <tr><td>Keymap</td><td>Vim and Helix modes, and the shortcuts of other editors (NotepadEX; see <a href="/docs/editing/vim-and-helix/">Vim and Helix modes</a>)</td></tr>
 <tr><td>Fonts</td><td>Ligatures, OpenType features, fallback fonts and emoji (NotepadEX; see <a href="/docs/customize/fonts/">Fonts</a>)</td></tr>
-<tr><td>MISC.</td><td>File change detection, Document Switcher, Document Map, sounds, updates, <a href="#animations">animations</a> and more</td></tr>
+<tr><td>MISC.</td><td>File change detection, Document Switcher, Document Map, sounds, updates, <a href="#animations">animations</a>, <a href="#scrolling">scrolling</a> and more</td></tr>
 </tbody>
 </table>
 <p>Most settings take effect as soon as you change them. The <a href="/docs/reference/settings/">reference</a> lists every setting of every page.</p>
@@ -57,6 +57,10 @@ description: The Preferences window of NotepadEX: every Notepad++ page plus Titl
 <h2 id="animations">Turn animations off</h2>
 <p>Check <b>Disable all animations</b> on the <b>MISC.</b> page and nothing in NotepadEX moves on its own any more: the wheel scrolls at once, menus and dialogs show and hide without fading, the caret does not blink (whatever its <b>Blink rate</b>), and waiting shows three still dots instead of a turning ring.</p>
 <p>On Windows it also turns off the system's effects as NotepadEX's windows and its Open and Save dialogs open, close, minimize and maximize. On macOS and Linux those belong to the system's own settings.</p>
+
+<h2 id="scrolling">Scrolling</h2>
+<p>A middle click in the text, a list or a panel puts a mark there: move the mouse away from it and the view scrolls that way, faster the further you go. Click again, turn the wheel or press <kbd>Esc</kbd> to stop. You can also hold the button down and let go to stop. A middle click on a tab still closes it. Uncheck <b>Middle-click scrolling</b> on the <b>MISC.</b> page to turn this off.</p>
+<p>Check <b>Disable smooth-scrolling</b>, next to <b>Disable all animations</b>, and the wheel scrolls at once instead of gliding, while everything else keeps its animations.</p>
 
 <h2 id="settings-folder">Where settings are kept</h2>
 <p>Settings are kept in Notepad++'s files (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> and the rest) in the settings folder:</p>
