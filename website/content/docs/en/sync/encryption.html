@@ -1,0 +1,38 @@
+<!--
+title: End-to-end encryption
+seo: Encrypt synced files in the cloud
+description: Encrypt the documents, settings and folders NotepadEX syncs with a password only you know, so that Dropbox, Google or Microsoft cannot read them.
+new: 0.6.8
+-->
+<p>Without encryption, the files NotepadEX syncs are readable for the service that stores them, and for anyone who gets into your account there. With <b>End-to-End Encryption</b>, your device encrypts them before they are sent, and only your devices can read them. It covers everything Cloud Sync stores: open documents, sessions, settings and synced folders, names included. It is off until you turn it on.</p>
+<div class="note warn"><p>If you lose the password and have no device left that syncs, <b>everything in the cloud is lost</b>. Nobody can reset the password. The files on your devices stay as they are.</p></div>
+
+<h2 id="turn-on">Turn it on</h2>
+<ol class="steps" data-howto="Encrypt files synced with NotepadEX">
+<li>Update NotepadEX on all your devices. <a href="#older">Older versions</a> cannot read encrypted files.</li>
+<li>Open <b>Settings &gt; Cloud Sync...</b> on a device that is linked, and click <b>Turn On...</b> under <b>End-to-End Encryption</b>.</li>
+<li>Choose a password of at least 10 characters. A few random words make a good one. Save it in a safe place, such as a password manager.</li>
+<li>Click <b>Turn On</b>. What is in the cloud already is encrypted now. The window says how many files are left.</li>
+</ol>
+<p>The readable files are deleted only after all of them are encrypted and the copies were checked. Syncing pauses until then. You can go on working, and close NotepadEX: it continues at the next start.</p>
+<p>Dropbox and OneDrive keep deleted files for some time. Remove them for good on the website of the service: under <b>Deleted files</b> in Dropbox, in the <b>Recycle bin</b> in OneDrive.</p>
+
+<h2 id="devices">Your other devices</h2>
+<p>Each of them stops syncing and asks for the password once, in <b>Settings &gt; Cloud Sync...</b>. The desktop program keeps the key in your system's credential store, or in a file that only you can read if there is none. The web app keeps it in the browser. <b>Unlink</b> removes it.</p>
+
+<h2 id="password">Change the password</h2>
+<p>Click <b>Change Password...</b> on a device that syncs. It does not ask for the old password, so you can also use it when you forgot it. Devices that sync already are not asked again.</p>
+<p>A new password does not change the key itself. If someone knows the old password and may have copied your files, turn encryption off and on again.</p>
+
+<h2 id="older">Devices with an older version</h2>
+<p>To a version before 0.6.8, encrypted files look as if they were gone. It closes synced tabs that have no unsaved text, and stops syncing folders, whose files stay. What you change there later goes to the cloud readable. The window on your other devices then says how many files can still be read: update the old device and click <b>Encrypt Them</b>.</p>
+
+<h2 id="visible">What the service still sees</h2>
+<ul>
+<li>How many documents, sessions and folders there are, how large the files are, whether two of them are the same, and when they change.</li>
+<li>Files you put into NotepadEX's folder in the cloud yourself, in folders below others.</li>
+</ul>
+<p>It can also delete files or bring back older ones, but not change what is in them. Files on your own devices are not encrypted by this. For single files, use <b>File &gt; Password Protection</b>.</p>
+
+<h2 id="turn-off">Turn it off</h2>
+<p>Click <b>Turn Off...</b>. Everything in the cloud is decrypted. Your other devices stop and ask before they sync without encryption. If you did not turn it off yourself, do not agree: someone may have deleted the key to make your files readable.</p>
