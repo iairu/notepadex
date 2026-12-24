@@ -9,7 +9,7 @@
 //! * Linux: Landlock, from Linux 5.13 on.
 //! * macOS: a sandbox profile, given to `sandbox-exec`.
 //! * Windows: a user account of its own, which an administrator lets
-//!   NotepadEX make once ([`set_up`]), and a restricted token. NotepadEX's
+//!   NotepadEX make once ([`set_up`]). NotepadEX's
 //!   own program starts the fenced one ([`run_if_asked`]).
 //!
 //! It is about files. Fenced programs use the network, and what other

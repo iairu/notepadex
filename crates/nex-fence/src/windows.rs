@@ -1,4 +1,4 @@
-//! Windows: a user account of its own, and a restricted token.
+//! Windows: a user account of its own, and groups for what is open.
 //!
 //! The programs run as another user than NotepadEX's ([`account`]), who can
 //! open nothing in the user's profile. An entry in the permissions of a
