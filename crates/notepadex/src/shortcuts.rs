@@ -495,6 +495,7 @@ fn escape(s: &str) -> String {
         .replace('\t', "&#x09;")
         .replace('\n', "&#x0A;")
         .replace('\r', "&#x0D;")
+        .replace(|c| !crate::good_copies::fits_xml(c), "")
 }
 
 /// The Scintilla messages that stand for keys in a recorded macro.
@@ -908,6 +909,8 @@ pub fn save(app: &App) {
     let xml = write(&current(app));
     if let Err(e) = crate::app::write_config(FILE, &xml) {
         eprintln!("{FILE}: {e}");
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::good_copies::note(format!("The shortcuts and macros were not saved: {e}"));
     }
 }
 
@@ -928,7 +931,7 @@ fn default_macros() -> Vec<(String, Option<KeyboardShortcut>, Vec<Step>)> {
 
 /// At start: shortcuts.xml if there is one, Notepad++'s defaults if not.
 pub fn load(app: &mut App) {
-    let parsed = crate::app::read_config(FILE).and_then(|x| parse(&x).ok());
+    let parsed = crate::good_copies::read_config(FILE).and_then(|x| parse(&x).ok());
     let parsed = parsed.unwrap_or_else(|| Parsed {
         macros: default_macros(),
         user: crate::dialog_ops::DEFAULT_USER_COMMANDS

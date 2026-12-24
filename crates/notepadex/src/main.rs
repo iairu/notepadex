@@ -94,6 +94,7 @@ mod freeze;
 mod front_matter;
 mod function_list;
 mod git;
+mod good_copies;
 mod grammar;
 mod hash;
 mod helix;

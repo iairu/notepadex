@@ -525,8 +525,14 @@ pub fn write_config(name: &str, text: &str) -> std::io::Result<()> {
     write_raw(&crate::profiles::resolve(name), text)
 }
 
-/// Writes a file of the settings folder by its real name.
+/// Writes a file of the settings folder by its real name. One of
+/// [`crate::good_copies`] is not written over a file that cannot be read.
 pub fn write_raw(name: &str, text: &str) -> std::io::Result<()> {
+    crate::good_copies::check(name, text)?;
+    crate::good_copies::write(name, text, || put_raw(name, text))
+}
+
+fn put_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let dir = config_dir();
@@ -4479,6 +4485,7 @@ impl App {
         // config.xml: Preferences and View toggles that changed
         crate::config::Config::follow_json(self, &ctx);
         crate::config::Config::autosave(self, &ctx, close_requested);
+        crate::good_copies::report(self);
         // a modal dialog's window covers the main window
         if crate::os_window::end_frame(&ctx) {
             // a dialog in the main window closed: back to the editor
