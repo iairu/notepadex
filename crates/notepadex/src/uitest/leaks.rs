@@ -14,8 +14,9 @@ use std::time::{Duration, Instant};
 const WARM: usize = 6;
 /// Rounds between the two looks.
 const ROUNDS: usize = 12;
-/// Bytes a round may leave: undo steps, lists of recent files, logs.
-const SPARE: i64 = 60_000;
+/// Bytes a round may leave: undo steps, and the names egui keeps of its ids
+/// in debug builds.
+const SPARE: i64 = 20_000;
 
 #[derive(Clone, Copy, Debug)]
 struct Held {
@@ -76,9 +77,10 @@ fn again_and_again(
     }
     rest(ui, 400);
     let before = held(ui);
-    for i in 0..ROUNDS {
+    let mut heaps = vec![before.heap];
+    for _ in 0..ROUNDS {
         round(ui);
-        println!("  {i}: {}", held(ui).heap - before.heap);
+        heaps.push(held(ui).heap);
     }
     let mut after = held(ui);
     // what ends in its own time gets some
@@ -93,7 +95,11 @@ fn again_and_again(
         }
     }
     let n = ROUNDS as i64;
-    let heap = (after.heap - before.heap) / n;
+    // the middle step: a table that grew to twice its size once is no leak;
+    // and all of them: neither is what other threads hold for a moment
+    let mut steps: Vec<i64> = heaps.windows(2).map(|w| w[1] - w[0]).collect();
+    steps.sort_unstable();
+    let heap = steps[steps.len() / 2].min((after.heap - before.heap) / n);
     println!(
         "LEAK {what}: {heap} bytes a round; files {} -> {}, threads {} -> {}, programs {} -> {}, pictures {} -> {}",
         before.files, after.files, before.threads, after.threads,
@@ -269,6 +275,36 @@ fn files() {
                 assert_eq!(ui.app().tabs.len(), 1, "{name} is closed");
             });
         }
+        // the colours of a user-defined language, a run for each word
+        let long = work_dir().join("long.txt");
+        std::fs::write(&long, "one two 3 four\n".repeat(3000)).unwrap();
+        let name = "A user-defined language";
+        again_and_again(&mut ui, name, &mut problems, |ui| {
+            ui.app().open_path(&long);
+            let id = ui.app().tab().id;
+            let language = crate::udl::language(crate::udl::DEFAULT_NAME);
+            ui.app().lsp.chosen.insert(id, language);
+            rest(ui, 100);
+            run(ui, IDM_FILE_CLOSE);
+        });
+        problems.finish();
+    });
+}
+
+/// The same document in a second view, which closes again.
+#[test]
+fn views() {
+    isolated("leaks::views", || {
+        let mut problems = Problems::default();
+        let mut ui = sample();
+        let before = ui.app().tabs.len();
+        again_and_again(&mut ui, "Second view", &mut problems, |ui| {
+            run(ui, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+            rest(ui, 100);
+            assert!(ui.app().tabs.len() > before, "a second view");
+            run(ui, IDM_FILE_CLOSE);
+            assert_eq!(ui.app().tabs.len(), before, "closed again");
+        });
         problems.finish();
     });
 }

@@ -1276,6 +1276,20 @@ fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    /// Programs that ended are not kept as dead entries.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_started_program_is_let_go() {
+        let child = std::process::Command::new("true").spawn().unwrap();
+        let entry = std::path::PathBuf::from(format!("/proc/{}", child.id()));
+        super::let_go(child);
+        let began = std::time::Instant::now();
+        while entry.exists() {
+            assert!(began.elapsed().as_secs() < 20, "{} stays", entry.display());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+
     use super::*;
 
     #[test]

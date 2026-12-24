@@ -989,7 +989,10 @@ pub fn comment_box(
                     "requested changes" => RED,
                     _ => t.dim_text,
                 };
-                ui.label(RichText::new(did).small().color(colour));
+                // (after an empty label the next one is drawn over the name)
+                if !did.is_empty() {
+                    ui.label(RichText::new(did).small().color(colour));
+                }
                 ui.label(RichText::new(ago(created)).small().weak());
             });
             if !body.trim().is_empty() {

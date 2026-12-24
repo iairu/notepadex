@@ -252,7 +252,7 @@ fn try_dialogs(title: &str) {
             ui.key(Modifiers::NONE, Key::Escape);
             let left = ui.dialogs();
             // a floating pane is no dialog: it stays, as in Notepad++
-            let pane = names == ["Debugger"];
+            let pane = names == ["Debugger"] || names == ["Graph"];
             problems.check(pane || left.len() < names.len(), || {
                 format!("{what}: Escape does not close it")
             });

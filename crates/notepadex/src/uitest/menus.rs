@@ -25,6 +25,8 @@ fn files() -> Vec<PathBuf> {
     let dir = work_dir();
     let write = |name: &str, text: &str| {
         let path = dir.join(name);
+        // an entry may have made it read-only
+        let _ = std::fs::remove_file(&path);
         std::fs::write(&path, text).unwrap();
         path
     };
@@ -337,7 +339,14 @@ impl State {
                 .map(|t| (t.name(), t.doc.text().to_string()))
                 .collect(),
             colours: app.tabs.iter().map(|t| t.colour).collect(),
-            selection: format!("{:?} {:?}", app.active, app.tabs[app.active].doc.sel),
+            selection: {
+                let tab = &app.tabs[app.active];
+                // (Begin/End Select only ticks its entry the first time)
+                format!(
+                    "{} {:?} {:?}",
+                    app.active, tab.doc.sel, tab.view.begin_select
+                )
+            },
             screen,
             clipboard,
             settings: format!("{:?}", crate::config::snapshot(app)),

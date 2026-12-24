@@ -700,6 +700,14 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "no dictionary here",
     ),
     (
+        "NPP Plug-Ins > DSpellCheck > Check Grammar and Style",
+        "no mistakes in the sample, and kept in a file of its own",
+    ),
+    (
+        "View > Git > Refresh",
+        "nothing changed since the last look",
+    ),
+    (
         "Run > Tests > Show Coverage in Margin",
         "no tests ran with coverage",
     ),
