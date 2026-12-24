@@ -945,6 +945,11 @@ fn save(app: &mut App, args: &Value) -> Result<String, String> {
             }
             if app.save_tab(i, false) {
                 Ok(format!("Saved {}.", app.tabs[i].full_name()))
+            } else if let Some(lost) = app.tabs[i].doc.lost_characters() {
+                Err(format!(
+                    "{} was not saved yet, the user is asked first. {lost}",
+                    app.tabs[i].full_name()
+                ))
             } else {
                 Err(format!("{} was not saved.", app.tabs[i].full_name()))
             }

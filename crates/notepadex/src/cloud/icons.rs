@@ -38,6 +38,7 @@ pub(super) enum Icon {
     Palette,
     Code,
     Person,
+    Lock,
 }
 
 /// Draws an icon in the square `r`. The shapes are on a grid of 16.
@@ -240,6 +241,13 @@ pub(super) fn paint(p: &Painter, r: Rect, icon: Icon, colour: Color32) {
             line(&[(11.0, 4.2), (14.4, 8.0), (11.0, 11.8)]);
             line(&[(9.2, 3.0), (6.8, 13.0)]);
         }
+        Icon::Lock => {
+            frame(3.0, 7.2, 13.0, 14.0, 1.2);
+            arc(8.0, 5.2, 3.2, 180.0, 360.0);
+            line(&[(4.8, 5.2), (4.8, 7.0)]);
+            line(&[(11.2, 5.2), (11.2, 7.0)]);
+            line(&[(8.0, 9.6), (8.0, 11.6)]);
+        }
         Icon::Person => {
             circle(8.0, 5.0, 3.0);
             arc(8.0, 14.2, 5.6, 180.0, 360.0);
@@ -321,7 +329,7 @@ fn icons_stay_in_their_squares() {
     for icon in [
         Cloud, Check, Warning, Sync, Link, Unlink, Document, Windows, Folder, AddFolder, Download,
         History, Pause, Trash, Restore, Compare, Computer, Open, Copy, Sliders, Keyboard, Palette,
-        Code, Person,
+        Code, Person, Lock,
     ] {
         let square = Rect::from_min_size(egui::pos2(100.0, 100.0), vec2(32.0, 32.0));
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {

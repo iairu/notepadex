@@ -2,7 +2,7 @@
 //! with some goes to the others, and what is typed or pasted into a shared
 //! one stays here until the user sends it or takes it out again.
 
-use super::{folder_allowed, share_tab, start, Open};
+use super::{share_tab, start, Open};
 use crate::app::App;
 use crate::leaks::{self, Act};
 use nex_collab::wire::DocId;
@@ -18,8 +18,10 @@ pub enum Waiting {
     /// Adding this tab to the session.
     Share(u64),
     /// Sharing this tab in the channel.
+    #[cfg(not(target_arch = "wasm32"))]
     Channel(u64),
     /// Somebody wants to open this file of the shared folder.
+    #[cfg(not(target_arch = "wasm32"))]
     File(std::path::PathBuf),
 }
 
@@ -61,8 +63,11 @@ pub fn ask(app: &mut App, index: usize, of: impl FnOnce(u64) -> Waiting) -> bool
 /// The user's answer.
 pub fn answered(app: &mut App, ctx: &egui::Context, w: Waiting, yes: bool) {
     let id = match w {
-        Waiting::File(path) => return folder_allowed(app, ctx, path, yes),
-        Waiting::Start(id) | Waiting::Share(id) | Waiting::Channel(id) => id,
+        #[cfg(not(target_arch = "wasm32"))]
+        Waiting::File(path) => return super::folder_allowed(app, ctx, path, yes),
+        Waiting::Start(id) | Waiting::Share(id) => id,
+        #[cfg(not(target_arch = "wasm32"))]
+        Waiting::Channel(id) => id,
     };
     let Some(index) = app.tabs.iter().position(|t| t.id == id).filter(|_| yes) else {
         return;
@@ -74,9 +79,9 @@ pub fn answered(app: &mut App, ctx: &egui::Context, w: Waiting, yes: bool) {
             app.activate(index);
             start(app, ctx);
         }
+        #[cfg(not(target_arch = "wasm32"))]
         _ => {
             app.activate(index);
-            #[cfg(not(target_arch = "wasm32"))]
             super::channels::share_here(app, ctx);
         }
     }

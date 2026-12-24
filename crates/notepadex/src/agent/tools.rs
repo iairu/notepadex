@@ -846,6 +846,8 @@ pub fn call(
                     " and saved it"
                 } else if !can {
                     " (not saved: this browser cannot write to folders, the user has to save it)"
+                } else if crate::lossy_save::asks(app, i) {
+                    " (not saved yet: its encoding cannot hold all of the characters, and the user is asked what to do)"
                 } else {
                     " (not saved: it had unsaved changes)"
                 }

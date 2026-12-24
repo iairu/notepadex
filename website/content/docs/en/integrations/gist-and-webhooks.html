@@ -25,5 +25,5 @@ description: Share the selection or the document as a GitHub gist, or post it to
 <li>Select some text, or nothing for the whole document, and choose <b>Tools &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost and Google Chat get the text as a code block under the document's name, cut to what one message may hold. <b>Other (JSON)</b> posts <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> to any URL, for your own automation.</p>
-<div class="callout warn"><p>The token and the webhook URL are kept in your settings folder. Anyone who has them can create gists in your name or post to your channel, so treat them like passwords.</p></div>
+<div class="callout warn"><p>The token and the webhook URL are stored encrypted on this computer, with a key in the system's credential store, and Settings Sync does not send them to your other devices. On a system without a credential store they are in a file that only you can read. Anyone who has them can create gists in your name or post to your channel, so treat them like passwords.</p></div>
 <div class="callout"><p>Both are in the desktop program only: browsers do not let a web page post to webhooks, or keep a GitHub token for the API.</p></div>
