@@ -998,6 +998,10 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
             command(app, r.number()? as i32);
             done(0)
         }
+        ask::NEEDS_INSIDE => {
+            win::needs_inside(app, pid, &r.text()?);
+            done(FALSE)
+        }
         _ => None,
     }
 }

@@ -1,8 +1,8 @@
 //! Plugins that end NotepadEX: which one it was, and the list of plugins
 //! that are not loaded because of it.
 //!
-//! A plugin runs inside the program, so a fault in its code ends the
-//! program, often without a chance to write anything down (an abort, a
+//! A plugin that runs inside the program (most have a process of their own,
+//! see [`Places`]) ends the program with a fault in its code, often without a chance to write anything down (an abort, a
 //! broken stack, a buffer overrun). So the name is on the disk before it is
 //! needed: while NotepadEX runs, `plugins/.notepadex-running-<pid>` holds
 //! the plugins it loaded and the number of the one it is calling. The file
@@ -149,36 +149,82 @@ pub fn allow(root: &Path, dll: &Path) -> std::io::Result<()> {
 
 // ----- plugins in processes of their own ----------------------------------------
 
+/// The plugins the user wants in processes of their own, whatever is known
+/// of them: a DLL a line.
 const APART: &str = ".notepadex-apart";
+/// Those that run inside NotepadEX: the user's choice, or found to need it.
+const INSIDE: &str = ".notepadex-inside";
 
-/// The plugins that run in processes of their own.
+/// Plugins (by the name of their DLL) that take over the window or the
+/// editor, which only works inside NotepadEX. Others that need it are found
+/// while they run ([`Places::needs_inside`]).
+const KNOWN_INSIDE: [&str; 1] = ["HexEditor.dll"];
+
+/// Where the plugins run: in processes of their own, except for some.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Apart(Vec<PathBuf>);
+pub struct Places {
+    apart: Vec<PathBuf>,
+    inside: Vec<PathBuf>,
+}
 
-impl Apart {
-    pub fn has(&self, dll: &Path) -> bool {
-        self.0.iter().any(|d| same(d, dll))
+impl Places {
+    /// Whether `dll` runs in a process of its own.
+    pub fn apart(&self, dll: &Path) -> bool {
+        let has = |list: &[PathBuf]| list.iter().any(|d| same(d, dll));
+        let name = dll.file_name().unwrap_or_default().to_string_lossy();
+        has(&self.apart)
+            || !has(&self.inside) && !KNOWN_INSIDE.iter().any(|k| name.eq_ignore_ascii_case(k))
     }
 
-    pub fn set(&mut self, dll: &Path, on: bool) {
-        self.0.retain(|d| !same(d, dll));
-        if on {
-            self.0.push(dll.to_path_buf());
+    /// The user's choice.
+    pub fn choose(&mut self, dll: &Path, apart: bool) {
+        self.apart.retain(|d| !same(d, dll));
+        self.inside.retain(|d| !same(d, dll));
+        let list = if apart {
+            &mut self.apart
+        } else {
+            &mut self.inside
+        };
+        list.push(dll.to_path_buf());
+    }
+
+    /// Whether the user wants `dll` in a process of its own.
+    #[cfg_attr(not(any(windows, test)), allow(dead_code))]
+    pub fn chosen_apart(&self, dll: &Path) -> bool {
+        self.apart.iter().any(|d| same(d, dll))
+    }
+
+    /// `dll` did something that only works inside NotepadEX. False when it
+    /// goes inside already, or the user wants it apart all the same.
+    #[cfg_attr(not(any(windows, test)), allow(dead_code))]
+    pub fn needs_inside(&mut self, dll: &Path) -> bool {
+        if !self.apart(dll) || self.chosen_apart(dll) {
+            return false;
         }
+        self.inside.push(dll.to_path_buf());
+        true
     }
 
     pub fn store(&self, root: &Path) -> std::io::Result<()> {
-        let lines: Vec<String> = self.0.iter().map(|d| d.display().to_string()).collect();
         std::fs::create_dir_all(root)?;
-        std::fs::write(root.join(APART), lines.join("\n"))
+        for (file, dlls) in [(APART, &self.apart), (INSIDE, &self.inside)] {
+            let lines: Vec<String> = dlls.iter().map(|d| d.display().to_string()).collect();
+            std::fs::write(root.join(file), lines.join("\n"))?;
+        }
+        Ok(())
     }
 }
 
-/// `plugins/.notepadex-apart`: a DLL a line.
-pub fn apart(root: &Path) -> Apart {
-    let text = std::fs::read_to_string(root.join(APART)).unwrap_or_default();
-    let dlls = text.lines().filter(|l| !l.is_empty());
-    Apart(dlls.map(PathBuf::from).collect())
+pub fn places(root: &Path) -> Places {
+    let read = |file: &str| {
+        let text = std::fs::read_to_string(root.join(file)).unwrap_or_default();
+        let dlls = text.lines().filter(|l| !l.is_empty());
+        dlls.map(PathBuf::from).collect()
+    };
+    Places {
+        apart: read(APART),
+        inside: read(INSIDE),
+    }
 }
 
 // ----- the file of a run ------------------------------------------------------
@@ -543,6 +589,29 @@ mod tests {
     }
 
     #[test]
+    fn plugins_run_apart_but_for_those_that_cannot() {
+        let root = folder("places");
+        let [a, b] = ["A", "B"].map(|n| root.join(n).join(format!("{n}.dll")));
+        let hex = root.join("HexEditor").join("hexeditor.dll");
+        let mut p = places(&root);
+        assert!(p.apart(&a) && p.apart(&b) && !p.apart(&hex));
+        assert!(p.needs_inside(&a));
+        assert!(!p.needs_inside(&a), "said once");
+        assert!(!p.needs_inside(&hex));
+        // what the user chose stays
+        p.choose(&b, true);
+        p.choose(&hex, true);
+        assert!(!p.needs_inside(&b) && !p.needs_inside(&hex));
+        p.store(&root).unwrap();
+        let mut p = places(&root);
+        assert!(!p.apart(&a) && p.apart(&b) && p.apart(&hex));
+        p.choose(&a, true);
+        p.choose(&b, false);
+        assert!(p.apart(&a) && !p.apart(&b));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn a_plugin_is_left_out_until_it_changes() {
         let root = folder("skip");
         let dlls: Vec<PathBuf> = ["One", "Two"]
@@ -568,11 +637,6 @@ mod tests {
             std::fs::write(d, "another").unwrap();
         }
         assert_eq!(names(), [dlls[0].clone()]);
-        // apart from that, where one runs
-        let mut a = apart(&root);
-        a.set(&dlls[1], true);
-        a.store(&root).unwrap();
-        assert!(apart(&root).has(&dlls[1]) && !apart(&root).has(&dlls[0]));
         allow(&root, &dlls[0]).unwrap();
         assert!(names().is_empty());
         assert!(!root.join(SKIPPED).exists());

@@ -92,29 +92,33 @@ three errors in a row a panel shows a **Try Again** button. If the whole window 
 NotepadEX stores the session and starts again. Unsaved text the session doesn't keep goes to the
 `recovered` folder in the settings folder.
 
-A Notepad++ plugin that crashes in its own code still ends NotepadEX, because it runs inside the
-same program (Windows). The next start leaves that plugin out, so that it can't end NotepadEX again,
-and the Crash Reports window names it. **Load It Again** there, or **Activate** in Plugins Admin >
+Notepad++ plugins (Windows) run in processes of their own, so one that crashes doesn't end NotepadEX.
+NotepadEX says so and goes on without the plugin until the next start. When a plugin does nothing for
+10 seconds, NotepadEX asks whether to stop it.
+
+A plugin that [runs inside NotepadEX](#plugins-that-run-inside) still ends it with a crash. The next
+start leaves that plugin out, so that it can't end NotepadEX again, and the Crash Reports window names it. **Load It Again** there, or **Activate** in Plugins Admin >
 Installed, brings it back at the start after that. So does an update of the plugin.
 
 The plugin is recognized by the code that failed or, when nothing else is known, by being the one
 NotepadEX was running when it ended. Ending NotepadEX in the Task Manager while a plugin runs or
 shows its dialog therefore leaves that plugin out too.
 
-### Running a plugin separately
+### Plugins that run inside
 
-**Run Separately** in Plugins Admin > Installed, or **Run It Separately** in the Crash Reports
-window, gives a Notepad++ plugin a process of its own from the next start on. When it crashes there,
-NotepadEX says so and goes on without it until the next start. When it does nothing for 10 seconds,
-NotepadEX asks whether to stop it. **Run Inside** undoes this.
+Some things only work inside NotepadEX. These plugins run there:
 
-Plugins run inside NotepadEX unless you choose otherwise, because a separate one has limits:
+- HexEditor, which takes the place of the editor.
+- Plugins that exchange messages with each other (`NPPM_MSGTOPLUGIN`), take over the messages of the
+  main window or show a window of their own in it. NotepadEX notices this while the plugin runs, asks
+  you to restart, and runs it inside from then on.
+- Plugins you choose **Run Inside** for in Plugins Admin > Installed. Try this when a plugin misses
+  something. It also helps a plugin that is slow with large documents, because each message from
+  another process takes longer.
 
-- Each message to NotepadEX takes longer, which shows in plugins that go through a large document
-  piece by piece.
-- It can't exchange messages with other plugins (`NPPM_MSGTOPLUGIN`).
-- What it draws on the editor or changes in the main window by itself, instead of asking NotepadEX,
-  has no effect.
+**Run Separately** in the same place, or **Run It Separately** in the Crash Reports window, gives a
+plugin a process of its own again. NotepadEX keeps to your choice. Each choice takes effect at the next
+start.
 
 ## When NotepadEX doesn't start
 

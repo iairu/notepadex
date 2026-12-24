@@ -636,9 +636,9 @@ fn npp_apart(_dll: &std::path::Path) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 fn npp_set_apart(dll: &std::path::Path, on: bool) -> std::io::Result<()> {
     let root = crate::npp::user_plugin_dir();
-    let mut apart = crate::npp::guard::apart(&root);
-    apart.set(dll, on);
-    apart.store(&root)
+    let mut places = crate::npp::guard::places(&root);
+    places.choose(dll, on);
+    places.store(&root)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -896,7 +896,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
             for dll in npp_ids.iter().filter_map(|f| npp_dll(f)) {
                 app.plugins_admin.status = Some(match npp_set_apart(&dll, b == APART) {
                     Ok(()) if b == APART => "From the next start on, a crash of this plugin does not close NotepadEX. If the plugin then misses something, choose Run Inside again.".into(),
-                    Ok(()) => "Restart NotepadEX for this to take effect.".into(),
+                    Ok(()) => "From the next start on, this plugin runs inside NotepadEX. A crash of it closes NotepadEX, too.".into(),
                     Err(e) => e.to_string(),
                 });
             }
