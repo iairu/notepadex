@@ -8,6 +8,8 @@ The editing model follows [Scintilla](https://www.scintilla.org/) and Lexilla by
 
 Syntax highlighting uses [tree-sitter](https://tree-sitter.github.io/) and its grammars, with the highlight queries of [zedex](https://github.com/iairu/zedex) (from [Zed](https://zed.dev)) and, for a few languages, of [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (Apache-2.0); the colours come from the Style Configurator themes.
 
+Recordings in notes are written with [opus-pure](https://crates.io/crates/opus-pure) (BSD-3-Clause), a Rust port of the [Opus](https://opus-codec.org/) codec.
+
 The default themes, Catppuccin Latte (light) and Catppuccin Frappé (dark), and their Macchiato and Mocha flavours come built in from [Catppuccin for Zed](https://github.com/catppuccin/zed) (MIT).
 
 ## Licenses
@@ -22,6 +24,8 @@ It derives from, and uses code from, two projects, and [LICENSE](../LICENSE) car
 The diagrams are inspired by **[UMLet](https://www.umlet.com)**, 2001+, GNU GPL 3.0, by M. Auer and A. Fuernweger (former developers: T. Bretterbauer, J. Thöndel, E. Blümelhuber, J. Poelz, L. Meyer and T. Tschurtschenthaler). NotepadEX opens and saves its `.uxf` files with code of its own; none of UMLet's code is used.
 
 The Excalidraw and draw.io editors contain code ported from **[Excalidraw](https://github.com/excalidraw/excalidraw)**, **[Rough.js](https://github.com/rough-stuff/rough)** and **[perfect-freehand](https://github.com/steveruizok/perfect-freehand)** (MIT) and from **[draw.io](https://github.com/jgraph/drawio)** (Apache-2.0), and use the Excalifont font (OFL-1.1). Their notices are in [crates/nex-diagram](../crates/nex-diagram). NotepadEX is not affiliated with them.
+
+The symbols in the buttons and labels are glyphs of **[DejaVu Sans](https://dejavu-fonts.github.io/)** (Bitstream Vera licence), **[emoji-icon-font](http://jslegers.github.io/emoji-icon-font/)** (MIT) and **[Noto Emoji](https://github.com/googlefonts/noto-emoji)** (OFL-1.1). Their notices are in [crates/notepadex/fonts](../crates/notepadex/fonts).
 
 The Apache License 2.0 is compatible with GPL version 3, so NotepadEX as a whole is distributed under the GPL; the Apache-licensed parts keep their own notices, and the full text of both licenses is in [LICENSE](../LICENSE).
 

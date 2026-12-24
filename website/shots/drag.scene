@@ -1,0 +1,10 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cd shapes && git init -qb main && git add . && git commit -qm "Shapes" && sed -i 's/small/tiny/' README.md
+open dark 1300x820 shapes/README.md shapes/src/geometry.rs
+tab 1
+folder shapes
+run 900500
+run 900300
+sleep 1.5
+hold 60,90 600,300 1290,400
+sleep 0.4
+shot dock-drag

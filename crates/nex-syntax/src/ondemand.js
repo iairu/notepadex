@@ -9,7 +9,7 @@
 const STACK_SIZE = 256 * 1024;
 
 /** The memory size, its alignment and the table size of the "dylink.0" section. */
-function dylink(module) {
+export function dylink(module) {
   const section = WebAssembly.Module.customSections(module, "dylink.0")[0];
   if (!section) throw new Error("not a WebAssembly side module (no dylink.0 section)");
   const bytes = new Uint8Array(section);

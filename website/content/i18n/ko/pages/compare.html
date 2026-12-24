@@ -112,8 +112,8 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX가 97%로 1위, VS Code와 Zed보다 앞섭니다</h1>
-<p class="lede">비교한 72개 기능 중 70개가 NotepadEX에 내장되어 있습니다. 새로 추가된 기능은 SSH와 개발 컨테이너의 폴더, 실시간 공동 작업, 완전한 디버거, 그래프 보기, 노트 태그와 쿼리, 캔버스, 웹 클리퍼입니다. 아직 부족한 점도 있습니다. 전용 휴대폰 앱이 없고, 열린 문서만 기기 간에 동기화되며, 펜 입력이 없고, 화면 읽기 프로그램은 화면에 보이는 줄만 받습니다.</p>
+<h1 id="top-title">NotepadEX가 98%로 1위, VS Code와 Zed보다 앞섭니다</h1>
+<p class="lede">비교한 72개 기능 중 70개가 NotepadEX에 내장되어 있습니다. 새로 추가된 기능은 SSH와 개발 컨테이너의 폴더, 실시간 공동 작업, 완전한 디버거, 그래프 보기, 노트 태그와 쿼리, 캔버스, 웹 클리퍼입니다. 아직 부족한 점도 있습니다. 전용 휴대폰 앱이 없고, 열린 문서만 기기 간에 동기화되며, 화면 읽기 프로그램은 화면에 보이는 줄만 받습니다.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="제품별로 각 영역에서 기본 제공되는 비율"></table></div>
 <div class="key"><span>각 칸: 그 영역의 기능 중 기본 제공되는 비율(일부 지원은 절반, 플러그인은 0으로 계산). 영역을 클릭하면 해당 위치로 이동합니다.</span></div>
@@ -334,7 +334,7 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
 sync();render();
 
 // gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "환경설정 페이지", "기타: 반영되지 않는 옵션", "s", "S", "비활성화되어 있습니다. NotepadEX는 GDI나 DirectWrite가 아니라 항상 OpenGL로 그립니다.", ""], ["np", "보기와 패널", "도킹 관리자", "p", "S", "Notepad++ 플러그인 패널은 자체 도크를 쓰며 NotepadEX 패널과 도크를 함께 쓸 수 없습니다.", ""], ["np", "플러그인", "Notepad++ 플러그인 API", "p", "M", "대부분의 플러그인이 작동하지만, Notepad++ 자체 창에 그리는 플러그인은 작동하지 않을 수 있습니다.", ""], ["zed", "언어 서버", "웹 앱의 언어 서버", "p", "L", "JSON, CSS, HTML, TOML, YAML 서버와 내장 엔진만 있습니다. 나머지는 데스크톱 프로그램이 필요합니다.", ""], ["zed", "확장", "9가지 종류 너머의 확장 세부 사항", "p", "M", "확장의 스니펫은 아직 목록에만 표시되며, 웹 앱에는 확장이 없습니다.", ""], ["zed", "편집", "기본 키맵과 키맵 편집기", "p", "M", "VS Code, Sublime Text, JetBrains, Emacs 키맵이 있지만 단축키를 특정 컨텍스트로 제한할 수 없습니다.", ""], ["zed", "편집", "Edit predictions와 Copilot", "p", "L", "Ollama, Claude, OpenAI, OpenRouter 모델로 완성합니다. GitHub Copilot과 Zed 자체 편집 예측은 없습니다.", ""], ["zed", "AI와 공동 작업", "실시간 공동 작업", "p", "XL", "열린 문서를 공유합니다. 프로젝트 공유, 채널, 통화는 없고 공개 릴레이도 아직 없습니다.", ""], ["zed", "작업 공간과 UI", "설정 파일과 설정 UI", "p", "M", "settings.json은 편집 설정만 다루며, 나머지는 환경 설정에만 있습니다.", ""], ["zed", "작업 공간과 UI", "원격 개발", "p", "M", "디버거는 서버나 컨테이너 안에서 실행되지 않습니다.", ""]];
+const D=[["np", "환경설정 페이지", "기타: 반영되지 않는 옵션", "s", "S", "비활성화되어 있습니다. NotepadEX는 GDI나 DirectWrite가 아니라 항상 OpenGL로 그립니다.", ""], ["np", "보기와 패널", "도킹 관리자", "p", "S", "Notepad++ 플러그인 패널은 자체 도크를 쓰며 NotepadEX 패널과 도크를 함께 쓸 수 없습니다.", ""], ["np", "플러그인", "Notepad++ 플러그인 API", "p", "M", "대부분의 플러그인이 작동하지만, Notepad++ 자체 창에 그리는 플러그인은 작동하지 않을 수 있습니다.", ""], ["zed", "언어 서버", "웹 앱의 언어 서버", "p", "L", "JSON, CSS, HTML, TOML, YAML 서버와 내장 엔진만 있습니다. 나머지는 데스크톱 프로그램이 필요합니다.", ""], ["zed", "확장", "9가지 종류 너머의 확장 세부 사항", "p", "M", "확장의 스니펫은 아직 목록에만 표시되며, 웹 앱에는 확장이 없습니다.", ""], ["zed", "편집", "기본 키맵과 키맵 편집기", "p", "M", "VS Code, Sublime Text, JetBrains, Emacs 키맵이 있지만 단축키를 특정 컨텍스트로 제한할 수 없습니다.", ""], ["zed", "편집", "Edit predictions와 Copilot", "p", "L", "GitHub Copilot 또는 Ollama, Claude, OpenAI, OpenRouter 모델로 완성합니다. Zed 자체 편집 예측은 없습니다.", ""], ["zed", "AI와 공동 작업", "실시간 공동 작업", "p", "XL", "열린 문서를 공유합니다. 프로젝트 공유, 채널, 통화는 없고 공개 릴레이도 아직 없습니다.", ""], ["zed", "작업 공간과 UI", "설정 파일과 설정 UI", "p", "M", "settings.json은 편집 설정만 다루며, 나머지는 환경 설정에만 있습니다.", ""], ["zed", "작업 공간과 UI", "원격 개발", "p", "M", "디버거는 서버나 컨테이너 안에서 실행되지 않습니다.", ""]];
 const SL={m:"없음",p:"일부",s:"껍데기만"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

@@ -1,0 +1,24 @@
+# Searching by structure, tasks, and running a test from the margin
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1200x860 shapes/web/app.js shapes/web/store.js
+folder shapes
+run 917300
+sleep 0.5
+click "Find code like"
+type console.log($$$ARGS)
+click "Replace with:*" 1
+sleep 0.2
+click "Replace with"
+type log.debug($$$ARGS)
+click "Search in"
+sleep 0.2
+click Folder*
+sleep 0.2
+click "Find All"
+sleep 2
+shot structural-search
+open dark 1100x700 shapes/src/main.rs
+folder shapes
+find !
+sleep 1.5
+shot tasks-palette

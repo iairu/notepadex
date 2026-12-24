@@ -1,0 +1,13 @@
+sh cp $SHOTS_DIR/files/order.rs .
+open dark 1100x700 order.rs
+caret "-> f64 {"
+key Down
+key Home
+key Home
+key Alt+Shift+Down
+key Alt+Shift+Down
+key Alt+Shift+Down
+key Alt+Shift+Down
+type //
+sleep 0.3
+shot column-typing

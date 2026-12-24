@@ -1,0 +1,24 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/web/style.css shapes/src/geometry.rs
+tab 1
+find >word wrap
+shot hero
+find >conv up
+shot command-palette
+find >dark mode
+shot palette-dark-mode
+find >pref blink
+shot palette-settings
+key Enter
+shot palette-setting-jump
+key Escape
+find >help: about
+shot help-about-palette
+find >syn
+shot system-title-bar
+key Escape
+tab 2
+folder shapes
+find geo
+sleep 1
+shot go-to-file

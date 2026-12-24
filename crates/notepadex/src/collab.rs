@@ -18,9 +18,17 @@
 //!   see its files in the Shared Project panel ([`panel`]), where they open
 //!   and search them, and what they save is saved in the folder.
 //!
+//! * Voice Call ([`call`]) talks to those in the session or the channel.
+//! * Channels… ([`channels`]) are places that stay: whoever is in one can
+//!   talk, write its notes and show the others what they share.
+//!
 //! The web app joins sessions that use a relay, and shares none itself: a
 //! browser page cannot listen for others.
 
+#[cfg(not(target_arch = "wasm32"))]
+mod call;
+#[cfg(not(target_arch = "wasm32"))]
+mod channels;
 #[cfg(not(target_arch = "wasm32"))]
 mod folder;
 mod panel;
@@ -50,6 +58,10 @@ pub const CMD_LEAVE: i32 = 913_705;
 pub const CMD_SHARE_FOLDER: i32 = 913_706;
 /// The Shared Project panel.
 pub const CMD_PANEL: i32 = 913_707;
+pub const CMD_CHANNELS: i32 = 913_708;
+/// Joins the voice call, or leaves it.
+pub const CMD_CALL: i32 = 913_709;
+pub const CMD_MUTE: i32 = 913_710;
 
 pub const MENU_TITLE: &str = "Collaborate";
 /// What the chosen name and options are kept in.
@@ -63,7 +75,12 @@ const RELAY: &str = match option_env!("NOTEPADEX_RELAY") {
 const NAME_SHOWN: f64 = 2.5;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_SHARE..=CMD_PANEL).contains(&id)
+    (CMD_SHARE..=CMD_MUTE).contains(&id)
+}
+
+/// What only the desktop app has, besides sharing.
+fn is_calling(id: i32) -> bool {
+    (CMD_CHANNELS..=CMD_MUTE).contains(&id)
 }
 
 /// Sharing, which the web app does not have.
@@ -75,7 +92,7 @@ fn is_sharing(id: i32) -> bool {
 }
 
 /// The menu's items: title and command (0: a separator).
-const MENU: [(&str, i32); 10] = [
+const MENU: [(&str, i32); 14] = [
     ("Share This Document…", CMD_SHARE),
     ("Share Project Folder…", CMD_SHARE_FOLDER),
     ("Stop Sharing This Document", CMD_STOP_SHARING),
@@ -85,13 +102,29 @@ const MENU: [(&str, i32); 10] = [
     ("People and Documents…", CMD_WINDOW),
     (PANEL_TITLE, CMD_PANEL),
     ("", 0),
+    ("Channels…", CMD_CHANNELS),
+    ("Join or Leave Voice Call", CMD_CALL),
+    ("Mute or Unmute Microphone", CMD_MUTE),
+    ("", 0),
     ("Leave or End Session", CMD_LEAVE),
 ];
 
+/// Those of the web app: neither sharing nor calls.
+const WEB: [usize; 5] = [5, 6, 7, 8, 13];
+
 /// The items there are here.
 pub fn menu() -> impl Iterator<Item = (&'static str, i32)> {
-    let first = if crate::platform::IS_WEB { 5 } else { 0 };
-    MENU.into_iter().skip(first)
+    let all = 0..if crate::platform::IS_WEB {
+        0
+    } else {
+        MENU.len()
+    };
+    let web = if crate::platform::IS_WEB {
+        &WEB[..]
+    } else {
+        &[]
+    };
+    all.chain(web.iter().copied()).map(|i| MENU[i])
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -101,7 +134,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 }
 
 pub fn enabled(app: &App, id: i32) -> bool {
-    if crate::platform::IS_WEB && is_sharing(id) {
+    if crate::platform::IS_WEB && (is_sharing(id) || is_calling(id)) {
         return false;
     }
     let live = app.collab.session.as_ref();
@@ -121,6 +154,10 @@ pub fn enabled(app: &App, id: i32) -> bool {
                 .is_some_and(|id| live.is_some_and(|s| !s.is_quiet(id)))
         }
         CMD_LEAVE => live.is_some(),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_CALL => call::place(app).is_some(),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_MUTE => app.collab.calls.is_on(),
         _ => true,
     }
 }
@@ -185,6 +222,10 @@ pub struct Collab {
     dir: Option<PathBuf>,
     #[cfg(not(target_arch = "wasm32"))]
     host: folder::Host,
+    #[cfg(not(target_arch = "wasm32"))]
+    calls: call::Calls,
+    #[cfg(not(target_arch = "wasm32"))]
+    channels: channels::Channels,
     guest: panel::Guest,
 }
 
@@ -258,9 +299,24 @@ fn shared_id(app: &App, index: usize) -> Option<DocId> {
         .map(|(id, _)| *id)
 }
 
+/// Whether tab `index` shows the notes of the channel, which are kept with
+/// the channel.
+pub fn is_notes(app: &App, index: usize) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    return channels::is_notes(app, index);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (app, index);
+        false
+    }
+}
+
 /// Whether closing tab `index` loses nothing, although it is not saved:
 /// the document is somebody else's, and still in the session.
 pub fn kept_elsewhere(app: &App, index: usize) -> bool {
+    if is_notes(app, index) {
+        return true;
+    }
     app.tabs[index].doc.path.is_none()
         && shared_id(app, index).is_some()
         && app
@@ -282,6 +338,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             CMD_SHARE_FOLDER if shares_folder(app) => "A folder is shared already",
             CMD_PANEL => "Nobody shares a folder with you",
             CMD_LEAVE => "There is no session",
+            CMD_CALL => "Join a session or a channel first, to talk to the others",
+            CMD_MUTE => "You are in no voice call",
+            _ if is_calling(id) => "Not in the web app",
             _ => "You are in a session already",
         };
         return app.notify(ctx, why);
@@ -310,6 +369,12 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         CMD_LEAVE => leave(app, ctx),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_CHANNELS => channels::window(app),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_CALL => call::toggle(app, ctx),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_MUTE => call::mute(app),
         _ => {}
     }
 }
@@ -514,8 +579,13 @@ fn leave(app: &mut App, ctx: &egui::Context) {
 /// NotepadEX closes: says goodbye, so that the others know at once.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn exit(app: &mut App) {
-    if let Some(mut s) = app.collab.session.take() {
-        s.leave();
+    call::end(app);
+    let was_in = channels::leave(app);
+    let session = app.collab.session.take();
+    if session.is_some() || was_in {
+        if let Some(mut s) = session {
+            s.leave();
+        }
         // the goodbye is sent by threads of their own
         std::thread::sleep(std::time::Duration::from_millis(150));
     }
@@ -614,6 +684,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if app.collab.session.is_some() {
         cursors(app, ctx);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        channels::frame(app, ctx);
+        call::frame(app, ctx);
+    }
     show(app, ctx);
 }
 
@@ -702,6 +777,16 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     "Connection lost: go on editing, the changes are exchanged when it is back",
                 );
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            Event::Called(who, on) => call::called(app, ctx, call::Place::Session, who, on),
+            #[cfg(target_arch = "wasm32")]
+            Event::Called(..) => {}
+            // of channels
+            Event::Posted(_)
+            | Event::Marked(..)
+            | Event::Brought(_)
+            | Event::Reach(_)
+            | Event::Rekeyed(_) => {}
             Event::Project => project_changed(app, ctx),
             Event::Answered(n, answer) => panel::answered(app, ctx, n, answer),
             #[cfg(not(target_arch = "wasm32"))]
@@ -1010,9 +1095,28 @@ fn go_to(app: &mut App, id: PersonId) {
     show_line(app, tab, line);
 }
 
-/// The people in the session, for the status bar, and the same for a
-/// narrow window; None without a session.
-pub fn status_text(app: &App) -> Option<(String, String)> {
+/// The people in the session and the channel and the call, for the status
+/// bar, the same for a narrow window, and what a click on it opens; None
+/// without any.
+pub fn status_text(app: &App) -> Option<(String, String, i32)> {
+    let session = session_status(app);
+    #[cfg(not(target_arch = "wasm32"))]
+    let (channel, call) = (channels::status_text(app), call::status_text(app));
+    #[cfg(target_arch = "wasm32")]
+    let (channel, call) = (None::<(String, String)>, None);
+    let command = match &channel {
+        Some(_) => CMD_CHANNELS,
+        None => CMD_WINDOW,
+    };
+    let parts: Vec<(String, String)> = [session, channel, call].into_iter().flatten().collect();
+    if parts.is_empty() {
+        return None;
+    }
+    let (long, short): (Vec<String>, Vec<String>) = parts.into_iter().unzip();
+    Some((long.join(" · "), short.join(" "), command))
+}
+
+fn session_status(app: &App) -> Option<(String, String)> {
     let s = app.collab.session.as_ref()?;
     let short = format!("+{}", s.people.len());
     let text = match &s.state {
@@ -1056,6 +1160,8 @@ enum Action {
     Remove(PersonId),
     /// Shows the Shared Project panel.
     Panel,
+    #[cfg(not(target_arch = "wasm32"))]
+    Call(call::Action),
 }
 
 fn show(app: &mut App, ctx: &egui::Context) {
@@ -1140,6 +1246,8 @@ fn show(app: &mut App, ctx: &egui::Context) {
             }
         }
         Some(Action::Panel) => app.panels.show(crate::panels::Panel::SharedProject),
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(Action::Call(a)) => call::act(app, ctx, call::Place::Session, a),
         Some(Action::GoTo(id)) => go_to(app, id),
         Some(Action::Follow(id)) => {
             app.collab.follow = id;
@@ -1399,6 +1507,8 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     Some(d) => format!("in {}", name_of(d)),
                     None => "elsewhere".into(),
                 });
+                #[cfg(not(target_arch = "wasm32"))]
+                call::badge(app, ui, call::Place::Session, *id, p.call);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if s.is_host() && ui.button("Remove").clicked() {
                         *action = Some(Action::Remove(*id));
@@ -1418,6 +1528,13 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     }
     if s.people.is_empty() {
         ui.weak("Nobody else is here yet.");
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        ui.add_space(4.0);
+        call::bar(app, ui, call::Place::Session, &mut |a| {
+            *action = Some(Action::Call(a))
+        });
     }
     #[cfg(not(target_arch = "wasm32"))]
     if s.is_host() {
@@ -1566,7 +1683,7 @@ mod tests {
 
     #[test]
     fn commands_are_in_the_menu_and_the_palette() {
-        for id in CMD_SHARE..=CMD_PANEL {
+        for id in CMD_SHARE..=CMD_MUTE {
             assert!(handles(id) && MENU.iter().any(|m| m.1 == id));
             assert!(palette_entries().any(|e| e.1 == id));
         }
@@ -1574,9 +1691,8 @@ mod tests {
 
     #[test]
     fn the_web_app_only_joins() {
-        let joins: Vec<i32> = MENU[5..].iter().map(|m| m.1).collect();
-        assert_eq!(joins[0], CMD_JOIN);
-        assert!(!joins.into_iter().any(is_sharing));
+        let joins: Vec<i32> = WEB.iter().map(|&i| MENU[i].1).collect();
+        assert_eq!(joins, [CMD_JOIN, CMD_WINDOW, CMD_PANEL, 0, CMD_LEAVE]);
         assert!(MENU[..4].iter().all(|m| is_sharing(m.1)));
     }
 

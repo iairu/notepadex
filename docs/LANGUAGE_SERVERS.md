@@ -214,7 +214,7 @@ On Windows, `elp` (Erlang) loads a project only when `rebar3` is on `PATH`.
 
 ## The built-in engine
 
-38 languages have no language server anywhere, or none that can be installed: Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, Structured Text, SAS, PostScript, FreeBASIC, INI and registry files, patches, Intel HEX and more. `built-in` serves them. It is part of NotepadEX and works offline, on a thread of its own (in the web app, which has no threads and no folders, within the app and for the open files). It speaks the protocol of the other servers, so the same commands apply: completion, hover, parameter hints, go to definition, references, rename, the outline, project symbols and quick fixes.
+38 languages have no language server anywhere, or none that can be installed: Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, Structured Text, SAS, PostScript, FreeBASIC, INI and registry files, patches, Intel HEX and more. `built-in` serves them. It is part of NotepadEX and works offline, on a thread of its own (in the web app, which has no threads, within the app). It speaks the protocol of the other servers, so the same commands apply: completion, hover, parameter hints, go to definition, references, rename, the outline, project symbols and quick fixes.
 
 It reads the text, not the meaning: tables say how a language writes comments, strings, definitions and blocks, and lists hold its built-in names with a line of documentation. What that can tell:
 
@@ -223,6 +223,18 @@ It reads the text, not the meaning: tables say how a language writes comments, s
 - In data files: checksums of Intel HEX, S-Record and Tektronix HEX (a quick fix corrects them), line counts of a patch, values of a `.reg` file, times of a cron table, and the keys and values of `.editorconfig` and git's own files. In compiler output, Go to Definition opens the file and line of an error.
 
 It does not know types and does not check expressions. A server for one of these languages, from an extension or `lsp.json`, takes its place; `"built-in": { "enabled": false }` under `servers` turns it off. The code is in `crates/nex-lsp/src/builtin`, the names in its `data` folder.
+
+## The web app
+
+A browser cannot start programs, so the web app brings its servers along: web workers built from `crates/nex-lsp/web`, for JSON, CSS (with SCSS and Less), HTML, JavaScript and TypeScript, TOML and YAML. Each is fetched when a document of its language is first opened. The built-in engine is part of the app.
+
+The servers see the folder opened as workspace, not only the open files. A worker cannot read files, so it asks the app for them (`crates/nex-lsp/src/web_project.rs` answers, `web/src/project.mjs` asks and keeps them) and hears when files change:
+
+- CSS and HTML share an index of names (`web/src/names.mjs`): custom properties, SCSS and Less variables, mixins, placeholders, animations, classes and ids. Go to Definition, references, hover and completion use it across files, and so does renaming, except for classes and ids. Imports, links and paths lead to the files.
+- JavaScript and TypeScript run on the TypeScript compiler's language service, one for each `tsconfig.json` or `jsconfig.json` in use. Types of packages come from `node_modules`, read as they are needed. Without `node_modules`, problems that only say a package is missing are not shown.
+- JSON, TOML and YAML also take schemas that are files of the folder (`"$schema": "./schema.json"`).
+
+Folders that searches leave out (`node_modules`, `dist`, `target`...) are not looked through, and files over 2 MB are skipped.
 
 ## Checking the servers
 

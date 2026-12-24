@@ -477,7 +477,7 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
-fn get(url: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn get(url: &str) -> Result<Vec<u8>, String> {
     let mut request = agent().get(url);
     // CI runs share their address with many others: a token has its own limit
     if url.starts_with("https://api.github.com/") {
@@ -492,6 +492,28 @@ fn get(url: &str) -> Result<Vec<u8>, String> {
         .read_to_end(&mut body)
         .map_err(|e| format!("{url}: {e}"))?;
     Ok(body)
+}
+
+/// [`get`] for a large file: `progress` hears of the bytes so far and of
+/// all of them (0: not known).
+pub(crate) fn get_with(url: &str, progress: impl Fn(u64, u64)) -> Result<Vec<u8>, String> {
+    let resp = agent().get(url).call().map_err(|e| format!("{url}: {e}"))?;
+    let all: u64 = resp
+        .header("Content-Length")
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(0);
+    let mut from = resp.into_reader().take(1 << 30);
+    let mut body = Vec::new();
+    loop {
+        let n = (&mut from)
+            .take(1 << 20)
+            .read_to_end(&mut body)
+            .map_err(|e| format!("{url}: {e}"))?;
+        progress(body.len() as u64, all);
+        if n == 0 {
+            return Ok(body);
+        }
+    }
 }
 
 /// The first asset of a release (GitHub's JSON) matching `pattern`.
@@ -623,24 +645,30 @@ fn fetch(
         if dir.exists() {
             std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
         }
-        // Windows refuses while a virus scanner still reads the new files
-        let mut tries = 0;
-        while let Err(e) = std::fs::rename(&new, &dir) {
-            tries += 1;
-            if tries == 20 {
-                return Err(format!("{}: {e}", dir.display()));
-            }
-            std::thread::sleep(std::time::Duration::from_millis(250));
-        }
+        rename(&new, &dir)?;
         Ok(dir.join(rel))
     });
     let _ = std::fs::remove_dir_all(&new);
     done
 }
 
+/// Gives the folder `new` its name `dir`. Windows refuses while a virus
+/// scanner still reads the new files.
+pub(crate) fn rename(new: &Path, dir: &Path) -> Result<(), String> {
+    let mut tries = 0;
+    while let Err(e) = std::fs::rename(new, dir) {
+        tries += 1;
+        if tries == 20 {
+            return Err(format!("{}: {e}", dir.display()));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    Ok(())
+}
+
 /// Unpacks `bytes` (named `name`) into `dir` and returns the program
 /// named `bin` in it.
-fn unpack(name: &str, bytes: &[u8], dir: &Path, bin: &str) -> Result<PathBuf, String> {
+pub(crate) fn unpack(name: &str, bytes: &[u8], dir: &Path, bin: &str) -> Result<PathBuf, String> {
     let lower = name.to_ascii_lowercase();
     let exe = if cfg!(windows) { ".exe" } else { "" };
     let single = |data: Vec<u8>| -> Result<PathBuf, String> {

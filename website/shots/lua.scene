@@ -1,0 +1,15 @@
+sh cp $SHOTS_DIR/files/fruit.txt . && mkdir -p .config/notepadex/scripts notepadex/scripts && cp $SHOTS_DIR/files/by_length.lua .config/notepadex/scripts/
+open dark 1100x700 fruit.txt .config/notepadex/scripts/by_length.lua
+run 949900
+tab 1
+palette Lua Scripts: by_length
+sleep 0.5
+tab 2
+click "TextInput:Lua to run"
+type print(("ab"):rep(3), 2^10)
+key Enter
+sleep 0.3
+type sort_lines()
+key Enter
+sleep 0.5
+shot lua-scripts

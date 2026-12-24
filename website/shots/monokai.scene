@@ -1,0 +1,5 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/web/index.html
+palette Monokai
+sleep 0.8
+shot highlight-html-monokai

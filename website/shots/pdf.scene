@@ -1,0 +1,22 @@
+# The printed page is a PDF of the program itself
+sh cp -r $SHOTS_DIR/files/shapes . && cp $SHOTS_DIR/files/notes/*.md . && cp $SHOTS_DIR/files/field-notes.md .
+env NOTEPADEX_PREFS "Print/IDC_CHECK_PRINTLINENUM=on;Print/IDC_EDIT_HLEFT=$(FULL_CURRENT_PATH);Print/IDC_EDIT_HRIGHT=$(SHORT_DATE);Print/IDC_EDIT_FMIDDLE=Page $(CURRENT_PRINTING_PAGE)"
+open light 1100x860 shapes/src/geometry.rs
+answer page.pdf
+run 904700
+sleep 1.5
+sleep 1
+sh ls; test -f page.pdf && pdftoppm -r 110 -f 1 -l 1 -singlefile -png page.pdf $NOTEPADEX_SHOTS/print-page
+sh python3 $SHOTS_DIR/files/document.py
+env NOTEPADEX_PREFS ""
+open light 1100x760 handbook.pdf
+sleep 1.5
+shot pdf-viewer
+key Ctrl+F
+type paper
+sleep 1
+shot pdf-search
+key Escape
+drag 330,420 700,500
+sleep 0.3
+shot pdf-selection

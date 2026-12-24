@@ -1,0 +1,4 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/src/geometry.rs
+sleep 0.3
+shot title-bar 0,0 1100,130

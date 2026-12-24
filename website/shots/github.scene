@@ -1,0 +1,22 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cd shapes && git init -qb main && git add . && git commit -qm "Shapes" && git remote add origin https://github.com/ada/shapes.git
+sh (python3 $SHOTS_DIR/files/github.py 18082 2>github.log & echo $! > server.pid) && sleep 1
+env NOTEPADEX_GITHUB_API http://127.0.0.1:18082
+open dark 1300x860 shapes/src/geometry.rs
+folder shapes
+run 917500
+sleep 2.5
+click "Sign In..."
+click 950,218
+type not-a-real-token
+click "Sign In"
+sleep 1.5
+click "ListItem:Add circles*"
+sleep 2
+click "Files*"
+sleep 1.5
+click "Comment on line 33"
+sleep 0.3
+type Maybe derive `PartialEq` too?
+sleep 0.3
+shot github-panel
+sh cat github.log; kill $(cat server.pid) || true

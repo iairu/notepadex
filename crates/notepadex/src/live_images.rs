@@ -10,7 +10,6 @@
 //! caret is.
 
 use std::collections::BTreeMap;
-#[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -26,6 +25,25 @@ const GAP: f32 = 6.0;
 
 /// The extensions of the picture files a drop links in the note.
 const PICTURES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg"];
+
+/// The extensions of the files that are heard rather than seen
+/// (crate::note_audio): those nex-speech reads.
+const SOUNDS: &[&str] = &[
+    "mp3", "m4a", "m4b", "aac", "mp4", "mov", "wav", "flac", "ogg", "oga", "opus", "webm", "mkv",
+    "mka", "aif", "aiff", "caf", "mp2",
+];
+
+/// The player of a recording, in points.
+const PLAYER: egui::Vec2 = vec2(560.0, 36.0);
+
+/// Whether the link `src` is a recording.
+pub fn is_sound(src: &str) -> bool {
+    let name = src.split(['?', '#']).next().unwrap_or(src);
+    !name.starts_with("data:")
+        && name
+            .rsplit_once('.')
+            .is_some_and(|(_, e)| SOUNDS.contains(&e.to_ascii_lowercase().as_str()))
+}
 
 /// The pictures line `text` names: each `![alt](src)` and `<img src>`.
 pub fn images_of(text: &str) -> Vec<String> {
@@ -43,7 +61,7 @@ pub fn images_of(text: &str) -> Vec<String> {
                 ..
             }) => {
                 let name = dest_url.rsplit('.').next().unwrap_or_default();
-                if PICTURES.contains(&name.to_ascii_lowercase().as_str()) {
+                if PICTURES.contains(&name.to_ascii_lowercase().as_str()) || is_sound(&dest_url) {
                     out.push(dest_url.to_string());
                 }
             }
@@ -74,6 +92,9 @@ pub fn only_picture(text: &str) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Shown {
     Picture(TextureId),
+    /// Something else is drawn there: a player (crate::note_audio), or the
+    /// drawing that is drawn on (crate::ink).
+    Other,
     Loading,
     Failed(String),
 }
@@ -85,6 +106,13 @@ pub struct Placed {
     pub src: String,
     pub rect: Rect,
     pub shown: Shown,
+}
+
+/// A picture that was drawn last frame, on the screen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Spot {
+    pub src: String,
+    pub rect: Rect,
 }
 
 /// The pictures under one line, and the rows they take.
@@ -99,22 +127,26 @@ pub struct LinePics {
 /// The size a picture is drawn at: scaled down to fit `width` and
 /// [`MAX_HEIGHT`].
 pub fn fit(size: egui::Vec2, width: f32) -> egui::Vec2 {
+    fit_in(size, width, MAX_HEIGHT)
+}
+
+fn fit_in(size: egui::Vec2, width: f32, height: f32) -> egui::Vec2 {
     let scale = (width.max(32.0) / size.x.max(1.0))
-        .min(MAX_HEIGHT / size.y.max(1.0))
+        .min(height / size.y.max(1.0))
         .min(1.0);
     size * scale
 }
 
-/// Lays out pictures of the sizes given (None: not loaded, or failed) left
-/// to right in `width`, a row after another; each is scaled down to fit
-/// the width and [`MAX_HEIGHT`]. The rows of `row_h` they take.
+/// Lays out pictures of the sizes given (already made to fit; None: not
+/// loaded, or failed) left to right in `width`, a row after another. The
+/// rows of `row_h` they take.
 pub fn place(sizes: &[Option<egui::Vec2>], width: f32, row_h: f32) -> (Vec<Rect>, usize) {
     let width = width.max(32.0);
     let mut rects = Vec::with_capacity(sizes.len());
     let (mut x, mut y, mut tallest) = (0.0f32, GAP, 0.0f32);
     for size in sizes {
         let size = match size {
-            Some(s) if s.x > 0.0 && s.y > 0.0 => fit(*s, width),
+            Some(s) if s.x > 0.0 && s.y > 0.0 => *s,
             // a note in place of the picture: a row of the width
             _ => vec2(width, row_h),
         };
@@ -151,11 +183,28 @@ pub fn size(
         let mut shown = Vec::with_capacity(srcs.len());
         let mut sizes = Vec::with_capacity(srcs.len());
         for src in srcs {
+            // a recording, and a drawing that is drawn on: others draw those
+            let sheet = live.sheet.as_ref().filter(|s| s.0 == *src);
+            let other = match sheet {
+                Some((_, size)) => Some(fit_in(*size, width, f32::INFINITY)),
+                None => is_sound(src).then(|| vec2(PLAYER.x.min(width.max(32.0)), PLAYER.y)),
+            };
+            if let Some(size) = other {
+                shown.push(Shown::Other);
+                sizes.push(Some(size));
+                continue;
+            }
             let uri = crate::md_images::resolve(src, &live.base);
+            // handwriting is as tall as it is
+            let height = match crate::md_images::is_drawing(ctx, &uri) {
+                true => f32::INFINITY,
+                false => MAX_HEIGHT,
+            };
             let (s, size) = match ctx.try_load_texture(&uri, egui::TextureOptions::LINEAR, hint) {
-                Ok(TexturePoll::Ready { texture }) => {
-                    (Shown::Picture(texture.id), Some(texture.size))
-                }
+                Ok(TexturePoll::Ready { texture }) => (
+                    Shown::Picture(texture.id),
+                    Some(fit_in(texture.size, width, height)),
+                ),
                 Ok(TexturePoll::Pending { .. }) => (Shown::Loading, None),
                 Err(e) => (Shown::Failed(e.to_string()), None),
             };
@@ -175,7 +224,7 @@ pub fn size(
             .collect();
         let ready = placed
             .iter()
-            .all(|p: &Placed| matches!(p.shown, Shown::Picture(_)));
+            .all(|p: &Placed| matches!(p.shown, Shown::Picture(_) | Shown::Other));
         let over = *only && ready && !crate::live_markdown::is_raw(raw, *line);
         pics.insert(*line, LinePics { rows, over, placed });
     }
@@ -201,6 +250,17 @@ pub fn paint(painter: &Painter, at: egui::Pos2, pics: &LinePics, font: &FontId, 
                     Color32::WHITE,
                 );
             }
+            #[cfg(target_arch = "wasm32")]
+            Shown::Other if is_sound(&p.src) => {
+                painter.text(
+                    r.left_center(),
+                    egui::Align2::LEFT_CENTER,
+                    format!("🔊 {}: recordings play in the desktop app", p.src),
+                    font.clone(),
+                    faded,
+                );
+            }
+            Shown::Other => {}
             Shown::Loading => {
                 painter.text(
                     r.left_center(),
@@ -225,7 +285,6 @@ pub fn paint(painter: &Painter, at: egui::Pos2, pics: &LinePics, font: &FontId, 
 
 // ---- pasting and dropping pictures ----------------------------------------
 
-#[cfg(not(target_arch = "wasm32"))]
 /// `src` as a Markdown link destination: `/` between folders, and the
 /// characters a destination can't hold written as `%xx`.
 pub fn link_of(rel: &Path) -> String {
@@ -258,11 +317,10 @@ pub fn markdown_for(rel: &Path) -> String {
 }
 
 /// A name in `dir` no file has: `stem.ext`, else `stem-2.ext` and on.
-#[cfg(not(target_arch = "wasm32"))]
-fn free_name(dir: &Path, stem: &str, ext: &str) -> PathBuf {
+pub fn free_name(dir: &Path, stem: &str, ext: &str) -> PathBuf {
     let mut path = dir.join(format!("{stem}.{ext}"));
     let mut n = 2;
-    while path.exists() {
+    while nex_core::fs::exists(&path) {
         path = dir.join(format!("{stem}-{n}.{ext}"));
         n += 1;
     }
@@ -272,11 +330,16 @@ fn free_name(dir: &Path, stem: &str, ext: &str) -> PathBuf {
 #[cfg(not(target_arch = "wasm32"))]
 /// `pasted-image-20261220-194830`: the local date and time.
 pub fn pasted_stem(secs: i64) -> String {
+    stamped("pasted-image", secs)
+}
+
+/// `what-20261220-194830`: a name with the local date and time.
+pub fn stamped(what: &str, secs: i64) -> String {
     let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
     let (y, m, d) = crate::commands::civil_from_days(days);
     format!(
-        "pasted-image-{y:04}{m:02}{d:02}-{:02}{:02}{:02}",
+        "{what}-{y:04}{m:02}{d:02}-{:02}{:02}{:02}",
         rem / 3600,
         rem % 3600 / 60,
         rem % 60
@@ -325,8 +388,11 @@ pub fn take_dropped(note: &Path, file: &Path) -> Result<PathBuf, String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-/// Whether `path` is a picture file (by its extension).
+/// Whether `path` is a picture or a recording (by its extension).
 pub fn is_picture(path: &Path) -> bool {
+    if is_sound(&path.to_string_lossy()) {
+        return true;
+    }
     path.extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .is_some_and(|e| PICTURES.contains(&e.as_str()))
@@ -461,7 +527,7 @@ mod tests {
         let sizes = [
             Some(vec2(100.0, 50.0)),
             Some(vec2(100.0, 80.0)),
-            Some(vec2(1000.0, 1000.0)),
+            Some(fit(vec2(1000.0, 1000.0), 300.0)),
             None,
         ];
         let (rects, rows) = place(&sizes, 300.0, 16.0);
@@ -476,8 +542,16 @@ mod tests {
         assert_eq!(rows, (bottom / 16.0).ceil() as usize);
         assert_eq!(place(&[], 300.0, 16.0).1, 0);
         // never taller than MAX_HEIGHT
-        let (r, _) = place(&[Some(vec2(10.0, 2000.0))], 300.0, 16.0);
-        assert_eq!(r[0].height(), MAX_HEIGHT);
+        assert_eq!(fit(vec2(10.0, 2000.0), 300.0).y, MAX_HEIGHT);
+    }
+
+    #[test]
+    fn recordings_are_known_by_their_names() {
+        assert_eq!(SOUNDS, nex_speech::audio::EXTENSIONS);
+        assert!(is_sound("a/b.OGG#t=5"));
+        assert!(!is_sound("a.png") && !is_sound("ogg") && !is_sound("data:audio/x.ogg"));
+        assert_eq!(images_of("![[talk 1.mp3]]"), vec!["talk 1.mp3"]);
+        assert!(only_picture("![Talk](talk.ogg)"));
     }
 
     #[test]

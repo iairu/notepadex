@@ -1,0 +1,11 @@
+env NOTEPADEX_PREFS "Keymap/IDC_CHECK_VIM_ENABLE=on"
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/src/geometry.rs
+caret "pub y: f64,"
+key Escape
+key Shift+V
+type jjj
+sleep 0.3
+type g
+sleep 1.2
+shot vim-mode

@@ -252,7 +252,7 @@ impl Text {
         Text(Box::new(make))
     }
 
-    fn make(self) -> String {
+    pub(crate) fn make(self) -> String {
         (self.0)()
     }
 }
@@ -463,6 +463,7 @@ impl LspManager {
                 worker.batch(waiting);
             }
             worker.check_starting();
+            crate::web::go_on();
         }
         self.events.try_iter().collect()
     }
@@ -2347,9 +2348,9 @@ impl Worker {
             root,
             single: false,
         };
-        // the web app's documents are in no folder
+        // the web app's documents are in an opened folder, or in none
         if cfg!(target_arch = "wasm32") {
-            return Some(whole(PathBuf::from("/")));
+            return Some(whole(folder.unwrap_or(Path::new("/")).to_path_buf()));
         }
         let dir = path.parent().unwrap_or(Path::new("/"));
         // a program that runs already, with its own project open

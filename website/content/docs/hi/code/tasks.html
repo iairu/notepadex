@@ -15,6 +15,14 @@ description: NotepadEX में बिल्ड कमांड, टेस्�
 </ul>
 <p>टास्क का आउटपुट <a href="/docs/code/terminal/">टर्मिनल</a> पैनल में दिखता है: चलते समय ▶, सफल होने पर ✓ और विफल होने पर ✗ से चिह्नित।</p>
 
+<h2>एडिटर में त्रुटियाँ</h2>
+<p>जब कोई टास्क फ़ाइल और पंक्ति के साथ त्रुटि लिखता है, तो NotepadEX उसे उस फ़ाइल में रेखांकित करता है: त्रुटियाँ लाल, चेतावनियाँ पीली। संदेश देखने के लिए पॉइंटर उस पर रोकें। <b>प्लगिन्स (NPP) &gt; Language Server &gt; Show Problems</b> सभी फ़ाइलों की त्रुटियाँ लैंग्वेज सर्वर की रिपोर्ट के साथ दिखाता है, और स्टेटस बार उनकी गिनती करता है।</p>
+<ul>
+<li>आम टूल के प्रारूप पहचाने जाते हैं: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP और अन्य।</li>
+<li>रेखांकन टेक्स्ट के साथ खिसकता है। चिह्नित हिस्सा बदलने पर, टास्क फिर से चलने पर या <b>चलाये &gt; Clear Build Errors</b> से यह हट जाता है।</li>
+<li>अगर लैंग्वेज सर्वर उसी पंक्ति पर उसी तरह की समस्या बताता है, तो सर्वर का संदेश दिखता है।</li>
+</ul>
+
 <h2>एक बार का कमांड चलाएँ</h2>
 <p>कार्य सूची Zed के कार्य मोडल की तरह काम करती है: कोई भी कमांड लिखें और उसे एक बार के कार्य के रूप में चलाने के लिए <kbd>Alt</kbd>+<kbd>Enter</kbd> दबाएँ (या जब कोई कार्य मेल न खाए तो <kbd>Enter</kbd>)। यह हाल के कार्यों के साथ ↻ चिह्न के साथ रखा जाता है, ताकि आप इसे बाद में फिर से चला सकें।</p>
 <ul>
@@ -45,6 +53,26 @@ description: NotepadEX में बिल्ड कमांड, टेस्�
   }
 ]</code></pre>
 <p>कमांड में Zed के वेरिएबल इस्तेमाल हो सकते हैं, जैसे <code>$ZED_FILE</code> (फ़ाइल का पाथ), <code>$ZED_WORKTREE_ROOT</code> (प्रोजेक्ट फ़ोल्डर), <code>$ZED_ROW</code> (कैरेट की पंक्ति) और <code>${ZED_SELECTED_TEXT:default}</code>। जिस टास्क के वेरिएबल का कोई मान नहीं होता, वह सूची में नहीं आता। <code>"tags": ["rust-test"]</code> वाला टास्क Rust टेस्ट के ▶ से भी मिलता है।</p>
+
+<h3>पहले दूसरे टास्क चलाने वाले टास्क</h3>
+<p><code>depends_on</code> उन टास्क के नाम बताता है जो किसी टास्क से पहले चलते हैं। उनमें से कोई विफल हो, तो टास्क नहीं चलता। जो टास्क केवल दूसरों को चलाता है, उसे कमांड की ज़रूरत नहीं।</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>वे एक के बाद एक चलते हैं, या <code>"depends_order": "parallel"</code> के साथ सब एक साथ। चलते रहने वाले सर्वर या वॉचर में <code>"background": true</code> जोड़ें: उस पर निर्भर टास्क उसके ख़त्म होने का इंतज़ार नहीं करते। <code>.vscode/tasks.json</code> में <code>dependsOn</code>, <code>dependsOrder</code> और <code>isBackground</code> यही काम करते हैं, और VS Code की तरह टास्क एक साथ चलते हैं, जब तक <code>dependsOrder</code> का मान <code>"sequence"</code> न हो।</p>
+
+<h3>दूसरे टूल की त्रुटियाँ</h3>
+<p>जिस टूल की त्रुटियाँ पहचानी नहीं जातीं, उनका वर्णन <code>problem_matcher</code> करता है, जैसे VS Code में <code>problemMatcher</code>। <code>"problem_matcher": []</code> किसी टास्क के लिए रेखांकन बंद करता है।</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>एक्सटेंशन से कार्य</h2>
 <p>कोई भाषा जोड़ने वाला एक्सटेंशन उसके लिए <code>languages/&lt;name&gt;/tasks.json</code> में Zed के प्रारूप में कार्य ला सकता है। जब तक एक्सटेंशन चालू है, वे उस भाषा के दस्तावेज़ों के लिए दिखाए जाते हैं।</p>
