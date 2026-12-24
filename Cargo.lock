@@ -377,9 +377,9 @@ dependencies = [
 
 [[package]]
 name = "anthropic"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f39d59154b2107afda818440aa347da056b0fac5896acb5f935fc1f19289c7d4"
+checksum = "1f7206fcca466efcb4a62f03dbcd1c05cc81775ec8c34ce26ba7e1f24baf84d6"
 dependencies = [
  "anthropic-wire-derive",
  "base64 0.23.1",
