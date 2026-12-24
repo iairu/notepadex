@@ -18,7 +18,7 @@ use drawing::{Drawing, Pen, Stroke};
 use egui::{vec2, Context, Pos2};
 use std::path::{Path, PathBuf};
 
-pub const CMD_HANDWRITING: i32 = 953_200;
+pub const CMD_HANDWRITING: i32 = 946_000;
 pub const TITLE: &str = "Handwriting";
 
 /// How tall a new drawing is, and the room there is below the writing.
@@ -116,6 +116,17 @@ impl Sheet {
         }
     }
 
+    /// Puts a finished stroke on the sheet: the marker goes below the ink.
+    fn add(&mut self, stroke: Stroke) {
+        self.change();
+        let all = &mut self.drawing.strokes;
+        let at = match stroke.pen {
+            Pen::Marker => all.iter().position(|s| s.pen == Pen::Ink),
+            Pen::Ink => None,
+        };
+        all.insert(at.unwrap_or(all.len()), stroke);
+    }
+
     /// Room to write on below what is there.
     fn grow(&mut self) {
         let want = (self.drawing.bottom() + ROOM).ceil();
@@ -164,8 +175,8 @@ pub fn as_live_note(app: &mut App, ctx: &Context, what: &str) -> bool {
         app.notify(ctx, "The document is read-only");
         return false;
     }
-    if !app.live_markdown.on {
-        app.live_markdown.on = true;
+    if !crate::live_markdown::is_on(app) {
+        crate::live_markdown::run(app, crate::live_markdown::CMD_LIVE_MARKDOWN);
         let title = crate::live_markdown::TITLE;
         app.notify(ctx, format!("{title} is on: {what} shows in the note"));
     }
@@ -375,8 +386,7 @@ fn write(app: &mut App, ctx: &Context, drawing: &Drawing) -> bool {
 pub fn finish(app: &mut App, ctx: &Context) {
     let Some(s) = &mut app.ink.sheet else { return };
     if let Some(now) = s.now.take() {
-        s.change();
-        s.drawing.strokes.push(now);
+        s.add(now);
     }
     let (tab, src, new, dirty) = (s.tab, s.src.clone(), s.new, s.dirty);
     let nothing = s.drawing.strokes.is_empty();
@@ -479,7 +489,7 @@ pub fn frame(app: &mut App, ctx: &Context) {
     let Some(s) = &app.ink.sheet else { return };
     let shown = active_doc(app).is_some_and(|i| {
         app.tabs[i].id == s.tab
-            && app.live_markdown.on
+            && crate::live_markdown::is_on(app)
             && crate::markdown::is_markdown(app, i)
             && find(&app.tabs[i].doc, &s.src).is_some()
     });

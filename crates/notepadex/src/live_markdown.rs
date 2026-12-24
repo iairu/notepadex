@@ -118,7 +118,7 @@ fn active_id(app: &crate::app::App) -> Option<u64> {
 
 /// Whether it is on in the active document; when that is not Markdown,
 /// whether it will be in the next one opened.
-fn is_on(app: &crate::app::App) -> bool {
+pub fn is_on(app: &crate::app::App) -> bool {
     let live = &app.live_markdown;
     let own = active_id(app).and_then(|id| live.tabs.get(&id));
     own.copied().unwrap_or(live.on)

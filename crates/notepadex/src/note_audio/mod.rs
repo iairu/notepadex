@@ -28,9 +28,9 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 use transcript::Cue;
 
-pub const CMD_RECORD: i32 = 953_210;
-pub const CMD_PLAY: i32 = 953_211;
-pub const CMD_TRANSCRIBE: i32 = 953_212;
+pub const CMD_RECORD: i32 = 946_010;
+pub const CMD_PLAY: i32 = 946_011;
+pub const CMD_TRANSCRIBE: i32 = 946_012;
 
 pub const RECORD_TITLE: &str = "Record Audio";
 pub const PLAY_TITLE: &str = "Play or Pause Recording";

@@ -265,9 +265,13 @@ mod tests {
     }
 
     fn drawing() -> Drawing {
+        let mut below = wave(Pen::Marker, None);
+        for p in &mut below.points {
+            p.at.y += 90.0;
+        }
         Drawing {
             size: vec2(600.0, 200.0),
-            strokes: vec![wave(Pen::Ink, Some(0.62)), wave(Pen::Marker, None)],
+            strokes: vec![wave(Pen::Ink, Some(0.62)), below],
         }
     }
 
@@ -330,7 +334,7 @@ mod tests {
     #[test]
     fn empty_room_goes() {
         let d = drawing().trimmed();
-        assert!(d.size.y < 100.0 && d.size.y > 70.0, "{}", d.size.y);
+        assert!(d.size.y < 190.0 && d.size.y > 160.0, "{}", d.size.y);
         assert_eq!(Drawing::default().trimmed().size.y, 40.0);
     }
 }

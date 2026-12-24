@@ -10,7 +10,7 @@ fn open(dark: bool, name: &str, text: &str) -> (Ui, PathBuf) {
     let f = super::work_dir().join(name);
     std::fs::write(&f, text).unwrap();
     let mut ui = Ui::sized(dark, std::slice::from_ref(&f), vec2(1100.0, 860.0));
-    ui.app().live_markdown.on = true;
+    ui.app().live_markdown.set_all(true);
     ui.settle();
     (ui, f)
 }
@@ -24,10 +24,10 @@ fn caret_to(ui: &mut Ui, line: usize) {
 
 fn press(ui: &mut Ui, label: &str) {
     let all = ui.seen();
-    let s = all
-        .iter()
-        .find(|s| s.label == label)
-        .unwrap_or_else(|| panic!("no {label}: {all:#?}"));
+    let s = all.iter().find(|s| s.label == label).unwrap_or_else(|| {
+        let all: Vec<&String> = all.iter().map(|s| &s.label).collect();
+        panic!("no {label}: {all:?}")
+    });
     let at = s.rect.center();
     ui.click_at(at);
 }
@@ -275,7 +275,8 @@ fn a_recording_in_a_note() {
                     }
                     std::thread::sleep(std::time::Duration::from_millis(20));
                 }
-                panic!("{what}");
+                ui.shot("audio-trouble");
+                panic!("{what}: {:?}\n{}", ui.message(), ui.text());
             };
             wait(&mut ui, "no recording", &|ui| {
                 ui.text().contains("![Recording ")

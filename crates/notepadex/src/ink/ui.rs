@@ -322,14 +322,20 @@ fn sheet(app: &mut App, ui: &mut Ui, index: usize, rect: Rect, clip: Rect) {
         y += RULE * scale;
     }
     p.rect_stroke(rect, 4.0, Stroke::new(1.0, t.accent), StrokeKind::Inside);
-    s.shapes
-        .paint(&p, &s.drawing.strokes, rect.min, scale, dark);
-    if let Some(now) = &s.now {
+    let now = |pen: Pen| {
+        let Some(now) = s.now.as_ref().filter(|n| n.pen == pen) else {
+            return;
+        };
         for mut shape in shapes_of(now, scale, dark, false) {
             shape.translate(rect.min.to_vec2());
             p.add(shape);
         }
-    }
+    };
+    // the marker goes below the ink
+    now(Pen::Marker);
+    s.shapes
+        .paint(&p, &s.drawing.strokes, rect.min, scale, dark);
+    now(Pen::Ink);
     if let Some(at) = resp.hover_pos() {
         if hand.tool == Tool::Eraser {
             ui.ctx().set_cursor_icon(egui::CursorIcon::None);
@@ -400,8 +406,7 @@ fn draw(s: &mut Sheet, ui: &Ui, resp: &egui::Response, hand: &Hand, rect: Rect, 
 fn lift(s: &mut Sheet) {
     s.last = None;
     if let Some(now) = s.now.take() {
-        s.change();
-        s.drawing.strokes.push(now);
+        s.add(now);
         s.grow();
     }
 }
