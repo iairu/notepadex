@@ -202,6 +202,7 @@ struct FileChange {
     /// It is changed in the editor (as it was when it was searched).
     open: bool,
     /// Goes to its server alone ([`LARGE`]).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     large: bool,
 }
 
