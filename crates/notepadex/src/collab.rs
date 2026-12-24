@@ -345,7 +345,8 @@ fn folder_menu(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     };
     let now = offered(app);
     let title = now.as_deref().map_or("Choose a folder".into(), name);
-    let r = ui.menu_button(format!("{title} ▾"), |ui| {
+    let list = egui::ComboBox::from_id_salt("collab_folder").selected_text(title);
+    let r = list.show_ui(ui, |ui| {
         for d in &app.panels.folders {
             let r = ui.button(name(d)).on_hover_text(d.display().to_string());
             if r.clicked() {
@@ -825,19 +826,7 @@ fn cursors(app: &mut App, ctx: &egui::Context) {
     let now = ctx.input(|i| i.time);
     let dark = app.settings.colors.bg.intensity() < 0.5;
     let active = app.active.min(app.tabs.len() - 1);
-    let mine = shared_id(app, active).map(|id| {
-        let doc = &app.tabs[crate::views::document_index(app, active)].doc;
-        let at = |p| doc.char_to_offset(p);
-        let mut sels: Vec<_> = doc
-            .selections()
-            .iter()
-            .take(256)
-            .map(|s| (at(s.anchor), at(s.caret)))
-            .collect();
-        // the main one is the last added
-        sels.rotate_right(1);
-        (id, sels)
-    });
+    let mine = own_cursor(app, active);
     // where each shared document is open: its tab, and the one that holds it
     let places: BTreeMap<DocId, (usize, usize)> = app
         .collab
@@ -909,9 +898,7 @@ fn cursors(app: &mut App, ctx: &egui::Context) {
     if let Some((tab, line)) = follow {
         show_line(app, tab, line);
     } else if let Some(doc) = into {
-        let who = app.collab.follow;
         open_theirs(app, doc);
-        app.collab.follow = who;
         ctx.request_repaint();
     }
 }
@@ -919,12 +906,39 @@ fn cursors(app: &mut App, ctx: &egui::Context) {
 /// Opens a document because somebody is in it.
 fn open_theirs(app: &mut App, id: DocId) {
     open_doc(app, id);
+    stay(app);
     // the one who shares keeps a file of the folder open for those who
     // have it open
     if let Some(s) = app.collab.session.as_mut().filter(|s| s.is_quiet(id)) {
         if let Some(path) = s.path(id).map(str::to_string) {
             s.ask(Ask::Open(path));
         }
+    }
+}
+
+/// The selections in tab `index`, if its document is shared: byte offsets,
+/// the main one first.
+fn own_cursor(app: &App, index: usize) -> Option<(DocId, Vec<(usize, usize)>)> {
+    let id = shared_id(app, index)?;
+    let doc = &app.tabs[crate::views::document_index(app, index)].doc;
+    let at = |p| doc.char_to_offset(p);
+    let mut sels: Vec<_> = doc
+        .selections()
+        .iter()
+        .take(256)
+        .map(|s| (at(s.anchor), at(s.caret)))
+        .collect();
+    // the main one is the last added
+    sels.rotate_right(1);
+    Some((id, sels))
+}
+
+/// Another tab came to the front, but the user did not move the caret: no
+/// reason to stop following somebody.
+fn stay(app: &mut App) {
+    let at = own_cursor(app, app.active);
+    if let Some(s) = &mut app.collab.session {
+        s.set_cursor(at);
     }
 }
 
@@ -939,20 +953,7 @@ fn show_line(app: &mut App, index: usize, line: usize) {
         let follow = c.follow;
         if let Some(i) = app.tabs.iter().position(|t| t.id == id) {
             app.tabs[i].view.reveal_caret = false;
-            let at = shared_id(app, i).map(|doc| {
-                let d = &app.tabs[crate::views::document_index(app, i)].doc;
-                let mut sels: Vec<_> = d
-                    .selections()
-                    .iter()
-                    .take(256)
-                    .map(|s| (d.char_to_offset(s.anchor), d.char_to_offset(s.caret)))
-                    .collect();
-                sels.rotate_right(1);
-                (doc, sels)
-            });
-            if let Some(s) = &mut app.collab.session {
-                s.set_cursor(at);
-            }
+            stay(app);
         }
         app.collab.follow = follow;
     }

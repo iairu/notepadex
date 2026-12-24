@@ -13,7 +13,9 @@ const CTRL: Modifiers = Modifiers {
 };
 
 fn find(ui: &Ui, label: &str) -> Option<Seen> {
-    ui.seen().into_iter().find(|s| s.label.trim() == label)
+    ui.seen()
+        .into_iter()
+        .find(|s| s.label.trim() == label || s.value.trim() == label)
 }
 
 fn click(ui: &mut Ui, label: &str) {
@@ -63,6 +65,11 @@ fn a_folder_is_shared_with_somebody() {
         // Ann's own text, which stays in front
         a.type_text("mine");
         let ctx = a.h.ctx.clone();
+        a.app().panels.folders = vec![dir.clone()];
+        crate::collab::run(a.app(), &ctx, crate::collab::CMD_SHARE_FOLDER);
+        a.settle();
+        a.shot("collab-share-page");
+        assert!(find(&a, "Share \"engine\"").is_some_and(|s| s.enabled));
         let invitation = crate::collab::test_share(a.app(), &ctx, &dir);
         let ctx = b.h.ctx.clone();
         crate::collab::test_join(b.app(), &ctx, &invitation);
@@ -141,6 +148,20 @@ fn a_folder_is_shared_with_somebody() {
             a.text() == "# Engine\n" && b.app().panels.visible(Panel::SharedProject)
         });
         assert!(!names(&mut b).contains(&"README.md".to_string()));
+
+        let ctx = b.h.ctx.clone();
+        crate::collab::run(b.app(), &ctx, crate::collab::CMD_WINDOW);
+        b.settle();
+        a.shot("collab-window-ann");
+        b.shot("collab-window-bob");
+        click(&mut b, "Follow");
+        until(&mut a, &mut b, "Bob goes along", |_, b| {
+            b.text() == "# Engine\n"
+        });
+        a.app().open_path(&dir.join("src/start.rs"));
+        until(&mut a, &mut b, "and into the next file", |_, b| {
+            b.text().starts_with("pub fn start")
+        });
 
         // the end: Bob keeps what he has open
         let ctx = a.h.ctx.clone();
