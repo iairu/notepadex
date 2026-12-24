@@ -16,7 +16,7 @@ locale manifests.
 `New-WingetManifests.ps1` writes them for any release:
 
 ```
-./New-WingetManifests.ps1 -Version 0.6.0 -MsiPath NotepadEX-0.6.0-x64.msi -OutDir out
+./New-WingetManifests.ps1 -Version 0.6.8 -MsiPath NotepadEX-0.6.8-windows-x64.msi -OutDir out
 ```
 
 The [winget workflow](../../.github/workflows/winget.yml) runs it only when
