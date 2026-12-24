@@ -443,9 +443,10 @@ fn old_files_ui(ui: &mut egui::Ui, status: &Status, provider: Provider) -> Optio
     });
     let elsewhere = held.iter().filter(|f| !f.here).count();
     if elsewhere > 0 && elsewhere < held.len() {
-        ui.label(format!(
-            "{elsewhere} of them are not on this device: another one may have them."
-        ));
+        ui.label(match elsewhere {
+            1 => "One of them is not on this device: another one may have it.".to_owned(),
+            n => format!("{n} of them are not on this device: another one may have them."),
+        });
     }
     command
 }
