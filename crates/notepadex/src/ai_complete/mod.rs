@@ -433,6 +433,9 @@ pub struct AiComplete {
     edited_at: Option<f64>,
     /// The caret moved away since then.
     moved: bool,
+    /// A list of words was open last frame, over a predicted edit if there
+    /// is one.
+    hidden: bool,
     /// Edit > AI Completion > Suggest Completion: ask now.
     forced: bool,
     /// Suggest Next Edit, likewise.
@@ -470,6 +473,7 @@ impl Default for AiComplete {
             last: None,
             edited_at: None,
             moved: false,
+            hidden: false,
             forced: false,
             forced_edit: false,
             plan: VecDeque::new(),
@@ -775,11 +779,23 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
 
-    if (app.tabs[i].view.next_edit.as_ref())
-        .is_some_and(|n| !n.live(&app.tabs[di].doc, &app.tabs[i].view))
-    {
-        app.tabs[i].view.next_edit = None;
+    // a predicted edit: gone once the text or the caret is another. A list
+    // of words over the text only hides it, and leaving the list by moving
+    // the caret keeps it, as it was not seen yet
+    let mut next_edit = app.tabs[i].view.next_edit.take();
+    let view = &app.tabs[i].view;
+    let list = view.lsp.completion.is_some() || view.popups.list.is_some();
+    let hidden = std::mem::replace(&mut app.ai_complete.hidden, list);
+    if let Some(n) = &mut next_edit {
+        let doc = &app.tabs[di].doc;
+        if hidden && n.revision == revision && doc.sel.is_empty() {
+            n.caret = caret;
+        }
+        if n.revision != revision || n.caret != caret || !doc.sel.is_empty() {
+            next_edit = None;
+        }
     }
+    app.tabs[i].view.next_edit = next_edit;
     let ask_next = std::mem::take(&mut app.tabs[i].view.ask_next_edit);
 
     let a = &mut app.ai_complete;

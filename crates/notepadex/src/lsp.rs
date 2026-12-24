@@ -947,7 +947,10 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             if !matches!(state, ServerState::Running { .. }) {
                 if let Some(i) = find(app, doc) {
                     let l = &mut app.tabs[i].view.lsp;
-                    l.completion = None;
+                    // (not NotepadEX's own list: crate::autocomplete)
+                    if l.completion.as_ref().is_some_and(|c| !c.local) {
+                        l.completion = None;
+                    }
                     l.virtual_text.clear();
                     l.highlights.clear();
                     l.semantic = None;
