@@ -885,6 +885,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "% of the context" => Some("% kontekstu"),
             "Follow the rules files" => Some("Stosuj pliki reguł"),
             "Edit My Rules" => Some("Edytuj moje reguły"),
+            "Unsafe Options..." => Some("Opcje niebezpieczne..."),
+            "Unsafe Options" => Some("Opcje niebezpieczne"),
             "Panel" => Some("Panel"),
             "Group with panels (tabs)" => Some("Grupuj z panelami (karty)"),
             "Say when it is done" => Some("Powiadom po zakończeniu"),

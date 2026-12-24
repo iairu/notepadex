@@ -12,6 +12,7 @@
 
 use super::checkpoints::Checkpoint;
 use super::rpc::{Incoming, Peer, Who};
+use super::unsafe_options::{self, Risk};
 use super::{Agent, Call, CallState, Entry, Thread};
 use crate::app::App;
 use nex_fence::Kind;
@@ -798,6 +799,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     .collect();
                 let mut refused = false;
                 let mut allowed = None;
+                let any = unsafe_options::allowed(Risk::AllowRequests);
                 match app.agent.thread_by_session(&sid) {
                     Some(t) => {
                         let i = tool_call(t, tc, app_roots_none());
@@ -805,7 +807,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         // the end
                         let once = options.iter().find(|o| o.2 == "allow_once");
                         let once = once.map(|o| o.0.clone());
-                        let own = stays_in_copy(t, i);
+                        let own = any || stays_in_copy(t, i);
                         let c = &mut t.calls[i];
                         if let Some(once) = once.filter(|_| own) {
                             c.state = CallState::Running;
