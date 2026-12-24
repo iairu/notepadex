@@ -251,7 +251,7 @@ impl Text {
         Text(Box::new(make))
     }
 
-    fn make(self) -> String {
+    pub(crate) fn make(self) -> String {
         (self.0)()
     }
 }

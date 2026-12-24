@@ -26,6 +26,16 @@ description: Rewrite the selected text by describing the change, review it as a 
 <p><b>AI Completion Settings...</b> chooses the server, the model, the pause and the most lines of a completion. Small models made for filling in code answer fastest, for example:</p>
 <pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
 
+<h3 data-en>GitHub Copilot</h3>
+<p>On the desktop, GitHub Copilot can give the completions instead of a model. You need a GitHub account with a Copilot plan; there is a free one.</p>
+<ol class="steps">
+<li>Choose <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> and select <b>GitHub Copilot</b>.</li>
+<li>Press <b>Install and Sign In</b>. This downloads GitHub's Copilot language server, about 150 MB, the first time.</li>
+<li>Press <b>Copy Code and Open GitHub</b>, paste the code on the page that opens and allow the access.</li>
+<li>Turn on <b>Show completions as you type</b>.</li>
+</ol>
+<p>The keys are the same. For Copilot on a GitHub Enterprise server, enter its address under <b>GitHub address</b>. The documents you complete in are sent to GitHub.</p>
+
 <h3>In the web app</h3>
 <p>The page talks to Ollama from your browser, so Ollama has to allow the page. The settings window shows the exact command, which looks like this:</p>
 <pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>

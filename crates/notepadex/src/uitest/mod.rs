@@ -12,6 +12,7 @@
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
@@ -57,6 +58,7 @@ mod cells;
 mod clones;
 mod compare;
 mod completion;
+mod copilot;
 mod database;
 mod debugger;
 mod diagram;
