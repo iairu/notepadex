@@ -30,6 +30,7 @@ use std::collections::HashMap;
 use crate::app::App;
 use crate::resources::cmd::*;
 use nex_core::{Document, Selection};
+use nex_session::Layout as Stored;
 
 /// A view: `MAIN`, or one opened later.
 pub type ViewId = u32;
@@ -229,6 +230,94 @@ impl Layout {
         (views, splitters)
     }
 
+    /// The same splits with other names for the views.
+    fn to_stored(&self, number: &impl Fn(ViewId) -> usize) -> Stored {
+        match self {
+            Layout::View(v) => Stored::View(number(*v)),
+            Layout::Split {
+                stacked,
+                ratio,
+                first,
+                second,
+            } => Stored::Split {
+                stacked: *stacked,
+                ratio: *ratio,
+                first: Box::new(first.to_stored(number)),
+                second: Box::new(second.to_stored(number)),
+            },
+        }
+    }
+
+    fn from_stored(stored: &Stored, id: &impl Fn(usize) -> ViewId) -> Layout {
+        match stored {
+            Stored::View(n) => Layout::View(id(*n)),
+            Stored::Split {
+                stacked,
+                ratio,
+                first,
+                second,
+            } => Layout::Split {
+                stacked: *stacked,
+                ratio: *ratio,
+                first: Box::new(Layout::from_stored(first, id)),
+                second: Box::new(Layout::from_stored(second, id)),
+            },
+        }
+    }
+
+    /// `now`, which is this layout without some of its views, with view `v`
+    /// in its place too. The splits there keep their sizes. None when `now`
+    /// was laid out in another way since.
+    fn with_view(&self, now: &Layout, v: ViewId) -> Option<Layout> {
+        /// The part of the result that `plan` is; None when none of its
+        /// views is there. Err: `now` is something else.
+        fn part(plan: &Layout, now: Option<&Layout>, v: ViewId) -> Result<Option<Layout>, ()> {
+            let (stacked, planned, a, b) = match plan {
+                Layout::View(w) => {
+                    return match now {
+                        None => Ok((*w == v).then_some(Layout::View(v))),
+                        Some(now) if now == plan => Ok(Some(plan.clone())),
+                        Some(_) => Err(()),
+                    }
+                }
+                Layout::Split {
+                    stacked,
+                    ratio,
+                    first,
+                    second,
+                } => (*stacked, *ratio, first, second),
+            };
+            let there = now.map(Layout::views).unwrap_or_default();
+            let has = |l: &Layout| l.views().iter().any(|w| there.contains(w));
+            let (in_a, in_b, ratio) = match (has(a), has(b), now) {
+                (
+                    true,
+                    true,
+                    Some(Layout::Split {
+                        stacked: s,
+                        ratio,
+                        first,
+                        second,
+                    }),
+                ) if *s == stacked => (Some(&**first), Some(&**second), *ratio),
+                (true, false, now) => (now, None, planned),
+                (false, true, now) => (None, now, planned),
+                (false, false, None) => (None, None, planned),
+                _ => return Err(()),
+            };
+            Ok(match (part(a, in_a, v)?, part(b, in_b, v)?) {
+                (Some(first), Some(second)) => Some(Layout::Split {
+                    stacked,
+                    ratio,
+                    first: Box::new(first),
+                    second: Box::new(second),
+                }),
+                (one, other) => one.or(other),
+            })
+        }
+        part(self, Some(now), v).ok().flatten()
+    }
+
     /// Moves the splitter at `path` (see `Splitter::path`).
     pub fn set_ratio(&mut self, path: &[bool], to: f32) {
         let mut node = self;
@@ -256,10 +345,35 @@ pub struct Pane {
     pub bar: egui::Rect,
 }
 
+/// The layout of the session that was opened. A view closes when it has no
+/// tab: this tells where it was, for the files that come later.
+#[derive(Debug)]
+struct Plan {
+    layout: Layout,
+    /// The views by their numbers in the session.
+    views: Vec<(usize, ViewId)>,
+}
+
+impl Plan {
+    /// `now` with view `v` where the session had it, or else on the right.
+    fn put(&self, now: &mut Layout, v: ViewId) {
+        if now.views().contains(&v) {
+            return;
+        }
+        match self.layout.with_view(now, v) {
+            Some(l) if l.views().contains(&v) => *now = l,
+            _ => {
+                now.insert(None, Side::Right, v);
+            }
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Views {
     /// How the views share the editor area.
     pub layout: Layout,
+    plan: Option<Plan>,
     /// The tab each view showed last.
     shown: HashMap<ViewId, u64>,
     /// The views, the one focused last first.
@@ -283,6 +397,7 @@ impl Default for Views {
     fn default() -> Self {
         Views {
             layout: Layout::View(MAIN),
+            plan: None,
             shown: HashMap::new(),
             recent: vec![MAIN],
             next: MAIN + 1,
@@ -341,6 +456,20 @@ pub fn normalize(app: &mut App) {
     if !views.contains(&MAIN) {
         let v = views[0];
         app.views.layout.rename(v, MAIN);
+        // (the main view of the session gets the other id, should its files
+        // come later)
+        if let Some(plan) = &mut app.views.plan {
+            let swap = |w: ViewId| match w {
+                MAIN => v,
+                w if w == v => MAIN,
+                w => w,
+            };
+            let was = plan.layout.to_stored(&|w| w as usize);
+            plan.layout = Layout::from_stored(&was, &|w| swap(w as ViewId));
+            for (_, w) in &mut plan.views {
+                *w = swap(*w);
+            }
+        }
         for t in app.tabs.iter_mut().filter(|t| t.split.view == v) {
             t.split.view = MAIN;
         }
@@ -400,14 +529,92 @@ pub fn is_shown(app: &App, i: usize) -> bool {
         .is_some_and(|t| shown_in(app, t.split.view) == Some(i))
 }
 
+/// The window takes the layout of a session, which its tabs then go into with
+/// [`restore`].
+pub fn lay_out(app: &mut App, stored: Option<&Stored>) {
+    app.views.plan = None;
+    let Some(stored) = stored else {
+        return;
+    };
+    let mut views = Vec::new();
+    for n in stored.views() {
+        let id = if n == 0 {
+            MAIN
+        } else {
+            app.views.next += 1;
+            app.views.next - 1
+        };
+        views.push((n, id));
+    }
+    let id = |n: usize| views.iter().find(|x| x.0 == n).map_or(MAIN, |x| x.1);
+    let layout = Layout::from_stored(stored, &id);
+    app.views.plan = Some(Plan { layout, views });
+}
+
+/// The layout for the session, with the number of each view in it. `late` are
+/// the views (by their numbers in the session that was opened) of documents
+/// that are not there yet: they keep their places. No layout when there is
+/// one view.
+pub fn stored(app: &App, late: &[usize]) -> (Vec<(ViewId, usize)>, Option<Stored>) {
+    let mut layout = app.views.layout.clone();
+    let plan = app.views.plan.as_ref().filter(|_| !late.is_empty());
+    let mut numbers = Vec::new();
+    if let Some(plan) = plan {
+        for (n, v) in &plan.views {
+            if late.contains(n) {
+                plan.put(&mut layout, *v);
+            }
+            numbers.push((*v, *n));
+        }
+    }
+    let mut next = numbers.iter().map(|x| x.1 + 1).max().unwrap_or(0);
+    let mut others = layout.views();
+    others.sort_by_key(|v| *v != MAIN);
+    for v in others {
+        if !numbers.iter().any(|x| x.0 == v) {
+            numbers.push((v, next));
+            next += 1;
+        }
+    }
+    let number = |v| numbers.iter().find(|x| x.0 == v).map_or(0, |x| x.1);
+    let stored = matches!(layout, Layout::Split { .. }).then(|| layout.to_stored(&number));
+    (numbers, stored)
+}
+
 /// Puts the tabs of a session back in their views: `placement` gives the
 /// view of each tab id, as `view_of` numbers them (a view the window does
 /// not have opens on the right), `shown` the tabs the views show and
 /// `focus` the tab with the focus. Tabs it does not name stay where they
-/// are.
-pub fn restore(app: &mut App, placement: &[(u64, usize)], shown: &[u64], focus: u64) {
+/// are. `planned`: the numbers are those of the layout given to [`lay_out`].
+pub fn restore(
+    app: &mut App,
+    placement: &[(u64, usize)],
+    shown: &[u64],
+    focus: u64,
+    planned: bool,
+) {
     if app.tabs.is_empty() {
         return;
+    }
+    // only the tab with the focus takes the keyboard, not every new one that
+    // its view shows
+    for t in app.tabs.iter_mut() {
+        if placement.iter().any(|p| p.0 == t.id) {
+            t.view.focus = false;
+        }
+    }
+    let mut placement = placement.to_vec();
+    if let Some(plan) = app.views.plan.as_ref().filter(|_| planned) {
+        placement.retain(|&(id, n)| {
+            let Some(&(_, v)) = plan.views.iter().find(|x| x.0 == n) else {
+                return true;
+            };
+            plan.put(&mut app.views.layout, v);
+            if let Some(t) = app.tabs.iter_mut().find(|t| t.id == id) {
+                t.split.view = v;
+            }
+            false
+        });
     }
     let mut views = numbered(app);
     let wanted = placement.iter().map(|p| p.1).max().unwrap_or(0);
@@ -420,7 +627,7 @@ pub fn restore(app: &mut App, placement: &[(u64, usize)], shown: &[u64], focus: 
         }
         views.push(v);
     }
-    for &(id, n) in placement {
+    for (id, n) in placement {
         if let Some(t) = app.tabs.iter_mut().find(|t| t.id == id) {
             t.split.view = views[n];
         }
@@ -975,6 +1182,38 @@ mod tests {
         assert!(!l.remove(2));
         l.rename(2, MAIN);
         assert_eq!(l, Layout::View(MAIN));
+    }
+
+    #[test]
+    fn a_view_comes_back_to_its_place() {
+        // 0 beside (1 above (2 beside 3))
+        let mut plan = Layout::View(MAIN);
+        plan.insert(None, Side::Right, 1);
+        plan.insert(Some(1), Side::Bottom, 2);
+        plan.insert(Some(2), Side::Right, 3);
+        plan.set_ratio(&[], 0.3);
+        plan.set_ratio(&[true, true], 0.7);
+        // whatever the order they come in
+        for order in [[0, 1, 2, 3], [3, 2, 1, 0], [2, 0, 3, 1], [1, 3, 0, 2]] {
+            let mut now = Layout::View(order[0]);
+            for v in &order[1..] {
+                now = plan.with_view(&now, *v).unwrap();
+            }
+            assert_eq!(now, plan);
+        }
+        // a splitter moved meanwhile stays there
+        let mut now = plan.clone();
+        now.remove(2);
+        now.set_ratio(&[], 0.6);
+        let back = plan.with_view(&now, 2).unwrap();
+        plan.set_ratio(&[], 0.6);
+        assert_eq!(back, plan);
+        // laid out in another way since
+        let mut other = Layout::View(MAIN);
+        other.insert(None, Side::Bottom, 1);
+        assert_eq!(plan.with_view(&other, 2), None);
+        other.insert(None, Side::Bottom, 9);
+        assert_eq!(plan.with_view(&other, 2), None);
     }
 
     #[test]

@@ -186,10 +186,10 @@ impl Doc {
 #[derive(Default)]
 pub struct Boards {
     /// Tabs shown as text (by tab id).
-    as_text: HashSet<u64>,
+    pub as_text: HashSet<u64>,
     /// Tabs shown as a diagram though their name does not say so, and
     /// whether as draw.io's.
-    forced: HashMap<u64, bool>,
+    pub forced: HashMap<u64, bool>,
     views: HashMap<u64, View>,
     side: panels::Side,
     /// Brings the pictures diagrams link to.

@@ -2518,7 +2518,7 @@ impl App {
                             // a whole
                             ui.separator();
                             let id = crate::replace_files::CMD_UNDO;
-                            let mut button = egui::Button::new(crate::replace_files::UNDO_TITLE);
+                            let mut button = egui::Button::new(self.replace_files.undo_title());
                             if let Some(s) = self.shortcut_text.get(&id) {
                                 button = button.shortcut_text(s.as_str());
                             }
