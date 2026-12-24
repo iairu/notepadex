@@ -36,12 +36,17 @@
 //!    [`Action::Setting`]s; [`SyncEngine::set_documents`] turns the sync of
 //!    documents off for a host that wants only its settings synced.
 //!
+//! 6. Optionally, synced folders: name them with
+//!    [`SyncEngine::set_folders`]. Their files are read and written through
+//!    [`Platform::folders`], whether or not a document shows them.
+//!
 //! Quitting the application is not closing: the documents stay in the cloud
 //! and come back as [`Action::Open`] on the next start, here or elsewhere.
 
 mod auth;
 mod dropbox;
 mod engine;
+mod files;
 mod gdrive;
 mod hash;
 #[cfg(feature = "host")]
@@ -54,10 +59,13 @@ mod quickxor;
 mod store;
 
 pub use dropbox::Watched;
+pub(crate) use engine::CHANGED;
 pub use engine::{
-    Action, DocId, Manifest, SessionId, SessionInfo, Status, SyncEngine, SyncReport,
-    DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES, MAX_SETTING_BYTES,
+    Action, DocId, FolderHere, FolderInfo, FolderState, LocalFolder, Manifest, SessionId,
+    SessionInfo, Status, SyncEngine, SyncReport, DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES,
+    MAX_SETTING_BYTES,
 };
+pub use files::{bad_name, FolderHost, LocalFile, Scan, Stamp, Version};
 pub use hash::content_hash;
 pub use merge::{merge_text, MAX_MERGE_BYTES};
 pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};

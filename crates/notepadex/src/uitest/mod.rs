@@ -18,6 +18,7 @@
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
+//! - `folders` syncs a folder with another device, through a Dropbox in memory.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
@@ -64,6 +65,7 @@ mod dialogs;
 mod driver;
 mod fields;
 mod find_files;
+mod folders;
 mod graph;
 mod help;
 mod large;
