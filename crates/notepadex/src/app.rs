@@ -1497,6 +1497,9 @@ impl App {
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
+        // before anything connects
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::ssh_trust::begin(ctx);
         // The session first: files of the command line join it.
         app.opening.set_wake(ctx);
         crate::platform::startup(&mut app, ctx, &launch);
@@ -5317,6 +5320,8 @@ impl App {
         part("print_ui", || crate::print_ui::frame(self, &ctx));
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("ssh_trust", || crate::ssh_trust::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
         part("fence", || crate::fence::frame(self, &ctx));

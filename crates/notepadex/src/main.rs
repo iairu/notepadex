@@ -212,6 +212,8 @@ mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
 mod spell;
+#[cfg(not(target_arch = "wasm32"))]
+mod ssh_trust;
 mod startup;
 mod sticky;
 mod structural;

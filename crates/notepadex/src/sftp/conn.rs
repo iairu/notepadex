@@ -156,6 +156,7 @@ impl Pool {
     /// replaces any open one).
     pub fn connect(&mut self, server: &Server, password: &str) {
         nex_core::ssh::set_password(server, password);
+        nex_core::ssh_key::ask_again();
         // its thread ends with its channel
         self.conns.remove(server);
     }
@@ -475,19 +476,11 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
     cmd.args(ssh_args(server, password.is_some()))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    if let Some(pw) = password {
-        if let Ok(exe) = std::env::current_exe() {
-            cmd.env("SSH_ASKPASS", exe)
-                .env("SSH_ASKPASS_REQUIRE", "force")
-                .env(nex_core::ssh::ASKPASS_ENV, "1")
-                .env(nex_core::ssh::SECRET_ENV, pw);
-            // ssh before 8.4 uses SSH_ASKPASS only with a DISPLAY
-            if std::env::var_os("DISPLAY").is_none() {
-                cmd.env("DISPLAY", ":0");
-            }
-        }
-    }
+        .stderr(Stdio::piped())
+        .envs(nex_core::ssh::askpass_env_with(
+            server,
+            password.map(str::to_string),
+        ));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -802,7 +795,8 @@ mod tests {
         let s = Server::parse("me@host:2222").unwrap();
         let a = ssh_args(&s, false).join(" ");
         assert!(a.contains("BatchMode=yes"));
-        assert!(a.contains("StrictHostKeyChecking=accept-new"));
+        // (no window here that could ask about a new server)
+        assert!(a.contains("StrictHostKeyChecking=yes"));
         assert!(a.ends_with("-p 2222 -l me -s -- host sftp"), "{a}");
         let a = ssh_args(&Server::parse("alias").unwrap(), true).join(" ");
         assert!(a.contains("BatchMode=no"));

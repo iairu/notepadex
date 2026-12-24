@@ -11,7 +11,9 @@
 //! Programs run on the server with the system's own `ssh` (OpenSSH), so
 //! `~/.ssh/config`, keys, the agent and `known_hosts` work as in a
 //! terminal. A password typed in NotepadEX reaches `ssh` through
-//! `SSH_ASKPASS` (NotepadEX itself, started with [`ASKPASS_ENV`]).
+//! `SSH_ASKPASS` (NotepadEX itself, started with [`ASKPASS_ENV`]), and so
+//! does the question about a server that is not known yet
+//! (crate::ssh_key).
 //!
 //! A dev container is a server too ([`Kind`]): the same functions reach it
 //! with `docker exec` or `podman exec` (crate::container). One that runs on
@@ -452,6 +454,9 @@ pub fn cannot_start(e: &std::io::Error) -> String {
     }
 }
 
+/// Said when the host key of a server was not accepted.
+const UNKNOWN_KEY: &str = "NotepadEX did not connect, because the server's host key is not trusted. Connect again in File > Open from Server (SFTP) to see the key and decide. If no question comes, connect once with ssh in a terminal.";
+
 /// The lines of ssh's error output worth showing, or `nothing` when it said
 /// nothing, and whether the login was refused.
 pub fn explain(stderr: &str, nothing: &str) -> (String, bool) {
@@ -468,6 +473,11 @@ pub fn explain(stderr: &str, nothing: &str) -> (String, bool) {
         .any(|l| l.contains("REMOTE HOST IDENTIFICATION HAS CHANGED"))
     {
         "The server's host key has changed since the last connection, which can mean someone is intercepting it. NotepadEX refuses to connect: if the change is expected, remove the old key with `ssh-keygen -R <host>`.".to_string()
+    } else if lines
+        .iter()
+        .any(|l| l.contains("Host key verification failed"))
+    {
+        UNKNOWN_KEY.to_string()
     } else if lines.is_empty() {
         nothing.to_string()
     } else {
@@ -479,6 +489,7 @@ pub fn explain(stderr: &str, nothing: &str) -> (String, bool) {
 /// The options of every `ssh` NotepadEX runs, and the port and user of
 /// `server`; the host and the command come after them. `tty` asks for a
 /// terminal (the terminal panel); `password`: a password can be asked.
+/// The caller sets [`askpass_env`] too, which the questions go through.
 pub fn options(server: &Server, password: bool, tty: bool) -> Vec<String> {
     let mut a: Vec<String> = vec![
         if tty { "-tt" } else { "-T" }.into(),
@@ -489,19 +500,25 @@ pub fn options(server: &Server, password: bool, tty: bool) -> Vec<String> {
         "ConnectTimeout=15",
         "ServerAliveInterval=30",
         "ServerAliveCountMax=3",
-        "StrictHostKeyChecking=accept-new",
     ] {
         a.push("-o".into());
         a.push(o.into());
     }
-    // the terminal asks in the terminal; the rest never waits for a
-    // prompt nobody sees
+    // the terminal asks in the terminal; the rest asks about a new server
+    // in a window (crate::ssh_key), and never waits for a prompt nobody
+    // sees
+    let asks = tty || crate::ssh_key::can_ask();
+    a.push("-o".into());
+    a.push(format!(
+        "StrictHostKeyChecking={}",
+        if asks { "ask" } else { "yes" }
+    ));
     if !tty {
         a.push("-o".into());
-        if password {
+        if password || asks {
             a.push("BatchMode=no".into());
             a.push("-o".into());
-            a.push("NumberOfPasswordPrompts=1".into());
+            a.push(format!("NumberOfPasswordPrompts={}", u8::from(password)));
         } else {
             a.push("BatchMode=yes".into());
         }
@@ -550,11 +567,21 @@ pub fn in_dir(dir: &str, script: &str) -> String {
 }
 
 /// Sets what `ssh` needs to answer a password prompt for `server` with
-/// the password typed this run.
+/// the password typed this run, and to ask about a server that is not
+/// known yet.
 pub fn askpass_env(server: &Server) -> Vec<(String, String)> {
-    let Some(pw) = password(server) else {
+    askpass_env_with(server, password(server))
+}
+
+/// [`askpass_env`] with this password.
+pub fn askpass_env_with(server: &Server, password: Option<String>) -> Vec<(String, String)> {
+    let Some(to) = server.transport() else {
         return Vec::new();
     };
+    let asks = crate::ssh_key::can_ask();
+    if password.is_none() && !asks {
+        return Vec::new();
+    }
     let Ok(exe) = std::env::current_exe() else {
         return Vec::new();
     };
@@ -565,8 +592,13 @@ pub fn askpass_env(server: &Server) -> Vec<(String, String)> {
         ),
         ("SSH_ASKPASS_REQUIRE".into(), "force".into()),
         (ASKPASS_ENV.into(), "1".into()),
-        (SECRET_ENV.into(), pw),
     ];
+    if let Some(password) = password {
+        env.push((SECRET_ENV.into(), password));
+    }
+    if asks {
+        env.extend(crate::ssh_key::env(&to.to_string()));
+    }
     // ssh before 8.4 uses SSH_ASKPASS only with a DISPLAY
     if std::env::var_os("DISPLAY").is_none() {
         env.push(("DISPLAY".into(), ":0".into()));
@@ -700,7 +732,10 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
             .filter(|l| !l.is_empty() && !l.starts_with("Warning: Permanently added"))
             .map(str::to_string)
             .collect();
-        let err = err.join("\n");
+        let mut err = err.join("\n");
+        if err.contains("Host key verification failed") {
+            err = explain(&err, "").0;
+        }
         // Docker's words for a container that stopped, and Podman's
         let stopped = ["is not running", "container state improper"]
             .iter()

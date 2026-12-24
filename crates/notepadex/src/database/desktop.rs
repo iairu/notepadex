@@ -283,6 +283,7 @@ impl Database {
                 .ok_or_else(|| "The saved password could not be read. Type it again.".to_string()),
         };
         let repaint = ctx.clone();
+        nex_core::ssh_key::ask_again();
         let conn = Connection::open(s.config, password, move || repaint.request_repaint());
         conn.load_schema();
         conn.load_columns();
