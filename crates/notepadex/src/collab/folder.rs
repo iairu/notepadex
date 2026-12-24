@@ -5,7 +5,7 @@
 use super::{share_doc, shared_id, stop_sharing, unshareable, Open};
 use crate::app::App;
 use crate::opening::{self, What, Why};
-use nex_collab::wire::{Answer, Ask, DocId, PersonId};
+use nex_collab::wire::{Answer, Ask, DocId, PersonId, Query};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -25,6 +25,11 @@ pub struct Host {
     holders: BTreeMap<DocId, BTreeSet<PersonId>>,
     /// Opened for others only: closed again when nobody has them open.
     behind: BTreeSet<DocId>,
+    /// Asked for: what was typed just before is in the documents only
+    /// after this frame's sync.
+    to_save: Vec<Saving>,
+    to_search: Vec<(PersonId, u32, Query)>,
+    /// Begun.
     saving: Vec<Saving>,
     /// The tab just made for somebody.
     new: Option<u64>,
@@ -103,24 +108,29 @@ pub fn asked(app: &mut App, who: PersonId, n: u32, ask: Ask) {
                 h.remove(&who);
             }
         }
-        Ask::Save(id) => save(app, who, n, id),
-        Ask::Search(q) => {
-            // what is not saved yet is searched as it is
-            let mut open = HashMap::new();
-            if let Some(f) = session.folder() {
-                for t in app.tabs.iter().filter(|t| t.doc.is_dirty()) {
-                    if t.doc.is_outside() || t.doc.is_encrypted() {
-                        continue;
-                    }
-                    if let Some(rel) = t.doc.path.as_ref().and_then(|p| f.name_of(p)) {
-                        open.insert(rel, t.doc.text());
-                    }
-                }
-            }
-            session.search(who, n, &q, open);
-        }
+        Ask::Save(doc) => app.collab.host.to_save.push(Saving { who, ask: n, doc }),
+        Ask::Search(q) => app.collab.host.to_search.push((who, n, q)),
         Ask::StopSearch => session.stop_search(who),
     }
+}
+
+fn search(app: &mut App, who: PersonId, n: u32, q: Query) {
+    let Some(session) = &mut app.collab.session else {
+        return;
+    };
+    // what is not saved yet is searched as it is
+    let mut open = HashMap::new();
+    if let Some(f) = session.folder() {
+        for t in app.tabs.iter().filter(|t| t.doc.is_dirty()) {
+            if t.doc.is_outside() || t.doc.is_encrypted() {
+                continue;
+            }
+            if let Some(rel) = t.doc.path.as_ref().and_then(|p| f.name_of(p)) {
+                open.insert(rel, t.doc.text());
+            }
+        }
+    }
+    session.search(who, n, &q, open);
 }
 
 /// The document is open for somebody.
@@ -284,6 +294,12 @@ pub fn saved(app: &mut App, index: usize) {
 
 /// Once a frame, after the shared texts were brought together.
 pub fn frame(app: &mut App) {
+    for s in std::mem::take(&mut app.collab.host.to_save) {
+        save(app, s.who, s.ask, s.doc);
+    }
+    for (who, n, q) in std::mem::take(&mut app.collab.host.to_search) {
+        search(app, who, n, q);
+    }
     let Some(session) = &app.collab.session else {
         return;
     };

@@ -453,6 +453,50 @@ fn viewers_save_nothing() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// A NotepadEX from before folders could be shared gets nothing it does
+/// not know.
+#[test]
+fn an_older_version_still_joins() {
+    use nex_collab::secure::{connect, Wire};
+    use nex_collab::wire::{decode, encode, ToHub, ToPeer};
+    let dir = project("older");
+    let mut a = host("alone\n", true);
+    a.session.share_folder(&dir).unwrap();
+    let doc = Document::from_bytes(b"in the folder");
+    let info = DocInfo {
+        name: "main.rs".into(),
+        eol: "lf".into(),
+        language: None,
+    };
+    let quiet = a.session.share_at(info, &doc, Some("src/main.rs".into()));
+    let i = invite(&a);
+    let stream = TcpStream::connect(i.addresses[0]).unwrap();
+    let (mut from, mut to) = connect(Wire::Tcp(stream), &i.secret).unwrap();
+    to.send(&encode(&ToHub::Hello {
+        protocol: 1,
+        name: "Old".into(),
+        resume: None,
+    }))
+    .unwrap();
+    let mut next = || decode::<ToPeer>(&from.receive().unwrap()).unwrap();
+    assert!(matches!(next(), ToPeer::Welcome { docs, .. } if docs == [1]));
+    assert!(matches!(next(), ToPeer::Opened(d) if d.id == 1));
+    // what comes next is the end: nothing of the folder before it
+    std::fs::write(dir.join("new.txt"), "x").unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    a.session.unshare(quiet.unwrap());
+    a.session.leave();
+    let rest: Vec<ToPeer> = std::iter::from_fn(|| Some(next()))
+        .take_while(|m| !matches!(m, ToPeer::Ended(_)))
+        .collect();
+    assert!(
+        rest.iter()
+            .all(|m| matches!(m, ToPeer::Closed(_) | ToPeer::Ping)),
+        "{rest:?}"
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 // ----- through a relay ------------------------------------------------------
 
 /// Runs a relay on this computer.

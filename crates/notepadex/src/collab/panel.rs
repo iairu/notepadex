@@ -534,7 +534,7 @@ fn hit_job(f: &Found, t: &Theme) -> LayoutJob {
     match (f.text.get(..a), f.text.get(a..b), f.text.get(b..)) {
         (Some(before), Some(hit), Some(after)) => {
             let marked = TextFormat {
-                background: t.selection,
+                background: t.accent.gamma_multiply(0.35),
                 ..plain.clone()
             };
             job.append(before, 0.0, plain.clone());

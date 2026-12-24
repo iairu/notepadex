@@ -1525,6 +1525,34 @@ pub fn dev_start(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// For the interface tests: shares `dir`, and returns the invitation for
+/// this computer.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub fn test_share(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) -> String {
+    app.collab.load();
+    app.collab.name = "Ann".into();
+    app.collab.dir = Some(dir.to_path_buf());
+    app.collab.whole = true;
+    start(app, ctx);
+    let s = app.collab.session.as_ref().expect(&app.collab.problem);
+    let i = s.invite().unwrap();
+    let port = s.port().unwrap();
+    Invite {
+        addresses: vec![("127.0.0.1".parse().unwrap(), port)],
+        ..i
+    }
+    .to_string()
+}
+
+/// For the interface tests: joins with an invitation.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub fn test_join(app: &mut App, ctx: &egui::Context, invitation: &str) {
+    app.collab.load();
+    app.collab.name = "Bob".into();
+    app.collab.invitation = invitation.into();
+    join(app, ctx);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
