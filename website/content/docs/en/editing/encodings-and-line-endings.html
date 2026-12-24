@@ -14,14 +14,15 @@ description: How NotepadEX reads and writes UTF-8, UTF-8 with BOM, UTF-16 and le
 </ul>
 <p>The <b>Character sets</b> submenu lists the legacy code pages by region, such as Windows-1250 for Central European, Windows-1251 for Cyrillic, Shift-JIS for Japanese, GB2312 and Big5 for Chinese, and the OEM code pages of DOS.</p>
 <p>New documents use the encoding set in <b>Preferences &gt; New Document</b>, UTF-8 by default. On the same page, <b>Apply to opened ANSI files</b> treats files without special characters as UTF-8.</p>
-<h3 id="lost-characters">Characters an encoding cannot hold</h3>
+<div class="callout"><p>NotepadEX recognises UTF-8, UTF-16 and files with a byte order mark reliably. Guessing which legacy code page an old file uses is harder; if the characters look wrong, pick the right one in <b>Encoding &gt; Character sets</b>.</p></div>
+
+<h2 id="lost-characters" data-en>Characters an encoding cannot hold</h2>
 <p>ANSI and the character sets hold only some characters: Windows-1252 has no <code>ł</code>, <code>→</code> or <code>日</code>. If a document has characters its encoding cannot hold, NotepadEX asks before it saves:</p>
 <ul>
 <li><b>Save as UTF-8</b> changes the document to UTF-8, which keeps every character.</li>
 <li><b>Save Anyway</b> keeps the encoding, and each of these characters becomes <code>?</code> in the file. NotepadEX does not ask about the same characters again while the document is open.</li>
 <li><b>Show First</b> does not save, and selects the first of these characters.</li>
 </ul>
-<div class="callout"><p>NotepadEX recognises UTF-8, UTF-16 and files with a byte order mark reliably. Guessing which legacy code page an old file uses is harder; if the characters look wrong, pick the right one in <b>Encoding &gt; Character sets</b>.</p></div>
 
 <h2>Line endings</h2>
 <table>

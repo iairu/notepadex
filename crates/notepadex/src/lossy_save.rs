@@ -37,7 +37,11 @@ struct Question {
 }
 
 #[derive(Default)]
-pub struct Questions(Vec<Question>);
+pub struct Questions(
+    Vec<Question>,
+    /// Answered: the text gets the keyboard back once the box is gone.
+    bool,
+);
 
 impl Questions {
     pub fn any(&self) -> bool {
@@ -141,6 +145,14 @@ fn listed(chars: &[char]) -> String {
 /// Every frame: the question that is open.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     let Some(q) = app.lossy.0.first() else {
+        if app.lossy.1 {
+            // (egui takes the focus from what is behind a modal box)
+            if ctx.memory(|m| m.top_modal_layer().is_none()) {
+                app.lossy.1 = false;
+                app.tab().view.focus = true;
+            }
+            ctx.request_repaint();
+        }
         return;
     };
     let lineage = q.lineage;
@@ -204,6 +216,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         .filter(|_| answer == Answer::ShowFirst)
         .and_then(|first| doc.text().chars().position(|c| c == first));
     let q = app.lossy.0.remove(0);
+    // the buttons had the keyboard: typing goes on in the text
+    app.lossy.1 = true;
     match answer {
         Answer::Utf8 | Answer::Anyway => go_on(app, index, q, answer == Answer::Utf8),
         Answer::ShowFirst | Answer::Cancel => {
