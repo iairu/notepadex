@@ -55,9 +55,16 @@
     <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
       <Component>
         <File Id="NotepadExExe" Source="$(var.BinDir)\notepadex.exe" KeyPath="yes">
+          <!-- A plain shortcut to notepadex.exe that shows the program's own
+               icon. Not an advertised one (Advertise="yes") and no Icon=:
+               those take the icon from C:\Windows\Installer\{product code},
+               a folder that is another one in every version and that Windows
+               Installer fills only after it has made the shortcut. The Start
+               menu can look in between, and then keeps a blank icon.
+               installer/test/smoke.ps1 checks this. -->
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="NotepadEX"
-                    Description="The notepad, extended." Icon="NotepadEX.ico"
-                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+                    Description="The notepad, extended."
+                    WorkingDirectory="INSTALLFOLDER" Advertise="no" />
         </File>
       </Component>
       <Component>
