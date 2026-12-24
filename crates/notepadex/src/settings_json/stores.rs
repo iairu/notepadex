@@ -98,6 +98,7 @@ pub const STORES: &[Store] = &[
             ("max_tool_rounds", "maxToolRounds", Number(1, 10_000), "Tool rounds after which a job pauses"),
             ("keep_threads", "keepThreads", Bool, "Keep the threads when NotepadEX closes"),
             ("own_copy", "ownCopy", Bool, "Work in an own copy of the project"),
+            ("hide_secrets", "hideSecrets", Bool, "Hide passwords and keys in the text that AI models get"),
         ],
         reload: |a, ctx| a.agent.reload_settings(ctx),
         private: true,

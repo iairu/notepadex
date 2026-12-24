@@ -15,6 +15,7 @@ new: 0.6.8
 </ol>
 <div class="callout"><p>Whoever has the invitation can join. Send it only to people you trust.</p></div>
 <p>The same command on another document adds it to the session. The Collaborate window lists the people and the documents, stops sharing one, removes somebody and ends the session. Password-protected documents, pictures, PDF files and documents over 32 MB cannot be shared.</p>
+<p id="secrets">NotepadEX asks before it shares a document that seems to hold a password or key. If you paste one into a shared document, your changes wait until you take it out or press <b>Send Anyway</b>.</p>
 
 <h2 id="project-folder">Share a project folder</h2>
 <p><b>File &gt; Collaborate &gt; Share Project Folder…</b> shares a whole folder: one that is open in Folder as Workspace, or another. The others get the <b>Shared Project</b> panel, where they can:</p>
@@ -27,7 +28,8 @@ new: 0.6.8
 </ul>
 <p>The files they open appear in tabs behind yours, and close again when nobody uses them. What the others delete goes to the trash of your computer, and you are told who changed what. Those who only watch cannot change anything.</p>
 <p>Hidden files, files named in <code>.gitignore</code> and files that usually hold keys, such as <code>.env</code> or <code>id_rsa</code>, are left out: the others cannot see, open or search them.</p>
-<div class="callout"><p>Passwords written into ordinary files are visible, and whoever can edit can change files that you run later. Share a folder only with people you trust, or let them only watch.</p></div>
+<p>A file in which NotepadEX finds a password or key opens for the others only after you agree, and searches show <code>*</code> in its place.</p>
+<div class="callout"><p>Not every password in a file can be recognised, and whoever can edit can change files that you run later. Share a folder only with people you trust, or let them only watch.</p></div>
 <p>Both sides need a version of NotepadEX with this feature.</p>
 
 <h2 id="terminal" data-en>Share a terminal</h2>

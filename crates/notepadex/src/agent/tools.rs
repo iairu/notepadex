@@ -9,6 +9,7 @@
 //! (`notepadex/src/main.rs`); a path relative to the only root, and an
 //! absolute path, work too.
 
+use super::hide::Caller;
 use crate::app::App;
 use nex_core::fs;
 use serde_json::{json, Value};
@@ -553,6 +554,12 @@ impl Grep {
         all
     }
 
+    /// Whether there is a match in `text`.
+    pub fn finds(&self, text: &str) -> bool {
+        let mut lines = text.lines();
+        lines.any(|l| self.regex.is_match(l).unwrap_or(false))
+    }
+
     pub fn look(&mut self, shown: String, text: &str) {
         let lines: Vec<&str> = text.lines().collect();
         let mut count = 0;
@@ -717,6 +724,7 @@ pub fn call(
         "read_file" => {
             let p = path("path")?;
             let text = read_text(app, &p)?;
+            let text = super::hide::file(app, &p, text);
             let lines = text.lines().count();
             let start = number(args, "start_line").unwrap_or(1).max(1);
             let ranged = args.get("end_line").is_some() || args.get("start_line").is_some();
@@ -811,7 +819,7 @@ pub fn call(
                     ctx,
                     "replace_text",
                     &json!({ "document": id, "old_text": e["old_text"], "new_text": e["new_text"] }),
-                    true,
+                    Caller::Agent,
                 );
                 if let Err(err) = r {
                     // all or nothing
@@ -919,7 +927,8 @@ pub fn call(
         "grep" => {
             let mut grep = Grep::new(args)?;
             for p in grep.files(&roots) {
-                if let Ok(text) = read_text(app, &p) {
+                if let Some(text) = read_text(app, &p).ok().filter(|t| grep.finds(t)) {
+                    let text = super::hide::file(app, &p, text);
                     grep.look(display(&roots, &p), &text);
                 }
             }
@@ -1002,7 +1011,9 @@ pub fn call(
         "search" if args.get("document").is_none_or(Value::is_null) => {
             let (held, open): (Vec<usize>, Vec<usize>) =
                 (0..app.tabs.len()).partition(|&i| super::reach::holds(app, &app.tabs[i]));
-            let mut out = crate::mcp::tools::search_in(&app.tabs, open, args)?;
+            let mut out = crate::mcp::tools::search_in(&app.tabs, open, args, &|t| {
+                super::hide::hides(app, t, Caller::Agent)
+            })?;
             if !held.is_empty() {
                 let names: Vec<String> = held.iter().map(|&i| app.tabs[i].name()).collect();
                 out.push_str(&format!(
@@ -1026,7 +1037,7 @@ pub fn call(
                     }
                 }
             }
-            crate::mcp::tools::call(app, ctx, name, &args, true)
+            crate::mcp::tools::call(app, ctx, name, &args, Caller::Agent)
         }
     }
 }

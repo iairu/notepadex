@@ -12,7 +12,7 @@ It is in the desktop app for Windows, macOS and Linux, under **File > Collaborat
 
 **Share This Document…** on another document adds it to the same session. The Collaborate window (also a click on the names in the status bar) lists the people and the documents, stops sharing a document, removes somebody and ends the session. After somebody is removed, invitations sent before no longer work for anybody new; copy a new one.
 
-Closing a shared document stops sharing it. Password-protected documents, pictures and PDF files cannot be shared, nor can documents over 32 MB. Up to 32 people can be in a session.
+Closing a shared document stops sharing it. Password-protected documents, pictures and PDF files cannot be shared, nor can documents over 32 MB. When a document seems to hold a password or key, NotepadEX asks before it shares it. If you write or paste one into a shared document later, your changes wait until you take it out or press **Send Anyway**. The notes of a channel are watched in the same way. A terminal is not. Up to 32 people can be in a session.
 
 ## Sharing a project folder
 
@@ -39,7 +39,7 @@ What they do not see, and cannot open or search either:
 - files that usually hold keys or passwords, such as `*.pem`, `*.key`, `*.env`, `*.kdbx`, `id_rsa`, `credentials.json` and `secrets.yaml`,
 - links, and anything else outside of the folder.
 
-A password written into an ordinary file is seen, so look through the folder before you share it. The list holds up to 20,000 files and follows new and deleted files within a few seconds. Files that are not text, or are over 32 MB, are listed but cannot be opened.
+A file in which NotepadEX finds a password or key opens for the others only after you agree: they are told to try again, and you are asked. Their searches show `*` in the place of such secrets. Not every secret can be recognised, so look through the folder before you share it. The list holds up to 20,000 files and follows new and deleted files within a few seconds. Files that are not text, or are over 32 MB, are listed but cannot be opened.
 
 **Stop Sharing Folder** in the Collaborate window ends it; what the others have open stays with them as unsaved documents.
 

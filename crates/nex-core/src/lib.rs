@@ -16,6 +16,7 @@ mod encoding;
 pub mod fs;
 pub mod huge;
 pub mod lang;
+pub mod leaks;
 mod oem;
 pub mod panics;
 pub mod safe_write;
