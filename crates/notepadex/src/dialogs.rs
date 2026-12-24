@@ -520,6 +520,12 @@ impl Dialogs {
         self.message = Some((title.into(), text.into()));
     }
 
+    /// A message is shown, or waits to be.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn has_message(&self) -> bool {
+        self.message.is_some()
+    }
+
     /// The same, below what a message of this title says already.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn message_more(&mut self, title: &str, text: String) {

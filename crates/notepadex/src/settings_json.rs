@@ -477,6 +477,12 @@ fn value_of(text: &str) -> Result<Value, String> {
     Ok(v)
 }
 
+/// Whether a `settings.json` is free of mistakes, for the copies kept of it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_valid(text: &str) -> bool {
+    parse_global(text).is_ok()
+}
+
 /// [`parse`] for NotepadEX's own file, which sets the program too.
 fn parse_global(text: &str) -> Result<(File, Value), String> {
     let v = value_of(text)?;
@@ -573,7 +579,7 @@ thread_local! {
     static CACHE: RefCell<Cache> = RefCell::default();
 }
 
-/// The file at `path`, read again when its time stamp changed.
+/// NotepadEX's own file, at `path`, read again when its time stamp changed.
 fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
     let now = Instant::now();
     if let Some(r) = cache.files.get(path) {
@@ -581,17 +587,31 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
             return r.parsed.clone();
         }
     }
-    let modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    let mut modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
     if let Some(r) = cache.files.get_mut(path) {
         if r.modified == modified {
             r.checked = now;
             return r.parsed.clone();
         }
     }
+    let name = crate::profiles::resolve("settings.json");
+    let stored = match crate::good_copies::load(&name) {
+        // it cannot be read now: what it said last, and another look soon
+        Err(_) => {
+            modified = None;
+            if let Some(r) = cache.files.get_mut(path) {
+                r.checked = now;
+                r.modified = None;
+                return r.parsed.clone();
+            }
+            crate::good_copies::read(&name)
+        }
+        Ok(text) => text,
+    };
     // while the file is broken, what it said last still counts
     let last = cache.files.get(path);
-    let (parsed, root) = match std::fs::read_to_string(path) {
-        Ok(text) => match parse_global(&text) {
+    let (parsed, root) = match stored {
+        Some(text) => match parse_global(&text) {
             Ok((file, root)) => (Ok(file), Rc::new(root)),
             Err(e) => (
                 match last {
@@ -602,7 +622,7 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
             ),
         },
         // no file: nothing set
-        Err(_) => (Ok(File::default()), Rc::default()),
+        None => (Ok(File::default()), Rc::default()),
     };
     let parsed = Rc::new(parsed);
     cache.files.insert(
