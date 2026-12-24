@@ -20,6 +20,7 @@
 
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
+use crate::leaks::Act;
 
 /// The Preferences page.
 pub const PAGE: &str = "Integrations";
@@ -344,11 +345,21 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         CMD_SETTINGS => open_page(app, ctx, PAGE),
         CMD_GIST => {
             let (name, text) = shared_text(app);
-            share_gist(app, ctx, name, text);
+            let found = crate::leaks::describe(&text);
+            if found.is_empty() || cfg!(target_arch = "wasm32") {
+                share_gist(app, ctx, name, text);
+            } else {
+                crate::leaks::ask(app, name.clone(), found, Act::Gist { name, text });
+            }
         }
         CMD_WEBHOOK => {
             let (name, text) = shared_text(app);
-            send_webhook(app, ctx, name, text);
+            let found = crate::leaks::describe(&text);
+            if found.is_empty() || cfg!(target_arch = "wasm32") {
+                send_webhook(app, ctx, name, text);
+            } else {
+                crate::leaks::ask(app, name.clone(), found, Act::Webhook { name, text });
+            }
         }
         _ => return false,
     }
@@ -496,7 +507,7 @@ pub fn store_passwords(app: &mut App, ctx: &egui::Context, closing: bool) {
     }
 }
 
-fn share_gist(app: &mut App, ctx: &egui::Context, name: String, text: String) {
+pub(crate) fn share_gist(app: &mut App, ctx: &egui::Context, name: String, text: String) {
     let page = app.dialogs.preference_page(PAGE);
     let token = page.text(GIST_TOKEN).trim().to_string();
     let public = page.checked(GIST_PUBLIC);
@@ -529,7 +540,7 @@ fn share_gist(app: &mut App, ctx: &egui::Context, name: String, text: String) {
     });
 }
 
-fn send_webhook(app: &mut App, ctx: &egui::Context, name: String, text: String) {
+pub(crate) fn send_webhook(app: &mut App, ctx: &egui::Context, name: String, text: String) {
     let page = app.dialogs.preference_page(PAGE);
     let url = page.text(HOOK_URL).trim().to_string();
     let service = crate::prefs::choice(page, HOOK_SERVICE);

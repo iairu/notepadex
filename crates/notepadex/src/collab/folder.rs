@@ -33,6 +33,13 @@ pub struct Host {
     saving: Vec<Saving>,
     /// The tab just made for somebody.
     new: Option<u64>,
+    /// The files with passwords or keys that may be shared or not, as the
+    /// user said.
+    answers: HashMap<PathBuf, bool>,
+    /// The user is asked about these.
+    asking: BTreeSet<PathBuf>,
+    /// Whether the file in front has some: its tab, and which revision.
+    front: Option<(u64, u64, bool)>,
 }
 
 /// Its real name, as the tabs have it.
@@ -273,13 +280,31 @@ fn open(app: &mut App, who: PersonId, n: u32, rel: String) {
     }
     let files = folder.files();
     let name = rel.clone();
+    let answers = app.collab.host.answers.clone();
     // the disk may be slow: the window does not wait for it
     opening::aside(
         app,
-        move || files.find_text(&name),
-        move |app, found| match found {
+        move || {
+            let path = files.find_text(&name)?;
+            let found = match answers.get(&path) {
+                Some(true) => Vec::new(),
+                _ => secrets_in(&path),
+            };
+            Ok((path, found))
+        },
+        move |app, found: Result<_, String>| match found {
             Err(why) => fail(app, who, n, &why),
-            Ok(path) => {
+            Ok((path, mut found)) => {
+                let cleared = app.collab.host.answers.get(&path) == Some(&true);
+                let tab = app.tabs.iter().find(|t| t.doc.path.as_ref() == Some(&path));
+                if let Some(t) = tab.filter(|_| !cleared) {
+                    // as it is now, not as it was saved
+                    found = crate::leaks::describe(&t.doc.text());
+                }
+                if !found.is_empty() {
+                    let why = ask_about(app, path, found);
+                    return fail(app, who, n, why);
+                }
                 if app.tabs.iter().any(|t| t.doc.path.as_ref() == Some(&path)) {
                     return give(app, who, n, rel, &path);
                 }
@@ -297,6 +322,64 @@ fn open(app: &mut App, who: PersonId, n: u32, rel: String) {
             }
         },
     );
+}
+
+/// The passwords and keys in a file, for the question about them.
+fn secrets_in(path: &Path) -> Vec<String> {
+    let Ok(bytes) = std::fs::read(path) else {
+        return Vec::new();
+    };
+    let text = String::from_utf8(bytes)
+        .unwrap_or_else(|e| nex_core::Document::from_bytes(e.as_bytes()).text());
+    crate::leaks::describe(&text)
+}
+
+/// Somebody wants a file with passwords or keys: the user is asked, once.
+/// What to tell the others meanwhile.
+fn ask_about(app: &mut App, path: PathBuf, found: Vec<String>) -> &'static str {
+    let host = &mut app.collab.host;
+    if host.answers.get(&path) == Some(&false) {
+        return "This file is not shared: it seems to hold a password or key.";
+    }
+    if host.asking.insert(path.clone()) {
+        let name = path.file_name().unwrap_or(path.as_os_str());
+        let name = name.to_string_lossy().into_owned();
+        let act = crate::leaks::Act::Collab(super::Waiting::File(path));
+        crate::leaks::ask(app, name, found, act);
+    }
+    "This file seems to hold a password or key. The person who shares it is being asked: try again in a moment."
+}
+
+/// The user's answer.
+pub fn allowed(app: &mut App, ctx: &egui::Context, path: PathBuf, yes: bool) {
+    let host = &mut app.collab.host;
+    host.asking.remove(&path);
+    host.front = None;
+    if yes {
+        let name = path.file_name().unwrap_or(path.as_os_str());
+        let text = format!("The others can open \"{}\" now", name.to_string_lossy());
+        app.notify(ctx, text);
+    }
+    app.collab.host.answers.insert(path, yes);
+}
+
+/// Whether the file in front, tab `index`, can be shared without asking.
+/// (Nobody asked for it: when it has passwords or keys, it is not.)
+fn front_is_clean(app: &mut App, index: usize) -> bool {
+    let tab = &app.tabs[index];
+    let allowed = |p: &PathBuf| app.collab.host.answers.get(p) == Some(&true);
+    if tab.doc.path.as_ref().is_some_and(allowed) {
+        return true;
+    }
+    let now = (tab.id, tab.doc.revision());
+    if let Some((id, revision, clean)) = app.collab.host.front {
+        if (id, revision) == now {
+            return clean;
+        }
+    }
+    let clean = !nex_core::leaks::any(&tab.doc.text());
+    app.collab.host.front = Some((now.0, now.1, clean));
+    clean
 }
 
 /// Opens a file that was read in a tab behind the current one.
@@ -449,7 +532,7 @@ pub fn frame(app: &mut App) {
                     s.locate(id, rel);
                 }
             }
-            None if unshareable(app, active).is_empty() => {
+            None if unshareable(app, active).is_empty() && front_is_clean(app, active) => {
                 share_doc(app, active, Some(rel));
             }
             None => {}

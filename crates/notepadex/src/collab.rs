@@ -37,8 +37,11 @@ mod call;
 mod channels;
 #[cfg(not(target_arch = "wasm32"))]
 mod folder;
+mod guard;
 mod panel;
 mod terminal;
+
+pub use guard::{answered, Waiting};
 
 use crate::app::App;
 use crate::editor::Peer;
@@ -215,6 +218,7 @@ struct Open {
     /// The tab's clone in another view, which has the document when the
     /// tab is closed.
     twin: Option<u64>,
+    guard: guard::Guard,
 }
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -233,6 +237,8 @@ pub struct Collab {
     follow: Option<PersonId>,
     /// What each person's caret was last, and when it moved.
     moved: BTreeMap<PersonId, (Vec<(usize, usize)>, f64)>,
+    /// The tabs that may be shared with the passwords and keys in them.
+    cleared: std::collections::HashSet<u64>,
     window: bool,
     page: Page,
     /// The fields of the window.
@@ -513,12 +519,22 @@ fn folder_menu(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
 fn start(app: &mut App, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     let whole = app.collab.whole.then(|| offered(app));
-    let c = &mut app.collab;
     #[cfg(not(target_arch = "wasm32"))]
     if whole == Some(None) {
-        c.problem = "Choose the folder to share.".into();
+        app.collab.problem = "Choose the folder to share.".into();
         return;
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    let one = whole.is_none();
+    #[cfg(target_arch = "wasm32")]
+    let one = true;
+    if one {
+        let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+        if unshareable(app, index).is_empty() && guard::ask(app, index, Waiting::Start) {
+            return;
+        }
+    }
+    let c = &mut app.collab;
     let relay = c.relay.trim();
     // the web app has no other way
     let relay = if crate::platform::IS_WEB || c.internet && !relay.is_empty() {
@@ -582,6 +598,12 @@ fn unshareable(app: &App, index: usize) -> &'static str {
     }
 }
 
+/// The user said whether others may have a file of the folder.
+#[cfg(not(target_arch = "wasm32"))]
+fn folder_allowed(app: &mut App, ctx: &egui::Context, path: std::path::PathBuf, yes: bool) {
+    folder::allowed(app, ctx, path, yes);
+}
+
 /// Adds tab `index` to the session.
 fn share_tab(app: &mut App, ctx: &egui::Context, index: usize) {
     let index = crate::views::document_index(app, index.min(app.tabs.len() - 1));
@@ -590,6 +612,9 @@ fn share_tab(app: &mut App, ctx: &egui::Context, index: usize) {
         app.collab.problem = why.into();
         app.collab.window = true;
         return app.notify(ctx, why);
+    }
+    if guard::ask(app, index, Waiting::Share) {
+        return;
     }
     let name = app.tabs[index].name();
     if share_doc(app, index, None).is_some() {
@@ -609,7 +634,12 @@ fn share_doc(app: &mut App, index: usize, path: Option<String>) -> Option<DocId>
     let (id, twin) = (tab.id, tab.split.twin);
     let session = app.collab.session.as_mut()?;
     let doc = session.share_at(info, &tab.doc, path)?;
-    app.collab.open.insert(doc, Open { tab: id, twin });
+    let open = Open {
+        tab: id,
+        twin,
+        guard: Default::default(),
+    };
+    app.collab.open.insert(doc, open);
     Some(doc)
 }
 
@@ -682,6 +712,8 @@ fn over(app: &mut App) {
     app.collab.theirs = Default::default();
     app.panels.close(crate::panels::Panel::SharedProject);
     app.collab.session = None;
+    app.collab.cleared.clear();
+    crate::leaks::session_over(app);
     app.collab.follow = None;
     app.collab.moved.clear();
     let ids: Vec<DocId> = app.collab.open.keys().copied().collect();
@@ -746,6 +778,7 @@ fn open_doc(app: &mut App, id: DocId) {
     let open = Open {
         tab: tab_id,
         twin: None,
+        guard: Default::default(),
     };
     app.collab.open.insert(id, open);
 }
@@ -771,6 +804,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         channels::frame(app, ctx);
         call::frame(app, ctx);
     }
+    guard::window(app, ctx);
     show(app, ctx);
     knocks(app, ctx);
 }
@@ -978,6 +1012,10 @@ fn sync(app: &mut App, ctx: &egui::Context) {
             );
             continue;
         }
+        // a password or key just written waits for the user
+        if guard::holds(app, id, index) {
+            continue;
+        }
         // what stays in its place when others write above it
         let views: Vec<usize> = std::iter::once(tab)
             .chain(app.tabs.iter().position(|t| Some(t.id) == twin))
@@ -1000,6 +1038,7 @@ fn sync(app: &mut App, ctx: &egui::Context) {
         match session.sync(id, &mut app.tabs[index].doc) {
             Ok(false) => {}
             Ok(true) => {
+                guard::received(app, id, index);
                 for (&v, (line, mark, begin)) in views.iter().zip(&tops) {
                     let doc = &app.tabs[index].doc;
                     let now = doc.line_of_mark(mark);
@@ -1073,6 +1112,10 @@ fn cursors(app: &mut App, ctx: &egui::Context) {
         let Some(&(tab, holder)) = places.get(&doc) else {
             continue;
         };
+        // (the text here is not the one they are in)
+        if c.open.get(&doc).is_some_and(|o| o.guard.is_holding()) {
+            continue;
+        }
         let text = &app.tabs[holder].doc;
         let sels: Vec<(usize, usize)> = session
             .selections(p, doc)
@@ -1138,6 +1181,14 @@ fn open_theirs(app: &mut App, id: DocId) {
 /// the main one first.
 fn own_cursor(app: &App, index: usize) -> Option<(DocId, Vec<(usize, usize)>)> {
     let id = shared_id(app, index)?;
+    if app
+        .collab
+        .open
+        .get(&id)
+        .is_some_and(|o| o.guard.is_holding())
+    {
+        return None;
+    }
     let doc = &app.tabs[crate::views::document_index(app, index)].doc;
     let at = |p| doc.char_to_offset(p);
     let mut sels: Vec<_> = doc

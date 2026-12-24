@@ -107,6 +107,7 @@ pub const STORES: &[Store] = &[
             ("font_size", "fontSize", Number(0, 28), "The panel's text size; 0: the window's"),
             ("auto_condense", "autoCondense", Bool, "Condense a conversation before the context window is full"),
             ("condense_at", "condenseAt", Number(30, 95), "At how much of the window, in percent"),
+            ("hide_secrets", "hideSecrets", Bool, "Hide passwords and keys in the text that AI models get"),
         ],
         reload: |a, ctx| a.agent.reload_settings(ctx),
         private: true,

@@ -10,7 +10,7 @@ repository.workspace = true
 nex-core = { path = "../nex-core" }
 tree-sitter = "0.27"
 streaming-iterator = "0.1"
-roxmltree = "0.20"
+roxmltree = "0.21.3"
 
 # The grammars (see src/grammars.rs). They must use tree-sitter-language
 # rather than an old tree-sitter of their own.

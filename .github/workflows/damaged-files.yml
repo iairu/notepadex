@@ -1,0 +1,68 @@
+name: Damaged files
+
+# Optional: runs only when someone starts it (Actions > Damaged files > Run
+# workflow). No push, pull request or release starts it or waits for it,
+# because it takes many Actions minutes.
+#
+# It gives thousands of damaged files to everything in NotepadEX that reads
+# files (crates/nex-damaged): documents, tables, diagrams, pictures, PDF and
+# settings. The tests of ci.yml do the same with a few files for each. Every
+# run damages the files in other ways. The files that crashed a reader are
+# kept as an artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: 'Seconds for each of the about 50 readers (four run at once)'
+        required: false
+        default: '30'
+      seed:
+        description: 'The seed of an earlier run, to repeat it (empty: a new one)'
+        required: false
+        default: ''
+
+concurrency:
+  group: damaged-files-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+  CARGO_PROFILE_RELEASE_LTO: 'off'
+  NEX_DAMAGED_SECONDS: ${{ inputs.seconds }}
+  NEX_DAMAGED_SEED: ${{ inputs.seed || github.run_number }}
+  NEX_DAMAGED_DIR: ${{ github.workspace }}/target/damaged
+
+jobs:
+  damaged:
+    name: Damaged files (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: damaged
+      - name: Documents, tables, diagrams and data
+        run: cargo test --release --locked -p nex-damaged
+      - name: Pictures, PDF, notes and settings
+        if: ${{ !cancelled() }}
+        run: |
+          cargo test --release --locked -p notepadex damaged:: -- --nocapture
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: damaged-files
+          if-no-files-found: ignore
+          path: target/damaged

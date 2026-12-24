@@ -37,6 +37,7 @@ pub mod checkpoints;
 pub(crate) mod condense;
 pub mod context_servers;
 mod copies;
+pub mod hide;
 pub mod inline;
 mod jobs;
 mod keep;
@@ -279,6 +280,8 @@ pub struct Settings {
     pub auto_condense: bool,
     /// At how much of the window, in percent.
     pub condense_at: u64,
+    /// Placeholders stand for the secrets in what models get.
+    pub hide_secrets: bool,
 }
 
 /// The settings file, in the settings folder.
@@ -310,6 +313,7 @@ impl Default for Settings {
             font_size: 0,
             auto_condense: true,
             condense_at: 75,
+            hide_secrets: true,
         }
     }
 }
@@ -382,6 +386,7 @@ impl Settings {
                 .as_u64()
                 .unwrap_or(d.condense_at)
                 .clamp(30, 95),
+            hide_secrets: v["hideSecrets"].as_bool().unwrap_or(d.hide_secrets),
         }
     }
 
@@ -410,6 +415,7 @@ impl Settings {
             "fontSize": self.font_size,
             "autoCondense": self.auto_condense,
             "condenseAt": self.condense_at,
+            "hideSecrets": self.hide_secrets,
         })
     }
 
@@ -680,6 +686,10 @@ struct Thread {
     /// The files outside the project, or with secrets, that the user
     /// allowed for the whole thread, until NotepadEX closes.
     granted: Vec<std::path::PathBuf>,
+    /// Files with secrets it was allowed to read, at least once, and their
+    /// secrets: the model knows them.
+    opened: Vec<std::path::PathBuf>,
+    shown: std::collections::HashSet<String>,
     /// Every message's checkpoint.
     checkpoints: Vec<Mark>,
     /// The external agent of the thread (its id), fixed at its first
@@ -1092,6 +1102,7 @@ impl Agent {
             max_tokens: 64_000,
             info: self.model().cloned(),
             temperature: (self.settings.temperature > 0.0).then_some(self.settings.temperature),
+            hide: self.hides().then(|| self.thread.shown.clone()),
         }
     }
 
@@ -1253,10 +1264,15 @@ fn base_prompt(app: &App, profile: Profile) -> String {
             passwords or keys (such as .env), is only read after the user allows it. Ask for one only when \
             the task needs it, and don't try another way when it is denied.",
     };
+    let hidden = match profile {
+        Profile::Minimal => "",
+        _ if !app.agent.hides() => "",
+        _ => hide::PROMPT,
+    };
     format!(
         "You are a highly skilled software engineer and writer working in NotepadEX, a text and code editor. \
          Be concise and direct. Use Markdown, and put code in fenced blocks with the language.\n\n\
-         {tools}{limits}\n\n{project}\nThe open documents:\n{docs}"
+         {tools}{limits}{hidden}\n\n{project}\nThe open documents:\n{docs}"
     )
 }
 
@@ -1754,6 +1770,7 @@ fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
         .map(|(_, p)| p.clone())
         .collect();
     app.agent.from_outside.extend(outside);
+    hide::allowed(app, i);
     let (name, args) = {
         let c = &app.agent.thread.calls[i];
         (c.name.clone(), c.args.clone())
@@ -1791,7 +1808,8 @@ fn run_now(app: &mut App, ctx: &egui::Context, name: &str, args: &Value) -> Call
         keep_before(app, name, args);
         before = changes::before(app, name, args);
     }
-    match tools::call(app, ctx, name, args) {
+    let r = hide::revealed(app, name, args);
+    match r.and_then(|args| tools::call(app, ctx, name, &args)) {
         Ok(r) => {
             if let Some(b) = before {
                 changes::after(app, b);
@@ -2326,7 +2344,12 @@ fn call_preview(roots: &[std::path::PathBuf], ui: &mut Ui, i: usize, c: &Call) {
                 Some(old) => diff_ui(
                     ui,
                     ("agent_diff", i),
-                    &diff_lines(&old, &s("content"), 3),
+                    // (as the model wrote it)
+                    &if crate::leaks::has_placeholder(&s("content")) {
+                        diff_lines(&crate::leaks::hide(&old), &s("content"), 3)
+                    } else {
+                        diff_lines(&old, &s("content"), 3)
+                    },
                     260.0,
                 ),
                 None => code_box(ui, ("agent_new", i), &s("content"), 260.0),
@@ -2455,7 +2478,7 @@ fn file_chip(ui: &mut Ui, roots: &[std::path::PathBuf], c: &Call, actions: &mut 
     };
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     if ui
-        .small_button(format!("🗎 {name}"))
+        .small_button(format!("▤ {name}"))
         .on_hover_text(crate::native_lang::ui("Open this file").as_ref())
         .clicked()
     {
@@ -3060,6 +3083,21 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 .on_hover_text(
                     crate::native_lang::ui(
                         "For projects in git. Without this, only a thread started while another one works gets a copy.",
+                    )
+                    .as_ref(),
+                )
+                .changed()
+            {
+                actions.push(Action::SaveSettings);
+            }
+            if ui
+                .checkbox(
+                    &mut a.settings.hide_secrets,
+                    crate::native_lang::ui("Hide passwords and keys in the text that models get").as_ref(),
+                )
+                .on_hover_text(
+                    crate::native_lang::ui(
+                        "A placeholder stands for each one that is found. For AI completions and programs connected to the MCP server too, but not for external agents.",
                     )
                     .as_ref(),
                 )
@@ -4090,6 +4128,8 @@ fn act(app: &mut App, ctx: &egui::Context, actions: Vec<Action>) {
                 if tab.view.read_only {
                     app.notify(ctx, "The document is read-only");
                 } else {
+                    let secrets = crate::leaks::secrets(&tab.doc.text());
+                    let code = crate::leaks::reveal(&code, &secrets).unwrap_or(code);
                     tab.doc.begin_undo_group();
                     tab.doc.insert(&code);
                     tab.doc.end_undo_group();
@@ -4201,6 +4241,7 @@ mod tests {
             rules: false,
             max_rounds: 40,
             keep_threads: false,
+            hide_secrets: false,
             own_copy: true,
             custom_url: "http://box:1234/v1".into(),
             always_deny: vec!["delete_path".into()],

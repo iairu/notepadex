@@ -5,7 +5,7 @@
 //! diagnostics show whether the client's changes applied right.
 //!
 //! Arguments make it misbehave: `--broken` exits at once, `--crash` exits
-//! when asked to hover, `--deaf` ignores `shutdown`, `exit` and the end of
+//! when asked to hover, `--greedy` takes 400 MB then, `--deaf` ignores `shutdown`, `exit` and the end of
 //! its input, `--strict` exits with 3 when `exit` comes before the answer
 //! to `shutdown` was sent, `--root` says which folder it was given, and
 //! `--needs-folder` exits when that is none.
@@ -299,6 +299,9 @@ fn main() {
                  "insertTextFormat": 2, "insertText": "hello(${1:x})"},
             ]})),
             "textDocument/hover" if mode == "--crash" => std::process::exit(101),
+            "textDocument/hover" if mode == "--greedy" => {
+                std::mem::forget(vec![1u8; 400 << 20]);
+            }
             "textDocument/hover" => {
                 let pos = &p["position"];
                 reply(json!({"contents": {"kind": "markdown",

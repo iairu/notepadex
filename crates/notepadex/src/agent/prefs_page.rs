@@ -231,7 +231,10 @@ fn status(a: &Agent, key: Option<&str>) -> String {
         return e.clone();
     }
     let n = a.models.iter().filter(|m| m.provider == p).count();
-    let mut out = tr("{} models").replacen("{}", &n.to_string(), 1);
+    let mut out = match n {
+        1 => tr("1 model").to_string(),
+        _ => tr("{} models").replacen("{}", &n.to_string(), 1),
+    };
     if let Some(k) = key {
         out.push_str(&format!(". {} {}", tr("Key:"), secrets::masked(k)));
     }

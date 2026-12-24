@@ -491,7 +491,7 @@ fn the_settings_page() {
         let ctx = ui.h.ctx.clone();
         agent::run(ui.app(), &ctx, agent::CMD_AGENT_SETTINGS);
         ui.settle();
-        wait(&mut ui, "1 models");
+        wait(&mut ui, "1 model");
         ui.shot("agent-settings-page");
         assert!(shows(&ui, &url), "the address is shown");
         // into a tab among the panels, and back
@@ -505,8 +505,7 @@ fn the_settings_page() {
         ui.settle();
         assert!(ui.app().panels.is_open(crate::panels::Panel::Agent));
         assert!(!ui.app().agent.open && agent::is_open(ui.app()));
-        let kept: Value =
-            serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        let kept: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!(kept["dockGrouped"], true);
         press(&mut ui, "Open Panel");
         assert!(!ui.app().dialogs.preferences_open);

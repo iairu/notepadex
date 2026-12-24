@@ -77,9 +77,13 @@ impl Embedder {
     /// The vectors of `texts`; `question` when they are what is looked for
     /// and not what is found.
     pub fn embed(&self, texts: &[String], question: bool) -> Result<Vec<Vec<f32>>, String> {
+        let leaves = self.leaves().is_some();
         let input: Vec<String> = texts
             .iter()
-            .map(|t| prompt(&self.model, t, question))
+            .map(|t| match leaves {
+                true => prompt(&self.model, &without_secrets(t), question),
+                false => prompt(&self.model, t, question),
+            })
             .collect();
         let rows = if self.provider == Provider::Ollama {
             let v = ollama(
@@ -119,6 +123,12 @@ impl Embedder {
         }
         Ok(rows)
     }
+}
+
+/// The text as it goes to another computer.
+pub fn without_secrets(text: &str) -> String {
+    use nex_core::leaks;
+    leaks::replace(text, &leaks::find(text), |_| "<HIDDEN_SECRET>".into())
 }
 
 fn row(v: &Value) -> Vec<f32> {

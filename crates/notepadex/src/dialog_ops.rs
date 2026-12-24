@@ -825,6 +825,7 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
         s += &format!("Path: {}\n", exe.display());
         let args: Vec<String> = std::env::args().skip(1).collect();
         s += &format!("Command Line: {}\n", args.join(" "));
+        s += &format!("Graphics: {}\n", crate::graphics::used());
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -896,7 +897,7 @@ pub fn open_debug_info(app: &mut App, ctx: &egui::Context) {
 /// NotepadEX adds.
 pub const COMMAND_LINE_HELP: &str = "Usage :\n\
 \n\
-notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] [-LlangCode] [-nLineNumber] [-cColumnNumber] [-pPosition] [-xLeftPos] [-yTopPos] [-monitor] [-nosession] [-notabbar] [-ro] [-fullReadOnly] [-fullReadOnlySavingForbidden] [-systemtray] [-loadingTime] [-alwaysOnTop] [-openSession] [-r] [-qn=\"Easter egg name\" | -qt=\"a text to display.\" | -qf=\"D:\\my quote.txt\"] [-qSpeed1|2|3] [-quickPrint] [-settingsDir=\"d:\\your settings dir\\\"] [-openFoldersAsWorkspace] [-titleAdd=\"additional title bar text\"] [-pluginMessage=\"ArgsToPlugin\"] [-z] [-notepadStyleCmdline] [--session id] [--diff old new] [--merge current incoming base result] [--wait] [--new-window] [-profile=\"name\"] [filePath]\n\
+notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] [-LlangCode] [-nLineNumber] [-cColumnNumber] [-pPosition] [-xLeftPos] [-yTopPos] [-monitor] [-nosession] [-safeStart] [-notabbar] [-ro] [-fullReadOnly] [-fullReadOnlySavingForbidden] [-systemtray] [-loadingTime] [-alwaysOnTop] [-openSession] [-r] [-qn=\"Easter egg name\" | -qt=\"a text to display.\" | -qf=\"D:\\my quote.txt\"] [-qSpeed1|2|3] [-quickPrint] [-settingsDir=\"d:\\your settings dir\\\"] [-openFoldersAsWorkspace] [-titleAdd=\"additional title bar text\"] [-pluginMessage=\"ArgsToPlugin\"] [-z] [-notepadStyleCmdline] [--session id] [--diff old new] [--merge current incoming base result] [--wait] [--new-window] [-profile=\"name\"] [-graphics=opengl|directx|software] [filePath]\n\
 \n\
 --help : This help message\n\
 -multiInst : Launch another NotepadEX instance\n\
@@ -911,6 +912,7 @@ notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] 
 -y : Move NotepadEX to indicated top position on the screen\n\
 -monitor : Open file with file monitoring enabled\n\
 -nosession : Launch NotepadEX without previous session\n\
+-safeStart : Launch NotepadEX without plugins, extensions and previous session (NotepadEX)\n\
 -notabbar : Launch NotepadEX without tabbar\n\
 -ro : Make the filePath read-only\n\
 -fullReadOnly : Open all files read-only by default, toggling the R/O off and saving is allowed\n\
@@ -939,6 +941,8 @@ notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] 
 --session id : Show the stored session with this id (NotepadEX)\n\
 --new-window : Open an empty window with a session of its own (NotepadEX)\n\
 -profile=\"name\" : Open a window with this settings profile (NotepadEX)\n\
+-graphics=opengl|directx|software : Draw the window with OpenGL, with DirectX or without a graphics card;\n\
+    directx and software are for Windows (NotepadEX)\n\
 filePath : file or folder name to open (absolute or relative path name)\n\
     a folder opens as the project, in Folder as Workspace (NotepadEX)\n";
 

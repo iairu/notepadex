@@ -53,7 +53,7 @@ web-time = "1"
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
 egui = "0.38"
 serde_json = "1"
-roxmltree = "0.20"
+roxmltree = "0.21.3"
 fancy-regex = "0.21"
 # Find: the [[=e=]] equivalence classes of Boost regular expressions.
 unicode-normalization = "0.1"
@@ -114,6 +114,8 @@ ignore = "0.4"
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
+# File > Helper Programs: what language servers, agents and MCP servers use.
+nex-helpers = { path = "../nex-helpers" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
 # The crate rfd (native file dialogs), which the interface tests answer.
@@ -185,6 +187,13 @@ libc = "0.2"
 raw-window-handle = "0.6"
 
 [target.'cfg(windows)'.dependencies]
+# DirectX 12, where there is no OpenGL (src/graphics.rs): remote desktops,
+# virtual machines and old drivers. Shaders are compiled by Windows' own
+# d3dcompiler_47.dll.
+# (In Cargo.lock, gpu-allocator 0.28 has to have the same version of
+# `windows` as wgpu-hal: it accepts older ones, which do not build.)
+eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
+wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Globalization",
@@ -225,6 +234,8 @@ registry = ["nex-ext/net"]
 
 # The interface tests (src/uitest): the program itself, run without a window.
 [dev-dependencies]
+# Files damaged on purpose (src/damaged.rs).
+nex-damaged = { path = "../nex-damaged" }
 # the fonts of the system, in the pictures of the documentation
 egui_system_font_provider = "0.38"
 # What a screen reader makes of the tree (src/a11y_text_tests.rs), in the

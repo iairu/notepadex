@@ -977,6 +977,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "In its own copy" => Some("We własnej kopii"),
             "The agent changes your files. Each change waits for your Allow." => Some("Agent zmienia Twoje pliki. Każda zmiana czeka na Twoje zezwolenie."),
             "The agent works in a copy of the project (a git worktree) without asking for each change, while you and other agents go on. You review all its changes at the end." => Some("Agent pracuje w kopii projektu (git worktree) bez pytania o każdą zmianę, a Ty i inni agenci pracujecie dalej. Na końcu przeglądasz wszystkie jego zmiany."),
+            "Hide passwords and keys in the text that models get" => Some("Ukrywaj hasła i klucze w tekście przekazywanym modelom"),
+            "A placeholder stands for each one that is found. For AI completions and programs connected to the MCP server too, but not for external agents." => Some("Każdy znaleziony zastępuje znacznik. Dotyczy też uzupełnień AI i programów połączonych z serwerem MCP, ale nie zewnętrznych agentów."),
             "Start every thread in its own copy of the project" => Some("Rozpoczynaj każdy wątek we własnej kopii projektu"),
             "For projects in git. Without this, only a thread started while another one works gets a copy." => Some("Dla projektów w git. Bez tego kopię dostaje tylko wątek rozpoczęty, gdy inny pracuje."),
             "Copying the project…" => Some("Kopiowanie projektu…"),

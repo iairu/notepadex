@@ -313,8 +313,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             let still = d.checked(crate::motion::SETTING);
             grey(d, crate::motion::NO_SMOOTH, still);
             // Scintilla's GDI and DirectWrite modes belong to Notepad++ on
-            // Windows: NotepadEX always draws through OpenGL (WebGL on the
-            // web), so the choice is kept but has nothing to switch.
+            // Windows: NotepadEX draws through OpenGL (WebGL on the web)
+            // and finds by itself what to use without it, so the choice is kept but has nothing to switch.
             grey(d, "IDC_COMBO_SC_TECHNOLOGY_CHOICE", true);
             d.set_text("IDC_SC_TECHNOLOGY_STATIC", RENDERING_NOTE);
             // the web app has no system tray and updates itself

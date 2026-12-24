@@ -210,6 +210,8 @@ impl Connection {
             move || wake.request_repaint(),
         ) {
             Ok(mut peer) => {
+                #[cfg(not(target_arch = "wasm32"))]
+                peer.watch(nex_helpers::Kind::Agent, &c.spec.name, Some(cwd));
                 let id = peer.request(
                     "initialize",
                     json!({

@@ -323,6 +323,9 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// What failed, and the Crash Reports window (crate::crash).
     pub crash: crate::crash::State,
+    /// The window of a safe start (crate::safe_start).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub safe_start: crate::safe_start::State,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -365,6 +368,11 @@ pub struct App {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub devcontainers: crate::devcontainer::DevContainers,
     pub trust: crate::trust::Trust,
+    /// File > Helper Programs (crate::helpers).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub helpers: crate::helpers::Helpers,
+    /// Questions before secrets are shared (crate::leaks).
+    pub leaks: crate::leaks::Leaks,
     /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -953,6 +961,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::helpers::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::devcontainer::palette_entries() {
         out.push(Entry {
             label,
@@ -1363,12 +1378,17 @@ impl App {
             sftp: Default::default(),
             devcontainers: Default::default(),
             trust: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            helpers: Default::default(),
+            leaks: Default::default(),
             semantic: Default::default(),
             replace_files: Default::default(),
             structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             crash: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            safe_start: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
@@ -1494,6 +1514,8 @@ impl App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::startup(&mut app);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::safe_start::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
@@ -2465,6 +2487,10 @@ impl App {
                             && ui.button(crate::trust::MANAGE_TITLE).clicked()
                         {
                             *clicked = Some(crate::trust::CMD_MANAGE);
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if ui.button(crate::helpers::TITLE).clicked() {
+                            *clicked = Some(crate::helpers::CMD_SHOW);
                         }
                     }
                     if *id == cmd::IDM_LANG_USER {
@@ -4210,6 +4236,8 @@ impl eframe::App for App {
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::safe_start::frame(ctx);
         crate::npp::ui_begin();
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
         crate::npp::ui_end();
@@ -4248,6 +4276,7 @@ impl eframe::App for App {
         // Preferences > MISC. > Auto-updater: installs the update that is
         // ready once this process is gone
         crate::update::on_exit(self);
+        crate::safe_start::on_exit(self);
     }
 }
 
@@ -5278,6 +5307,13 @@ impl App {
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("helpers", || crate::helpers::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("ext_permissions", || {
+            crate::ext_permissions::frame(self, &ctx)
+        });
+        part("leaks", || crate::leaks::frame(self, &ctx));
         part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));
@@ -5314,6 +5350,8 @@ impl App {
         self.pump_close_queue(&ctx);
         part("toolbar", || crate::toolbar::show_window(self, &ctx));
         part("crash reports", || crate::crash::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("safe start", || crate::safe_start::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {

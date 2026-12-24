@@ -297,17 +297,26 @@ impl LiveView {
                 } else if spent >= BUDGET {
                     ctx.request_repaint();
                 } else {
-                    spent += if f.what == Drawing::Math { 1 } else { 10 };
                     let size = match f.what {
                         Drawing::Math => {
-                            crate::md_math::size_em(&f.source, true).map(|(w, h, d)| vec2(w, h + d))
+                            spent += 1;
+                            Some(
+                                crate::md_math::size_em(&f.source, true)
+                                    .map(|(w, h, d)| vec2(w, h + d)),
+                            )
                         }
+                        // laid out in the background: it repaints when ready
                         Drawing::Mermaid => crate::md_mermaid::natural_size(ctx, &f.source, dark),
                     };
-                    let _ = f.size.set(size);
-                    self.figures_laid += 1;
-                    let (a, b) = self.stale.unwrap_or((f.first, f.last));
-                    self.stale = Some((a.min(f.first), b.max(f.last)));
+                    if let Some(size) = size {
+                        if f.what == Drawing::Mermaid {
+                            spent += 10;
+                        }
+                        let _ = f.size.set(size);
+                        self.figures_laid += 1;
+                        let (a, b) = self.stale.unwrap_or((f.first, f.last));
+                        self.stale = Some((a.min(f.first), b.max(f.last)));
+                    }
                 }
             }
             let rows = match shown_figure(f) {
@@ -395,8 +404,8 @@ pub fn paint_figure(p: &Painter, f: &Figure, at: egui::Pos2, width: f32, look: &
         },
         Drawing::Mermaid => {
             match crate::md_mermaid::texture(p.ctx(), source, dark(look.bg), width) {
-                Ok((t, _)) => (t, size, 0.0),
-                Err(_) => return,
+                Some(Ok((t, _))) => (t, size, 0.0),
+                _ => return,
             }
         }
     };

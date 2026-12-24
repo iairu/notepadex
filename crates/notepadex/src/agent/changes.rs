@@ -240,7 +240,9 @@ pub fn bar(app: &mut App, ui: &mut Ui, bar: egui::Rect, index: usize) {
     );
     // (over the end of a long path)
     ui.painter().rect_filled(place, 0.0, t.bg);
-    ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| {
+    // (a child does not make the bar higher)
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(place));
+    child.scope(|ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             reject = ui
