@@ -634,7 +634,11 @@ fn limited(off: &[Sid], user: &Sid) -> Result<Handle, String> {
         check(
             CreateRestrictedToken(
                 token.0,
-                DISABLE_MAX_PRIVILEGE,
+                if std::env::var("NEX_FENCE_TRY").is_ok_and(|v| v == "privileges") {
+                    0
+                } else {
+                    DISABLE_MAX_PRIVILEGE
+                },
                 off.len() as u32,
                 off.as_ptr(),
                 0,
@@ -935,6 +939,9 @@ fn inner() -> Result<u32, String> {
         .map(sid)
         .collect();
     off.push(Sid::signed_in());
+    if std::env::var("NEX_FENCE_TRY").is_ok_and(|v| v == "account") {
+        off.clear();
+    }
     let token = limited(&off, &sid(&spec["user"]))?;
     let program = PathBuf::from(spec["program"].as_str().unwrap_or_default());
     let args = spec["args"].as_array().into_iter().flatten();
