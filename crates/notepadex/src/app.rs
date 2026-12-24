@@ -1116,6 +1116,9 @@ impl App {
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::motion::Wheel);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
+        // last: it takes the frame as the others leave it
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::repaint::install(cc);
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);

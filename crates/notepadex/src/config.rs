@@ -64,6 +64,10 @@ pub type Values = BTreeMap<String, String>;
 /// How soon after a change it is written.
 const SAVE_DELAY: f64 = 0.4;
 
+/// The settings are read this often at most while frames follow each other:
+/// all of them take as long as a good part of a frame.
+const LOOK: f64 = 0.2;
+
 /// `config.xml` as this window knows it.
 #[derive(Default)]
 pub struct Config {
@@ -73,6 +77,8 @@ pub struct Config {
     defaults: Values,
     /// A change is waiting to be written, since this time.
     pending_since: Option<f64>,
+    /// When the settings were looked at last.
+    looked: Option<f64>,
     /// `settings.json` as it was last taken over, and what it sets of these
     /// values. They are not `config.xml`'s: a change of one goes there.
     json: Rc<serde_json::Value>,
@@ -966,6 +972,13 @@ impl Config {
     /// Call it once a frame; `closing` writes at once.
     pub fn autosave(app: &mut App, ctx: &egui::Context, closing: bool) {
         let now = ctx.input(|i| i.time);
+        if let Some(left) = app.config.looked.map(|at| at + LOOK - now) {
+            if !closing && left > 0.0 {
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.01));
+                return;
+            }
+        }
+        app.config.looked = Some(now);
         let current = without_defaults(snapshot(app), &app.config.defaults);
         if current == app.config.saved {
             app.config.pending_since = None;
