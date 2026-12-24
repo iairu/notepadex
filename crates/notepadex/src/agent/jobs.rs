@@ -197,7 +197,7 @@ impl Agent {
     }
 
     /// Every thread, the one shown first.
-    fn threads(&self) -> impl Iterator<Item = &Thread> {
+    pub(super) fn threads(&self) -> impl Iterator<Item = &Thread> {
         std::iter::once(&self.thread).chain(&self.history)
     }
 
@@ -415,12 +415,29 @@ pub(super) fn frame(app: &mut App, ctx: &egui::Context) {
     }
     // the threads out of sight say when they need the user
     let mut says = Vec::new();
-    let open = a.open;
+    let open = a.open || app.panels.visible(crate::panels::Panel::Agent);
     let shown = a.thread.serial;
+    let notify = a.settings.notify_done;
     for t in a.threads_mut() {
         let now = t.status();
         let before = std::mem::replace(&mut t.was, now);
-        if before == now || (open && t.serial == shown) {
+        if before == now {
+            continue;
+        }
+        if open && t.serial == shown {
+            // in sight, unless the user is in another window
+            if notify && before == Status::Working {
+                says.push(if now == Status::Asks {
+                    "Agent: waits for your answer".to_string()
+                } else {
+                    "Agent: done".to_string()
+                });
+                if !ctx.input(|i| i.focused) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+                        egui::UserAttentionType::Informational,
+                    ));
+                }
+            }
             continue;
         }
         let title = &t.title;

@@ -156,6 +156,9 @@ pub struct ViewState {
     /// The merge conflicts of the document (crate::git): their lines are
     /// coloured, and actions follow each `<<<<<<<` line.
     pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
+    /// The lines the agent changed (from 0, sorted), in green until the
+    /// user decides on them (crate::agent).
+    pub agent_lines: std::sync::Arc<Vec<usize>>,
     /// The action of a conflict that was clicked (crate::git applies it).
     pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
     /// Rainbow brackets: the bracket depth each line starts at.
@@ -2262,6 +2265,7 @@ fn show_editor(
     let git_marks = view.git.clone();
     let wiki_links = view.wiki_links;
     let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
+    let agent_lines = view.agent_lines.clone();
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
     let run_marks = view.runnables.clone();
@@ -3637,6 +3641,19 @@ fn show_editor(
                     }
                 }
 
+                let by_agent = agent_lines.binary_search(&line).is_ok();
+                if by_agent {
+                    let c = if ui.visuals().dark_mode {
+                        Color32::from_rgba_unmultiplied(46, 160, 67, 54)
+                    } else {
+                        Color32::from_rgba_unmultiplied(46, 160, 67, 38)
+                    };
+                    painter.rect_filled(
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
+                        0.0,
+                        c,
+                    );
+                }
                 // merge conflicts: each side and the markers in a colour
                 if let Some(c) = conflicts
                     .as_ref()
@@ -3655,7 +3672,16 @@ fn show_editor(
                     );
                     match pf.current_line {
                         LineIndicator::Highlight => {
-                            painter.rect_filled(band, 0.0, k.current_line);
+                            let bg = if by_agent {
+                                if ui.visuals().dark_mode {
+                                    Color32::from_rgba_unmultiplied(30, 96, 44, 150)
+                                } else {
+                                    Color32::from_rgba_unmultiplied(46, 160, 67, 82)
+                                }
+                            } else {
+                                k.current_line
+                            };
+                            painter.rect_filled(band, 0.0, bg);
                         }
                         LineIndicator::Frame(_) => {
                             caret_rows = Some(caret_rows.map_or(band, |r| r.union(band)));

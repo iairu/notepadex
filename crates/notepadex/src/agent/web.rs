@@ -3,7 +3,8 @@
 //! the browser has read the files it works on.
 //!
 //! The models' servers have to answer a web page: Anthropic, OpenAI and
-//! OpenRouter do, Ollama when the page is in its `OLLAMA_ORIGINS`.
+//! OpenRouter do, Ollama when the page is in its `OLLAMA_ORIGINS`, a server
+//! of the user's when it is set up to.
 
 use super::ollama::{self, Event, Model};
 use super::providers::{self, ChatRequest, ChatStream, ClaudeStream, Provider};
@@ -49,6 +50,7 @@ fn headers(p: Provider, key: &str, body: bool) -> Array {
     let mut all: Vec<(&str, String)> = Vec::new();
     match p {
         Provider::Ollama => {}
+        Provider::Custom if key.is_empty() => {}
         Provider::Anthropic => all.extend([
             ("x-api-key", key.to_string()),
             ("anthropic-version", "2023-06-01".into()),
@@ -116,7 +118,7 @@ pub async fn models(p: Provider, ollama_url: String) -> Result<Vec<Model>, Strin
         }
         models
     } else {
-        let key = secrets::key(p).0.ok_or_else(|| providers::missing_key(p))?;
+        let key = p.key()?;
         let url = match p {
             Provider::Anthropic => format!("{}/models?limit=1000", p.base()),
             _ => format!("{}/models", p.base()),
@@ -176,11 +178,13 @@ pub fn stream_chat(
     use std::cell::RefCell;
     use std::rc::Rc;
     let p = req.provider;
-    let key = secrets::key(p).0.unwrap_or_default();
-    if p.hosted() && key.is_empty() {
-        let _ = tx.send(Event::Error(providers::missing_key(p)));
-        return wake();
-    }
+    let key = match p.key() {
+        Err(e) if p.hosted() => {
+            let _ = tx.send(Event::Error(e));
+            return wake();
+        }
+        key => key.unwrap_or_default(),
+    };
     let headers = headers(p, &key, true);
     let (url, body, reader) = match p {
         Provider::Ollama => (

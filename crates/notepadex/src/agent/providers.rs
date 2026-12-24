@@ -1,6 +1,7 @@
 //! The model providers: the user's own Ollama server, and the hosted
-//! ones, Anthropic (Claude, through the official Anthropic SDK), OpenAI
-//! and OpenRouter (their Chat Completions API).
+//! ones, Anthropic (Claude, through the official Anthropic SDK), OpenAI,
+//! OpenRouter and Google Gemini (their Chat Completions API), and any
+//! other server with that API, at an address of the user's.
 //!
 //! The agent keeps a thread in Ollama's message format (`role`, `content`,
 //! `tool_calls` with `function.name` and `function.arguments`, `tool`
@@ -11,7 +12,9 @@
 //! - `tool_calls[].id` and a tool result's `tool_call_id`, which pair them;
 //! - `anthropic_content` on an answer of Claude: its content blocks as
 //!   they came, thinking blocks and their signatures included, which go
-//!   back unchanged with the next request.
+//!   back unchanged with the next request;
+//! - `tool_calls[].extra_content`: what Gemini sent with a call (its
+//!   thought signature) and wants back with it.
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::ollama;
@@ -22,7 +25,7 @@ use std::sync::atomic::AtomicBool;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::Sender;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
@@ -33,16 +36,49 @@ pub enum Provider {
     Anthropic,
     OpenAi,
     OpenRouter,
+    Gemini,
+    /// Any server with OpenAI's API: LM Studio, llama.cpp, Groq, DeepSeek…
+    Custom,
+}
+
+/// The address of [`Provider::Custom`], from the settings.
+static CUSTOM_URL: RwLock<String> = RwLock::new(String::new());
+
+/// Sets the address of the user's own server.
+pub fn set_custom_url(url: &str) {
+    let url = custom_url(url);
+    *CUSTOM_URL.write().unwrap_or_else(|e| e.into_inner()) = url;
+}
+
+/// `localhost:1234/v1/` → `http://localhost:1234/v1`; empty when it is no
+/// web address.
+fn custom_url(text: &str) -> String {
+    let t = text.trim().trim_end_matches('/');
+    let t = t.strip_suffix("/chat/completions").unwrap_or(t);
+    match t.split_once("://") {
+        _ if t.is_empty() => String::new(),
+        Some(("http" | "https", host)) if !host.is_empty() => t.to_string(),
+        Some(_) => String::new(),
+        None => format!("http://{t}"),
+    }
 }
 
 impl Provider {
-    pub const ALL: [Provider; 4] = [
+    pub const ALL: [Provider; 6] = [
         Provider::Ollama,
         Provider::Anthropic,
         Provider::OpenAi,
         Provider::OpenRouter,
+        Provider::Gemini,
+        Provider::Custom,
     ];
-    pub const HOSTED: [Provider; 3] = [Provider::Anthropic, Provider::OpenAi, Provider::OpenRouter];
+    pub const HOSTED: [Provider; 5] = [
+        Provider::Anthropic,
+        Provider::OpenAi,
+        Provider::OpenRouter,
+        Provider::Gemini,
+        Provider::Custom,
+    ];
 
     /// The name in the settings files.
     pub fn id(self) -> &'static str {
@@ -51,6 +87,8 @@ impl Provider {
             Provider::Anthropic => "anthropic",
             Provider::OpenAi => "openai",
             Provider::OpenRouter => "openrouter",
+            Provider::Gemini => "gemini",
+            Provider::Custom => "custom",
         }
     }
 
@@ -67,6 +105,8 @@ impl Provider {
             Provider::Anthropic => "Anthropic",
             Provider::OpenAi => "OpenAI",
             Provider::OpenRouter => "OpenRouter",
+            Provider::Gemini => "Google Gemini",
+            Provider::Custom => "OpenAI-compatible",
         }
     }
 
@@ -77,16 +117,19 @@ impl Provider {
     /// The environment variable used when no key is saved.
     pub fn key_env(self) -> Option<&'static str> {
         match self {
-            Provider::Ollama => None,
+            Provider::Ollama | Provider::Custom => None,
             Provider::Anthropic => Some("ANTHROPIC_API_KEY"),
             Provider::OpenAi => Some("OPENAI_API_KEY"),
             Provider::OpenRouter => Some("OPENROUTER_API_KEY"),
+            Provider::Gemini => Some("GEMINI_API_KEY"),
         }
     }
 
-    /// Where the user makes a key.
+    /// Where the user makes a key; empty when we don't know.
     pub fn keys_url(self) -> &'static str {
         match self {
+            Provider::Custom => "",
+            Provider::Gemini => "https://aistudio.google.com/apikey",
             Provider::Ollama => "https://ollama.com/download",
             Provider::Anthropic => "https://platform.claude.com/settings/keys",
             Provider::OpenAi => "https://platform.openai.com/api-keys",
@@ -95,17 +138,33 @@ impl Provider {
     }
 
     /// The API of a hosted provider.
-    pub(super) fn base(self) -> &'static str {
+    pub(super) fn base(self) -> String {
         match self {
-            Provider::Anthropic => "https://api.anthropic.com/v1",
-            Provider::OpenRouter => "https://openrouter.ai/api/v1",
-            _ => "https://api.openai.com/v1",
+            Provider::Anthropic => "https://api.anthropic.com/v1".into(),
+            Provider::OpenRouter => "https://openrouter.ai/api/v1".into(),
+            Provider::Gemini => "https://generativelanguage.googleapis.com/v1beta/openai".into(),
+            Provider::Custom => CUSTOM_URL.read().unwrap_or_else(|e| e.into_inner()).clone(),
+            _ => "https://api.openai.com/v1".into(),
         }
     }
 
-    /// The provider has a key, or needs none.
+    /// The key to send: empty for a server of the user's that has none.
+    pub(super) fn key(self) -> Result<String, String> {
+        match secrets::key(self).0 {
+            Some(key) => Ok(key),
+            None if self == Provider::Custom && self.ready() => Ok(String::new()),
+            None => Err(missing_key(self)),
+        }
+    }
+
+    /// The provider has a key, or needs none (the user's own server: an
+    /// address).
     pub fn ready(self) -> bool {
-        !self.hosted() || secrets::key(self).0.is_some()
+        match self {
+            Provider::Ollama => true,
+            Provider::Custom => !self.base().is_empty(),
+            _ => secrets::key(self).0.is_some(),
+        }
     }
 }
 
@@ -125,6 +184,9 @@ pub struct ChatRequest {
     pub think: Option<bool>,
     /// Ollama's `num_ctx`.
     pub num_ctx: u64,
+    /// How freely the model answers (0 to 2); `None` leaves it to the
+    /// provider. Claude and OpenAI's models have theirs fixed.
+    pub temperature: Option<f64>,
     /// The longest answer, for the providers that need one.
     pub max_tokens: u64,
     /// What is known of the model.
@@ -174,8 +236,9 @@ pub fn stream_chat(
     if req.provider == Provider::Ollama {
         return ollama::stream_chat(&req.url, &ollama_body(&req), cancel, tx, wake);
     }
-    let Some(key) = secrets::key(req.provider).0 else {
-        return send(Event::Error(missing_key(req.provider)));
+    let key = match req.provider.key() {
+        Ok(key) => key,
+        Err(e) => return send(Event::Error(e)),
     };
     match req.provider {
         Provider::Anthropic => claude::stream_chat(&key, &req, cancel, &send),
@@ -221,9 +284,7 @@ pub fn models(provider: Provider, ollama_url: &str) -> Result<Vec<Model>, String
     if provider == Provider::Ollama {
         return ollama::models(ollama_url);
     }
-    let key = secrets::key(provider)
-        .0
-        .ok_or_else(|| missing_key(provider))?;
+    let key = provider.key()?;
     let mut models = match provider {
         Provider::Anthropic => claude::models(&key)?,
         _ => openai_models(provider, &key)?,
@@ -235,6 +296,9 @@ pub fn models(provider: Provider, ollama_url: &str) -> Result<Vec<Model>, String
 }
 
 pub fn missing_key(p: Provider) -> String {
+    if p == Provider::Custom {
+        return "Enter the address of your server in Preferences > AI Agent.".into();
+    }
     format!(
         "Add your {} API key in the Agent Panel's Settings (or set {}).",
         p.title(),
@@ -268,6 +332,9 @@ pub fn ollama_body(req: &ChatRequest) -> Value {
     }
     if let Some(t) = req.think {
         body["think"] = json!(t);
+    }
+    if let Some(t) = req.temperature {
+        body["options"]["temperature"] = json!(t);
     }
     body
 }
@@ -779,7 +846,7 @@ mod claude {
     }
 }
 
-// ------------------------------------------------- OpenAI and OpenRouter
+// ------------------------------------------ OpenAI, OpenRouter, Gemini…
 
 #[cfg(not(target_arch = "wasm32"))]
 fn http(read: Duration) -> ureq::Agent {
@@ -838,6 +905,20 @@ fn openai_chats(id: &str) -> bool {
     chat && !other
 }
 
+/// A Gemini model that chats.
+fn gemini_chats(id: &str) -> bool {
+    let other = [
+        "audio",
+        "computer-use",
+        "embedding",
+        "image",
+        "live",
+        "robotics",
+        "tts",
+    ];
+    id.starts_with("gemini-") && !other.iter().any(|w| id.contains(w))
+}
+
 /// OpenAI's reasoning models (they take `reasoning_effort`).
 fn openai_reasons(id: &str) -> bool {
     id.starts_with("gpt-5") || id.starts_with("o1") || id.starts_with("o3") || id.starts_with("o4")
@@ -845,9 +926,22 @@ fn openai_reasons(id: &str) -> bool {
 
 /// A model of `GET /models`.
 pub fn openai_model(p: Provider, v: &Value) -> Option<Model> {
-    let id = v["id"].as_str()?.to_string();
+    let id = v["id"].as_str()?;
+    // (Gemini's may come as "models/gemini-…")
+    let id = id.strip_prefix("models/").unwrap_or(id).to_string();
     let mut caps = Vec::new();
-    if p == Provider::OpenRouter {
+    if p == Provider::Gemini {
+        if !gemini_chats(&id) {
+            return None;
+        }
+        caps.push("tools".to_string());
+    } else if p == Provider::Custom {
+        // (nothing says what they can do)
+        if id.contains("embed") {
+            return None;
+        }
+        caps.push("tools".to_string());
+    } else if p == Provider::OpenRouter {
         let params: Vec<&str> = v["supported_parameters"]
             .as_array()
             .map(|a| a.iter().filter_map(Value::as_str).collect())
@@ -882,7 +976,11 @@ pub fn openai_model(p: Provider, v: &Value) -> Option<Model> {
         );
     }
     Some(Model {
-        display: v["name"].as_str().unwrap_or_default().to_string(),
+        display: v["name"]
+            .as_str()
+            .or(v["display_name"].as_str())
+            .unwrap_or_default()
+            .to_string(),
         provider: p,
         capabilities: caps,
         context: v["context_length"].as_u64(),
@@ -908,11 +1006,11 @@ pub fn openai_post(p: Provider, key: &str, path: &str, body: &Value) -> Result<V
 
 #[cfg(not(target_arch = "wasm32"))]
 fn openai_models(p: Provider, key: &str) -> Result<Vec<Model>, String> {
-    let resp = http(Duration::from_secs(30))
-        .get(&format!("{}/models", p.base()))
-        .set("Authorization", &format!("Bearer {key}"))
-        .call()
-        .map_err(|e| http_error(p, e))?;
+    let mut r = http(Duration::from_secs(30)).get(&format!("{}/models", p.base()));
+    if !key.is_empty() {
+        r = r.set("Authorization", &format!("Bearer {key}"));
+    }
+    let resp = r.call().map_err(|e| http_error(p, e))?;
     let v: Value = serde_json::from_str(&resp.into_string().map_err(|e| e.to_string())?)
         .map_err(|_| format!("{}'s answer could not be read.", p.title()))?;
     Ok(v["data"]
@@ -945,11 +1043,16 @@ pub fn openai_body(req: &ChatRequest) -> Value {
                                 Value::String(s) => s.clone(),
                                 v => args_object(v).to_string(),
                             };
-                            json!({
+                            let mut call = json!({
                                 "id": tc["id"].as_str().map(str::to_string).unwrap_or_else(|| format!("call_{i}")),
                                 "type": "function",
                                 "function": { "name": f["name"], "arguments": args },
-                            })
+                            });
+                            // (the others may refuse what they don't know)
+                            if req.provider == Provider::Gemini && tc["extra_content"].is_object() {
+                                call["extra_content"] = tc["extra_content"].clone();
+                            }
+                            call
                         })
                         .collect();
                     if !calls.is_empty() {
@@ -994,14 +1097,18 @@ pub fn openai_body(req: &ChatRequest) -> Value {
         }
         _ => {}
     }
+    if let Some(t) = req.temperature.filter(|_| req.provider != Provider::OpenAi) {
+        body["temperature"] = json!(t);
+    }
     body
 }
 
 /// A streamed Chat Completions answer, read a line at a time.
 #[derive(Debug, Default)]
 pub struct ChatStream {
-    /// The tool calls so far: id, name, arguments (JSON text).
-    calls: Vec<(String, String, String)>,
+    /// The tool calls so far: id, name, arguments (JSON text), and what
+    /// Gemini wants back with it.
+    calls: Vec<(String, String, String, Value)>,
     prompt_tokens: u64,
     tokens: u64,
     done: bool,
@@ -1067,6 +1174,9 @@ impl ChatStream {
             if let Some(a) = tc["function"]["arguments"].as_str() {
                 c.2.push_str(a);
             }
+            if tc["extra_content"].is_object() {
+                c.3 = tc["extra_content"].clone();
+            }
         }
         out
     }
@@ -1083,14 +1193,18 @@ impl ChatStream {
             .iter()
             .enumerate()
             .filter(|(_, c)| !c.1.is_empty())
-            .map(|(i, (id, name, args))| {
+            .map(|(i, (id, name, args, extra))| {
                 let id = if id.is_empty() {
                     format!("call_{i}")
                 } else {
                     id.clone()
                 };
                 let args = serde_json::from_str::<Value>(args).unwrap_or_else(|_| json!({}));
-                json!({ "id": id, "function": { "name": name, "arguments": args } })
+                let mut call = json!({ "id": id, "function": { "name": name, "arguments": args } });
+                if extra.is_object() {
+                    call["extra_content"] = extra.clone();
+                }
+                call
             })
             .collect();
         if !calls.is_empty() {
@@ -1110,8 +1224,10 @@ fn openai_stream(key: &str, req: &ChatRequest, cancel: &Arc<AtomicBool>, send: &
     let p = req.provider;
     let mut r = http(Duration::from_secs(900))
         .post(&format!("{}/chat/completions", p.base()))
-        .set("Authorization", &format!("Bearer {key}"))
         .set("Content-Type", "application/json");
+    if !key.is_empty() {
+        r = r.set("Authorization", &format!("Bearer {key}"));
+    }
     if p == Provider::OpenRouter {
         r = r
             .set("HTTP-Referer", "https://www.notepadex.com")
@@ -1328,6 +1444,56 @@ mod tests {
             s.line(r#"data: {"error":{"message":"No credits"}}"#),
             vec![Event::Error("No credits".into())]
         );
+    }
+
+    /// Gemini refuses a thread whose calls lost their thought signatures.
+    #[test]
+    fn gemini_gets_its_signatures_back() {
+        let mut s = ChatStream::default();
+        s.line(r#"data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","extra_content":{"google":{"thought_signature":"SIG"}},"function":{"name":"grep","arguments":"{}"}},{"index":1,"id":"c2","function":{"name":"grep","arguments":"{}"}}]}}]}"#);
+        let end = s.line("data: [DONE]");
+        let Event::ToolCalls(calls) = &end[0] else {
+            panic!("{end:?}")
+        };
+        let mut req = ChatRequest {
+            provider: Provider::Gemini,
+            messages: vec![json!({ "role": "assistant", "content": "", "tool_calls": calls })],
+            temperature: Some(0.5),
+            ..Default::default()
+        };
+        let b = openai_body(&req);
+        let sent = &b["messages"][0]["tool_calls"];
+        assert_eq!(
+            sent[0]["extra_content"]["google"]["thought_signature"],
+            "SIG"
+        );
+        assert!(sent[1].get("extra_content").is_none());
+        assert_eq!(b["temperature"], 0.5);
+        req.provider = Provider::OpenAi;
+        let b = openai_body(&req);
+        assert!(b["messages"][0]["tool_calls"][0]
+            .get("extra_content")
+            .is_none());
+        assert!(b.get("temperature").is_none());
+    }
+
+    #[test]
+    fn own_servers_are_addresses() {
+        assert_eq!(custom_url("localhost:1234/v1/"), "http://localhost:1234/v1");
+        assert_eq!(
+            custom_url(" https://api.groq.com/openai/v1/chat/completions "),
+            "https://api.groq.com/openai/v1"
+        );
+        assert_eq!(custom_url("file:///etc"), "");
+        assert_eq!(custom_url(""), "");
+        let m = |p, id: &str| openai_model(p, &json!({ "id": id })).map(|m| m.name);
+        assert_eq!(m(Provider::Custom, "qwen/qwen3"), Some("qwen/qwen3".into()));
+        assert_eq!(
+            m(Provider::Gemini, "models/gemini-3.8-flash"),
+            Some("gemini-3.8-flash".into())
+        );
+        assert_eq!(m(Provider::Gemini, "gemini-2.5-flash-image"), None);
+        assert_eq!(m(Provider::Gemini, "gemini-embedding-2"), None);
     }
 
     #[test]
