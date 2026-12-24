@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::sync::mpsc;
 use std::time::Duration;
-use web_time::Instant;
+use web_time::{Instant, SystemTime};
 
 /// The way to a participant. Dropping it closes the connection once
 /// everything is sent.
@@ -36,6 +36,12 @@ pub const PORT: u16 = 47831;
 const AWAY: Duration = Duration::from_secs(180);
 /// The most people in a session, and connections not greeted yet.
 const MAX_PEOPLE: usize = 32;
+/// The most who wait to be let in at once, and for how long.
+const MAX_KNOCKS: usize = 8;
+const KNOCK: Duration = Duration::from_secs(600);
+/// How many invitations are remembered, for those who came with one and
+/// lose their connection.
+const MAX_SECRETS: usize = 64;
 type Conn = u64;
 
 /// What the person who shares asks of the hub.
@@ -55,6 +61,8 @@ pub enum Control {
     Output(u32, Vec<u8>),
     Unshare(DocId),
     Remove(PersonId),
+    /// Lets in somebody who waits for it, or sends them away.
+    Admit(KnockId, bool),
     Message(ToHub),
     /// Tells everybody that they have this version of a document.
     Mark(DocId),
@@ -67,6 +75,9 @@ pub const OVER: &str = "The session was ended by the person who shared.";
 /// The same, when the members of a channel find each other elsewhere.
 pub const MOVED: &str = "The channel moved.";
 pub const REMOVED: &str = "The person who shares removed you from the session.";
+pub const DECLINED: &str = "The person who shares did not let you in.";
+
+const FULL: &str = "The session is full.";
 
 /// How a hub is started.
 pub struct Setup<'a> {
@@ -74,14 +85,85 @@ pub struct Setup<'a> {
     pub name: &'a str,
     pub can_edit: bool,
     pub secret: Secret,
+    /// How long the invitation lets people in; None: for good.
+    pub lifetime: Option<Duration>,
     /// The port tried first.
     pub port: u16,
     /// The hub of a channel, and the channel's seal.
     pub channel: Option<[u8; 16]>,
 }
 
+/// The invitations made so far.
+struct Invitations {
+    /// The newest first. The others only let people in who were here
+    /// before.
+    secrets: Vec<Secret>,
+    lifetime: Option<Duration>,
+    /// When the newest one stops letting anybody new in. By the clock on
+    /// the wall, which goes on while the computer sleeps.
+    until: Option<SystemTime>,
+}
+
+impl Invitations {
+    fn new(setup: &Setup) -> Invitations {
+        let mut all = Invitations {
+            secrets: vec![setup.secret],
+            lifetime: setup.lifetime,
+            until: None,
+        };
+        all.extend();
+        all
+    }
+
+    fn extend(&mut self) {
+        self.until = self.lifetime.map(|l| SystemTime::now() + l);
+    }
+
+    /// How long it still lets people in; None: for good.
+    fn left(&self) -> Option<Duration> {
+        let left = |t: SystemTime| t.duration_since(SystemTime::now()).unwrap_or_default();
+        self.until.map(left)
+    }
+
+    fn expired(&self) -> bool {
+        self.left().is_some_and(|l| l.is_zero())
+    }
+
+    /// Makes the ones so far worthless to anybody new. Those who are here
+    /// stay, and can come back.
+    fn renew(&mut self) {
+        self.secrets.insert(0, secure::random());
+        self.secrets.truncate(MAX_SECRETS);
+        self.extend();
+    }
+
+    /// Why this invitation lets nobody new in, if it does not. (Asked by
+    /// the secret: a newer one may have come during the handshake.)
+    fn closed(&self, secret: &Secret) -> Closed {
+        if self.secrets[0] != *secret {
+            Some("This invitation is no longer valid: ask for a new one.")
+        } else if self.expired() {
+            Some("This invitation has expired: ask for a new one.")
+        } else {
+            None
+        }
+    }
+}
+
+/// Why an invitation lets nobody new in, or None when it does.
+type Closed = Option<&'static str>;
+
+/// Somebody who waits to be let in. Until then they are told nothing of
+/// the session, and nothing they send counts.
+struct Knock {
+    peer: Peer,
+    name: String,
+    protocol: u16,
+    since: Instant,
+}
+
 enum Event {
-    Connected(Conn, Peer, bool),
+    Connected(Conn, Peer, Closed),
     Message(Conn, ToHub),
     Gone(Conn),
     Control(Control),
@@ -178,9 +260,11 @@ struct State {
     members: BTreeMap<PersonId, Member>,
     next: PersonId,
     docs: BTreeMap<DocId, Doc>,
-    /// Connected, but has not said Hello; whether the invitation is the
-    /// one in force.
-    waiting: BTreeMap<Conn, (Peer, bool, Instant)>,
+    /// Connected, but has not said Hello; and whether their invitation
+    /// still lets somebody new in.
+    waiting: BTreeMap<Conn, (Peer, Closed, Instant)>,
+    /// Said Hello, and wait for the one who shares to let them in.
+    knocks: BTreeMap<Conn, Knock>,
     wake: Wake,
 }
 
@@ -218,6 +302,7 @@ impl State {
             next: HOST + 1,
             docs: BTreeMap::new(),
             waiting: BTreeMap::new(),
+            knocks: BTreeMap::new(),
             wake,
         }
     }
@@ -226,12 +311,15 @@ impl State {
     /// state is to be dropped.
     fn event(&mut self, e: Event) -> bool {
         match e {
-            Event::Connected(id, tx, current) => {
-                self.waiting.insert(id, (tx, current, Instant::now()));
+            Event::Connected(id, tx, closed) => {
+                self.waiting.insert(id, (tx, closed, Instant::now()));
             }
             Event::Message(conn, m) => self.message(conn, m),
             Event::Gone(conn) => {
                 self.waiting.remove(&conn);
+                if self.knocks.remove(&conn).is_some() {
+                    self.tell_knocks();
+                }
                 if let Some(id) = self.member_of(conn) {
                     if self.channel.is_some() {
                         // they come back as somebody new
@@ -243,6 +331,9 @@ impl State {
             }
             Event::Control(Control::Message(ToHub::Bye)) => {
                 self.others(HOST, &ToPeer::Ended(OVER.into()));
+                for k in self.knocks.values() {
+                    let _ = k.peer.send(ToPeer::Ended(OVER.into()));
+                }
                 return false;
             }
             Event::Control(Control::End(why)) => {
@@ -450,6 +541,18 @@ impl State {
         }
         self.waiting
             .retain(|_, w| w.2.elapsed() < Duration::from_secs(10));
+        let before = self.knocks.len();
+        self.knocks.retain(|_, k| {
+            let on = k.since.elapsed() < KNOCK;
+            if !on {
+                let why = "Nobody let you in. Ask the person who shares, and join again.";
+                let _ = k.peer.send(ToPeer::Ended(why.into()));
+            }
+            on
+        });
+        if self.knocks.len() != before {
+            self.tell_knocks();
+        }
     }
 
     fn control(&mut self, c: Control) {
@@ -517,6 +620,7 @@ impl State {
                 self.leave(id);
             }
             Control::Remove(_) => {}
+            Control::Admit(conn, yes) => self.admit(conn, yes),
             Control::Mark(id) => {
                 if let Some(d) = self.docs.get(&id) {
                     let version = d.version.iter().map(|(a, b)| (*a, *b)).collect();
@@ -630,7 +734,7 @@ impl State {
     }
 
     fn hello(&mut self, conn: Conn, protocol: u16, name: &str, resume: Option<Resume>) {
-        let Some((tx, current, _)) = self.waiting.remove(&conn) else {
+        let Some((tx, closed, _)) = self.waiting.remove(&conn) else {
             return;
         };
         let refuse = |why: &str| {
@@ -647,19 +751,73 @@ impl State {
                 .find(|(id, m)| **id != HOST && m.token == r.token)
                 .map(|(id, _)| *id)
         });
-        let id = match back {
-            Some(id) => id,
-            None if resume.is_some() => {
-                return refuse("You were away for too long. Join again with the invitation.")
+        if back.is_none() {
+            if resume.is_some() {
+                return refuse("You were away for too long. Join again with the invitation.");
             }
-            None if !current => return refuse("This invitation is no longer valid."),
-            None if self.members.len() >= MAX_PEOPLE => return refuse("The session is full."),
-            None => {
-                let id = self.next;
-                self.next += 1;
-                id
+            if let Some(why) = closed {
+                return refuse(why);
             }
+            if self.members.len() >= MAX_PEOPLE {
+                return refuse(FULL);
+            }
+            // the members of a channel need nobody to let them in
+            if self.channel.is_none() {
+                if self.knocks.len() >= MAX_KNOCKS {
+                    return refuse("Too many people wait to be let in. Try again later.");
+                }
+                if protocol >= WITH_WAITING {
+                    let _ = tx.send(ToPeer::Waiting);
+                }
+                let knock = Knock {
+                    peer: tx,
+                    name: clean_name(name, "Guest"),
+                    protocol,
+                    since: Instant::now(),
+                };
+                self.knocks.insert(conn, knock);
+                return self.tell_knocks();
+            }
+        }
+        self.enter(conn, tx, protocol, name, back, resume);
+    }
+
+    /// Tells the one who shares who waits to be let in.
+    fn tell_knocks(&self) {
+        let all = self.knocks.iter().map(|(id, k)| (*id, k.name.clone()));
+        self.send(HOST, ToPeer::Knocks(all.collect()));
+    }
+
+    /// The one who shares lets somebody in who waits for it, or not.
+    fn admit(&mut self, conn: Conn, yes: bool) {
+        // (they may have given up meanwhile)
+        let Some(k) = self.knocks.remove(&conn) else {
+            return;
         };
+        self.tell_knocks();
+        let why = match yes {
+            false => DECLINED,
+            true if self.members.len() >= MAX_PEOPLE => FULL,
+            true => return self.enter(conn, k.peer, k.protocol, &k.name, None, None),
+        };
+        let _ = k.peer.send(ToPeer::Ended(why.into()));
+    }
+
+    /// Somebody takes part from now on: as the participant they were
+    /// before, or as somebody new.
+    fn enter(
+        &mut self,
+        conn: Conn,
+        tx: Peer,
+        protocol: u16,
+        name: &str,
+        back: Option<PersonId>,
+        resume: Option<Resume>,
+    ) {
+        let id = back.unwrap_or_else(|| {
+            self.next += 1;
+            self.next - 1
+        });
         let info = PersonInfo {
             id,
             name: clean_name(name, "Guest"),

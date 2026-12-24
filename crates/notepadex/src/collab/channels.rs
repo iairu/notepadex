@@ -477,6 +477,10 @@ fn post(app: &mut App) {
         0 => first,
         n => format!("{first} and {n} more"),
     };
+    // what the channel shows is always one that works
+    if s.invitation_expired() {
+        s.extend_invitation();
+    }
     live.post(s.invite().map(|i| Posting {
         invitation: i.to_string(),
         about,
@@ -496,6 +500,7 @@ fn share_here(app: &mut App, ctx: &egui::Context) {
             can_edit: true,
             internet: relay.is_some(),
             relay,
+            lifetime: app.collab.lifetime(),
         };
         match Session::host(&options, wake(ctx)) {
             Ok(s) => app.collab.session = Some(s),
