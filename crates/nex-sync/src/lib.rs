@@ -59,6 +59,7 @@ mod quickxor;
 mod store;
 
 pub use dropbox::Watched;
+#[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 pub(crate) use engine::CHANGED;
 pub use engine::{
     Action, DocId, FolderHere, FolderInfo, FolderState, LocalFolder, Manifest, SessionId,

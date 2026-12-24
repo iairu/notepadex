@@ -15,6 +15,7 @@ mod folders;
 mod sessions;
 mod settings;
 use folders::Folders;
+#[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 pub(crate) use folders::CHANGED;
 pub use folders::{FolderHere, FolderInfo, FolderState, LocalFolder};
 use sessions::{LocalSession, Merge, Scope};
