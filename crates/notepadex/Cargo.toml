@@ -205,6 +205,8 @@ registry = ["nex-ext/net"]
 
 # The interface tests (src/uitest): the program itself, run without a window.
 [dev-dependencies]
+# the fonts of the system, in the pictures of the documentation
+egui_system_font_provider = "0.38"
 egui_kittest = { version = "0.38", default-features = false, features = ["eframe"] }
 rfd = { path = "../nex-dialogs", package = "nex-dialogs", features = ["script"] }
 

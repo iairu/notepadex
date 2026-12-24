@@ -1,0 +1,20 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cp $SHOTS_DIR/files/order.rs $SHOTS_DIR/files/fruit.txt .
+open dark 1100x700 order.rs
+select "item"
+run IDM_EDIT_MULTISELECTALL
+sleep 0.2
+shot multi-select-all
+open dark 1100x700 order.rs
+caret "    total"
+run IDM_EDIT_COLUMNMODE
+sleep 0.3
+shot column-editor
+open dark 1100x700 order.rs
+caret "price: f64,"
+run IDM_SEARCH_TOGGLE_BOOKMARK
+caret "fn total"
+run IDM_SEARCH_TOGGLE_BOOKMARK
+run IDM_VIEW_EOL
+key Insert
+sleep 0.2
+shot bookmarks-symbols

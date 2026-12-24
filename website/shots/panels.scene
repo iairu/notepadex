@@ -1,0 +1,8 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cd shapes && git init -qb main && git add . && git commit -qm "Shapes"
+open dark 1400x860 shapes/src/geometry.rs shapes/src/main.rs
+folder shapes
+run IDM_VIEW_FILEBROWSER
+run IDM_VIEW_DOC_MAP
+run IDM_VIEW_FUNC_LIST
+sleep 1
+shot panels

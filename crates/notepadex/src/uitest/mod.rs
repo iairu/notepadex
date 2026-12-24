@@ -61,6 +61,7 @@ mod database;
 mod debugger;
 mod diagram;
 mod dialogs;
+mod docs;
 mod driver;
 mod fields;
 mod find_files;

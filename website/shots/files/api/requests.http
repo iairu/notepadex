@@ -1,0 +1,22 @@
+@host = http://127.0.0.1:18080
+@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "ada", "password": "lovelace"}
+
+### The items of a page
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Search with GraphQL
+GRAPHQL {{host}}/graphql
+
+query Items($tag: String!) {
+  items(tag: $tag) { id name }
+}
+
+{"tag": "paper"}

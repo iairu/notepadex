@@ -473,6 +473,9 @@ pub struct Cloud {
     /// A close was sent that no sync has carried to the cloud yet.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     unsynced_close: bool,
+    /// Shown as linked in a picture ([`pose_linked`]).
+    #[cfg(test)]
+    posed: bool,
 }
 
 /// Where the token of the link is kept. Without a credential store it
@@ -698,6 +701,10 @@ impl Cloud {
 /// Once a frame: applies what arrived and sends what changed.
 pub fn poll(app: &mut App, ctx: &egui::Context) {
     if app.cloud.host.is_none() {
+        return;
+    }
+    #[cfg(test)]
+    if app.cloud.posed {
         return;
     }
     let mut cloud = std::mem::take(&mut app.cloud);
@@ -1231,6 +1238,27 @@ pub fn demo_sessions(app: &mut App) {
         app.panels
             .dock
             .set_place("synced_sessions", crate::dock::Place::Right);
+    }
+}
+
+/// The window as it is when linked, for the pictures of the documentation.
+#[cfg(test)]
+pub fn pose_linked(app: &mut App, documents: usize) {
+    let cloud = &mut app.cloud;
+    cloud.status.linked = true;
+    cloud.status.documents = documents;
+    cloud.ready = true;
+    cloud.posed = true;
+    for tab in app.tabs.iter().take(documents) {
+        cloud.tracked.insert(
+            tab.id,
+            Tracked {
+                doc: tab.id.to_string(),
+                sent: key(&tab.doc),
+                name: tab.untitled.clone(),
+                changed: None,
+            },
+        );
     }
 }
 

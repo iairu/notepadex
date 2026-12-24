@@ -1,0 +1,16 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/src/geometry.rs
+run 910010
+sleep 0.3
+run IDM_SETTING_PREFERENCE
+click "Dark Mode"
+click Purple
+sleep 0.3
+click Close
+sleep 0.3
+shot tone-purple
+run IDM_SETTING_PREFERENCE
+click "Dark Mode"
+click Customized
+sleep 0.3
+shot dark-mode-customized
