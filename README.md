@@ -68,7 +68,7 @@ And around them:
 The complete list is in [docs/FEATURES.md](docs/FEATURES.md).
 
 <p align="right">
-  <a href="#readme"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
+  <a href="https://github.com/iairu/notepadex#----------------"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
 </p>
 
 ## Download
@@ -80,7 +80,7 @@ The complete list is in [docs/FEATURES.md](docs/FEATURES.md).
 These links always lead to the newest release. The builds are not signed yet, so Windows and macOS ask before the first start: [Install NotepadEX](https://www.notepadex.com/docs/getting-started/install/) shows what to click, and has the steps for Linux. Older versions are on the [releases page](https://github.com/iairu/notepadex/releases).
 
 <p align="right">
-  <a href="#readme"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
+  <a href="https://github.com/iairu/notepadex#----------------"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
 </p>
 
 ## Documentation
@@ -106,7 +106,7 @@ Every page of [notepadex.com/docs](https://www.notepadex.com/docs/), which is in
 For developers, in this repository: [plugin SDK](docs/PLUGIN_SDK.md) · [MCP server](docs/MCP.md) · [architecture and roadmap](docs/ROADMAP.md) · [build from source](docs/BUILDING.md) · [brand book](docs/brand/README.md)
 
 <p align="right">
-  <a href="#readme"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
+  <a href="https://github.com/iairu/notepadex#----------------"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
 </p>
 
 ## How it compares
@@ -120,7 +120,7 @@ The share of 72 features that each editor has built in, checked on 23 December 2
 See [all ten products by area](docs/FEATURES.md#how-it-compares), or [every feature and its notes](https://www.notepadex.com/compare/) on the website.
 
 <p align="right">
-  <a href="#readme"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
+  <a href="https://github.com/iairu/notepadex#----------------"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
 </p>
 
 ## Help
@@ -148,7 +148,7 @@ If NotepadEX is useful to you, a ⭐ helps other people find it.
 </a>
 
 <p align="right">
-  <a href="#readme"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
+  <a href="https://github.com/iairu/notepadex#----------------"><img alt="Back to top" src="docs/images/buttons/nav-top.svg" height="28"></a>
 </p>
 
 ## License
