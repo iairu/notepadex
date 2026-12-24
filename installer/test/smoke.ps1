@@ -94,13 +94,16 @@ public static class NexIcon {
     }
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     static extern IntPtr SHGetFileInfo(string path, uint attributes, ref SHFILEINFO info, uint size, uint flags);
+    [DllImport("comctl32.dll")] static extern IntPtr ImageList_GetIcon(IntPtr list, int index, uint flags);
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
-    // The large icon Windows shows for the file (SHGFI_ICON), or for any file
-    // of that name (SHGFI_USEFILEATTRIBUTES).
+    // The large icon Windows shows for the file, or for any file of that name
+    // (SHGFI_USEFILEATTRIBUTES). It comes from the system image list
+    // (SHGFI_SYSICONINDEX), because SHGFI_ICON draws the arrow of a shortcut
+    // on it.
     public static IntPtr Of(string path, bool byNameOnly) {
         var info = new SHFILEINFO();
-        SHGetFileInfo(path, 0x80, ref info, (uint)Marshal.SizeOf(info), byNameOnly ? 0x110u : 0x100u);
-        return info.hIcon;
+        var list = SHGetFileInfo(path, 0x80, ref info, (uint)Marshal.SizeOf(info), byNameOnly ? 0x4010u : 0x4000u);
+        return list == IntPtr.Zero ? IntPtr.Zero : ImageList_GetIcon(list, info.iIcon & 0xffffff, 0);
     }
     public static void Free(IntPtr icon) { DestroyIcon(icon); }
 }

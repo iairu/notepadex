@@ -32,33 +32,45 @@ mod imp {
         timeout_ms: u32,
         done: impl FnOnce(Answer) + Send + 'static,
     ) {
-        std::thread::spawn(move || {
-            // Ollama is reached directly: a system proxy (HTTP_PROXY)
-            // would send even 127.0.0.1 through it
-            let agent = ureq::AgentBuilder::new()
-                .try_proxy_from_env(false)
-                .timeout_connect(Duration::from_secs(5))
-                .timeout_read(Duration::from_millis(timeout_ms as u64))
-                .build();
-            let result = match &body {
-                Some(b) => agent
-                    .post(&url)
-                    .set("Content-Type", "application/json")
-                    .send_string(b),
-                None => agent.get(&url).call(),
-            };
-            done(match result {
-                Ok(r) => r
-                    .into_string()
-                    .map_err(|e| format!("Ollama's answer could not be read: {e}")),
-                Err(ureq::Error::Status(code, r)) => {
-                    Err(status_error(code, &r.into_string().unwrap_or_default()))
-                }
-                Err(ureq::Error::Transport(t)) => Err(format!(
-                    "Cannot reach Ollama ({t}). Is it running? Start it with \"ollama serve\"."
-                )),
-            });
-        });
+        std::thread::spawn(move || done(fetch(&url, body, timeout_ms)));
+    }
+
+    /// POST what `make` gives, made on the request's thread.
+    pub fn send_made(
+        url: String,
+        make: impl FnOnce() -> String + Send + 'static,
+        timeout_ms: u32,
+        done: impl FnOnce(Answer) + Send + 'static,
+    ) {
+        std::thread::spawn(move || done(fetch(&url, Some(make()), timeout_ms)));
+    }
+
+    fn fetch(url: &str, body: Option<String>, timeout_ms: u32) -> Answer {
+        // Ollama is reached directly: a system proxy (HTTP_PROXY)
+        // would send even 127.0.0.1 through it
+        let agent = ureq::AgentBuilder::new()
+            .try_proxy_from_env(false)
+            .timeout_connect(Duration::from_secs(5))
+            .timeout_read(Duration::from_millis(timeout_ms as u64))
+            .build();
+        let result = match &body {
+            Some(b) => agent
+                .post(url)
+                .set("Content-Type", "application/json")
+                .send_string(b),
+            None => agent.get(url).call(),
+        };
+        match result {
+            Ok(r) => r
+                .into_string()
+                .map_err(|e| format!("Ollama's answer could not be read: {e}")),
+            Err(ureq::Error::Status(code, r)) => {
+                Err(status_error(code, &r.into_string().unwrap_or_default()))
+            }
+            Err(ureq::Error::Transport(t)) => Err(format!(
+                "Cannot reach Ollama ({t}). Is it running? Start it with \"ollama serve\"."
+            )),
+        }
     }
 }
 
@@ -78,6 +90,16 @@ mod imp {
     /// The page's origin, which Ollama has to allow (OLLAMA_ORIGINS).
     pub fn page_origin() -> Option<String> {
         Some(page_origin_js())
+    }
+
+    /// POST what `make` gives.
+    pub fn send_made(
+        url: String,
+        make: impl FnOnce() -> String + Send + 'static,
+        timeout_ms: u32,
+        done: impl FnOnce(Answer) + Send + 'static,
+    ) {
+        send(url, Some(make()), timeout_ms, done);
     }
 
     pub fn send(
@@ -107,4 +129,4 @@ mod imp {
     }
 }
 
-pub use imp::{page_origin, send};
+pub use imp::{page_origin, send, send_made};
