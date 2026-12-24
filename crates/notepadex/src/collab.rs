@@ -5,6 +5,8 @@
 //!   the invitation (one line of text to send by chat or mail) tells the
 //!   others where. More documents can be added to the session.
 //! * Join Session… takes an invitation; the shared documents open in tabs.
+//! * Whoever comes with the invitation waits until the one who shares lets
+//!   them in ([`knocks`]), and the invitation expires.
 //! * Everybody's caret and selections show in the editor in their colour,
 //!   with their name; the Collaborate window lists who is where, goes to
 //!   them or follows them.
@@ -49,6 +51,7 @@ use std::collections::BTreeMap;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 pub use panel::{panel_ui, TITLE as PANEL_TITLE};
 pub use terminal::ui as terminal_ui;
@@ -81,6 +84,19 @@ const RELAY: &str = match option_env!("NOTEPADEX_RELAY") {
 };
 /// How long a name stands at a caret after it moved, in seconds.
 const NAME_SHOWN: f64 = 2.5;
+/// How long invitations may last, in minutes (the same as in
+/// `settings_json::stores`), and how long they do when nothing was chosen.
+const LIFETIMES: [(u64, &str); 4] = [
+    (15, "15 minutes"),
+    (60, "1 hour"),
+    (480, "8 hours"),
+    (1440, "1 day"),
+];
+const LIFETIME: u64 = 60;
+/// How long the question whether to let somebody in takes no click after it
+/// changed, in seconds: a click meant for what was there before is no
+/// answer.
+const CALM: f64 = 0.7;
 
 pub fn handles(id: i32) -> bool {
     (CMD_SHARE..=CMD_TERMINAL).contains(&id)
@@ -225,11 +241,16 @@ pub struct Collab {
     internet: bool,
     /// The address of the relay, or nothing.
     relay: String,
+    /// How long invitations last, in minutes.
+    minutes: u64,
     invitation: String,
     /// What went wrong last, shown in the window.
     problem: String,
     /// When "Copied" stops showing beside the invitation's button.
     copied: f64,
+    /// Who asked to be let in when the question was last shown, and since
+    /// when it looks like that.
+    asking: (Vec<nex_collab::wire::KnockId>, f64),
     loaded: bool,
     /// A folder is to be shared, not the document: this one.
     whole: bool,
@@ -273,6 +294,16 @@ impl Collab {
         self.can_edit = stored["others_can_edit"].as_bool().unwrap_or(true);
         self.internet = stored["internet"].as_bool().unwrap_or(false);
         self.relay = stored["relay"].as_str().unwrap_or(RELAY).into();
+        let minutes = stored["invitation_minutes"].as_u64();
+        self.minutes = minutes
+            .filter(|m| LIFETIMES.iter().any(|l| l.0 == *m))
+            .unwrap_or(LIFETIME);
+    }
+
+    /// How long invitations last.
+    fn lifetime(&mut self) -> Duration {
+        self.load();
+        Duration::from_secs(self.minutes * 60)
     }
 
     /// The name to sign comments with.
@@ -290,6 +321,7 @@ impl Collab {
             "others_can_edit": self.can_edit,
             "internet": self.internet,
             "relay": relay,
+            "invitation_minutes": self.minutes,
         });
         let _ = crate::settings_json::stores::write(
             CONFIG,
@@ -417,7 +449,12 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 }
 
 fn copy_invitation(app: &mut App, ctx: &egui::Context) {
-    let Some(i) = app.collab.session.as_ref().and_then(|s| s.invite()) else {
+    let session = app.collab.session.as_ref();
+    if let Some(s) = session {
+        // it lasts its whole time from now on
+        s.extend_invitation();
+    }
+    let Some(i) = session.and_then(|s| s.invite()) else {
         return;
     };
     ctx.copy_text(i.to_string());
@@ -501,6 +538,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
         can_edit: c.can_edit,
         internet: c.internet,
         relay,
+        lifetime: c.lifetime(),
     };
     match Session::host(&options, wake(ctx)) {
         Ok(s) => {
@@ -734,6 +772,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         call::frame(app, ctx);
     }
     show(app, ctx);
+    knocks(app, ctx);
 }
 
 /// Another folder is shared by somebody else, or none any more.
@@ -813,6 +852,15 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             }
             Event::Joined(name) => app.notify(ctx, format!("{name} joined")),
             Event::Left(name) => app.notify(ctx, format!("{name} left")),
+            Event::Knocked(name) => {
+                app.notify(ctx, format!("{name} wants to join your session"));
+                if !ctx.input(|i| i.focused) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+                        egui::UserAttentionType::Informational,
+                    ));
+                }
+            }
+            Event::Waiting => app.notify(ctx, "Waiting for the person who shares to let you in"),
             Event::Connected => app.notify(ctx, "Connected to the session"),
             Event::Lost => {
                 app.collab.guest.lost();
@@ -1199,8 +1247,13 @@ fn session_status(app: &App) -> Option<(String, String)> {
     let s = app.collab.session.as_ref()?;
     let short = format!("+{}", s.people.len());
     let text = match &s.state {
+        Link::Connecting if s.is_waiting() => "Waiting to be let in…".into(),
         Link::Connecting => "Joining…".into(),
         Link::Reconnecting => "Reconnecting…".into(),
+        _ if !s.knocks().is_empty() => match s.knocks() {
+            [(_, name)] => format!("{name} wants to join"),
+            all => format!("{} people want to join", all.len()),
+        },
         _ => match s.people.len() {
             0 => "Sharing: nobody else yet".into(),
             1..=3 => {
@@ -1224,6 +1277,8 @@ enum Action {
     Join,
     Cancel,
     Copy,
+    /// Makes a new invitation, and copies it.
+    Renew,
     Leave,
     Share,
     /// The folder to share.
@@ -1262,6 +1317,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
     app.collab.load();
     let mut open = true;
     let mut action = None;
+    let waits = app.collab.session.as_ref().is_some_and(|s| s.is_waiting());
     if crate::os_window::escaped(ctx, egui::Id::unique("nex_collaborate")) {
         open = false;
     }
@@ -1279,7 +1335,11 @@ fn show(app: &mut App, ctx: &egui::Context) {
                 Some(Link::Connecting) => {
                     ui.horizontal(|ui| {
                         ui.busy();
-                        ui.label("Joining the session…");
+                        ui.label(if waits {
+                            "Waiting for the person who shares to let you in…"
+                        } else {
+                            "Joining the session…"
+                        });
                     });
                     ui.add_space(8.0);
                     if ui.button("Cancel").clicked() {
@@ -1299,6 +1359,12 @@ fn show(app: &mut App, ctx: &egui::Context) {
         Some(Action::Join) => join(app, ctx),
         Some(Action::Cancel) => over(app),
         Some(Action::Copy) => copy_invitation(app, ctx),
+        Some(Action::Renew) => {
+            if let Some(s) = &app.collab.session {
+                s.new_invitation();
+            }
+            copy_invitation(app, ctx);
+        }
         Some(Action::Leave) => leave(app, ctx),
         Some(Action::Share) => {
             app.collab.problem.clear();
@@ -1459,14 +1525,27 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     );
                 });
             }
+            ui.horizontal(|ui| {
+                let l = ui.label("Invitations expire after:");
+                let now = LIFETIMES.iter().find(|l| l.0 == c.minutes);
+                egui::ComboBox::from_id_salt("collab_lifetime")
+                    .selected_text(now.map_or("", |l| l.1))
+                    .show_ui(ui, |ui| {
+                        for (minutes, name) in LIFETIMES {
+                            ui.selectable_value(&mut c.minutes, minutes, name);
+                        }
+                    })
+                    .response
+                    .labelled_by(l.id);
+            });
             ui.add_space(6.0);
             ui.weak(if web || c.internet && !c.relay.trim().is_empty() {
-                "You get an invitation to send to the others. Whoever has it can join, \
-                     until you end the session. The connection is encrypted between them and \
+                "You get an invitation to send to the others, and are asked \
+                     before anybody who has it gets in. The connection is encrypted between them and \
                      this computer, also when it goes through the relay."
             } else {
-                "You get an invitation to send to the others. Whoever has it can join, \
-                     until you end the session. The connection is encrypted and goes straight \
+                "You get an invitation to send to the others, and are asked \
+                     before anybody who has it gets in. The connection is encrypted and goes straight \
                      to this computer; there is no server in between."
             });
             ui.add_space(8.0);
@@ -1507,6 +1586,88 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     }
 }
 
+/// So many minutes, in words.
+fn span(minutes: u64) -> String {
+    match minutes {
+        1 => "1 minute".into(),
+        // (rounded up, as the minutes are)
+        n if n > 90 => format!("{} hours", n.div_ceil(60)),
+        n => format!("{n} minutes"),
+    }
+}
+
+/// Asks the one who shares whether to let in those who wait for it. It
+/// takes no key, as they may be typing.
+fn knocks(app: &mut App, ctx: &egui::Context) {
+    let Some(s) = app.collab.session.as_ref() else {
+        app.collab.asking.0.clear();
+        return;
+    };
+    let now = ctx.input(|i| i.time);
+    let ids: Vec<_> = s.knocks().iter().map(|k| k.0).collect();
+    if ids != app.collab.asking.0 {
+        app.collab.asking = (ids, now);
+    }
+    if s.knocks().is_empty() {
+        return;
+    }
+    let calm = app.collab.asking.1 + CALM - now;
+    if calm > 0.0 {
+        ctx.request_repaint_after(Duration::from_secs_f64(calm + 0.02));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let types = app.collab.mine.is_shared() && app.collab.mine.typing && s.others_can_edit();
+    #[cfg(target_arch = "wasm32")]
+    let types = false;
+    let gets = match (s.others_can_edit(), types) {
+        (_, true) => {
+            "They will see and edit what you share, and can run any command on this computer in \
+             the terminal you share."
+        }
+        (true, _) => "They will see what you share, and can edit it.",
+        _ => "They will see what you share, and cannot edit it.",
+    };
+    let mut answer = None;
+    egui::Window::new("Let Them In?")
+        .id(egui::Id::unique("nex_collab_knocks"))
+        .order(egui::Order::Foreground)
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
+        .show(ctx, |ui| {
+            ui.set_width(380.0);
+            for (id, name) in s.knocks() {
+                ui.push_id(id, |ui| {
+                    let asks = RichText::new(format!("\"{name}\" wants to join")).strong();
+                    ui.add(egui::Label::new(asks).wrap());
+                    ui.add_enabled_ui(calm <= 0.0, |ui| {
+                        ui.horizontal(|ui| {
+                            if ui.button("Let In").clicked() {
+                                answer = Some((*id, true));
+                            }
+                            if ui.button("Decline").clicked() {
+                                answer = Some((*id, false));
+                            }
+                        });
+                    });
+                    ui.add_space(6.0);
+                });
+            }
+            let gets = RichText::new(gets);
+            let gets = match types {
+                true => gets.color(ui.visuals().warn_fg_color),
+                false => gets,
+            };
+            ui.add(egui::Label::new(gets).wrap());
+            let doubt = "The name is what they typed. If you do not expect them, decline.";
+            ui.add(egui::Label::new(RichText::new(doubt).weak()).wrap());
+        });
+    if let (Some((id, yes)), Some(s)) = (answer, &mut app.collab.session) {
+        s.admit(id, yes);
+        ctx.request_repaint();
+    }
+}
+
 /// The window in a session: the invitation, the people, the documents.
 fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     let c = &app.collab;
@@ -1524,7 +1685,25 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             } else {
                 ui.weak("Send it to the people you want to work with.");
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let hint = "Copies a new one. Those sent before let nobody in any more; who \
+                            is here stays.";
+                if ui.button("New Invitation").on_hover_text(hint).clicked() {
+                    *action = Some(Action::Renew);
+                }
+            });
         });
+        if let Some(left) = s.invitation_left() {
+            ui.weak(match left.as_secs().div_ceil(60) {
+                0 => "The invitation has expired. Copy Invitation makes a new one.".into(),
+                n => format!(
+                    "The invitation expires in {}. Copying it again starts that time anew.",
+                    span(n)
+                ),
+            });
+            // the minutes go on
+            ui.ctx().request_repaint_after(Duration::from_secs(20));
+        }
         ui.add_space(4.0);
         let relay = s.relay().map(|r| r.name()).unwrap_or_default();
         let internet = match s.internet() {

@@ -108,6 +108,46 @@ they are, under `files/`. A folder without `folder.json` was removed, and its de
 it. On the device: `sync-folders.json` (the list), `sync-folders/<id>.json` (what was last agreed
 on) and `sync-versions/<id>/` in the configuration folder.
 
+## End-to-end encryption
+
+**Settings > Cloud Sync... > End-to-End Encryption**, off by default. Turned on, everything sync
+stores (documents, sessions, settings, synced folders) is encrypted on the device, contents and
+names. Losing the password and every device that has the key loses the cloud copy.
+
+**Keys.** A random 32-byte master key is made on the device. `/encrypted/v1/key.json` has it, locked
+with the password in the age format (scrypt, `nex_core::age`), with the state of the encryption and
+a MAC of that state. A new password locks the same key again. On the device the key is in
+`sync-key.json` of the configuration folder, its secret part in the credential store where there is
+one (`NotepadEX` / `cloud-sync-key-<id>`), or in `localStorage` in the web app.
+
+**Files** are at `/encrypted/v1/` plus the path they would have, with the secret part of the path
+sealed (HMAC-SHA256 as synthetic nonce and as key stream, base32, in pieces of 200 characters). Ids
+and fixed names stay as they are. Contents are ChaCha20-Poly1305 with a key derived from
+HMAC-SHA256 of the content (SIV), so the same content gives the same bytes and the hash the service
+reports still tells whether a file changed. The service sees numbers, sizes, times and equal files.
+The MAC of a settings file, manifest or `folder.json` covers its path; documents and files of folders
+can be swapped for one another by the service, which can also withhold files or bring back old ones.
+
+**Turning on.** `key.json` is written first, with the state `turning_on`: a device that sees it and
+has no key syncs nothing until it is given the password. Then every readable file is copied. A new
+listing has to show all copies with the right hashes, and the other devices get 30 seconds to notice,
+before the readable files are deleted (`folder.json` first, so that older versions stop syncing a
+folder instead of deleting its files; a document only at the revision that was copied). Then the state
+is `on`. Until then the readable files are the ones that count, so any device with the key can go on
+after an interruption. Nothing else is synced meanwhile. **Turning off** is the same the other way
+round and deletes `key.json` last.
+
+**When `key.json` disappears**, a device that has the key does not go back to readable files by
+itself: it stops and asks.
+
+**Older versions** see documents and folders vanish: tabs without unsaved text close, folders stop
+syncing with their files in place. What they upload later is readable. It is left alone and counted,
+and **Encrypt Them** takes it in: files that differ from the encrypted one become documents of their
+own or conflicted copies.
+
+Sealed names are longer, about 1.6 times plus 26 characters. OneDrive refuses paths over 400
+characters, so a deep path in a synced folder can become too long; the window lists such files.
+
 ## Layout in Dropbox
 
 One manifest for each session, `/sessions/<session id>/session.json`:
@@ -130,6 +170,8 @@ the same on every device and keeps two documents of the same name apart.
 | --- | --- |
 | `crates/nex-sync` | The engine: OAuth (PKCE), the Dropbox HTTP API, reconciliation. No I/O of its own: HTTP, randomness and the clock come from a `Platform` trait. Tested against a Dropbox in memory (`tests/common`) |
 | `crates/nex-sync/src/host` | The two hosts (feature `host`): a worker thread with blocking HTTP on the desktop, `fetch` and `localStorage` in the browser |
+| `crates/nex-sync/src/crypt.rs`, `src/engine/encryption.rs`, `src/store.rs` | End-to-end encryption: keys and formats, turning it on and off, and sealing on the way to the service |
+| `crates/notepadex/src/cloud/encryption.rs` | Its part of the Cloud Sync window |
 | `crates/nex-sync/src/engine/folders.rs`, `src/host/disk.rs` | Synced folders: the rules, and their files and versions on the disk |
 | `crates/notepadex/src/cloud/icons.rs` | The icons, cards and headings of the Cloud Sync windows |
 | `crates/notepadex/src/cloud/folders.rs` | Synced folders in the Cloud Sync window, open tabs whose file changed, Older Versions |

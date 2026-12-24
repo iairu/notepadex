@@ -19,3 +19,16 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --all-targets
 ```
+
+## Damaged files
+
+The tests also give damaged files to everything that reads files: documents, tables, diagrams, pictures, PDF, notes and settings. A reader may refuse such a file, but it may not crash, run out of memory or hang. With `cargo test` each reader gets 150 files. To run them for longer:
+
+```sh
+NEX_DAMAGED_SECONDS=30 cargo test --release -p nex-damaged
+NEX_DAMAGED_SECONDS=30 cargo test --release -p notepadex damaged::
+```
+
+`NEX_DAMAGED_SECONDS` is the time for each reader. `NEX_DAMAGED_SEED=2` damages the files in other ways, and `NEX_DAMAGED_ONLY=pdf` tests only the readers with that in their name. Files that crash a reader are kept in the folder that the failure names. To repeat one, add `NEX_DAMAGED_FILE=<path>` to `NEX_DAMAGED_ONLY`.
+
+The [Damaged files workflow](../.github/workflows/damaged-files.yml) does the same on GitHub. It is optional and runs only when started by hand. A new reader of files belongs in [`crates/nex-damaged/tests/readers.rs`](../crates/nex-damaged/tests/readers.rs), or in [`crates/notepadex/src/damaged.rs`](../crates/notepadex/src/damaged.rs) when it is part of the program itself.

@@ -15,7 +15,7 @@
 
 use crate::asleep::{Bed, Bedding, Cell, Packer};
 use crate::encoding::{decode, encode, Encoding, Eol};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -97,6 +97,43 @@ impl FileContent {
         doc
     }
 }
+
+/// Characters of a document that its encoding cannot hold: in the file
+/// each becomes a `?`. See [`Document::lost_characters`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lost {
+    /// Each once, in the order of the text.
+    pub chars: Vec<char>,
+    /// How often they are in the text, all together.
+    pub count: usize,
+    pub encoding: Encoding,
+}
+
+impl Lost {
+    /// Whether a save failed only because characters would be lost.
+    pub fn is_reason(e: &io::Error) -> bool {
+        e.get_ref().is_some_and(|e| e.is::<Lost>())
+    }
+}
+
+impl std::fmt::Display for Lost {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        let some: Vec<String> = self.chars.iter().take(10).map(|c| c.to_string()).collect();
+        let more = if self.chars.len() > some.len() {
+            "..."
+        } else {
+            ""
+        };
+        write!(
+            f,
+            "The encoding {} cannot hold these characters of the text, which would be saved as \"?\": {}{more}. Convert the document to UTF-8 to keep them.",
+            self.encoding.display_name(),
+            some.join(" ")
+        )
+    }
+}
+
+impl std::error::Error for Lost {}
 
 /// The state of a document when a save began, for
 /// [`Document::finish_save`].
@@ -339,6 +376,8 @@ pub struct Document {
     /// How the text is written to the file, when not as plain text.
     pub format: Option<std::sync::Arc<dyn FileFormat>>,
     pub encoding: Encoding,
+    /// See [`Document::accept_loss`].
+    loss_accepted: Option<(Encoding, HashSet<char>)>,
     pub eol: Eol,
     pub sel: Selection,
     /// The other selections of a multiple selection (Ctrl+click, column
@@ -509,6 +548,7 @@ impl Document {
             cr_breaks,
             path: None,
             encoding: Encoding::Utf8,
+            loss_accepted: None,
             eol: Eol::platform_default(),
             sel: Selection::default(),
             extra: Vec::new(),
@@ -735,8 +775,80 @@ impl Document {
         encode(&self.text(), self.encoding)
     }
 
+    /// The characters a save would lose, as the encoding cannot hold them,
+    /// but for those of [`Document::accept_loss`]. Nothing is written to a
+    /// file while there are any: saving fails with this as the error
+    /// ([`Lost::is_reason`]).
+    pub fn lost_characters(&self) -> Option<Lost> {
+        if self.format.is_some() || self.is_outside() {
+            return None;
+        }
+        if !matches!(self.encoding, Encoding::Ansi | Encoding::CodePage(_)) {
+            return None;
+        }
+        let accepted = self
+            .loss_accepted
+            .as_ref()
+            .filter(|(e, _)| *e == self.encoding)
+            .map(|(_, chars)| chars);
+        let mut seen = HashSet::new();
+        let mut lost = Lost {
+            chars: Vec::new(),
+            count: 0,
+            encoding: self.encoding,
+        };
+        for chunk in self.rope().chunks() {
+            crate::encoding::lost_characters(chunk, self.encoding, |c| {
+                if !accepted.is_some_and(|a| a.contains(&c)) {
+                    lost.count += 1;
+                    if seen.insert(c) {
+                        lost.chars.push(c);
+                    }
+                }
+            });
+        }
+        (lost.count > 0).then_some(lost)
+    }
+
+    /// From now on `chars` are saved as `?` in the encoding the document
+    /// has: the user said so.
+    pub fn accept_loss(&mut self, chars: &[char]) {
+        let encoding = self.encoding;
+        match &mut self.loss_accepted {
+            Some((e, accepted)) if *e == encoding => accepted.extend(chars),
+            other => *other = Some((encoding, chars.iter().copied().collect())),
+        }
+    }
+
+    /// What [`Document::file_bytes`] would give in `encoding`, whatever
+    /// that cannot hold: for a copy of the file.
+    pub fn file_bytes_in(&self, encoding: Encoding) -> io::Result<Vec<u8>> {
+        if self.format.is_some() || self.is_outside() {
+            return self.file_bytes();
+        }
+        self.sealed(encode(&self.text(), encoding))
+    }
+
+    /// The document as a file that loses nothing, for a copy the user does
+    /// not see being made: in UTF-8 when its encoding cannot hold the text.
+    pub fn whole_bytes(&self) -> io::Result<Vec<u8>> {
+        match self.file_bytes() {
+            Err(e) if Lost::is_reason(&e) => self.file_bytes_in(Encoding::Utf8),
+            bytes => bytes,
+        }
+    }
+
+    /// `plain`, encrypted if the document is.
+    fn sealed(&self, plain: Vec<u8>) -> io::Result<Vec<u8>> {
+        match &self.encryption {
+            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
+            None => Ok(plain),
+        }
+    }
+
     /// What goes into the document's file: [`Document::to_bytes`], or for a
     /// password-protected document those bytes encrypted as an age file.
+    /// Fails when characters would be lost ([`Document::lost_characters`]).
     pub fn file_bytes(&self) -> io::Result<Vec<u8>> {
         if self.is_outside() {
             return Err(io::Error::new(
@@ -744,14 +856,14 @@ impl Document {
                 "the text of this huge file is not in memory",
             ));
         }
+        if let Some(lost) = self.lost_characters() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, lost));
+        }
         let plain = match &self.format {
             Some(f) => f.to_file(self)?,
             None => self.to_bytes(),
         };
-        match &self.encryption {
-            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
-            None => Ok(plain),
-        }
+        self.sealed(plain)
     }
 
     /// A document from the decrypted content of an age file, protected with
@@ -818,6 +930,9 @@ impl Document {
     /// can be edited on meanwhile. It stays modified until
     /// [`Document::finish_save`].
     pub fn begin_save(&mut self) -> io::Result<(FileContent, SaveMark)> {
+        if let Some(lost) = self.lost_characters() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, lost));
+        }
         let text = match &self.format {
             _ if self.is_outside() => {
                 return Err(io::Error::new(
@@ -3759,5 +3874,25 @@ mod tests {
         d.undo();
         assert!(d.change_since(&now).is_some());
         assert_eq!(d.clone().change_since(&now), None);
+    }
+
+    #[test]
+    fn saving_loses_no_characters_unasked() {
+        let mut d = Document::with_text("a → b → 日\n", false);
+        d.encoding = Encoding::CodePage(1252);
+        let lost = d.lost_characters().unwrap();
+        assert_eq!((lost.count, &lost.chars[..]), (3, &['→', '日'][..]));
+        assert!(Lost::is_reason(&d.file_bytes().unwrap_err()));
+        assert!(d.begin_save().is_err_and(|e| Lost::is_reason(&e)));
+        assert_eq!(d.whole_bytes().unwrap(), "a → b → 日\n".as_bytes());
+        // only what was accepted, and only in that encoding
+        d.accept_loss(&['→']);
+        assert_eq!(d.lost_characters().unwrap().chars, ['日']);
+        d.accept_loss(&['日']);
+        assert_eq!(d.file_bytes().unwrap(), b"a ? b ? ?\n");
+        d.encoding = Encoding::CodePage(1251);
+        assert_eq!(d.lost_characters().unwrap().count, 3);
+        d.encoding = Encoding::Utf8;
+        assert_eq!(d.lost_characters(), None);
     }
 }

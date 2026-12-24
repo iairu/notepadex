@@ -30,6 +30,7 @@
 //! folder deeper than documents.
 
 use super::{Action, Remote, SyncEngine};
+use crate::crypt;
 use crate::platform::{Platform, SyncError};
 use crate::store::{FileMeta, WriteMode};
 use serde::{Deserialize, Serialize};
@@ -135,9 +136,55 @@ impl SyncEngine {
         if name.is_empty() {
             return;
         }
-        let hash = self.content_hash(&bytes);
+        let hash = self.setting_hash(name, &bytes);
         self.settings
             .insert(name.to_owned(), LocalSetting { bytes, hash });
+    }
+
+    /// The hash the service reports for this settings file.
+    fn setting_hash(&self, name: &str, bytes: &[u8]) -> String {
+        self.store.hash(&crypt::context(&path_of(name)), bytes)
+    }
+
+    /// Another key is in use, or none: the hashes of what the host has.
+    pub(super) fn hash_settings_again(&mut self) {
+        let mut settings = std::mem::take(&mut self.settings);
+        for (name, local) in &mut settings {
+            local.hash = self.setting_hash(name, &local.bytes);
+        }
+        self.settings = settings;
+    }
+
+    /// What this device and the cloud agreed on, for the copies `moved`
+    /// (path, hash and new revision and hash) that another key made; call
+    /// it with the hashes of the host's files as they were before and as
+    /// they are now. What is not known any more is taken from the cloud.
+    pub(super) fn carry_settings(
+        &mut self,
+        before: &BTreeMap<String, LocalSetting>,
+        moved: impl Fn(&str, &str) -> Option<SettingBase>,
+    ) {
+        let bases = std::mem::take(&mut self.settings_base);
+        for (k, base) in bases {
+            let local = before
+                .iter()
+                .find(|(name, old)| key(name) == k && old.hash == base.hash)
+                .and_then(|(name, _)| self.settings.get(name));
+            let base = moved(&path_of(&k), &base.hash).or_else(|| {
+                Some(SettingBase {
+                    rev: String::new(),
+                    hash: local?.hash.clone(),
+                })
+            });
+            if let Some(base) = base {
+                self.settings_base.insert(k, base);
+            }
+        }
+        self.settings_key = self.store.key_id().map(str::to_owned);
+    }
+
+    pub(super) fn local_settings(&self) -> BTreeMap<String, LocalSetting> {
+        self.settings.clone()
     }
 
     /// Stops syncing a settings file. Its copy in the cloud stays.
@@ -189,6 +236,11 @@ impl SyncEngine {
         token: &str,
         actions: &mut Vec<Action>,
     ) -> Result<Option<SyncError>, SyncError> {
+        if self.settings_key.as_deref() != self.store.key_id() {
+            // Noted with another key: the hashes say nothing now.
+            self.settings_base.clear();
+            self.settings_key = self.store.key_id().map(str::to_owned);
+        }
         let mut first = None;
         let names: Vec<String> = self.settings.keys().cloned().collect();
         for name in names {
@@ -219,7 +271,7 @@ impl SyncEngine {
             }
             match self.store.download(platform, token, &remote.path).await {
                 Ok((meta, bytes)) => {
-                    let hash = self.content_hash(&bytes);
+                    let hash = self.setting_hash(&remote.name, &bytes);
                     self.agree_setting(&k, &meta, &hash);
                     self.settings.insert(
                         remote.name.clone(),
@@ -316,7 +368,7 @@ impl SyncEngine {
             return Ok(());
         }
         let (meta, bytes) = self.store.download(platform, token, &remote.path).await?;
-        let hash = self.content_hash(&bytes);
+        let hash = self.setting_hash(name, &bytes);
         self.agree_setting(&k, &meta, &hash);
         if let Some(local) = self.settings.get_mut(name) {
             local.bytes = bytes.clone();

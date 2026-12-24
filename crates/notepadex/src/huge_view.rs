@@ -383,6 +383,9 @@ struct View {
     /// the rows.
     part: Option<code::Part>,
     colors: code::Colors,
+    /// A character that was typed or put in by Replace and that the
+    /// encoding cannot hold: to be told of.
+    lost: Option<char>,
 }
 
 impl View {
@@ -408,6 +411,7 @@ impl View {
             folds: Folds::default(),
             part: None,
             colors: Vec::new(),
+            lost: None,
         }
     }
 
@@ -436,6 +440,7 @@ impl View {
     fn edit(&mut self, range: Option<Range<u64>>, text: &str, typing: bool) {
         if let Ok(d) = &mut self.doc {
             let range = range.unwrap_or(d.sel.range());
+            nex_core::lost_characters(text, d.encoding(), |c| self.lost = Some(c));
             let len = d.snapshot().codec().encode(text).len() as u64;
             self.folds.follow(&range, len);
             d.replace(range, text, typing);
@@ -586,6 +591,7 @@ impl View {
             let Ok(q) = self.find.query(s.codec()) else {
                 return;
             };
+            nex_core::lost_characters(&self.find.with, d.encoding(), |c| self.lost = Some(c));
             let with = Replacement::new(&self.find.with, &q, s.codec());
             let one = s.replace_all(&q, &with, sel.clone(), 1, &Progress::default());
             if let (Ok((new, 1)), Ok(d)) = (one, &mut self.doc) {
@@ -606,6 +612,7 @@ impl View {
         let Ok(q) = self.find.query(s.codec()) else {
             return;
         };
+        nex_core::lost_characters(&self.find.with, d.encoding(), |c| self.lost = Some(c));
         let with = Replacement::new(&self.find.with, &q, s.codec());
         self.job = Some(Job::start(ctx, "Replacing", move |p| {
             let all = s.start()..s.len();
@@ -1118,6 +1125,18 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
         let Some(v) = app.huge.views.get_mut(&id) else {
             continue;
         };
+        if let (Some(c), Ok(d)) = (v.lost.take(), &v.doc) {
+            let encoding = d.encoding().display_name();
+            app.notify(
+                ctx,
+                format!(
+                    "The encoding of this file, {encoding}, cannot hold \"{c}\": it is a \"?\" now"
+                ),
+            );
+            // (the view is borrowed from the app again)
+            ctx.request_repaint();
+            continue;
+        }
         let Some(job) = &v.job else { continue };
         let done = match job.done.try_recv() {
             Ok(done) => done,
