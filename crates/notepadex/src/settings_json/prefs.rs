@@ -1105,6 +1105,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "pdf_panel",
+        "NotepadEXView/pdfPanel",
+        Text,
+        "The panel with the contents and comments of a PDF: \"yes\", \"no\" or \"auto\"",
+    ),
+    (
+        "view",
         "pdf_viewer",
         "NotepadEXView/pdfViewer",
         Bool,
@@ -1185,6 +1192,8 @@ const NOT_HERE: &[&str] = &[
     "NotepadEXView/docking",
     "NotepadEXView/helpPage",
     "DockingManager/",
+    // done to the system at once, which keeps it
+    "IDC_CHECK_COMMANDLINETOOLS",
     // "format_on_save"
     "NotepadEXView/formatOnSave",
     // "tab_size", "hard_tabs" and "backspace_unindents", also per language
@@ -1642,7 +1651,7 @@ fn find<'a>(root: &'a Value, p: &Pref) -> Option<&'a Value> {
 /// How a value of `settings.json` goes into a setting. A View setting that
 /// is not in the table has no kind of its own.
 fn stored(p: &Pref, v: &Value) -> Result<Option<String>, String> {
-    let bare = p.page.is_none() && p.what.is_empty();
+    let bare = p.page.is_none() && matches!(p.held, Text) && p.name != "localization";
     match v {
         Value::Bool(_) if bare => Bool.stored(v),
         Value::Number(n) if bare => Ok(Some(n.to_string())),
