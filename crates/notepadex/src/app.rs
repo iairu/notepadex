@@ -2204,6 +2204,10 @@ impl App {
             );
             return false;
         }
+        // a file of somebody else's folder is saved there
+        if !ask && crate::collab::save(self, index) {
+            return true;
+        }
         // a huge file: in the background (crate::huge_view)
         let shown = crate::views::document_index(self, index);
         if crate::huge_view::shows(self, shown) {
@@ -2252,6 +2256,7 @@ impl App {
         // a copy of a remote file goes to its server
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
+        crate::collab::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
@@ -3253,6 +3258,7 @@ impl App {
             }
             crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
             crate::help::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Help),
+            crate::collab::CMD_PANEL => self.panels.is_open(crate::panels::Panel::SharedProject),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),

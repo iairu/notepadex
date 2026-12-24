@@ -752,7 +752,7 @@ pub fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
 }
 
 /// The icon of a file or folder without an icon theme.
-fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme::Theme) {
+pub fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme::Theme) {
     let c = r.center();
     if dir {
         let colour = Color32::from_rgb(0xDC, 0xB6, 0x7A);
