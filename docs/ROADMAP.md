@@ -146,7 +146,8 @@ Principles:
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a
-  document removes it from the cloud. See [SYNC.md](SYNC.md).
+  document removes it from the cloud. Synced folders keep whole folders the same on every
+  desktop, with merging and older versions. See [SYNC.md](SYNC.md).
 
 ### Web app (done)
 
@@ -202,7 +203,8 @@ Sessions (`nex-session`): every window has a session that comes back at the next
 unsaved text included, so quitting the last window does not ask about unsaved documents. A
 second launch hands its files to the running NotepadEX, which adds them to its session; when
 NotepadEX is not running they join the previous session. Windows that were open at the last
-quit come back as windows of their own. Command line: the Notepad++ switches plus
+quit come back as windows of their own. The split views come back in their places and sizes, and
+each document as it was shown (log viewer, Live Markdown, hex, a drawing as its text). Command line: the Notepad++ switches plus
 `--session <id>` and `--new-window`.
 
 ### M6: panels and views (done)
@@ -236,7 +238,7 @@ interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
 history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
-Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions, UMLet diagrams
+Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files, checkpoints and several jobs at once, each in a git worktree of its own), Dropbox sync with synced sessions, UMLet diagrams
 (crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
 Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas), and conversion between those
 formats, UMLet and canvases (crate `nex-redraw`).

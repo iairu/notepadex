@@ -86,7 +86,7 @@ pub struct Images {
     /// View > Image Viewer.
     pub enabled: bool,
     /// Tabs shown as text (by tab id).
-    as_text: HashSet<u64>,
+    pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
 }
 
