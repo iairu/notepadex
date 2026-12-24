@@ -1741,6 +1741,7 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 if nex_core::fs::rename(from, to).is_ok() {
                     for t in &mut app.tabs {
                         if t.doc.path.as_deref() == Some(from.as_path()) {
+                            app.watch.renamed(t.id, to);
                             t.doc.path = Some(to.clone());
                         }
                     }

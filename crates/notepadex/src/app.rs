@@ -305,6 +305,8 @@ pub struct App {
     pub saves: crate::saving::Saves,
     /// Saves that would lose characters, and wait for an answer.
     pub lossy: crate::lossy_save::Questions,
+    /// Files another program changed before they were saved.
+    pub overwrites: crate::overwrite::Questions,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -501,6 +503,8 @@ pub struct App {
     /// Recent files, last used folder and the other state of Preferences >
     /// New Document to Backup.
     pub file_prefs: crate::file_prefs::State,
+    /// Documents closed without saving that can come back.
+    pub closed_unsaved: crate::closed_unsaved::State,
     /// `config.xml`: Preferences and View toggles kept between launches.
     pub config: crate::config::Config,
     /// Notepad++ plugins (DLLs, Windows only).
@@ -1365,6 +1369,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             saves: Default::default(),
             lossy: Default::default(),
+            overwrites: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -1490,6 +1495,7 @@ impl App {
             convert: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
+            closed_unsaved: Default::default(),
             config: Default::default(),
             npp: Default::default(),
             nexplugins: Default::default(),
@@ -1527,6 +1533,8 @@ impl App {
         crate::crash::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::startup(&mut app, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::replace_files::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
@@ -2123,6 +2131,10 @@ impl App {
             if crate::lossy_save::asks(self, i) {
                 return;
             }
+            // and one whose file another program changed
+            if crate::overwrite::asks(self, i) {
+                return;
+            }
             // and what is being saved is closed once it is written
             if crate::saving::of_tab(self, i) {
                 crate::saving::wait_box(self, ctx);
@@ -2223,8 +2235,10 @@ impl App {
                     }
                     self.close_queue.pop_front();
                     // discard: drop the tab even though it is dirty
+                    let copy = crate::closed_unsaved::take(self, i);
                     let tab_id = self.tabs[i].id;
                     self.close_tab(tab_id);
+                    crate::closed_unsaved::keep(self, copy);
                 }
                 Some(SaveOrNot::Cancel) => {
                     self.close_queue.clear();
@@ -4276,6 +4290,7 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
+        crate::closed_unsaved::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
@@ -4314,6 +4329,7 @@ impl App {
         // files that were saved in the background
         crate::crash::part("saving", || crate::saving::frame(self, &ctx));
         crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
+        crate::crash::part("overwrite", || crate::overwrite::frame(self, &ctx));
 
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
@@ -5314,6 +5330,7 @@ impl App {
         part("database", || crate::database::frame(self, &ctx));
         part("scripts", || crate::scripts::frame(self, &ctx));
         part("http_client", || crate::http_client::frame(self, &ctx));
+        part("closed_unsaved", || crate::closed_unsaved::frame(self));
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));
         part("wrap_column", || crate::wrap_column::frame(self, &ctx));

@@ -1140,6 +1140,7 @@ impl App {
             _ if crate::search_ops::run(self, ctx, id) => {}
             _ if crate::file_ops::run(self, ctx, id) => edited = false,
             _ if crate::file_prefs::run(self, id) => edited = false,
+            _ if crate::closed_unsaved::run(self, id) => edited = false,
             _ if crate::view_ops::run(self, ctx, id) => edited = false,
             _ if crate::syntax::run_command(self, ctx, id) => edited = false,
             _ if crate::lsp::run_command(self, ctx, id) => {}

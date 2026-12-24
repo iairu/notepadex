@@ -9,6 +9,7 @@ use crate::resources::cmd;
 
 pub fn update(app: &mut App) {
     crate::file_prefs::load(app);
+    crate::closed_unsaved::look_again(app);
     app.palette.live = entries(app);
 }
 
@@ -61,6 +62,9 @@ pub fn entries(app: &App) -> Vec<Entry> {
     }
     for (id, path) in (crate::file_prefs::ID_RECENT..).zip(&app.file_prefs.recent) {
         add(format!("File: Recent Files: {}", path.display()), id);
+    }
+    for (id, name) in crate::closed_unsaved::entries(app) {
+        add(format!("File: Closed Without Saving: {name}"), id);
     }
     out
 }

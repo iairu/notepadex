@@ -268,6 +268,7 @@ pub fn follow(app: &mut App, from: &Path, to: &Path) {
             let moved = crate::note_links::moved_path(p, &real_from, &real_to)
                 .or_else(|| crate::note_links::moved_path(p, from, to));
             if let Some(moved) = moved {
+                app.watch.renamed(tab.id, &moved);
                 tab.doc.path = Some(moved);
             }
         }

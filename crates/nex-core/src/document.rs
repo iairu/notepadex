@@ -27,7 +27,9 @@ use text::{
 mod history;
 pub use history::{set_undo_limit, undo_limit, DEFAULT_UNDO_LIMIT};
 
-/// The text of a document at one moment ([`Document::frozen_text`]).
+/// The text of a document at one moment ([`Document::frozen_text`]). A clone
+/// shares the text.
+#[derive(Clone)]
 pub struct FrozenText {
     rope: Rope,
     cr_breaks: bool,
@@ -400,6 +402,9 @@ pub struct Document {
     /// Counts how often the document was marked as unsaved whatever its
     /// undo history says: a save that began before does not undo that.
     unsaved_marks: u64,
+    /// The text the file was last read or written with, see
+    /// [`Document::saved_text`].
+    saved_state: Option<TextState>,
     /// Open [`Document::begin_undo_group`] calls and the selection when
     /// the outermost one began.
     open_groups: u32,
@@ -471,6 +476,7 @@ impl Clone for Document {
         doc.outside = self.outside;
         if self.is_dirty() {
             doc.saved_top = None;
+            doc.saved_state = None;
         }
         for line in self.bookmarks() {
             doc.toggle_bookmark(line);
@@ -541,7 +547,7 @@ impl Document {
     /// A document over `text` (with LFs for CRs when `cr_breaks`).
     fn with_text(text: &str, cr_breaks: bool) -> Self {
         let buffer = new_buffer(Rope::from(text), cr_breaks);
-        Document {
+        let mut doc = Document {
             born: buffer.version(),
             buffer: Cell::new(buffer),
             settled: Default::default(),
@@ -556,6 +562,7 @@ impl Document {
             mergeable: None,
             saved_top: Some(None),
             unsaved_marks: 0,
+            saved_state: None,
             open_groups: 0,
             group: None,
             revision: 0,
@@ -574,7 +581,9 @@ impl Document {
             asleep_marks: Default::default(),
             outside: None,
             lineage: next_lineage(),
-        }
+        };
+        doc.saved_state = Some(doc.text_state());
+        doc
     }
 
     /// The stand-in of a file that is too large to load and stays on the
@@ -708,6 +717,7 @@ impl Document {
         doc.unsaved_marks = self.unsaved_marks;
         if self.is_dirty() {
             doc.saved_top = None;
+            doc.saved_state = None;
         }
         for line in self.bookmarks() {
             if line < doc.len_lines() {
@@ -923,7 +933,26 @@ impl Document {
             c.2 = true;
         }
         self.saved_top = Some(self.undo_top());
+        self.saved_state = Some(self.text_state());
         self.mergeable = None;
+    }
+
+    /// The text as it was when the document was last read, saved or
+    /// declared saved: what a change made since, here or in the file, began
+    /// from. `None` when that is not known (any more). A document made from
+    /// unsaved text and [marked as modified](Document::mark_dirty) gives
+    /// that text: only its host knows that no file had it.
+    pub fn saved_text(&self) -> Option<String> {
+        if self.is_outside() {
+            return None;
+        }
+        let then = self.saved_state.as_ref()?;
+        let (first, _) = self.since(then)?;
+        let rope = match first {
+            Some((before, version)) => before.rope_for_version(version),
+            None => self.buffer.rope_for_version(&then.version),
+        };
+        Some(self.to_external(rope.to_string()))
     }
 
     /// Takes what a save has to write, for another thread: the document
@@ -971,6 +1000,7 @@ impl Document {
             return true;
         }
         self.saved_top = (mark.unsaved_marks == self.unsaved_marks).then_some(mark.top);
+        self.saved_state = Some(mark.text.clone());
         // Change History: all is saved but what changed since (thousands of
         // edits later that is not known, and all stays unsaved)
         if let Some(since) = self.edits_since(&mark.text) {
@@ -3148,6 +3178,23 @@ mod tests {
         // another document took its place
         let mut other = d.clone();
         assert!(!other.finish_save(&mark) && other.is_dirty());
+    }
+
+    #[test]
+    fn the_text_of_the_file_is_known() {
+        let mut doc = Document::from_bytes(b"one\r\ntwo\r\n");
+        assert_eq!(doc.saved_text().as_deref(), Some("one\r\ntwo\r\n"));
+        doc.replace_range(0, 3, "1");
+        doc.mark_dirty();
+        assert_eq!(doc.saved_text().as_deref(), Some("one\r\ntwo\r\n"));
+        let (_, mark) = doc.begin_save().unwrap();
+        doc.replace_range(0, 1, "uno");
+        doc.finish_save(&mark);
+        assert_eq!(doc.saved_text().as_deref(), Some("1\r\ntwo\r\n"));
+        doc.mark_clean();
+        assert_eq!(doc.saved_text(), Some(doc.text()));
+        doc.replace_range(0, 3, "");
+        assert_eq!(doc.clone().saved_text(), None);
     }
 
     #[test]

@@ -224,6 +224,120 @@ fn chosen(app: &App, i: usize) -> Option<&'static Language> {
     app.lsp.chosen.get(&app.tabs[i].id).copied()
 }
 
+/// Tab `i` as a session has it. `snapshot`: with its unsaved text.
+fn tab_state(
+    app: &App,
+    i: usize,
+    clone_of: Option<usize>,
+    snapshot: bool,
+    text_of: &mut impl FnMut(&Document) -> String,
+) -> TabState {
+    let t = &app.tabs[i];
+    let d = crate::views::document_index(app, i);
+    let doc = &app.tabs[d].doc;
+    // a huge file is kept as its path only
+    let outside = doc.is_outside();
+    let sel = if outside {
+        let (anchor, caret) = crate::huge_view::selection(app, d);
+        nex_core::Selection { anchor, caret }
+    } else if d != i {
+        t.split.saved_sel.unwrap_or(t.doc.sel)
+    } else {
+        doc.sel
+    };
+    let dirty = doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted() && !outside;
+    // In the browser there is no file to read back.
+    let keep_text = clone_of.is_none()
+        && !doc.is_encrypted()
+        && !outside
+        && (crate::platform::IS_WEB || dirty || doc.path.is_none());
+    TabState {
+        name: t.doc.path.as_ref().map(|p| p.display().to_string()),
+        untitled: t.untitled.clone(),
+        text: keep_text.then(|| text_of(doc)),
+        encoding: encoding_name(doc.encoding),
+        eol: eol_name(doc.eol).into(),
+        dirty,
+        caret: sel.caret,
+        sync: app.cloud.doc_id(t.id).map(str::to_owned),
+        anchor: (sel.anchor != sel.caret).then_some(sel.anchor),
+        first_line: t.view.visible_lines.0,
+        lang: chosen(app, i).map(lang_key),
+        marks: doc.bookmarks().collect(),
+        folds: doc.folded_lines().into_iter().collect(),
+        view: crate::views::view_of(app, i),
+        shown: crate::views::is_shown(app, i),
+        clone_of,
+        read_only: app
+            .logs
+            .own_read_only(app.tabs[d].id)
+            .unwrap_or(app.tabs[d].view.read_only && !app.tabs[d].view.monitoring),
+        pinned: t.pinned,
+        colour: t.colour,
+        rtl: t.view.rtl,
+        disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
+        backup: None,
+        part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
+        text_file: None,
+        shown_as: Some(
+            (crate::shown_as::of(app, i).into_iter())
+                .map(str::to_owned)
+                .collect(),
+        ),
+    }
+}
+
+/// What document `i` has to come back with once its tab is closed, and its
+/// text.
+pub fn unsaved(app: &App, i: usize) -> (TabState, nex_core::FrozenText) {
+    let state = tab_state(app, i, None, true, &mut |_| String::new());
+    let state = TabState {
+        text: None,
+        // it left the cloud when it was closed
+        sync: None,
+        view: 0,
+        shown: true,
+        ..state
+    };
+    (state, app.tabs[i].doc.frozen_text())
+}
+
+/// Opens a document of [`unsaved`] with its text. Beside its file, when that
+/// is open already, it is a document of its own. Returns its tab; none when
+/// the user is asked about its file first (the Network Path Warning).
+pub fn bring_back(app: &mut App, t: TabState) -> Option<u64> {
+    let is_open = t.name.as_deref().is_some_and(|name| {
+        let is_it = |x: &crate::app::Tab| x.doc.path.as_deref() == Some(Path::new(name));
+        app.tabs.iter().any(is_it)
+    });
+    let t = match without_file(&t).filter(|_| is_open) {
+        Some(own) => own,
+        None => t,
+    };
+    let before: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
+    let session = Session {
+        tabs: vec![t],
+        ..Default::default()
+    };
+    open(app, &session, false);
+    let new = app.tabs.iter().position(|t| !before.contains(&t.id))?;
+    app.activate(new);
+    Some(app.tabs[new].id)
+}
+
+/// Everything on screen is in the stored session, unsaved text included.
+pub fn is_stored(app: &App) -> bool {
+    let state = &app.session;
+    state.persist
+        && crate::file_prefs::snapshot_mode(app)
+        && !state.underway
+        && !state.failed
+        && state
+            .stored
+            .as_ref()
+            .is_some_and(|(old, _)| *old == print(app))
+}
+
 /// The open tabs as a session's, with the index in `app.tabs` of each, and
 /// the session index of the focused tab. Caret and anchor are char indices.
 /// `text_of` gives what is kept as the text of a document.
@@ -253,63 +367,10 @@ fn snapshot_tabs(
     let tabs = kept
         .iter()
         .map(|&i| {
-            let t = &app.tabs[i];
             // a clone's stand-in: its twin holds the document
             let d = crate::views::document_index(app, i);
             let clone_of = (d != i).then(|| index_of(d)).flatten();
-            let doc = &app.tabs[d].doc;
-            // a huge file is kept as its path only
-            let outside = doc.is_outside();
-            let sel = if outside {
-                let (anchor, caret) = crate::huge_view::selection(app, d);
-                nex_core::Selection { anchor, caret }
-            } else if d != i {
-                t.split.saved_sel.unwrap_or(t.doc.sel)
-            } else {
-                doc.sel
-            };
-            let dirty =
-                doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted() && !outside;
-            // In the browser there is no file to read back.
-            let keep_text = clone_of.is_none()
-                && !doc.is_encrypted()
-                && !outside
-                && (crate::platform::IS_WEB || dirty || doc.path.is_none());
-            let state = TabState {
-                name: t.doc.path.as_ref().map(|p| p.display().to_string()),
-                untitled: t.untitled.clone(),
-                text: keep_text.then(|| text_of(doc)),
-                encoding: encoding_name(doc.encoding),
-                eol: eol_name(doc.eol).into(),
-                dirty,
-                caret: sel.caret,
-                sync: app.cloud.doc_id(t.id).map(str::to_owned),
-                anchor: (sel.anchor != sel.caret).then_some(sel.anchor),
-                first_line: t.view.visible_lines.0,
-                lang: chosen(app, i).map(lang_key),
-                marks: doc.bookmarks().collect(),
-                folds: doc.folded_lines().into_iter().collect(),
-                view: crate::views::view_of(app, i),
-                shown: crate::views::is_shown(app, i),
-                clone_of,
-                read_only: app
-                    .logs
-                    .own_read_only(app.tabs[d].id)
-                    .unwrap_or(app.tabs[d].view.read_only && !app.tabs[d].view.monitoring),
-                pinned: t.pinned,
-                colour: t.colour,
-                rtl: t.view.rtl,
-                disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
-                backup: None,
-                part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
-                text_file: None,
-                shown_as: Some(
-                    (crate::shown_as::of(app, i).into_iter())
-                        .map(str::to_owned)
-                        .collect(),
-                ),
-            };
-            (i, state)
+            (i, tab_state(app, i, clone_of, snapshot, &mut text_of))
         })
         .collect();
     let active = index_of(app.active).unwrap_or(0);
@@ -1235,12 +1296,12 @@ fn store_open(app: &mut App) -> Option<bool> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     js_sys::Date::now() as u64
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     nex_session::now_ms()
 }
 

@@ -315,6 +315,10 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return app.tabs[i].doc.write_to(Path::new(&path)).is_ok() as isize;
             }
             let ok = app.tabs[i].doc.save_as(Path::new(&path)).is_ok();
+            if ok {
+                let id = app.tabs[i].id;
+                app.watch.synced(id, path.into());
+            }
             ok as isize
         }
         NPPM_SAVEFILE => {
@@ -993,6 +997,10 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
         ask::COMMAND => {
             command(app, r.number()? as i32);
             done(0)
+        }
+        ask::NEEDS_INSIDE => {
+            win::needs_inside(app, pid, &r.text()?);
+            done(FALSE)
         }
         _ => None,
     }
