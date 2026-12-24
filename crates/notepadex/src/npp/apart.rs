@@ -1,4 +1,4 @@
-//! The process a Notepad++ plugin runs in when it is kept apart from
+//! The process a Notepad++ plugin runs in, unless it has to be inside
 //! NotepadEX: loads the DLL, and stands in for Notepad++.
 //!
 //! The plugin gets the handles of three windows of this process: one that
@@ -46,6 +46,9 @@ pub mod ask {
     pub const SAVE_SESSION: isize = 7;
     /// A menu command (`WM_COMMAND`).
     pub const COMMAND: isize = 8;
+    /// The plugin does something that only works inside NotepadEX. With the
+    /// name of the plugin it has a message for (`NPPM_MSGTOPLUGIN`), or none.
+    pub const NEEDS_INSIDE: isize = 9;
 }
 
 /// `SCI_GETCHARACTERPOINTER`: the text a view had when it was last asked for.
@@ -83,6 +86,8 @@ thread_local! {
     static CALLS: RefCell<VecDeque<(usize, usize, Vec<u8>)>> =
         const { RefCell::new(VecDeque::new()) };
     static IDLE: Cell<bool> = const { Cell::new(false) };
+    /// NotepadEX knows that the plugin took over the window.
+    static TOLD: Cell<bool> = const { Cell::new(false) };
 }
 
 static THREAD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
@@ -212,11 +217,43 @@ unsafe extern "system" fn control_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
 /// Does what NotepadEX asked for and tells it so.
 fn done(kind: usize, id: usize, bytes: &[u8]) {
     let result = execute(kind, &mut Reader(bytes)).unwrap_or_default();
+    // NotepadEX knows the plugin once it is loaded
+    let known = !matches!(kind, kind::LOAD | kind::QUIT);
+    if known && !TOLD.with(|t| t.get()) && takes_over() {
+        TOLD.with(|t| t.set(true));
+        ask(Writer::default().number(ask::NEEDS_INSIDE).text(""));
+    }
     let (to, from) = (ASK_AT.with(|a| a.get()), CONTROL.with(|c| c.get()));
     send(to, from, kind::DONE, id, &result, None);
     if kind == kind::QUIT {
         std::process::exit(0);
     }
+}
+
+/// Whether the plugin reads the messages of the main window, or shows a
+/// window of its own in it: the windows here only stand in for the real
+/// ones, so neither does anything.
+fn takes_over() -> bool {
+    let (npp, known) = plugin(|p| {
+        let docked = p.docked.iter().map(|d| d.client);
+        let known: Vec<HWND> = p.sci.iter().copied().chain(docked).collect();
+        (p.npp, known)
+    });
+    // SAFETY: windows of this thread.
+    unsafe {
+        if GetWindowLongPtrW(npp, GWLP_WNDPROC) != npp_proc as *const () as isize {
+            return true;
+        }
+        let mut w = GetWindow(npp, GW_CHILD);
+        while !w.is_null() {
+            let shown = GetWindowLongPtrW(w, GWL_STYLE) as u32 & WS_VISIBLE != 0;
+            if shown && !known.contains(&w) {
+                return true;
+            }
+            w = GetWindow(w, GW_HWNDNEXT);
+        }
+    }
+    false
 }
 
 fn execute(kind: usize, r: &mut Reader) -> Option<Vec<u8>> {
@@ -483,11 +520,23 @@ unsafe fn nppm(msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 _ => s.path as isize,
             }
         }
+        // what it points at means nothing to a plugin in another process
+        NPPM_MSGTOPLUGIN => {
+            let module = from_wide(w as *const u16);
+            let own = plugin(|p| {
+                let name = p.dll.file_name()?.to_string_lossy();
+                let own = name.eq_ignore_ascii_case(&module);
+                own.then(|| p.loaded.as_ref().map(|l| l.message_proc))?
+            });
+            if let Some(f) = own {
+                f(msg, w, l);
+                return 1;
+            }
+            ask(Writer::default().number(ask::NEEDS_INSIDE).text(&module)).0
+        }
         _ => {
             let none = &mut |_: Param, _: usize| 0;
             let Some(packed) = wire::pack(false, msg, w, l, none) else {
-                // NPPM_MSGTOPLUGIN and the like: the other plugin is in
-                // another process
                 return 0;
             };
             let q = Writer::default().number(ask::NPP).number(msg as isize);
