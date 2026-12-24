@@ -19,6 +19,7 @@ pub mod lang;
 mod oem;
 pub mod panics;
 pub mod safe_write;
+pub mod seal;
 mod search;
 mod search_text;
 pub mod ssh;

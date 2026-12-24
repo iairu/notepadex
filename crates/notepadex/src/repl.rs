@@ -1406,7 +1406,15 @@ mod desktop {
         let Some((root, used)) = crate::python_env::for_tab(app, di) else {
             return (None, Vec::new());
         };
-        let envs = crate::python_env::all(app, &root);
+        let mut envs = crate::python_env::all(app, &root);
+        // those that came with a project nobody trusts are not even asked
+        // for their kernel
+        let all = envs.len();
+        envs.retain(|e| !crate::trust::held_with(app, &root, &e.prefix));
+        let used = used.filter(|e| !crate::trust::held_with(app, &root, &e.prefix));
+        if envs.len() < all {
+            crate::trust::held(&root, "its Python environment in notebooks");
+        }
         let known = &mut app.repl.native.environments;
         let mut spec = |e: &PythonEnv| {
             let made = || {

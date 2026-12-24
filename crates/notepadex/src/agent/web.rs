@@ -7,7 +7,7 @@
 
 use super::ollama::{self, Event, Model};
 use super::providers::{self, ChatRequest, ChatStream, ClaudeStream, Provider};
-use super::{rules, secrets, tools, CallState};
+use super::{reach, rules, secrets, tools, CallState};
 use crate::app::App;
 use crate::platform::web_fs;
 use js_sys::Array;
@@ -304,6 +304,25 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             app.agent.queue.calls.pop_front();
             continue;
         };
+        // the calls before it may have brought another document to the front
+        super::jobs::on(app, serial, |app| {
+            if app.agent.thread.calls[i].reach.is_empty() {
+                let reach = reach::check(app, &name, &args);
+                if !reach.is_empty() && !tools::writes(&name) {
+                    let c = &mut app.agent.thread.calls[i];
+                    c.reach = reach;
+                    c.state = CallState::Waiting;
+                }
+            }
+        });
+        let waits = app
+            .agent
+            .thread_by_serial(serial)
+            .is_some_and(|t| t.calls[i].state == CallState::Waiting);
+        if waits {
+            app.agent.queue.calls.pop_front();
+            continue;
+        }
         match tools::look_up(app, &name, &args) {
             // its folders are being listed
             Ok(false) => return,
@@ -336,7 +355,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 fn search(app: &mut App, ctx: &egui::Context, serial: u64, i: usize, args: &Value) {
     use std::cell::RefCell;
     use std::rc::Rc;
-    let grep = match tools::Grep::new(args) {
+    let mut grep = match tools::Grep::new(args) {
         Ok(g) => g,
         Err(e) => {
             app.agent.queue.reading = false;

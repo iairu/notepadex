@@ -139,7 +139,10 @@ fn svg(bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
     let tree = usvg::Tree::from_data(
         bytes,
         &usvg::Options::default(),
-        &usvg::Resolvers::default(),
+        &usvg::Resolvers {
+            image_href: crate::md_images::no_files(),
+            ..Default::default()
+        },
     )
     .map_err(|e| e.to_string())?;
     let size = tree.size();

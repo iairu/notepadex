@@ -408,10 +408,17 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
     if launch.no_session {
         app.session.persist = false;
     } else if let Some(store) = Store::open_default() {
+        let mut locked = launch.is_plain() && !store.locked().is_empty();
         let wanted = match &launch.session {
-            Some(id) => store.load(id).or_else(|| {
-                nex_session::is_valid_id(id).then(|| nex_session::Session::new(id.clone()))
-            }),
+            Some(id) => match store.load(id) {
+                // it keeps its texts: this window goes on as another one
+                Some(s) if store.is_locked(&s) => {
+                    locked = true;
+                    None
+                }
+                Some(s) => Some(s),
+                None => nex_session::is_valid_id(id).then(|| nex_session::Session::new(id.clone())),
+            },
             // Preferences > Backup: "Remember current session for next launch"
             None if launch.new_window || !crate::file_prefs::remember_session(app) => None,
             None => store.previous(),
@@ -452,6 +459,16 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
             for other in store.others_to_reopen(&app.session.id) {
                 reopen(&other.id);
             }
+        }
+        if locked {
+            app.dialogs
+                .message("Session", crate::vault::locked_message(store.dir()));
+        }
+        if launch.is_plain() {
+            let store = store.clone();
+            let _ = std::thread::Builder::new()
+                .name("closed sessions".into())
+                .spawn(move || store.seal_closed());
         }
         app.session.desktop.store = Some(store);
     }
