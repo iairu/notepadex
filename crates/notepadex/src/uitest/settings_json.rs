@@ -11,6 +11,7 @@ const SIZE: egui::Vec2 = vec2(1000.0, 700.0);
 
 fn write(ui: &mut Ui, text: &str) {
     let path = crate::settings_json::global_file();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, text).unwrap();
     // as saving it in the editor does
     crate::settings_json::saved(ui.app(), &path);

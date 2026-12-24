@@ -404,7 +404,7 @@ fn sheets_of_a_workbook_are_kept() {
         let file = super::work_dir().join("budget.xlsx");
         let budget = include_bytes!("../../../../website/shots/files/budget.xlsx");
         std::fs::write(&file, budget).unwrap();
-        let mut ui = Ui::sized(true, &[file.clone()], egui::vec2(1500.0, 800.0));
+        let mut ui = Ui::sized(true, std::slice::from_ref(&file), egui::vec2(1500.0, 800.0));
         ui.settle();
         assert!(ui.text().contains("Travel,2026-01-15,450"), "{}", ui.text());
         let doc = &mut ui.app().tabs[0].doc;

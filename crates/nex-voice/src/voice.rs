@@ -172,7 +172,9 @@ mod tests {
     fn packets(seconds: f32) -> Vec<Vec<u8>> {
         let mut c = Capture::new();
         talk(140.0, seconds)
-            .chunks_exact(STEP)
+            .as_chunks::<STEP>()
+            .0
+            .iter()
             .flat_map(|s| c.heard(s))
             .collect()
     }

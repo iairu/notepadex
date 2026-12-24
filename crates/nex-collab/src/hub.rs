@@ -196,6 +196,8 @@ impl State {
                 away: false,
             },
             token: secure::random(),
+            // (another type in the web app)
+            #[allow(clippy::useless_conversion)]
             conn: Some((0, out.into())),
             left_at: None,
             cursor: (None, Vec::new()),

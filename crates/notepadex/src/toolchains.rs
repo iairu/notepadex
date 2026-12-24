@@ -117,12 +117,15 @@ impl Toolchains {
     }
 
     /// The versions the project folders that hold `dir` use.
-    fn holding(&mut self, dir: &Path) -> Vec<Toolchain> {
+    /// `real`: `dir` as tabs write it.
+    fn holding(&mut self, dir: &Path, real: &Path) -> Vec<Toolchain> {
         let projects = self.projects();
         Lang::ALL
             .into_iter()
             .filter_map(|lang| {
-                let of = |(l, r): &&(Lang, PathBuf)| *l == lang && dir.starts_with(r);
+                let of = |(l, r): &&(Lang, PathBuf)| {
+                    *l == lang && (dir.starts_with(r) || real.starts_with(r))
+                };
                 let nearest = projects.iter().filter(of);
                 let (_, root) = nearest.max_by_key(|(_, r)| r.components().count())?;
                 self.effective(lang, root)
@@ -176,11 +179,15 @@ pub fn activated(app: &mut App, dir: &Path) -> Vec<(String, String)> {
         return Vec::new();
     }
     let mut vars = Vec::new();
-    for t in app.toolchains.holding(dir) {
+    // Projects are named by the paths of tabs, without links and, on
+    // Windows, as `\\?\C:\...`. A terminal's folder may not be.
+    let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    for t in app.toolchains.holding(dir, &real) {
         let new = t.env_vars(toolchain::path_of(&vars));
         toolchain::set_vars(&mut vars, new);
     }
-    if let Some(py) = crate::python_env::for_dir(app, dir) {
+    let python = crate::python_env::for_dir(app, dir);
+    if let Some(py) = python.or_else(|| crate::python_env::for_dir(app, &real)) {
         let new = py.env_vars(toolchain::path_of(&vars).as_deref());
         toolchain::set_vars(&mut vars, new);
     }

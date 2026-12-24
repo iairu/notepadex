@@ -66,7 +66,7 @@ impl Recorder {
             return Ok(());
         };
         let full = self.rest.len() / FRAME * FRAME;
-        for frame in self.rest[..full].chunks_exact(FRAME) {
+        for frame in self.rest[..full].as_chunks::<FRAME>().0 {
             let n = self
                 .encoder
                 .encode(frame, FRAME, &mut self.packet)
@@ -179,7 +179,7 @@ mod tests {
             })
             .collect();
         let mut packet = vec![0; 4000];
-        for frame in sound.chunks_exact(960 * 2) {
+        for frame in sound.as_chunks::<{ 960 * 2 }>().0 {
             let n = encoder.encode(frame, 960, &mut packet).unwrap();
             writer.write_packet(&packet[..n]).unwrap();
         }
