@@ -17,7 +17,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
 - **Dictation:** speech to text at the caret and transcripts of audio files, by a Whisper model that runs on your computer.
 - **Search by meaning:** a question in plain language finds the code or the notes that answer it, with an embedding model of your own Ollama and an index that stays on your computer. The agent can use it too.
-- **Notes:** Live Markdown Editing with a formatting bar, tables, formulas and diagrams rendered while you type, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` that follow a renamed or moved note, with backlinks and a graph view with groups, local graph and timelapse, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, CSV files as a spreadsheet with formulas, and Markdown table tools.
+- **Notes:** Live Markdown Editing with a formatting bar, tables, formulas and diagrams rendered while you type, handwriting with a pen inside a note, recordings kept in the note with a transcript to click, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` that follow a renamed or moved note, with backlinks and a graph view with groups, local graph and timelapse, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, CSV files as a spreadsheet with formulas, and Markdown table tools.
 - **Diagrams:** UMLet's `.uxf` files open, change and save in the editor: 18 palettes of UML and other elements, described in plain text, on a grid where relations stay attached, with export to SVG, PDF, PNG, JPEG, GIF, BMP and EPS, also from the command line. Excalidraw drawings (`.excalidraw`) and draw.io diagrams (`.drawio`) open, change and save in editors of their own, written in Rust. **Convert** makes any of these, or a canvas, out of any other.
 - **Together:** several people edit documents or a whole project folder at once and see each other's carets, connected directly and encrypted, without an account, or through a relay of your own that cannot read along. The web app can join. Talk in voice calls, and meet again in channels that keep shared notes. See [docs/COLLABORATION.md](COLLABORATION.md).
 - **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, Markdown exported to and imported from Word, EPUB and HTML without Pandoc, an image viewer, and a PDF viewer with contents, links, highlights, comments and forms.
@@ -30,7 +30,7 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 
 | Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **97%** | 94% | 100% | 100% | 100% | 96% | 93% | 93% | 100% |
+| **NotepadEX** | **98%** | 94% | 100% | 100% | 100% | 100% | 93% | 93% | 100% |
 | VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
 | Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
 | Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
@@ -41,4 +41,4 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
 | Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX has 70 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on four: a phone and tablet app of its own, syncing more than the open documents between devices (synced folders came after this count, for the desktop), pen input and audio recordings in notes, and giving screen readers the whole document (they get it since this count, in the web app too).
+NotepadEX has 70.5 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on three: a phone and tablet app of its own, syncing more than the open documents between devices (synced folders came after this count, for the desktop), and giving screen readers the whole document (they get it since this count, in the web app too).

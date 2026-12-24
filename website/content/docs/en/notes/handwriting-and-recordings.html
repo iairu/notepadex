@@ -1,0 +1,41 @@
+<!--
+title: Handwriting and recordings in notes
+nav: Handwriting and recordings
+seo: Handwriting and audio recordings in notes
+description: Write by hand in a Markdown note, record a lecture while you take notes, and click a line of the transcript to hear it again. All kept in plain files.
+new: 0.6.8
+-->
+<p>A Markdown note can hold what you write by hand, and what you record. Both are kept as ordinary files next to the note: a picture (SVG) and a sound file (Ogg). Other programs show and play them, and the note stays plain Markdown.</p>
+<p>Both commands are in <b>Edit &gt; Markdown</b>, on the bar above the note, and in the <a href="/docs/customize/title-bar-and-palette/">command palette</a>. They turn on <a href="/docs/notes/live-markdown/">Live Markdown editing</a> when it is off.</p>
+
+<h2 id="handwriting">Write by hand</h2>
+<figure><img src="/docs-img/handwriting.webp" alt="A formula written by hand inside a Markdown note in NotepadEX, with the pens above the note"><figcaption>The sheet is in the note, and the pens are above it.</figcaption></figure>
+<ol class="steps" data-howto="Write by hand in a note in NotepadEX">
+<li>Put the caret where the handwriting should go, and choose <b>Edit &gt; Markdown &gt; Handwriting</b>.</li>
+<li>Write or draw on the sheet with a pen, a finger or the mouse. A pen that knows how hard you press makes thinner and thicker lines. The sheet grows as you get to its end.</li>
+<li>Press <kbd>Esc</kbd> or click <b>Done</b>, or go on with another command.</li>
+</ol>
+<ul>
+<li>The bar has a pen, a highlighter that goes below the ink, and an eraser that takes away whole strokes, with six colours and three widths.</li>
+<li><kbd>Ctrl+Z</kbd> takes back a stroke, and <kbd>Ctrl+Y</kbd> brings it back.</li>
+<li>To go on with a drawing later, double-click it, or click the pencil that shows over it.</li>
+<li>The first colour is that of the text: dark on a light page, light on a dark one.</li>
+</ul>
+<p>A note that is not saved yet has no folder. Its handwriting is then kept in the note itself, inside the link. The web app does the same when no folder is open.</p>
+
+<h2 id="record">Record while you take notes</h2>
+<ol class="steps" data-howto="Record audio in a note in NotepadEX">
+<li>Save the note, so that the recording has a folder to go to.</li>
+<li>Choose <b>Edit &gt; Markdown &gt; Record Audio</b>. The recording is put into the note, and you can go on typing below it.</li>
+<li>Click <b>Stop</b> in the bar at the bottom, or choose the command again.</li>
+</ol>
+<p>An hour takes about 11 MB. The sound is written to the disk as it is recorded, so if the computer stops, what was recorded until then is there. You can also drop an audio file onto a note to put it in.</p>
+
+<h2 id="play">Play it</h2>
+<figure><img src="/docs-img/recording-transcript.webp" alt="A recording in a note in NotepadEX with its player, and the transcript below it with the line being heard lit"><figcaption>Click a time to hear what was said there.</figcaption></figure>
+<p>A recording shows as a player: play and pause, a line to click for any place in it, and the speed, from slower to twice as fast with the voice at its own pitch. <b>Edit &gt; Markdown &gt; Play or Pause Recording</b> does the same from the keyboard for the recording at the caret. The <a href="/docs/files/markdown-preview/">Markdown preview</a> has the player too.</p>
+
+<h2 id="transcript">Turn it into text</h2>
+<p>Once you stop recording, the transcript is made by itself if you have a speech model; for other recordings click <b>Transcribe</b> on the player. It is written below the recording, one line for each thing said, with its time in front. Click a time to hear that place. While the recording plays, the line you hear is lit.</p>
+<p>The transcript is made <b>on your own computer</b>, by the same speech model as <a href="/docs/editing/dictation/">dictation</a>. If you have none yet, NotepadEX asks which one to download. The lines are plain text in your note: correct them, delete some, or search them.</p>
+<p>Recording and playing are part of the desktop app. In the web app a recording shows its name, and its transcript can be read.</p>

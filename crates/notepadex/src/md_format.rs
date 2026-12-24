@@ -62,6 +62,19 @@ pub const MENU: &[(&str, i32)] = &[
     ("Insert Link", CMD_LINK),
     ("Insert Note Link", CMD_WIKI_LINK),
     ("Insert Picture", CMD_PICTURE),
+    (crate::ink::TITLE, crate::ink::CMD_HANDWRITING),
+    #[cfg(not(target_arch = "wasm32"))]
+    (
+        crate::note_audio::RECORD_TITLE,
+        crate::note_audio::CMD_RECORD,
+    ),
+    #[cfg(not(target_arch = "wasm32"))]
+    (crate::note_audio::PLAY_TITLE, crate::note_audio::CMD_PLAY),
+    #[cfg(not(target_arch = "wasm32"))]
+    (
+        crate::note_audio::TRANSCRIBE_TITLE,
+        crate::note_audio::CMD_TRANSCRIBE,
+    ),
     ("", 0),
     ("Paragraph", CMD_PARAGRAPH),
     ("Heading 1", CMD_HEADING),

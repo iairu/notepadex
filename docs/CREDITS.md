@@ -8,6 +8,8 @@ The editing model follows [Scintilla](https://www.scintilla.org/) and Lexilla by
 
 Syntax highlighting uses [tree-sitter](https://tree-sitter.github.io/) and its grammars, with the highlight queries of [zedex](https://github.com/iairu/zedex) (from [Zed](https://zed.dev)) and, for a few languages, of [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (Apache-2.0); the colours come from the Style Configurator themes.
 
+Recordings in notes are written with [opus-pure](https://crates.io/crates/opus-pure) (BSD-3-Clause), a Rust port of the [Opus](https://opus-codec.org/) codec.
+
 The default themes, Catppuccin Latte (light) and Catppuccin Frappé (dark), and their Macchiato and Mocha flavours come built in from [Catppuccin for Zed](https://github.com/catppuccin/zed) (MIT).
 
 ## Licenses

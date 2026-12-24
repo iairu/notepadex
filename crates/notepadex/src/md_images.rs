@@ -242,6 +242,42 @@ enum Bytes {
 pub struct Loader {
     bytes: Arc<Mutex<HashMap<String, Bytes>>>,
     images: Mutex<HashMap<(String, SizeHint), Decoded>>,
+    drawings: Drawings,
+}
+
+/// The pictures that were drawn by hand (crate::ink), and whether they are
+/// shown on a dark page.
+#[derive(Clone, Default)]
+struct Drawings(Arc<Mutex<(std::collections::HashSet<String>, bool)>>);
+
+impl Drawings {
+    fn id() -> egui::Id {
+        egui::Id::unique("md_images_drawings")
+    }
+}
+
+/// Whether the picture `uri`, once it is loaded, was drawn by hand
+/// (crate::ink).
+pub fn is_drawing(ctx: &Context, uri: &str) -> bool {
+    ctx.data(|d| d.get_temp::<Drawings>(Drawings::id()))
+        .is_some_and(|d| d.0.lock().unwrap().0.contains(uri))
+}
+
+/// Once a frame: a page that turned dark or light shows drawings anew,
+/// whose colour goes with it.
+pub fn frame(ctx: &Context) {
+    let Some(d) = ctx.data(|d| d.get_temp::<Drawings>(Drawings::id())) else {
+        return;
+    };
+    let dark = ctx.global_style().visuals.dark_mode;
+    let old: Vec<String> = {
+        let mut d = d.0.lock().unwrap();
+        if std::mem::replace(&mut d.1, dark) == dark {
+            return;
+        }
+        d.0.iter().cloned().collect()
+    };
+    old.iter().for_each(|uri| ctx.forget_image(uri));
 }
 
 impl Loader {
@@ -412,6 +448,12 @@ impl ImageLoader for Loader {
             Bytes::Ready(b) => b,
         };
         let svg = is_svg(uri, &bytes);
+        let drawn = svg && crate::ink::drawing::is_drawing(&bytes);
+        let dark = drawn && {
+            let mut d = self.drawings.0.lock().unwrap();
+            d.0.insert(uri.to_string());
+            d.1
+        };
         // a raster picture is the same at every size
         let key = (
             uri.to_string(),
@@ -419,7 +461,9 @@ impl ImageLoader for Loader {
         );
         let mut images = self.images.lock().unwrap();
         let image = images.entry(key).or_insert_with(|| {
-            if svg {
+            if dark {
+                decode_svg(&crate::ink::drawing::for_dark(&bytes), size_hint)
+            } else if svg {
                 decode_svg(&bytes, size_hint)
             } else {
                 decode_raster(&bytes)
@@ -477,7 +521,10 @@ impl ImageLoader for Loader {
 /// Puts the loader in `ctx`, once.
 pub fn install(ctx: &Context) {
     if !ctx.is_loader_installed(Loader::ID) {
-        ctx.add_image_loader(Arc::new(Loader::default()));
+        let loader = Loader::default();
+        loader.drawings.0.lock().unwrap().1 = ctx.global_style().visuals.dark_mode;
+        ctx.data_mut(|d| d.insert_temp(Drawings::id(), loader.drawings.clone()));
+        ctx.add_image_loader(Arc::new(loader));
     }
 }
 

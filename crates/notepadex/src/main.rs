@@ -106,6 +106,7 @@ mod http_net;
 mod http_panel;
 mod huge_view;
 mod image_view;
+mod ink;
 mod integrations;
 mod kanban;
 mod keymap;
@@ -139,6 +140,8 @@ mod native_lang;
 mod navigation;
 mod netpath;
 mod nexplugins;
+#[cfg(not(target_arch = "wasm32"))]
+mod note_audio;
 mod note_links;
 mod note_meta;
 mod note_props;

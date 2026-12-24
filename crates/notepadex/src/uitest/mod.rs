@@ -29,6 +29,7 @@
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
 //! - `motion` turns the animations off, and looks for any left.
+//! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
@@ -87,6 +88,7 @@ mod menus;
 mod motion;
 mod next_edit;
 mod note_links;
+mod notes_media;
 mod pdf;
 mod plugin_popups;
 mod project;
