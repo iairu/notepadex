@@ -262,7 +262,6 @@ fn main() {
         start_in(&project, fenced, id, program, args)
     };
 
-    let whole = Instant::now();
     let mut failed = 0;
     let exe = std::env::current_exe().unwrap();
     // It ends with the process that was started, which NotepadEX kills. It
@@ -427,20 +426,6 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
             }
             if fenced && plain && !ok {
                 failed += 1;
-                if cfg!(windows) && whole.elapsed().as_secs() < 1200 {
-                    for variant in ["account", "privileges"] {
-                        std::env::set_var("NEX_FENCE_TRY", variant);
-                        let (ok, out) = match start(true, id, &path, args) {
-                            Ok(c) => match then {
-                                Then::Finish => finish(c),
-                                t => talk(c, *t),
-                            },
-                            Err(e) => (false, e),
-                        };
-                        println!("    variant {variant}: {ok}\n{out}");
-                    }
-                    std::env::remove_var("NEX_FENCE_TRY");
-                }
             }
             plain = ok;
         }
