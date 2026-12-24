@@ -12,7 +12,8 @@
 //! The engine is a language server on a thread of its own ([`native`]), so
 //! the rest of NotepadEX treats it as any other one, and a server from an
 //! extension or `lsp.json` takes its place. The web app has no threads: the
-//! engine answers there within `web::post`.
+//! engine answers there within `web::post`, or in a later frame when files
+//! have to be read first ([`Engine::go_on`]).
 
 mod analyze;
 mod features;
@@ -32,9 +33,17 @@ use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::Duration;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 /// The id of the engine among the servers, for `lsp.json`.
 pub const ID: &str = "built-in";
+
+/// How long to wait for the files of the project to be read (the web app).
+const PATIENCE: Duration = Duration::from_secs(10);
 
 /// Characters that ask for completion; [`features::triggers`] knows for
 /// which languages.
@@ -60,6 +69,10 @@ pub(crate) struct Engine {
     dirty: HashSet<PathBuf>,
     /// Texts received that were not analysed yet, with their language.
     pending: HashMap<PathBuf, (String, String)>,
+    /// Requests that wait for files to be read, and since when.
+    waiting: Vec<(Instant, Value)>,
+    /// Documents whose problems wait for that.
+    unsure: HashMap<PathBuf, Instant>,
 }
 
 impl Engine {
@@ -69,14 +82,34 @@ impl Engine {
             project: Project::new(PathBuf::new(), keywords),
             dirty: HashSet::new(),
             pending: HashMap::new(),
+            waiting: Vec::new(),
+            unsure: HashMap::new(),
         }
     }
 
     /// Sends the problems of the documents that changed.
     pub(crate) fn publish_changed(&mut self) {
         for path in std::mem::take(&mut self.dirty) {
-            self.publish(&path);
+            self.unsure.remove(&path);
+            self.publish(&path, Instant::now());
         }
+    }
+
+    /// Once a frame in the web app: tries again what waited for files.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    pub(crate) fn go_on(&mut self) {
+        for (since, m) in std::mem::take(&mut self.waiting) {
+            self.request(m, since);
+        }
+        for (path, since) in std::mem::take(&mut self.unsure) {
+            self.publish(&path, since);
+        }
+    }
+
+    /// Whether the last answer, asked for at `since`, should wait for files
+    /// that are being read.
+    fn should_wait(&self, since: Instant) -> bool {
+        self.project.take_waiting() && since.elapsed() < PATIENCE
     }
 
     fn send(&mut self, v: &Value) {
@@ -84,12 +117,17 @@ impl Engine {
     }
 
     pub(crate) fn message(&mut self, m: Value) {
+        if m.get("id").is_none_or(Value::is_null) {
+            let method = m["method"].as_str().unwrap_or_default();
+            self.notification(method, &m["params"]);
+        } else {
+            self.request(m, Instant::now());
+        }
+    }
+
+    fn request(&mut self, m: Value, since: Instant) {
         let method = m["method"].as_str().unwrap_or_default();
-        let params = &m["params"];
-        let Some(id) = m.get("id").filter(|i| !i.is_null()) else {
-            self.notification(method, params);
-            return;
-        };
+        let (id, params) = (&m["id"], &m["params"]);
         if method.is_empty() {
             return;
         }
@@ -106,6 +144,10 @@ impl Engine {
             }
             _ => self.document_request(method, params),
         };
+        if self.should_wait(since) {
+            self.waiting.push((since, m));
+            return;
+        }
         let v = match reply {
             Some(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
             None => json!({"jsonrpc": "2.0", "id": id,
@@ -115,6 +157,9 @@ impl Engine {
     }
 
     fn notification(&mut self, method: &str, params: &Value) {
+        if method == "$/cancelRequest" {
+            self.waiting.retain(|(_, m)| m["id"] != params["id"]);
+        }
         let doc = &params["textDocument"];
         let Some(path) = doc["uri"].as_str().and_then(path_from_uri) else {
             return;
@@ -151,6 +196,7 @@ impl Engine {
                 self.pending.remove(&path);
                 self.project.open.remove(&path);
                 self.dirty.remove(&path);
+                self.unsure.remove(&path);
                 let uri = path_to_uri(&path);
                 self.send(
                     &json!({"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics",
@@ -184,8 +230,12 @@ impl Engine {
         out
     }
 
-    fn publish(&mut self, path: &Path) {
+    fn publish(&mut self, path: &Path, since: Instant) {
         let diagnostics = self.diagnostics(path);
+        if self.should_wait(since) {
+            self.unsure.insert(path.to_path_buf(), since);
+            return;
+        }
         self.send(
             &json!({"jsonrpc": "2.0", "method": "textDocument/publishDiagnostics",
             "params": {"uri": path_to_uri(path), "diagnostics": diagnostics}}),

@@ -100,7 +100,7 @@ python3 -m http.server -d dist    # then open http://localhost:8000/app/
 
 You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`). If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
 
-The language servers of the web app (JSON, CSS, HTML, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
+The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
 
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
 

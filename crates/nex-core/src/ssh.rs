@@ -378,6 +378,39 @@ pub fn ssh_program() -> PathBuf {
     PathBuf::from("ssh")
 }
 
+/// What to say when `ssh` did not start.
+pub fn cannot_start(e: &std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        "No ssh program was found. Install OpenSSH (on Windows: Settings > System > Optional features > OpenSSH Client).".to_string()
+    } else {
+        format!("ssh could not start: {e}")
+    }
+}
+
+/// The lines of ssh's error output worth showing, or `nothing` when it said
+/// nothing, and whether the login was refused.
+pub fn explain(stderr: &str, nothing: &str) -> (String, bool) {
+    let lines: Vec<&str> = stderr
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with("Warning: Permanently added"))
+        .collect();
+    let auth = lines
+        .iter()
+        .any(|l| l.contains("Permission denied") || l.contains("Too many authentication failures"));
+    let text = if lines
+        .iter()
+        .any(|l| l.contains("REMOTE HOST IDENTIFICATION HAS CHANGED"))
+    {
+        "The server's host key has changed since the last connection, which can mean someone is intercepting it. NotepadEX refuses to connect: if the change is expected, remove the old key with `ssh-keygen -R <host>`.".to_string()
+    } else if lines.is_empty() {
+        nothing.to_string()
+    } else {
+        lines[lines.len().saturating_sub(6)..].join("\n")
+    };
+    (text, auth)
+}
+
 /// The options of every `ssh` NotepadEX runs, and the port and user of
 /// `server`; the host and the command come after them. `tty` asks for a
 /// terminal (the terminal panel); `password`: a password can be asked.
@@ -544,10 +577,8 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
     let mut child = cmd.spawn().map_err(|e| {
         if server.is_container() {
             crate::container::cannot_start(server.kind, &e)
-        } else if e.kind() == std::io::ErrorKind::NotFound {
-            "No ssh program was found. Install OpenSSH (on Windows: Settings > System > Optional features > OpenSSH Client).".to_string()
         } else {
-            format!("ssh could not start: {e}")
+            cannot_start(&e)
         }
     })?;
     if let Some(input) = input {

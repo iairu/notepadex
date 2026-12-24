@@ -121,6 +121,8 @@ rten = { version = "0.28", default-features = false, features = ["onnx_format"] 
 # Edit > Dictation: speech to text with a Whisper model on this computer
 # (pure Rust, on rten; the models are downloaded when they are chosen).
 nex-speech = { path = "../nex-speech" }
+# File > Collaborate: voice calls.
+nex-voice = { path = "../nex-voice" }
 getrandom = "0.3"
 # "cookies": the HTTP client keeps the cookies servers set.
 ureq = { version = "2.12", features = ["native-certs", "cookies"] }
@@ -207,6 +209,9 @@ registry = ["nex-ext/net"]
 [dev-dependencies]
 # the fonts of the system, in the pictures of the documentation
 egui_system_font_provider = "0.38"
+# What a screen reader makes of the tree (src/a11y_text_tests.rs), in the
+# version egui_kittest has.
+accesskit_consumer = "0.39"
 egui_kittest = { version = "0.38", default-features = false, features = ["eframe"] }
 rfd = { path = "../nex-dialogs", package = "nex-dialogs", features = ["script"] }
 

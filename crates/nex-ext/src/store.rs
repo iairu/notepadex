@@ -6,6 +6,7 @@ use crate::language::LanguageConfig;
 use crate::manifest::Manifest;
 use crate::snippets::{self, Snippet};
 use crate::theme::{ThemeDef, ThemeFamily};
+use nex_core::fs;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -41,7 +42,7 @@ impl Extension {
                 problems.push(format!("{}: outside the extension", rel.display()));
                 continue;
             };
-            match std::fs::read_to_string(&path)
+            match fs::read_to_string(&path)
                 .map_err(|e| e.to_string())
                 .and_then(|t| ThemeFamily::parse(&t))
             {
@@ -55,7 +56,7 @@ impl Extension {
                 problems.push(format!("{}: outside the extension", rel.display()));
                 continue;
             };
-            match std::fs::read_to_string(&path)
+            match fs::read_to_string(&path)
                 .map_err(|e| e.to_string())
                 .and_then(|t| IconThemeFamily::parse(&t, dir))
             {
@@ -81,11 +82,11 @@ impl Extension {
             // its name, and quietly missing when it was not packaged.
             let Some(path) = inside(dir, rel).or_else(|| {
                 let local = dir.join(rel.file_name()?);
-                local.is_file().then_some(local)
+                fs::is_file(&local).then_some(local)
             }) else {
                 continue;
             };
-            let read = std::fs::read_to_string(&path)
+            let read = fs::read_to_string(&path)
                 .map_err(|e| e.to_string())
                 .and_then(|t| snippets::parse(&t, &path));
             match read {
@@ -162,11 +163,16 @@ pub struct ProfileChoices {
     pub themes: bool,
 }
 
+/// Where the web app has the files of the extensions ([`nex_core::fs`]).
+const WEB_ROOT: &str = "/.notepadex/extensions";
+
 /// All installed extensions.
 #[derive(Debug, Default)]
 pub struct Store {
     /// `<config dir>/extensions`.
     pub root: PathBuf,
+    /// The web app: the app keeps [`Store::state`], and there is no disk.
+    pub in_memory: bool,
     pub state: State,
     pub extensions: Vec<Extension>,
     /// Directories that are not extensions, with the reason.
@@ -202,15 +208,44 @@ impl Store {
         }
     }
 
-    /// The built-in extensions with the choices of an earlier run, for the
-    /// web app, which keeps them in the browser's storage.
-    pub fn builtin_with(state: State) -> Store {
-        let mut store = Store::builtin_only();
-        for ext in &mut store.extensions {
-            ext.enabled = !state.disabled.contains(ext.id());
-        }
-        store.state = state;
+    /// The extensions of the web app: they and the choices of an earlier
+    /// run are kept in the browser's storage by the app.
+    pub fn in_browser(state: State) -> Store {
+        let mut store = Store {
+            root: PathBuf::from(WEB_ROOT),
+            in_memory: true,
+            state,
+            ..Store::default()
+        };
+        store.reload();
         store
+    }
+
+    /// Puts the files of a downloaded `archive` in place, in the web app.
+    /// [`Store::reload`] then finds the extension. Returns its id.
+    #[cfg(target_arch = "wasm32")]
+    pub fn put_archive(&mut self, archive: &[u8]) -> Result<String, String> {
+        let files = crate::archive::files(archive)?;
+        let staging = self.root.join("unpacked");
+        let clear = |dir: &Path| fs::kept(|k| k.remove(dir));
+        clear(&staging);
+        fs::kept(|k| {
+            for (path, bytes) in &files {
+                k.put(staging.join(path), bytes.clone());
+            }
+        });
+        let manifest = Manifest::load(&staging);
+        clear(&staging);
+        let id = manifest.map_err(|e| e.to_string())?.id;
+        check_id(&id)?;
+        let dir = self.installed_dir().join(&id);
+        clear(&dir);
+        fs::kept(|k| {
+            for (path, bytes) in files {
+                k.put(dir.join(path), bytes);
+            }
+        });
+        Ok(id)
     }
 
     /// The store in `root`, read from disk.
@@ -258,7 +293,9 @@ impl Store {
 
     /// Reads the state and every extension again.
     pub fn reload(&mut self) {
-        self.state = read_state(&self.state_path());
+        if !self.in_memory {
+            self.state = read_state(&self.state_path());
+        }
         if let Some(p) = &self.profile {
             self.state = self
                 .state
@@ -266,12 +303,11 @@ impl Store {
         }
         self.extensions.clear();
         self.broken.clear();
-        let mut dirs: Vec<PathBuf> = std::fs::read_dir(self.installed_dir())
+        let mut dirs: Vec<PathBuf> = fs::list(&self.installed_dir())
+            .unwrap_or_default()
             .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.is_dir())
+            .filter(|e| e.dir)
+            .map(|e| e.path)
             .collect();
         dirs.sort();
         for dir in dirs {
@@ -296,7 +332,7 @@ impl Store {
     }
 
     pub fn save_state(&self) -> std::io::Result<()> {
-        if self.root.as_os_str().is_empty() {
+        if self.root.as_os_str().is_empty() || self.in_memory {
             // the web app keeps its choices in the browser's storage
             return Ok(());
         }
@@ -372,6 +408,8 @@ impl Store {
     pub fn uninstall(&mut self, id: &str) -> Result<(), String> {
         check_id(id)?;
         let dir = self.installed_dir().join(id);
+        #[cfg(target_arch = "wasm32")]
+        fs::kept(|k| k.remove(&dir));
         if dir.exists() {
             std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
         }
