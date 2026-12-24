@@ -65,25 +65,6 @@ fn main() {
         row(l.short_name, &servers);
     }
     println!();
-    println!("Languages that zedex extensions add (enabled under Settings > Extensions):");
-    println!();
-    println!("| Language | Servers, best first | Installed by NotepadEX |");
-    println!("|---|---|---|");
-    let mut ext: Vec<&str> = SERVERS
-        .iter()
-        .flat_map(|s| s.languages.iter().copied())
-        .filter(|l| l.starts_with("ext:") && *l != "ext:")
-        .collect();
-    ext.sort();
-    ext.dedup();
-    for l in ext {
-        let servers: Vec<_> = for_language(l).collect();
-        count(&servers);
-        let name = &l["ext:".len()..];
-        let name = name[..1].to_uppercase() + &name[1..];
-        row(&name, &servers);
-    }
-    println!();
     println!(
         "{} servers; {with} languages have one, {auto} of them installed by NotepadEX.",
         SERVERS.len()

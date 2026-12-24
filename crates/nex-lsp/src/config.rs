@@ -167,7 +167,13 @@ impl Config {
                         enabled: s.get("enabled").and_then(Value::as_bool),
                         command: s.get("command").and_then(Value::as_str).map(str::to_owned),
                         args: s.get("args").and_then(strings),
-                        languages: s.get("languages").and_then(strings).unwrap_or_default(),
+                        languages: s
+                            .get("languages")
+                            .and_then(strings)
+                            .unwrap_or_default()
+                            .iter()
+                            .map(|l| servers::current_language(l).to_owned())
+                            .collect(),
                         root_markers: s.get("root_markers").and_then(strings),
                         initialization_options: s.get("initialization_options").cloned(),
                         settings: s.get("settings").cloned(),
@@ -190,7 +196,8 @@ impl Config {
             for (lang, ids) in map {
                 let ids = strings(ids).unwrap_or_default();
                 let ids = ids.iter().map(|id| servers::current_id(id).to_owned());
-                c.languages.insert(lang.clone(), ids.collect());
+                c.languages
+                    .insert(servers::current_language(lang).to_owned(), ids.collect());
             }
         }
         Ok(c)
