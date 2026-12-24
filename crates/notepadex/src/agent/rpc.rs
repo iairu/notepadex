@@ -7,7 +7,7 @@
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -95,6 +95,15 @@ pub fn find_program(program: &str) -> String {
     program.to_string()
 }
 
+/// Who a program is, and what it needs, for the fence around it
+/// ([`crate::fence`]).
+pub struct Who<'a> {
+    pub kind: nex_fence::Kind,
+    pub id: &'a str,
+    pub name: &'a str,
+    pub needs: nex_fence::Needs,
+}
+
 /// A running program spoken to in JSON-RPC.
 pub struct Peer {
     stdin: Arc<Mutex<ChildStdin>>,
@@ -107,6 +116,7 @@ impl Peer {
     /// Starts `program` with `args` and `env` in `cwd`; `wake` is called
     /// whenever it sends something.
     pub fn spawn(
+        who: &Who,
         program: &str,
         args: &[String],
         env: &[(String, String)],
@@ -117,7 +127,13 @@ impl Peer {
             return Err(format!("{program} is a program: it needs the desktop app."));
         }
         let found = find_program(program);
-        let mut cmd = Command::new(&found);
+        let mut cmd = nex_fence::command(
+            who.kind,
+            who.id,
+            who.name,
+            std::path::Path::new(&found),
+            &who.needs,
+        )?;
         // a script's interpreter (npx's node) is beside it: put its folder
         // on PATH for a program started from the desktop, which lacks it
         if let Some(dir) = std::path::Path::new(&found)
@@ -391,7 +407,13 @@ mod tests {
     #[test]
     fn a_program_is_spoken_to() {
         // `cat` answers every line with itself: a request comes back as one
-        let mut p = Peer::spawn("cat", &[], &[], None, || {}).expect("cat runs");
+        let who = Who {
+            kind: nex_fence::Kind::Mcp,
+            id: "cat",
+            name: "cat",
+            needs: Default::default(),
+        };
+        let mut p = Peer::spawn(&who, "cat", &[], &[], None, || {}).expect("cat runs");
         let id = p.request("ping", json!({}));
         match p.rx.recv_timeout(std::time::Duration::from_secs(5)) {
             Ok(Incoming::Request {

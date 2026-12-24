@@ -10,6 +10,10 @@ name: Language servers
 # With "pins" it looks up newer versions of the tools instead, and leaves
 # them as the artifact pins.json: put it in crates/nex-lsp, run this workflow
 # again to check the servers, and commit it.
+#
+# With "fence" it tries File > Program Access instead: agents, MCP servers,
+# language servers and tools inside the fence, and that it holds
+# (crates/nex-fence/examples/check.rs).
 
 on:
   workflow_dispatch:
@@ -24,6 +28,10 @@ on:
         default: all
       pins:
         description: 'Only look up newer versions (pins.json)'
+        type: boolean
+        default: false
+      fence:
+        description: 'Only try the fence around programs'
         type: boolean
         default: false
 
@@ -42,10 +50,26 @@ env:
   SERVERS: ${{ inputs.servers }}
 
 jobs:
+  fence:
+    name: Fence, ${{ matrix.system }}
+    if: inputs.fence
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
+    runs-on: ${{ matrix.system == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.system) }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rust-analyzer
+      - run: cargo run --locked -p nex-fence --example check
+
   # The versions and checksums NotepadEX installs, a week behind the newest.
   pins:
     name: Newer versions
-    if: inputs.pins
+    if: inputs.pins && !inputs.fence
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -66,7 +90,7 @@ jobs:
   # Every download of every system, looked up without fetching it.
   downloads:
     name: Downloads exist
-    if: ${{ inputs.servers == '' && !inputs.pins }}
+    if: ${{ inputs.servers == '' && !inputs.pins && !inputs.fence }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -77,7 +101,7 @@ jobs:
 
   installed:
     name: ${{ matrix.system }}, ${{ matrix.kind }}
-    if: ${{ !inputs.pins }}
+    if: ${{ !inputs.pins && !inputs.fence }}
     strategy:
       fail-fast: false
       matrix:
@@ -151,7 +175,7 @@ jobs:
   # say. One job each, so that one that no longer builds stays alone.
   by-hand:
     name: By hand, ${{ matrix.server }}
-    if: ${{ !inputs.pins && (inputs.systems == 'all' || inputs.systems == 'linux') }}
+    if: ${{ !inputs.pins && !inputs.fence && (inputs.systems == 'all' || inputs.systems == 'linux') }}
     strategy:
       fail-fast: false
       matrix:

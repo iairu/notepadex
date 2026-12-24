@@ -9,9 +9,11 @@
 //! Agent Settings > MCP servers adds, turns off and removes them; they
 //! are kept in `agent.json` as `contextServers`.
 
-use super::rpc::{Incoming, Peer};
+use super::rpc::{Incoming, Peer, Who};
+use nex_fence::Kind;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 /// The protocol version asked for.
 const PROTOCOL: &str = "2025-06-18";
@@ -57,6 +59,12 @@ impl ServerConfig {
             "env": env,
             "enabled": self.enabled,
         })
+    }
+
+    /// What its command line and variables say, for the files they name.
+    pub fn named(&self) -> Vec<String> {
+        let values = self.env.iter().map(|(_, v)| v);
+        self.args.iter().chain(values).cloned().collect()
     }
 
     /// The server as ACP's `session/new` takes it.
@@ -231,6 +239,8 @@ pub struct Server {
     pub config: ServerConfig,
     peer: Option<Peer>,
     pub status: Status,
+    /// The project's folders it was started with, `None` before.
+    roots: Option<Vec<PathBuf>>,
     pub tools: Vec<Tool>,
     /// Tools of a listing still being paged.
     listing: Vec<Tool>,
@@ -238,21 +248,44 @@ pub struct Server {
 }
 
 impl Server {
-    fn start(config: ServerConfig, ctx: &egui::Context, roots: &[std::path::PathBuf]) -> Server {
-        let wake = ctx.clone();
-        let mut s = Server {
+    /// One that starts with the next frame, which knows the project.
+    fn new(config: ServerConfig) -> Server {
+        Server {
             config,
             peer: None,
             status: Status::Starting,
+            roots: None,
             tools: Vec::new(),
             listing: Vec::new(),
             pending: HashMap::new(),
+        }
+    }
+
+    fn start(config: ServerConfig, ctx: &egui::Context, roots: &[PathBuf]) -> Server {
+        let wake = ctx.clone();
+        let mut s = Server::new(config);
+        s.roots = Some(roots.to_vec());
+        #[cfg(not(target_arch = "wasm32"))]
+        let none = nex_fence::is_fenced(Kind::Mcp, &s.config.name).then(crate::fence::no_project);
+        #[cfg(target_arch = "wasm32")]
+        let none: Option<PathBuf> = None;
+        let dir = roots.first().or(none.as_ref());
+        let who = Who {
+            kind: Kind::Mcp,
+            id: &s.config.name,
+            name: &s.config.name,
+            needs: nex_fence::Needs {
+                write: roots.iter().chain(&none).cloned().collect(),
+                named: s.config.named(),
+                ..Default::default()
+            },
         };
         match Peer::spawn(
+            &who,
             &s.config.command,
             &s.config.args,
             &s.config.env,
-            roots.first().map(|p| p.as_path()),
+            dir.map(PathBuf::as_path),
             move || wake.request_repaint(),
         ) {
             Ok(mut peer) => {
@@ -289,7 +322,7 @@ impl Server {
     }
 
     /// Handles what the server sent; returns the finished tool calls.
-    fn poll(&mut self, roots: &[std::path::PathBuf]) -> Vec<(Token, Result<String, String>)> {
+    fn poll(&mut self, roots: &[PathBuf]) -> Vec<(Token, Result<String, String>)> {
         let mut done = Vec::new();
         let Some(peer) = self.peer.as_ref() else {
             return done;
@@ -361,6 +394,7 @@ impl Server {
                     } else {
                         why
                     };
+                    let why = why + crate::fence::hint(Kind::Mcp, &self.config.name);
                     for (_, p) in self.pending.drain() {
                         if let Pending::Call(token) = p {
                             done.push((
@@ -382,7 +416,7 @@ impl Server {
 }
 
 /// `file:///…` of a path.
-pub fn file_uri(p: &std::path::Path) -> String {
+pub fn file_uri(p: &Path) -> String {
     let s = p.to_string_lossy().replace('\\', "/");
     let s = s.replace(' ', "%20");
     if s.starts_with('/') {
@@ -396,38 +430,70 @@ pub fn file_uri(p: &std::path::Path) -> String {
 #[derive(Default)]
 pub struct ContextServers {
     pub servers: Vec<Server>,
+    /// Calls of servers that were stopped before they answered.
+    dropped: Vec<Token>,
 }
 
 impl ContextServers {
-    /// Starts the servers turned on, stops those turned off or removed,
-    /// and restarts those whose command changed.
-    pub fn sync(
-        &mut self,
-        configs: &[ServerConfig],
-        ctx: &egui::Context,
-        roots: &[std::path::PathBuf],
-    ) {
+    /// Has the servers that are turned on, and stops those turned off or
+    /// removed. The next frame starts the new ones ([`Self::follow`]).
+    pub fn sync(&mut self, configs: &[ServerConfig], ctx: &egui::Context) {
         self.servers
             .retain(|s| configs.iter().any(|c| c.enabled && *c == s.config));
         for c in configs.iter().filter(|c| c.enabled) {
             if !self.servers.iter().any(|s| s.config == *c) {
-                self.servers.push(Server::start(c.clone(), ctx, roots));
+                self.servers.push(Server::new(c.clone()));
+                ctx.request_repaint();
             }
         }
     }
 
+    /// Every frame: starts the servers that wait for it, and again those
+    /// that may not open a folder that joined the project, once they have
+    /// answered what they were asked.
+    pub fn follow(&mut self, ctx: &egui::Context, roots: &[PathBuf]) {
+        for s in &mut self.servers {
+            let start = match &s.roots {
+                None => true,
+                Some(then) => {
+                    !crate::fence::covers(then, roots)
+                        && !s.pending.values().any(|p| matches!(p, Pending::Call(_)))
+                        && nex_fence::is_fenced(Kind::Mcp, &s.config.name)
+                }
+            };
+            if start {
+                *s = Server::start(s.config.clone(), ctx, roots);
+            }
+        }
+    }
+
+    /// Starts all again: what they may open changed. What they were asked
+    /// is answered by [`Self::poll`].
+    pub fn restart_all(&mut self) {
+        for s in &mut self.servers {
+            let asked = s.pending.drain().filter_map(|(_, p)| match p {
+                Pending::Call(token) => Some(token),
+                _ => None,
+            });
+            self.dropped.extend(asked);
+            *s = Server::new(s.config.clone());
+        }
+    }
+
     /// Starts a server again (after it failed).
-    pub fn restart(&mut self, name: &str, ctx: &egui::Context, roots: &[std::path::PathBuf]) {
+    pub fn restart(&mut self, name: &str, ctx: &egui::Context, roots: &[PathBuf]) {
         if let Some(s) = self.servers.iter_mut().find(|s| s.config.name == name) {
             *s = Server::start(s.config.clone(), ctx, roots);
         }
     }
 
-    pub fn poll(&mut self, roots: &[std::path::PathBuf]) -> Vec<(Token, Result<String, String>)> {
-        self.servers
-            .iter_mut()
-            .flat_map(|s| s.poll(roots))
-            .collect()
+    pub fn poll(&mut self, roots: &[PathBuf]) -> Vec<(Token, Result<String, String>)> {
+        let mut done: Vec<_> = std::mem::take(&mut self.dropped)
+            .into_iter()
+            .map(|t| (t, Err("The MCP server was started again.".to_string())))
+            .collect();
+        done.extend(self.servers.iter_mut().flat_map(|s| s.poll(roots)));
+        done
     }
 
     fn find(&self, qualified: &str) -> Option<(usize, &Tool)> {

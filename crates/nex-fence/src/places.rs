@@ -1,0 +1,579 @@
+//! What is open to a fenced program: the system, the tools installed for
+//! the user, its own files and the project.
+
+use crate::{Access, Folder, Kind, Needs, Rules, Setup};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+use Access::{Read, Write};
+
+/// In the home folder, for every program: tools, their settings without
+/// passwords, and what they download and share between projects.
+const TOOLS: &[(&str, Access)] = &[
+    // settings
+    (".gitconfig", Read),
+    (".gitignore", Read),
+    (".gitignore_global", Read),
+    (".config/git/config", Read),
+    (".config/git/ignore", Read),
+    (".config/git/attributes", Read),
+    (".editorconfig", Read),
+    (".clang-format", Read),
+    (".clang-tidy", Read),
+    (".clangd", Read),
+    (".config/clangd", Read),
+    (".config/rust-analyzer", Read),
+    (".config/ruff", Read),
+    (".config/yamllint", Read),
+    (".config/go", Read),
+    (".config/fish", Read),
+    (".tool-versions", Read),
+    (".CFUserTextEncoding", Read),
+    // Rust (not credentials.toml)
+    (".cargo/bin", Read),
+    (".cargo/env", Read),
+    (".cargo/config", Read),
+    (".cargo/config.toml", Read),
+    (".cargo/registry", Write),
+    (".cargo/git", Write),
+    (".cargo/.package-cache", Write),
+    (".cargo/.package-cache-mutate", Write),
+    (".cargo/.global-cache", Write),
+    (".rustup", Read),
+    // Go
+    ("go/bin", Read),
+    ("go/pkg", Write),
+    ("sdk", Read),
+    // Node.js (not .npmrc)
+    (".nvm", Read),
+    (".fnm", Read),
+    (".volta", Read),
+    (".npm", Write),
+    (".npm-global", Read),
+    (".node-gyp", Write),
+    (".node", Read),
+    (".bun", Read),
+    (".bun/install/cache", Write),
+    (".deno", Read),
+    (".yarn", Write),
+    (".pnpm-store", Write),
+    (".local/share/fnm", Read),
+    (".local/share/pnpm", Read),
+    // Python
+    (".pyenv", Read),
+    (".conda", Read),
+    ("miniconda3", Read),
+    ("anaconda3", Read),
+    ("miniforge3", Read),
+    (".local/lib", Read),
+    (".local/share/uv", Read),
+    (".local/share/uv/python", Write),
+    (".local/share/uv/tools", Write),
+    (".local/share/virtualenvs", Read),
+    (".local/pipx", Read),
+    (".local/share/pipx", Read),
+    // Ruby, PHP, Perl, Lua
+    (".rbenv", Read),
+    (".rvm", Read),
+    (".gem/ruby", Read),
+    (".local/share/gem", Read),
+    (".composer/vendor", Read),
+    (".config/composer/vendor", Read),
+    (".luarocks", Read),
+    // Java, Kotlin, Scala (not .m2/settings.xml, .gradle/gradle.properties)
+    (".sdkman", Read),
+    (".jdks", Read),
+    (".jenv", Read),
+    (".m2/repository", Write),
+    (".m2/wrapper", Write),
+    (".gradle/caches", Write),
+    (".gradle/daemon", Write),
+    (".gradle/native", Write),
+    (".gradle/wrapper", Write),
+    (".gradle/jdks", Write),
+    (".gradle/notifications", Write),
+    (".gradle/workers", Write),
+    (".ivy2", Write),
+    (".sbt", Write),
+    (".konan", Write),
+    // .NET (not NuGet.Config)
+    (".dotnet", Write),
+    (".nuget/packages", Write),
+    (".templateengine", Write),
+    (".local/share/NuGet", Write),
+    // others
+    (".asdf", Read),
+    (".local/share/mise", Read),
+    (".local/share/rtx", Read),
+    (".local/bin", Read),
+    (".ghcup", Read),
+    (".cabal", Write),
+    (".stack", Write),
+    (".opam", Read),
+    (".elan", Read),
+    (".juliaup", Read),
+    (".julia", Write),
+    (".mix", Read),
+    (".hex/packages", Write),
+    (".pub-cache", Write),
+    (".flutter", Read),
+    (".zvm", Read),
+    (".nix-profile", Read),
+    (".nix-defexpr", Read),
+    (".local/state/nix", Read),
+    (".linuxbrew", Read),
+    ("scoop", Read),
+    // caches: Linux, macOS, Windows
+    (".cache", Write),
+    ("Library/Caches", Write),
+    ("Library/pnpm", Read),
+    ("Library/Python", Read),
+    ("Library/Java", Read),
+    ("AppData/Roaming/npm", Read),
+    ("AppData/Roaming/Python", Read),
+    ("AppData/Roaming/nvm", Read),
+    ("AppData/Roaming/fnm", Read),
+    ("AppData/Roaming/uv/python", Write),
+    ("AppData/Roaming/uv/tools", Write),
+    ("AppData/Local/fnm", Read),
+    ("AppData/Local/nvm", Read),
+    ("AppData/Local/Volta", Read),
+    ("AppData/Local/Python", Read),
+    ("AppData/Local/Programs/Python", Read),
+    ("AppData/Local/Programs/nodejs", Read),
+    ("AppData/Local/mise", Read),
+    ("AppData/Local/npm-cache", Write),
+    ("AppData/Local/pnpm-cache", Write),
+    ("AppData/Local/pnpm", Write),
+    ("AppData/Local/Yarn", Write),
+    ("AppData/Local/deno", Write),
+    ("AppData/Local/node-gyp", Write),
+    ("AppData/Local/Microsoft/TypeScript", Write),
+    ("AppData/Local/ms-playwright", Write),
+    ("AppData/Local/pip", Write),
+    ("AppData/Local/uv", Write),
+    ("AppData/Local/go-build", Write),
+    ("AppData/Local/NuGet", Write),
+    ("AppData/Local/clangd", Write),
+];
+
+/// Passwords and keys, and the data of browsers, in the home folder. They
+/// stay closed when a folder around them is opened, the whole home folder
+/// included.
+const SECRETS: &[&str] = &[
+    ".ssh",
+    ".gnupg",
+    ".aws",
+    ".azure",
+    ".kube",
+    ".docker",
+    ".netrc",
+    "_netrc",
+    ".npmrc",
+    ".yarnrc.yml",
+    ".pypirc",
+    ".git-credentials",
+    ".password-store",
+    ".pgpass",
+    ".my.cnf",
+    ".vault-token",
+    ".terraform.d",
+    ".cargo/credentials",
+    ".cargo/credentials.toml",
+    ".gem/credentials",
+    ".m2/settings.xml",
+    ".m2/settings-security.xml",
+    ".gradle/gradle.properties",
+    ".config/gh",
+    ".config/git/credentials",
+    ".config/gcloud",
+    ".config/op",
+    ".config/rclone",
+    ".config/google-chrome",
+    ".config/chromium",
+    ".config/BraveSoftware",
+    ".config/microsoft-edge",
+    ".config/vivaldi",
+    ".mozilla",
+    ".thunderbird",
+    ".local/share/keyrings",
+    ".local/share/kwalletd",
+    ".cache/mozilla",
+    ".cache/thunderbird",
+    ".cache/google-chrome",
+    ".cache/chromium",
+    ".cache/BraveSoftware",
+    ".cache/microsoft-edge",
+    ".cache/vivaldi",
+    ".cache/huggingface/token",
+    ".cache/huggingface/stored_tokens",
+    ".cache/keyring",
+    "snap",
+    ".var/app",
+    "Library/Keychains",
+    "Library/Cookies",
+    "Library/Mail",
+    "Library/Messages",
+    "Library/Safari",
+    "Library/Caches/Google",
+    "Library/Caches/Firefox",
+    "Library/Caches/com.apple.Safari",
+    "Library/Application Support/Google",
+    "Library/Application Support/Firefox",
+    "Library/Application Support/BraveSoftware",
+    "Library/Application Support/Microsoft Edge",
+    "AppData/Roaming/Microsoft",
+    "AppData/Roaming/Mozilla",
+    "AppData/Roaming/GitHub CLI",
+    "AppData/Roaming/gcloud",
+    "AppData/Roaming/NuGet",
+    "AppData/Local/Google",
+    "AppData/Local/Mozilla",
+    "AppData/Local/BraveSoftware",
+    "AppData/Local/Microsoft/Credentials",
+    "AppData/Local/Microsoft/Edge",
+    "AppData/Local/Microsoft/Vault",
+];
+
+/// Caches a tool stops without when it cannot make them. Where the folder
+/// around them holds something closed, nothing new can be made in it.
+const MADE_BEFORE: &[&str] = &["go-build", "uv", "pip", "node-gyp", "typescript", "clangd"];
+
+/// Variables that name a tool's folder, when it is not the usual one.
+const TOOL_VARIABLES: &[(&str, Access)] = &[
+    ("RUSTUP_HOME", Read),
+    ("CARGO_TARGET_DIR", Write),
+    ("GOROOT", Read),
+    ("GOCACHE", Write),
+    ("GOMODCACHE", Write),
+    ("NVM_DIR", Read),
+    ("NVM_HOME", Read),
+    ("NVM_SYMLINK", Read),
+    ("VOLTA_HOME", Read),
+    ("FNM_DIR", Read),
+    ("npm_config_cache", Write),
+    ("PNPM_HOME", Read),
+    ("PYENV_ROOT", Read),
+    ("UV_CACHE_DIR", Write),
+    ("PIP_CACHE_DIR", Write),
+    ("VIRTUAL_ENV", Read),
+    ("CONDA_PREFIX", Read),
+    ("JAVA_HOME", Read),
+    ("GRADLE_USER_HOME", Read),
+    ("DOTNET_ROOT", Read),
+    ("NUGET_PACKAGES", Write),
+    ("ANDROID_HOME", Read),
+    ("SCOOP", Read),
+    // certificates of a company's network
+    ("SSL_CERT_FILE", Read),
+    ("SSL_CERT_DIR", Read),
+    ("NODE_EXTRA_CA_CERTS", Read),
+    ("GIT_SSL_CAINFO", Read),
+    ("CURL_CA_BUNDLE", Read),
+    ("REQUESTS_CA_BUNDLE", Read),
+];
+
+/// Names of commands that only start others: what follows them is the
+/// program.
+const RUNNERS: &[&str] = &[
+    "npx",
+    "npm",
+    "node",
+    "bun",
+    "bunx",
+    "deno",
+    "pnpm",
+    "yarn",
+    "uv",
+    "uvx",
+    "pipx",
+    "python",
+    "python3",
+    "py",
+    "ruby",
+    "java",
+    "dotnet",
+    "sh",
+    "bash",
+    "zsh",
+    "fish",
+    "cmd",
+    "powershell",
+    "pwsh",
+    "env",
+    "docker",
+    "podman",
+    "ssh",
+    "wsl",
+    "sudo",
+];
+
+pub(crate) fn home() -> Option<PathBuf> {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?;
+    let home = PathBuf::from(home);
+    (home.is_absolute() && home.parent().is_some()).then_some(home)
+}
+
+/// The files an agent keeps for itself in the home folder: its sign-in,
+/// settings and sessions. Folders end in `/`.
+fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
+    let known: &[&str] = match (kind, id) {
+        (Kind::Agent, "claude-code") => &[".claude/", ".claude.json"],
+        (Kind::Agent, "gemini") => &[".gemini/"],
+        (Kind::Agent, "codex") => &[".codex/"],
+        (Kind::Server, "copilot") => &[".config/github-copilot/", "AppData/Local/github-copilot/"],
+        _ => &[],
+    };
+    let mut out: Vec<String> = known.iter().map(|s| s.to_string()).collect();
+    if kind == Kind::Server {
+        return out;
+    }
+    // others: the folders named like the program, where there are some
+    let stem = program.file_stem().unwrap_or_default().to_string_lossy();
+    if stem.is_empty() || stem.starts_with('.') || RUNNERS.contains(&&*stem.to_lowercase()) {
+        return out;
+    }
+    for place in [
+        ".",
+        ".config/",
+        ".local/share/",
+        ".local/state/",
+        "Library/Application Support/",
+        "AppData/Roaming/",
+        "AppData/Local/",
+    ] {
+        let own = format!("{place}{stem}");
+        if !SECRETS.contains(&own.as_str()) {
+            out.push(own);
+        }
+    }
+    out
+}
+
+/// The folder a program is installed in: that of `bin/program` holds its
+/// libraries too. Nothing as wide as the home folder or `~/.local`.
+fn installed_in(bin: &Path, home: Option<&Path>) -> PathBuf {
+    let name = bin.file_name().unwrap_or_default().to_string_lossy();
+    let up = bin.parent().filter(|up| {
+        ["bin", "scripts", "shims", "cmd"].contains(&name.to_lowercase().as_str())
+            && !up.ends_with(".local")
+            && home.is_none_or(|h| !h.starts_with(up))
+    });
+    up.unwrap_or(bin).to_path_buf()
+}
+
+/// The absolute paths in `text`: all of it, or what follows a `=`.
+fn named_paths(text: &str) -> impl Iterator<Item = PathBuf> + '_ {
+    std::iter::once(text)
+        .chain(text.split_once('=').map(|(_, v)| v))
+        .chain(text.split([',', ';']))
+        .map(|s| PathBuf::from(s.trim()))
+        .filter(|p| p.is_absolute() && p.parent().is_some())
+}
+
+/// The repository `folder` is in, above it.
+fn repository(folder: &Path) -> Option<PathBuf> {
+    let found = folder.ancestors().find(|a| a.join(".git").exists())?;
+    Some(found.to_path_buf())
+}
+
+/// Where a `.git` file (of a worktree or a submodule) leads: the folder it
+/// names and the one shared by all worktrees.
+fn git_folders(repo: &Path) -> Vec<PathBuf> {
+    let git = repo.join(".git");
+    let Some(dir) = std::fs::read_to_string(&git)
+        .ok()
+        .and_then(|t| Some(repo.join(t.strip_prefix("gitdir:")?.trim())))
+    else {
+        return vec![git];
+    };
+    let common = std::fs::read_to_string(dir.join("commondir"))
+        .ok()
+        .map(|t| dir.join(t.trim()));
+    let mut out = vec![dir];
+    out.extend(common);
+    // only what is git's own: the file is the project's, and could name
+    // any folder
+    out.retain(|d| d.join("HEAD").is_file());
+    out
+}
+
+pub(crate) fn rules(
+    kind: Kind,
+    id: &str,
+    program: &Path,
+    needs: &Needs,
+    setup: &Setup,
+    folders: &[Folder],
+) -> Rules {
+    let mut r = Rules::default();
+    let home = home();
+    let home = home.as_deref();
+
+    // the system is read; the users' folders and other drives are closed
+    if !cfg!(windows) {
+        r.open(Path::new("/"), Read);
+        for p in [
+            "/home",
+            "/root",
+            "/mnt",
+            "/media",
+            "/run/media",
+            "/run/user",
+            "/Users",
+            "/Volumes",
+        ] {
+            r.close(Path::new(p));
+        }
+        for p in [
+            "/dev",
+            "/proc",
+            "/tmp",
+            "/var/tmp",
+            // macOS: every user's own temporary files
+            "/private/var/folders",
+        ] {
+            r.open(Path::new(p), Write);
+        }
+        r.open(&std::env::temp_dir(), Write);
+        if let Some(h) = home {
+            r.close(h);
+        }
+    }
+
+    if let Some(h) = home {
+        for s in SECRETS {
+            r.close(&h.join(s));
+        }
+        let cache = h.join(".cache");
+        if cfg!(target_os = "linux") && cache.is_dir() {
+            for name in MADE_BEFORE {
+                let _ = std::fs::create_dir(cache.join(name));
+            }
+        }
+        for (p, access) in TOOLS {
+            r.open(&h.join(p), *access);
+        }
+        for p in own_files(kind, id, program) {
+            let path = h.join(&p);
+            // the system's own folders are not made where there are none
+            if p.ends_with('/') && (cfg!(windows) || !p.starts_with("AppData")) {
+                let _ = std::fs::create_dir_all(&path);
+            }
+            r.insist(&path, Write);
+        }
+        if kind == Kind::Agent && cfg!(target_os = "macos") {
+            // where Claude Code keeps its sign-in; what is in there is
+            // encrypted, and the system asks before it is told
+            r.insist(&h.join("Library/Keychains"), Write);
+        }
+    }
+    // tools in unusual places
+    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
+    let wide = |p: &Path| p.parent().is_none() || home.is_some_and(|h| h.starts_with(p));
+    let mut open_tool = |p: &Path, access: Access| {
+        if p.is_absolute() && !wide(p) {
+            r.open(p, access);
+        }
+    };
+    for (name, access) in TOOL_VARIABLES {
+        if let Some(v) = var(name) {
+            open_tool(Path::new(&v), *access);
+        }
+    }
+    if let Some(v) = var("CARGO_HOME") {
+        let at = PathBuf::from(v);
+        for (p, access) in TOOLS {
+            if let Some(rest) = p.strip_prefix(".cargo/") {
+                open_tool(&at.join(rest), *access);
+            }
+        }
+    }
+    for v in var("GOPATH").iter().flat_map(std::env::split_paths) {
+        open_tool(&v.join("bin"), Read);
+        open_tool(&v.join("pkg"), Write);
+    }
+    let path: OsString = var("PATH").unwrap_or_default();
+    for dir in std::env::split_paths(&path) {
+        open_tool(&installed_in(&dir, home), Read);
+    }
+    for (name, value) in &needs.tools {
+        if name == "PATH" {
+            for dir in std::env::split_paths(value) {
+                open_tool(&installed_in(&dir, home), Read);
+            }
+        } else {
+            open_tool(Path::new(value), Read);
+        }
+    }
+    // the program itself, and what a link to it leads to
+    for p in [Some(program.to_path_buf()), crate::rules::real(program)] {
+        if let Some(dir) = p.as_deref().and_then(Path::parent) {
+            open_tool(&installed_in(dir, home), Read);
+        }
+    }
+
+    for p in setup.read.iter().chain(&needs.read) {
+        r.insist(p, Read);
+    }
+    for text in &needs.named {
+        for p in named_paths(text) {
+            r.insist(&p, Write);
+        }
+    }
+    r.insist(&setup.data, Write);
+    for p in &needs.write {
+        r.insist(p, Write);
+        // a folder of a repository: git reads all of it
+        if let Some(repo) = repository(p) {
+            if !wide(&repo) {
+                r.insist(&repo, Read);
+                let git = if kind == Kind::Agent { Write } else { Read };
+                for dir in git_folders(&repo) {
+                    r.insist(&dir, git);
+                }
+            }
+        }
+    }
+    // a tool inside the project (its Python environment, its
+    // node_modules/.bin) is as open as the rest of it
+    r.merge_tools();
+    for f in folders {
+        r.insist(&f.path, if f.write { Write } else { Read });
+    }
+    r
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paths_in_arguments() {
+        let root = if cfg!(windows) { "C:\\" } else { "/" };
+        let found = |s: &str| -> Vec<PathBuf> { named_paths(s).collect() };
+        assert!(found(&format!("{root}notes")).contains(&PathBuf::from(format!("{root}notes"))));
+        assert!(found(&format!("--db={root}x.db")).contains(&PathBuf::from(format!("{root}x.db"))));
+        assert!(found("--stdio").is_empty());
+        // the whole disk is not a folder somebody names
+        assert!(found(root).is_empty());
+    }
+
+    #[test]
+    fn installation_folders() {
+        let home = Path::new("/home/me");
+        let of = |p: &str| installed_in(Path::new(p), Some(home));
+        assert_eq!(of("/home/me/.nvm/v22/bin"), Path::new("/home/me/.nvm/v22"));
+        assert_eq!(of("/home/me/bin"), Path::new("/home/me/bin"));
+        assert_eq!(of("/home/me/.local/bin"), Path::new("/home/me/.local/bin"));
+    }
+
+    #[test]
+    fn own_files_of_programs() {
+        let of = |id: &str, p: &str| own_files(Kind::Agent, id, Path::new(p));
+        assert!(of("custom:Goose", "goose").contains(&".config/goose".to_string()));
+        assert!(of("claude-code", "npx").contains(&".claude/".to_string()));
+        assert_eq!(of("custom:x", "npx"), Vec::<String>::new());
+        assert!(!of("custom:x", "gh").contains(&".config/gh".to_string()));
+    }
+}

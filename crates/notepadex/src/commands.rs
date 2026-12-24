@@ -324,6 +324,10 @@ impl App {
             crate::convert_ui::run(self, ctx, id);
             return;
         }
+        if id == crate::fence::CMD_ACCESS {
+            crate::fence::run(self, ctx);
+            return;
+        }
         if crate::trust::handles(id) {
             crate::trust::run(self, ctx, id);
             return;

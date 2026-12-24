@@ -10,6 +10,7 @@ license.workspace = true
 # terminal somebody shares.
 vt100 = "0.18"
 nex-core = { path = "../nex-core" }
+nex-fence = { path = "../nex-fence" }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }

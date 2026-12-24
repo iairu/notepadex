@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 const PROGRAM: &str = "copilot-language-server";
@@ -353,7 +353,19 @@ fn serve(
     let (read, write, mut tree) = match launch {
         Launch::Streams(r, w) => (r, w, None),
         Launch::Program(program, install_dir) => {
-            let mut cmd = Command::new(&program);
+            let needs = nex_fence::Needs {
+                read: std::iter::once(install_dir.clone())
+                    .chain(options.folders.iter().cloned())
+                    .collect(),
+                ..Default::default()
+            };
+            let mut cmd = nex_fence::command(
+                nex_fence::Kind::Server,
+                "copilot",
+                "GitHub Copilot",
+                &program,
+                &needs,
+            )?;
             cmd.arg("--stdio")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())

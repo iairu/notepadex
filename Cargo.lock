@@ -7063,6 +7063,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-fence"
+version = "0.6.0"
+dependencies = [
+ "libc",
+ "serde_json",
+ "sha2 0.11.3",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "nex-grammar"
 version = "0.6.0"
 dependencies = [
@@ -7124,6 +7134,7 @@ dependencies = [
  "libc",
  "lzma-rs",
  "nex-core",
+ "nex-fence",
  "regex",
  "serde_json",
  "sha2 0.11.3",
@@ -7455,6 +7466,7 @@ dependencies = [
  "nex-dialogs",
  "nex-ext",
  "nex-ext-host",
+ "nex-fence",
  "nex-grammar",
  "nex-http",
  "nex-kernel",

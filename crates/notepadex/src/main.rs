@@ -74,6 +74,7 @@ mod file_search;
 mod file_watch;
 mod find;
 // its options by name are for scripts, which the web app has not
+mod fence;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod find_macro;
 mod find_ops;
@@ -246,6 +247,8 @@ fn main() -> eframe::Result {
     // a Notepad++ plugin in a process of its own
     #[cfg(windows)]
     npp::apart::run_if_asked();
+    // a program that is kept to the project (see fence.rs)
+    nex_fence::run_if_asked();
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()
@@ -292,6 +295,7 @@ fn main() -> eframe::Result {
     startup::mark("no running NotepadEX to hand over to");
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
+    fence::start();
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while

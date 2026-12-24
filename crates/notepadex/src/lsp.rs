@@ -432,7 +432,10 @@ fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<S
             ..
         } => format!("{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""),
         ServerState::Missing { hint, .. } => format!("No language server: {hint}"),
-        ServerState::Failed { server, error } => format!("{server} failed: {error}"),
+        ServerState::Failed { server, error } => format!(
+            "{server} failed: {error}{}",
+            crate::fence::hint(nex_fence::Kind::Server, server)
+        ),
         ServerState::Untrusted { server } => format!("{server}: the folder is not trusted"),
     })
 }
