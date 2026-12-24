@@ -116,6 +116,9 @@ pub struct TabState {
     /// Notepad++'s backup of the unsaved text (`backupFilePath`), read
     /// from a `session.xml`; not part of the JSON.
     pub backup: Option<String>,
+    /// Which part of its file `text` is, for a file with several (a sheet
+    /// of an Excel workbook), in the words of the program.
+    pub part: Option<String>,
     /// The file that [`store`] keeps `text` in. With no `text`, the text is
     /// in that file only: it was not read, or could not be.
     pub text_file: Option<String>,
@@ -252,6 +255,9 @@ impl TabState {
         if let Some(file) = text_file {
             v["text_file"] = json!(file);
         }
+        if let Some(part) = &self.part {
+            v["part"] = json!(part);
+        }
         if let Some(shown_as) = &self.shown_as {
             v["shown_as"] = json!(shown_as);
         }
@@ -283,6 +289,7 @@ impl TabState {
             rtl: v["rtl"].as_bool().unwrap_or(false),
             disk: v["disk"][0].as_u64().zip(v["disk"][1].as_u64()),
             backup: None,
+            part: s("part"),
             text_file: s("text_file").filter(|f| is_valid_id(f)),
             shown_as: v["shown_as"].as_array().map(|list| {
                 list.iter()

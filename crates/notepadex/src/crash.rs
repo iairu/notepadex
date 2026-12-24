@@ -315,9 +315,9 @@ pub fn startup(app: &mut App) {
                 app.tabs.len() - 1
             }
         };
-        if nex_core::age::is_encrypted(&u.bytes) {
-            // it cannot be shown without its password: the file is written
-            // again as it was meant to be
+        if nex_core::age::is_encrypted(&u.bytes) || crate::csv_view::excel::is_excel(&u.path) {
+            // it cannot be shown without its password (or is no text): the
+            // file is written again as it was meant to be
             if nex_core::safe_write::write(&u.path, &u.bytes).is_ok() {
                 u.done();
             }

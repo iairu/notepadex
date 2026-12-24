@@ -229,7 +229,8 @@ mod desktop {
     pub fn start(app: &mut App, index: usize, ask: bool) -> Option<u64> {
         let (path, becomes) = target(app, index, ask)?;
         crate::editorconfig::before_save(app, index, &path);
-        let (content, mark) = match app.tabs[index].doc.begin_save() {
+        let taken = crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.begin_save());
+        let (content, mark) = match taken {
             Ok(taken) => taken,
             Err(e) => {
                 failed(app, &path, &e);
@@ -293,6 +294,9 @@ mod desktop {
                 }
                 tab.doc.finish_save(&job.mark);
                 let id = tab.id;
+                if job.becomes {
+                    crate::csv_view::excel::became(app, i);
+                }
                 app.watch.wrote(id, job.path.clone(), stamp);
                 if job.told {
                     let ctx = app.saves.ctx.clone();

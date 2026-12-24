@@ -258,6 +258,28 @@ fn read_version(path: &Path) -> Option<String> {
 /// Puts a version's text in the document of `index` as one undo step,
 /// keeping what was there as a version first.
 fn restore(app: &mut App, ctx: &egui::Context, index: usize, file: &Path, e: &Entry) {
+    if crate::csv_view::excel::is_excel(file) {
+        let version = std::fs::read(entry_path(&root(), file, e));
+        let doc = version
+            .map_err(|e| e.to_string())
+            .and_then(|b| crate::csv_view::excel::document(b, file));
+        match doc {
+            Ok(mut doc) => {
+                if let Ok(bytes) = app.tabs[index].doc.file_bytes() {
+                    let _ = record(&root(), file, &bytes, now_ms(), "restore");
+                }
+                doc.mark_dirty();
+                app.tabs[index].doc = doc;
+                let when = when(e.timestamp);
+                app.notify(
+                    ctx,
+                    format!("Restored the version of {when} (not saved yet)"),
+                );
+            }
+            Err(e) => app.notify(ctx, format!("That version could not be read: {e}")),
+        }
+        return;
+    }
     let Some(text) = read_version(&entry_path(&root(), file, e)) else {
         app.notify(ctx, "That version could not be read");
         return;

@@ -338,7 +338,7 @@ fn written(app: &mut App, ctx: &egui::Context, result: Result<(String, Vec<Strin
     }
 }
 
-fn svg_to_png(svg: &[u8], scale: f32) -> Result<Vec<u8>, String> {
+pub fn svg_to_png(svg: &[u8], scale: f32) -> Result<Vec<u8>, String> {
     let tree = crate::md_images::parse_svg(svg)?;
     let picture = crate::md_images::rasterize_svg(&tree, scale)?;
     let [w, h] = picture.resolution();

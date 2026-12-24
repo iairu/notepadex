@@ -5,11 +5,21 @@
 //! - [`formula`] works out the cells that start with `=`;
 //! - [`edits`] is what a change of cells, rows or columns changes in the
 //!   text;
+//! - [`filter`] is the filter of a column;
+//! - [`chart`] and [`pivot`] are what [`pages`] shows beside the table;
+//!   [`scene`] draws a chart in the panel or as a picture;
+//! - [`excel`] opens and saves the sheets of Excel workbooks;
 //! - [`grid`] is the panel: the selection, the keyboard, the clipboard.
 
+mod chart;
 mod edits;
+pub mod excel;
+mod filter;
 mod formula;
 mod grid;
+mod pages;
+mod pivot;
+mod scene;
 
 use crate::app::App;
 use std::ops::Range;
@@ -175,7 +185,9 @@ pub fn extension(app: &App, index: usize) -> Option<String> {
 }
 
 pub fn is_table(app: &App, index: usize) -> bool {
-    extension(app, index).is_some_and(|e| matches!(e.as_str(), "csv" | "tsv" | "tab" | "psv"))
+    excel::of(&app.tabs[index].doc).is_some()
+        || extension(app, index)
+            .is_some_and(|e| matches!(e.as_str(), "csv" | "tsv" | "tab" | "psv"))
         || crate::lsp::language_of(app, index)
             .name
             .to_ascii_lowercase()
@@ -222,8 +234,32 @@ impl Delim {
     }
 }
 
+/// Rows with named columns: the table that is shown, or a pivot table.
+trait Rows {
+    fn columns(&self) -> usize;
+    fn name(&self, c: usize) -> String;
+    fn len(&self) -> usize;
+    fn text(&self, r: usize, c: usize) -> &str;
+    fn number(&self, r: usize, c: usize) -> Option<f64>;
+}
+
+/// The columns that have more numbers than texts.
+fn number_columns(data: &dyn Rows) -> Vec<usize> {
+    let rows = data.len().min(1000);
+    (0..data.columns())
+        .filter(|c| {
+            let filled = (0..rows).filter(|r| !data.text(*r, *c).trim().is_empty());
+            let numbers = (0..rows).filter(|r| data.number(*r, *c).is_some());
+            let numbers = numbers.count();
+            numbers > 0 && numbers * 2 > filled.count()
+        })
+        .collect()
+}
+
 /// The records shown in order: the header (if any) left out, those
-/// without `filter` left out, sorted by `sort`. `cell`: what a cell shows.
+/// without `filter` or that do not pass left out, sorted by `sort`.
+/// `cell`: what a cell shows.
+#[allow(clippy::too_many_arguments)]
 pub fn row_order<'a>(
     records: usize,
     cols: usize,
@@ -232,10 +268,12 @@ pub fn row_order<'a>(
     sort: Option<(usize, bool)>,
     filter: &str,
     comma: bool,
+    passes: impl Fn(usize) -> bool,
 ) -> Vec<usize> {
     let skip = usize::from(header && records > 0);
     let needle = filter.to_lowercase();
     let mut order: Vec<usize> = (skip..records)
+        .filter(|&r| passes(r))
         .filter(|&r| {
             needle.is_empty() || (0..cols).any(|c| cell(r, c).to_lowercase().contains(&needle))
         })
@@ -341,7 +379,16 @@ mod tests {
 
     fn order(p: &Parsed, header: bool, sort: Option<(usize, bool)>, filter: &str) -> Vec<usize> {
         let cell = |r: usize, c: usize| p.values[r].get(c).map_or("", String::as_str);
-        row_order(p.values.len(), p.cols, cell, header, sort, filter, false)
+        row_order(
+            p.values.len(),
+            p.cols,
+            cell,
+            header,
+            sort,
+            filter,
+            false,
+            |_| true,
+        )
     }
 
     #[test]
