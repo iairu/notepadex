@@ -15,6 +15,14 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
 </ul>
 <p>Keluaran tugas muncul di panel <a href="/docs/code/terminal/">terminal</a>, ditandai ▶ selama berjalan, ✓ bila berhasil, dan ✗ bila gagal.</p>
 
+<h2>Kesalahan di editor</h2>
+<p>Saat tugas menulis kesalahan dengan berkas dan baris, NotepadEX menggarisbawahinya di berkas itu: merah untuk kesalahan, kuning untuk peringatan. Arahkan penunjuk ke sana untuk melihat pesannya. <b>Plugin (NPP) &gt; Language Server &gt; Show Problems</b> menampilkannya untuk semua berkas bersama laporan server bahasa, dan bilah status menghitungnya.</p>
+<ul>
+<li>Format alat umum sudah dikenal: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP dan lainnya.</li>
+<li>Garis bawah bergerak bersama teks. Garis itu hilang saat Anda menyunting bagian yang ditandai, saat tugas dijalankan lagi, atau dengan <b>Jalankan &gt; Clear Build Errors</b>.</li>
+<li>Jika server bahasa melaporkan jenis masalah yang sama pada satu baris, pesan server yang ditampilkan.</li>
+</ul>
+
 <h2>Menjalankan perintah sekali jalan</h2>
 <p>Daftar tugas bekerja seperti modal tugas Zed: ketik perintah apa pun lalu tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (atau <kbd>Enter</kbd> bila tidak ada tugas yang cocok) untuk menjalankannya sebagai tugas sekali jalan. Perintah itu disimpan bersama tugas terbaru, ditandai ↻, sehingga dapat dijalankan lagi nanti.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
   }
 ]</code></pre>
 <p>Perintah bisa memakai variabel Zed, seperti <code>$ZED_FILE</code> (jalur berkas), <code>$ZED_WORKTREE_ROOT</code> (folder proyek), <code>$ZED_ROW</code> (baris kursor), dan <code>${ZED_SELECTED_TEXT:default}</code>. Tugas yang variabelnya tidak punya nilai tidak ditawarkan. Tugas dengan <code>"tags": ["rust-test"]</code> juga ditawarkan oleh ▶ pada tes Rust.</p>
+
+<h3>Tugas yang menjalankan tugas lain dulu</h3>
+<p><code>depends_on</code> menyebutkan tugas yang berjalan sebelum suatu tugas. Jika salah satunya gagal, tugas itu tidak berjalan. Tugas yang hanya menjalankan tugas lain tidak perlu perintah.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Tugas-tugas itu berjalan satu per satu, atau sekaligus dengan <code>"depends_order": "parallel"</code>. Untuk server atau pemantau yang terus berjalan, tambahkan <code>"background": true</code>: yang bergantung padanya tidak menunggu sampai selesai. Di <code>.vscode/tasks.json</code>, <code>dependsOn</code>, <code>dependsOrder</code>, dan <code>isBackground</code> melakukan hal yang sama, dan tugas berjalan sekaligus kecuali <code>dependsOrder</code> bernilai <code>"sequence"</code>, seperti di VS Code.</p>
+
+<h3>Kesalahan alat lain</h3>
+<p>Untuk alat yang kesalahannya tidak dikenali, <code>problem_matcher</code> menjelaskannya, seperti <code>problemMatcher</code> di VS Code. <code>"problem_matcher": []</code> mematikan garis bawah untuk suatu tugas.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Tugas dari ekstensi</h2>
 <p>Ekstensi yang menambahkan bahasa dapat membawa tugas untuk bahasa itu di <code>languages/&lt;name&gt;/tasks.json</code>, dalam format Zed. Tugas tersebut ditampilkan untuk dokumen dalam bahasa itu selama ekstensi diaktifkan.</p>

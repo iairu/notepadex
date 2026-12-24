@@ -4935,6 +4935,7 @@ version = "0.6.0"
 dependencies = [
  "anyhow",
  "flate2",
+ "nex-core",
  "nex-lsp",
  "semver",
  "serde",
@@ -5068,7 +5069,7 @@ version = "0.6.0"
 dependencies = [
  "cpal",
  "miniz_oxide 0.8.9",
- "opus-decoder",
+ "opus-pure",
  "rten",
  "rten-tensor",
  "rustfft",
@@ -5268,6 +5269,7 @@ dependencies = [
  "egui_commonmark",
  "egui_extras",
  "egui_kittest",
+ "egui_system_font_provider",
  "embed-resource",
  "fancy-regex 0.21.0",
  "flate2",
@@ -5872,13 +5874,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
-name = "opus-decoder"
-version = "0.1.1"
+name = "opus-pure"
+version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15ae32c275dabb0cd2c863460bf349e9abc3568ba2abf0f9eb7b7d2edeeed07e"
-dependencies = [
- "thiserror 2.0.21",
-]
+checksum = "2da4787754eb8715b77c17af519b5de1e1c37d8fdb009c5aac8ae4c14da8fa79"
 
 [[package]]
 name = "orbclient"

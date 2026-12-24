@@ -1,0 +1,12 @@
+{
+  "name": "Corner Books",
+  "open": true,
+  "rating": 4.75,
+  "address": { "street": "12 High Street", "city": "Bratislava", "zip": null },
+  "books": [
+    { "id": 1, "title": "Sayings of the Century", "author": "Nigel Rees", "price": 8.95 },
+    { "id": 2, "title": "Moby Dick", "author": "Herman Melville", "price": 8.99 },
+    { "id": 3, "title": "The Lord of the Rings", "author": "J. R. R. Tolkien", "price": 22.99 },
+    { "id": 4, "title": "Sword of Honour", "author": "Evelyn Waugh", "price": 12.99 }
+  ]
+}

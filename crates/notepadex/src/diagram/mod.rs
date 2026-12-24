@@ -19,6 +19,7 @@
 //! file. "Open as Text" shows the JSON or XML.
 
 mod draw;
+pub use draw::filled;
 mod fonts;
 pub use fonts::add_to as add_fonts;
 mod panels;

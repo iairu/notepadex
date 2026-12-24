@@ -1,0 +1,6 @@
+sh python3 -c "from PIL import Image; Image.new('RGB',(64,40),(245,197,66)).save('logo.png')"
+sh cp logo.png logo.bin
+open dark 1100x700 logo.bin
+run 914000
+sleep 0.5
+shot hex-editor

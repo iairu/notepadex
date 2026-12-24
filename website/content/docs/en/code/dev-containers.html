@@ -30,6 +30,26 @@ description: Open a folder in the Docker or Podman container its devcontainer.js
 <li><b>Ports</b> in <code>forwardPorts</code> can be reached at <code>localhost</code> on your computer. <b>Show Log and Ports</b> lists them, as links. If a number is taken here, the next free one is used.</li>
 </ul>
 
+<h2 data-en>Debug and test in it</h2>
+<p>The <a href="/docs/code/debugger/#elsewhere">debugger</a> and the <a href="/docs/code/test-explorer/">Test Explorer</a> run your program and its tests in the container. Add what they need, such as <code>debugpy</code> for the tests of Python, to <code>postCreateCommand</code>.</p>
+
+<h2 id="ssh" data-en>Open a folder on a server in its container</h2>
+<p>When the project is on an SSH server, its container can run there too. The server needs Docker or Podman, which your user there may use; your own computer needs neither.</p>
+<ol>
+<li>Open the folder with <b>File &gt; Open Remote Folder (SSH)</b>. When it has a dev container, the status bar says so.</li>
+<li>Choose <b>File &gt; Dev Containers &gt; Open Folder in Dev Container</b>. The folder is filled in as <code>sftp://user@server/folder</code>; you can also type such an address yourself and press <kbd>Enter</kbd>.</li>
+<li>Click <b>Open in Container</b>. The image is built and the container runs on the server.</li>
+</ol>
+<p>The Explorer then reads <b>[Dev Container: name on user@server]</b>, and everything on this page works the same way, with the server in the place of your computer:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> and <code>${localEnv:NAME}</code> are about the server.</li>
+<li>Ports in <code>forwardPorts</code> are still reached at <code>localhost</code> on your computer. Those in <code>appPort</code> open on the server.</li>
+<li><b>Reopen Folder Locally</b> opens the folder on the server again, outside the container.</li>
+<li>Each command connects to the server anew, so use a key or the SSH agent. A password works once you have typed it in <b>Open Remote Folder (SSH)</b>, until NotepadEX closes.</li>
+<li>When a command in the container changes a file you have open, close the file and open it again to see the change.</li>
+</ul>
+<p>The server must run Linux or macOS; one that runs Windows does not work.</p>
+
 <h2>Stop, start and rebuild</h2>
 <ul>
 <li><b>Reopen Folder Locally</b> opens the folder of your computer again and stops the container.</li>
@@ -52,6 +72,5 @@ description: Open a folder in the Docker or Podman container its devcontainer.js
 <li>Your git credentials and SSH keys are not handed to the container. To pull and push over them, sign in inside the container, or do it with the folder open locally.</li>
 <li>The image needs a shell (<code>/bin/sh</code>); images with nothing but a program cannot be opened.</li>
 <li>Features and images of private registries: images work after <code>docker login</code>, features do not.</li>
-<li>A folder on an SSH server cannot be opened in a container there.</li>
 <li>The web app cannot run containers.</li>
 </ul>

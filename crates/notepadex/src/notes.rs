@@ -157,13 +157,13 @@ impl Settings {
     }
 
     pub fn load() -> Settings {
-        crate::app::read_config(SETTINGS_FILE)
+        crate::settings_json::stores::read(SETTINGS_FILE)
             .map(|t| Settings::parse(&t))
             .unwrap_or_default()
     }
 
     fn store(&self) -> std::io::Result<()> {
-        crate::app::write_config(SETTINGS_FILE, &self.to_text())
+        crate::settings_json::stores::write(SETTINGS_FILE, &self.to_text())
     }
 
     /// The daily notes folder in use.

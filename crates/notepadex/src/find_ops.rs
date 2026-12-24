@@ -2713,7 +2713,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 /// The id that has the keyboard while the Search results window has it.
-fn focus_id() -> egui::Id {
+pub fn focus_id() -> egui::Id {
     egui::Id::unique("search_results_focus")
 }
 

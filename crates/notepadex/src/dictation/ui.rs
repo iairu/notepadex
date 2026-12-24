@@ -124,7 +124,7 @@ fn state(s: &super::worker::Session) -> &'static str {
 }
 
 /// A red dot while the microphone is open, and how loud it is.
-fn meter(ui: &mut Ui, t: &Theme, open: bool, level: f32) {
+pub fn meter(ui: &mut Ui, t: &Theme, open: bool, level: f32) {
     const BARS: usize = 8;
     let (rect, r) = ui.allocate_exact_size(vec2(66.0, 18.0), Sense::hover());
     r.widget_info(|| {
@@ -317,7 +317,8 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
 
                     ui.label("Write after a pause of:");
-                    ui.add(
+                    crate::theme::slider(
+                        ui,
                         egui::Slider::new(&mut d.settings.pause, 0.3..=3.0)
                             .suffix(" s")
                             .fixed_decimals(1)

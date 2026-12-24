@@ -30,6 +30,7 @@
 //! never synced or exported.
 
 pub mod bundle;
+pub use bundle::is_path;
 pub mod import;
 pub mod npp;
 pub mod vscode;

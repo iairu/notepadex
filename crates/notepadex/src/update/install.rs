@@ -30,11 +30,13 @@ pub enum Kind {
 
 impl Kind {
     /// The package's file name in the release, as the scripts in
-    /// `.github/scripts` and `installer/build.sh` name it.
+    /// `.github/scripts` and `installer/build.sh` name it. A copy that is
+    /// already installed looks for the name it knows, so after a rename the
+    /// release needs the package under both (see `release.yml`).
     pub fn file_name(self, version: &str) -> String {
         match self {
-            Kind::Msi => format!("NotepadEX-{version}-x64.msi"),
-            Kind::WindowsZip => format!("NotepadEX-{version}-x64.zip"),
+            Kind::Msi => format!("NotepadEX-{version}-windows-x64.msi"),
+            Kind::WindowsZip => format!("NotepadEX-{version}-windows-x64.zip"),
             Kind::MacApp => format!("NotepadEX-{version}-macos-universal.zip"),
             Kind::LinuxTar => format!("NotepadEX-{version}-linux-x64.tar.gz"),
             Kind::AppImage => format!("NotepadEX-{version}-linux-x64.AppImage"),

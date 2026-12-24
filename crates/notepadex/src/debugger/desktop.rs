@@ -7,6 +7,7 @@ use super::*;
 use crate::ext_host;
 use crate::motion::UiExt as _;
 use egui::RichText;
+use nex_core::ssh::Server;
 use nex_ext_host::dap::{
     AdapterStart, Capabilities, Command, ExceptionChoice, ExceptionFilter, ExceptionInfo, Frame,
     Session, SessionStart, SourceBreakpoint, Thread, Update, Variable, Watch,
@@ -26,6 +27,11 @@ enum Job {
     /// Scenarios the extensions' debug locators made of the project's
     /// tasks.
     Located(Vec<Scenario>),
+    /// The scenario files of a server's folder: their text, by file, or
+    /// `None` if they could not be read.
+    Files(PathBuf, Option<Vec<(PathBuf, String)>>),
+    /// Show this file (one that was just made on a server).
+    Open(PathBuf),
     /// A session started (its name), or why not.
     Started(String, Result<Session, String>),
 }
@@ -316,6 +322,10 @@ pub struct State {
     scenario: Option<usize>,
     scenarios: Vec<Scenario>,
     scenario_errors: Vec<String>,
+    /// The scenario files of servers' folders, as last read.
+    files: HashMap<PathBuf, Vec<(PathBuf, String)>>,
+    /// The window opened and waits for them to have something to start.
+    offer_later: bool,
     /// The JSON schema of an adapter's settings, as last read.
     schema: Option<(String, Option<std::sync::Arc<Value>>)>,
     tx: Sender<Job>,
@@ -342,6 +352,8 @@ impl Default for State {
             scenario: None,
             scenarios: Vec::new(),
             scenario_errors: Vec::new(),
+            files: HashMap::new(),
+            offer_later: false,
             schema: None,
             tx,
             rx,
@@ -500,6 +512,12 @@ fn root(app: &App) -> Option<PathBuf> {
         .or_else(|| app.panels.folders.first().cloned())
 }
 
+/// The server the active document's project is on, or its WSL distro, and
+/// the project's folder there: what is debugged runs there too.
+fn there(app: &App) -> Option<(Server, String)> {
+    nex_core::there::locate(&root(app)?)
+}
+
 /// Fills in Zed's task variables ($ZED_FILE, $ZED_WORKTREE_ROOT, ...) in
 /// the strings of a configuration.
 fn substitute(value: &mut Value, vars: &crate::tasks::Context) {
@@ -511,6 +529,17 @@ fn substitute(value: &mut Value, vars: &crate::tasks::Context) {
         }
         Value::Array(a) => a.iter_mut().for_each(|v| substitute(v, vars)),
         Value::Object(o) => o.values_mut().for_each(|v| substitute(v, vars)),
+        _ => {}
+    }
+}
+
+/// The paths of the editor in the strings of a configuration, as `server`
+/// has them.
+fn paths_on(server: &Server, value: &mut Value) {
+    match value {
+        Value::String(s) => *s = nex_core::there::text_on(server, s),
+        Value::Array(a) => a.iter_mut().for_each(|v| paths_on(server, v)),
+        Value::Object(o) => o.values_mut().for_each(|v| paths_on(server, v)),
         _ => {}
     }
 }
@@ -674,6 +703,7 @@ fn scenario_files(app: &App) -> Vec<(PathBuf, bool)> {
     }
     let mut out = Vec::new();
     for r in roots {
+        let r = crate::tasks::files_root(r);
         out.push((r.join(".zed").join("debug.json"), false));
         out.push((r.join(".vscode").join("launch.json"), true));
     }
@@ -681,14 +711,88 @@ fn scenario_files(app: &App) -> Vec<(PathBuf, bool)> {
     out
 }
 
-fn load_scenarios(app: &mut App) {
+/// The folder on a server whose scenario file `path` is, unless the file
+/// is one of this computer.
+fn root_there(path: &Path) -> Option<PathBuf> {
+    nex_core::ssh::locate(path)?;
+    Some(path.parent()?.parent()?.to_path_buf())
+}
+
+/// Reads the scenario files; those on servers come a moment later.
+/// Reads the scenario files. Whether some are still to come from a server.
+fn load_scenarios(app: &mut App, ctx: &egui::Context) -> bool {
+    let mut roots: Vec<PathBuf> = scenario_files(app)
+        .iter()
+        .filter_map(|(p, _)| root_there(p))
+        .collect();
+    roots.dedup();
+    let mut to_come = false;
+    for root in roots {
+        let Some((server, dir)) = nex_core::ssh::locate(&root) else {
+            continue;
+        };
+        to_come = true;
+        let tx = app.debugger.state.tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            const FILES: [&str; 2] = [".zed/debug.json", ".vscode/launch.json"];
+            // a line before each file, which no JSON file has
+            let script = format!(
+                "cd -- {} || exit 1; for f in {}; do [ -f \"$f\" ] && printf '\\nNEX:file=%s\\n' \"$f\" && cat -- \"$f\"; done; exit 0",
+                nex_core::ssh::quote(&dir),
+                FILES.join(" ")
+            );
+            let out = nex_core::ssh::run(&server, &crate::remote::sh(&script)).ok();
+            let files = out.map(|out| {
+                out.split("\nNEX:file=")
+                    .skip(1)
+                    .filter_map(|part| {
+                        let (name, text) = part.split_once('\n')?;
+                        let path = name.split('/').fold(root.clone(), |p, n| p.join(n));
+                        Some((path, text.to_string()))
+                    })
+                    .collect()
+            });
+            let _ = tx.send(Job::Files(root, files));
+            ctx.request_repaint();
+        });
+    }
+    read_scenarios(app);
+    to_come
+}
+
+/// Something to start in the window that was just opened: the first
+/// scenario, else a configuration for the current file.
+fn offer(app: &mut App, ctx: &egui::Context) {
+    let state = &app.debugger.state;
+    if !state.config.is_empty() {
+        return;
+    }
+    if state.scenarios.is_empty() {
+        ask_config(app, ctx);
+    } else {
+        choose_scenario(app, Some(0));
+    }
+}
+
+fn read_scenarios(app: &mut App) {
     let mut list = Vec::new();
     let mut errors = Vec::new();
     for (path, vscode) in scenario_files(app) {
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        let text = match root_there(&path) {
+            Some(root) => app
+                .debugger
+                .state
+                .files
+                .get(&root)
+                .and_then(|files| files.iter().find(|(p, _)| *p == path))
+                .map(|(_, text)| text.clone()),
+            None => std::fs::read_to_string(&path).ok(),
+        };
+        let Some(text) = text else {
             continue;
         };
-        let source = path.display().to_string();
+        let source = crate::remote::shown(&path);
         let parsed = if vscode {
             parse_launch_json(&text, &source)
         } else {
@@ -787,10 +891,11 @@ fn choose_scenario(app: &mut App, index: Option<usize>) {
 /// Opens the project's `.zed/debug.json`, made with an example first.
 fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
     let path = match root(app) {
-        Some(r) => r.join(".zed").join("debug.json"),
+        Some(r) => crate::tasks::files_root(r).join(".zed").join("debug.json"),
         None => crate::app::config_dir().join("debug.json"),
     };
-    if !path.exists() {
+    let there = nex_core::ssh::locate(&path);
+    if there.is_some() || !path.exists() {
         let adapter = adapters(app)
             .first()
             .map(|(a, _, _)| a.clone())
@@ -803,6 +908,24 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
 // $ZED_WORKTREE_ROOT, $ZED_ROW, $ZED_SELECTED_TEXT, with a default: ${{ZED_ROW:1}}\n\
 [\n  {{\n    \"label\": \"Debug the current file\",\n    \"adapter\": \"{adapter}\",\n    \"request\": \"launch\",\n    \"program\": \"$ZED_FILE\",\n    \"cwd\": \"$ZED_WORKTREE_ROOT\"\n  }}\n]\n"
         );
+        if let Some((server, file)) = there {
+            let tx = app.debugger.state.tx.clone();
+            let ctx = ctx.clone();
+            std::thread::spawn(move || {
+                let script = format!(
+                    "f={}; [ -e \"$f\" ] || {{ mkdir -p -- \"${{f%/*}}\" && cat > \"$f\"; }}",
+                    nex_core::ssh::quote(&file)
+                );
+                let script = crate::remote::sh(&script);
+                let made = nex_core::ssh::run_input(&server, &script, Some(example.as_bytes()));
+                let _ = tx.send(match made {
+                    Ok(_) => Job::Open(path),
+                    Err(e) => Job::Config(Err(format!("{}: {e}", server.url(&file)))),
+                });
+                ctx.request_repaint();
+            });
+            return;
+        }
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
@@ -828,6 +951,12 @@ fn ask_config(app: &mut App, ctx: &egui::Context) {
         .map(|p| p.display().to_string())
         .unwrap_or_default();
     let cwd = root(app).map(|p| p.display().to_string());
+    let there = there(app);
+    let on = |text: String| match &there {
+        Some((server, _)) => nex_core::there::text_on(server, &text),
+        None => text,
+    };
+    let (program, cwd) = (on(program), cwd.map(on));
     let tx = app.debugger.state.tx.clone();
     let ctx = ctx.clone();
     app.debugger.state.scenario = None;
@@ -844,7 +973,8 @@ fn ask_config(app: &mut App, ctx: &egui::Context) {
             }),
             stop_on_entry: None,
         };
-        let result = ext_host::load(&info)
+        let server = there.as_ref().map(|(s, _)| s);
+        let result = ext_host::load_on(server, &info)
             .and_then(|ext| ext.dap_config_to_scenario(config))
             .map(|s| pretty(&s.config))
             .or_else(|_| {
@@ -896,8 +1026,20 @@ fn start(app: &mut App, ctx: &egui::Context) {
             return;
         }
     };
+    let there = there(app);
+    if there.is_some() && crate::terminal::container_starting(root(app).as_deref()) {
+        app.debugger.state.status = crate::terminal::CONTAINER_STARTING.into();
+        return;
+    }
     let vars = crate::tasks::context(app, app.active);
-    substitute(&mut config, &vars);
+    let mut own = vars.clone();
+    if let Some((server, _)) = &there {
+        dap_ext::vars_on(server, &mut own);
+    }
+    substitute(&mut config, &own);
+    if let Some((server, _)) = &there {
+        paths_on(server, &mut config);
+    }
     let config = config.to_string();
     // the scenario's build task, filled in
     let build = {
@@ -936,7 +1078,10 @@ fn start(app: &mut App, ctx: &egui::Context) {
         },
     };
     let locators = locators(app);
-    let root = root(app).unwrap_or_else(|| PathBuf::from("."));
+    let root = match &there {
+        Some((_, dir)) => dir.clone(),
+        None => root(app).map_or(".".into(), |r| r.display().to_string()),
+    };
     let breakpoints: BTreeMap<PathBuf, Vec<SourceBreakpoint>> = app
         .debugger
         .breakpoints
@@ -962,6 +1107,10 @@ fn start(app: &mut App, ctx: &egui::Context) {
             }
         }
     };
+    let name = match &there {
+        Some((server, _)) => format!("{name} on {}", nex_core::there::label(server)),
+        None => name,
+    };
     // ended sessions make room
     let selected = state.run().map(|r| r as *const Run);
     state.runs.retain(|r| !r.ended);
@@ -974,13 +1123,20 @@ fn start(app: &mut App, ctx: &egui::Context) {
     state.status.clear();
     std::thread::spawn(move || {
         let result = (|| {
-            let ext = ext_host::load(&info)?;
+            let server = there.as_ref().map(|(s, _)| s);
+            let ext = ext_host::load_on(server, &info)?;
             let mut config = config;
             if let Some((task, locator)) = &build {
                 let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
                 ctx.request_repaint();
-                dap_ext::run_build(task)?;
-                if let Some(request) = locate(&locators, locator.as_deref(), task, &adapter) {
+                dap_ext::run_build(task, there.as_ref())?;
+                let mut task = task.clone();
+                if let Some(server) = server {
+                    dap_ext::task_on(server, &mut task);
+                }
+                if let Some(request) =
+                    locate(server, &locators, locator.as_deref(), &task, &adapter)
+                {
                     // the adapter's configuration for what was built, the
                     // scenario's own settings over it (as zedex does)
                     let own: Value = serde_json::from_str(&config).unwrap_or(Value::Null);
@@ -1008,7 +1164,8 @@ fn start(app: &mut App, ctx: &egui::Context) {
                 config: config.clone(),
                 tcp_connection: None,
             };
-            let bin = ext.get_dap_binary(&adapter, task, None, ext_host::worktree(&root))?;
+            let worktree = ext_host::worktree_on(server, &root);
+            let mut bin = ext.get_dap_binary(&adapter, task, None, worktree)?;
             let request = match bin.request_args.request {
                 StartDebuggingRequestArgumentsRequest::Attach => "attach",
                 StartDebuggingRequestArgumentsRequest::Launch => match kind {
@@ -1016,8 +1173,14 @@ fn start(app: &mut App, ctx: &egui::Context) {
                     _ => "launch",
                 },
             };
-            let configuration: Value = serde_json::from_str(&bin.request_args.configuration)
+            let mut configuration: Value = serde_json::from_str(&bin.request_args.configuration)
                 .map_err(|e| format!("the configuration is not JSON: {e}"))?;
+            if let Some(server) = server {
+                ext_host::move_adapter(server, &info, &mut bin, &mut configuration, &|text| {
+                    let _ = tx.send(Job::Busy(text));
+                    ctx.request_repaint();
+                })?;
+            }
             let tcp = bin.connection.map(|c| {
                 let ip: std::net::IpAddr = c.host.into();
                 (
@@ -1029,11 +1192,15 @@ fn start(app: &mut App, ctx: &egui::Context) {
             let start = SessionStart {
                 adapter_id: adapter.clone(),
                 adapter: AdapterStart {
-                    program: bin.command.as_deref().map(|c| ext_host::program(&info, c)),
+                    program: bin.command.as_deref().map(|c| match server {
+                        Some(_) => PathBuf::from(c),
+                        None => ext_host::program(&info, c),
+                    }),
                     args: bin.arguments,
                     env: bin.envs,
-                    cwd: bin.cwd.map(PathBuf::from).or(Some(root)),
+                    cwd: Some(PathBuf::from(bin.cwd.unwrap_or(root))),
                     tcp,
+                    server: server.cloned(),
                 },
                 request: request.into(),
                 configuration,
@@ -1074,6 +1241,7 @@ pub fn start_session(app: &mut App, ctx: &egui::Context, name: String, mut start
 /// it: `locator` when the scenario names one, else the first locator
 /// that knows the task.
 fn locate(
+    server: Option<&Server>,
     locators: &[(String, ExtensionInfo)],
     locator: Option<&str>,
     task: &crate::tasks::Resolved,
@@ -1084,7 +1252,7 @@ fn locate(
         if locator.is_some_and(|l| l != name) {
             continue;
         }
-        let Ok(ext) = ext_host::load(info) else {
+        let Ok(ext) = ext_host::load_on(server, info) else {
             continue;
         };
         if locator.is_none()
@@ -1108,15 +1276,11 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_DEBUGGER => {
             state.window_open = true;
-            load_scenarios(app);
+            let to_come = load_scenarios(app, ctx);
             locate_scenarios(app, ctx);
-            let state = &mut app.debugger.state;
-            if state.config.is_empty() {
-                if state.scenarios.is_empty() {
-                    ask_config(app, ctx);
-                } else {
-                    choose_scenario(app, Some(0));
-                }
+            app.debugger.state.offer_later = to_come;
+            if !to_come {
+                offer(app, ctx);
             }
         }
         CMD_WATCH => state.watch_open = !state.watch_open,
@@ -1149,7 +1313,9 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
 /// Shows where the program stopped.
 fn reveal(app: &mut App, path: &Path, line: usize) {
     let known = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
-    if !app.tabs.iter().any(known) && !path.is_file() {
+    // a file of a server is fetched
+    let there = nex_core::ssh::locate(path).is_some();
+    if !app.tabs.iter().any(known) && !there && !path.is_file() {
         return;
     }
     app.open_path_then(path, move |app| {
@@ -1176,9 +1342,12 @@ fn push_output(output: &mut String, text: &str) {
 }
 
 fn poll(app: &mut App, ctx: &egui::Context) {
+    let (mut read_again, mut open) = (false, None);
     while let Ok(job) = app.debugger.state.rx.try_recv() {
         let state = &mut app.debugger.state;
-        state.busy = None;
+        if !matches!(job, Job::Files(..)) {
+            state.busy = None;
+        }
         match job {
             Job::Config(Ok(c)) => state.config = c,
             Job::Busy(b) => state.busy = Some(b),
@@ -1190,6 +1359,13 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Job::Config(Err(e)) => state.status = e,
+            Job::Files(root, files) => {
+                if let Some(files) = files {
+                    state.files.insert(root, files);
+                }
+                read_again = true;
+            }
+            Job::Open(path) => open = Some(path),
             Job::Started(name, Ok(s)) => {
                 state.runs.push(Run::new(name, s));
                 state.active = state.runs.len() - 1;
@@ -1199,6 +1375,15 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 state.window_open = true;
             }
         }
+    }
+    if read_again {
+        read_scenarios(app);
+        if std::mem::take(&mut app.debugger.state.offer_later) {
+            offer(app, ctx);
+        }
+    }
+    if let Some(path) = open {
+        app.open_path(&path);
     }
     let mut stop_at = None;
     let mut children = Vec::new();
@@ -2240,7 +2425,7 @@ fn apply(app: &mut App, ctx: &egui::Context, acts: Vec<Act>) {
                 state.scenario = None;
             }
             Act::ReloadScenarios => {
-                load_scenarios(app);
+                load_scenarios(app, ctx);
                 locate_scenarios(app, ctx);
             }
             Act::Select(i) => {

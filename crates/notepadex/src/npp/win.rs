@@ -11,18 +11,21 @@
 //! frame runs a native file dialog, say) gets no answer.
 
 use super::msgs::*;
-use super::{guard, link, wire, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST};
+use super::{
+    guard, link, menubar, place, wire, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST,
+};
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use windows_sys::Win32::Foundation::{HMODULE, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
     LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR,
 };
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 #[allow(clippy::upper_case_acronyms)]
@@ -109,6 +112,7 @@ impl ScNotification {
 
 /// `DockedWidgetData` (tTbData) of Docking.h.
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct DockData {
     pub client: HWND,
     pub name: *const u16,
@@ -135,10 +139,6 @@ type GetFuncsArray = unsafe extern "C" fn(*mut i32) -> *mut FuncItem;
 type BeNotified = unsafe extern "C" fn(*mut ScNotification);
 type MessageProc = unsafe extern "C" fn(u32, WPARAM, LPARAM) -> LRESULT;
 type IsUnicode = unsafe extern "C" fn() -> i32;
-
-/// The notifications of Docking.h: `DMN_CLOSE` tells a panel it was closed.
-pub const DMN_FIRST: u32 = 1050;
-pub const DMN_CLOSE: u32 = DMN_FIRST + 1;
 
 // ----- a loaded plugin -----------------------------------------------------
 
@@ -269,7 +269,7 @@ pub struct Plugin {
     /// "NppJSONViewer.dll".
     pub module: String,
     /// Its number for [`guard`].
-    index: usize,
+    pub index: usize,
     /// What getName says: the name of its submenu.
     pub name: String,
     pub path: PathBuf,
@@ -287,6 +287,10 @@ enum Target {
 }
 
 impl Plugin {
+    pub fn is(&self, module: &str) -> bool {
+        self.module.eq_ignore_ascii_case(module)
+    }
+
     fn target(&self) -> Target {
         match &self.body {
             Body::Inside(l) => Target::Inside(self.index, l.be_notified, l.message_proc),
@@ -295,38 +299,8 @@ impl Plugin {
     }
 }
 
-/// A plugin panel (`NPPM_DMMREGASDCKDLG`): docked at a side of the main
-/// window as Notepad++ docks it, or in a floating frame of its own.
-pub struct Panel {
-    pub client: HWND,
-    /// The floating frame; null while docked.
-    pub frame: HWND,
-    pub name: String,
-    /// `DWS_ADDINFO`: shown after the name.
-    pub add_info: String,
-    pub module: String,
-    #[allow(dead_code)]
-    pub dlg_id: i32,
-    pub visible: bool,
-    /// `CONT_LEFT`, `CONT_RIGHT`, `CONT_TOP` or `CONT_BOTTOM`.
-    pub side: usize,
-    /// Where the client was last put in the main window, physical pixels.
-    pub placed: Option<(i32, i32, i32, i32)>,
-}
-
-impl Panel {
-    pub fn title(&self) -> String {
-        if self.add_info.is_empty() {
-            self.name.clone()
-        } else {
-            format!("{} - {}", self.name, self.add_info)
-        }
-    }
-}
-
-/// Docking.h: `DWS_ADDINFO`, `DWS_DF_FLOATING`; the side is `mask >> 28`.
+/// Docking.h: the caption has more than the name.
 pub const DWS_ADDINFO: u32 = 0x4;
-const DWS_DF_FLOATING: u32 = 0x8000_0000;
 
 /// A toolbar button a plugin added (`NPPM_ADDTOOLBARICON_FORDARKMODE`).
 #[allow(dead_code)]
@@ -347,7 +321,7 @@ pub struct Host {
     pub plugins: Vec<Plugin>,
     /// The Plugins menu: a submenu per plugin.
     pub plugins_menu: HMENU,
-    /// A menu bar holding the Plugins menu (`NPPM_GETMENUHANDLE`).
+    /// Notepad++'s menu bar (see [`menubar`]).
     pub main_menu: HMENU,
     /// Command id to (plugin, entry).
     pub commands: Vec<(i32, usize, usize)>,
@@ -356,13 +330,13 @@ pub struct Host {
     pub next_indicator: i32,
     /// DLLs that would not load, and why.
     pub failures: Vec<(PathBuf, String)>,
-    pub panels: Vec<Panel>,
+    pub panels: Vec<place::Panel>,
     pub toolbar: Vec<ToolbarIcon>,
     /// `NPPM_MODELESSDIALOG`.
     pub modeless: Vec<HWND>,
-    /// The panel shown in each dock (left, right, top, bottom) when it
-    /// holds several.
-    pub dock_tab: [Option<HWND>; 4],
+    /// What plugins put over the editor.
+    pub cover: place::Cover,
+    pub menu_bar: menubar::MenuBar,
 }
 
 // ----- the App from a window procedure ---------------------------------------
@@ -480,18 +454,20 @@ pub unsafe fn to_wide(p: isize, size: usize, s: &str) -> bool {
 
 static OLD_PROC: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
-fn hinstance() -> HMODULE {
+pub fn hinstance() -> HMODULE {
     // SAFETY: the module of the program itself.
     unsafe { GetModuleHandleW(std::ptr::null()) }
 }
 
 /// Whether the main window answers `msg` for plugins.
 pub fn is_npp_message(msg: u32) -> bool {
-    (NPPMSG..NPPMSG + 200).contains(&msg) || (RUNCOMMAND_USER..RUNCOMMAND_USER + 100).contains(&msg)
+    msg == NPPM_INTERNAL_GETMENU
+        || (NPPMSG..NPPMSG + 200).contains(&msg)
+        || (RUNCOMMAND_USER..RUNCOMMAND_USER + 100).contains(&msg)
 }
 
 /// The window procedure of the main window, before winit's.
-unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+pub unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if is_npp_message(msg) {
         return with_app(|app| super::host::nppm(app, msg, w, l)).unwrap_or(0);
     }
@@ -502,7 +478,7 @@ unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
     // a menu command (lParam 0: not from a control), as plugins send them
     if msg == WM_COMMAND && l == 0 && (w >> 16) & 0xFFFF <= 1 {
         let id = (w & 0xFFFF) as i32;
-        if with_app(|app| super::host::command(app, id)).is_some() {
+        if with_app(|app| menubar::arrived(app, id)).is_some() {
             return 0;
         }
     }
@@ -530,6 +506,9 @@ unsafe extern "system" fn dialog_keys(code: i32, w: WPARAM, l: LPARAM) -> LRESUL
                         m.message = WM_NULL;
                         break;
                     }
+                }
+                if m.message != WM_NULL && menubar::accelerate(m) {
+                    m.message = WM_NULL;
                 }
             }
         }
@@ -564,34 +543,60 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
         SCI_GETDIRECTSTATUSFUNCTION => direct_status as *const () as isize,
         SCI_GETDIRECTPOINTER => view as isize + 1,
         2000..=4999 => with_app(|app| super::sci_message(app, view, msg, w, l)).unwrap_or(0),
-        // never shown: a shown child would cover the editor NotepadEX draws
-        // (the main window clips its children) with pixels it never paints.
-        // Plugins that show "their" Scintilla are refused.
-        WM_WINDOWPOSCHANGING => {
+        // never shown: a shown child would cover what the plugin's dialog
+        // has there with pixels it never paints. (Nothing of the windows of
+        // the two views is seen either: see `place_views`.)
+        WM_WINDOWPOSCHANGING if view >= 2 => {
             if let Some(pos) = (l as *mut WINDOWPOS).as_mut() {
                 pos.flags &= !SWP_SHOWWINDOW;
             }
             0
         }
-        WM_STYLECHANGING if w as i32 == GWL_STYLE => {
+        WM_STYLECHANGING if view >= 2 && w as i32 == GWL_STYLE => {
             if let Some(st) = (l as *mut STYLESTRUCT).as_mut() {
                 st.styleNew &= !WS_VISIBLE;
+            }
+            0
+        }
+        // a plugin that shows something in place of the editor gave that the
+        // keyboard when the key went down: the character is for it
+        WM_CHAR | WM_SYSCHAR => {
+            let to = GetFocus();
+            if to != hwnd && !to.is_null() && GetParent(hwnd) != to {
+                return SendMessageW(to, msg, w, l);
             }
             0
         }
         // the focus goes to the editor of NotepadEX instead
         WM_SETFOCUS => {
             let parent = GetParent(hwnd);
-            with_app(|app| {
-                if let Some(i) = crate::views::shown(app, view == 1) {
+            let there = with_app(|app| {
+                let shown = crate::views::shown(app, view == 1);
+                if let Some(i) = shown {
                     app.activate(i);
                 }
+                shown.is_some()
             });
-            SetFocus(parent);
+            // unless a plugin shows something else there, and reads the keys
+            // of this window for it
+            let kept = there.unwrap_or(true)
+                && GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & WS_VISIBLE == 0
+                && sci_subclassed(hwnd);
+            if !kept {
+                SetFocus(parent);
+            }
             0
         }
         _ => DefWindowProcW(hwnd, msg, w, l),
     }
+}
+
+/// Whether a plugin gets the messages of Scintilla window `hwnd` first.
+///
+/// # Safety
+/// `hwnd` is a window of the host.
+pub unsafe fn sci_subclassed(hwnd: HWND) -> bool {
+    GetWindowLongPtrW(hwnd, GWLP_WNDPROC) as usize != GetClassLongPtrW(hwnd, GCLP_WNDPROC)
 }
 
 /// `SCI_GETDIRECTFUNCTION`: the function plugins call instead of sending
@@ -694,67 +699,6 @@ pub fn create_sci(app: &mut App, parent: HWND) -> HWND {
     window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent, view)
 }
 
-/// The window procedure of a floating plugin panel's frame.
-unsafe extern "system" fn panel_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    match msg {
-        WM_SIZE => {
-            let child = GetWindow(hwnd, GW_CHILD);
-            if !child.is_null() {
-                let mut r: RECT = std::mem::zeroed();
-                GetClientRect(hwnd, &mut r);
-                MoveWindow(child, 0, 0, r.right - r.left, r.bottom - r.top, 1);
-            }
-            remember_float(hwnd);
-            0
-        }
-        WM_MOVE => {
-            remember_float(hwnd);
-            0
-        }
-        WM_CLOSE => {
-            ShowWindow(hwnd, SW_HIDE);
-            let child = GetWindow(hwnd, GW_CHILD);
-            with_app(|app| {
-                if let Some(h) = app.npp.host.as_mut() {
-                    if let Some(p) = h.panels.iter_mut().find(|p| p.frame == hwnd) {
-                        p.visible = false;
-                    }
-                }
-            });
-            if !child.is_null() {
-                closed(child);
-            }
-            0
-        }
-        _ => DefWindowProcW(hwnd, msg, w, l),
-    }
-}
-
-/// Keeps where floating panel frame `hwnd` is, for config.xml: it opens
-/// there at the next launch. A minimized frame is not kept.
-unsafe fn remember_float(hwnd: HWND) {
-    if IsIconic(hwnd) != 0 || IsWindowVisible(hwnd) == 0 {
-        return;
-    }
-    let mut r: RECT = std::mem::zeroed();
-    if GetWindowRect(hwnd, &mut r) == 0 {
-        return;
-    }
-    let rect = [r.left, r.top, r.right - r.left, r.bottom - r.top];
-    with_app(|app| {
-        let Some(name) = app
-            .npp
-            .host
-            .as_ref()
-            .and_then(|h| h.panels.iter().find(|p| p.frame == hwnd))
-            .map(|p| p.name.clone())
-        else {
-            return;
-        };
-        app.npp.docking.floats.insert(name, rect);
-    });
-}
-
 /// A menu entry's name: up to its NUL (plugins leave whatever was in the
 /// buffer after it).
 fn item_name(name: &[u16]) -> String {
@@ -762,44 +706,21 @@ fn item_name(name: &[u16]) -> String {
     String::from_utf16_lossy(&name[..end])
 }
 
-/// Tells a panel it was closed (`DMN_CLOSE`): the plugin unchecks its
-/// menu entry.
-///
-/// # Safety
-/// `client` is a panel's window.
-unsafe fn closed(client: HWND) {
-    // the message points at memory, which its process must have
-    match link::owner(client) {
-        Some(pid) => {
-            let q = wire::Writer::default().number(client as isize);
-            link::call(pid, link::kind::CLOSED, &q.0);
-        }
-        None => tell_closed(client),
-    }
-}
-
-/// `DMN_CLOSE`, in the panel's own process.
-///
-/// # Safety
-/// `client` is a panel's window.
-pub unsafe fn tell_closed(client: HWND) {
-    let mut nm = NotifyHeader {
-        hwnd_from: client,
-        id_from: 0,
-        code: DMN_CLOSE,
-    };
-    SendMessageW(client, WM_NOTIFY, 0, &mut nm as *mut _ as isize);
-}
-
 pub const SCI_CLASS: &str = "Scintilla";
-const PANEL_CLASS: &str = "NotepadEXPluginPanel";
 
 impl Host {
     /// Makes the windows plugins talk to, on the main window `npp`.
     fn new(npp: HWND) -> Host {
         register_class(SCI_CLASS, sci_proc);
-        register_class(PANEL_CLASS, panel_proc);
+        place::register_classes();
         let sci = [0usize, 1].map(|view| window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, npp, view));
+        // SAFETY: windows of the host; the empty region is theirs.
+        for w in sci {
+            unsafe {
+                let none = CreateRectRgn(0, 0, 0, 0);
+                SetWindowRgn(w, none, 0);
+            }
+        }
         // SAFETY: the main window's procedure is replaced by one that
         // hands everything it does not answer to the old one.
         unsafe {
@@ -826,7 +747,8 @@ impl Host {
             panels: Vec::new(),
             toolbar: Vec::new(),
             modeless: Vec::new(),
-            dock_tab: [None; 4],
+            cover: Default::default(),
+            menu_bar: Default::default(),
         }
     }
 
@@ -880,127 +802,14 @@ impl Host {
                 id += 1;
             }
         }
-        let name = wide("&Plugins");
-        // SAFETY: menus owned by the host.
-        unsafe {
-            AppendMenuW(
-                self.main_menu,
-                MF_POPUP | MF_STRING,
-                self.plugins_menu as usize,
-                name.as_ptr(),
-            );
-        }
         keys
     }
 
-    /// Takes a plugin's panel: docked on the side it asks for, or in a
-    /// floating frame. Hidden until the plugin shows it.
-    pub fn add_panel(
-        &mut self,
-        data: &DockData,
-        floats: &std::collections::BTreeMap<String, [i32; 4]>,
-    ) {
-        let class = wide(PANEL_CLASS);
-        // SAFETY: the plugin gave its panel's data.
-        unsafe {
-            let name = from_wide(data.name);
-            let module = from_wide(data.module_name);
-            let add_info = if data.mask & DWS_ADDINFO != 0 {
-                from_wide(data.add_info)
-            } else {
-                String::new()
-            };
-            let floating = data.mask & DWS_DF_FLOATING != 0;
-            // where the user left its frame last time (config.xml)
-            let at = floats
-                .get(&name)
-                .copied()
-                .filter(|r| r[2] >= 80 && r[3] >= 60)
-                .unwrap_or([CW_USEDEFAULT, CW_USEDEFAULT, 320, 480]);
-            let frame = if floating {
-                let title = wide(&name);
-                CreateWindowExW(
-                    WS_EX_TOOLWINDOW,
-                    class.as_ptr(),
-                    title.as_ptr(),
-                    WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-                    at[0],
-                    at[1],
-                    at[2],
-                    at[3],
-                    self.npp,
-                    std::ptr::null_mut(),
-                    hinstance(),
-                    std::ptr::null(),
-                )
-            } else {
-                std::ptr::null_mut()
-            };
-            ShowWindow(data.client, SW_HIDE);
-            let style = GetWindowLongPtrW(data.client, GWL_STYLE);
-            SetWindowLongPtrW(
-                data.client,
-                GWL_STYLE,
-                (style & !(WS_POPUP as isize) & !(WS_CAPTION as isize) & !(WS_THICKFRAME as isize))
-                    | (WS_CHILD | WS_CLIPSIBLINGS) as isize,
-            );
-            SetParent(data.client, if floating { frame } else { self.npp });
-            let mut r: RECT = std::mem::zeroed();
-            if floating {
-                GetClientRect(frame, &mut r);
-                MoveWindow(data.client, 0, 0, r.right, r.bottom, 1);
-            } else {
-                // the size it will have docked, before it is first shown:
-                // plugins measure their panel when they show it
-                // (ComparePlus' NavBar divides by its height)
-                GetClientRect(self.npp, &mut r);
-                let (w, h) = (r.right.max(400), r.bottom.max(300));
-                let side = ((data.mask >> 28) & 3) as i32;
-                let (pw, ph) = if side < 2 {
-                    ((w / 5).max(200), h * 3 / 4)
-                } else {
-                    (w, (h / 4).max(150))
-                };
-                let x = if side == 1 { w - pw } else { 0 };
-                let y = if side == 3 { h - ph } else { 0 };
-                MoveWindow(data.client, x, y, pw, ph, 0);
-            }
-            dialog_keys_for(data.client, true);
-            self.panels.push(Panel {
-                client: data.client,
-                frame,
-                name,
-                add_info,
-                module,
-                dlg_id: data.dlg_id,
-                visible: false,
-                side: ((data.mask >> 28) & 3) as usize,
-                placed: None,
-            });
-        }
-    }
-
-    pub fn show_panel(&mut self, client: HWND, show: bool) {
-        let Some(p) = self.panels.iter_mut().find(|p| p.client == client) else {
-            return;
-        };
-        p.visible = show;
-        if p.frame.is_null() {
-            // docked: the dock places it on the next frame
-            if show {
-                self.dock_tab[p.side] = Some(client);
-            } else {
-                p.placed = None;
-                // SAFETY: the panel's window.
-                unsafe { ShowWindow(client, SW_HIDE) };
-            }
-            return;
-        }
-        // SAFETY: windows of the panel.
-        unsafe {
-            ShowWindow(p.client, if show { SW_SHOW } else { SW_HIDE });
-            ShowWindow(p.frame, if show { SW_SHOW } else { SW_HIDE });
-        }
+    /// The command of entry `entry` of the plugin `module`.
+    pub fn entry(&self, module: &str, entry: i32) -> Option<i32> {
+        let find =
+            |(_, p, f): &&(i32, usize, usize)| *f as i32 == entry && self.plugins[*p].is(module);
+        self.commands.iter().find(find).map(|c| c.0)
     }
 }
 
@@ -1169,206 +978,6 @@ pub fn checked(app: &App, id: i32) -> bool {
     })
 }
 
-/// The docks of plugin panels around the editor, as Notepad++ docks them:
-/// a caption with the panel's name and a close button, and tabs at the
-/// bottom when a dock holds several. The panel's own window is put over
-/// the dock's body.
-pub fn docks(app: &mut App, ui: &mut egui::Ui) {
-    use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Stroke};
-    let Some(h) = app.npp.host.as_mut() else {
-        return;
-    };
-    let t = app.theme;
-    let ppp = ui.ctx().pixels_per_point();
-    let numbers: Vec<Option<usize>> = h
-        .panels
-        .iter()
-        .map(|p| {
-            let of = |m: &Plugin| m.module.eq_ignore_ascii_case(&p.module);
-            h.plugins.iter().find(|m| of(m)).map(|m| m.index)
-        })
-        .collect();
-    let mut ops = Vec::new();
-    let sizes = &mut app.npp.docking.sizes;
-    #[allow(clippy::needless_range_loop)] // `side` is the dock, not only an index
-    for side in 0..4 {
-        let here: Vec<usize> = (0..h.panels.len())
-            .filter(|&i| {
-                let p = &h.panels[i];
-                p.visible && p.frame.is_null() && p.side == side
-            })
-            .collect();
-        if here.is_empty() {
-            continue;
-        }
-        let shown = here
-            .iter()
-            .copied()
-            .find(|&i| Some(h.panels[i].client) == h.dock_tab[side])
-            .unwrap_or(here[0]);
-        let id = ("npp_dock", side);
-        let panel = match side {
-            0 => egui::Panel::left(id),
-            1 => egui::Panel::right(id),
-            2 => egui::Panel::top(id),
-            _ => egui::Panel::bottom(id),
-        };
-        let mut close = false;
-        let mut pick = None;
-        let mut body = Rect::NOTHING;
-        // the size the user gave the dock, kept in config.xml
-        // (Notepad++'s DockingManager leftWidth, topHeight...)
-        let default = super::PluginDocking::DEFAULT[side];
-        let shown_panel = panel
-            .resizable(true)
-            .default_size(sizes[side].unwrap_or(default))
-            .size_range(60.0..=900.0)
-            .frame(egui::Frame::new().fill(t.bg))
-            .show(ui, |ui| {
-                let (bar, _) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
-                ui.painter().rect_filled(bar, 0.0, t.soft_bg);
-                ui.painter().text(
-                    bar.left_center() + vec2(6.0, 0.0),
-                    Align2::LEFT_CENTER,
-                    h.panels[shown].title(),
-                    FontId::proportional(12.0),
-                    t.text,
-                );
-                let x =
-                    Rect::from_center_size(bar.right_center() - vec2(12.0, 0.0), vec2(16.0, 16.0));
-                let resp = ui.interact(
-                    x,
-                    ui.scope_id().with(("npp_dock_close", side)),
-                    Sense::click(),
-                );
-                crate::a11y::button(&resp, "Close");
-                if resp.hovered() {
-                    ui.painter().rect_filled(x, 2.0, t.hot_bg);
-                }
-                let c = x.center();
-                let st = Stroke::new(1.3, t.text);
-                ui.painter()
-                    .line_segment([c + vec2(-4.0, -4.0), c + vec2(4.0, 4.0)], st);
-                ui.painter()
-                    .line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], st);
-                close = resp.on_hover_text("Close").clicked();
-                let tabs_h = if here.len() > 1 { 24.0 } else { 0.0 };
-                body = Rect::from_min_max(
-                    ui.cursor().min,
-                    pos2(ui.max_rect().right(), ui.max_rect().bottom() - tabs_h),
-                );
-                if here.len() > 1 {
-                    let strip = Rect::from_min_max(
-                        pos2(ui.max_rect().left(), ui.max_rect().bottom() - tabs_h),
-                        ui.max_rect().right_bottom(),
-                    );
-                    ui.painter()
-                        .hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.line));
-                    let mut x = strip.left() + 2.0;
-                    for &i in &here {
-                        let title = h.panels[i].name.clone();
-                        let g = ui.painter().layout_no_wrap(
-                            title.clone(),
-                            FontId::proportional(11.5),
-                            t.text,
-                        );
-                        let r = Rect::from_min_size(
-                            pos2(x, strip.top()),
-                            vec2(g.size().x + 12.0, tabs_h - 2.0),
-                        );
-                        let resp = ui.interact(
-                            r,
-                            ui.scope_id().with(("npp_dock_tab", side, i)),
-                            Sense::click(),
-                        );
-                        crate::a11y::tab(&resp, &title, i == shown);
-                        let fill = if i == shown {
-                            t.ctrl_bg
-                        } else if resp.hovered() {
-                            t.hot_bg
-                        } else {
-                            t.bg
-                        };
-                        ui.painter().rect_filled(r, 0.0, fill);
-                        ui.painter().galley(r.min + vec2(6.0, 4.0), g, t.text);
-                        if resp.clicked() {
-                            pick = Some(i);
-                        }
-                        x = r.right() + 1.0;
-                    }
-                }
-                ui.allocate_rect(body, Sense::hover());
-            });
-        let r = shown_panel.response.rect;
-        let now = if side < 2 { r.width() } else { r.height() };
-        if (now - sizes[side].unwrap_or(default)).abs() >= 1.0 {
-            sizes[side] = Some(now.round());
-        }
-        if close {
-            let client = h.panels[shown].client;
-            let p = &mut h.panels[shown];
-            p.visible = false;
-            p.placed = None;
-            ops.push((numbers[shown], DockOp::Close(client)));
-            continue;
-        }
-        if let Some(i) = pick {
-            h.dock_tab[side] = Some(h.panels[i].client);
-        }
-        let shown = pick.unwrap_or(shown);
-        for &i in &here {
-            let p = &mut h.panels[i];
-            if i != shown {
-                if p.placed.take().is_some() {
-                    ops.push((numbers[i], DockOp::Hide(p.client)));
-                }
-                continue;
-            }
-            let at = (
-                (body.left() * ppp).round() as i32,
-                (body.top() * ppp).round() as i32,
-                (body.width() * ppp).round().max(1.0) as i32,
-                (body.height() * ppp).round().max(1.0) as i32,
-            );
-            if p.placed != Some(at) {
-                ops.push((numbers[i], DockOp::Place(p.client, at, p.placed.is_none())));
-                p.placed = Some(at);
-            }
-        }
-    }
-    // The windows are moved once the panels are no longer borrowed, with
-    // the App reachable: a panel answers WM_SIZE by asking the editor
-    // (ComparePlus divides by SCI_GETLINECOUNT, which must not be 0).
-    for (index, op) in ops {
-        // SAFETY: the panels' windows, children of the main window.
-        call(app, index, || unsafe {
-            match op {
-                DockOp::Hide(w) => {
-                    ShowWindow(w, SW_HIDE);
-                }
-                DockOp::Close(w) => {
-                    ShowWindow(w, SW_HIDE);
-                    closed(w);
-                }
-                DockOp::Place(w, at, show) => {
-                    MoveWindow(w, at.0, at.1, at.2, at.3, 1);
-                    if show {
-                        ShowWindow(w, SW_SHOWNA);
-                    }
-                }
-            }
-        });
-    }
-}
-
-/// A change to a docked panel's window, made after the docks are drawn.
-enum DockOp {
-    Hide(HWND),
-    Close(HWND),
-    Place(HWND, (i32, i32, i32, i32), bool),
-}
-
 /// Whether a DLL is for x64, as this program is.
 fn is_x64(path: &Path) -> bool {
     let Ok(bytes) = std::fs::read(path) else {
@@ -1505,6 +1114,7 @@ fn load_all(app: &mut App, npp: HWND) {
         );
     }
     notify_npp(app, NPPN_TBMODIFICATION, 0);
+    place::reopen(app);
     notify_npp(app, NPPN_READY, 0);
     if let Some(message) = super::PLUGIN_MESSAGE.get() {
         plugin_message(app, message);
@@ -1559,8 +1169,7 @@ fn bury(app: &mut App, ctx: &egui::Context) {
             let p = &h.plugins[at];
             (p.name.replace('&', ""), p.module.clone(), p.menu)
         };
-        // SAFETY: the host's menus, and the frames of panels; the panels
-        // themselves went with their process.
+        // SAFETY: the host's menus and the main window.
         unsafe {
             for i in 0..GetMenuItemCount(h.plugins_menu) {
                 if GetSubMenu(h.plugins_menu, i) == menu {
@@ -1568,19 +1177,10 @@ fn bury(app: &mut App, ctx: &egui::Context) {
                     break;
                 }
             }
-            for p in h
-                .panels
-                .iter()
-                .filter(|p| p.module.eq_ignore_ascii_case(&module))
-            {
-                if !p.frame.is_null() {
-                    DestroyWindow(p.frame);
-                }
-            }
             // a dialog of it may have locked the window
             windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow(h.npp, 1);
         }
-        h.panels.retain(|p| !p.module.eq_ignore_ascii_case(&module));
+        place::remove(app, &module);
         app.notify(
             ctx,
             format!("The plugin {name} stopped. NotepadEX loads it again at the next start"),
@@ -1634,6 +1234,7 @@ fn notify_sci(app: &mut App, view: usize, mut n: ScNotification) {
         return;
     };
     n.nmhdr.hwnd_from = sci;
+    menubar::notify_parent(app, &mut n);
     notify(app, &mut n);
 }
 
@@ -1745,7 +1346,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     // them (ComparePlus' NavBar divides by their height)
     let rects = [false, true]
         .map(|second| crate::views::shown(app, second).and_then(|i| app.tabs[i].view.screen_rect));
-    place_views(app, rects, ctx.pixels_per_point());
+    place::place_views(app, rects, ctx.pixels_per_point());
     // what is typed this frame, for SCN_CHARADDED once the editor has it
     let eol = app.tabs[app.active.min(app.tabs.len() - 1)].doc.eol;
     let held = &app.tabs[app.active.min(app.tabs.len() - 1)]
@@ -1782,7 +1383,10 @@ fn script(app: &mut App, ctx: &egui::Context) {
     };
     let steps: Vec<&str> = spec.split('|').filter(|s| !s.is_empty()).collect();
     let frame = app.npp.seen.frames as usize;
-    if frame < 5 || frame - 5 >= steps.len() * 3 || !(frame - 5).is_multiple_of(3) {
+    if frame >= 5 + steps.len() * 3 {
+        return;
+    }
+    if frame < 5 || !(frame - 5).is_multiple_of(3) {
         ctx.request_repaint();
         return;
     }
@@ -1831,7 +1435,8 @@ fn script(app: &mut App, ctx: &egui::Context) {
                 log.push_str(&format!("failed {}: {e}\n", p.display()));
             }
             for p in &h.panels {
-                log.push_str(&format!("panel {} visible={}\n", p.name, p.visible));
+                let open = app.panels.is_open(crate::panels::Panel::Npp(p.number));
+                log.push_str(&format!("panel {} open={open}\n", p.name));
             }
         }
         let mut un: Vec<_> = app.npp.unanswered.iter().collect();
@@ -1961,6 +1566,11 @@ fn modified(app: &mut App) {
         if mods.is_empty() {
             continue;
         }
+        let how = match app.tabs[h].doc.last_step() {
+            nex_core::StepKind::Edit => SC_PERFORMED_USER,
+            nex_core::StepKind::Undo => SC_PERFORMED_UNDO,
+            nex_core::StepKind::Redo => SC_PERFORMED_REDO,
+        };
         let mask = app.npp.views[view].mod_event_mask;
         let mut inserted = Vec::new();
         for m in &mods {
@@ -1977,7 +1587,7 @@ fn modified(app: &mut App) {
             }
             let mut n = ScNotification::new(std::ptr::null_mut(), 0, SCN_MODIFIED);
             n.position = m.position as isize;
-            n.modification_type = (kind | SC_PERFORMED_USER) as i32;
+            n.modification_type = (kind | how) as i32;
             n.text = m.text.as_ptr();
             n.length = m.text.len() as isize;
             n.lines_added = m.lines_added;
@@ -2151,42 +1761,6 @@ pub fn focus_main(app: &App) {
         // SAFETY: the main window.
         unsafe { SetFocus(h.npp) };
     }
-}
-
-/// Sizes the hidden Scintilla windows like the views, so that plugins that
-/// place a window by them (a list, a tooltip) put it over the text.
-pub fn place_views(app: &App, rects: [Option<egui::Rect>; 2], pixels_per_point: f32) {
-    let Some(h) = &app.npp.host else { return };
-    let mut places = Vec::new();
-    for (view, r) in rects.iter().enumerate() {
-        // a view not shown keeps the other's size, as Notepad++'s hidden
-        // second view does
-        let r = r.or(rects[0]).or(rects[1]);
-        // SAFETY: a child window of the host.
-        unsafe {
-            if IsWindowVisible(h.sci[view]) != 0 {
-                ShowWindow(h.sci[view], SW_HIDE);
-            }
-        }
-        if let Some(r) = r {
-            let p = pixels_per_point;
-            let at = [r.min.x, r.min.y, r.width(), r.height()].map(|v| (v * p) as i32);
-            places.push(at);
-            // SAFETY: a hidden child window of the host.
-            unsafe {
-                SetWindowPos(
-                    h.sci[view],
-                    std::ptr::null_mut(),
-                    at[0],
-                    at[1],
-                    at[2],
-                    at[3],
-                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_HIDEWINDOW,
-                );
-            }
-        }
-    }
-    link::place(h.npp, &places);
 }
 
 /// `sessionInfo` of `NPPM_SAVESESSION`.

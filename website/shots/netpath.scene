@@ -1,0 +1,6 @@
+sh printf '<?xml version="1.0"?><NotepadPlus><Session activeView="0"><mainView activeIndex="0"><File firstVisibleLine="0" filename="\\\\fileserver\\share\\notes.txt" lang="Normal Text" encoding="-1"/></mainView></Session></NotepadPlus>' > work.session; cat work.session; cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/src/geometry.rs
+answer work.session
+run IDM_FILE_LOADSESSION
+sleep 0.5
+shot network-path-warning

@@ -1,0 +1,6 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cd shapes && git init -qb main && git add . && git commit -qm "Points, polygons and a page" && printf '\n/// The mm in an inch.\npub const INCH: f64 = 25.4;\n' >> src/geometry.rs && sed -i 's/on the page, in mm/on the sheet, in mm/' src/geometry.rs && sed -i 's/Export to SVG/Export to SVG and PDF/' README.md && git add README.md && printf 'Ask Bruno about the curves.\n' > notes.txt
+open dark 1200x760 shapes/src/geometry.rs
+folder shapes
+run 900300
+sleep 2
+shot git-panel

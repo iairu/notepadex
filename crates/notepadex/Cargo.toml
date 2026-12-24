@@ -166,6 +166,10 @@ image = { version = "0.25", default-features = false, features = ["bmp", "ico", 
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 libc = "0.2"
 
+# What kind of display the window is on (src/repaint.rs).
+[target.'cfg(target_os = "linux")'.dependencies]
+raw-window-handle = "0.6"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
@@ -207,6 +211,8 @@ registry = ["nex-ext/net"]
 
 # The interface tests (src/uitest): the program itself, run without a window.
 [dev-dependencies]
+# the fonts of the system, in the pictures of the documentation
+egui_system_font_provider = "0.38"
 # What a screen reader makes of the tree (src/a11y_text_tests.rs), in the
 # version egui_kittest has.
 accesskit_consumer = "0.39"

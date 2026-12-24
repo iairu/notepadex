@@ -34,8 +34,8 @@ summary: The first Windows release.
 ---
 <h3 class="heading">Download x64</h3>
 <ul>
-  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip">Portable (zip)</a></li>
-  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip.sha256">SHA-256 digest</a></li>
+  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-windows-x64.zip">Portable (zip)</a></li>
+  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-windows-x64.zip.sha256">SHA-256 digest</a></li>
 </ul>
 <h3 class="heading">Download source code</h3>
 <p><a href="{{repo}}/releases/tag/v{{version}}">Source code on GitHub</a></p>
@@ -55,8 +55,8 @@ The pages under `/brand/` are built from `docs/brand/README.md` by `brand.mjs`: 
 The pages under `/docs/` are built by `docs.mjs` from `content/docs/`, in the layout of Dolisty's docs: a search field (Ctrl K), the sections as tabs under the header, a sidebar with every page of the section, a table of contents beside each page, and Previous / Next at the bottom.
 
 - `content/docs/nav.mjs` lists the sections and the order of their pages. Each page is `en/<section>/<page>.html`, and each section has its overview in `en/<section>.html`; `en/index.html` is the docs home.
-- A page starts with a comment holding `title`, `description` (70 to 160 characters), and optionally `nav` (a shorter name for the sidebar), `seo` (the title for search engines, at most 48 characters, as " | NotepadEX Docs" follows it) and `new: 0.2.9` (a "New" badge). The build fails when a title or description is too long or a link points to a missing page.
-- `<h2>` and `<h3>` get ids and go into the table of contents. Pictures are `/docs-img/<name>.webp` from `static/docs-img/` and need an `alt`; their sizes are filled in.
+- A page starts with a comment holding `title`, `description` (70 to 160 characters), and optionally `nav` (a shorter name for the sidebar), `seo` (the title for search engines, at most 48 characters, as " | NotepadEX Docs" follows it) and `new: 0.6.7` (a "New in 0.6.7" badge, for a page about something that version added or changed; it goes into the English page only, and the translations show it too). Take the badge off when the version is a few releases old. The build fails when a title or description is too long or a link points to a missing page.
+- `<h2>` and `<h3>` get ids and go into the table of contents. Pictures are `/docs-img/<name>.webp` from `static/docs-img/` and need an `alt`; their sizes are filled in. Most are taken from the program by [`shots/take.py`](shots/README.md).
 - Where the steps differ by platform, `<div class="os"><div data-os="windows" data-label="Windows">...</div><!-- /panel --> ... </div><!-- /os -->` shows tabs that remember the reader's choice. `data-os` takes `windows`, `mac`, `linux` and `web`, several separated by commas.
 - `<ol class="steps" data-howto="...">` is also written as HowTo data, and `<details class="faq">` as FAQPage data. Each page also gets TechArticle and breadcrumb data, and the home a search box for search engines.
 - A section added to an English page before its translations have it is marked `<h2 data-en>`: the translated pages then show it in English, in its place. Without the mark the build fails. Remove the mark when every translation has the section.

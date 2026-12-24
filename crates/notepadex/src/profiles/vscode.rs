@@ -9,6 +9,7 @@ use super::import::Found;
 use super::import::{Files, Imported};
 use super::Part;
 use crate::keymap::parse_key;
+use crate::shortcuts::places::Place;
 use crate::styler::Model;
 use egui::KeyboardShortcut;
 use serde_json::{Map, Value};
@@ -19,6 +20,8 @@ use std::collections::BTreeMap;
 pub struct Key {
     pub id: i32,
     pub key: Option<KeyboardShortcut>,
+    /// Its `when` names one place: only there.
+    pub place: Option<Place>,
 }
 
 const SETTINGS: &str = "settings.json";
@@ -618,14 +621,28 @@ impl Converter {
             match (target, shortcut) {
                 (Some(id), Some(_)) if remove => {
                     // a key given to it elsewhere in the file stays
-                    if !out.iter().any(|k: &Key| k.id == id) {
-                        out.push(Key { id, key: None });
+                    if !out.iter().any(|k: &Key| k.id == id && k.place.is_none()) {
+                        out.push(Key {
+                            id,
+                            key: None,
+                            place: None,
+                        });
                     }
                     taken += 1;
                 }
                 (Some(id), Some(k)) => {
-                    out.retain(|o| o.id != id);
-                    out.push(Key { id, key: Some(k) });
+                    // the editor's commands say they are its own; their key
+                    // is one for everywhere here
+                    let when = b.get("when").and_then(Value::as_str);
+                    let place = when
+                        .and_then(Place::from_when)
+                        .filter(|p| *p != Place::Editor);
+                    out.retain(|o| (o.id, o.place) != (id, place));
+                    out.push(Key {
+                        id,
+                        key: Some(k),
+                        place,
+                    });
                     taken += 1;
                 }
                 // a default key taken from a command that is not here
@@ -1241,6 +1258,7 @@ mod tests {
             { "key": "cmd+oem_3", "command": "workbench.action.terminal.toggleTerminal" },
             { "key": "ctrl+k ctrl+w", "command": "workbench.action.closeAllEditors" },
             { "key": "f9", "command": "workbench.action.files.save" },
+            { "key": "ctrl+t", "command": "workbench.action.files.newUntitledFile", "when": "terminalFocus" },
             { "key": "x", "command": "undo" },
             { "key": "ctrl+1", "command": "some.extension" }
         ]"#;
@@ -1251,15 +1269,23 @@ mod tests {
             [
                 Key {
                     id: crate::keymap::CMD_DELETE_LINE,
-                    key: key("Ctrl+Alt+D")
+                    key: key("Ctrl+Alt+D"),
+                    place: None
                 },
                 Key {
                     id: crate::terminal::CMD_TERMINAL,
-                    key: key("Ctrl+`")
+                    key: key("Ctrl+`"),
+                    place: None
                 },
                 Key {
                     id: crate::resources::command_id("IDM_FILE_SAVE").unwrap(),
-                    key: key("F9")
+                    key: key("F9"),
+                    place: None
+                },
+                Key {
+                    id: crate::resources::command_id("IDM_FILE_NEW").unwrap(),
+                    key: key("Ctrl+T"),
+                    place: Some(Place::Terminal)
                 },
             ]
         );

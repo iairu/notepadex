@@ -2,9 +2,11 @@
 title: Databases
 nav: Databases
 seo: Browse and query SQL databases in NotepadEX
-description: Open SQLite files and connect to PostgreSQL and MySQL servers in NotepadEX, browse tables, change rows, complete table and column names in SQL, see query plans, connect through SSH and export the results.
+description: Browse SQLite, PostgreSQL and MySQL databases in NotepadEX: change rows, complete names in SQL, see query plans, connect through SSH and export results.
+new: 0.6.8
 -->
 <p><b>View &gt; Database</b> opens a panel for SQLite files, PostgreSQL servers and MySQL or MariaDB servers. It lists their tables, shows their rows, and runs the SQL you write in a document. It is in the desktop program; a browser cannot connect to databases.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="The Database panel with the tables of an SQLite file on the left and the rows of the table customers in a grid, one cell changed and one row marked for deletion"><figcaption>A table of an SQLite file, with two changes that are not committed yet.</figcaption></figure>
 
 <h2>Open a database</h2>
 <ul>
@@ -38,6 +40,7 @@ description: Open SQLite files and connect to PostgreSQL and MySQL servers in No
 <li>Right-click a cell for <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> and <b>Delete Row</b>. <b>Add Row</b> makes a new row; the cells you leave alone get the column's default.</li>
 <li>Choose <b>Commit Changes</b> to see the SQL, then <b>Commit</b> to run it.</li>
 </ol>
+<figure><img src="/docs-img/database-review.webp" alt="The Commit Changes window with a DELETE and an UPDATE statement and the buttons Commit, Copy, Open as Document and Cancel"><figcaption>You see the SQL before it runs.</figcaption></figure>
 <p>Nothing is written before you commit. All the changes are made, or none: if a statement fails, or its row is gone, the others are undone and your changes stay in the grid. While a transaction is open, the changes become part of it. Changes you have not committed are lost when you close NotepadEX.</p>
 <p>Rows are found by their primary key, so in a table without one you can only add rows. Views, generated columns and read-only connections cannot be changed.</p>
 

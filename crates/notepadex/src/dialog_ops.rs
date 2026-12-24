@@ -46,6 +46,7 @@ pub fn title(name: &str, state: &DialogState) -> Option<String> {
 pub fn template(name: &str) -> Option<&'static nex_rc::Dialog> {
     match name {
         crate::shortcuts::MAPPER => Some(crate::shortcuts::mapper_template()),
+        crate::shortcuts::EDIT_KEY => Some(crate::shortcuts::key_template()),
         crate::styler::DIALOG => Some(crate::styler::template()),
         crate::plugins_admin::DIALOG => Some(crate::plugins_admin::template()),
         crate::udl::DIALOG => Some(crate::udl::template()),

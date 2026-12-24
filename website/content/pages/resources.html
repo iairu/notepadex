@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">Release verification</h2>
 <p>Each release file, the installer and the zip, has a <code>.sha256</code> file beside it. After you download both, compare the digest in PowerShell:</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>The output must match the content of the <code>.sha256</code> file. Releases are not code-signed yet, and there is no GPG release key yet.</p>
 
 <h2 class="heading sub">Binary translations</h2>

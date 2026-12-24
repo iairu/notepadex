@@ -58,24 +58,6 @@ pub fn parse(v: &Value) -> Option<(String, u16)> {
     .filter(|(_, p)| *p != 0)
 }
 
-/// Talks to the port with whatever the image has.
-fn relay_script(host: &str, port: u16) -> String {
-    let bash = format!(
-        "exec 3<>/dev/tcp/{host}/{port} || exit 1; exec 4<&0; cat <&4 >&3 & p=$!; cat <&3; kill $p 2>/dev/null"
-    );
-    let python = format!(
-        "import socket,sys,threading,os\ns=socket.create_connection((\"{host}\",{port}))\ndef up():\n while True:\n  d=os.read(0,65536)\n  if not d: break\n  s.sendall(d)\n s.shutdown(1)\nthreading.Thread(target=up,daemon=True).start()\nwhile True:\n d=s.recv(65536)\n if not d: break\n os.write(1,d)\nos._exit(0)"
-    );
-    format!(
-        "if command -v socat >/dev/null 2>&1; then exec socat - TCP:{host}:{port}; \
-         elif command -v bash >/dev/null 2>&1; then exec bash -c {}; \
-         elif command -v nc >/dev/null 2>&1; then exec nc {host} {port}; \
-         elif command -v python3 >/dev/null 2>&1; then exec python3 -c {}; fi; exit 127",
-        nex_core::ssh::quote(&bash),
-        nex_core::ssh::quote(&python)
-    )
-}
-
 impl Ports {
     /// Forwards the ports of `list` for `server`, unless it is done. A
     /// port taken on this computer gets the next free one.
@@ -97,7 +79,7 @@ impl Ports {
                 continue;
             };
             let stop = Arc::new(AtomicBool::new(false));
-            let script = relay_script(&host, port);
+            let script = nex_core::there::relay_script(&host, port);
             let thread = {
                 let (server, stop) = (server.clone(), stop.clone());
                 std::thread::spawn(move || listen(listener, server, script, stop))

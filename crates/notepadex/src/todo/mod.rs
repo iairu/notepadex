@@ -265,10 +265,20 @@ pub struct Todo {
     edit: Option<edit::EditTask>,
 }
 
+#[cfg(test)]
+pub fn default_text() -> String {
+    Settings::default().to_text()
+}
+
 impl Todo {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.settings = None;
+    }
+
     pub fn settings(&mut self) -> &mut Settings {
         self.settings.get_or_insert_with(|| {
-            let s = crate::app::read_config(SETTINGS_FILE)
+            let s = crate::settings_json::stores::read(SETTINGS_FILE)
                 .map(|t| Settings::parse(&t))
                 .unwrap_or_default();
             STAMP.store(s.stamp, Ordering::Relaxed);
@@ -279,7 +289,7 @@ impl Todo {
     fn store(&mut self) {
         let s = self.settings().clone();
         STAMP.store(s.stamp, Ordering::Relaxed);
-        let _ = crate::app::write_config(SETTINGS_FILE, &s.to_text());
+        let _ = crate::settings_json::stores::write(SETTINGS_FILE, &s.to_text());
     }
 }
 

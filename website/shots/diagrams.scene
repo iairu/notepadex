@@ -1,0 +1,10 @@
+sh python3 $SHOTS_DIR/files/drawings.py
+open light 1400x860 note.excalidraw
+sleep 1.5
+shot excalidraw-drawing
+open dark 1400x860 order.drawio
+sleep 1.5
+shot drawio-diagram
+open dark 1400x860 shapes.uxf
+sleep 1
+shot umlet-diagram
