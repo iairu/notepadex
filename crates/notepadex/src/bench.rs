@@ -554,7 +554,7 @@ fn memory_mb() -> Option<f64> {
     m.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
     // SAFETY: a valid place of the size that is passed
     let ok = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut m, m.cb) };
-    (ok != 0).then(|| m.WorkingSetSize as f64 / (1024.0 * 1024.0))
+    (ok != 0).then_some(m.WorkingSetSize as f64 / (1024.0 * 1024.0))
 }
 
 /// A column `ps` prints for this process.

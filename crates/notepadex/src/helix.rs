@@ -1676,7 +1676,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
         view.ensure_visible(doc, line);
     }
     if fx.dismiss {
-        view.lsp.completion = None;
+        view.lsp.close_completion();
         view.lsp.calltip = None;
         view.popups.cancel();
     }
