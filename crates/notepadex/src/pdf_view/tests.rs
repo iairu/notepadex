@@ -479,6 +479,6 @@ fn no_other_command_has_the_same_number() {
             .map(|e| e.label.as_str())
             .collect();
         assert_eq!(same, [label.as_str()]);
-        assert!(handles(id));
+        assert!(handles(id) && !crate::scripts::handles(id));
     }
 }

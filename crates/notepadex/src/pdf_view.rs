@@ -61,15 +61,15 @@ pub const CMD_PDF_GOTO_PAGE: i32 = 900_863;
 pub const CMD_PDF_COPY: i32 = 900_864;
 pub const CMD_PDF_SELECT_ALL: i32 = 900_865;
 // the numbers after 900_869 are taken
-pub const CMD_PDF_CONTENTS: i32 = 955_000;
-pub const CMD_PDF_COMMENTS: i32 = 955_001;
-pub const CMD_PDF_HIGHLIGHT: i32 = 955_002;
-pub const CMD_PDF_UNDERLINE: i32 = 955_003;
-pub const CMD_PDF_STRIKEOUT: i32 = 955_004;
-pub const CMD_PDF_COMMENT: i32 = 955_005;
-pub const CMD_PDF_NEXT_COMMENT: i32 = 955_006;
-pub const CMD_PDF_PREV_COMMENT: i32 = 955_007;
-pub const CMD_PDF_BACK: i32 = 955_008;
+pub const CMD_PDF_CONTENTS: i32 = 933_100;
+pub const CMD_PDF_COMMENTS: i32 = 933_101;
+pub const CMD_PDF_HIGHLIGHT: i32 = 933_102;
+pub const CMD_PDF_UNDERLINE: i32 = 933_103;
+pub const CMD_PDF_STRIKEOUT: i32 = 933_104;
+pub const CMD_PDF_COMMENT: i32 = 933_105;
+pub const CMD_PDF_NEXT_COMMENT: i32 = 933_106;
+pub const CMD_PDF_PREV_COMMENT: i32 = 933_107;
+pub const CMD_PDF_BACK: i32 = 933_108;
 
 pub fn handles(id: i32) -> bool {
     (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
