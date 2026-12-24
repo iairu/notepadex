@@ -46,7 +46,7 @@ EMOJI = set(
 )
 
 # Of them, those that are signs in the app's buttons and labels.
-SIGNS = set("ℹ↔↕↖↗↘↙↩↪⏸⏹⏺▪▫▶◀◻◼☑⚙⚠✂✉✏✔✖➡⬅⬆⬇🏷🗑")
+SIGNS = set("☎ℹ↔↕↖↗↘↙↩↪⏸⏹⏺▪▫▶◀◻◼☑⚙⚠✂✉✏✔✖➡⬅⬆⬇🏷🗑")
 
 # The app's icons: the character and the one of Noto Emoji that draws it.
 ICONS = {c: c for c in "⏳📁📂📄📅🔁🔍🔗🕓"} | {"🗂": "📁", "🗓": "📅", "🗨": "💬"}
