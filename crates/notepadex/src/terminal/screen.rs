@@ -8,6 +8,7 @@
 
 use super::pictures::{Iterm, Kitty, KittyStore, Picture};
 use super::stream::{file_url_path, percent_decode, unescape_633, Piece, Splitter};
+use crate::build_errors::Reader;
 use std::num::NonZeroU16;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -15,6 +16,8 @@ use unicode_width::UnicodeWidthChar as _;
 
 /// The rows kept above the screen.
 pub const HISTORY: usize = 5000;
+/// The rows that leave the screen are read for errors by so many.
+const READ_ROWS: u64 = 500;
 const MAX_MARKS: usize = 2000;
 const MAX_LINKS: usize = 4000;
 const MAX_PICTURES: usize = 200;
@@ -200,6 +203,9 @@ pub struct Screen {
     pub cwd: Option<String>,
     /// Goes up with all that is written.
     pub revision: u64,
+    /// Looks for a task's errors (crate::build_errors) in the rows that
+    /// left the screen, and the first row it has not read.
+    errors: Option<(u64, Reader)>,
 }
 
 fn nz(v: u16) -> NonZeroU16 {
@@ -227,6 +233,7 @@ impl Screen {
             open_link: None,
             cwd: None,
             revision: 0,
+            errors: None,
         }
     }
 
@@ -335,6 +342,9 @@ impl Screen {
         if let Some((_, at)) = &mut self.open_link {
             *at = place(*at);
         }
+        if let Some((next, _)) = &mut self.errors {
+            *next = row(*next);
+        }
         let cursor = place(cursor);
         let top = place(view).0;
         let r = cursor.0.saturating_sub(self.top()) + 1;
@@ -423,6 +433,7 @@ impl Screen {
             }
         }
         self.tidy();
+        self.read_errors(READ_ROWS);
         std::mem::take(&mut self.parser.callbacks_mut().pending)
     }
 
@@ -732,6 +743,51 @@ impl Screen {
             texture: None,
             kitty: ids,
         });
+    }
+
+    // ----- the errors of a task ------------------------------------------------
+
+    /// Has `reader` look for errors in all that is written.
+    pub fn look_for_errors(&mut self, reader: Reader) {
+        self.errors = Some((self.first(), reader));
+    }
+
+    /// Reads the rows that left the screen, once there are `rows` of them:
+    /// what is on the screen can still change.
+    fn read_errors(&mut self, rows: u64) {
+        let top = self.top();
+        let Some((next, mut reader)) = self.errors.take() else {
+            return;
+        };
+        // a terminal that was reset starts again
+        let mut next = next.min(top).max(self.first());
+        if !self.alt() && top - next >= rows {
+            // a line that goes on on the screen waits
+            let goes_on = self.rows(top - 1, top).first().is_some_and(|r| r.1);
+            let mut lines = self.lines(next, top);
+            next = top;
+            if goes_on {
+                next = lines.pop().map_or(top, |l| l.row);
+            }
+            lines.iter().for_each(|l| reader.push(&l.text()));
+        }
+        self.errors = Some((next, reader));
+    }
+
+    /// The errors in all that is written so far; `None` while a
+    /// full-screen program runs.
+    pub fn errors(&mut self) -> Option<Reader> {
+        if self.alt() {
+            return None;
+        }
+        self.read_errors(1);
+        let (next, reader) = self.errors.as_ref()?;
+        let (next, mut reader) = (*next, reader.clone());
+        let end = self.top() + self.vt().size().0.get() as u64;
+        for l in self.lines(next, end) {
+            reader.push(&l.text());
+        }
+        Some(reader)
     }
 
     // ----- text --------------------------------------------------------------

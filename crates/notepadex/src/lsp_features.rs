@@ -267,13 +267,16 @@ struct Target {
     range: Range,
 }
 
+/// Problems by file, then server.
+type Problems = BTreeMap<PathBuf, BTreeMap<String, Vec<Diagnostic>>>;
+
 #[derive(Default)]
 pub struct State {
     pub options: Options,
     pending: HashMap<u64, Pending>,
     pub triggers: HashMap<u64, Triggers>,
     /// Problems by file, then server.
-    problems: BTreeMap<PathBuf, BTreeMap<String, Vec<Diagnostic>>>,
+    problems: Problems,
     actions: Option<ActionList>,
     rename: Option<RenameBox>,
     color: Option<ColorBox>,
@@ -1932,9 +1935,12 @@ pub fn file_diagnostics(
 
 /// Count of errors and warnings over the project, for the status bar.
 pub fn problem_counts(app: &App) -> Option<(usize, usize)> {
-    let n = app.lsp.native.as_ref()?;
+    let problems = app.lsp.native.as_ref().map(|n| &n.features.problems);
+    #[cfg(not(target_arch = "wasm32"))]
+    let (mut e, mut w) = crate::build_errors::counts(app, &|path| reported_lines(problems, path));
+    #[cfg(target_arch = "wasm32")]
     let (mut e, mut w) = (0, 0);
-    for servers in n.features.problems.values() {
+    for servers in problems.into_iter().flat_map(|p| p.values()) {
         for d in servers.values().flatten() {
             match d.severity {
                 nex_lsp::Severity::Error => e += 1,
@@ -1946,11 +1952,31 @@ pub fn problem_counts(app: &App) -> Option<(usize, usize)> {
     (e + w > 0).then_some((e, w))
 }
 
+/// The lines of a file with something a server reports, and what kind.
+#[cfg(not(target_arch = "wasm32"))]
+fn reported_lines(
+    problems: Option<&Problems>,
+    path: &Path,
+) -> std::collections::HashSet<(u32, u8)> {
+    let servers = problems.and_then(|p| p.get(path)).into_iter();
+    let all = servers.flat_map(|s| s.values()).flatten();
+    all.map(|d| (d.range.start.line, d.severity as u8))
+        .collect()
+}
+
 fn show_problems(app: &mut App, ctx: &egui::Context) {
-    let Some(n) = app.lsp.native.as_ref() else {
-        return;
-    };
-    let problems = n.features.problems.clone();
+    let native = app.lsp.native.as_ref();
+    #[allow(unused_mut)]
+    let mut problems = native.map_or_else(Problems::new, |n| n.features.problems.clone());
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let built = crate::build_errors::problems(app, &|p| reported_lines(Some(&problems), p));
+        for (path, list) in built {
+            let servers = problems.entry(path).or_default();
+            // apart from the servers, by a name none has
+            servers.insert(String::new(), list);
+        }
+    }
     let mut files = Vec::new();
     let (mut errors, mut warnings) = (0, 0);
     for (path, servers) in problems {

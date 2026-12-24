@@ -9,17 +9,37 @@
 //! to select it, Ctrl+C copies it, Ctrl+A selects all of it. "Open as
 //! Text" shows the file's bytes in the editor, as Notepad++ does;
 //! View > PDF Viewer turns the viewer off altogether.
+//!
+//! For reviewing: a panel with the table of contents and the comments
+//! ([`side`]); links, marks, comments and form fields over the pages
+//! ([`review`]). A change goes to the end of the file as the format has it
+//! ([`write`]) and is an edit of the document like any other: it is saved
+//! with Ctrl+S, and Ctrl+Z undoes it.
+
+mod change;
+mod content;
+mod look;
+mod review;
+mod side;
+#[cfg(test)]
+pub mod tests;
+mod write;
 
 use crate::app::App;
 use crate::scroll_menu::ResponseExt as _;
+use content::{pdf_string, Entry, Extras, Goal, Note, Places};
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
 use hayro::hayro_interpret::font::GlyphRun;
 use hayro::hayro_interpret::{
     interpret_page, BlendMode, ClipPath, Context, Device, DrawMode, DrawProps, Image,
     ImageDrawProps, InterpreterCache, InterpreterSettings, SoftMask, TransformExt,
 };
+use hayro::hayro_syntax::object::ObjectIdentifier;
 use hayro::hayro_syntax::Pdf;
 use hayro::kurbo::{BezPath, Point};
+use look::Markup;
+use review::{Card, Edit, Subject, Tool, Typing};
+use side::{Picked, Side};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -40,9 +60,20 @@ pub const CMD_PDF_FIND: i32 = 900_862;
 pub const CMD_PDF_GOTO_PAGE: i32 = 900_863;
 pub const CMD_PDF_COPY: i32 = 900_864;
 pub const CMD_PDF_SELECT_ALL: i32 = 900_865;
+// the numbers after 900_869 are taken
+pub const CMD_PDF_CONTENTS: i32 = 933_100;
+pub const CMD_PDF_COMMENTS: i32 = 933_101;
+pub const CMD_PDF_HIGHLIGHT: i32 = 933_102;
+pub const CMD_PDF_UNDERLINE: i32 = 933_103;
+pub const CMD_PDF_STRIKEOUT: i32 = 933_104;
+pub const CMD_PDF_COMMENT: i32 = 933_105;
+pub const CMD_PDF_NEXT_COMMENT: i32 = 933_106;
+pub const CMD_PDF_PREV_COMMENT: i32 = 933_107;
+pub const CMD_PDF_BACK: i32 = 933_108;
 
 pub fn handles(id: i32) -> bool {
     (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
+        || (CMD_PDF_CONTENTS..=CMD_PDF_BACK).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -63,6 +94,15 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("PDF: Go to Page", CMD_PDF_GOTO_PAGE),
         ("PDF: Copy Selected Text", CMD_PDF_COPY),
         ("PDF: Select All Text", CMD_PDF_SELECT_ALL),
+        ("PDF: Table of Contents", CMD_PDF_CONTENTS),
+        ("PDF: List of Comments", CMD_PDF_COMMENTS),
+        ("PDF: Highlight", CMD_PDF_HIGHLIGHT),
+        ("PDF: Underline", CMD_PDF_UNDERLINE),
+        ("PDF: Strikethrough", CMD_PDF_STRIKEOUT),
+        ("PDF: Add Comment", CMD_PDF_COMMENT),
+        ("PDF: Next Comment", CMD_PDF_NEXT_COMMENT),
+        ("PDF: Previous Comment", CMD_PDF_PREV_COMMENT),
+        ("PDF: Back to Before the Link", CMD_PDF_BACK),
     ]
     .into_iter()
     .map(|(t, id)| (t.to_string(), id))
@@ -195,6 +235,25 @@ impl PageText {
             s.push_str(&g.text);
         }
         s
+    }
+
+    /// The lines of glyphs `start..end`: a rectangle around each.
+    fn lines(&self, start: usize, end: usize) -> Vec<Rect> {
+        let mut out: Vec<Rect> = Vec::new();
+        let glyphs = self.glyphs.get(start..end.min(self.glyphs.len()));
+        let mut new = true;
+        for g in glyphs.unwrap_or_default() {
+            new |= g.before == "\n";
+            if g.text.trim().is_empty() {
+                continue;
+            }
+            match out.last_mut().filter(|_| !new) {
+                Some(line) => *line = line.union(g.rect),
+                None => out.push(g.rect),
+            }
+            new = false;
+        }
+        out
     }
 
     /// The glyph nearest to `p` (PDF points), and whether `p` is past its
@@ -399,6 +458,10 @@ struct Doc {
     bytes: usize,
     title: Option<String>,
     version: String,
+    places: Places,
+    outline: Vec<Entry>,
+    /// The file asks for its table of contents to be shown.
+    wants_outline: bool,
 }
 
 /// A page drawn: its number, scale and picture.
@@ -407,6 +470,17 @@ type Drawn = (usize, f32, Option<egui::ColorImage>);
 
 /// Where in the text: page and glyph.
 type Spot = (usize, usize);
+
+/// Where to scroll.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Target {
+    /// To the top of a page.
+    Page(usize),
+    /// To so many PDF points down a page: with that near the top of the
+    /// window, or with some of what is above it.
+    Place(usize, f32),
+    Match(usize, f32),
+}
 
 /// The viewer of one tab.
 struct View {
@@ -429,8 +503,8 @@ struct View {
     selection: Option<(Spot, Spot)>,
     /// The page shown (from 0).
     current: usize,
-    /// Scroll there next frame (screen points from the top).
-    scroll_to: Option<f32>,
+    /// Scroll there next frame.
+    scroll_to: Option<Target>,
     /// The scroll offset last frame.
     scroll: egui::Vec2,
     /// The page number field.
@@ -443,6 +517,23 @@ struct View {
     match_index: usize,
     /// The search the matches are of, and how many pages they cover.
     searched: (String, usize),
+    /// Searched again after a change: the pages stay where they are.
+    quiet: bool,
+    /// The links, comments and fields of the pages read so far.
+    extras: HashMap<usize, Extras>,
+    /// How many pages, from the first, were read for the list of comments.
+    scanned: usize,
+    /// The entries of the table of contents that show those below them.
+    open_entries: HashSet<usize>,
+    /// Where links were followed from: the page, and points down it.
+    back: Vec<(usize, f32)>,
+    tool: Tool,
+    card: Option<Card>,
+    typing: Option<Typing>,
+    /// The field that gets the keyboard next.
+    next_field: Option<ObjectIdentifier>,
+    /// The document's text gives the file's bytes back.
+    exact: bool,
 }
 
 /// The viewer's state: on or off, the tabs shown as text, and each tab's
@@ -452,6 +543,13 @@ pub struct Pdfs {
     pub enabled: bool,
     pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
+    /// Whether the panel with the contents and the comments is open. None:
+    /// where the file asks for it.
+    pub sidebar: Option<bool>,
+    side: Side,
+    side_width: f32,
+    /// The colour to mark with (crate::pdf_view::review::COLOURS).
+    colour: usize,
 }
 
 impl Default for Pdfs {
@@ -460,6 +558,10 @@ impl Default for Pdfs {
             enabled: true,
             as_text: HashSet::new(),
             views: HashMap::new(),
+            sidebar: None,
+            side: Side::Contents,
+            side_width: 230.0,
+            colour: 0,
         }
     }
 }
@@ -469,7 +571,6 @@ pub fn shows(app: &App, index: usize) -> bool {
     let tab = &app.tabs[index];
     app.pdfs.enabled
         && !app.pdfs.as_text.contains(&tab.id)
-        && !tab.doc.is_dirty()
         && tab.doc.path.as_deref().is_some_and(is_pdf)
 }
 
@@ -485,7 +586,7 @@ pub fn active(app: &App) -> bool {
 fn bytes_of(app: &App, index: usize) -> Vec<u8> {
     let doc = &app.tabs[index].doc;
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(p) = &doc.path {
+    if let Some(p) = doc.path.as_ref().filter(|_| !doc.is_dirty()) {
         if let Ok(b) = std::fs::read(p) {
             return b;
         }
@@ -519,31 +620,17 @@ fn open(bytes: Vec<u8>) -> Result<Doc, String> {
         2 => format!("{}.{}", &version[..1], &version[1..]),
         _ => version,
     };
+    let places = Places::new(&pdf);
     Ok(Doc {
+        outline: content::outline(&pdf, &places),
+        wants_outline: content::wants_outline(&pdf),
+        places,
         pdf: Arc::new(pdf),
         sizes,
         bytes: len,
         title,
         version,
     })
-}
-
-/// A PDF text string: UTF-16 with a byte order mark, UTF-8 with one, or
-/// PDFDocEncoding (close enough to Latin-1).
-pub fn pdf_string(b: &[u8]) -> String {
-    if let Some(rest) = b.strip_prefix(&[0xFE, 0xFF]) {
-        let units: Vec<u16> = rest
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| u16::from_be_bytes(*c))
-            .collect();
-        return String::from_utf16_lossy(&units);
-    }
-    if let Some(rest) = b.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
-        return String::from_utf8_lossy(rest).into_owned();
-    }
-    b.iter().map(|&c| c as char).collect()
 }
 
 fn ensure(app: &mut App, index: usize) {
@@ -553,12 +640,28 @@ fn ensure(app: &mut App, index: usize) {
         return;
     }
     let doc = open(bytes_of(app, index));
-    let old = app.pdfs.views.remove(&id);
+    let mut old = app.pdfs.views.remove(&id);
+    if let (Some(v), Ok(new)) = (&mut old, &doc) {
+        if v.page_count() == new.sizes.len() {
+            // changed, undone or written anew: all else stays as it was
+            let mut v = old.unwrap();
+            v.renew(doc.unwrap_or_else(|_| unreachable!()), None);
+            v.revision = rev;
+            app.pdfs.views.insert(id, v);
+            return;
+        }
+    }
     let pages = doc.as_ref().map(|d| d.sizes.len()).unwrap_or(0);
     let current = old
         .as_ref()
         .map(|v| v.current.min(pages.saturating_sub(1)))
         .unwrap_or(0);
+    let open_entries = doc
+        .iter()
+        .flat_map(|d| d.outline.iter().enumerate())
+        .filter(|(_, e)| e.open)
+        .map(|(i, _)| i)
+        .collect();
     app.pdfs.views.insert(
         id,
         View {
@@ -573,7 +676,7 @@ fn ensure(app: &mut App, index: usize) {
             text: (0..pages).map(|_| None).collect(),
             selection: None,
             current,
-            scroll_to: old.is_some().then_some(-(current as f32)),
+            scroll_to: old.is_some().then_some(Target::Page(current)),
             scroll: egui::Vec2::ZERO,
             page_field: (current + 1).to_string(),
             page_field_focus: false,
@@ -582,6 +685,16 @@ fn ensure(app: &mut App, index: usize) {
             matches: Vec::new(),
             match_index: 0,
             searched: (String::new(), 0),
+            quiet: false,
+            extras: HashMap::new(),
+            scanned: 0,
+            open_entries,
+            back: Vec::new(),
+            tool: Tool::Select,
+            card: None,
+            typing: None,
+            next_field: None,
+            exact: false,
         },
     );
 }
@@ -613,13 +726,220 @@ impl View {
         self.current = page.min(n - 1);
         self.page_field = (self.current + 1).to_string();
         // resolved to points once the zoom is known
-        self.scroll_to = Some(-(self.current as f32));
+        self.scroll_to = Some(Target::Page(self.current));
+    }
+
+    /// Takes in the document as it is after a change. `page`: only that one
+    /// looks different. None: any may.
+    fn renew(&mut self, doc: Doc, page: Option<usize>) {
+        self.doc = Ok(doc);
+        // the old pictures show until the new ones are there, and those
+        // being drawn come too late
+        self.pending.clear();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.done = std::sync::mpsc::channel();
+        }
+        match page {
+            Some(p) => self.changed(p),
+            None => {
+                self.pages.values_mut().for_each(|r| r.scale = 0.0);
+                self.extras.clear();
+                self.scanned = 0;
+                self.text.fill_with(|| None);
+                self.selection = None;
+                self.matches.clear();
+                self.searched.1 = 0;
+                self.quiet = true;
+            }
+        }
+    }
+
+    /// Page `i` looks different now.
+    fn changed(&mut self, i: usize) {
+        if let Some(r) = self.pages.get_mut(&i) {
+            r.scale = 0.0;
+        }
+        self.extras.remove(&i);
+        self.read_extras(i);
+    }
+
+    /// Reads the links, comments and fields of page `i` if not read yet.
+    fn read_extras(&mut self, i: usize) {
+        let Ok(doc) = &self.doc else {
+            return;
+        };
+        self.extras
+            .entry(i)
+            .or_insert_with(|| content::extras(&doc.pdf, &doc.places, i));
+    }
+
+    /// Goes on reading the pages for the list of comments, for a moment;
+    /// true while pages are left.
+    fn scan_step(&mut self) -> bool {
+        let began = web_time::Instant::now();
+        while self.scanned < self.page_count() {
+            if began.elapsed().as_millis() >= 4 {
+                return true;
+            }
+            self.read_extras(self.scanned);
+            self.scanned += 1;
+        }
+        false
+    }
+
+    fn all_notes(&self) -> impl Iterator<Item = &Note> {
+        self.extras.values().flat_map(|e| &e.notes)
+    }
+
+    fn note(&self, page: usize, id: ObjectIdentifier) -> Option<&Note> {
+        let notes = &self.extras.get(&page)?.notes;
+        notes.iter().find(|n| n.id == Some(id))
+    }
+
+    /// The answers to a comment, and the answers to those.
+    fn replies<'a>(&'a self, n: &Note) -> impl Iterator<Item = &'a Note> {
+        let all = self.extras.get(&n.page).map(|e| &e.notes[..]);
+        let all = all.unwrap_or_default();
+        let mut to: Vec<ObjectIdentifier> = n.id.into_iter().collect();
+        let mut found = Vec::new();
+        let mut i = 0;
+        while let Some(id) = to.get(i).copied() {
+            for r in all.iter().filter(|r| r.reply_to == Some(id)) {
+                if r.id.is_none_or(|r| !to.contains(&r)) {
+                    found.push(r);
+                    to.extend(r.id);
+                }
+            }
+            i += 1;
+        }
+        found.sort_by(|a, b| a.date.cmp(&b.date));
+        found.into_iter()
+    }
+
+    /// The text a mark is on.
+    fn marked_text(&mut self, n: &Note) -> String {
+        if n.quads.is_empty() {
+            return String::new();
+        }
+        self.read_text(n.page);
+        let Some(Some(t)) = self.text.get(n.page) else {
+            return String::new();
+        };
+        let mut out = String::new();
+        for g in &t.glyphs {
+            if n.quads.iter().any(|q| q.contains(g.rect.center())) {
+                if !out.is_empty() && !g.before.is_empty() {
+                    out.push(' ');
+                }
+                out.push_str(&g.text);
+            }
+        }
+        out.trim().to_string()
+    }
+
+    /// Opens the window of a comment.
+    fn open_note(&mut self, page: usize, id: ObjectIdentifier) {
+        self.read_extras(page);
+        let Some(n) = self.note(page, id) else {
+            return;
+        };
+        self.card = Some(Card {
+            subject: Subject::Note(id),
+            page,
+            at: n.rect,
+            text: n.text.clone(),
+            reply: String::new(),
+            focus: true,
+        });
+    }
+
+    /// Goes to a comment and opens it.
+    fn show_note(&mut self, page: usize, id: ObjectIdentifier) {
+        self.open_note(page, id);
+        if let Some(c) = &self.card {
+            self.scroll_to = Some(Target::Match(page, c.at.top()));
+        }
+    }
+
+    /// The next comment after the one that is open, or after the top of the
+    /// window.
+    fn next_note(&mut self, forward: bool) {
+        while self.scan_step() {}
+        let mut all: Vec<(usize, f32, ObjectIdentifier)> = self
+            .all_notes()
+            .filter(|n| n.reply_to.is_none())
+            .filter_map(|n| Some((n.page, n.rect.top(), n.id?)))
+            .collect();
+        all.sort_by(|a, b| (a.0, a.1).partial_cmp(&(b.0, b.1)).unwrap());
+        let open = self.card.as_ref().and_then(|c| c.note());
+        let at = open.and_then(|id| all.iter().position(|n| n.2 == id));
+        let next = match (at, forward) {
+            (Some(i), true) => all.get(i + 1).or(all.first()),
+            (Some(i), false) => i.checked_sub(1).map(|i| &all[i]).or(all.last()),
+            (None, true) => all.iter().find(|n| n.0 >= self.current).or(all.first()),
+            (None, false) => all.iter().rfind(|n| n.0 < self.current).or(all.last()),
+        };
+        if let Some(&(page, _, id)) = next {
+            self.show_note(page, id);
+        }
+    }
+
+    /// The page and the point of it at the top of the window.
+    fn here(&self) -> (usize, f32) {
+        let Ok(doc) = &self.doc else {
+            return (0, 0.0);
+        };
+        let (tops, _) = layout(&doc.sizes, self.resolved);
+        let y = self.scroll.y + GAP;
+        let page = tops.iter().rposition(|t| *t <= y + 1.0).unwrap_or(0);
+        (page, ((y - tops[page]) / (POINTS * self.resolved)).max(0.0))
+    }
+
+    /// Follows a link or an entry of the contents within the document.
+    fn go(&mut self, goal: &Goal) {
+        let last = self.page_count().saturating_sub(1);
+        let (page, y) = match goal {
+            Goal::Place(p) => (p.page, p.y),
+            Goal::NextPage => ((self.current + 1).min(last), None),
+            Goal::PreviousPage => (self.current.saturating_sub(1), None),
+            Goal::FirstPage => (0, None),
+            Goal::LastPage => (last, None),
+            Goal::Url(_) => return,
+        };
+        let here = self.here();
+        self.back.push(here);
+        self.go_to_page(page);
+        if let Some(y) = y {
+            self.scroll_to = Some(Target::Place(page, y));
+        }
+    }
+
+    /// The selected text as pieces to mark: a rectangle for each line.
+    fn selected_places(&self) -> review::Places {
+        let Some((a, b)) = self.selection else {
+            return Vec::new();
+        };
+        let (s, e) = if a <= b { (a, b) } else { (b, a) };
+        let mut out = Vec::new();
+        for p in s.0..=e.0 {
+            let Some(Some(t)) = self.text.get(p) else {
+                continue;
+            };
+            let from = if p == s.0 { s.1 } else { 0 };
+            let to = if p == e.0 { e.1 } else { t.glyphs.len() };
+            let lines = t.lines(from, to);
+            if !lines.is_empty() {
+                out.push((p, lines));
+            }
+        }
+        out
     }
 
     fn set_zoom(&mut self, zoom: Zoom) {
         self.zoom = zoom;
         // keep the same page in view
-        self.scroll_to = Some(-(self.current as f32));
+        self.scroll_to = Some(Target::Page(self.current));
     }
 
     /// Reads the text of page `i` if not read yet.
@@ -679,6 +999,7 @@ impl View {
             self.searched = (needle.clone(), 0);
             self.matches.clear();
             self.match_index = 0;
+            self.quiet = false;
         }
         if needle.is_empty() || self.searched.1 >= n {
             return false;
@@ -696,7 +1017,7 @@ impl View {
             self.searched.1 = p + 1;
         }
         // the first match found: show it
-        if first_new && !self.matches.is_empty() {
+        if first_new && !self.matches.is_empty() && !self.quiet {
             self.match_index = self
                 .matches
                 .iter()
@@ -704,7 +1025,9 @@ impl View {
                 .unwrap_or(0);
             self.reveal_match();
         }
-        self.searched.1 < n
+        let more = self.searched.1 < n;
+        self.quiet &= more;
+        more
     }
 
     fn next_match(&mut self, forward: bool) {
@@ -733,8 +1056,7 @@ impl View {
             .and_then(|t| t.glyphs.get(s))
             .map(|g| g.rect.top())
             .unwrap_or(0.0);
-        // a page number and where on it (PDF points), resolved in show()
-        self.scroll_to = Some(-(p as f32) - (y / 100_000.0).min(0.99));
+        self.scroll_to = Some(Target::Match(p, y));
     }
 }
 
@@ -761,11 +1083,69 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         }
         _ => {}
     }
+    let shown = crate::views::document_index(app, index);
+    let colour = app.pdfs.colour;
     let Some(v) = app.pdfs.views.get_mut(&tab_id) else {
         return;
     };
     let n = v.page_count();
+    let marks = match id {
+        CMD_PDF_HIGHLIGHT => Some(Markup::Highlight),
+        CMD_PDF_UNDERLINE => Some(Markup::Underline),
+        CMD_PDF_STRIKEOUT => Some(Markup::Strikeout),
+        _ => None,
+    };
     match id {
+        _ if n == 0 => {}
+        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS => {
+            let side = match id {
+                CMD_PDF_CONTENTS => Side::Contents,
+                _ => Side::Comments,
+            };
+            let open = Pdfs::side_open(app.pdfs.sidebar, v);
+            app.pdfs.sidebar = Some(!open || app.pdfs.side != side);
+            app.pdfs.side = side;
+        }
+        CMD_PDF_HIGHLIGHT | CMD_PDF_UNDERLINE | CMD_PDF_STRIKEOUT => {
+            let kind = marks.unwrap_or(Markup::Highlight);
+            let places = v.selected_places();
+            if !places.is_empty() {
+                v.selection = None;
+                let edit = Edit::Mark(kind, places, colour, String::new());
+                review::apply(app, ctx, shown, edit);
+            } else if v.tool == Tool::Mark(kind) {
+                v.tool = Tool::Select;
+            } else {
+                v.tool = Tool::Mark(kind);
+                app.notify(ctx, "Drag over text to mark it. Esc stops.");
+            }
+        }
+        CMD_PDF_COMMENT => {
+            let places = v.selected_places();
+            if let Some((page, rects)) = places.first() {
+                v.card = Some(Card {
+                    page: *page,
+                    at: rects[0],
+                    subject: Subject::Text(places),
+                    text: String::new(),
+                    reply: String::new(),
+                    focus: true,
+                });
+            } else if v.tool == Tool::Comment {
+                v.tool = Tool::Select;
+            } else {
+                v.tool = Tool::Comment;
+                app.notify(ctx, "Click where the comment goes. Esc stops.");
+            }
+        }
+        CMD_PDF_NEXT_COMMENT => v.next_note(true),
+        CMD_PDF_PREV_COMMENT => v.next_note(false),
+        CMD_PDF_BACK => {
+            if let Some((page, y)) = v.back.pop() {
+                v.current = page;
+                v.scroll_to = Some(Target::Place(page, y));
+            }
+        }
         CMD_PDF_ZOOM_IN => v.set_zoom(Zoom::Scale(zoom_step(v.resolved, true))),
         CMD_PDF_ZOOM_OUT => v.set_zoom(Zoom::Scale(zoom_step(v.resolved, false))),
         CMD_PDF_ZOOM_AUTO => v.set_zoom(Zoom::Auto),
@@ -786,6 +1166,148 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         }
         CMD_PDF_SELECT_ALL => v.select_all(),
         _ => {}
+    }
+}
+
+/// Gets the document of tab `index` ready for a change of its PDF, or says
+/// why there can be none.
+fn ready(app: &mut App, index: usize) -> Result<(), String> {
+    ensure(app, index);
+    let tab = &mut app.tabs[index];
+    if tab.view.read_only {
+        return Err("the document is read-only".into());
+    }
+    if tab.doc.is_outside() {
+        return Err("the file is too large".into());
+    }
+    let v = app.pdfs.views.get_mut(&tab.id).ok_or("it is not open")?;
+    let pdf = &v.doc.as_ref().map_err(|e| e.clone())?.pdf;
+    if v.exact {
+        return Ok(());
+    }
+    // the document holds the file as text: not in every encoding are that
+    // the same bytes again
+    let bytes = pdf.data().as_ref();
+    if tab.doc.to_bytes() != bytes {
+        if tab.doc.is_dirty() {
+            return Err("its text cannot hold it".into());
+        }
+        let mut doc =
+            nex_core::Document::from_bytes_as(bytes, Some(nex_core::Encoding::CodePage(1252)));
+        if doc.to_bytes() != bytes {
+            return Err("its text cannot hold it".into());
+        }
+        doc.path = tab.doc.path.clone();
+        tab.doc = doc;
+        v.revision = tab.doc.revision();
+    }
+    v.exact = true;
+    Ok(())
+}
+
+/// Puts `added` at the end of the PDF of tab `index`, as one undo step.
+/// `page` is the page that was changed, `filled` that a form field was.
+fn append(
+    app: &mut App,
+    index: usize,
+    added: &str,
+    page: usize,
+    filled: bool,
+) -> Result<(), String> {
+    let tab = &mut app.tabs[index];
+    let v = app.pdfs.views.get_mut(&tab.id).ok_or("it is not open")?;
+    let old = v.doc.as_ref().map_err(|e| e.clone())?;
+    let mut bytes = old.pdf.data().as_ref().to_vec();
+    bytes.extend(added.as_bytes());
+    let new = open(bytes)?;
+    if new.sizes != old.sizes {
+        return Err("the file is damaged".into());
+    }
+    let doc = &mut tab.doc;
+    let end = doc.len_chars();
+    doc.begin_undo_group();
+    doc.replace_range(end, end, added);
+    doc.end_undo_group();
+    v.revision = doc.revision();
+    // (a field may be on more than one page, and its text is new)
+    v.renew(new, (!filled).then_some(page));
+    v.read_extras(page);
+    Ok(())
+}
+
+/// A command changed the text behind the pages of tab `id`: that would
+/// damage the PDF, so it is taken back. `before` is from [`guard`].
+pub fn keep(app: &mut App, ctx: &egui::Context, before: Guard) {
+    let Some(tab) = app.tabs.iter_mut().find(|t| t.id == before.tab) else {
+        return;
+    };
+    if tab.doc.revision() == before.revision && tab.doc.encoding == before.encoding {
+        return;
+    }
+    tab.doc.encoding = before.encoding;
+    if tab.doc.revision() != before.revision {
+        let text = before.text.into_text();
+        for _ in 0..100 {
+            if !tab.doc.undo() || tab.doc.text() == text {
+                break;
+            }
+        }
+    }
+    app.notify(ctx, "To edit the bytes of the PDF, choose Open as Text");
+}
+
+/// Puts what is being typed in a form field into the document: a command
+/// may save it.
+pub fn typed(app: &mut App, ctx: &egui::Context) {
+    if !active(app) {
+        return;
+    }
+    let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+    let Some(v) = app.pdfs.views.get_mut(&app.tabs[index].id) else {
+        return;
+    };
+    let Some(t) = v.typing.take() else {
+        return;
+    };
+    let field = v.extras.iter().find_map(|(page, e)| {
+        let f = e.fields.iter().find(|f| f.widget == t.widget)?;
+        (f.value() != t.text).then_some(*page)
+    });
+    if let Some(page) = field {
+        review::apply(app, ctx, index, Edit::Fill(page, t.widget, vec![t.text]));
+    }
+}
+
+/// The document of the active tab as it was before a command.
+pub struct Guard {
+    tab: u64,
+    revision: u64,
+    encoding: nex_core::Encoding,
+    text: nex_core::FrozenText,
+}
+
+/// What [`keep`] needs, when the active tab shows a PDF and `id` is not a
+/// command that may change it.
+pub fn guard(app: &App, id: i32) -> Option<Guard> {
+    use crate::resources::cmd::*;
+    if !active(app) || matches!(id, IDM_EDIT_UNDO | IDM_EDIT_REDO | IDM_FILE_RELOAD) {
+        return None;
+    }
+    let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
+    Some(Guard {
+        tab: tab.id,
+        revision: tab.doc.revision(),
+        encoding: tab.doc.encoding,
+        text: tab.doc.frozen_text(),
+    })
+}
+
+/// View > PDF Viewer's panel, for the settings: "yes", "no" or "auto".
+pub fn sidebar_setting(app: &App) -> &'static str {
+    match app.pdfs.sidebar {
+        Some(true) => "yes",
+        Some(false) => "no",
+        None => "auto",
     }
 }
 
@@ -815,6 +1337,19 @@ pub fn checked(app: &App, id: i32) -> bool {
             .tabs
             .get(app.active)
             .is_some_and(|t| app.pdfs.as_text.contains(&t.id)),
+        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS => {
+            let side = match id {
+                CMD_PDF_CONTENTS => Side::Contents,
+                _ => Side::Comments,
+            };
+            active(app)
+                && app.pdfs.side == side
+                && app
+                    .tabs
+                    .get(app.active)
+                    .and_then(|t| app.pdfs.views.get(&t.id))
+                    .is_some_and(|v| Pdfs::side_open(app.pdfs.sidebar, v))
+        }
         _ => false,
     }
 }
@@ -891,6 +1426,55 @@ fn receive(v: &mut View, ctx: &egui::Context, tab_id: u64) {
     }
 }
 
+/// The buttons for marks and comments. True when a colour was picked while
+/// text is selected.
+fn review_tools(ui: &mut Ui, v: &mut View, colour: &mut usize, command: &mut Option<i32>) -> bool {
+    let mut picked = false;
+    let marking = matches!(v.tool, Tool::Mark(_));
+    if ui
+        .selectable_label(marking, "Highlight")
+        .on_hover_text("Highlight the selected text, or the text you drag over next")
+        .clicked()
+    {
+        *command = Some(match v.tool {
+            Tool::Mark(Markup::Underline) => CMD_PDF_UNDERLINE,
+            Tool::Mark(Markup::Strikeout) => CMD_PDF_STRIKEOUT,
+            _ => CMD_PDF_HIGHLIGHT,
+        });
+    }
+    let (name, c) = review::COLOURS[*colour];
+    let menu = review::swatch(ui, &format!("Colour: {name}"), c, false);
+    egui::Popup::menu(&menu).show(|ui| {
+        ui.horizontal(|ui| {
+            for (i, (name, c)) in review::COLOURS.iter().enumerate() {
+                if review::swatch(ui, name, *c, i == *colour).clicked() {
+                    *colour = i;
+                    picked = v.selection.is_some_and(|(a, b)| a != b);
+                    ui.close();
+                }
+            }
+        });
+        ui.separator();
+        for (label, id) in [
+            ("Underline", CMD_PDF_UNDERLINE),
+            ("Strikethrough", CMD_PDF_STRIKEOUT),
+        ] {
+            if ui.button(label).clicked() {
+                *command = Some(id);
+                ui.close();
+            }
+        }
+    });
+    if ui
+        .selectable_label(v.tool == Tool::Comment, "Comment")
+        .on_hover_text("Comment on the selected text, or on the place you click next")
+        .clicked()
+    {
+        *command = Some(CMD_PDF_COMMENT);
+    }
+    picked
+}
+
 /// Draws tab `index`'s PDF in place of its editor.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     ensure(app, index);
@@ -911,7 +1495,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         [header.left_bottom(), header.right_bottom()],
         Stroke::new(1.0, t.line),
     );
-    let area = Rect::from_min_max(pos2(full.left(), header.bottom() + 1.0), full.max);
+    let mut area = Rect::from_min_max(pos2(full.left(), header.bottom() + 1.0), full.max);
     let mut command = None;
     let focused = index == app.active && !app.palette.open;
     let ctx = ui.ctx().clone();
@@ -921,6 +1505,14 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         return;
     };
     receive(v, &ctx, tab_id);
+    let mut did = review::Did::default();
+    let sidebar = Pdfs::side_open(app.pdfs.sidebar, v);
+    let mut side_at = None;
+    if sidebar && area.width() > 2.0 * side::MIN {
+        let (left, rest) = side::place(ui, &mut app.pdfs.side_width, area, tab_id);
+        side_at = Some(left);
+        area = rest;
+    }
 
     let (widest, tallest) = match &v.doc {
         Ok(d) => d
@@ -934,9 +1526,17 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     v.resolved = zoom;
     let n = v.page_count();
 
-    // the search goes on through the pages
-    if v.search_step() {
+    // the search goes on through the pages, and the list of comments
+    if v.search_step() || (sidebar && v.scan_step()) {
         ctx.request_repaint();
+    }
+    // the panel (a click takes effect in this frame)
+    if let Some(rect) = side_at {
+        match side::show(ui, v, &mut app.pdfs.side, rect, &t, tab_id) {
+            Some(Picked::Goal(g)) => did.goal = Some(g),
+            Some(Picked::Note(page, id)) => v.show_note(page, id),
+            None => {}
+        }
     }
 
     // the header
@@ -955,6 +1555,22 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         hui.horizontal_centered(|ui| {
             match about {
                 Some((info, title)) => {
+                    if ui
+                        .selectable_label(sidebar, "Contents")
+                        .on_hover_text("Table of contents and list of comments")
+                        .clicked()
+                    {
+                        app.pdfs.sidebar = Some(!sidebar);
+                    }
+                    ui.separator();
+                    if !v.back.is_empty()
+                        && ui
+                            .small_button("⏴")
+                            .on_hover_text("Back to before the link")
+                            .clicked()
+                    {
+                        command = Some(CMD_PDF_BACK);
+                    }
                     if ui
                         .small_button("⏶")
                         .on_hover_text("Previous Page")
@@ -988,9 +1604,17 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                         command = Some(CMD_PDF_NEXT_PAGE);
                     }
                     ui.separator();
-                    let l = ui.weak(info);
-                    if let Some(title) = title {
-                        l.on_hover_text(title);
+                    if review_tools(ui, v, &mut app.pdfs.colour, &mut command) {
+                        // the colour of the text already selected
+                        command = Some(CMD_PDF_HIGHLIGHT);
+                    }
+                    // where there is room for it
+                    if full.width() > 1080.0 {
+                        ui.separator();
+                        let l = ui.weak(info);
+                        if let Some(title) = title {
+                            l.on_hover_text(title);
+                        }
                     }
                 }
                 None => {
@@ -1134,24 +1758,19 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     };
     let (tops, content) = layout(&doc_sizes, zoom);
 
-    // where to scroll: a page (negative numbers) or kept in place when
-    // the zoom changed
+    // where to scroll: where it was asked, or kept in place when the zoom
+    // changed
     let mut offset = None;
-    if let Some(s) = v.scroll_to.take() {
-        if s <= 0.0 {
-            let p = (-s).floor() as usize;
-            let within = (-s).fract() * 100_000.0;
-            if let Some(top) = tops.get(p) {
-                let y = if within > 0.0 {
-                    top + within * POINTS * zoom - area.height() / 3.0
-                } else {
-                    top - GAP
-                };
-                offset = Some(vec2(v.scroll.x, y.max(0.0)));
-            }
-        } else {
-            offset = Some(vec2(v.scroll.x, s));
-        }
+    if let Some(to) = v.scroll_to.take() {
+        let place = |p: usize, y: f32, above: f32| {
+            let top = tops.get(p).copied().unwrap_or(0.0);
+            vec2(v.scroll.x, (top + y * POINTS * zoom - above).max(0.0))
+        };
+        offset = Some(match to {
+            Target::Page(p) => place(p, 0.0, GAP),
+            Target::Place(p, y) => place(p, y, GAP),
+            Target::Match(p, y) => place(p, y, area.height() / 3.0),
+        });
     } else if (old_zoom - zoom).abs() > 1e-4 && old_zoom > 0.0 {
         let r = zoom / old_zoom;
         let mid = v.scroll.y + area.height() / 2.0;
@@ -1176,6 +1795,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let mut clicked_off = false;
     let mut word_at: Option<Spot> = None;
     let mut page_id = None;
+    let mut pages_at: HashMap<usize, Rect> = HashMap::new();
+    let mut released = false;
+    let mut placed = None;
     let out = scroll_area.show_viewport(&mut sui, |ui, viewport| {
         let origin = ui.min_rect().min;
         let width = content.x.max(area.width());
@@ -1235,7 +1857,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                         if *p != i || mi == v.match_index {
                             continue;
                         }
-                        for g in &text.glyphs[*s..*e] {
+                        for g in text.glyphs.get(*s..*e).unwrap_or_default() {
                             painter.rect_filled(to_screen(g.rect), 0.0, match_color);
                         }
                     }
@@ -1280,6 +1902,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         let near: HashSet<usize> = visible.iter().map(|(i, _)| *i).collect();
         v.pages
             .retain(|i, _| near.contains(i) || i.abs_diff(v.current) <= 2);
+
+        // links, comments and fields lie over the page: a click is theirs,
+        // dragging selects the text below
+        for (i, page_rect) in &visible {
+            if page_rect.intersects(ui.clip_rect()) {
+                review::overlay(ui, v, *i, *page_rect, zoom, &mut did);
+            }
+        }
+        pages_at = visible.iter().map(|(i, r)| (*i, *r)).collect();
 
         // the text under the pointer
         let spot_at = |v: &mut View, pos: egui::Pos2| -> Option<Spot> {
@@ -1328,8 +1959,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 }
             }
         }
+        released = resp.drag_stopped();
         if resp.clicked() {
             clicked_off = true;
+            if let (Tool::Comment, Some(p)) = (v.tool, pointer) {
+                placed = visible.iter().find(|(_, r)| r.contains(p)).map(|(i, r)| {
+                    let at = (p - r.min) / (POINTS * zoom);
+                    (*i, at.to_pos2())
+                });
+            }
         }
         if resp.double_clicked() {
             if let Some(p) = pointer {
@@ -1337,7 +1975,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             }
         }
         if resp.hovered() {
-            ctx.set_cursor_icon(egui::CursorIcon::Text);
+            ctx.set_cursor_icon(match v.tool {
+                Tool::Comment => egui::CursorIcon::Crosshair,
+                _ => egui::CursorIcon::Text,
+            });
         }
         resp.scroll_context_menu(|ui| {
             let has = v.selection.is_some_and(|(a, b)| a != b);
@@ -1348,6 +1989,18 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             if ui.button("Select All").clicked() {
                 command = Some(CMD_PDF_SELECT_ALL);
                 ui.close();
+            }
+            ui.separator();
+            for (label, id) in [
+                ("Highlight", CMD_PDF_HIGHLIGHT),
+                ("Underline", CMD_PDF_UNDERLINE),
+                ("Strikethrough", CMD_PDF_STRIKEOUT),
+                ("Add Comment…", CMD_PDF_COMMENT),
+            ] {
+                if ui.add_enabled(has, egui::Button::new(label)).clicked() {
+                    command = Some(id);
+                    ui.close();
+                }
             }
             ui.separator();
             if ui.button("Find…").clicked() {
@@ -1402,7 +2055,51 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         }
     }
 
+    // the marker: what was dragged over is marked at once
+    if released && command.is_none() {
+        if let Tool::Mark(kind) = v.tool {
+            let places = v.selected_places();
+            if !places.is_empty() {
+                v.selection = None;
+                did.edits
+                    .push(Edit::Mark(kind, places, app.pdfs.colour, String::new()));
+            }
+        }
+    }
+    if let Some((page, at)) = placed {
+        v.tool = Tool::Select;
+        v.card = Some(Card {
+            subject: Subject::Spot(at),
+            page,
+            at: Rect::from_center_size(at, egui::Vec2::splat(look::SIGN as f32)),
+            text: String::new(),
+            reply: String::new(),
+            focus: true,
+        });
+    }
+    // the comment that is open, once its page is where it will be
+    if focused && offset.is_none() {
+        let page = v.card.as_ref().and_then(|c| pages_at.get(&c.page));
+        let page = page.map(|r| (*r, zoom));
+        review::card(&ctx, v, &mut app.pdfs.colour, area, page, &mut did);
+    } else if v.card.is_some() {
+        ctx.request_repaint();
+    }
+
     let keys_free = ctx.memory(|m| m.focused().is_none_or(|f| Some(f) == page_id));
+    if focused && command.is_none() && !ctx.text_edit_focused() {
+        use crate::resources::cmd::{IDM_EDIT_REDO, IDM_EDIT_UNDO};
+        use egui::{Key, Modifiers};
+        ui.input_mut(|i| {
+            if i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z)
+                || i.consume_key(Modifiers::COMMAND, Key::Y)
+            {
+                command = Some(IDM_EDIT_REDO);
+            } else if i.consume_key(Modifiers::COMMAND, Key::Z) {
+                command = Some(IDM_EDIT_UNDO);
+            }
+        });
+    }
     if focused && command.is_none() && keys_free {
         ui.input_mut(|i| {
             use egui::{Key, Modifiers};
@@ -1446,6 +2143,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 v.next_match(true);
             } else if i.consume_key(Modifiers::SHIFT, Key::F3) {
                 v.next_match(false);
+            } else if v.tool != Tool::Select && i.consume_key(Modifiers::NONE, Key::Escape) {
+                v.tool = Tool::Select;
+            } else if !v.back.is_empty() && i.consume_key(Modifiers::ALT, Key::ArrowLeft) {
+                command = Some(CMD_PDF_BACK);
             }
         });
     }
@@ -1457,110 +2158,31 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             ctx.request_repaint();
         }
     }
+    let mut url = None;
+    match did.goal {
+        Some(Goal::Url(u)) => url = Some(u),
+        Some(g) => {
+            v.go(&g);
+            ctx.request_repaint();
+        }
+        None => {}
+    }
+    if let Some(text) = did.copy {
+        ctx.copy_text(text);
+    }
+    if let Some(u) = url {
+        if let Err(e) = crate::platform::open_url(&ctx, &u) {
+            app.notify(&ctx, format!("{u}: {e}"));
+        }
+    }
+    for edit in did.edits {
+        review::apply(app, &ctx, index, edit);
+        ctx.request_repaint();
+    }
     if let Some(id) = command {
         if index != app.active {
             app.activate(index);
         }
         app.pending_commands.push(id);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A one-page PDF with "Hello PDF" and a second line, built by hand.
-    pub fn sample() -> Vec<u8> {
-        let content = b"BT /F1 24 Tf 72 720 Td (Hello PDF) Tj 0 -40 Td (Second line) Tj ET";
-        let objects = [
-            "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>".to_string(),
-            format!(
-                "<< /Length {} >>\nstream\n{}\nendstream",
-                content.len(),
-                String::from_utf8_lossy(content)
-            ),
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
-        ];
-        let mut out = b"%PDF-1.4\n".to_vec();
-        let mut offsets = Vec::new();
-        for (i, o) in objects.iter().enumerate() {
-            offsets.push(out.len());
-            out.extend(format!("{} 0 obj\n{}\nendobj\n", i + 1, o).as_bytes());
-        }
-        let xref = out.len();
-        out.extend(format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).as_bytes());
-        for o in offsets {
-            out.extend(format!("{o:010} 00000 n \n").as_bytes());
-        }
-        out.extend(
-            format!(
-                "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
-                objects.len() + 1
-            )
-            .as_bytes(),
-        );
-        out
-    }
-
-    #[test]
-    fn pdf_by_name() {
-        assert!(is_pdf(Path::new("a.PDF")));
-        assert!(is_pdf(Path::new("dir/manual.pdf")));
-        assert!(!is_pdf(Path::new("a.txt")));
-        assert!(!is_pdf(Path::new("pdf")));
-    }
-
-    #[test]
-    fn opens_renders_and_reads_text() {
-        let doc = open(sample()).unwrap();
-        assert_eq!(doc.sizes, vec![(612.0, 792.0)]);
-        assert_eq!(doc.version, "1.4");
-        let img = render_page(&doc.pdf, 0, 0.5).unwrap();
-        assert_eq!(img.resolution(), [306, 396]);
-        // white paper, some dark text
-        assert!(img.pixels().iter().any(|p| p.r() < 100));
-        assert!(img.pixels().iter().filter(|p| p.r() > 250).count() > img.pixels().len() / 2);
-        let text = page_text(&doc.pdf, 0);
-        assert_eq!(text.text(0, text.glyphs.len()), "Hello PDF\nSecond line");
-        // "Hello" sits 72 points from the top of the page's text, 72 in
-        let h = &text.glyphs[0];
-        assert!((h.rect.left() - 72.0).abs() < 1.0, "{:?}", h.rect);
-        // most of it above the baseline
-        assert!(
-            h.rect.top() < 60.0 && h.rect.bottom() > 72.0,
-            "{:?}",
-            h.rect
-        );
-        assert!(h.rect.bottom() < 78.0, "{:?}", h.rect);
-        assert_eq!(text.find("pdf"), vec![(6, 9)]);
-        assert_eq!(text.find("line"), vec![(16, 20)]);
-        // the pointer over "PDF" picks its glyphs
-        let p = text.glyphs[6].rect.center();
-        assert_eq!(text.hit(p).map(|h| h.0), Some(6));
-        assert!(open(b"not a pdf".to_vec()).is_err());
-    }
-
-    #[test]
-    fn zooms() {
-        assert_eq!(zoom_step(1.0, true), 1.1);
-        assert_eq!(zoom_step(1.0, false), 0.9);
-        assert_eq!(zoom_step(8.0, true), 8.0);
-        let area = vec2(1200.0, 800.0);
-        // a portrait page: its width, but not past 125%
-        let z = resolve_zoom(Zoom::Auto, 612.0, 792.0, area);
-        assert!((z - 1.25).abs() < 1e-3, "{z}");
-        let w = resolve_zoom(Zoom::Width, 612.0, 792.0, area);
-        assert!((w * 612.0 * POINTS - (1200.0 - 2.0 * GAP)).abs() < 1.0);
-        let p = resolve_zoom(Zoom::Page, 612.0, 792.0, area);
-        assert!((p * 792.0 * POINTS - (800.0 - 2.0 * GAP)).abs() < 1.0);
-        assert_eq!(resolve_zoom(Zoom::Scale(2.0), 612.0, 792.0, area), 2.0);
-    }
-
-    #[test]
-    fn pdf_strings() {
-        assert_eq!(pdf_string(b"Plain"), "Plain");
-        assert_eq!(pdf_string(&[0xFE, 0xFF, 0, b'H', 0, b'i']), "Hi");
     }
 }

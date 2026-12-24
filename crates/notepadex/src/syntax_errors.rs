@@ -2,8 +2,8 @@
 //! cannot make sense of gets a red wavy underline while it is typed, with
 //! the reason as its tooltip, in every language with a grammar that can be
 //! trusted ([`nex_syntax::errors::trust`]). No language server is needed.
-//! Where one reports an error on the same line, its message is shown
-//! instead. (Batch, AutoIt, NSIS and others without a grammar are checked
+//! Where one, or a task (`crate::build_errors`), reports an error on the
+//! same line, its message is shown instead. (Batch, AutoIt, NSIS and others without a grammar are checked
 //! by NotepadEX's own engine, `nex_lsp::builtin`.)
 //!
 //! Typing never waits for this. The syntax tree is the one of the
@@ -182,14 +182,17 @@ fn follow(found: &mut Vec<SyntaxError>, c: &Change, doc: &Document) {
     });
 }
 
-/// Which of `marks` are on a line of an error in `server`: their indices.
-fn known(marks: &[Squiggle], server: &[Squiggle], doc: &Document) -> Vec<usize> {
-    if marks.is_empty() || server.iter().all(|s| s.severity != 1) {
+/// Which of `marks` are on a line of an error in `reported`: their indices.
+fn known<'a>(
+    marks: &[Squiggle],
+    reported: impl Iterator<Item = &'a Squiggle>,
+    doc: &Document,
+) -> Vec<usize> {
+    if marks.is_empty() {
         return Vec::new();
     }
     // by their starts, each with the furthest end so far
-    let mut errors: Vec<(usize, usize)> = server
-        .iter()
+    let mut errors: Vec<(usize, usize)> = reported
         .filter(|s| s.severity == 1)
         .map(|s| (s.start, s.end))
         .collect();
@@ -234,7 +237,10 @@ pub fn prepare(
     if let Some(left) = again {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.01));
     }
-    let tab = &app.tabs[doc_index];
-    let hidden = known(&all, &tab.view.lsp.squiggles, &tab.doc);
+    let doc = &app.tabs[doc_index].doc;
+    // (the errors of tasks are in the view that is drawn)
+    let server = app.tabs[doc_index].view.lsp.squiggles.iter();
+    let reported = server.chain(app.tabs[index].view.lsp.build.shown());
+    let hidden = known(&all, reported, doc);
     app.tabs[index].view.lsp.syntax = crate::lsp_ui::SyntaxMarks { all, hidden };
 }

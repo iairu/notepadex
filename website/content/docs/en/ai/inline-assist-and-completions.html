@@ -1,7 +1,7 @@
 <!--
 title: Inline Assist and completions
 seo: Inline Assist and AI completions as you type
-description: Rewrite the selected text by describing the change, review it as a diff, and get AI completions in grey at the caret as you type in NotepadEX.
+description: Rewrite the selected text by describing the change, get AI completions in grey at the caret as you type, and have your next edit predicted in NotepadEX.
 -->
 <h2>Inline Assist</h2>
 <p>Inline Assist changes the text you selected, or writes new text at the caret. It is part of the desktop program and uses the model of the <a href="/docs/ai/agent-panel/">Agent Panel</a>.</p>
@@ -25,6 +25,23 @@ description: Rewrite the selected text by describing the change, review it as a 
 </table>
 <p><b>AI Completion Settings...</b> chooses the server, the model, the pause and the most lines of a completion. Small models made for filling in code answer fastest, for example:</p>
 <pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="next-edit">Your next edit</h2>
+<p>An edit often leaves something to change elsewhere: a renamed variable is still used under its old name, a new field or argument is missing where it is needed. <b>Edit &gt; AI Completion &gt; Predict the Next Edit</b> offers that change in its place, with the old text on red and the new line in a green box. It is on when completions as you type are on.</p>
+<table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Goes to the edit. When the caret is on its line, makes it, as one undo step, and offers the one after it</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Drops it. Typing or moving the caret does too</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Asks for one now, also with <b>Predict the Next Edit</b> off. Completions as you type have to be on, since they keep the recent edits</td></tr>
+</tbody>
+</table>
+<p>If the edit is out of sight, a label at the edge of the text says in which line it is. An edit in one file also leads to others: switch to a file that uses what you changed, and the change is offered there.</p>
+<p>Any chat or code model works; the ones that only fill in the middle do not. A model of about 3 billion parameters finds clearly more than a smaller one, and <b>Model for edits</b> in the settings window can be another one than for completions:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">What is sent from other files</h3>
+<p>The model gets your recent edits as diffs, and parts of other files that share names with the text around the caret: of the documents that are open, and of files in the same folder that the text names, such as an import. Files that hold secrets by their name (<code>.env</code>, keys, passwords) and encrypted documents are left out. <b>Send related parts of other files</b> in the settings window turns this off. Hosted models get nothing from other files until you also tick <b>Also to hosted models</b>.</p>
 
 <h3>In the web app</h3>
 <p>The page talks to Ollama from your browser, so Ollama has to allow the page. The settings window shows the exact command, which looks like this:</p>

@@ -6,7 +6,10 @@ use crate::wire::*;
 
 #[allow(dead_code)]
 pub enum Control {
-    Share(DocState),
+    Share(DocState, Option<String>),
+    Locate(DocId, String),
+    Project(Option<ProjectInfo>),
+    Answer(PersonId, u32, Answer),
     Unshare(DocId),
     Remove(PersonId),
     Message(ToHub),

@@ -8,6 +8,7 @@
   <String Id="NexExitTitle" Value="{\WixUI_Font_Bigger}NotepadEX Setup is complete" />
   <String Id="NexExitDescription" Value="Click Finish to close Setup." />
   <String Id="NexExitLaunch" Value="&amp;Launch NotepadEX" />
+  <String Id="NexExitCli" Value="&amp;Install the notepadex and nex commands" />
   <String Id="NexExitMd" Value="Open .&amp;md files with NotepadEX" />
   <String Id="NexExitTxt" Value="Open .&amp;txt files with NotepadEX" />
   <String Id="NexExitNote" Value="If another app is already your default for a ticked file type, Windows opens Settings so you can confirm NotepadEX there." />
