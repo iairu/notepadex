@@ -137,7 +137,11 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
         let error = match result {
             Ok(Ok(())) => return Ok(()),
             Ok(Err(e)) => {
-                let text = e.to_string();
+                let text = match &e {
+                    // without the long list of what was looked for
+                    eframe::Error::NoGlutinConfigs(_, e) => e.to_string(),
+                    e => e.to_string(),
+                };
                 last = Err(e);
                 text
             }
