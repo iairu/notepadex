@@ -183,7 +183,7 @@ pub const STORES: &[Store] = &[
         window: "Web Clipper",
         file: "clipper.ini",
         format: Format::Ini,
-        // its pairing key is a password and stays in its file
+        // its pairing key is a password: see crate::passwords
         keys: &[
             ("enabled", "enabled", Bool, "Take notes from the browser extension"),
             ("port", "port", Number(1024, 65535), "The port it listens on"),
