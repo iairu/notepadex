@@ -13,11 +13,15 @@
 use crate::auth::{percent_encode, retry_after};
 use crate::platform::{HttpRequest, HttpResponse, Platform, SyncError};
 use crate::quickxor::quick_xor_hash;
-use crate::store::{conflict, not_found, Entry, FileMeta};
+use crate::store::{conflict, not_found, Entry, FileMeta, WriteMode};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const ROOT: &str = "https://graph.microsoft.com/v1.0/me/drive/special/approot";
+
+/// Folders inside folders that are followed: those of synced folders can
+/// be nested deeply.
+const MAX_DEPTH: usize = 64;
 
 /// What the listing remembers between rounds.
 #[derive(Debug, Default)]
@@ -51,7 +55,7 @@ impl State {
             let node = self.nodes.get(at)?;
             names.push(node.name.as_str());
             at = node.parent.as_deref()?;
-            if names.len() > 8 {
+            if names.len() > MAX_DEPTH {
                 return None;
             }
         }
@@ -358,7 +362,7 @@ async fn children<P: Platform>(
 }
 
 /// Lists the whole folder: documents one level down, session manifests
-/// and settings files two levels down.
+/// and settings files two levels down, synced folders all the way.
 async fn walk<P: Platform>(
     platform: &P,
     token: &str,
@@ -376,7 +380,10 @@ async fn walk<P: Platform>(
             if item.get("folder").is_some() {
                 let deeper = folder.eq_ignore_ascii_case("/sessions")
                     || folder.eq_ignore_ascii_case("/settings");
-                if depth == 0 || (depth == 1 && deeper) {
+                let synced = path
+                    .get(..9)
+                    .is_some_and(|p| p.eq_ignore_ascii_case("/folders/"));
+                if depth == 0 || (depth == 1 && deeper) || (synced && depth < MAX_DEPTH) {
                     folders.push((path, depth + 1));
                 }
             } else if let Some(meta) = file_meta(&item) {
@@ -405,7 +412,7 @@ pub(crate) async fn upload<P: Platform>(
     platform: &P,
     token: &str,
     path: &str,
-    if_match: Option<&str>,
+    mode: WriteMode<'_>,
     bytes: &[u8],
 ) -> Result<FileMeta, SyncError> {
     let mut headers = vec![
@@ -413,9 +420,10 @@ pub(crate) async fn upload<P: Platform>(
         ("Content-Type".into(), "application/octet-stream".into()),
     ];
     let mut url = format!("{}/content", item_url(path));
-    match if_match {
-        Some(etag) => headers.push(("If-Match".into(), etag.to_owned())),
-        None => url.push_str("?@microsoft.graph.conflictBehavior=replace"),
+    match mode {
+        WriteMode::Update(etag) => headers.push(("If-Match".into(), etag.to_owned())),
+        WriteMode::Overwrite => url.push_str("?@microsoft.graph.conflictBehavior=replace"),
+        WriteMode::Create => url.push_str("?@microsoft.graph.conflictBehavior=fail"),
     }
     let response = platform
         .http(HttpRequest {
@@ -430,7 +438,7 @@ pub(crate) async fn upload<P: Platform>(
         200 | 201 => {}
         // Changed (or deleted) by someone else since `if_match`.
         412 | 409 => return Err(conflict()),
-        404 if if_match.is_some() => return Err(conflict()),
+        404 if matches!(mode, WriteMode::Update(_)) => return Err(conflict()),
         _ => return Err(fail(&response)),
     }
     let item = parse(&response.body)?;
