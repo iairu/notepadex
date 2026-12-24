@@ -8,12 +8,9 @@
 //!
 //! * Linux: Landlock, from Linux 5.13 on.
 //! * macOS: a sandbox profile, given to `sandbox-exec`.
-//! * Windows: not yet. A restricted token keeps the user's files closed
-//!   (tried on Windows Server 2025), but Node.js cannot start a program
-//!   with pipes under one: Windows opens a new pipe to the user, whom such
-//!   a token leaves out. Most agents and servers run on Node.js. What is
-//!   left is a Windows account of its own for these programs, which an
-//!   administrator has to set up.
+//! * Windows: a user account of its own, which an administrator lets
+//!   NotepadEX make once ([`set_up`]), and a restricted token. NotepadEX's
+//!   own program starts the fenced one ([`run_if_asked`]).
 //!
 //! It is about files. Fenced programs use the network, and what other
 //! programs do for them over a socket is not covered.
@@ -28,6 +25,8 @@ mod linux;
 #[cfg(any(target_os = "macos", test))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod macos;
+#[cfg(windows)]
+mod windows;
 
 use rules::{Access, Rules};
 
@@ -163,8 +162,34 @@ pub fn support() -> Result<(), String> {
     return linux::support();
     #[cfg(target_os = "macos")]
     return macos::support();
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    Err("NotepadEX can do this on Linux and macOS only.".into())
+    #[cfg(windows)]
+    return if data().is_some_and(|d| windows::is_set_up(&d)) {
+        Ok(())
+    } else {
+        Err("Windows needs a user account of its own for these programs.".into())
+    };
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    Err("NotepadEX can do this on Linux, macOS and Windows only.".into())
+}
+
+/// Makes the Windows account that fenced programs run as. Windows asks for
+/// an administrator, so this takes as long as the user does.
+#[cfg(windows)]
+pub fn set_up() -> Result<(), String> {
+    windows::set_up(&data().ok_or("not configured")?)
+}
+
+/// Removes the Windows account again. Programs run without the fence then.
+#[cfg(windows)]
+pub fn remove() -> Result<(), String> {
+    windows::remove(&data().ok_or("not configured")?)
+}
+
+/// On Windows, does what this process was started for when that is a part of
+/// the fence, and never returns then. First thing in `main`.
+pub fn run_if_asked() {
+    #[cfg(windows)]
+    windows::run_if_asked();
 }
 
 /// Whether program `id` is fenced in when it starts now.
@@ -212,20 +237,20 @@ pub fn command(
     };
     let _ = std::fs::create_dir_all(&setup.data);
     let rules = places::rules(kind, id, program, needs, &setup, &folders);
-    fence(program, &rules)
+    fence(program, &rules, &setup.data)
 }
 
 /// A command that runs `program` with exactly these rules.
-fn fence(program: &Path, rules: &Rules) -> Result<Command, String> {
+#[cfg_attr(not(windows), allow(unused_variables))]
+fn fence(program: &Path, rules: &Rules, data: &Path) -> Result<Command, String> {
     #[cfg(target_os = "linux")]
     let mut cmd = linux::command(program, rules)?;
     #[cfg(target_os = "macos")]
     let mut cmd = macos::command(program, rules);
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    let mut cmd = {
-        let _ = rules;
-        Command::new(program)
-    };
+    #[cfg(windows)]
+    let mut cmd = windows::command(program, rules, data)?;
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    let mut cmd = Command::new(program);
     // others that act for whoever asks: the keys in ssh-agent, and the
     // desktop's services, which start programs outside the fence
     cmd.env_remove("SSH_AUTH_SOCK")

@@ -56,8 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # (Windows has no fence yet)
-        system: ${{ fromJSON(inputs.systems == 'macos' && '["macos"]' || inputs.systems == 'linux' && '["linux"]' || '["linux","macos"]') }}
+        system: ${{ fromJSON(inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
     runs-on: ${{ matrix.system == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.system) }}
     timeout-minutes: 45
     steps:
