@@ -14,6 +14,7 @@
 //! - `clones` shows a document in two views.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
@@ -28,6 +29,7 @@
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
 //! - `motion` turns the animations off, and looks for any left.
+//! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
@@ -61,6 +63,7 @@ mod build_errors;
 mod cases;
 mod cells;
 mod clones;
+mod collab;
 mod compare;
 mod completion;
 mod csv_table;
@@ -80,6 +83,7 @@ mod macros;
 mod many;
 mod menus;
 mod motion;
+mod next_edit;
 mod note_links;
 mod pdf;
 mod plugin_popups;

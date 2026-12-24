@@ -129,6 +129,39 @@ function Test-StartMenuIcon {
     Assert ((Get-ShellIcon $lnk) -eq $icon) 'Windows shows that icon for the Start menu shortcut'
 }
 
+# The notepadex and nex commands: what a new terminal finds, and on whose PATH.
+function Test-OnPath([string]$Scope) {
+    $entries = @([Environment]::GetEnvironmentVariable('PATH', $Scope) -split ';' | Where-Object { $_.TrimEnd('\') -eq "$dir\bin" })
+    Assert ($entries.Count -le 1) "the bin folder is not on the $Scope PATH twice"
+    $entries.Count -eq 1
+}
+function Test-Commands([bool]$On, [string]$When) {
+    Assert (-not (Test-OnPath 'Machine')) "$When`: the bin folder is not on the system PATH"
+    Assert ((Test-OnPath 'User') -eq $On) "$When`: the bin folder is $(if ($On) { '' } else { 'not ' })on the user's PATH"
+    $before = $env:PATH
+    $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
+    foreach ($name in 'notepadex', 'nex') {
+        $found = (Get-Command $name -ErrorAction SilentlyContinue).Source
+        $wanted = if ($On) { "$dir\bin\$name.cmd" } else { $null }
+        Assert ($found -eq $wanted) "$When`: `"$name`" runs $(if ($found) { $found } else { 'nothing' })"
+    }
+    $env:PATH = $before
+}
+# What Preferences > MISC. does.
+function Set-Commands([string]$To) {
+    $p = Start-Process "$dir\notepadex.exe" -Wait -PassThru -ArgumentList '--command-line-tools', $To
+    Assert ($p.ExitCode -eq 0) "notepadex --command-line-tools $To"
+}
+# The user's PATH as it is written, with its variables, and its type.
+function Get-RawUserPath {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+    $value = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+    $kind = if ($null -ne $key.GetValue('Path')) { $key.GetValueKind('Path') } else { 'ExpandString' }
+    $key.Dispose()
+    "$kind $value"
+}
+$userPath = Get-RawUserPath
+
 function Get-Installed {
     $roots = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
              'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
@@ -140,6 +173,9 @@ Clear-MenuStatus
 Invoke-Msi @('/i', "`"$Older`"") 'install-older.log'
 $olderVersion = (Get-Installed)[0].DisplayVersion
 Write-Host "installed $olderVersion"
+Test-Commands $false 'a new install'
+Set-Commands 'on'
+Test-Commands $true 'turned on in Preferences'
 if ($win11) {
     # Let the older version's background registration finish first.
     Write-Host "older context menu package: $(Wait-MenuPackage 1), $(Wait-MenuStatus)"
@@ -188,16 +224,8 @@ Assert (Test-Path "$dir\associate.cmd") 'associate.cmd is installed'
 Assert (Test-Path "$dir\bin\notepadex.cmd") 'bin\notepadex.cmd is installed'
 Assert (Test-Path "$dir\bin\notepadex") 'bin\notepadex (the WSL command) is installed'
 Assert (-not ((Get-Content -Raw "$dir\bin\notepadex") -match "`r")) 'bin\notepadex has Unix line endings'
-foreach ($name in 'notepadex', 'nex') {
-    # what a new terminal finds
-    $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine')
-    $found = (Get-Command $name -ErrorAction SilentlyContinue).Source
-    Assert ($found -eq "$dir\bin\$name.cmd") "`"$name`" runs $found"
-}
+Test-Commands $true 'an update of who has the commands'
 Assert ((Get-FileHash "$dir\bin\nex").Hash -eq (Get-FileHash "$dir\bin\notepadex").Hash) 'bin\nex (the WSL command) is bin\notepadex'
-$machinePath = [Environment]::GetEnvironmentVariable('PATH', 'Machine')
-Assert (($machinePath -split ';') -contains "$dir\bin\") "the bin folder is on the system PATH"
-Assert ((($machinePath -split ';') | Where-Object { $_ -eq "$dir\bin\" }).Count -eq 1) 'the bin folder is on the system PATH once (after the upgrade)'
 Test-StartMenuIcon
 Assert ((Get-Installed).Count -eq 1) 'one entry in Installed apps'
 $open = (Get-ItemProperty 'HKLM:\Software\Classes\NotepadEX.md\shell\open\command').'(default)'
@@ -291,12 +319,14 @@ Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is still installed'
 Assert ((Get-Installed).Count -eq 1) 'still one entry in Installed apps'
 Test-StartMenuIcon
 Write-Host "context menu after the repair: $(Wait-MenuStatus)"
+Test-Commands $true 'a repair'
 
 Write-Host '== remove =='
 Invoke-Msi @('/x', "`"$Msi`"") 'remove.log'
 Assert (-not (Test-Path $dir)) 'the install folder is gone'
 Assert (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\NotepadEX.lnk")) 'the Start menu shortcut is gone'
-Assert (-not (([Environment]::GetEnvironmentVariable('PATH', 'Machine') -split ';') -contains "$dir\bin\")) 'the bin folder is off the system PATH'
+Test-Commands $false 'removed'
+Assert ((Get-RawUserPath) -eq $userPath) "the user's PATH is as it was before"
 Assert (-not (Test-Path 'HKLM:\Software\Classes\NotepadEX.md')) 'the .md file type is gone'
 Assert (-not (Test-Path 'HKLM:\Software\NotepadEX')) 'the Default apps registration is gone'
 Assert ((Get-Installed).Count -eq 0) 'no entry in Installed apps'
@@ -311,18 +341,42 @@ if ($win11) {
 Assert ((Get-MenuCert).Count -eq 0) 'the NotepadEX certificate is gone from Trusted People'
 Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
 
+Write-Host '== without the commands, and with them from the command line =='
+# Waits for the background registration each time, as it uses the installed files.
+function Invoke-Install([string[]]$Arguments, [string]$Log) {
+    Clear-MenuStatus
+    Invoke-Msi $Arguments $Log
+    Write-Host "context menu: $(Wait-MenuStatus)"
+}
+Invoke-Install @('/i', "`"$Older`"") 'install-off.log'
+Invoke-Install @('/i', "`"$Msi`"") 'upgrade-off.log'
+Test-Commands $false 'an update of who does not have the commands'
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-off.log'
+Invoke-Install @('/i', "`"$Msi`"", 'NEX_CLI=1') 'install-cli.log'
+Test-Commands $true 'installed with NEX_CLI=1'
+Set-Commands 'off'
+Test-Commands $false 'turned off in Preferences'
+Invoke-Install @('/i', "`"$Msi`"") 'upgrade-turned-off.log'
+Test-Commands $false 'an update of who turned the commands off'
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-cli.log'
+
 if ($Released) {
     Write-Host '== upgrade the newest release =='
     Clear-MenuStatus
     Invoke-Msi @('/i', "`"$Released`"") 'install-released.log'
     Write-Host "installed $((Get-Installed)[0].DisplayVersion), $(Wait-MenuStatus)"
+    # Up to 0.6.7 every install had the commands, on the system PATH. An
+    # update keeps them.
+    $had = (Test-OnPath 'Machine') -or (Test-OnPath 'User')
     Clear-MenuStatus
     Invoke-Msi @('/i', "`"$Msi`"") 'upgrade-released.log'
+    Test-Commands $had "an update of the newest release (it had the commands: $had)"
     Assert ((Get-Installed).Count -eq 1) "one entry in Installed apps, $((Get-Installed)[0].DisplayVersion)"
     Test-StartMenuIcon
     Write-Host "context menu after the upgrade: $(Wait-MenuStatus)"
     Invoke-Msi @('/x', "`"$Msi`"") 'remove-upgraded.log'
     Assert (-not (Test-Path $dir)) 'the install folder is gone'
+    Test-Commands $false 'removed after the update'
     Assert ((Wait-MenuPackage 0 -AllUsers).Count -eq 0) 'the Windows 11 context menu package is gone'
 }
 Write-Host 'The installer passed.'

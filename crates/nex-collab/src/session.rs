@@ -63,6 +63,14 @@ pub enum Event {
     Opened(DocId),
     /// A document is no longer shared.
     Closed(DocId),
+    /// Another folder is shared ([`Session::project`]), its files changed,
+    /// or it is no longer shared.
+    Project,
+    /// What came of [`Session::ask`].
+    Answered(u32, Answer),
+    /// To the one who shares: somebody asks for something in the shared
+    /// folder ([`Session::answer`]).
+    Asked(PersonId, u32, Ask),
     Joined(String),
     Left(String),
     /// The session is live (again).
@@ -111,6 +119,14 @@ pub struct Session {
     pub can_edit: bool,
     pub people: BTreeMap<PersonId, Person>,
     pub docs: BTreeMap<DocId, Shared>,
+    /// The shared folder, for a guest.
+    pub project: Option<Arc<ProjectInfo>>,
+    /// The documents that are files of the shared folder, and whether they
+    /// open only for those who ask.
+    located: BTreeMap<DocId, (String, bool)>,
+    next_ask: u32,
+    #[cfg(not(target_arch = "wasm32"))]
+    folder: Option<crate::project::Folder>,
     next_doc: DocId,
     cursor: (Option<DocId>, Vec<Sel>),
     wake: Wake,
@@ -156,6 +172,11 @@ impl Session {
             can_edit: true,
             people: BTreeMap::new(),
             docs: BTreeMap::new(),
+            project: None,
+            located: BTreeMap::new(),
+            next_ask: 0,
+            #[cfg(not(target_arch = "wasm32"))]
+            folder: None,
             next_doc: 1,
             cursor: (None, Vec::new()),
             wake,
@@ -187,6 +208,11 @@ impl Session {
             can_edit: false,
             people: BTreeMap::new(),
             docs: BTreeMap::new(),
+            project: None,
+            located: BTreeMap::new(),
+            next_ask: 0,
+            #[cfg(not(target_arch = "wasm32"))]
+            folder: None,
             next_doc: 1,
             cursor: (None, Vec::new()),
             wake,
@@ -269,6 +295,17 @@ impl Session {
 
     /// Shares a document with everybody in the session.
     pub fn share(&mut self, info: DocInfo, doc: &Document) -> Option<DocId> {
+        self.share_at(info, doc, None)
+    }
+
+    /// The same. With its path in the shared folder it opens only for
+    /// those who ask for it.
+    pub fn share_at(
+        &mut self,
+        info: DocInfo,
+        doc: &Document,
+        path: Option<String>,
+    ) -> Option<DocId> {
         let Side::Host { hub, .. } = &self.side else {
             return None;
         };
@@ -277,13 +314,17 @@ impl Session {
         let base = doc.rope().to_string();
         let mut shared = Shared::new(id, info.clone(), self.me, &base);
         shared.attach(doc);
-        hub.control(Control::Share(DocState {
+        let state = DocState {
             id,
             info,
             base: Some(base),
             ops: Vec::new(),
             version: Vec::new(),
-        }));
+        };
+        hub.control(Control::Share(state, path.clone()));
+        if let Some(path) = path {
+            self.located.insert(id, (path, true));
+        }
         self.docs.insert(id, shared);
         Some(id)
     }
@@ -292,6 +333,78 @@ impl Session {
         if let Side::Host { hub, .. } = &self.side {
             hub.control(Control::Unshare(id));
             self.docs.remove(&id);
+            self.located.remove(&id);
+        }
+    }
+
+    /// Tells where a document shared by itself is in the shared folder.
+    pub fn locate(&mut self, id: DocId, path: String) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Locate(id, path.clone()));
+            self.located.insert(id, (path, false));
+        }
+    }
+
+    /// Shares the names of the files in `root`; the files themselves are
+    /// handed out when somebody asks ([`Event::Asked`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn share_folder(&mut self, root: &std::path::Path) -> std::io::Result<()> {
+        if let Side::Host { hub, .. } = &self.side {
+            self.folder = Some(crate::project::Folder::share(
+                root,
+                hub.line(),
+                self.wake.clone(),
+            )?);
+        }
+        Ok(())
+    }
+
+    /// Stops that. The files of it that are open stay shared.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn unshare_folder(&mut self) {
+        if let (Side::Host { hub, .. }, Some(_)) = (&self.side, self.folder.take()) {
+            hub.control(Control::Project(None));
+        }
+    }
+
+    /// The folder that is shared from here.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn folder(&self) -> Option<&crate::project::Folder> {
+        self.folder.as_ref()
+    }
+
+    /// Searches the shared folder for somebody; the answers go to them as
+    /// they come. `open` has the text of files that are being edited, by
+    /// their paths in the folder.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn search(
+        &mut self,
+        person: PersonId,
+        ask: u32,
+        query: &Query,
+        open: std::collections::HashMap<String, String>,
+    ) {
+        match &mut self.folder {
+            Some(f) => f.search(person, ask, query, open),
+            None => self.answer(
+                person,
+                ask,
+                Answer::Failed("No folder is shared any more.".into()),
+            ),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn stop_search(&mut self, person: PersonId) {
+        if let Some(f) = &mut self.folder {
+            f.stop_search(person);
+        }
+    }
+
+    /// Answers what somebody asked for.
+    pub fn answer(&self, to: PersonId, ask: u32, answer: Answer) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Answer(to, ask, answer));
         }
     }
 
@@ -307,6 +420,36 @@ impl Session {
 
     // ----- everybody ------------------------------------------------------
 
+    /// Asks the one who shares for something in the shared folder; the
+    /// answer has the number returned. None when there is no connection.
+    pub fn ask(&mut self, ask: Ask) -> Option<u32> {
+        if self.is_host() || self.state != State::Live || self.project.is_none() {
+            return None;
+        }
+        self.next_ask += 1;
+        self.send(ToHub::Ask(self.next_ask, ask));
+        Some(self.next_ask)
+    }
+
+    /// Where a document is in the shared folder.
+    pub fn path(&self, id: DocId) -> Option<&str> {
+        self.located.get(&id).map(|(p, _)| p.as_str())
+    }
+
+    /// The document that is this file of the shared folder.
+    pub fn at_path(&self, path: &str) -> Option<DocId> {
+        self.located
+            .iter()
+            .find(|(id, (p, _))| p == path && self.docs.contains_key(id))
+            .map(|(id, _)| *id)
+    }
+
+    /// Whether a document was shared as a file of the folder, and not by
+    /// itself.
+    pub fn is_quiet(&self, id: DocId) -> bool {
+        self.located.get(&id).is_some_and(|(_, quiet)| *quiet)
+    }
+
     fn send(&self, m: ToHub) {
         match &self.side {
             Side::Host { hub, .. } => hub.control(Control::Message(m)),
@@ -319,6 +462,11 @@ impl Session {
 
     /// Leaves the session; for the one who shares, ends it for all.
     pub fn leave(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.folder = None;
+        }
+        self.project = None;
         match std::mem::replace(&mut self.side, Side::Over) {
             // dropping the hub says goodbye
             Side::Host { .. } | Side::Over => {}
@@ -405,6 +553,10 @@ impl Session {
 
     /// Takes in what arrived.
     pub fn poll(&mut self) -> Vec<Event> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(f) = &mut self.folder {
+            f.watched(!self.people.is_empty());
+        }
         let mut events = Vec::new();
         loop {
             let m = match &mut self.side {
@@ -517,6 +669,7 @@ impl Session {
                     .collect();
                 for id in gone {
                     self.docs.remove(&id);
+                    self.located.remove(&id);
                     events.push(Event::Closed(id));
                 }
                 self.state = State::Live;
@@ -535,7 +688,9 @@ impl Session {
                         return self.damaged(events);
                     }
                     self.docs.insert(d.id, shared);
-                    events.push(Event::Opened(d.id));
+                    if !self.is_quiet(d.id) {
+                        events.push(Event::Opened(d.id));
+                    }
                 }
                 // back after a lost connection: each side gets what it
                 // missed
@@ -547,7 +702,21 @@ impl Session {
                 }
                 (None, None) => {}
             },
+            ToPeer::Project(p) => {
+                self.project = p.map(|p| Arc::new(clean_project(p)));
+                events.push(Event::Project);
+            }
+            ToPeer::Located(id, path, quiet) => {
+                self.located.insert(id, (path, quiet));
+            }
+            ToPeer::Answer(n, answer) => events.push(Event::Answered(n, answer)),
+            ToPeer::Asked(who, n, ask) => {
+                if self.is_host() {
+                    events.push(Event::Asked(who, n, ask));
+                }
+            }
             ToPeer::Closed(id) => {
+                self.located.remove(&id);
                 if self.docs.remove(&id).is_some() {
                     events.push(Event::Closed(id));
                 }

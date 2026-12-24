@@ -133,6 +133,15 @@ It works on Windows, macOS, Linux and in the web app.
 - Completions are offered where the rest of the line is blank or only
   closing brackets and quotes.
 
+### The next edit
+
+Edit > AI Completion > Predict the Next Edit (on with the completions as you type) offers what the last edit leaves to change elsewhere: an old name still used, a new argument missing. The old text is on red, the new line in a green box.
+
+- **Tab** goes to the edit, and on its line makes it as one undo step and offers the next one. **Esc** drops it.
+- **Alt+F9** (Suggest Next Edit) asks at once. The completions as you type have to be on, since they keep the recent edits.
+- The model gets the recent edits as diffs and writes a short excerpt of the file again with the change finished; what differs is offered. This needs a model that follows instructions: qwen2.5-coder:3b works well, base models that only fill in the middle do not. The settings can name another model for edits than for completions.
+- Completions and edits also get related parts of the other open documents and of files in the same folder that the text names. Files that hold secrets by their name (`.env`, keys) and encrypted documents are left out, and hosted models get none of it unless the settings allow it.
+
 Edit > AI Completion > AI Completion Settings chooses the server, the model
 (empty: the Agent Panel's), the pause before asking and the most lines one
 completion offers. The settings are kept in `aiCompletion.json`. On the
