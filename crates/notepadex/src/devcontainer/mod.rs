@@ -8,6 +8,9 @@
 //!   in it a remote folder (crate::remote): the Explorer, the files, git,
 //!   the terminal, tasks, search and the language servers work in the
 //!   container as they do on an SSH server.
+//! * The folder may be on an SSH server: `host.rs` does there what else is
+//!   done on this computer, and the container is one of that server
+//!   (`Server::via`).
 //! * `ports.rs` forwards its ports to this computer.
 //!
 //! The web app cannot reach Docker: the commands say so there.
@@ -16,6 +19,8 @@
 mod config;
 #[cfg(not(target_arch = "wasm32"))]
 mod features;
+#[cfg(not(target_arch = "wasm32"))]
+mod host;
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
 #[cfg(not(target_arch = "wasm32"))]

@@ -14,7 +14,8 @@
 //! `SSH_ASKPASS` (NotepadEX itself, started with [`ASKPASS_ENV`]).
 //!
 //! A dev container is a server too ([`Kind`]): the same functions reach it
-//! with `docker exec` or `podman exec` (crate::container).
+//! with `docker exec` or `podman exec` (crate::container). One that runs on
+//! an SSH server ([`Server::via`]) is reached with that command over `ssh`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -58,17 +59,25 @@ pub struct Server {
     /// 0: not given.
     pub port: u16,
     pub kind: Kind,
+    /// The SSH server a container runs on; none: this computer.
+    pub via: Option<Box<Server>>,
 }
 
 impl Server {
     /// `user@host:port`, `user@host`, `host`, `[::1]:22`, with or without
     /// `sftp://` (and a path after it, which is dropped).
-    /// Also `docker-container:name` and `podman-container:name`.
+    /// Also `docker-container:name` and `podman-container:name`, with
+    /// `@user@host:port` after it for a container on that server.
     pub fn parse(text: &str) -> Option<Server> {
         let mut s = text.trim();
         for kind in [Kind::Docker, Kind::Podman] {
             if let Some(name) = s.strip_prefix(kind.prefix()) {
-                return Server::container(kind, name);
+                // no container's name has an @
+                let Some((name, on)) = name.split_once('@') else {
+                    return Server::container(kind, name);
+                };
+                let on = Server::parse(on).filter(|s| !s.is_container())?;
+                return Some(Server::container(kind, name)?.on(Some(&on)));
             }
         }
         if let Some(rest) = strip_prefix_ci(s, "sftp://").or_else(|| strip_prefix_ci(s, "ssh://")) {
@@ -110,6 +119,7 @@ impl Server {
             host: host.to_string(),
             port,
             kind: Kind::Ssh,
+            via: None,
         })
     }
 
@@ -124,7 +134,24 @@ impl Server {
             host: name.to_string(),
             port: 0,
             kind,
+            via: None,
         })
+    }
+
+    /// This container as one of SSH server `via` (none: of this computer).
+    pub fn on(mut self, via: Option<&Server>) -> Server {
+        self.via = via.cloned().map(Box::new);
+        self
+    }
+
+    /// The SSH server that is connected to: this one, or the one this
+    /// container runs on. None for a container or a distro of this computer.
+    pub fn transport(&self) -> Option<&Server> {
+        match self.kind {
+            Kind::Ssh => Some(self),
+            Kind::Docker | Kind::Podman => self.via.as_deref(),
+            Kind::Wsl => None,
+        }
     }
 
     pub fn is_container(&self) -> bool {
@@ -138,6 +165,7 @@ impl Server {
             host: distro.name.clone(),
             port: 0,
             kind: Kind::Wsl,
+            via: None,
         }
     }
 
@@ -176,6 +204,9 @@ impl std::fmt::Display for Server {
         }
         if self.port != 0 {
             write!(f, ":{}", self.port)?;
+        }
+        if let Some(via) = &self.via {
+            write!(f, "@{via}")?;
         }
         Ok(())
     }
@@ -374,8 +405,12 @@ pub const SECRET_ENV: &str = "NOTEPADEX_SSH_SECRET";
 static PASSWORDS: Mutex<Option<HashMap<Server, String>>> = Mutex::new(None);
 
 /// The password (or key passphrase) typed for `server` this run; an empty
-/// one forgets it. Never written anywhere.
+/// one forgets it. Never written anywhere. A container has that of the
+/// server it runs on.
 pub fn set_password(server: &Server, password: &str) {
+    let Some(server) = server.transport() else {
+        return;
+    };
     if let Ok(mut p) = PASSWORDS.lock() {
         let map = p.get_or_insert_with(HashMap::new);
         if password.is_empty() {
@@ -387,6 +422,7 @@ pub fn set_password(server: &Server, password: &str) {
 }
 
 pub fn password(server: &Server) -> Option<String> {
+    let server = server.transport()?;
     PASSWORDS.lock().ok()?.as_ref()?.get(server).cloned()
 }
 
@@ -540,7 +576,7 @@ pub fn askpass_env(server: &Server) -> Vec<(String, String)> {
 
 /// The program that reaches `server`: `ssh`, `docker` or `podman`.
 pub fn program(server: &Server) -> PathBuf {
-    if server.is_container() {
+    if server.is_container() && server.via.is_none() {
         crate::container::program(server.kind)
     } else {
         ssh_program()
@@ -549,13 +585,27 @@ pub fn program(server: &Server) -> PathBuf {
 
 /// The arguments of [`program`] running shell command `remote` on `server`.
 pub fn args(server: &Server, remote: &str, tty: bool) -> Vec<String> {
-    if server.is_container() {
-        return crate::container::exec_args(server, remote, tty);
+    if !server.is_container() {
+        return ssh_args(server, tty, [remote.to_string()]);
     }
+    let exec = crate::container::exec_args(server, remote, tty);
+    match &server.via {
+        Some(via) => ssh_args(via, tty, crate::container::words(via, server.kind, &exec)),
+        None => exec,
+    }
+}
+
+/// The arguments of `ssh` running `words` on `server`: ssh joins them with
+/// spaces, for the shell there.
+pub(crate) fn ssh_args(
+    server: &Server,
+    tty: bool,
+    words: impl IntoIterator<Item = String>,
+) -> Vec<String> {
     let mut a = options(server, password(server).is_some(), tty);
     a.push("--".into());
     a.push(server.host.clone());
-    a.push(remote.to_string());
+    a.extend(words);
     a
 }
 
@@ -622,7 +672,7 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
     .stdout(Stdio::piped())
     .stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| {
-        if server.is_container() {
+        if server.is_container() && server.via.is_none() {
             crate::container::cannot_start(server.kind, &e)
         } else if server.kind == Kind::Wsl {
             format!("wsl.exe could not start: {e}")
@@ -748,6 +798,30 @@ mod tests {
         let s = Server::parse("sftp://root@[::1]:22/etc/hosts").unwrap();
         assert_eq!(s.host, "::1");
         assert_eq!(s.to_string(), "root@[::1]:22");
+        assert_eq!(s.transport(), Some(&s));
+
+        // a container of an SSH server
+        let text = "docker-container:nex-app-1@me@example.com:2222";
+        let c = Server::parse(text).unwrap();
+        assert_eq!((c.kind, c.host.as_str()), (Kind::Docker, "nex-app-1"));
+        let on = Server::parse("me@example.com:2222").unwrap();
+        assert_eq!(c.transport(), Some(&on));
+        assert_eq!(c.to_string(), text);
+        let root = Path::new("/cache");
+        let local = local_path(root, &c, "/workspaces/app");
+        assert_eq!(
+            remote_of(root, &local),
+            Some((c.clone(), "/workspaces/app".into()))
+        );
+        // another container than the one of that name here
+        let here = Server::container(Kind::Docker, "nex-app-1").unwrap();
+        assert!(here != c && here.transport().is_none());
+        for bad in [
+            "docker-container:a@",
+            "docker-container:a@docker-container:b",
+        ] {
+            assert_eq!(Server::parse(bad), None, "{bad}");
+        }
         assert_eq!(Server::parse("fe80::1").unwrap().host, "fe80::1");
         assert!(Server::parse("").is_none());
         assert!(Server::parse("-oProxyCommand=x").is_none());

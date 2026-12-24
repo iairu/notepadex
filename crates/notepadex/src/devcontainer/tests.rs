@@ -8,7 +8,7 @@ use super::up::{Event, Request, Up};
 use nex_core::container;
 use nex_core::ssh::{self, Server};
 use serde_json::json;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
@@ -31,7 +31,7 @@ struct Project {
 impl Drop for Project {
     fn drop(&mut self) {
         for s in &self.made {
-            let _ = container::run_engine(s.kind, &["rm", "-f", "-v", &s.host]);
+            let _ = container::run_engine(s.via.as_deref(), s.kind, &["rm", "-f", "-v", &s.host]);
         }
         let _ = std::fs::remove_dir_all(&self.dir);
     }
@@ -56,6 +56,7 @@ impl Project {
         let (tx, rx) = std::sync::mpsc::channel();
         Up {
             req: Request {
+                via: None,
                 folder: self.dir.clone(),
                 config: config::find(&self.dir).remove(0),
                 rebuild,
@@ -262,7 +263,7 @@ fn image_with_a_feature() {
     assert_eq!(sh(&server, "cat /tmp/steps"), "created\nstarted\nstarted");
 
     // stopped by someone else: said, not started again
-    container::run_engine(server.kind, &["stop", "-t", "0", &server.host]).unwrap();
+    container::run_engine(None, server.kind, &["stop", "-t", "0", &server.host]).unwrap();
     assert!(ssh::run(&server, "true").is_err());
     let e = ssh::run(&server, "true").unwrap_err();
     assert!(e.contains("is stopped"), "{e}");
@@ -290,7 +291,7 @@ fn image_with_a_feature() {
     );
     let kind = server.kind;
     drop(p);
-    container::run_engine(kind, &["volume", "rm", &volume]).unwrap();
+    container::run_engine(None, kind, &["volume", "rm", &volume]).unwrap();
     // gone altogether
     container::allow_start(&server);
     let e = ssh::run(&server, "true").unwrap_err();
@@ -369,7 +370,7 @@ fn compose_project() {
         sh(&server, "cat /built /work/file.txt; echo $A"),
         "built\nx\n$b"
     );
-    let v = container::inspect(server.kind, &server.host).unwrap();
+    let v = container::inspect(&server).unwrap();
     let project = v["Config"]["Labels"]["com.docker.compose.project"]
         .as_str()
         .unwrap()
@@ -377,6 +378,7 @@ fn compose_project() {
     assert!(project.ends_with("_devcontainer"), "{project}");
     let running = |want: usize| {
         let out = container::run_engine(
+            None,
             server.kind,
             &[
                 "ps",
@@ -398,8 +400,13 @@ fn compose_project() {
     let (again, _, _) = p.up_ok(true);
     assert_eq!(again, server);
     let kind = server.kind;
-    container::run_engine(kind, &["compose", "-p", &project, "down", "-v", "-t", "0"]).unwrap();
-    let _ = container::run_engine(kind, &["volume", "rm", "nex-test-compose"]);
+    container::run_engine(
+        None,
+        kind,
+        &["compose", "-p", &project, "down", "-v", "-t", "0"],
+    )
+    .unwrap();
+    let _ = container::run_engine(None, kind, &["volume", "rm", "nex-test-compose"]);
 }
 
 /// Features of a registry, one that another depends on or follows.
@@ -416,7 +423,7 @@ fn features_of_a_registry() {
     let list = super::features::resolve(
         features.as_object().unwrap(),
         &[],
-        Path::new("."),
+        &|dir| Ok(PathBuf::from(dir)),
         &cache,
         &|_| {},
     )
@@ -430,7 +437,7 @@ fn features_of_a_registry() {
     let e = super::features::resolve(
         missing.as_object().unwrap(),
         &[],
-        Path::new("."),
+        &|dir| Ok(PathBuf::from(dir)),
         &cache,
         &|_| {},
     )
