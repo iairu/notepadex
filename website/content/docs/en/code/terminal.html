@@ -59,6 +59,14 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 </tbody>
 </table>
 
+<h2 id="paste" data-en>Paste safely</h2>
+<p>NotepadEX shows the text and asks before it pastes it in two cases:</p>
+<ul>
+<li><b>Commands would run at once.</b> Some programs, such as PowerShell and the Command Prompt, do not tell pasted text from typed text, so each line break acts as <kbd>Enter</kbd>. If only the end has a line break, <b>Paste Without Running</b> leaves the command at the prompt for you to check.</li>
+<li><b>The text has hidden characters</b>, which web pages can use to disguise a command. They are marked in the text, and left out when you paste.</li>
+</ul>
+<p>bash, zsh and fish usually wait for <kbd>Enter</kbd> after a paste, so several lines are pasted there without a question. To never be asked, set <code>"terminal": { "warn_before_paste": false }</code> in <code>settings.json</code>.</p>
+
 <h2>Commands and their results</h2>
 <p>Each command gets a mark beside its prompt: a green dot when it succeeded, a red cross when it failed. Point at the mark for the exit code, the time it took and the folder. Click it to copy the command or its output, or to type the command again.</p>
 <p>This works in bash, zsh, fish, PowerShell and the Command Prompt, which does not report whether a command failed, so its marks are grey. NotepadEX starts these shells with a small script; your own startup files are read as usual. Shells in WSL and on servers show marks only if they send them on their own, as fish 4 does. To turn the script off, set <code>"terminal": { "shell_integration": false }</code> in <code>settings.json</code>.</p>

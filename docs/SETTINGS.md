@@ -46,6 +46,7 @@ file shared with Zed works as is.
 | `sleep_tabs_after` | Minutes after which a tab that is out of sight and unchanged frees its memory (default 10, `0` never; global file only) |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
+| `terminal.warn_before_paste` | `false` pastes into the terminal without asking, even text that runs at once or has hidden characters (global file only) |
 
 A [profile](PROFILES.md) with its own Preferences has a global `settings.json` of its own.
 
