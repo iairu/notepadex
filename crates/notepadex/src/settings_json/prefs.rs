@@ -1527,7 +1527,7 @@ fn unlisted() -> &'static [Pref] {
     UNLISTED.get_or_init(|| {
         let mut out: Vec<Pref> = Vec::new();
         let known = |key: &str| listed().iter().any(|p| p.key == key);
-        let left_out = |id: &str| NOT_HERE.iter().any(|n| *n == id);
+        let left_out = |id: &str| NOT_HERE.contains(&id);
         for (title, name) in PREFERENCE_PAGES {
             let dlg = crate::resources::dialog(name);
             for c in crate::dialog::settings(dlg) {

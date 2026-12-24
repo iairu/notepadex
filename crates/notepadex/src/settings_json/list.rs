@@ -89,5 +89,5 @@ pub fn open(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let text = text(app);
-    crate::http_client::new_document(app, &text, "json");
+    crate::http_client::new_document(app, &text, "json5");
 }

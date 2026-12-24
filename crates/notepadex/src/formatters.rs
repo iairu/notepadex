@@ -57,7 +57,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
                 CMD_EDIT_GLOBAL_SETTINGS,
             ),
             (
-                "Preferences: List All Settings (settings.json)".to_string(),
+                "Settings: List All Settings (settings.json)".to_string(),
                 CMD_LIST_SETTINGS,
             ),
         ])
