@@ -5083,11 +5083,19 @@ name = "nex-kernel"
 version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
+ "futures-util",
  "getrandom 0.3.4",
  "hmac",
+ "nex-core",
+ "rustls",
+ "rustls-native-certs 0.8.5",
  "serde",
  "serde_json",
  "sha2 0.11.3",
+ "tokio",
+ "tokio-tungstenite",
+ "ureq",
+ "url",
 ]
 
 [[package]]

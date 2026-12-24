@@ -11,10 +11,14 @@
 //!   by [`zmtp`] without a native library), and a built-in REPL for
 //!   Python and Node.js when no Jupyter kernel is installed (desktop
 //!   only).
+//! * [`remote`], [`web`]: the kernels of SSH servers, dev containers and
+//!   WSL distros, and those of a running Jupyter server.
+//! * [`widgets`]: the interactive widgets of ipywidgets.
 
 pub mod cells;
 pub mod notebook;
 pub mod output;
+pub mod widgets;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod jupyter;
@@ -23,7 +27,11 @@ pub mod kernel;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod kernelspec;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod remote;
+#[cfg(not(target_arch = "wasm32"))]
 mod repl;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod web;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod zmtp;
 

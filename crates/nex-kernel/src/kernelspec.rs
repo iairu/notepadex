@@ -2,6 +2,7 @@
 //! Jupyter's data folders (as `jupyter kernelspec list` finds them), and
 //! the built-in REPLs.
 
+use nex_core::ssh::Server;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -21,6 +22,33 @@ pub enum Launch {
     BuiltIn { program: String, language: String },
 }
 
+/// The computer a kernel runs on.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Place {
+    /// This one.
+    #[default]
+    Here,
+    /// An SSH server, a dev container or a WSL distro.
+    On(Server),
+    /// A running Jupyter server, by its address.
+    Web(WebServer),
+}
+
+/// A running Jupyter server (JupyterLab, Notebook, JupyterHub).
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct WebServer {
+    /// `https://host:8888/user/ann`, without a slash at the end.
+    pub url: String,
+    pub token: String,
+}
+
+/// Without the token, which opens the server to whoever has it.
+impl std::fmt::Debug for WebServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WebServer").field("url", &self.url).finish()
+    }
+}
+
 /// A kernel that can be started.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KernelSpec {
@@ -32,6 +60,7 @@ pub struct KernelSpec {
     pub launch: Launch,
     /// Where it was found (none for the built-in ones).
     pub dir: Option<PathBuf>,
+    pub place: Place,
 }
 
 impl KernelSpec {
@@ -68,6 +97,7 @@ impl KernelSpec {
                 interrupt_message: v["interrupt_mode"].as_str() == Some("message"),
             },
             dir: dir.map(Path::to_path_buf),
+            place: Place::Here,
         })
     }
 
@@ -184,6 +214,7 @@ pub fn builtins() -> Vec<KernelSpec> {
                 language: "python".into(),
             },
             dir: None,
+            place: Place::Here,
         });
     }
     if on_path("node") {
@@ -196,6 +227,7 @@ pub fn builtins() -> Vec<KernelSpec> {
                 language: "javascript".into(),
             },
             dir: None,
+            place: Place::Here,
         });
     }
     out
@@ -317,6 +349,7 @@ mod tests {
                 language: "python".into(),
             },
             dir: None,
+            place: Place::Here,
         };
         let mut specs = vec![builtin.clone()];
         assert_eq!(pick(&specs, "python", None).unwrap().name, "builtin-python");

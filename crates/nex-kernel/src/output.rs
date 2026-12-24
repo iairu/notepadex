@@ -264,6 +264,22 @@ impl Output {
         None
     }
 
+    /// The widget it shows, by its id.
+    pub fn widget(&self) -> Option<&str> {
+        let Output::Data { data, .. } = self else {
+            return None;
+        };
+        data.get("application/vnd.jupyter.widget-view+json")?["model_id"].as_str()
+    }
+
+    /// What it shows as `mime`, when that is text.
+    pub fn text_of(&self, mime: &str) -> Option<&str> {
+        let Output::Data { data, .. } = self else {
+            return None;
+        };
+        data.get(mime)?.as_str()
+    }
+
     /// The bytes of a picture of type `mime` (base64 decoded; SVG as is).
     pub fn image_bytes(&self, mime: &str) -> Option<Vec<u8>> {
         let Output::Data { data, .. } = self else {
