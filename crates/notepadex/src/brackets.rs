@@ -137,7 +137,7 @@ pub fn of(language: &Language, ext: Option<&nex_ext::LanguageConfig>, markdown: 
     let pairs = if markdown {
         MARKDOWN
     } else {
-        builtin_pairs(language.lang_type)
+        builtin_pairs(language.follows())
     };
     let (quotes, long_quotes) = quotes_of(pairs);
     let (line, start, end) = crate::textops::comment_symbols(language.name);
