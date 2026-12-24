@@ -470,6 +470,8 @@ pub struct App {
     pub styler: crate::styler::Styler,
     /// Run menu commands saved from the Run dialog: name and command line.
     pub user_commands: Vec<(String, String)>,
+    /// The keys that apply in one place only, such as the terminal.
+    pub place_keys: Vec<crate::shortcuts::places::Binding>,
     /// Scintilla commands given other keys in the Shortcut Mapper.
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
     /// Preferences > MISC. > File Status Auto-Detection.
@@ -1075,7 +1077,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     out
 }
 
-fn is_plugins_menu(item: &MenuItem) -> bool {
+pub(crate) fn is_plugins_menu(item: &MenuItem) -> bool {
     matches!(item, MenuItem::Popup { text, .. } if text == "&Plugins")
 }
 
@@ -1436,6 +1438,7 @@ impl App {
             udl_pending: None,
             styler: Default::default(),
             user_commands: Vec::new(),
+            place_keys: Vec::new(),
             scintilla_keys: Default::default(),
             zoom_wheel: 0.0,
             zoom: 0.0,
@@ -4241,6 +4244,10 @@ impl App {
         // Ctrl+Shift+P opens the command palette, as in VS Code (unless
         // Title Bar > Command Palette > Disable: the key is then free for
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
+        if !modal_open && !self.palette.open {
+            // the keys given to a command in one place, such as the terminal
+            commands.extend(crate::shortcuts::places::frame(self, &ctx));
+        }
         let palette_off = self.palette_disabled();
         if palette_off {
             self.close_disabled_palette();
@@ -4368,7 +4375,6 @@ impl App {
         };
         self.panels_ui(ui);
         use crate::crash::part;
-        part("plugin docks", || crate::npp::docks_ui(self, ui));
         if !bare {
             part("terminal", || crate::terminal::ui(self, ui));
             part("agent", || crate::agent::ui(self, ui));
@@ -4418,7 +4424,9 @@ impl App {
         let theme = self.theme;
         self.panels.dock.frame_end(&ctx, &theme);
         self.after_frame(&ctx, commands, bar);
+        part("plugin panels", || crate::npp::frame_end(self, &ctx));
         // config.xml: Preferences and View toggles that changed
+        crate::config::Config::follow_json(self, &ctx);
         crate::config::Config::autosave(self, &ctx, close_requested);
         // a modal dialog's window covers the main window
         if crate::os_window::end_frame(&ctx) {

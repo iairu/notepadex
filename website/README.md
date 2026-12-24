@@ -34,8 +34,8 @@ summary: The first Windows release.
 ---
 <h3 class="heading">Download x64</h3>
 <ul>
-  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip">Portable (zip)</a></li>
-  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip.sha256">SHA-256 digest</a></li>
+  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-windows-x64.zip">Portable (zip)</a></li>
+  <li><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-windows-x64.zip.sha256">SHA-256 digest</a></li>
 </ul>
 <h3 class="heading">Download source code</h3>
 <p><a href="{{repo}}/releases/tag/v{{version}}">Source code on GitHub</a></p>

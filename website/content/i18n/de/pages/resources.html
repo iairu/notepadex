@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">Prüfung von Releases</h2>
 <p>Jede Release-Datei, das Installationsprogramm und das Zip, hat eine <code>.sha256</code>-Datei daneben. Nachdem Sie beide heruntergeladen haben, vergleichen Sie die Prüfsumme in PowerShell:</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>Die Ausgabe muss mit dem Inhalt der <code>.sha256</code>-Datei übereinstimmen. Releases sind noch nicht codesigniert, und einen GPG-Release-Schlüssel gibt es noch nicht.</p>
 
 <h2 class="heading sub">Binäre Übersetzungen</h2>

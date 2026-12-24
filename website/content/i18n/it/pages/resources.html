@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">Verifica delle versioni</h2>
 <p>Ogni file di rilascio, il programma di installazione e lo zip, ha accanto un file <code>.sha256</code>. Dopo averli scaricati entrambi, confronta l'impronta in PowerShell:</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>Il risultato deve corrispondere al contenuto del file <code>.sha256</code>. Le versioni non hanno ancora la firma del codice, e non esiste ancora una chiave GPG per le release.</p>
 
 <h2 class="heading sub">Traduzioni binarie</h2>
