@@ -25,6 +25,8 @@ pub const CMD_EXT_SETTINGS: i32 = 910_004;
 pub const CMD_EXT_SLASH: i32 = 910_005;
 /// Zed Extensions > Context Servers...
 pub const CMD_EXT_CONTEXT_SERVERS: i32 = 910_006;
+/// Zed Extensions > Extension Permissions...
+pub const CMD_EXT_PERMISSIONS: i32 = 910_013;
 /// Zed Extensions > Theme > NotepadEX (Preferences > Dark Mode).
 pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
 /// Zed Extensions > Theme > Default (Catppuccin Latte / Frappé).
@@ -52,6 +54,7 @@ pub fn titles() -> Vec<(i32, &'static str)> {
         (CMD_EXT_OPEN_FOLDER, "Open Extensions Folder"),
         (CMD_EXT_RELOAD, "Reload Extensions"),
         (CMD_EXT_SETTINGS, "Extension Settings"),
+        (CMD_EXT_PERMISSIONS, "Extension Permissions..."),
         (CMD_EXT_SLASH, "Slash Commands..."),
         (CMD_EXT_CONTEXT_SERVERS, "Context Servers..."),
     ]
@@ -251,6 +254,12 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_OPEN_FOLDER, "Open Extensions Folder", desktop);
         item(ui, CMD_EXT_RELOAD, "Reload Extensions", ext.available);
         item(ui, CMD_EXT_SETTINGS, "Extension Settings", desktop);
+        item(
+            ui,
+            CMD_EXT_PERMISSIONS,
+            "Extension Permissions...",
+            desktop,
+        );
         ui.separator();
         item(ui, CMD_EXT_SLASH, "Slash Commands...", desktop);
         item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
@@ -378,10 +387,14 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_EXT_OPEN_FOLDER => open_folder(app),
         CMD_EXT_RELOAD => {
             app.extensions.store.reload();
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::ext_host::unload_all();
             let n = app.extensions.store.extensions.len();
             app.notify(ctx, format!("{n} Zed extension(s) loaded"));
         }
         CMD_EXT_SETTINGS => open_settings(app),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_EXT_PERMISSIONS => crate::ext_permissions::open_window(),
         CMD_EXT_SLASH => app.palette.show("/"),
         CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
         crate::debugger::CMD_DEBUGGER..=crate::debugger::CMD_LAST
@@ -733,7 +746,10 @@ thread_local! {
 pub fn uninstall(store: &mut Store, id: &str) -> Result<(), String> {
     #[cfg(target_arch = "wasm32")]
     crate::platform::web_extensions::forget(id);
-    store.uninstall(id)
+    store.uninstall(id)?;
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::ext_permissions::forget(id);
+    Ok(())
 }
 
 /// What came of the installs under way, once they are done.

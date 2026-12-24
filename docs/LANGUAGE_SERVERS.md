@@ -50,6 +50,8 @@ Every NotepadEX installs fixed versions, listed in [`crates/nex-lsp/pins.json`](
 
 A file that differs is not unpacked or run, and the message says so. Servers installed by an earlier NotepadEX stay as they are; to get the listed version, delete the server's folder in `lsp-servers`. Two things are not fixed to a version: the language server of GitHub Copilot, because GitHub stops serving old ones (it must match the checksum npm lists), and what Zed extensions download, which the extension chooses (files from GitHub releases must match the checksum GitHub lists).
 
+A Zed extension asks before it downloads, sends data or starts a program, its language server included, whatever `"auto_install"` says. **Zed Extensions > Extension Permissions...** lists the answers.
+
 To move to newer versions, run `cargo run -p nex-lsp --example pins -- <date>`, or the workflow "Language servers" with "pins", which takes releases that are at least a week old where the source says when they were made. Then check the servers with the same workflow and commit `pins.json`.
 
 For a Python file the status bar has a list of the project's environments, and for JavaScript, TypeScript, Rust, Go and Java files one of the versions installed on the machine. rust-analyzer and gopls run with the version picked, and Eclipse JDT LS gets the JDK as the default of `java.configuration.runtimes`. The JavaScript servers run on NotepadEX's own Node.js. The choice is kept per project in `python-envs.json` and `toolchains.json` in the settings folder.

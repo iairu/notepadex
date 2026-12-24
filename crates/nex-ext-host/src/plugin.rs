@@ -160,13 +160,15 @@ impl Out {
 /// How often a running plugin is looked at.
 const TICK: Duration = Duration::from_millis(20);
 
-/// The engine of the plugins: its epoch goes up every [`TICK`] while one
+/// The engine of the plugins and of extensions: its epoch goes up every [`TICK`] while one
 /// of them computes, which is when they can be stopped.
-fn engine() -> &'static Engine {
+pub(crate) fn engine() -> &'static Engine {
     static ENGINE: OnceLock<Engine> = OnceLock::new();
     ENGINE.get_or_init(|| {
         let mut config = wasmtime::Config::new();
         config.epoch_interruption(true);
+        // (extensions are components)
+        config.wasm_component_model(true);
         let engine = Engine::new(&config).expect("wasmtime engine");
         let ticking = engine.clone();
         std::thread::Builder::new()
@@ -189,10 +191,10 @@ fn engine() -> &'static Engine {
 /// How many plugins compute now: with none, the clock sleeps.
 static COMPUTING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
 
-struct Computing;
+pub(crate) struct Computing;
 
 impl Computing {
-    fn new() -> Computing {
+    pub(crate) fn new() -> Computing {
         *COMPUTING.0.lock().unwrap_or_else(|e| e.into_inner()) += 1;
         COMPUTING.1.notify_all();
         Computing

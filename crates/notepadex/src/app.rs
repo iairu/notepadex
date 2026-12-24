@@ -368,6 +368,8 @@ pub struct App {
     /// File > Helper Programs (crate::helpers).
     #[cfg(not(target_arch = "wasm32"))]
     pub helpers: crate::helpers::Helpers,
+    /// Questions before secrets are shared (crate::leaks).
+    pub leaks: crate::leaks::Leaks,
     /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -1375,6 +1377,7 @@ impl App {
             trust: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             helpers: Default::default(),
+            leaks: Default::default(),
             semantic: Default::default(),
             replace_files: Default::default(),
             structural: Default::default(),
@@ -5296,6 +5299,11 @@ impl App {
         part("trust", || crate::trust::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("helpers", || crate::helpers::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("ext_permissions", || {
+            crate::ext_permissions::frame(self, &ctx)
+        });
+        part("leaks", || crate::leaks::frame(self, &ctx));
         part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));
