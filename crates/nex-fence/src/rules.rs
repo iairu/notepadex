@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 /// From less to more.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Access {
+pub(crate) enum Access {
     Closed,
     /// Reading, and running programs.
     Read,
@@ -14,25 +14,14 @@ pub enum Access {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Rules {
+pub(crate) struct Rules {
     places: BTreeMap<PathBuf, Access>,
 }
 
-/// Where `path` really is, without Windows' `\\?\`. `None` when nothing is
-/// there: a rule needs something to stand on.
+/// Where `path` really is. `None` when nothing is there: a rule needs
+/// something to stand on.
 pub(crate) fn real(path: &Path) -> Option<PathBuf> {
-    let found = std::fs::canonicalize(path).ok()?;
-    if !cfg!(windows) {
-        return Some(found);
-    }
-    let s = found.to_string_lossy();
-    Some(match s.strip_prefix(r"\\?\") {
-        Some(rest) => match rest.strip_prefix("UNC\\") {
-            Some(share) => PathBuf::from(format!(r"\\{share}")),
-            None => PathBuf::from(rest),
-        },
-        None => found,
-    })
+    std::fs::canonicalize(path).ok()
 }
 
 impl Rules {
@@ -100,7 +89,7 @@ impl Rules {
     /// open to at least the access given. Where a place holds one that is
     /// less open, the things in it are listed one by one instead, and
     /// nothing new can be made directly in it.
-    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub(crate) fn openings(&self) -> Vec<(PathBuf, Access)> {
         let mut out = Vec::new();
         for (p, a) in &self.places {

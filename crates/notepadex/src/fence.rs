@@ -91,10 +91,6 @@ pub fn start() {
     if cfg!(test) {
         return;
     }
-    let local = match std::env::var_os("LOCALAPPDATA").filter(|v| cfg!(windows) && !v.is_empty()) {
-        Some(d) => PathBuf::from(d).join("NotepadEX"),
-        None => crate::app::local_config_dir(),
-    };
     let mut read: Vec<PathBuf> = nex_ext::Store::default_root().into_iter().collect();
     read.extend(crate::lsp::config_dir().map(|d| d.join("lsp-servers")));
     read.extend(
@@ -103,7 +99,7 @@ pub fn start() {
             .and_then(|e| Some(e.parent()?.to_path_buf())),
     );
     nex_fence::configure(nex_fence::Setup {
-        data: local.join("fence"),
+        data: crate::app::local_config_dir().join("fence"),
         read,
     });
     nex_fence::set(parse(&std::fs::read_to_string(file()).unwrap_or_default()));
@@ -222,15 +218,14 @@ fn keep(app: &mut App, ctx: &egui::Context, s: Settings) {
 
 /// The window's contents; whether a folder is to be added.
 fn contents(ui: &mut egui::Ui, s: &mut Settings) -> bool {
+    if let Err(why) = nex_fence::support() {
+        ui.label("NotepadEX cannot limit what external agents, MCP servers and language servers open on this computer. They may open all your files.");
+        ui.add_space(6.0);
+        ui.label(why);
+        return false;
+    }
     ui.label("These programs open the project, their own files and the tools installed on this computer. The rest of your files stays closed to them.");
     ui.add_space(6.0);
-    if let Err(why) = nex_fence::support() {
-        ui.colored_label(
-            ui.visuals().warn_fg_color,
-            format!("Programs cannot be limited on this computer and open everything. {why}"),
-        );
-        ui.add_space(6.0);
-    }
     for (kind, label) in [
         (Kind::Agent, "Limit external agents to the project"),
         (Kind::Mcp, "Limit MCP servers to the project"),

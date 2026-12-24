@@ -122,39 +122,12 @@ const TOOLS: &[(&str, Access)] = &[
     (".nix-defexpr", Read),
     (".local/state/nix", Read),
     (".linuxbrew", Read),
-    ("scoop", Read),
-    // caches: Linux, macOS, Windows
+    // caches: Linux, macOS
     (".cache", Write),
     ("Library/Caches", Write),
     ("Library/pnpm", Read),
     ("Library/Python", Read),
     ("Library/Java", Read),
-    ("AppData/Roaming/npm", Read),
-    ("AppData/Roaming/Python", Read),
-    ("AppData/Roaming/nvm", Read),
-    ("AppData/Roaming/fnm", Read),
-    ("AppData/Roaming/uv/python", Write),
-    ("AppData/Roaming/uv/tools", Write),
-    ("AppData/Local/fnm", Read),
-    ("AppData/Local/nvm", Read),
-    ("AppData/Local/Volta", Read),
-    ("AppData/Local/Python", Read),
-    ("AppData/Local/Programs/Python", Read),
-    ("AppData/Local/Programs/nodejs", Read),
-    ("AppData/Local/mise", Read),
-    ("AppData/Local/npm-cache", Write),
-    ("AppData/Local/pnpm-cache", Write),
-    ("AppData/Local/pnpm", Write),
-    ("AppData/Local/Yarn", Write),
-    ("AppData/Local/deno", Write),
-    ("AppData/Local/node-gyp", Write),
-    ("AppData/Local/Microsoft/TypeScript", Write),
-    ("AppData/Local/ms-playwright", Write),
-    ("AppData/Local/pip", Write),
-    ("AppData/Local/uv", Write),
-    ("AppData/Local/go-build", Write),
-    ("AppData/Local/NuGet", Write),
-    ("AppData/Local/clangd", Write),
 ];
 
 /// Passwords and keys, and the data of browsers, in the home folder. They
@@ -168,7 +141,6 @@ const SECRETS: &[&str] = &[
     ".kube",
     ".docker",
     ".netrc",
-    "_netrc",
     ".npmrc",
     ".yarnrc.yml",
     ".pypirc",
@@ -222,17 +194,6 @@ const SECRETS: &[&str] = &[
     "Library/Application Support/Firefox",
     "Library/Application Support/BraveSoftware",
     "Library/Application Support/Microsoft Edge",
-    "AppData/Roaming/Microsoft",
-    "AppData/Roaming/Mozilla",
-    "AppData/Roaming/GitHub CLI",
-    "AppData/Roaming/gcloud",
-    "AppData/Roaming/NuGet",
-    "AppData/Local/Google",
-    "AppData/Local/Mozilla",
-    "AppData/Local/BraveSoftware",
-    "AppData/Local/Microsoft/Credentials",
-    "AppData/Local/Microsoft/Edge",
-    "AppData/Local/Microsoft/Vault",
 ];
 
 /// Caches a tool stops without when it cannot make them. Where the folder
@@ -247,8 +208,6 @@ const TOOL_VARIABLES: &[(&str, Access)] = &[
     ("GOCACHE", Write),
     ("GOMODCACHE", Write),
     ("NVM_DIR", Read),
-    ("NVM_HOME", Read),
-    ("NVM_SYMLINK", Read),
     ("VOLTA_HOME", Read),
     ("FNM_DIR", Read),
     ("npm_config_cache", Write),
@@ -263,7 +222,6 @@ const TOOL_VARIABLES: &[(&str, Access)] = &[
     ("DOTNET_ROOT", Read),
     ("NUGET_PACKAGES", Write),
     ("ANDROID_HOME", Read),
-    ("SCOOP", Read),
     // certificates of a company's network
     ("SSL_CERT_FILE", Read),
     ("SSL_CERT_DIR", Read),
@@ -321,7 +279,7 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
         (Kind::Agent, "claude-code") => &[".claude/", ".claude.json"],
         (Kind::Agent, "gemini") => &[".gemini/"],
         (Kind::Agent, "codex") => &[".codex/"],
-        (Kind::Server, "copilot") => &[".config/github-copilot/", "AppData/Local/github-copilot/"],
+        (Kind::Server, "copilot") => &[".config/github-copilot/"],
         _ => &[],
     };
     let mut out: Vec<String> = known.iter().map(|s| s.to_string()).collect();
@@ -339,8 +297,6 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
         ".local/share/",
         ".local/state/",
         "Library/Application Support/",
-        "AppData/Roaming/",
-        "AppData/Local/",
     ] {
         let own = format!("{place}{stem}");
         if !SECRETS.contains(&own.as_str()) {
@@ -456,8 +412,7 @@ pub(crate) fn rules(
         }
         for p in own_files(kind, id, program) {
             let path = h.join(&p);
-            // the system's own folders are not made where there are none
-            if p.ends_with('/') && (cfg!(windows) || !p.starts_with("AppData")) {
+            if p.ends_with('/') {
                 let _ = std::fs::create_dir_all(&path);
             }
             r.insist(&path, Write);

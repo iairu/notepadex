@@ -2,16 +2,18 @@
 //! language servers reach the project, their own files and the tools
 //! installed on the computer, not the rest of the user's files.
 //!
-//! What is closed is the home folder, other users' and other drives (on
-//! Windows: what only the user's own account can open). [`places`] says
-//! what of it is open again. The system keeps the rules, for the program
+//! What is closed is the home folder, other users' and other drives.
+//! [`places`] says what of it is open again. The system keeps the rules, for the program
 //! and everything it starts:
 //!
 //! * Linux: Landlock, from Linux 5.13 on.
 //! * macOS: a sandbox profile, given to `sandbox-exec`.
-//! * Windows: a restricted token. A folder is opened to it by an entry in
-//!   the folder's permissions for an identity that only such tokens have.
-//!   NotepadEX's own program starts the fenced one ([`run_if_asked`]).
+//! * Windows: not yet. A restricted token keeps the user's files closed
+//!   (tried on Windows Server 2025), but Node.js cannot start a program
+//!   with pipes under one: Windows opens a new pipe to the user, whom such
+//!   a token leaves out. Most agents and servers run on Node.js. What is
+//!   left is a Windows account of its own for these programs, which an
+//!   administrator has to set up.
 //!
 //! It is about files. Fenced programs use the network, and what other
 //! programs do for them over a socket is not covered.
@@ -26,10 +28,8 @@ mod linux;
 #[cfg(any(target_os = "macos", test))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod macos;
-#[cfg(windows)]
-mod windows;
 
-pub use rules::{Access, Rules};
+use rules::{Access, Rules};
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -163,10 +163,8 @@ pub fn support() -> Result<(), String> {
     return linux::support();
     #[cfg(target_os = "macos")]
     return macos::support();
-    #[cfg(windows)]
-    return Ok(());
-    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-    Err("NotepadEX cannot limit programs on this system.".into())
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    Err("NotepadEX can do this on Linux and macOS only.".into())
 }
 
 /// Whether program `id` is fenced in when it starts now.
@@ -214,30 +212,23 @@ pub fn command(
     };
     let _ = std::fs::create_dir_all(&setup.data);
     let rules = places::rules(kind, id, program, needs, &setup, &folders);
-    fence(program, &rules, &setup.data)
+    fence(program, &rules)
 }
 
 /// A command that runs `program` with exactly these rules.
-#[cfg_attr(not(windows), allow(unused_variables))]
-pub fn fence(program: &Path, rules: &Rules, data: &Path) -> Result<Command, String> {
+fn fence(program: &Path, rules: &Rules) -> Result<Command, String> {
     #[cfg(target_os = "linux")]
     let mut cmd = linux::command(program, rules)?;
     #[cfg(target_os = "macos")]
     let mut cmd = macos::command(program, rules);
-    #[cfg(windows)]
-    let mut cmd = windows::command(program, rules, data)?;
-    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-    let mut cmd = Command::new(program);
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    let mut cmd = {
+        let _ = rules;
+        Command::new(program)
+    };
     // others that act for whoever asks: the keys in ssh-agent, and the
     // desktop's services, which start programs outside the fence
     cmd.env_remove("SSH_AUTH_SOCK")
         .env_remove("DBUS_SESSION_BUS_ADDRESS");
     Ok(cmd)
-}
-
-/// On Windows, starts the fenced program when this process was started for
-/// that, and never returns. First thing in `main`.
-pub fn run_if_asked() {
-    #[cfg(windows)]
-    windows::run_if_asked();
 }

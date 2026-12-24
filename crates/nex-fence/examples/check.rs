@@ -1,6 +1,6 @@
 //! Tries the fence on this computer with real programs, each without it and
 //! inside it: `cargo run -p nex-fence --example check`. The workflow
-//! "Language servers" runs it on the three systems with "fence".
+//! "Language servers" runs it with "fence".
 //!
 //! It makes `nex-fence-check` in the home folder and removes it again.
 
@@ -163,7 +163,6 @@ enum Then {
 }
 
 fn main() {
-    nex_fence::run_if_asked();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "probe") {
         return probe(Path::new(&args[1]), args.len() < 3);
@@ -278,7 +277,7 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
         ("npx", "npx", vec!["--version"], Then::Finish),
         ("cargo", "cargo", vec!["check"], Then::Finish),
         ("rust-analyzer", "rust-analyzer", vec![], Then::Lsp),
-        ("TypeScript server", "npx", vec!["-y", "typescript-language-server", "--stdio"], Then::Lsp),
+        ("TypeScript server", "npx", vec!["-y", "-p", "typescript@5", "-p", "typescript-language-server", "typescript-language-server", "--stdio"], Then::Lsp),
         ("Pyright", "npx", vec!["-y", "-p", "pyright", "pyright-langserver", "--stdio"], Then::Lsp),
         ("MCP server", "npx", vec!["-y", "@modelcontextprotocol/server-everything"], Then::Mcp),
         ("Claude Code", "npx", vec!["-y", "@zed-industries/claude-agent-acp"], Then::Agent),

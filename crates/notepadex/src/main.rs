@@ -261,8 +261,6 @@ fn main() -> eframe::Result {
     // a Notepad++ plugin in a process of its own
     #[cfg(windows)]
     npp::apart::run_if_asked();
-    // a program that is kept to the project (see fence.rs)
-    nex_fence::run_if_asked();
     // the process that lays out Mermaid diagrams
     if let Some(code) = mermaid_apart::run_if_asked() {
         std::process::exit(code);
