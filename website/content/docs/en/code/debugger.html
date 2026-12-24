@@ -38,6 +38,29 @@ new: 0.6.7
 <h2>Conditions, logpoints and watches</h2>
 <p><b>Edit Breakpoint</b> gives a breakpoint a condition, a hit count or a message to write instead of stopping. <b>Zed Extensions &gt; Debug &gt; Watch</b> opens a panel of expressions that are evaluated at every stop.</p>
 
+<h2 id="value-changes" data-en>Pause when a value changes</h2>
+<p>To find out what changes a value, let the program tell you. While it is paused, open the <b>…</b> menu of a variable or of an expression in the <b>Watch</b> panel and choose <b>Pause When It Changes</b>. <b>Continue</b>, and the program pauses at the change, with the old and the new value above the call stack. The menu can also pause it when the value is read.</p>
+<p>In the editor, select an expression and use <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. These breakpoints are in the <b>Breakpoints</b> list, where you remove them, and end with the session.</p>
+<p>The debug adapter has to support it: CodeLLDB and GDB do, debugpy does not. Processors watch only a few places at once, often four. Remove the breakpoint on a local variable once its function has returned, because other values take its place in memory.</p>
+
+<h2 id="memory" data-en>View memory</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> shows the bytes of the paused program. Type an address or an expression, such as <code>0x7ffe10</code>, <code>&amp;count</code> or <code>$sp</code>, or choose <b>View Memory</b> in the <b>…</b> menu of a variable. A pointer shows what it points to.</p>
+<ul>
+<li>Move with the mouse wheel, the arrow buttons or the keyboard.</li>
+<li>Click a byte to read it as whole and floating point numbers. Type two hex digits to change it, if the adapter can write memory.</li>
+<li>After a step, the bytes that changed are red. An expression is worked out again at every stop.</li>
+<li><code>??</code> is memory that cannot be read.</li>
+</ul>
+
+<h2 id="disassembly" data-en>View machine code</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> shows the machine instructions around the place where the program is paused, with the source lines they come from. It follows the program and the frame you select in the call stack. Type an address or a function name to look elsewhere.</p>
+<ul>
+<li>Click an instruction to set or remove a breakpoint on it.</li>
+<li><b>Step Over Instruction</b> and <b>Step Into Instruction</b> move by one instruction instead of one line.</li>
+<li>The registers are under <b>Variables</b>.</li>
+</ul>
+<p>Memory and machine code need an adapter for native programs, such as CodeLLDB or GDB.</p>
+
 <h2 id="elsewhere" data-en>Debug on a server, in a container or in WSL</h2>
 <p>When the project is a folder opened over SSH, in a <a href="/docs/code/dev-containers/">dev container</a> or in <a href="/docs/code/wsl/">WSL</a>, the debugger works the same way, and the debug adapter and your program run there. Breakpoints, the call stack and the output are those of the files you see in the editor.</p>
 <ul>
