@@ -20,6 +20,9 @@ toml = { version = "0.9", default-features = false, features = ["parse", "serde"
 ureq = { version = "2.12", features = ["native-certs", "proxy-from-env"] }
 flate2 = "1"
 tar = "0.4"
+# The checksums of what is downloaded.
+sha2 = "0.11"
+base64 = "0.22"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 lzma-rs = "0.3"
 

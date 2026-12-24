@@ -72,7 +72,9 @@ pub fn find(install_dir: &Path) -> Option<PathBuf> {
         .or_else(|| installed(install_dir).into_iter().next().map(|(_, p)| p))
 }
 
-/// Downloads the newest language server from npm, unless it is there.
+/// Downloads the newest language server from npm, unless it is there. It is
+/// not pinned as the servers are ([`crate::pins`]), because GitHub stops
+/// serving old versions; the file must be the one npm's registry lists.
 /// `progress` hears of the bytes so far and of all of them (0: unknown).
 pub fn download(install_dir: &Path, progress: impl Fn(u64, u64)) -> Result<PathBuf, String> {
     let package = package().ok_or("GitHub Copilot has no language server for this system")?;
@@ -94,6 +96,8 @@ pub fn download(install_dir: &Path, progress: impl Fn(u64, u64)) -> Result<PathB
         return Ok(p);
     }
     let bytes = install::get_with(url, progress)?;
+    let integrity = about["dist"]["integrity"].as_str().unwrap_or_default();
+    crate::pins::check_integrity(PROGRAM, &bytes, integrity)?;
     let own = install_dir.join(PROGRAM);
     let new = own.join(format!("{version}.new"));
     let dir = own.join(version);

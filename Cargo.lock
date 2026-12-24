@@ -7118,6 +7118,7 @@ dependencies = [
 name = "nex-lsp"
 version = "0.6.0"
 dependencies = [
+ "base64 0.22.1",
  "flate2",
  "globset",
  "libc",
@@ -7125,6 +7126,7 @@ dependencies = [
  "nex-core",
  "regex",
  "serde_json",
+ "sha2 0.11.3",
  "tar",
  "toml 0.9.12+spec-1.1.0",
  "ureq",
