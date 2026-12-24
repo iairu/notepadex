@@ -286,6 +286,7 @@ ${body}
   <footer class="foot">
     <p class="small">${fillIn(esc(T.license), { gpl: `<a href="${REPO}/blob/main/LICENSE">${esc(T.gpl)}</a>`, github: `<a href="${REPO}">GitHub</a>` })}</p>
     <p class="small">${fillIn(esc(T.help), { issue: `<a href="${REPO}/issues/new/choose">${esc(T.openIssue)}</a>` })}</p>
+    <p class="small"><a href="/code-signing-policy/" hreflang="en">Code signing policy</a> · <a href="/privacy/" hreflang="en">Privacy policy</a></p>
     <p class="theme"><span class="label" id="theme-label">${esc(T.theme)}</span>
       <button type="button" class="theme-button" data-set-theme="night" aria-describedby="theme-label">${esc(T.night)}</button><button type="button" class="theme-button" data-set-theme="day" aria-describedby="theme-label">${esc(T.day)}</button>
     </p>
