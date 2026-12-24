@@ -397,6 +397,12 @@ fn react(app: &mut App, i: usize, change: Change, detect: Detection) -> bool {
             reload(app, i, detect.go_to_end);
             return true;
         }
+        // the agent at work changed it (an external one, with its own
+        // tools): that is no surprise either
+        Change::Modified if !dirty && app.agent.at_work() => {
+            reload(app, i, false);
+            return true;
+        }
         // Preferences changed a setting that is in it
         Change::Modified if !dirty && own_settings(app, i) => {
             reload(app, i, false);

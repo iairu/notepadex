@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime};
 
-pub const CMD_ACCESS: i32 = 928_110;
+pub const CMD_ACCESS: i32 = 928_120;
 pub const TITLE: &str = "Program Access...";
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {

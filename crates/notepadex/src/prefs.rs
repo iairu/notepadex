@@ -24,6 +24,7 @@ pub fn choice(page: &DialogState, id: &str) -> usize {
 /// Notepad++'s defaults for the pages of this module, put into `d`.
 pub fn defaults(title: &str, d: &mut DialogState) {
     crate::mcp::defaults(title, d);
+    crate::agent::defaults(title, d);
     crate::integrations::defaults(title, d);
     crate::keymap::defaults(title, d);
     crate::font_prefs::defaults(title, d);
@@ -187,6 +188,24 @@ pub const COMPUTED: &[&str] = &[
     crate::integrations::COMPUTED[2],
     crate::integrations::COMPUTED[3],
     crate::font_prefs::STATUS,
+    // kept in agent.json
+    crate::agent::CONTROLS[0],
+    crate::agent::CONTROLS[1],
+    crate::agent::CONTROLS[2],
+    crate::agent::CONTROLS[3],
+    crate::agent::CONTROLS[4],
+    crate::agent::CONTROLS[5],
+    crate::agent::CONTROLS[6],
+    crate::agent::CONTROLS[7],
+    crate::agent::CONTROLS[8],
+    crate::agent::CONTROLS[9],
+    crate::agent::CONTROLS[10],
+    crate::agent::CONTROLS[11],
+    crate::agent::CONTROLS[12],
+    crate::agent::CONTROLS[13],
+    crate::agent::CONTROLS[14],
+    crate::agent::CONTROLS[15],
+    crate::agent::CONTROLS[16],
     // the system's PATH is the setting
     crate::command_line_tools::SETTING,
     crate::command_line_tools::STATUS,
@@ -363,6 +382,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
             crate::command_line_tools::page_events(app, events);
         }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
+        crate::agent::PAGE => crate::agent::page_events(app, ctx, events),
         crate::integrations::PAGE => crate::integrations::page_events(app, ctx, events),
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
         crate::font_prefs::PAGE => crate::font_prefs::page_events(app, events),
@@ -790,6 +810,7 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         Panel::Git
         | Panel::GitHub
         | Panel::MarkdownPreview
+        | Panel::Agent
         | Panel::TableView
         | Panel::DataTree
         | Panel::Database
@@ -818,7 +839,8 @@ pub fn panels_value(app: &App) -> String {
         // their plugins open these (crate::nexplugins, crate::npp)
         .filter(|p| {
             use crate::panels::Panel;
-            !matches!(p, Panel::Plugin(_) | Panel::Npp(_))
+            // (the agent would ask its servers for models at every start)
+            !matches!(p, Panel::Plugin(_) | Panel::Npp(_) | Panel::Agent)
         })
         .map(|p| p.command().to_string())
         .collect::<Vec<_>>()

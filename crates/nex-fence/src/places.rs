@@ -279,6 +279,7 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
         (Kind::Agent, "claude-code") => &[".claude/", ".claude.json"],
         (Kind::Agent, "gemini") => &[".gemini/"],
         (Kind::Agent, "codex") => &[".codex/"],
+        (Kind::Agent, "antigravity") => &[".gemini/antigravity-cli/"],
         (Kind::Server, "copilot") => &[".config/github-copilot/"],
         _ => &[],
     };
@@ -528,6 +529,9 @@ mod tests {
         let of = |id: &str, p: &str| own_files(Kind::Agent, id, Path::new(p));
         assert!(of("custom:Goose", "goose").contains(&".config/goose".to_string()));
         assert!(of("claude-code", "npx").contains(&".claude/".to_string()));
+        let antigravity = of("antigravity", "agy");
+        assert!(antigravity.contains(&".gemini/antigravity-cli/".to_string()));
+        assert!(!antigravity.contains(&".gemini/".to_string()));
         assert_eq!(of("custom:x", "npx"), Vec::<String>::new());
         assert!(!of("custom:x", "gh").contains(&".config/gh".to_string()));
     }

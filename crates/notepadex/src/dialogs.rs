@@ -46,6 +46,9 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("Search Engine", "IDD_PREFERENCE_SUB_SEARCHENGINE"),
     // NotepadEX's own page (not in Notepad++): see mcp/mod.rs
     (crate::mcp::PAGE, "IDD_PREFERENCE_SUB_MCP"),
+    // NotepadEX's own page (not in Notepad++): see
+    // agent/prefs_page.rs
+    (crate::agent::PAGE, "IDD_PREFERENCE_SUB_AGENT"),
     // NotepadEX's own page (not in Notepad++): see integrations.rs
     (crate::integrations::PAGE, "IDD_PREFERENCE_SUB_INTEGRATIONS"),
     // NotepadEX's own page (not in Notepad++): see keymap.rs
@@ -654,6 +657,14 @@ impl Dialogs {
             .position(|(t, _)| *t == title)
             .expect("a Preferences page");
         &mut self.preference_pages[page]
+    }
+
+    /// The title of the Preferences page shown, while they are open.
+    pub fn preference_shown(&self) -> Option<&'static str> {
+        let page = self.preferences.selected.get("IDC_LIST_DLGTITLE");
+        let page = page.copied().unwrap_or(0);
+        let shown = self.preferences_open.then(|| PREFERENCE_PAGES.get(page));
+        shown.flatten().map(|(title, _)| *title)
     }
 
     /// Opens Preferences on `page` and points at one of its controls.

@@ -106,6 +106,22 @@ pub fn presets() -> Vec<AgentSpec> {
             env: Vec::new(),
             saved: Vec::new(),
         },
+        AgentSpec {
+            id: s("opencode"),
+            name: s("OpenCode"),
+            command: s("opencode"),
+            args: vec![s("acp")],
+            env: Vec::new(),
+            saved: Vec::new(),
+        },
+        AgentSpec {
+            id: s("antigravity"),
+            name: s("Antigravity"),
+            command: s("agy"),
+            args: vec![s("acp")],
+            env: Vec::new(),
+            saved: Vec::new(),
+        },
     ]
 }
 
@@ -261,6 +277,8 @@ fn hint(spec: &AgentSpec, e: &str) -> String {
     let what = match spec.command.as_str() {
         "npx" | "node" => " Install Node.js (https://nodejs.org) for npx.",
         "gemini" => " Install Gemini CLI: npm install -g @google/gemini-cli",
+        "opencode" => " Install OpenCode: https://opencode.ai",
+        "agy" => " Install the Antigravity CLI: https://antigravity.google",
         _ => "",
     };
     format!("{e}.{what}")
@@ -585,6 +603,7 @@ pub fn retry(app: &mut App, ctx: &egui::Context) {
         }
     }
     if let Some(text) = last {
+        let text = super::mentions::expand(app, &text);
         send(app, ctx, text);
     }
 }
@@ -927,7 +946,13 @@ fn request(app: &mut App, _id: &str, method: &str, params: &Value) -> Answer {
                     m.checkpoint.keep_path(&p);
                 }
             }
+            let before = (!own)
+                .then(|| super::changes::before_file(app, &p))
+                .flatten();
             write_file(app, &p, content, own).map_err(|e| (-32603, e))?;
+            if let Some(b) = before {
+                super::changes::after(app, b);
+            }
             Ok(Value::Null)
         })),
         _ => Answer::Now(Err((

@@ -3371,7 +3371,7 @@ impl App {
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
-            crate::agent::CMD_AGENT_PANEL => self.agent.open,
+            crate::agent::CMD_AGENT_PANEL => crate::agent::is_open(self),
             id if crate::ai_complete::handles(id) => crate::ai_complete::checked(self, id),
             #[cfg(not(target_arch = "wasm32"))]
             id if crate::dictation::handles(id) => crate::dictation::checked(self, id),
