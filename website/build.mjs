@@ -20,6 +20,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { brandPages } from "./brand.mjs";
+import { withPolicy } from "./csp.mjs";
 import { buildDocs } from "./docs.mjs";
 import { LANGS } from "./langs.mjs";
 import { existsSync, readFileSync } from "node:fs";
@@ -317,7 +318,7 @@ ${body}
 async function writePage(url, html) {
   const file = url.endsWith("/") ? path.join(out, url, "index.html") : path.join(out, url);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, html);
+  await writeFile(file, withPolicy(html));
 }
 
 const pages = await readContent("pages");

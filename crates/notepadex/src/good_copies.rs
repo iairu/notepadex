@@ -22,8 +22,8 @@
 //! `settings.json` is the user's to write. One with a mistake in it is not
 //! damaged and stays as it is; only one with bytes that are no text is.
 //!
-//! The web app keeps its settings in the browser's storage, where a write
-//! is whole or not at all. It has no copies.
+//! The web app keeps its settings in the browser's localStorage and the
+//! copies in its IndexedDB: `good_copies/web.rs`.
 
 use std::io;
 
@@ -93,35 +93,29 @@ pub fn fits_xml(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\r' | ' '..='\u{FFFD}' | '\u{10000}'..)
 }
 
-pub use imp::{forget, load, read, report, write};
 #[cfg(not(target_arch = "wasm32"))]
-pub use imp::{note, only_read};
+pub use imp::only_read;
+#[cfg(target_arch = "wasm32")]
+pub use imp::start;
+pub use imp::{forget, load, note, read, report, write};
 
 /// [`read`] for the settings file `name` of the profile in use.
 pub fn read_config(name: &str) -> Option<String> {
     read(&crate::profiles::resolve(name))
 }
 
-#[cfg(target_arch = "wasm32")]
-mod imp {
-    use super::*;
+/// The days a file is kept of.
+const KEEP: usize = 5;
 
-    pub fn read(name: &str) -> Option<String> {
-        crate::app::read_raw(name)
-    }
-
-    pub fn load(name: &str) -> io::Result<Option<String>> {
-        Ok(read(name))
-    }
-
-    pub fn write(_: &str, _: &str, put: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
-        put()
-    }
-
-    pub fn forget(_: &str) {}
-
-    pub fn report(_: &mut crate::app::App) {}
+fn today() -> String {
+    let (y, m, d) = crate::todo::date::civil(crate::todo::date::today());
+    format!("{y:04}-{m:02}-{d:02}")
 }
+
+#[cfg(any(test, target_arch = "wasm32"))]
+mod web;
+#[cfg(target_arch = "wasm32")]
+use web::page as imp;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod imp {
@@ -133,8 +127,6 @@ mod imp {
     use std::sync::{LazyLock, Mutex, MutexGuard};
     use std::time::Duration;
 
-    /// The days a file is kept of.
-    const KEEP: usize = 5;
     /// The damaged files kept of one settings file.
     const KEEP_DAMAGED: usize = 3;
     /// A file that is being written, or that another program holds, is
@@ -187,11 +179,6 @@ mod imp {
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect()
-    }
-
-    fn today() -> String {
-        let (y, m, d) = crate::todo::date::civil(crate::todo::date::today());
-        format!("{y:04}-{m:02}-{d:02}")
     }
 
     /// `2026-12-24`, the name of a copy.

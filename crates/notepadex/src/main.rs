@@ -416,13 +416,14 @@ fn main() {
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);
     }
-    profiles::startup(None);
     wasm_bindgen_futures::spawn_local(async {
         let canvas = web_sys::window()
             .and_then(|w| w.document())
             .and_then(|d| d.get_element_by_id("notepadex"))
             .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
             .expect("the page has no <canvas id=\"notepadex\">");
+        platform::web_settings::load().await;
+        profiles::startup(None);
         // the documents of the last visit
         platform::web_store::load().await;
         platform::web_extensions::load().await;
