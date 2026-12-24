@@ -9,7 +9,7 @@ fn open(dark: bool, name: &str, text: &str) -> Ui {
     let f = super::work_dir().join(name);
     std::fs::write(&f, text).unwrap();
     let mut ui = Ui::sized(dark, &[f], vec2(1100.0, 900.0));
-    ui.app().live_markdown.on = true;
+    ui.app().live_markdown.set_all(true);
     ui.settle();
     ui
 }
@@ -90,7 +90,7 @@ fn typing_goes_on_with_a_list() {
         ui.key(Modifiers::CTRL, Key::Num2);
         check(&mut ui, "## a ***wo|rd***");
         // off, they are Notepad++'s again
-        ui.app().live_markdown.on = false;
+        ui.app().live_markdown.set_all(false);
         ui.settle();
         put(&mut ui, "a wo|rd");
         ui.key(Modifiers::CTRL, Key::B);
