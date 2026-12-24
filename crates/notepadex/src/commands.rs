@@ -324,6 +324,10 @@ impl App {
             crate::convert_ui::run(self, ctx, id);
             return;
         }
+        if crate::trust::handles(id) {
+            crate::trust::run(self, ctx, id);
+            return;
+        }
         if crate::devcontainer::handles(id) {
             crate::devcontainer::run(self, ctx, id);
             return;

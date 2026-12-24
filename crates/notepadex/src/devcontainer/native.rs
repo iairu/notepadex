@@ -448,6 +448,13 @@ fn start(
     s.folder = shown(via.as_ref(), &folder);
     s.log.clear();
     s.error = None;
+    // its configuration has commands to run on this computer too
+    let place = in_workspace(via.as_ref(), &folder);
+    if !crate::trust::is_trusted(&place) {
+        s.error = Some("The folder is not trusted. Trust it first, then try again.".into());
+        crate::trust::ask(&place, "its dev container");
+        return;
+    }
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     s.running = Some(Running {

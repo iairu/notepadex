@@ -254,6 +254,14 @@ pub fn prepare(
         return Err("The project is not in a git repository on this computer.".into());
     }
     let mut trees = Vec::new();
+    // git runs the repository's filters as it fills a copy
+    if let Some(repo) = repos.iter().find(|r| !crate::trust::is_trusted(r)) {
+        crate::trust::ask(repo, "a copy of the project for the agent");
+        return Err(format!(
+            "{} is not trusted. Trust it first, then try again.",
+            repo.display()
+        ));
+    }
     for (n, repo) in repos.into_iter().enumerate() {
         let name = repo.file_name().map_or("project".into(), |n| n.to_owned());
         let dir = at.join(n.to_string()).join(name);
