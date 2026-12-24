@@ -13,6 +13,7 @@ pub(super) enum Icon {
     Unlink,
     Document,
     Windows,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Folder,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     AddFolder,
@@ -323,7 +324,7 @@ fn icons_stay_in_their_squares() {
         Code, Person,
     ] {
         let square = Rect::from_min_size(egui::pos2(100.0, 100.0), vec2(32.0, 32.0));
-        let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             let layer = egui::LayerId::background();
             let p = ui.ctx().layer_painter(layer);
             paint(&p, square, icon, Color32::BLACK);
@@ -336,5 +337,6 @@ fn icons_stay_in_their_squares() {
                 }
             });
         });
+        out.textures_delta.clear();
     }
 }

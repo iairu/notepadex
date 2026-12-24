@@ -315,6 +315,7 @@ pub enum Kind {
     Bool,
     Number(i64, i64),
     Numbers(&'static [i64]),
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Decimal(f64, f64),
     Text,
     Words(&'static [&'static str]),

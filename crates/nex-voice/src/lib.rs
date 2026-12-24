@@ -68,7 +68,7 @@ mod tests {
         let mut capture = capture::Capture::new();
         let mut voice = voice::Voice::new();
         let (said, mut heard, mut bytes) = (talk(140.0, 4.0), Vec::new(), 0);
-        for step in said.chunks_exact(STEP) {
+        for step in said.as_chunks::<STEP>().0 {
             capture.played(&[0.0; STEP]);
             for packet in capture.heard(step) {
                 assert!(packet.len() <= MAX_PACKET);
@@ -80,7 +80,7 @@ mod tests {
             heard.extend(out);
         }
         // as loud as a voice, from beginning to end, in few bytes
-        for second in heard.chunks_exact(RATE as usize) {
+        for second in heard.as_chunks::<{ RATE as usize }>().0 {
             assert!(loudness(second) > 0.02, "{}", loudness(second));
         }
         assert!((4_000..20_000).contains(&bytes), "{bytes}");
@@ -114,7 +114,7 @@ mod tests {
         // 60 ms later, at a third of the loudness
         let late = 6 * STEP;
         let mut sent = 0;
-        for (i, step) in far.chunks_exact(STEP).enumerate() {
+        for (i, step) in far.as_chunks::<STEP>().0.iter().enumerate() {
             capture.played(step);
             let echo: Vec<f32> = (0..STEP)
                 .map(|k| {

@@ -83,7 +83,7 @@ mod system {
                     return Err(e);
                 }
                 if q.sound.len() < ahead {
-                    q.sound.extend(sound.chunks_exact(2).map(|c| [c[0], c[1]]));
+                    q.sound.extend(sound.as_chunks::<2>().0);
                     return Ok(true);
                 }
                 drop(q);

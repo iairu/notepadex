@@ -262,8 +262,10 @@ pub async fn threads() -> Vec<(String, String)> {
         .iter()
         .map(|v| v.as_string().unwrap_or_default())
         .collect();
-    all.chunks_exact(2)
-        .map(|c| (c[0].clone(), c[1].clone()))
+    all.as_chunks()
+        .0
+        .iter()
+        .map(|[id, json]| (id.clone(), json.clone()))
         .collect()
 }
 

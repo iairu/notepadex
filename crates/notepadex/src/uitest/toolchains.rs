@@ -76,10 +76,10 @@ fn a_version_is_picked_for_a_project() {
         let kept = std::env::var("NOTEPADEX_CONFIG_DIR").unwrap();
         let kept = std::fs::read_to_string(Path::new(&kept).join("toolchains.json")).unwrap();
         let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
-        assert_eq!(
-            kept["projects"]["node"][work.display().to_string()],
-            old.display().to_string()
-        );
+        // (as tabs write paths)
+        let project = work.canonicalize().unwrap().display().to_string();
+        let kept = kept["projects"]["node"][project].as_str();
+        assert_eq!(kept.map(Path::new), Some(old.as_path()));
         // programs of the project find it, in any of its folders
         let vars = crate::toolchains::activated(ui.app(), &work);
         let found = crate::toolchains::which("node", &vars);
@@ -159,7 +159,7 @@ fn java_and_go_have_their_own_lists() {
         // both are there for whatever the project starts
         let vars = crate::toolchains::activated(ui.app(), &work);
         let value = |k: &str| vars.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
-        assert_eq!(value("GOROOT"), Some(sdk.display().to_string()));
+        assert_eq!(value("GOROOT").map(PathBuf::from), Some(sdk));
         assert!(value("JAVA_HOME").unwrap().ends_with("17.0.9-tem"));
     });
 }

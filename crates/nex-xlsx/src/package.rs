@@ -113,10 +113,12 @@ pub(crate) fn part(zip: &mut Archive<'_>, name: &str) -> Result<Option<String>, 
     if out.starts_with(&[0xFF, 0xFE]) || out.starts_with(&[0xFE, 0xFF]) {
         let big = out[0] == 0xFE;
         let units: Vec<u16> = out[2..]
-            .chunks_exact(2)
+            .as_chunks()
+            .0
+            .iter()
             .map(|b| match big {
-                true => u16::from_be_bytes([b[0], b[1]]),
-                false => u16::from_le_bytes([b[0], b[1]]),
+                true => u16::from_be_bytes(*b),
+                false => u16::from_le_bytes(*b),
             })
             .collect();
         return Ok(Some(String::from_utf16_lossy(&units)));
