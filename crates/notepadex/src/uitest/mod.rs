@@ -25,6 +25,7 @@
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
 //! - `motion` turns the animations off, and looks for any left.
+//! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
@@ -72,6 +73,7 @@ mod macros;
 mod many;
 mod menus;
 mod motion;
+mod next_edit;
 mod plugin_popups;
 mod project;
 mod raster;
