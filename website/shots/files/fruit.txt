@@ -1,0 +1,7 @@
+apples
+bananas
+cherries
+dates
+elderberries
+figs
+grapes

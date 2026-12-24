@@ -1,0 +1,3 @@
+sh cp -r $SHOTS_DIR/files/shapes . && printf 'Dear Ada,\n\nthe shapes arived yesterday, and they are realy good. Could you send the recieved files again, with the corners of the big sheet?\n\nThank you,\nBruno\n' > letter.txt
+open dark 1100x700 letter.txt
+shot spell-check

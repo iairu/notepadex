@@ -15,6 +15,14 @@ description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev ol
 </ul>
 <p>Görevin çıktısı <a href="/docs/code/terminal/">terminal</a> panelinde görünür; çalışırken ▶, başarılı olunca ✓, başarısız olunca ✗ ile işaretlenir.</p>
 
+<h2>Düzenleyicideki hatalar</h2>
+<p>Bir görev dosya ve satır içeren bir hata yazdığında NotepadEX bunun altını o dosyada çizer: hatalar kırmızı, uyarılar sarıdır. İletiyi görmek için işaretçiyi üzerinde bekletin. <b>Eklentiler (NPP) &gt; Language Server &gt; Show Problems</b>, bunları dil sunucularının bildirdikleriyle birlikte tüm dosyalar için listeler; durum çubuğu da sayılarını gösterir.</p>
+<ul>
+<li>Yaygın araçların biçimleri tanınır: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP ve diğerleri.</li>
+<li>Alt çizgi metinle birlikte kayar. İşaretlediği yeri düzenlediğinizde, görev yeniden çalıştığında ya da <b>Çalıştır &gt; Clear Build Errors</b> ile kaybolur.</li>
+<li>Bir dil sunucusu aynı satırda aynı tür sorunu bildirirse sunucunun iletisi gösterilir.</li>
+</ul>
+
 <h2>Tek seferlik bir komut çalıştırma</h2>
 <p>Görev listesi Zed'in görev penceresi gibi çalışır: herhangi bir komut yazın ve tek seferlik görev olarak çalıştırmak için <kbd>Alt</kbd>+<kbd>Enter</kbd> tuşlarına basın (hiçbir görev eşleşmiyorsa <kbd>Enter</kbd>). Komut, son görevlerle birlikte ↻ işaretiyle saklanır; böylece daha sonra yeniden çalıştırabilirsiniz.</p>
 <ul>
@@ -45,6 +53,26 @@ description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev ol
   }
 ]</code></pre>
 <p>Komutlar Zed'in değişkenlerini kullanabilir: <code>$ZED_FILE</code> (dosyanın yolu), <code>$ZED_WORKTREE_ROOT</code> (proje klasörü), <code>$ZED_ROW</code> (imlecin satırı) ve <code>${ZED_SELECTED_TEXT:default}</code> gibi. Değişkenlerinin değeri olmayan bir görev sunulmaz. <code>"tags": ["rust-test"]</code> içeren bir görev, Rust testlerinin ▶ düğmesinde de sunulur.</p>
+
+<h3>Önce başkalarını çalıştıran görevler</h3>
+<p><code>depends_on</code>, bir görevden önce çalışacak görevleri belirtir. Bunlardan biri başarısız olursa görev çalışmaz. Yalnızca başkalarını çalıştıran bir göreve komut gerekmez.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Görevler sırayla, <code>"depends_order": "parallel"</code> ile ise aynı anda çalışır. Çalışmayı sürdüren bir sunucuya ya da izleyiciye <code>"background": true</code> ekleyin: ona bağlı olanlar bitmesini beklemez. <code>.vscode/tasks.json</code> dosyasında <code>dependsOn</code>, <code>dependsOrder</code> ve <code>isBackground</code> aynı işi görür; <code>dependsOrder</code> değeri <code>"sequence"</code> olmadıkça görevler VS Code’daki gibi aynı anda çalışır.</p>
+
+<h3>Diğer araçların hataları</h3>
+<p>Hataları tanınmayan bir araç için <code>problem_matcher</code>, VS Code’daki <code>problemMatcher</code> gibi bunları tanımlar. <code>"problem_matcher": []</code>, bir görevin alt çizgilerini kapatır.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Uzantılardan gelen görevler</h2>
 <p>Dil ekleyen bir uzantı, o dil için görevleri Zed biçiminde <code>languages/&lt;name&gt;/tasks.json</code> içinde getirebilir. Uzantı etkin olduğu sürece bu görevler o dildeki belgeler için listelenir.</p>

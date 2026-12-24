@@ -1,0 +1,10 @@
+# The commands of the extension that the tests are run with
+sh mkdir ext && cp $SHOTS_DIR/../../crates/nex-ext-host/tests/fixture.wasm ext/extension.wasm && printf 'id = "examples"\nname = "Examples"\nversion = "0.1.0"\nschema_version = 1\nauthors = ["Ada"]\n\n[slash_commands.echo]\ndescription = "Inserts its argument"\nrequires_argument = true\n' > ext/extension.toml && cp $SHOTS_DIR/files/fruit.txt .
+open dark 1100x700 fruit.txt
+answer ext
+run 910001
+sleep 5
+key Escape
+find /echo al
+sleep 5
+shot slash-commands

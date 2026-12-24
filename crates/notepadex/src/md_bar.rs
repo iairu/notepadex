@@ -27,6 +27,9 @@ const BUTTONS: &[i32] = &[
     f::CMD_LINK,
     f::CMD_WIKI_LINK,
     f::CMD_PICTURE,
+    crate::ink::CMD_HANDWRITING,
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::note_audio::CMD_RECORD,
     0,
     f::CMD_BULLETS,
     f::CMD_NUMBERS,
@@ -147,7 +150,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         }
         let r = Rect::from_min_size(pos2(x, y - 12.0), vec2(BUTTON, 24.0));
         x += BUTTON;
-        let lit = on.contains(&id);
+        let lit = on.contains(&id) || app.command_checked(id);
         let resp = ui.interact(
             r,
             ui.scope_id().with(("markdown_bar", index, id)),
@@ -274,6 +277,38 @@ fn icon(p: &Painter, c: egui::Pos2, id: i32, fg: Color32, bg: Color32) {
                 ],
                 thin,
             );
+        }
+        crate::ink::CMD_HANDWRITING => {
+            // a pen, and what it wrote
+            let at = |x: f32, y: f32| c + vec2(x, y);
+            p.line(
+                vec![at(-7.0, 5.5), at(-4.0, 2.5), at(-2.5, 6.0), at(0.5, 4.5)],
+                thin,
+            );
+            p.line(
+                vec![
+                    at(0.0, 4.5),
+                    at(0.8, 1.2),
+                    at(6.0, -6.5),
+                    at(8.0, -5.0),
+                    at(2.8, 2.6),
+                    at(0.0, 4.5),
+                ],
+                thin,
+            );
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::note_audio::CMD_RECORD => {
+            // a microphone
+            let r = Rect::from_center_size(c + vec2(0.0, -2.5), vec2(5.5, 9.0));
+            p.rect_stroke(r, 2.75, thin, egui::StrokeKind::Middle);
+            let arc = (0..=8).map(|k| {
+                let a = k as f32 / 8.0 * std::f32::consts::PI;
+                c + vec2(5.5 * a.cos(), -1.0 + 5.5 * a.sin())
+            });
+            p.line(arc.collect(), thin);
+            p.line_segment([c + vec2(0.0, 4.5), c + vec2(0.0, 7.5)], thin);
+            line(-3.0, 3.0, 7.5, thin);
         }
         f::CMD_BULLETS | f::CMD_NUMBERS | f::CMD_TASKS => {
             for (i, y) in [-5.0, 0.0, 5.0].into_iter().enumerate() {

@@ -1,0 +1,6 @@
+sh mkdir -p .config/notepadex && cp $SHOTS_DIR/files/tools.py . && printf '{ "context_servers": { "shapes": { "command": "python3", "args": ["%s/tools.py"] } } }' "$PWD" > .config/notepadex/extension-settings.json
+env NOTEPADEX_CONTEXT_SERVER shapes
+open dark 1100x700
+run 910006
+sleep 2
+shot context-servers

@@ -15,6 +15,14 @@ description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运�
 </ul>
 <p>任务的输出显示在<a href="/docs/code/terminal/">终端</a>面板中，运行时标记为 ▶，成功时标记为 ✓，失败时标记为 ✗。</p>
 
+<h2>编辑器中的错误</h2>
+<p>任务输出带有文件和行号的错误时，NotepadEX 会在该文件中为其加下划线：错误为红色，警告为黄色。将指针停在上面可查看消息。<b>插件 (NPP) &gt; Language Server &gt; Show Problems</b> 会列出所有文件中的错误以及语言服务器报告的问题，状态栏会显示数量。</p>
+<ul>
+<li>可识别常用工具的格式：cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP 等。</li>
+<li>下划线会随文本移动。编辑所标记的内容、再次运行任务或选择 <b>运行 &gt; Clear Build Errors</b> 后，下划线就会消失。</li>
+<li>如果语言服务器在同一行报告了同类问题，则显示服务器的消息。</li>
+</ul>
+
 <h2>运行一次性命令</h2>
 <p>任务列表的用法与 Zed 的任务弹窗相同：输入任意命令，按 <kbd>Alt</kbd>+<kbd>Enter</kbd>（没有匹配的任务时按 <kbd>Enter</kbd>）即可把它作为一次性任务运行。它会以 ↻ 标记保留在最近的任务中，方便以后再次运行。</p>
 <ul>
@@ -45,6 +53,26 @@ description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运�
   }
 ]</code></pre>
 <p>命令中可以使用 Zed 的变量，例如 <code>$ZED_FILE</code>（文件路径）、<code>$ZED_WORKTREE_ROOT</code>（项目文件夹）、<code>$ZED_ROW</code>（光标所在行）和 <code>${ZED_SELECTED_TEXT:default}</code>。如果任务中的变量没有值，该任务就不会出现在列表中。带有 <code>"tags": ["rust-test"]</code> 的任务也会出现在 Rust 测试的 ▶ 中。</p>
+
+<h3>先运行其他任务的任务</h3>
+<p><code>depends_on</code> 指定在某个任务之前运行的任务。其中一个失败时，该任务不会运行。只运行其他任务的任务不需要命令。</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>这些任务依次运行；使用 <code>"depends_order": "parallel"</code> 时同时运行。对于持续运行的服务器或监视程序，请添加 <code>"background": true</code>：依赖它的任务不会等待它结束。在 <code>.vscode/tasks.json</code> 中，<code>dependsOn</code>, <code>dependsOrder</code> 和 <code>isBackground</code> 的作用相同；与 VS Code 一样，除非 <code>dependsOrder</code> 为 <code>"sequence"</code>，否则任务会同时运行。</p>
+
+<h3>其他工具的错误</h3>
+<p>对于无法识别其错误的工具，可用 <code>problem_matcher</code> 描述错误格式，与 VS Code 中的 <code>problemMatcher</code> 相同。<code>"problem_matcher": []</code> 会关闭某个任务的下划线。</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>来自扩展的任务</h2>
 <p>添加语言的扩展可以在 <code>languages/&lt;name&gt;/tasks.json</code> 中以 Zed 的格式为该语言提供任务。扩展启用期间，这些任务会在该语言的文档中列出。</p>

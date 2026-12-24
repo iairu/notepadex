@@ -80,7 +80,10 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
             .map(str::len)
             .sum()
     });
-    let mut text_mut = text[body_at..].to_string();
+    // a recording is a block of its own, which shows its player
+    let (body, sounds) = with_players(&text[body_at..]);
+    let mut text_mut = body.clone();
+    let players = std::rc::Rc::new(Players::new(app, index, &base));
     let queries = std::rc::Rc::new(crate::note_query::ui::Blocks::new(app, index));
     egui::ScrollArea::vertical()
         .id_salt(id)
@@ -131,6 +134,8 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                         let queries = queries.clone();
                         move |ui: &mut Ui, src: String| queries.show(ui, lang, &src)
                     };
+                    let shown = players.clone();
+                    let sound = move |ui: &mut Ui, src: String| shown.show(ui, src.trim());
                     let (dataview, query, base_block) =
                         (block("dataview"), block("query"), block("base"));
                     egui_commonmark::CommonMarkViewer::new()
@@ -139,6 +144,7 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                         .render_math_fn(Some(&math))
                         .render_codeblock_fn("math", Some(&math_block))
                         .render_codeblock_fn("latex", Some(&math_block))
+                        .render_codeblock_fn(SOUND, Some(&sound))
                         .render_codeblock_fn("mermaid", Some(&mermaid))
                         .render_codeblock_fn("dataview", Some(&dataview))
                         .render_codeblock_fn("query", Some(&query))
@@ -147,6 +153,13 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                         .show_mut(ui, &mut app.markdown.cache, &mut text_mut);
                 });
         });
+    let ctx = ui.ctx().clone();
+    players.finish(app, &ctx);
+    let text_mut = if sounds.is_empty() {
+        text_mut
+    } else {
+        without_players(&text_mut, &sounds)
+    };
     if text_mut != text[body_at..] {
         let doc = &mut app.tabs[index].doc;
         // a task box: with its repeat and dates
@@ -161,6 +174,148 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
     }
     let ctx = ui.ctx().clone();
     queries.finish(app, &ctx);
+}
+
+/// The recordings of the previewed note, while it is drawn.
+struct Players {
+    theme: crate::theme::Theme,
+    #[cfg(not(target_arch = "wasm32"))]
+    desktop: Desktop,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+struct Desktop {
+    base: String,
+    index: usize,
+    tab: u64,
+    writable: bool,
+    audio: std::cell::RefCell<crate::note_audio::NoteAudio>,
+    cues: std::sync::Arc<Vec<crate::note_audio::transcript::Cue>>,
+    /// The link and file of a player that was asked for something.
+    asked: std::cell::RefCell<Option<(String, std::path::PathBuf, crate::note_audio::Act)>>,
+}
+
+impl Players {
+    fn new(app: &mut App, index: usize, base: &str) -> Players {
+        #[cfg(target_arch = "wasm32")]
+        let _ = (index, base);
+        Players {
+            theme: app.theme,
+            #[cfg(not(target_arch = "wasm32"))]
+            desktop: {
+                let tab = &app.tabs[index];
+                let audio = &mut app.note_audio;
+                audio.tab = tab.id;
+                let cues = audio.cues(tab.id, &tab.doc);
+                for c in cues.iter() {
+                    app.markdown.cache.add_link_hook(&c.url);
+                }
+                Desktop {
+                    base: base.to_string(),
+                    index,
+                    tab: tab.id,
+                    writable: !tab.view.read_only,
+                    audio: std::mem::take(audio).into(),
+                    cues,
+                    asked: None.into(),
+                }
+            },
+        }
+    }
+
+    /// The player of the recording `src`.
+    fn show(&self, ui: &mut Ui, src: &str) {
+        let t = &self.theme;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(path) =
+            crate::md_images::local_path(&crate::md_images::resolve(src, &self.desktop.base))
+        {
+            let d = &self.desktop;
+            let size = egui::vec2(ui.available_width().min(560.0), crate::note_audio::HEIGHT);
+            let (rect, r) = ui.allocate_exact_size(size, egui::Sense::hover());
+            let has = d.cues.iter().any(|c| c.src == src);
+            let audio = &mut d.audio.borrow_mut();
+            let act = crate::note_audio::player(audio, ui, t, r.id, &path, rect, has, d.writable);
+            if let Some(act) = act {
+                *d.asked.borrow_mut() = Some((src.to_string(), path, act));
+            }
+            return;
+        }
+        ui.colored_label(t.dim_text, format!("🔊 {src}"));
+    }
+
+    /// Does what was clicked.
+    fn finish(&self, app: &mut App, ctx: &egui::Context) {
+        #[cfg(target_arch = "wasm32")]
+        let _ = (app, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let d = &self.desktop;
+            app.note_audio = d.audio.take();
+            if let Some((src, path, act)) = d.asked.take() {
+                crate::note_audio::act(app, ctx, d.tab, &src, &path, act);
+            }
+            for c in d.cues.iter() {
+                if app.markdown.cache.remove_link_hook(&c.url) == Some(true) {
+                    crate::note_audio::play_link(app, ctx, d.index, &c.url);
+                }
+            }
+        }
+    }
+}
+
+/// The language of the block a recording is made for the viewer.
+const SOUND: &str = "nex-recording";
+
+/// `text` with every line that is a recording and nothing else as a block of
+/// code, which can be drawn as a player; and those lines.
+fn with_players(text: &str) -> (String, Vec<String>) {
+    let mut out = String::with_capacity(text.len());
+    let (mut sounds, mut fence) = (Vec::new(), None::<String>);
+    for line in text.split_inclusive('\n') {
+        let t = line.trim();
+        // (not in code)
+        let mark: String = t.chars().take_while(|c| *c == '`' || *c == '~').collect();
+        match &fence {
+            Some(open) if mark.starts_with(open.as_str()) && mark == t => fence = None,
+            None if mark.len() >= 3 => fence = Some(mark),
+            _ => {}
+        }
+        let sound = (fence.is_none() && line.starts_with('!') && !t.contains('`'))
+            .then(|| crate::live_images::images_of(t))
+            .filter(|i| i.len() == 1 && crate::live_images::only_picture(t))
+            .and_then(|i| i.into_iter().next())
+            .filter(|s| crate::live_images::is_sound(s));
+        match sound {
+            Some(src) => {
+                let end = &line[line.trim_end_matches(['\r', '\n']).len()..];
+                let written = line.trim_end_matches(['\r', '\n']);
+                out.push_str(&format!("```{SOUND}\n{src}\n```{end}"));
+                sounds.push(written.to_string());
+            }
+            None => out.push_str(line),
+        }
+    }
+    (out, sounds)
+}
+
+/// The text [`with_players`] was given, whatever was ticked in it since.
+fn without_players(text: &str, sounds: &[String]) -> String {
+    let start = format!("```{SOUND}\n");
+    let mut sounds = sounds.iter();
+    let mut out = String::with_capacity(text.len());
+    let mut lines = text.split_inclusive('\n');
+    while let Some(line) = lines.next() {
+        let Some(written) = (line == start).then(|| sounds.next()).flatten() else {
+            out.push_str(line);
+            continue;
+        };
+        out.push_str(written);
+        let _ = lines.next();
+        let end = lines.next().unwrap_or_default();
+        out.push_str(end.trim_start_matches('`'));
+    }
+    out
 }
 
 /// A `.base` file: its views of the notes (crate::note_query).
@@ -232,6 +387,22 @@ pub fn html_block(ui: &mut Ui, html: &str, base: &str) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn recordings_are_blocks_and_back() {
+        let text = "a\r\n![Rec 1](a%20b.ogg)\r\n\r\n- [ ] x\n```\n![](c.ogg)\n```\n![[d.mp3]]";
+        let (with, sounds) = super::with_players(text);
+        assert_eq!(sounds.len(), 2);
+        assert!(with.contains("```nex-recording\na%20b.ogg\n```\r\n"));
+        assert!(with.contains("```\n![](c.ogg)\n```"));
+        assert_eq!(super::without_players(&with, &sounds), text);
+        let ticked = with.replace("[ ]", "[x]");
+        assert_eq!(
+            super::without_players(&ticked, &sounds),
+            text.replace("[ ]", "[x]")
+        );
+        assert_eq!(super::with_players("a ![](b.ogg) c").0, "a ![](b.ogg) c");
+    }
+
     #[test]
     fn renders_without_panic() {
         let ctx = egui::Context::default();

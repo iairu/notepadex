@@ -1,0 +1,4 @@
+sh cp $SHOTS_DIR/files/long.js app.js
+open dark 1100x620 app.js
+sleep 0.3
+shot format-prettier

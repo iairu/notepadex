@@ -112,8 +112,8 @@ wide: yes
 </style>
 <div class="cmp">
 <div class="band top"><div class="wrap">
-<h1 id="top-title">NotepadEX 以 97% 位居第一，领先于 VS Code 和 Zed</h1>
-<p class="lede">在比较的 72 项功能中，NotepadEX 内置了 70 项。新增功能包括：通过 SSH 和在开发容器中打开文件夹、实时协作、完整的调试器、关系图视图、笔记标签与查询、画布和网页剪藏。仍然落后的地方：没有自己的手机应用，只同步打开的文档，不支持手写笔，屏幕阅读器只能读取屏幕上的行。</p>
+<h1 id="top-title">NotepadEX 以 98% 位居第一，领先于 VS Code 和 Zed</h1>
+<p class="lede">在比较的 72 项功能中，NotepadEX 内置了 70 项。新增功能包括：通过 SSH 和在开发容器中打开文件夹、实时协作、完整的调试器、关系图视图、笔记标签与查询、画布和网页剪藏。仍然落后的地方：没有自己的手机应用，只同步打开的文档，屏幕阅读器只能读取屏幕上的行。</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="各产品在每个领域的内置功能占比"></table></div>
 <div class="key"><span>每个单元格表示该领域中内置功能所占的比例（部分支持按一半计算；插件不计入）。点击某个领域即可跳转到该处。</span></div>
@@ -334,7 +334,7 @@ document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",
 sync();render();
 
 // gap register, updated on 23 December 2026 on develop after PR 380
-const D=[["np", "首选项页面", "其他：没有实际作用的选项", "s", "S", "该选项为灰色：NotepadEX 始终使用 OpenGL 绘制，而不是 GDI 或 DirectWrite。", ""], ["np", "视图和面板", "停靠管理器", "p", "S", "Notepad++ 插件的面板有自己的停靠区，不能与 NotepadEX 的面板共用。", ""], ["np", "插件", "Notepad++ 插件 API", "p", "M", "大多数插件可以使用，但在 Notepad++ 自身窗口中绘制的插件可能不行。", ""], ["zed", "语言服务器", "网页版中的语言服务器", "p", "L", "只有 JSON、CSS、HTML、TOML 和 YAML 服务器以及内置引擎，其他服务器需要桌面程序。", ""], ["zed", "扩展", "九种类型之外的扩展细节", "p", "M", "扩展的代码片段目前只会列出，网页应用没有扩展。", ""], ["zed", "编辑", "基础键位映射和键位编辑器", "p", "M", "提供 VS Code、Sublime Text、JetBrains 和 Emacs 键位，但快捷键不能限定到特定上下文。", ""], ["zed", "编辑", "编辑预测和 Copilot", "p", "L", "由 Ollama、Claude、OpenAI 或 OpenRouter 模型补全。没有 GitHub Copilot，也没有 Zed 自己的编辑预测。", ""], ["zed", "终端、任务、调试", "工具链选择器", "p", "S", "仅支持 Python 环境：venv、uv、Poetry 和 conda。", ""], ["zed", "AI 和协作", "实时协作", "p", "XL", "可共享打开的文档。没有共享项目、频道或通话，也还没有公共中继。", ""], ["zed", "工作区和界面", "设置文件和设置界面", "p", "M", "settings.json 涵盖编辑相关设置，其余只在首选项中。", ""], ["zed", "工作区和界面", "远程开发", "p", "M", "调试器不在服务器或容器中运行。", ""]];
+const D=[["np", "首选项页面", "其他：没有实际作用的选项", "s", "S", "该选项为灰色：NotepadEX 始终使用 OpenGL 绘制，而不是 GDI 或 DirectWrite。", ""], ["np", "视图和面板", "停靠管理器", "p", "S", "Notepad++ 插件的面板有自己的停靠区，不能与 NotepadEX 的面板共用。", ""], ["np", "插件", "Notepad++ 插件 API", "p", "M", "大多数插件可以使用，但在 Notepad++ 自身窗口中绘制的插件可能不行。", ""], ["zed", "语言服务器", "网页版中的语言服务器", "p", "L", "只有 JSON、CSS、HTML、TOML 和 YAML 服务器以及内置引擎，其他服务器需要桌面程序。", ""], ["zed", "扩展", "九种类型之外的扩展细节", "p", "M", "扩展的代码片段目前只会列出，网页应用没有扩展。", ""], ["zed", "编辑", "基础键位映射和键位编辑器", "p", "M", "提供 VS Code、Sublime Text、JetBrains 和 Emacs 键位，但快捷键不能限定到特定上下文。", ""], ["zed", "编辑", "编辑预测和 Copilot", "p", "L", "由 GitHub Copilot，或 Ollama、Claude、OpenAI、OpenRouter 模型补全。没有 Zed 自己的编辑预测。", ""], ["zed", "终端、任务、调试", "工具链选择器", "p", "S", "仅支持 Python 环境：venv、uv、Poetry 和 conda。", ""], ["zed", "AI 和协作", "实时协作", "p", "XL", "可共享打开的文档。没有共享项目、频道或通话，也还没有公共中继。", ""], ["zed", "工作区和界面", "设置文件和设置界面", "p", "M", "settings.json 涵盖编辑相关设置，其余只在首选项中。", ""], ["zed", "工作区和界面", "远程开发", "p", "M", "调试器不在服务器或容器中运行。", ""]];
 const SL={m:"缺失",p:"部分完成",s:"仅占位"};
 const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
 let RF="";

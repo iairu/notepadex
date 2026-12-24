@@ -1,0 +1,7 @@
+sh cp -r $SHOTS_DIR/files/notes . && cp -r $SHOTS_DIR/files/shapes/src Shapes && mv notes Notes
+open dark 1100x860 Notes/Garden.md
+run 900000
+sleep 0.4
+linked 1 Notes Shapes
+sleep 0.2
+shot synced-folders

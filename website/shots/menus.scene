@@ -1,0 +1,19 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x860 shapes/src/geometry.rs shapes/src/main.rs
+click Button:File
+shot file-menu
+key Escape
+click Button:Encoding
+hover "Character sets*"
+sleep 0.3
+shot encoding-menu
+key Escape
+key Escape
+click Button:Edit
+hover "Line Operations*"
+sleep 0.3
+shot line-operations-menu
+key Escape
+key Escape
+right-click 400,300
+shot editor-context-menu

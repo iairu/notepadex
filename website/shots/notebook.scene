@@ -1,0 +1,4 @@
+sh python3 $SHOTS_DIR/files/notebook.py
+open dark 1200x820 trips.ipynb
+sleep 1.5
+shot notebook

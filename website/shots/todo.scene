@@ -1,0 +1,11 @@
+sh cp -r $SHOTS_DIR/files/notes . && cp $SHOTS_DIR/files/board.md $SHOTS_DIR/files/tasks.md notes/
+sh d() { date -d "$1" +%F; }; sed -i "s/@TODAY/$(d today)/;s/@TOMORROW/$(d tomorrow)/;s/@SOON/$(d '4 days')/;s/@LATER/$(d '9 days')/;s/@PAST/$(d '3 days ago')/" notes/board.md notes/tasks.md
+open dark 1300x780 notes/board.md
+folder notes
+sleep 1
+shot kanban-board
+open dark 1300x780 notes/tasks.md
+folder notes
+run 927401
+sleep 1
+shot todo-calendar

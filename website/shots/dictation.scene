@@ -1,0 +1,4 @@
+open dark 1100x760
+run 953102
+sleep 0.4
+shot dictation-settings
