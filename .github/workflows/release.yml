@@ -248,13 +248,13 @@ jobs:
             dist/*.sha256
 
   # Optional: when no macOS runner is free (or the build fails) the release
-  # is published without the macOS packages; macos.yml adds them later.
-  # On an Intel Mac, which builds both halves of the program: the Apple
-  # silicon ones (macos-latest) are often all taken, and 0.6.7 got none.
+  # is published without the macOS packages; macos.yml adds them later. Not
+  # on an Intel Mac: that takes more than twice as long, and the release
+  # waits for it.
   macos:
     name: Package (macOS universal)
     needs: plan
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     timeout-minutes: 80
     continue-on-error: true
     steps:
@@ -267,7 +267,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          key: macos-intel
+          key: macos
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
