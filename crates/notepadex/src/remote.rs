@@ -252,7 +252,8 @@ pub fn root_label(root: &Path) -> Option<String> {
             .filter(|n| !n.is_empty())
             .map(|n| format!(": {n}"))
             .unwrap_or_default();
-        return Some(format!("{name} [Dev Container{of}]"));
+        let on = server.via.map(|v| format!(" on {v}")).unwrap_or_default();
+        return Some(format!("{name} [Dev Container{of}{on}]"));
     }
     Some(format!("{name} [{server}]"))
 }

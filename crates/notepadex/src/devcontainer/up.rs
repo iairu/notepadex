@@ -1,11 +1,13 @@
 //! Brings a dev container up, on a thread of its own: finds the one made
 //! before, or builds the image, adds the features, runs the container (or
 //! the Compose project) and the commands of devcontainer.json. What it
-//! does and what the programs say goes to the log.
+//! does and what the programs say goes to the log. All of it is done on the
+//! computer the folder is on (`host.rs`).
 
 use super::config::{self, text, texts, Labels, Vars};
 use super::features;
-use nex_core::container::{self, engine, inspect, metadata, run_engine};
+use super::host::{cache_dir, Host};
+use nex_core::container::{self, inspect, metadata};
 use nex_core::ssh::{Kind, Server};
 use serde_json::{json, Value};
 use std::io::Read;
@@ -29,7 +31,8 @@ pub enum Event {
 
 #[derive(Clone)]
 pub struct Request {
-    /// The folder of this computer.
+    /// The SSH server the folder is on; none: this computer.
+    pub via: Option<Server>,
     pub folder: PathBuf,
     pub config: PathBuf,
     /// Make the container anew.
@@ -45,24 +48,9 @@ pub struct Up {
 
 const CANCELLED: &str = "Cancelled";
 
-/// Where images' build files and features are kept.
-fn cache_dir() -> PathBuf {
-    let root = nex_core::ssh::cache_root();
-    root.parent().unwrap_or(&root).join("devcontainers")
-}
-
-/// The repository `folder` is in, else the folder.
-fn git_root(folder: &Path) -> PathBuf {
-    folder
-        .ancestors()
-        .find(|d| d.join(".git").exists())
-        .unwrap_or(folder)
-        .to_path_buf()
-}
-
 /// The container engine that answers: Docker, else Podman.
-pub fn find_engine() -> Result<Kind, String> {
-    let ask = |k| run_engine(k, &["version", "--format", "{{.Server.Version}}"]);
+pub fn find_engine(host: &Host) -> Result<Kind, String> {
+    let ask = |k| host.run_engine(k, &["version", "--format", "{{.Server.Version}}"]);
     let docker = match ask(Kind::Docker) {
         Ok(_) => return Ok(Kind::Docker),
         Err(e) => e,
@@ -70,20 +58,26 @@ pub fn find_engine() -> Result<Kind, String> {
     if ask(Kind::Podman).is_ok() {
         return Ok(Kind::Podman);
     }
-    Err(if docker.contains("was not found") {
-        docker
-    } else {
-        format!("Docker does not answer. Is it running?\n{docker}")
+    Err(match &host.via {
+        Some(via) if nex_core::ssh::which(via, "docker").is_none() => format!(
+            "Docker does not answer on {via}: it was not found there. Install Docker or Podman on the server.\n{docker}"
+        ),
+        Some(via) => format!(
+            "Docker does not answer on {via}. Is it running, and may your user there use it?\n{docker}"
+        ),
+        None if docker.contains("was not found") => docker,
+        None => format!("Docker does not answer. Is it running?\n{docker}"),
     })
 }
 
 /// An image's name with its registry for Podman, which does not take
 /// Docker Hub for granted.
-fn full_name(kind: Kind, image: &str) -> String {
+fn full_name(host: &Host, kind: Kind, image: &str) -> String {
     let first = image.split('/').next().unwrap_or("");
     let hosted = image.contains('/') && (first.contains(['.', ':']) || first == "localhost");
     // an image made here has its name in Podman too
-    if kind != Kind::Podman || hosted || run_engine(kind, &["image", "exists", image]).is_ok() {
+    if kind != Kind::Podman || hosted || host.run_engine(kind, &["image", "exists", image]).is_ok()
+    {
         image.to_string()
     } else if image.contains('/') {
         format!("docker.io/{image}")
@@ -93,18 +87,18 @@ fn full_name(kind: Kind, image: &str) -> String {
 }
 
 /// The files a container is made from, as one hash.
-fn hash_of(config: &Path, cfg: &Value) -> String {
+fn hash_of(host: &Host, config: &Path, cfg: &Value) -> String {
     let dir = config.parent().unwrap_or(Path::new("."));
     let mut files = vec![config.to_path_buf()];
-    files.extend(dockerfile(cfg).map(|d| dir.join(d)));
+    files.extend(dockerfile(cfg).map(|d| host.join(dir, d)));
     files.extend(
         texts(cfg.get("dockerComposeFile"))
             .iter()
-            .map(|f| dir.join(f)),
+            .map(|f| host.join(dir, f)),
     );
     let data: Vec<Vec<u8>> = files
         .iter()
-        .map(|f| std::fs::read(f).unwrap_or_default())
+        .map(|f| host.read(f).unwrap_or_default())
         .collect();
     let parts: Vec<&[u8]> = data.iter().map(Vec::as_slice).collect();
     config::short_hash(&parts, 16)
@@ -176,10 +170,13 @@ impl Up {
     /// of what it said when it failed.
     fn run(&self, mut cmd: Command) -> Result<String, String> {
         self.check()?;
-        let name = Path::new(cmd.get_program())
-            .file_stem()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let name = match &self.req.via {
+            Some(via) => format!("The command on {via}"),
+            None => Path::new(cmd.get_program())
+                .file_stem()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        };
         let mut child = cmd
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -262,10 +259,8 @@ impl Up {
         }
     }
 
-    fn engine<S: AsRef<std::ffi::OsStr>>(&self, kind: Kind, args: &[S]) -> Result<String, String> {
-        let mut c = engine(kind);
-        c.args(args).env("BUILDKIT_PROGRESS", "plain");
-        self.run(c)
+    fn engine<S: AsRef<str>>(&self, host: &Host, kind: Kind, args: &[S]) -> Result<String, String> {
+        self.run(host.engine(kind, args))
     }
 
     /// The whole of it.
@@ -275,23 +270,28 @@ impl Up {
     }
 
     fn up(&self) -> Result<(), String> {
-        let folder = std::fs::canonicalize(&self.req.folder)
-            .map_err(|e| format!("{}: {e}", self.req.folder.display()))?;
-        let config = std::fs::canonicalize(&self.req.config)
-            .map_err(|e| format!("{}: {e}", self.req.config.display()))?;
+        if let Some(via) = &self.req.via {
+            self.step(format!("Connecting to {via}"));
+        }
+        let host = &Host::reach(self.req.via.as_ref())?;
+        self.check()?;
+        let folder = host.canonicalize(&self.req.folder)?;
+        let config = host.canonicalize(&self.req.config)?;
         let local = config::plain_path(&folder);
         let config_path = config::plain_path(&config);
-        let raw = config::read(&config)?;
-        let kind = find_engine()?;
+        let raw = config::parse(&String::from_utf8_lossy(&host.read(&config)?))
+            .map_err(|e| format!("{config_path}: {e}"))?;
+        let kind = find_engine(host)?;
         self.step(format!(
-            "Using {} and {config_path}",
-            container::engine_name(kind)
+            "Using {} of {} and {config_path}",
+            container::engine_name(kind),
+            host.name()
         ));
 
         // the variables; the container's folder may use the others itself
-        let env = |k: &str| std::env::var(k).ok();
+        let env = |k: &str| host.env(k);
         let id = config::id(&local, &config_path);
-        let root = git_root(&folder);
+        let root = host.git_root(&folder);
         let vars = |container_folder| Vars {
             local_folder: &local,
             container_folder,
@@ -301,7 +301,7 @@ impl Up {
         let place = config::workspace(&vars("").fill(&raw), &folder, &root);
         let cfg = vars(&place.folder).fill(&raw);
         let place = config::workspace(&cfg, &folder, &root);
-        let hash = hash_of(&config, &raw);
+        let hash = hash_of(host, &config, &raw);
         let labels = Labels {
             folder: &local,
             config: &config_path,
@@ -309,10 +309,10 @@ impl Up {
             hash: &hash,
         };
 
-        let old = self.existing(kind, &local, &config_path)?;
+        let old = self.existing(host, kind, &local, &config_path)?;
         let made = match &old {
             Some((name, labels, running)) if !self.req.rebuild => {
-                let server = Server::container(kind, name).ok_or("a container without a name")?;
+                let server = named(host, kind, name)?;
                 self.step(format!("Opening container {name}"));
                 container::allow_start(&server);
                 if labels[container::LABEL_HASH]
@@ -328,16 +328,16 @@ impl Up {
                 }
             }
             _ => {
-                self.initialize(&cfg, &folder)?;
+                self.initialize(host, &cfg, &folder)?;
                 let old = old.as_ref().map(|(n, _, _)| n.as_str());
                 let server = if cfg.get("dockerComposeFile").is_some() {
-                    self.compose(kind, &cfg, &config, &place, &labels, old)?
+                    self.compose(host, kind, &cfg, &config, &place, &labels, old)?
                 } else {
-                    self.single(kind, &cfg, &config, &place, &labels, old)?
+                    self.single(host, kind, &cfg, &config, &place, &labels, old)?
                 };
                 container::allow_start(&server);
                 nex_core::ssh::forget(&server);
-                let v = inspect(kind, &server.host)?;
+                let v = inspect(&server)?;
                 let l = &v["Config"]["Labels"];
                 let meta = metadata(l[container::LABEL_METADATA].as_str());
                 container::started(&server, container::stop_args(&server.host, &meta, l));
@@ -348,19 +348,20 @@ impl Up {
                 }
             }
         };
-        self.lifecycle(&made, &place)
+        self.lifecycle(host, &made, &place)
     }
 
     /// The container made for this folder and configuration before: its
     /// name, labels and whether it runs.
     fn existing(
         &self,
+        host: &Host,
         kind: Kind,
         folder: &str,
         config: &str,
     ) -> Result<Option<(String, Value, bool)>, String> {
         let filter = format!("label={}", container::LABEL_FOLDER);
-        let ids = run_engine(kind, &["ps", "-aq", "--filter", &filter])?;
+        let ids = host.run_engine(kind, &["ps", "-aq", "--filter", &filter])?;
         let ids: Vec<&str> = ids.split_whitespace().collect();
         if ids.is_empty() {
             return Ok(None);
@@ -368,13 +369,14 @@ impl Up {
         let mut args = vec!["container", "inspect"];
         args.extend(ids);
         // one that went away meanwhile fails it
-        let list: Value = run_engine(kind, &args)
+        let list: Value = host
+            .run_engine(kind, &args)
             .ok()
             .and_then(|o| serde_json::from_str(&o).ok())
             .unwrap_or_default();
         // Windows does not tell c:\ from C:\, and VS Code writes the first
         let same = |a: &str, b: &str| {
-            if cfg!(windows) {
+            if host.windows() {
                 a.eq_ignore_ascii_case(b)
             } else {
                 a == b
@@ -399,53 +401,49 @@ impl Up {
         }))
     }
 
-    /// `initializeCommand`, on this computer.
-    fn initialize(&self, cfg: &Value, folder: &Path) -> Result<(), String> {
-        for (name, cmd) in host_commands(cfg.get("initializeCommand")) {
+    /// `initializeCommand`, on the computer the folder is on.
+    fn initialize(&self, host: &Host, cfg: &Value, folder: &Path) -> Result<(), String> {
+        for (name, cmd) in host_commands(cfg.get("initializeCommand"), host.windows()) {
             self.step(format!(
-                "Running initializeCommand{} on this computer",
+                "Running initializeCommand{} on {}",
                 if name.is_empty() {
                     String::new()
                 } else {
                     format!(" ({name})")
-                }
+                },
+                host.name()
             ));
-            let mut c = Command::new(&cmd[0]);
-            c.args(&cmd[1..]).current_dir(config::plain_path(folder));
-            #[cfg(windows)]
-            {
-                use std::os::windows::process::CommandExt;
-                const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-                c.creation_flags(CREATE_NO_WINDOW);
-            }
-            self.run(c).map_err(|e| format!("initializeCommand: {e}"))?;
+            self.run(host.program(&cmd, folder))
+                .map_err(|e| format!("initializeCommand: {e}"))?;
         }
         Ok(())
     }
 
-    fn image_details(&self, kind: Kind, image: &str) -> Result<Value, String> {
-        run_engine(kind, &["image", "inspect", image]).and_then(|o| {
-            serde_json::from_str::<Value>(&o)
-                .ok()
-                .and_then(|v| v.get(0).cloned())
-                .ok_or_else(|| format!("{image}: no details"))
-        })
+    fn image_details(&self, host: &Host, kind: Kind, image: &str) -> Result<Value, String> {
+        host.run_engine(kind, &["image", "inspect", image])
+            .and_then(|o| {
+                serde_json::from_str::<Value>(&o)
+                    .ok()
+                    .and_then(|v| v.get(0).cloned())
+                    .ok_or_else(|| format!("{image}: no details"))
+            })
     }
 
     /// Fetches `image` unless it is here.
-    fn pull(&self, kind: Kind, image: &str) -> Result<Value, String> {
-        if let Ok(d) = self.image_details(kind, image) {
+    fn pull(&self, host: &Host, kind: Kind, image: &str) -> Result<Value, String> {
+        if let Ok(d) = self.image_details(host, kind, image) {
             return Ok(d);
         }
         self.step(format!("Pulling {image}"));
-        self.engine(kind, &["pull", image])?;
-        self.image_details(kind, image)
+        self.engine(host, kind, &["pull", image])?;
+        self.image_details(host, kind, image)
     }
 
     /// The image `base` with the features of the configuration on it: its
     /// name (`base` without any), and the whole metadata.
     fn with_features(
         &self,
+        host: &Host,
         kind: Kind,
         cfg: &Value,
         config: &Path,
@@ -463,11 +461,15 @@ impl Up {
             meta.push(own);
             return Ok((base.to_string(), meta));
         };
+        let cache = cache_dir().join("features");
         let list = features::resolve(
             wanted,
             &texts(cfg.get("overrideFeatureInstallOrder")),
-            config.parent().unwrap_or(Path::new(".")),
-            &cache_dir().join("features"),
+            &|dir| {
+                let config_dir = config.parent().unwrap_or(Path::new("."));
+                host.folder_here(&host.join(config_dir, dir), &cache)
+            },
+            &cache,
             &|line| self.step(line),
         )?;
         self.check()?;
@@ -486,8 +488,12 @@ impl Up {
             .map_err(|e| format!("{}: {e}", dir.display()))?;
         self.step(format!("Installing {} features", list.len()));
         let image = format!("{tag}-features");
-        let dir = dir.to_string_lossy().into_owned();
-        let built = self.engine(kind, &["build", "-t", &image, &dir]);
+        let built = host.send_folder(&dir, tag).and_then(|sent| {
+            let context = sent.to_string_lossy();
+            let built = self.engine(host, kind, &["build", "-t", &image, &context]);
+            host.drop_folder(&sent);
+            built
+        });
         let _ = std::fs::remove_dir_all(&dir);
         built?;
         Ok((image, meta))
@@ -496,6 +502,7 @@ impl Up {
     /// A configuration with an image or a Dockerfile.
     fn single(
         &self,
+        host: &Host,
         kind: Kind,
         cfg: &Value,
         config: &Path,
@@ -508,11 +515,11 @@ impl Up {
         let base = if let Some(file) = dockerfile(cfg) {
             let empty = Value::Null;
             let build = cfg.get("build").unwrap_or(&empty);
-            let file = dir.join(file);
+            let file = host.join(dir, file);
             // the context is said from the configuration's folder
             let context = text(build, "context")
                 .or_else(|| text(cfg, "context"))
-                .map(|c| dir.join(c))
+                .map(|c| host.join(dir, c))
                 .unwrap_or_else(|| dir.to_path_buf());
             let mut a: Vec<String> = vec![
                 "build".into(),
@@ -539,21 +546,21 @@ impl Up {
             a.extend(texts(build.get("options")));
             a.push(config::plain_path(&context));
             self.step(format!("Building {}", file.display()));
-            self.engine(kind, &a)?;
+            self.engine(host, kind, &a)?;
             default_name.clone()
         } else {
             let image = text(cfg, "image")
                 .ok_or("devcontainer.json names no image, Dockerfile or Compose file")?;
-            full_name(kind, image)
+            full_name(host, kind, image)
         };
-        let details = self.pull(kind, &base)?;
+        let details = self.pull(host, kind, &base)?;
         let (image, meta) =
-            self.with_features(kind, cfg, config, &base, &details, &default_name)?;
+            self.with_features(host, kind, cfg, config, &base, &details, &default_name)?;
 
         // the old one goes when the new image is there
         if let Some(old) = old {
             self.step(format!("Removing container {old}"));
-            self.engine(kind, &["rm", "-f", old])?;
+            self.engine(host, kind, &["rm", "-f", old])?;
         }
         let name = old.unwrap_or(&default_name);
         let remote_user = container::last_text(&meta, "remoteUser")
@@ -561,10 +568,10 @@ impl Up {
             .or_else(|| text(&details["Config"], "User").map(str::to_string))
             .unwrap_or_else(|| "root".into());
         let mut more: Vec<String> = Vec::new();
-        if kind == Kind::Podman && cfg!(target_os = "linux") {
+        if kind == Kind::Podman && host.linux() {
             // rootless Podman: this user is the same one inside
             more.extend(["--security-opt".into(), "label=disable".into()]);
-            if remote_user != "root" && host_ids().is_some_and(|(u, _)| u != 0) {
+            if remote_user != "root" && host.ids().is_some_and(|(u, _)| u != 0) {
                 more.push("--userns=keep-id".into());
                 // its own entry for that user would hold the number that
                 // `same_user` gives the container's
@@ -573,21 +580,22 @@ impl Up {
         }
         self.step("Starting the container");
         let args = config::run_args(name, cfg, &meta, place, labels, &image, &details, &more);
-        let out = self.engine(kind, &args)?;
+        let out = self.engine(host, kind, &args)?;
         let id = out.trim().lines().last().unwrap_or("").to_string();
-        let real = inspect(kind, &id)?["Name"]
+        let real = inspect(&named(host, kind, &id)?)?["Name"]
             .as_str()
             .unwrap_or(name)
             .trim_start_matches('/')
             .to_string();
-        let server = Server::container(kind, &real).ok_or("a container without a name")?;
-        self.same_user(&server, &meta, &remote_user);
+        let server = named(host, kind, &real)?;
+        self.same_user(host, &server, &meta, &remote_user);
         Ok(server)
     }
 
     /// A configuration with Docker Compose files.
     fn compose(
         &self,
+        host: &Host,
         kind: Kind,
         cfg: &Value,
         config: &Path,
@@ -600,7 +608,7 @@ impl Up {
             .ok_or("devcontainer.json names no \"service\" of its Compose file")?;
         let files: Vec<PathBuf> = texts(cfg.get("dockerComposeFile"))
             .iter()
-            .map(|f| dir.join(f))
+            .map(|f| host.join(dir, f))
             .collect();
         let first = files.first().ok_or("dockerComposeFile is empty")?;
         let mut base: Vec<String> = vec!["compose".into()];
@@ -615,13 +623,14 @@ impl Up {
         let read = |base: &[String]| -> Result<Value, String> {
             let a = with(base, &["config", "--format", "json"]);
             let a: Vec<&str> = a.iter().map(String::as_str).collect();
-            let out = run_engine(kind, &a)?;
+            let out = host.run_engine(kind, &a)?;
             serde_json::from_str(&out).map_err(|e| format!("The Compose files: {e}"))
         };
         let mut project = read(&base)?;
         // every project that keeps its files in .devcontainer would be
         // "devcontainer": name it by the folder above, as VS Code does
-        let in_dir = std::fs::canonicalize(first)
+        let in_dir = host
+            .canonicalize(first)
             .ok()
             .and_then(|f| Some(f.parent()?.to_path_buf()))
             .filter(|d| d.file_name().is_some_and(|n| n == ".devcontainer"));
@@ -649,11 +658,11 @@ impl Up {
             .unwrap_or_else(|| format!("{name}-{service}"));
         if of.get("build").is_some_and(|b| !b.is_null()) {
             self.step(format!("Building service {service}"));
-            self.engine(kind, &with(&base, &["build", service]))?;
+            self.engine(host, kind, &with(&base, &["build", service]))?;
         }
-        let details = self.pull(kind, &image)?;
+        let details = self.pull(host, kind, &image)?;
         let tag = config::container_name(labels.folder, labels.config);
-        let (built, meta) = self.with_features(kind, cfg, config, &image, &details, &tag)?;
+        let (built, meta) = self.with_features(host, kind, cfg, config, &image, &details, &tag)?;
         let over = config::compose_override(
             service,
             of,
@@ -663,11 +672,7 @@ impl Up {
             (built != image).then_some(built.as_str()),
             &details,
         );
-        let dir = cache_dir().join("compose");
-        let file = dir.join(format!("{tag}.yml"));
-        std::fs::create_dir_all(&dir)
-            .and_then(|_| std::fs::write(&file, format!("{over:#}")))
-            .map_err(|e| format!("{}: {e}", file.display()))?;
+        let file = host.write_cached("compose", &format!("{tag}.yml"), &format!("{over:#}"))?;
         base.extend(["-f".into(), config::plain_path(&file)]);
         self.step("Starting the services");
         let mut a = with(&base, &["up", "-d"]);
@@ -679,9 +684,9 @@ impl Up {
             a.extend(run.iter().filter(|s| *s != service).cloned());
             a.push(service.to_string());
         }
-        self.engine(kind, &a)?;
+        self.engine(host, kind, &a)?;
         let find = |more: &str| {
-            run_engine(
+            host.run_engine(
                 kind,
                 &[
                     "ps",
@@ -702,31 +707,30 @@ impl Up {
                 format!("Service {service} started and ended at once. Give it a command that keeps running, or set \"overrideCommand\": true in devcontainer.json.")
             })?
             .to_string();
-        let v = inspect(kind, &id)?;
+        let v = inspect(&named(host, kind, &id)?)?;
         let real = v["Name"].as_str().unwrap_or("").trim_start_matches('/');
-        let server = Server::container(kind, real).ok_or("a container without a name")?;
+        let server = named(host, kind, real)?;
         let user = container::last_text(&meta, "remoteUser")
             .or_else(|| text(&v["Config"], "User").map(str::to_string))
             .unwrap_or_else(|| "root".into());
-        self.same_user(&server, &meta, &user);
+        self.same_user(host, &server, &meta, &user);
         Ok(server)
     }
 
-    /// `updateRemoteUserUID`: on Linux the files mounted in belong to this
-    /// computer's user, so the container's gets the same numbers.
-    fn same_user(&self, server: &Server, meta: &[Value], user: &str) {
+    /// `updateRemoteUserUID`: on Linux the files mounted in belong to the
+    /// host's user, so the container's gets the same numbers.
+    fn same_user(&self, host: &Host, server: &Server, meta: &[Value], user: &str) {
         let wanted = config::last_bool(meta, "updateRemoteUserUID") != Some(false);
         let user = user.split(':').next().unwrap_or("");
-        if !cfg!(target_os = "linux") || !wanted || ["", "root", "0"].contains(&user) {
+        if !host.linux() || !wanted || ["", "root", "0"].contains(&user) {
             return;
         }
-        let Some((uid, gid)) = host_ids().filter(|(u, _)| *u != 0) else {
+        let Some((uid, gid)) = host.ids().filter(|(u, _)| *u != 0) else {
             return;
         };
         let script = uid_script(user, uid, gid);
-        let mut c = engine(server.kind);
-        c.args(container::exec_as(server, "root", &script));
-        if let Err(e) = self.run(c) {
+        let args = container::exec_as(server, "root", &script);
+        if let Err(e) = self.engine(host, server.kind, &args) {
             self.step(format!(
                 "The user {user} keeps its own number, so files may not be writable: {e}"
             ));
@@ -744,11 +748,11 @@ impl Up {
     /// The commands of devcontainer.json for a container that was made,
     /// started or only opened. The folder opens after the one of
     /// `waitFor`; the others go on meanwhile.
-    fn lifecycle(&self, made: &Made, place: &config::Workspace) -> Result<(), String> {
+    fn lifecycle(&self, host: &Host, made: &Made, place: &config::Workspace) -> Result<(), String> {
         let server = &made.server;
         // one that was stopped is started here, with its postStartCommand
         let info = container::info(server)?;
-        let v = inspect(server.kind, &server.host)?;
+        let v = inspect(server)?;
         let meta = metadata(v["Config"]["Labels"][container::LABEL_METADATA].as_str());
         let folder = if info.workspace.is_empty() {
             place.folder.clone()
@@ -761,7 +765,7 @@ impl Up {
             ));
         }
         if made.created {
-            let _ = self.inside(server, "", &git_script(&place.root, &folder));
+            let _ = self.inside(server, "", &git_script(host, &place.root, &folder));
         }
         let first = match (made.created, made.started) {
             (true, _) => 0,
@@ -845,25 +849,17 @@ impl Up {
     }
 }
 
-/// The numbers of this computer's user and group.
-#[cfg(unix)]
-fn host_ids() -> Option<(u32, u32)> {
-    let id = |flag: &str| {
-        let out = Command::new("id").arg(flag).output().ok()?;
-        String::from_utf8_lossy(&out.stdout).trim().parse().ok()
-    };
-    Some((id("-u")?, id("-g")?))
+/// Container `name` of the host.
+fn named(host: &Host, kind: Kind, name: &str) -> Result<Server, String> {
+    Server::container(kind, name)
+        .map(|s| s.on(host.via.as_ref()))
+        .ok_or_else(|| "a container without a name".into())
 }
 
-#[cfg(not(unix))]
-fn host_ids() -> Option<(u32, u32)> {
-    None
-}
-
-/// `initializeCommand` as programs of this computer.
-pub fn host_commands(v: Option<&Value>) -> Vec<(String, Vec<String>)> {
+/// `initializeCommand` as programs of the host, one with Windows or not.
+pub fn host_commands(v: Option<&Value>, windows: bool) -> Vec<(String, Vec<String>)> {
     let one = |v: &Value| match v {
-        Value::String(s) if !s.trim().is_empty() => Some(if cfg!(windows) {
+        Value::String(s) if !s.trim().is_empty() => Some(if windows {
             vec!["cmd.exe".into(), "/C".into(), s.clone()]
         } else {
             vec!["/bin/sh".into(), "-c".into(), s.clone()]
@@ -901,23 +897,8 @@ true"#
 
 /// Tells the container's git that the mounted folder is fine to use, and
 /// who commits, when it does not know.
-fn git_script(root: &str, folder: &str) -> String {
+fn git_script(host: &Host, root: &str, folder: &str) -> String {
     use nex_core::ssh::quote;
-    let mine = |key: &str| {
-        let mut c = Command::new("git");
-        c.args(["config", "--global", key]).stdin(Stdio::null());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            c.creation_flags(CREATE_NO_WINDOW);
-        }
-        c.output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-            .filter(|v| !v.is_empty())
-    };
     let mut s = String::from("command -v git >/dev/null 2>&1 || exit 0\n");
     let mut dirs = vec![root, folder];
     dirs.dedup();
@@ -928,7 +909,7 @@ fn git_script(root: &str, folder: &str) -> String {
         ));
     }
     for key in ["user.name", "user.email"] {
-        if let Some(v) = mine(key) {
+        if let Some(v) = host.git_config(key) {
             s.push_str(&format!(
                 "git config --global {key} >/dev/null || git config --global {key} {}\n",
                 quote(&v)
@@ -939,8 +920,8 @@ fn git_script(root: &str, folder: &str) -> String {
 }
 
 /// The configuration as the log or a question shows it: what it is made
-/// from, and what it does beyond the container.
-pub fn summary(cfg: &Value) -> (String, Vec<String>) {
+/// from, and what it does beyond the container, on server `via` or here.
+pub fn summary(cfg: &Value, via: Option<&Server>) -> (String, Vec<String>) {
     let what = if let Some(i) = text(cfg, "image") {
         format!("Image {i}")
     } else if let Some(d) = dockerfile(cfg) {
@@ -954,17 +935,21 @@ pub fn summary(cfg: &Value) -> (String, Vec<String>) {
     } else {
         "No image, Dockerfile or Compose file".into()
     };
+    let host = super::host::name(via);
     let mut notes = Vec::new();
-    for (_, c) in host_commands(cfg.get("initializeCommand")) {
+    let windows = via.is_none() && cfg!(windows);
+    for (_, c) in host_commands(cfg.get("initializeCommand"), windows) {
         let line = match &c[..] {
             [_, flag, line] if flag == "-c" || flag == "/C" => line.clone(),
             all => all.join(" "),
         };
-        notes.push(format!("Runs on this computer: {line}"));
+        notes.push(format!("Runs on {host}: {line}"));
     }
     let args = texts(cfg.get("runArgs"));
     if cfg.get("privileged") == Some(&json!(true)) || args.iter().any(|a| a == "--privileged") {
-        notes.push("Runs privileged: the container has full access to this computer".into());
+        notes.push(format!(
+            "Runs privileged: the container has full access to {host}"
+        ));
     }
     for m in cfg
         .get("mounts")
@@ -974,7 +959,7 @@ pub fn summary(cfg: &Value) -> (String, Vec<String>) {
     {
         let m = m.as_str().map(str::to_string).unwrap_or(m.to_string());
         if m.contains("bind") {
-            notes.push(format!("Mounts from this computer: {m}"));
+            notes.push(format!("Mounts from {host}: {m}"));
         }
     }
     if let Some(f) = cfg.get("features").and_then(Value::as_object) {

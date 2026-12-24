@@ -465,7 +465,11 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
                 child: None,
                 client: Files::Container(files),
             })
-            .map_err(|e| (e, false));
+            .map_err(|e| {
+                // that of the server it runs on
+                let auth = server.via.is_some() && refused(&e);
+                (e, auth)
+            });
     }
     let mut cmd = Command::new(nex_core::ssh::ssh_program());
     cmd.args(ssh_args(server, password.is_some()))
@@ -533,6 +537,13 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
             Err(explain(&text, &e))
         }
     }
+}
+
+/// Whether ssh says that the server refused the login.
+pub fn refused(said: &str) -> bool {
+    ["Permission denied (", "Too many authentication failures"]
+        .iter()
+        .any(|m| said.contains(m))
 }
 
 /// The lines of ssh's stderr worth showing, and whether the login was

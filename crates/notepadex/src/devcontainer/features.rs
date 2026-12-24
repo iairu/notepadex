@@ -171,7 +171,7 @@ fn unpack(data: &[u8], dir: &Path) -> Result<(), String> {
 }
 
 /// The files of `data`, kept in the cache folder by their hash.
-fn keep(data: &[u8], cache: &Path) -> Result<PathBuf, String> {
+pub fn keep(data: &[u8], cache: &Path) -> Result<PathBuf, String> {
     let dir = cache.join(super::config::short_hash(&[data], 32));
     if !dir.join("devcontainer-feature.json").is_file() {
         let half = cache.join(format!(".{}", std::process::id()));
@@ -183,9 +183,12 @@ fn keep(data: &[u8], cache: &Path) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-fn fetch(reference: &str, config_dir: &Path, cache: &Path) -> Result<PathBuf, String> {
+/// Finds the folder a feature like `./name` is in, on this computer.
+type Folder<'a> = &'a dyn Fn(&str) -> Result<PathBuf, String>;
+
+fn fetch(reference: &str, folder: Folder, cache: &Path) -> Result<PathBuf, String> {
     if reference.starts_with("./") || reference.starts_with("../") {
-        return Ok(config_dir.join(reference));
+        return folder(reference);
     }
     if reference.starts_with("https://") {
         return keep(&get(&agent(), reference, "*/*", &mut None)?, cache);
@@ -215,11 +218,11 @@ fn fetch(reference: &str, config_dir: &Path, cache: &Path) -> Result<PathBuf, St
 }
 
 /// Fetches `wanted` (`features` of devcontainer.json) and what they depend
-/// on, in the order they are installed.
+/// on, in the order they are installed. `folder` finds the project's own.
 pub fn resolve(
     wanted: &Map<String, Value>,
     order: &[String],
-    config_dir: &Path,
+    folder: Folder,
     cache: &Path,
     log: &dyn Fn(String),
 ) -> Result<Vec<Feature>, String> {
@@ -240,8 +243,8 @@ pub fn resolve(
             continue;
         }
         log(format!("Fetching feature {reference}"));
-        let dir = fetch(&reference, config_dir, cache)
-            .map_err(|e| format!("Feature {reference}: {e}"))?;
+        let dir =
+            fetch(&reference, folder, cache).map_err(|e| format!("Feature {reference}: {e}"))?;
         let manifest = super::config::read(&dir.join("devcontainer-feature.json"))
             .map_err(|e| format!("Feature {reference}: {e}"))?;
         if !dir.join("install.sh").is_file() {
