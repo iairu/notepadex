@@ -50,6 +50,22 @@
 
 NotepadEX is a source code editor written from the ground up in Rust. The EX stands for *extensible* and *extended*: the first goal is a complete, familiar classic editor, and the second is to build new features and new platforms on top of that.
 
+## In one window
+
+<p align="center">
+  <a href="docs/images/workspace.png"><img alt="NotepadEX in dark mode with the Explorer on the left, a draw.io diagram, an Excalidraw drawing, a Markdown note and a log file in split views, and the Graph View on the right" src="docs/images/workspace.png" width="100%"></a>
+</p>
+
+Diagrams, a drawing, notes and a large log, open side by side without a plugin:
+
+- **Explorer** (left): Open Editors with the number of unsaved files, the folder tree, and the Outline and Timeline of the current file.
+- **draw.io diagrams** (top): `.drawio` files open and save in an editor of their own, with a searchable shape library, pages, layers, and fill, gradient and stroke settings.
+- **Excalidraw drawings** (bottom left): freehand pen, shapes, arrows and text in the hand-drawn style, with fill patterns, sloppiness, edges and arrow types.
+- **Live Markdown editing** (bottom right): headings and lists are rendered while you type, with a formatting bar for links, pictures, tables, formulas and more. The colored bars in the margin mark changed lines.
+- **Log viewer** (below the note): 725,473 lines with a count for each level. Here Info is hidden, which leaves the errors and warnings. It also filters, highlights, jumps to a time, follows the file as it grows, and merges in more logs with Add Log.
+- **Graph View** (right): the notes in the folder and the links between them, 282 notes and 86 links here, for the whole folder or only around the current note.
+- **Around them:** split views in any shape, a search box in the title bar, and the classic menus and toolbar, with menus for Notepad++ plugins, Zed extensions and AI agents.
+
 ## Project status
 
 **NotepadEX is in early development.** The [latest release](https://github.com/iairu/notepadex/releases/latest), v0.6.0, is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
