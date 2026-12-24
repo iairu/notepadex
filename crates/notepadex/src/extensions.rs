@@ -447,7 +447,7 @@ fn set_theme(app: &mut App, name: Option<&str>) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn install_dev(app: &mut App, _ctx: &egui::Context) {
+pub fn install_dev(app: &mut App, _ctx: &egui::Context) {
     let Some(dir) = rfd::FileDialog::new()
         .set_title("Install Dev Extension: choose the folder with extension.toml")
         .pick_folder()
@@ -472,7 +472,7 @@ fn install_dev(app: &mut App, _ctx: &egui::Context) {
 /// The browser asks for the folder; its files are packed as a downloaded
 /// extension is.
 #[cfg(target_arch = "wasm32")]
-fn install_dev(app: &mut App, ctx: &egui::Context) {
+pub fn install_dev(app: &mut App, ctx: &egui::Context) {
     use nex_core::fs;
     crate::platform::pick_folder_then(app, ctx, |_, _, dir| {
         let root = dir.clone();
@@ -622,6 +622,17 @@ pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, Stri
     });
 }
 
+/// Asks the registry for the extensions that match `query`, off the UI
+/// thread.
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+pub fn find(
+    query: &'static str,
+    filter: Option<Provides>,
+    done: impl FnOnce(Result<Vec<nex_ext::registry::Entry>, String>) + Send + 'static,
+) {
+    std::thread::spawn(move || done(nex_ext::registry::search(query, filter)));
+}
+
 #[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
 pub fn install_all(_app: &mut App, _ctx: &egui::Context, _wanted: Vec<(String, String)>) {}
 
@@ -641,18 +652,24 @@ fn get(url: &str, done: impl FnOnce(Result<Vec<u8>, String>) + 'static) {
 }
 
 #[cfg(target_arch = "wasm32")]
+pub fn find(
+    query: &str,
+    filter: Option<Provides>,
+    done: impl FnOnce(Result<Vec<nex_ext::registry::Entry>, String>) + 'static,
+) {
+    get(&nex_ext::registry::search_url(query, filter), move |r| {
+        done(r.and_then(|b| nex_ext::registry::parse_search(&String::from_utf8_lossy(&b))));
+    });
+}
+
+#[cfg(target_arch = "wasm32")]
 fn search(ext: &mut Extensions, ctx: &egui::Context) {
     let (tx, rx) = std::sync::mpsc::channel();
     let wake = ctx.clone();
-    get(
-        &nex_ext::registry::search_url(&ext.search, ext.filter),
-        move |r| {
-            let list =
-                r.and_then(|b| nex_ext::registry::parse_search(&String::from_utf8_lossy(&b)));
-            let _ = tx.send(Done::Search(list));
-            wake.request_repaint();
-        },
-    );
+    find(&ext.search, ext.filter, move |list| {
+        let _ = tx.send(Done::Search(list));
+        wake.request_repaint();
+    });
     ext.job = Some(rx);
     ext.busy = Some("Searching...".into());
     ext.message = None;
@@ -724,6 +741,16 @@ pub fn uninstall(store: &mut Store, id: &str) -> Result<(), String> {
     #[cfg(target_arch = "wasm32")]
     crate::platform::web_extensions::forget(id);
     store.uninstall(id)
+}
+
+/// What came of the installs under way, once they are done.
+#[cfg(target_arch = "wasm32")]
+pub fn finished(app: &mut App) -> Option<String> {
+    poll(&mut app.extensions);
+    match app.extensions.job {
+        Some(_) => None,
+        None => Some(app.extensions.message.clone().unwrap_or_default().0),
+    }
 }
 
 /// Extensions can be downloaded here.

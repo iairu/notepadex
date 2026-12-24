@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
+#[path = "web_project.rs"]
+mod project;
+
 #[wasm_bindgen(module = "/src/web.js")]
 extern "C" {
     #[wasm_bindgen(js_name = startWorker, catch)]
@@ -25,12 +28,14 @@ extern "C" {
     fn post_to_worker(worker: &JsValue, text: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(js_name = stopWorker)]
     fn stop_worker(worker: &JsValue);
+    #[wasm_bindgen(js_name = hasFocus)]
+    fn has_focus() -> bool;
 }
 
 enum Running {
     Worker(Worker),
     /// The built-in engine runs in the app itself, and answers at once.
-    BuiltIn(Engine),
+    BuiltIn(Box<Engine>),
 }
 
 struct Worker {
@@ -51,7 +56,9 @@ pub fn start(script: &str, conn: u64, inbound: impl Fn(Inbound) + 'static) -> Re
     let inbound = Rc::new(inbound);
     let out = inbound.clone();
     let received = Closure::<dyn FnMut(String)>::new(move |text: String| {
-        let message = serde_json::from_str::<Value>(&text).ok();
+        let message = serde_json::from_str::<Value>(&text)
+            .ok()
+            .filter(|m| !project::take(conn, m));
         if let Some(m) = message.and_then(|v| classify(conn, v)) {
             out(m);
         }
@@ -81,7 +88,7 @@ pub fn start_built_in(conn: u64, keywords: Option<Keywords>, inbound: impl Fn(In
         }),
         keywords,
     );
-    WORKERS.with(|w| w.borrow_mut().insert(conn, Running::BuiltIn(engine)));
+    WORKERS.with(|w| w.borrow_mut().insert(conn, Running::BuiltIn(Box::new(engine))));
 }
 
 pub fn post(conn: u64, message: &Value) -> io::Result<()> {
@@ -97,7 +104,20 @@ pub fn post(conn: u64, message: &Value) -> io::Result<()> {
     })
 }
 
+/// Once a frame: what waited for files goes on.
+pub fn go_on() {
+    project::go_on(has_focus());
+    WORKERS.with(|w| {
+        for running in w.borrow_mut().values_mut() {
+            if let Running::BuiltIn(engine) = running {
+                engine.go_on();
+            }
+        }
+    });
+}
+
 pub fn stop(conn: u64) {
+    project::forget(conn);
     if let Some(Running::Worker(r)) = WORKERS.with(|w| w.borrow_mut().remove(&conn)) {
         stop_worker(&r.worker);
     }

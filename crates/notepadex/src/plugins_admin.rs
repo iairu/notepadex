@@ -34,16 +34,19 @@ struct Row {
     about: String,
 }
 
-#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
 type Job = std::sync::mpsc::Receiver<Result<Option<Vec<nex_ext::registry::Entry>>, String>>;
 
 #[derive(Default)]
 pub struct PluginsAdmin {
     /// The registry's list, once it came.
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     list: Option<Vec<nex_ext::registry::Entry>>,
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     job: Option<Job>,
+    /// The Zed Extensions Manager installs what was chosen here.
+    #[cfg(target_arch = "wasm32")]
+    installing: bool,
     /// What is going on, or went wrong, for the box below the list.
     status: Option<String>,
     /// nppPluginList, once it came (Windows).
@@ -309,15 +312,15 @@ fn name_of(line: &str) -> &str {
 
 /// Asks the registry for its list, off the UI thread.
 fn fetch(app: &mut App, ctx: &egui::Context) {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     {
         if app.plugins_admin.list.is_some() || app.plugins_admin.job.is_some() {
             return;
         }
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(nex_ext::registry::search("", None).map(Some));
+        crate::extensions::find("", None, move |list| {
+            let _ = tx.send(list.map(Some));
             ctx.request_repaint();
         });
         app.plugins_admin.job = Some(rx);
@@ -327,7 +330,7 @@ fn fetch(app: &mut App, ctx: &egui::Context) {
     if NPP_PLUGINS && app.plugins_admin.npp_list.is_none() && app.plugins_admin.npp_job.is_none() {
         npp_start(app, ctx, None, || Ok(crate::npp::list::fetch()));
     }
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+    #[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
     {
         let _ = ctx;
         app.plugins_admin.status = Some("The plugin list is available in the desktop app.".into());
@@ -354,7 +357,16 @@ fn start(
 }
 
 fn poll(app: &mut App) -> bool {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(target_arch = "wasm32")]
+    if app.plugins_admin.installing {
+        let Some(said) = crate::extensions::finished(app) else {
+            return false;
+        };
+        app.plugins_admin.installing = false;
+        app.plugins_admin.status = Some(said);
+        return true;
+    }
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     {
         let Some(rx) = &app.plugins_admin.job else {
             return false;
@@ -376,7 +388,7 @@ fn poll(app: &mut App) -> bool {
         }
         true
     }
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+    #[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
     {
         let _ = app;
         false
@@ -443,7 +455,7 @@ fn extension_rows(app: &App, tab: usize) -> Vec<Row> {
             })
             .collect(),
         _ => {
-            #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+            #[cfg(any(target_arch = "wasm32", feature = "registry"))]
             {
                 let Some(list) = &app.plugins_admin.list else {
                     return Vec::new();
@@ -470,7 +482,7 @@ fn extension_rows(app: &App, tab: usize) -> Vec<Row> {
                     })
                     .collect()
             }
-            #[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+            #[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
             Vec::new()
         }
     }
@@ -483,14 +495,14 @@ fn fill(app: &mut App) {
         .and_then(|s| s.selected.get(TABS).copied())
         .unwrap_or(0);
     let rows = rows(app, tab);
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     let count = app
         .plugins_admin
         .list
         .as_ref()
         .map(|l| l.len().to_string())
         .unwrap_or_default();
-    #[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+    #[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
     let count = String::new();
     #[cfg(not(target_arch = "wasm32"))]
     let count = match (&app.plugins_admin.npp_list, NPP_PLUGINS) {
@@ -742,6 +754,13 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
             }
         }
         Some("IDC_PLUGINADM_INSTALL" | "IDC_PLUGINADM_UPDATE") if !ids.is_empty() => {
+            #[cfg(target_arch = "wasm32")]
+            if !app.plugins_admin.installing {
+                let wanted = ids.iter().map(|id| (id.clone(), id.clone())).collect();
+                crate::extensions::install_all(app, ctx, wanted);
+                app.plugins_admin.installing = true;
+                app.plugins_admin.status = Some("Installing...".into());
+            }
             #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
             {
                 let root = app.extensions.store.root.clone();
@@ -842,11 +861,5 @@ pub fn import(app: &mut App, ctx: &egui::Context) {
         }
     }
     #[cfg(target_arch = "wasm32")]
-    {
-        let _ = ctx;
-        app.dialogs.message(
-            "Import Zed extension(s)",
-            "Zed extensions are imported in the desktop app.",
-        );
-    }
+    crate::extensions::install_dev(app, ctx);
 }

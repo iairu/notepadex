@@ -1709,16 +1709,16 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Create { path } => {
-                if !path.exists() {
+                if !nex_core::fs::exists(path) {
                     if let Some(dir) = path.parent() {
-                        let _ = std::fs::create_dir_all(dir);
+                        let _ = nex_core::fs::create_dir_all(dir);
                     }
-                    let _ = std::fs::write(path, "");
+                    let _ = nex_core::fs::create_new(path);
                 }
                 files += 1;
             }
             FileChange::Rename { from, to } => {
-                if std::fs::rename(from, to).is_ok() {
+                if nex_core::fs::rename(from, to).is_ok() {
                     for t in &mut app.tabs {
                         if t.doc.path.as_deref() == Some(from.as_path()) {
                             t.doc.path = Some(to.clone());
@@ -1728,7 +1728,10 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Delete { path } => {
+                #[cfg(not(target_arch = "wasm32"))]
                 let _ = std::fs::remove_file(path);
+                #[cfg(target_arch = "wasm32")]
+                let _ = nex_core::fs::remove(path);
                 files += 1;
             }
         }
@@ -1788,7 +1791,31 @@ pub(crate) fn go_to(app: &mut App, path: &Path, r: Range) {
 }
 
 /// One place: jump there. Several: list them in the Search results panel.
+#[cfg(target_arch = "wasm32")]
 fn show_locations(
+    app: &mut App,
+    ctx: &egui::Context,
+    what: &str,
+    title: &str,
+    locations: Vec<Location>,
+) {
+    // the lines of files that are not open have to be read first
+    let mut paths: Vec<PathBuf> = locations.iter().map(|l| l.path.clone()).collect();
+    paths.sort();
+    paths.dedup();
+    if locations.len() < 2 {
+        paths.clear();
+    }
+    let (ctx, what, title) = (ctx.clone(), what.to_string(), title.to_string());
+    crate::platform::with_files(app, paths, move |app| {
+        list_locations(app, &ctx, &what, &title, locations)
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+use list_locations as show_locations;
+
+fn list_locations(
     app: &mut App,
     ctx: &egui::Context,
     what: &str,
@@ -1847,7 +1874,7 @@ fn file_hits(
     let doc: &Document = match tab {
         Some(t) => &t.doc,
         None => {
-            let bytes = std::fs::read(&path).unwrap_or_default();
+            let bytes = nex_core::fs::read(&path).unwrap_or_default();
             loaded = Document::from_bytes(&bytes);
             &loaded
         }
@@ -2218,7 +2245,7 @@ pub fn file_renamed(app: &mut App, from: &Path, to: &Path) {
     let Some(n) = app.lsp.native.as_mut() else {
         return;
     };
-    let folder = to.is_dir();
+    let folder = nex_core::fs::is_dir(to);
     let (from, to) = (from.to_path_buf(), to.to_path_buf());
     let update = n.features.options.update_imports;
     if update {

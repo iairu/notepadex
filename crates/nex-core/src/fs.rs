@@ -161,6 +161,11 @@ mod host {
             .collect())
     }
 
+    /// Whether [`list`] of `dir` has everything already.
+    pub fn is_listed(_dir: &Path) -> bool {
+        true
+    }
+
     /// `path` without links, `.` and `..`.
     pub fn canonicalize(path: &Path) -> io::Result<PathBuf> {
         std::fs::canonicalize(path)
@@ -283,6 +288,10 @@ mod host {
             return Ok(kept(|k| k.list(dir)));
         }
         with(|fs| fs.list(dir))
+    }
+
+    pub fn is_listed(dir: &Path) -> bool {
+        with(|fs| fs.is_listed(dir))
     }
 
     /// `path` without `.` and `..`.
