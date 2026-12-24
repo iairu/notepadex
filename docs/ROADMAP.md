@@ -242,6 +242,7 @@ formats, UMLet and canvases (crate `nex-redraw`).
 1. Close the remaining parity gaps below.
 2. New features (the "EX" in NotepadEX).
 3. Ports to more platforms: macOS packaging, Linux packages, and the web app.
+4. The Windows Package Manager catalog: `winget install notepadex` (package `iairu.notepadex`) is in review.
 
 ## Known gaps
 
