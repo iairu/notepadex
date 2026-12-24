@@ -642,27 +642,14 @@ pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
 /// folder `dir` there, with `env`. The paths filled in from the document
 /// are stand-ins here ([`nex_core::ssh`]), and the server's own there.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn remote_script(
+pub fn remote_script(
     server: &nex_core::ssh::Server,
     dir: &str,
     r: &Resolved,
     env: &[(String, String)],
 ) -> String {
-    use nex_core::ssh::{in_dir, local_of, locate, login_shell, quote};
-    let root = local_of(server, "/").to_string_lossy().into_owned();
-    // whole arguments that are paths are decoded name by name; inside a
-    // longer text the folder in front goes
-    let there = |s: &str| match locate(Path::new(s)) {
-        Some((of, path)) if of == *server => path,
-        _ => {
-            let s = s.replace(&root, "");
-            if cfg!(windows) && s.starts_with('\\') {
-                s.replace('\\', "/")
-            } else {
-                s
-            }
-        }
-    };
+    use nex_core::ssh::{in_dir, login_shell, quote};
+    let there = |s: &str| nex_core::there::text_on(server, s);
     let task = Resolved {
         command: there(&r.command),
         args: r.args.iter().map(|a| there(a)).collect(),
@@ -1194,7 +1181,7 @@ pub fn task_files(app: &App, root: Option<&Path>) -> Vec<(PathBuf, bool)> {
 
 /// Where the files of project `root` are read: a dev container's are on
 /// this computer.
-fn files_root(root: PathBuf) -> PathBuf {
+pub fn files_root(root: PathBuf) -> PathBuf {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(here) = nex_core::container::mounted_from(&root) {
         return here;

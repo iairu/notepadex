@@ -1,8 +1,10 @@
 //! Where the files of a project are, and where its tools run: on this
-//! computer, or on the server of a remote folder (crate::remote).
+//! computer, on the server of a remote folder (crate::remote), or in a WSL
+//! distro.
 //!
 //! The editor names a file of a server by its stand-in here
-//! (`nex_core::ssh`); the tools there say its real path. What is read from
+//! (`nex_core::ssh`), and one of a distro by its share (`nex_core::wsl`);
+//! the tools there say its real path. What is read from
 //! a server comes in as few connections as possible, because each takes a
 //! moment.
 
@@ -26,8 +28,7 @@ pub struct Remote {
 impl Remote {
     /// The path of file `local` (a stand-in) from the project's folder.
     pub fn relative(&self, local: &Path) -> Option<String> {
-        let (server, path) = nex_core::ssh::locate(local)?;
-        (server == self.server).then_some(())?;
+        let path = nex_core::there::path_on(&self.server, local)?;
         under(&self.dir, &path).map(str::to_string)
     }
 
@@ -201,15 +202,13 @@ impl Place {
         let Some(t) = &self.there else {
             return std::fs::read_to_string(file).ok().map(Into::into);
         };
-        let (server, path) = nex_core::ssh::locate(file)?;
-        if server != t.server {
-            return None;
-        }
+        let server = &t.server;
+        let path = nex_core::there::path_on(server, file)?;
         if let Some(known) = t.texts.borrow().get(&path) {
             return known.clone();
         }
         let text: Option<Arc<str>> =
-            nex_core::ssh::run(&server, &format!("cat -- {}", quote(&path)))
+            nex_core::ssh::run(server, &format!("cat -- {}", quote(&path)))
                 .ok()
                 .map(Into::into);
         t.texts.borrow_mut().insert(path, text.clone());
@@ -222,9 +221,8 @@ impl Place {
             return Ok(());
         };
         let names: Vec<String> = files
-            .filter_map(|f| nex_core::ssh::locate(f))
-            .filter(|(s, p)| *s == t.server && !t.texts.borrow().contains_key(p))
-            .map(|(_, p)| p)
+            .filter_map(|f| nex_core::there::path_on(&t.server, f))
+            .filter(|p| !t.texts.borrow().contains_key(p))
             .collect();
         let mut found = fetch(&t.server, &names, &[])?;
         let mut texts = t.texts.borrow_mut();

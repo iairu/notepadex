@@ -30,6 +30,7 @@ mod http;
 pub mod mcp;
 mod node;
 pub mod plugin;
+pub mod there;
 mod wit;
 
 pub use extension::{
@@ -76,6 +77,10 @@ pub struct HostConfig {
     /// A Zed-style `settings.json` with `lsp`, `context_servers` and
     /// `languages` sections that `get-settings` answers from.
     pub settings_file: Option<PathBuf>,
+    /// Where the programs run that the extensions are asked for, when not
+    /// on this computer: they see that system, and `work_dir` holds what
+    /// they download for it.
+    pub server: Option<nex_core::ssh::Server>,
     /// Called with the extension id and its status.
     pub on_status: StatusCallback,
 }
@@ -84,6 +89,7 @@ pub(crate) struct HostInner {
     work_dir: PathBuf,
     install_dir: PathBuf,
     settings_file: Option<PathBuf>,
+    pub(crate) server: Option<nex_core::ssh::Server>,
     on_status: StatusCallback,
 }
 
@@ -342,6 +348,7 @@ impl ExtensionHost {
                 work_dir: config.work_dir,
                 install_dir: config.install_dir,
                 settings_file: config.settings_file,
+                server: config.server,
                 on_status: config.on_status,
             }),
             loaded: Mutex::new(HashMap::new()),

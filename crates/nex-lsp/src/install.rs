@@ -71,7 +71,7 @@ pub fn which_all(name: &str, install_dir: Option<&Path>, id: &str) -> Vec<PathBu
 }
 
 /// The program a download left in the folder of server `id`.
-fn downloaded(install_dir: &Path, id: &str) -> Option<PathBuf> {
+pub fn downloaded(install_dir: &Path, id: &str) -> Option<PathBuf> {
     let dir = install_dir.join(id);
     let rel = std::fs::read_to_string(dir.join(MARKER)).ok()?;
     let program = dir.join(rel.trim());
@@ -428,7 +428,11 @@ pub fn platform() -> &'static str {
 
 /// The asset of `d` for this machine.
 pub fn asset_for(d: &Download) -> Option<&'static str> {
-    let p = platform();
+    asset_on(d, platform())
+}
+
+/// The asset of `d` for a platform named as [`platform`] does.
+fn asset_on(d: &Download, p: &str) -> Option<&'static str> {
     d.assets
         .iter()
         .find(|(plat, _)| *plat == p)
@@ -578,8 +582,21 @@ pub fn github_asset(repo: &str, pattern: &str) -> Result<(String, String), Strin
 /// Downloads and unpacks a server to `<install_dir>/<id>` and notes its
 /// program there.
 pub fn download(id: &str, d: &Download, install_dir: &Path, github: bool) -> Result<(), String> {
-    let pattern = asset_for(d)
-        .ok_or_else(|| format!("{id} has no download for this system ({})", platform()))?;
+    download_for(platform(), id, d, install_dir, github)
+}
+
+/// [`download`] for another system than this one, named as [`platform`]
+/// does: its programs are copied there.
+pub fn download_for(
+    platform: &str,
+    id: &str,
+    d: &Download,
+    install_dir: &Path,
+    github: bool,
+) -> Result<(), String> {
+    let windows = platform.starts_with("windows");
+    let pattern = asset_on(d, platform)
+        .ok_or_else(|| format!("{id} has no download for this system ({platform})"))?;
     let (name, url) = if github {
         github_asset(d.repo, pattern)?
     } else {
@@ -593,8 +610,8 @@ pub fn download(id: &str, d: &Download, install_dir: &Path, github: bool) -> Res
     };
     let bin = d
         .bin
-        .replace("${script}", if cfg!(windows) { "bat" } else { "sh" });
-    fetch(id, &name, &url, &bin, install_dir).map(|_| ())
+        .replace("${script}", if windows { "bat" } else { "sh" });
+    fetch(id, &name, &url, &bin, install_dir, windows).map(|_| ())
 }
 
 /// The version of the latest release of `repo` ("0.38.3" of tag v0.38.3).
@@ -620,13 +637,14 @@ fn fetch(
     url: &str,
     bin: &str,
     install_dir: &Path,
+    windows: bool,
 ) -> Result<PathBuf, String> {
     let bytes = get(url)?;
     let dir = install_dir.join(id);
     let new = install_dir.join(format!("{id}.new"));
     let _ = std::fs::remove_dir_all(&new);
     std::fs::create_dir_all(&new).map_err(|e| e.to_string())?;
-    let done = unpack(name, &bytes, &new, bin).and_then(|program| {
+    let done = unpack(name, &bytes, &new, bin, windows).and_then(|program| {
         let rel = program.strip_prefix(&new).unwrap_or(&program).to_path_buf();
         std::fs::write(new.join(MARKER), rel.to_string_lossy().as_bytes())
             .map_err(|e| e.to_string())?;
@@ -655,10 +673,16 @@ pub(crate) fn rename(new: &Path, dir: &Path) -> Result<(), String> {
 }
 
 /// Unpacks `bytes` (named `name`) into `dir` and returns the program
-/// named `bin` in it.
-pub(crate) fn unpack(name: &str, bytes: &[u8], dir: &Path, bin: &str) -> Result<PathBuf, String> {
+/// named `bin` in it; `windows`: it is for Windows.
+pub(crate) fn unpack(
+    name: &str,
+    bytes: &[u8],
+    dir: &Path,
+    bin: &str,
+    windows: bool,
+) -> Result<PathBuf, String> {
     let lower = name.to_ascii_lowercase();
-    let exe = if cfg!(windows) { ".exe" } else { "" };
+    let exe = if windows { ".exe" } else { "" };
     let single = |data: Vec<u8>| -> Result<PathBuf, String> {
         let file = dir.join(format!("{}{exe}", bin.trim_end_matches('*')));
         std::fs::write(&file, data).map_err(|e| e.to_string())?;
@@ -691,19 +715,20 @@ pub(crate) fn unpack(name: &str, bytes: &[u8], dir: &Path, bin: &str) -> Result<
         // the program itself
         return single(bytes.to_vec());
     }
-    let found = find_program(dir, bin, 6).ok_or_else(|| format!("{name} holds no {bin}"))?;
+    let found =
+        find_program(dir, bin, 6, windows).ok_or_else(|| format!("{name} holds no {bin}"))?;
     make_executable(&found);
     Ok(found)
 }
 
 /// The file named `bin` (`*` at the end matches the rest; `.exe`, `.cmd`
 /// and `.bat` are allowed on Windows) under `dir`, a `bin` folder's first.
-fn find_program(dir: &Path, bin: &str, depth: usize) -> Option<PathBuf> {
+fn find_program(dir: &Path, bin: &str, depth: usize, windows: bool) -> Option<PathBuf> {
     let matches = |p: &Path| -> bool {
         let Some(n) = p.file_name().and_then(|n| n.to_str()) else {
             return false;
         };
-        let stem = if cfg!(windows) {
+        let stem = if windows {
             ["exe", "cmd", "bat"]
                 .iter()
                 .find_map(|e| n.strip_suffix(&format!(".{e}")))
@@ -712,7 +737,7 @@ fn find_program(dir: &Path, bin: &str, depth: usize) -> Option<PathBuf> {
             n
         };
         // (a Windows program comes with a script for the other systems)
-        if cfg!(windows) && stem == n && dir.join(format!("{n}.bat")).is_file() {
+        if windows && stem == n && dir.join(format!("{n}.bat")).is_file() {
             return false;
         }
         // a program named with its extension (.jar, .ps1) matches as it is
@@ -734,7 +759,7 @@ fn find_program(dir: &Path, bin: &str, depth: usize) -> Option<PathBuf> {
     entries
         .iter()
         .filter(|p| p.is_dir())
-        .find_map(|d| find_program(d, bin, depth - 1))
+        .find_map(|d| find_program(d, bin, depth - 1, windows))
 }
 
 fn make_executable(path: &Path) {
@@ -809,7 +834,7 @@ pub fn ensure_node(install_dir: &Path) -> Result<PathBuf, String> {
     };
     let name = format!("node-{version}-{os}-{arch}.{ext}");
     let url = format!("https://nodejs.org/dist/{version}/{name}");
-    fetch("node", &name, &url, "node", install_dir)
+    fetch("node", &name, &url, "node", install_dir, cfg!(windows))
 }
 
 /// The Java NotepadEX downloads (a long-term release).
@@ -878,7 +903,14 @@ pub fn java(install_dir: &Path, versions: (u32, u32)) -> Result<PathBuf, String>
         "https://api.adoptium.net/v3/binary/latest/{version}/ga/{os}/{arch}/jre/hotspot/normal/eclipse"
     );
     let id = format!("java-{version}");
-    fetch(&id, &format!("jre.{ext}"), &url, "java", install_dir)
+    fetch(
+        &id,
+        &format!("jre.{ext}"),
+        &url,
+        "java",
+        install_dir,
+        cfg!(windows),
+    )
 }
 
 /// The program and first arguments that run `program` when it is not an
@@ -981,7 +1013,14 @@ mod tests {
         // a .gz of the program itself
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
         std::io::Write::write_all(&mut gz, b"#!/bin/sh\n").unwrap();
-        let p = unpack("x-linux.gz", &gz.finish().unwrap(), &dir, "x").unwrap();
+        let p = unpack(
+            "x-linux.gz",
+            &gz.finish().unwrap(),
+            &dir,
+            "x",
+            cfg!(windows),
+        )
+        .unwrap();
         assert!(p.ends_with(if cfg!(windows) { "x.exe" } else { "x" }));
         // a zip with the program in a bin folder
         let mut buf = std::io::Cursor::new(Vec::new());
@@ -1001,7 +1040,7 @@ mod tests {
             std::io::Write::write_all(&mut z, b"bin").unwrap();
             z.finish().unwrap();
         }
-        let p = unpack("tool.zip", buf.get_ref(), &dir, "tool").unwrap();
+        let p = unpack("tool.zip", buf.get_ref(), &dir, "tool", cfg!(windows)).unwrap();
         assert!(p.parent().unwrap().ends_with("pkg/bin"));
         std::fs::remove_dir_all(&dir).unwrap();
     }

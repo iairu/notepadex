@@ -31,6 +31,9 @@ pub enum Kind {
     /// A container of Docker or Podman, named by `host`.
     Docker,
     Podman,
+    /// A WSL distro, named by `host`; `user` is the name Windows has for
+    /// its share (crate::there makes these; no stand-ins, no SFTP).
+    Wsl,
 }
 
 impl Kind {
@@ -41,6 +44,7 @@ impl Kind {
             Kind::Ssh => "",
             Kind::Docker => "docker-container:",
             Kind::Podman => "podman-container:",
+            Kind::Wsl => "wsl:",
         }
     }
 }
@@ -124,7 +128,25 @@ impl Server {
     }
 
     pub fn is_container(&self) -> bool {
-        self.kind != Kind::Ssh
+        matches!(self.kind, Kind::Docker | Kind::Podman)
+    }
+
+    /// A WSL distro.
+    pub fn wsl(distro: &crate::wsl::Distro) -> Server {
+        Server {
+            user: distro.host.clone(),
+            host: distro.name.clone(),
+            port: 0,
+            kind: Kind::Wsl,
+        }
+    }
+
+    /// The distro of [`Server::wsl`].
+    pub fn distro(&self) -> Option<crate::wsl::Distro> {
+        (self.kind == Kind::Wsl).then(|| crate::wsl::Distro {
+            host: self.user.clone(),
+            name: self.host.clone(),
+        })
     }
 
     /// `sftp://user@host:port/path`; for a container,
@@ -141,6 +163,9 @@ impl Server {
 impl std::fmt::Display for Server {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.kind.prefix())?;
+        if self.kind == Kind::Wsl {
+            return write!(f, "{}", self.host);
+        }
         if !self.user.is_empty() {
             write!(f, "{}@", self.user)?;
         }
@@ -303,8 +328,12 @@ pub fn locate(local: &Path) -> Option<(Server, String)> {
     })
 }
 
-/// The stand-in of `path` (absolute) on `server`.
+/// The stand-in of `path` (absolute) on `server`; the file itself, as
+/// Windows names it, for a WSL distro.
 pub fn local_of(server: &Server, path: &str) -> PathBuf {
+    if let Some(distro) = server.distro() {
+        return distro.windows_path(path);
+    }
     local_path(&cache_root(), server, path)
 }
 
@@ -467,9 +496,9 @@ pub fn quote(s: &str) -> String {
 /// PATH of their profile (`~/.cargo/bin`, nvm, ...) is there, as in a
 /// terminal. A container's commands have that environment already
 /// (crate::container), and a login shell would drop what the image put on
-/// the PATH.
+/// the PATH; a WSL distro's have that PATH too (crate::wsl).
 pub fn login_shell(server: &Server, script: &str) -> String {
-    if server.is_container() {
+    if server.kind != Kind::Ssh {
         return script.to_string();
     }
     format!("exec \"${{SHELL:-/bin/sh}}\" -lc {}", quote(script))
@@ -534,6 +563,10 @@ pub fn args(server: &Server, remote: &str, tty: bool) -> Vec<String> {
 /// and never stopping at a prompt; its standard streams are the caller's
 /// to set. No console window shows on Windows.
 pub fn command(server: &Server, remote: &str) -> Command {
+    #[cfg(not(target_arch = "wasm32"))]
+    if server.kind == Kind::Wsl {
+        return wsl_command(server, remote);
+    }
     let mut cmd = Command::new(program(server));
     cmd.args(args(server, remote, false));
     for (k, v) in askpass_env(server) {
@@ -546,6 +579,20 @@ pub fn command(server: &Server, remote: &str) -> Command {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     cmd
+}
+
+/// [`command`] in a WSL distro. The shell is made the first process of its
+/// group, as sshd and Docker do, so that a script can end what it started.
+#[cfg(not(target_arch = "wasm32"))]
+fn wsl_command(server: &Server, script: &str) -> Command {
+    const LEAD: &str = "read -r _ _ _ _ g _ < /proc/$$/stat; \
+        if [ \"$g\" != $$ ] && command -v setsid >/dev/null; then exec setsid /bin/sh -c \"$1\"; fi; \
+        eval \"$1\"";
+    let args = ["-c", LEAD, "sh", script].map(String::from);
+    let mut c = crate::wsl::command(&server.host, None, "/bin/sh", &args, &[]);
+    // its own messages, which are UTF-16 otherwise
+    c.env("WSL_UTF8", "1");
+    c
 }
 
 /// Runs shell command `remote` on `server` and waits: its output, or what
@@ -577,6 +624,8 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
     let mut child = cmd.spawn().map_err(|e| {
         if server.is_container() {
             crate::container::cannot_start(server.kind, &e)
+        } else if server.kind == Kind::Wsl {
+            format!("wsl.exe could not start: {e}")
         } else {
             cannot_start(&e)
         }

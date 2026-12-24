@@ -233,10 +233,12 @@ mod process {
     use std::process::{Command, Stdio};
     use std::sync::{Mutex, OnceLock};
 
-    /// `wsl.exe`, with no console window flashing up.
+    /// `wsl.exe` (or `NOTEPADEX_WSL`, for the tests), with no console window
+    /// flashing up.
     pub fn wsl_exe() -> Command {
+        let program = std::env::var_os("NOTEPADEX_WSL").filter(|p| !p.is_empty());
         #[allow(unused_mut)]
-        let mut c = Command::new("wsl.exe");
+        let mut c = Command::new(program.unwrap_or_else(|| "wsl.exe".into()));
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
