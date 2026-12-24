@@ -1,8 +1,9 @@
 //! The thread of a connection.
 
+use crate::tunnel::Tunnel;
 use crate::{
-    connect, schema, sql, Backend, Config, Details, Error, Interrupt, Kind, Limit, Namespace,
-    Result, ResultSet,
+    connect, plan, schema, sql, Backend, Columns, Config, Details, Error, Interrupt, Kind, Limit,
+    Namespace, Plan, Result, ResultSet,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -15,7 +16,12 @@ pub enum Event {
     Connected(String),
     /// Not connected; the thread has ended.
     Failed(Error),
+    /// The same, because the SSH server refused the login: it wants a
+    /// password, or another one.
+    SshRefused(String),
     Schema(Result<Vec<Namespace>>),
+    /// See [`Connection::load_columns`].
+    Columns(Result<Columns>),
     Details {
         schema: String,
         table: String,
@@ -34,6 +40,12 @@ pub enum Event {
         run: u64,
         seconds: f32,
         result: std::result::Result<Vec<String>, ApplyError>,
+    },
+    /// The plan run `run` asked for.
+    Plan {
+        run: u64,
+        seconds: f32,
+        result: Result<Plan>,
     },
     /// Run `run` is over.
     Done {
@@ -55,6 +67,7 @@ pub struct ApplyError {
 
 enum Request {
     Schema,
+    Columns,
     Details(String, String),
     Run {
         run: u64,
@@ -64,6 +77,11 @@ enum Request {
     Apply {
         run: u64,
         statements: Vec<String>,
+    },
+    Explain {
+        run: u64,
+        statement: String,
+        measure: bool,
     },
 }
 
@@ -147,6 +165,12 @@ impl Connection {
         let _ = self.requests.send(Request::Schema);
     }
 
+    /// Asks for the columns of every table: of a MySQL server, of those in
+    /// the database in use.
+    pub fn load_columns(&self) {
+        let _ = self.requests.send(Request::Columns);
+    }
+
     pub fn load_details(&self, schema: &str, table: &str) {
         let _ = self
             .requests
@@ -176,6 +200,20 @@ impl Connection {
         let _ = self.requests.send(Request::Apply {
             run: self.last_run,
             statements,
+        });
+        self.last_run
+    }
+
+    /// Asks how the database runs a statement. With `measure` it runs, and
+    /// its steps are timed; one that changes something is refused then.
+    /// Gives [`Event::Plan`], then [`Event::Done`].
+    pub fn explain(&mut self, statement: String, measure: bool) -> u64 {
+        self.last_run += 1;
+        self.running = Some(self.last_run);
+        let _ = self.requests.send(Request::Explain {
+            run: self.last_run,
+            statement,
+            measure,
         });
         self.last_run
     }
@@ -224,17 +262,30 @@ impl Worker {
         (self.wake)();
     }
 
-    fn connect(&self) -> Result<Box<dyn Backend>> {
-        let db = connect(&self.config, &self.password)?;
+    /// The connection, and the tunnel it goes through.
+    fn connect(&self) -> std::result::Result<(Box<dyn Backend>, Option<Tunnel>), Event> {
+        let tunnel = Tunnel::open(&self.config).map_err(Event::Failed)?;
+        let via = tunnel.as_ref().map(|t| t.port);
+        let db = connect(&self.config, &self.password, via).map_err(|e| {
+            // `ssh` knows better than the database what is wrong
+            match tunnel.as_ref().and_then(Tunnel::failure) {
+                Some(f) if f.refused => Event::SshRefused(f.message),
+                Some(f) => Event::Failed(Error::new(format!("SSH: {}", f.message))),
+                None => Event::Failed(e),
+            }
+        })?;
         *self.interrupt.lock().unwrap_or_else(|e| e.into_inner()) = Some(db.interrupt());
-        Ok(db)
+        Ok((db, tunnel))
     }
 
     fn run(self, requests: Receiver<Request>) {
-        let mut db = match self.connect() {
-            Ok(db) => db,
-            Err(e) => return self.send(Event::Failed(e)),
-        };
+        // (the tunnel is dropped after the connection)
+        let mut tunnel;
+        let mut db;
+        match self.connect() {
+            Ok(new) => (db, tunnel) = new,
+            Err(e) => return self.send(e),
+        }
         self.send(Event::Connected(db.server()));
         let kind = self.config.kind;
         let mut in_transaction = false;
@@ -244,17 +295,22 @@ impl Worker {
             if used.elapsed() > IDLE && !db.alive() {
                 match self.connect() {
                     Ok(new) => {
-                        db = new;
+                        db = new.0;
+                        drop(std::mem::replace(&mut tunnel, new.1));
                         in_transaction = false;
                         self.send(Event::Reconnected);
                     }
-                    Err(e) => return self.send(Event::Failed(e)),
+                    Err(e) => return self.send(e),
                 }
             }
             match request {
                 Request::Schema => {
                     let r = schema::namespaces(db.as_mut(), kind);
                     self.send(Event::Schema(r));
+                }
+                Request::Columns => {
+                    let r = schema::columns(db.as_mut(), kind);
+                    self.send(Event::Columns(r));
                 }
                 Request::Details(schema, table) => {
                     let result = schema::details(db.as_mut(), kind, &schema, &table);
@@ -280,6 +336,32 @@ impl Worker {
                         self.cancelled.load(Ordering::SeqCst) >= run
                     });
                     self.send(Event::Applied {
+                        run,
+                        seconds: started.elapsed().as_secs_f32(),
+                        result,
+                    });
+                    in_transaction = db.in_transaction().unwrap_or(in_transaction);
+                    self.send(Event::Done {
+                        run,
+                        in_transaction,
+                    });
+                }
+                Request::Explain {
+                    run,
+                    statement,
+                    measure,
+                } => {
+                    let stopped = || self.cancelled.load(Ordering::SeqCst) >= run;
+                    let started = Instant::now();
+                    let mut result = if stopped() {
+                        Err(Error::default())
+                    } else {
+                        plan::explain(db.as_mut(), kind, &statement, measure)
+                    };
+                    if result.is_err() && stopped() {
+                        result = Err(Error::new("Stopped."));
+                    }
+                    self.send(Event::Plan {
                         run,
                         seconds: started.elapsed().as_secs_f32(),
                         result,

@@ -104,6 +104,10 @@ Principles:
   Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
   transaction in which each statement must be about exactly one row (`nex-db`'s `edit` and
   `Connection::apply`). Changing and deleting need a primary key.
+  Auto-completion in a SQL document offers the tables and columns of the connected database
+  (`nex-db`'s `complete`: it reads the words of an unfinished statement, not its grammar).
+  Explain shows a statement's plan as a tree, measured when asked (`plan`). A server is
+  reached through another one with the system's `ssh -W` (`tunnel`).
   Connections are in `databases.json` without passwords; a password is saved only in the
   system's credential store. Desktop only.
 - Help Book (`Shift+F1`, ? > Help Book): the documentation of notepadex.com/docs inside the
