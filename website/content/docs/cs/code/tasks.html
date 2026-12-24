@@ -15,6 +15,14 @@ description: Spouštějte v NotepadEX příkazy sestavení, testy a skripty jako
 </ul>
 <p>Výstup úlohy se objeví v panelu <a href="/docs/code/terminal/">terminálu</a>, označený ▶ za běhu, ✓ po úspěchu a ✗ po selhání.</p>
 
+<h2>Chyby v editoru</h2>
+<p>Když úloha vypíše chybu se souborem a řádkem, NotepadEX ji v tom souboru podtrhne: chyby červeně, varování žlutě. Podržte na ní ukazatel a zobrazí se zpráva. <b>Pluginy (NPP) &gt; Language Server &gt; Show Problems</b> je vypíše pro všechny soubory spolu s tím, co hlásí jazykové servery, a stavový řádek je počítá.</p>
+<ul>
+<li>Podoby chyb běžných nástrojů jsou známé: cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP a další.</li>
+<li>Podtržení se posouvá s textem. Zmizí, když upravíte, co označuje, když se úloha spustí znovu, nebo příkazem <b>Spustit &gt; Clear Build Errors</b>.</li>
+<li>Pokud jazykový server hlásí na řádku stejný druh problému, zobrazí se jeho zpráva.</li>
+</ul>
+
 <h2>Spuštění jednorázového příkazu</h2>
 <p>Seznam úloh funguje jako modální okno úloh v Zedu: napište libovolný příkaz a stiskněte <kbd>Alt</kbd>+<kbd>Enter</kbd> (nebo <kbd>Enter</kbd>, když žádná úloha neodpovídá), a spustí se jako jednorázová úloha. Zůstane mezi nedávnými úlohami označený ↻, takže jej můžete spustit znovu.</p>
 <ul>
@@ -45,6 +53,26 @@ description: Spouštějte v NotepadEX příkazy sestavení, testy a skripty jako
   }
 ]</code></pre>
 <p>Příkazy mohou používat proměnné Zed, například <code>$ZED_FILE</code> (cesta k souboru), <code>$ZED_WORKTREE_ROOT</code> (složka projektu), <code>$ZED_ROW</code> (řádek kurzoru) a <code>${ZED_SELECTED_TEXT:default}</code>. Úloha, jejíž proměnné nemají hodnotu, se nenabízí. Úlohu s <code>"tags": ["rust-test"]</code> nabízí i ▶ u testů v Rustu.</p>
+
+<h3>Úlohy, které nejdřív spustí jiné</h3>
+<p><code>depends_on</code> vyjmenuje úlohy, které se spustí před úlohou. Když některá z nich selže, úloha se nespustí. Úloha, která jen spouští jiné, nepotřebuje příkaz.</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>Spouštějí se jedna po druhé, nebo s <code>"depends_order": "parallel"</code> všechny najednou. K serveru nebo sledovacímu programu, který běží dál, přidejte <code>"background": true</code>: co na něm závisí, nečeká na jeho konec. V souboru <code>.vscode/tasks.json</code> dělají totéž <code>dependsOn</code>, <code>dependsOrder</code> a <code>isBackground</code> a úlohy běží všechny najednou, pokud <code>dependsOrder</code> není <code>"sequence"</code>, stejně jako ve VS Code.</p>
+
+<h3>Chyby jiných nástrojů</h3>
+<p>Pro nástroj, jehož chyby nejsou rozpoznány, je popíše <code>problem_matcher</code>, stejně jako <code>problemMatcher</code> ve VS Code. <code>"problem_matcher": []</code> podtrhávání pro úlohu vypne.</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>Úlohy z rozšíření</h2>
 <p>Rozšíření, které přidává jazyk, může pro něj přinést úlohy v souboru <code>languages/&lt;name&gt;/tasks.json</code> ve formátu Zedu. Zobrazí se u dokumentů v tomto jazyce, dokud je rozšíření zapnuté.</p>

@@ -1,0 +1,8 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cp $SHOTS_DIR/files/order.rs . && cp $SHOTS_DIR/files/words.txt .
+open dark 1100x620 shapes/src/geometry.rs
+sleep 0.5
+shot highlight-rust
+open dark 1100x700 words.txt
+run IDM_VIEW_WRAP
+sleep 0.2
+shot word-wrap

@@ -2901,6 +2901,13 @@ fn show_editor(
             }
         } else if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
             match *click {
+                crate::live_markdown::Click::Link(ref url)
+                    if crate::live_markdown::is_time(url) =>
+                {
+                    if let Some(l) = view.live_md.as_mut() {
+                        l.play = Some(url.clone());
+                    }
+                }
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
                 }
@@ -4195,6 +4202,7 @@ fn show_editor(
             }
         }
         // ---- Live Markdown Editing: pictures under their lines ----
+        let mut spots = Vec::new();
         if let Some(pics) = view.live_md.as_ref().map(|l| l.pics.clone()) {
             let lo = lay.line_of_row(first).0;
             let hi = lay.line_of_row(last.saturating_sub(1).max(first)).0;
@@ -4212,6 +4220,10 @@ fn show_editor(
                 }
                 let at = pos2(origin.x + text_left, origin.y + top as f32 * row_h);
                 crate::live_images::paint(&painter, at, p, &font, k.fg);
+                spots.extend(p.placed.iter().map(|p| crate::live_images::Spot {
+                    src: p.src.clone(),
+                    rect: p.rect.translate(at.to_vec2()),
+                }));
             }
         }
         // ---- and formulas and diagrams, in place of theirs ----
@@ -4264,6 +4276,9 @@ fn show_editor(
         }
         if let Some(l) = view.live_md.as_mut() {
             l.hits = std::sync::Arc::new(live_drawn);
+            l.spots = spots;
+            l.origin = origin;
+            l.clip = Some(clip.with_min_x(clip.left() + gutter_w));
         }
 
         if !guides.is_empty() {

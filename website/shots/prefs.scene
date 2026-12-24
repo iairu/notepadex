@@ -1,0 +1,34 @@
+# The pages of Preferences
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/src/geometry.rs
+run IDM_SETTING_PREFERENCE
+shot prefs-general
+click Toolbar
+shot prefs-toolbar
+click "Tab Bar"
+shot prefs-tab-bar
+click "Title Bar"
+shot prefs-title-bar
+click "Editing 1"
+shot prefs-editing-1
+click "Dark Mode"
+shot prefs-dark-mode
+click Print
+shot prefs-print
+click Backup
+shot prefs-backup
+click Auto-Completion
+shot prefs-auto-completion
+click "MCP Server"
+shot prefs-mcp-server
+hover "MCP Server"
+wheel -600
+sleep 0.3
+click MISC.
+shot prefs-misc
+click Fonts
+shot prefs-fonts
+click Keymap
+shot prefs-keymap
+click Integrations
+shot prefs-integrations

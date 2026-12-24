@@ -1,0 +1,23 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 shapes/README.md shapes/src/geometry.rs
+run 944600
+sleep 0.4
+shot settings-profiles
+open dark 1100x700 shapes/README.md
+run 990000
+sleep 0.4
+shot notepadex-plugins
+open dark 1100x700 shapes/README.md
+run 905500
+sleep 0.4
+shot set-password
+open dark 1100x700 shapes/README.md
+run 903704
+sleep 0.4
+shot daily-notes-settings
+open dark 1100x700 shapes/README.md
+click Button:Tools
+open dark 1100x700 shapes/README.md
+run 915150
+sleep 0.4
+shot sftp-open

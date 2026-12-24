@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shapes</title>
+  <style>
+    body { font: 16px/1.5 system-ui; margin: 2rem auto; max-width: 40rem; }
+    .shape { fill: #f5c542; stroke: #1b1b1b; stroke-width: 2px; }
+  </style>
+</head>
+<body>
+  <!-- the page draws one rectangle -->
+  <h1>Shapes &amp; sizes</h1>
+  <svg id="page" width="420" height="300" role="img"></svg>
+  <script>
+    const page = document.getElementById("page");
+    function rectangle(width, height, scale = 2) {
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      r.setAttribute("class", "shape");
+      r.setAttribute("width", width * scale);
+      r.setAttribute("height", height * scale);
+      return r;
+    }
+    page.append(rectangle(85.6, 54));
+  </script>
+</body>
+</html>

@@ -36,6 +36,7 @@ impl Resampler {
         Resampler::between(rate, SAMPLE_RATE)
     }
 
+    /// From one rate to another.
     pub fn between(from: u32, to: u32) -> Resampler {
         let (from, to) = (from.max(1), to.max(1));
         let d = gcd(from as u64, to as u64);

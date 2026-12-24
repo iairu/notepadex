@@ -28,7 +28,9 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, TryRecvError};
-use worker::{Filed, Heard};
+pub use ui::meter;
+use worker::Heard;
+pub use worker::{FileJob, Filed};
 
 pub const CMD_DICTATE: i32 = 953_100;
 pub const CMD_TRANSCRIBE: i32 = 953_101;
@@ -224,6 +226,12 @@ fn models_dir() -> PathBuf {
 }
 
 impl Dictation {
+    #[cfg(test)]
+    pub fn choose(&mut self, model: &str) {
+        self.load();
+        self.settings.model = model.to_string();
+    }
+
     fn load(&mut self) {
         if std::mem::replace(&mut self.read, true) {
             return;
@@ -246,6 +254,28 @@ impl Dictation {
     /// Whether the microphone is on, or something said is still written.
     pub fn on(&self) -> bool {
         self.session.is_some()
+    }
+
+    /// Whether a speech model is there to write with.
+    pub fn ready(&self) -> bool {
+        self.model().is_some()
+    }
+
+    /// The microphone that was chosen; empty: the system's.
+    pub fn microphone(&self) -> String {
+        self.settings.microphone.clone()
+    }
+
+    /// Ends dictation; what was said is still written.
+    pub fn stop(&self) {
+        if let Some(s) = &self.session {
+            s.stop();
+        }
+    }
+
+    /// Whether the bar at the bottom of the window shows.
+    pub fn shows_bar(&self) -> bool {
+        self.session.is_some() || self.file.is_some()
     }
 
     fn start_download(&mut self, ctx: &egui::Context, model: &'static ModelInfo) {
@@ -316,6 +346,32 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 fn open_settings(app: &mut App, ctx: &egui::Context) {
     app.dictation.window = true;
     app.dictation.look_for_devices(ctx);
+}
+
+/// Opens the settings, where a speech model is chosen.
+pub fn ask_for_model(app: &mut App, ctx: &egui::Context) {
+    app.dictation.load();
+    open_settings(app, ctx);
+}
+
+/// Writes down the recording at `path`, for a note (crate::note_audio).
+pub fn write_down(app: &mut App, ctx: &egui::Context, path: PathBuf) -> Option<FileJob> {
+    let model = app.dictation.model()?;
+    let d = &app.dictation;
+    let options = Options {
+        language: d.settings.language(),
+        translate: d.settings.translate && model.translates,
+        prompt: d.settings.words.clone(),
+    };
+    let loaded = d.loaded.clone();
+    Some(worker::transcribe(
+        ctx,
+        path,
+        options,
+        model,
+        models_dir(),
+        loaded,
+    ))
 }
 
 /// The tab whose text is edited, unless it cannot be written into.
@@ -471,12 +527,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     listen(app, ctx);
     file(app, ctx);
     download(app, ctx);
+    let writing = app.note_audio.transcribing();
     let d = &mut app.dictation;
     if let Some(list) = d.looking.as_ref().and_then(|l| l.try_recv().ok()) {
         d.devices = Some(list);
         d.looking = None;
     }
-    if d.session.is_some() || d.file.is_some() {
+    if d.session.is_some() || d.file.is_some() || writing {
         d.used = now;
     } else if d.used > 0.0 {
         // the model takes up to 2 GB of memory
