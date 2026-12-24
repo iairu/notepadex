@@ -153,7 +153,7 @@ impl<'a> Group<'a> {
         match what {
             Sum::Total => any.then_some(self.sum),
             Sum::Count => Some(self.filled as f64),
-            Sum::Average => any.then(|| self.sum / self.numbers as f64),
+            Sum::Average => any.then_some(self.sum / self.numbers as f64),
             Sum::Smallest => self.min,
             Sum::Largest => self.max,
             Sum::Different => Some(self.different.len() as f64),
