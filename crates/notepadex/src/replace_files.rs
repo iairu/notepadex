@@ -17,6 +17,9 @@
 //!
 //! The same window lists the links of notes that are to follow a renamed or
 //! moved file (crate::note_links). Its undo also takes back the rename.
+//!
+//! What Structural Search and Replace changes (crate::structural) is undone
+//! here too, in its turn.
 
 use crate::app::App;
 use crate::find::{to_chars, Query};
@@ -33,6 +36,7 @@ use std::sync::Arc;
 
 pub const TITLE: &str = "Replace in Files";
 const LINKS_TITLE: &str = "Update Links";
+const STRUCTURAL_TITLE: &str = "Structural Replace";
 pub const CMD_UNDO: i32 = 917_310;
 pub const UNDO_TITLE: &str = "Undo Replace in Files";
 
@@ -239,7 +243,8 @@ impl FileChange {
 }
 
 /// What takes back the changes of one file.
-struct Undo {
+pub(crate) struct Undo {
+    /// Empty: a document that has no file.
     path: PathBuf,
     name: String,
     /// The encoding of the file on disk; none: it was changed in the editor.
@@ -262,6 +267,8 @@ struct Step {
     files: Vec<Undo>,
     /// The renames and moves its links followed: undone with it.
     moves: Vec<Move>,
+    /// It is one of Structural Search and Replace, which knows it by this.
+    structural: Option<u64>,
 }
 
 /// Why a file was left as it is.
@@ -323,6 +330,26 @@ enum Row {
     Rest(usize),
 }
 
+/// What the window is about.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum About {
+    #[default]
+    Files,
+    Links,
+    /// Only its undo.
+    Structural,
+}
+
+impl About {
+    fn title(self) -> &'static str {
+        match self {
+            About::Files => TITLE,
+            About::Links => LINKS_TITLE,
+            About::Structural => STRUCTURAL_TITLE,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct ReplaceFiles {
     open: bool,
@@ -345,8 +372,9 @@ pub struct ReplaceFiles {
     steps: Vec<Step>,
     /// Renames and moves whose links are still to be looked at.
     moves: Vec<Move>,
-    /// The window is about links.
-    links: bool,
+    about: About,
+    /// How many structural replacements there were.
+    structural: u64,
     /// The button that listed the changes, for the macro being recorded.
     pub step: Option<crate::find_macro::FindStep>,
 }
@@ -371,7 +399,44 @@ impl ReplaceFiles {
     pub fn undo_title(&self) -> &'static str {
         match self.steps.last() {
             Some(s) if !s.moves.is_empty() => "Undo Rename and Its Links",
+            Some(s) if s.structural.is_some() => "Undo Structural Replace",
             _ => UNDO_TITLE,
+        }
+    }
+
+    /// Whether files are being changed: nothing else may change some then.
+    pub fn changing(&self) -> bool {
+        matches!(&self.work, Some(w) if w.kind != Kind::Search)
+    }
+
+    /// Whether the structural replacement `id` is the next one undone.
+    pub fn undoes(&self, id: u64) -> bool {
+        self.can_undo() && self.steps.last().is_some_and(|s| s.structural == Some(id))
+    }
+
+    /// Whether the structural replacement `id` can still be undone, now or
+    /// after those that came later.
+    pub fn remembers(&self, id: u64) -> bool {
+        self.steps.iter().any(|s| s.structural == Some(id))
+    }
+
+    /// Keeps a structural replacement of `needle` to be undone. Not while
+    /// files are being changed.
+    pub fn keep_structural(&mut self, needle: String, files: Vec<Undo>) -> u64 {
+        self.structural += 1;
+        self.steps.push(Step {
+            needle,
+            files,
+            moves: Vec::new(),
+            structural: Some(self.structural),
+        });
+        self.forget_oldest();
+        self.structural
+    }
+
+    fn forget_oldest(&mut self) {
+        if self.steps.len() > MAX_STEPS {
+            self.steps.remove(0);
         }
     }
 
@@ -709,20 +774,31 @@ fn changed(f: &FileChange, job: &Job, bytes: &[u8]) -> Result<(Vec<u8>, Undo), S
     if nex_core::encode(&text, encoding) != bytes {
         return Err("it was changed since the search".into());
     }
-    let (new, back) = make(&text, &edits);
+    rewritten(&f.path, &f.name, &text, encoding, &edits)
+}
+
+/// The bytes of a file that has `text`, with `edits` made, and their undo.
+fn rewritten(
+    path: &Path,
+    name: &str,
+    text: &str,
+    encoding: Encoding,
+    edits: &[Edit],
+) -> Result<(Vec<u8>, Undo), String> {
+    let (new, back) = make(text, edits);
     let out = nex_core::encode(&new, encoding);
     if nex_core::decode_as(&out, encoding).0 != new {
         return Err("its encoding cannot hold the new text".into());
     }
     let undo = Undo {
-        path: f.path.clone(),
-        name: f.name.clone(),
+        path: path.to_path_buf(),
+        name: name.to_string(),
         encoding: Some(encoding),
         tab: None,
         edits: back,
-        before: f.stamp,
+        before: stamp(text),
         after: stamp(&new),
-        large: f.large,
+        large: out.len() > LARGE,
     };
     Ok((out, undo))
 }
@@ -732,6 +808,29 @@ fn change_file(f: &FileChange, job: &Job, bytes: std::io::Result<Vec<u8>>) -> Re
     let bytes = bytes.map_err(|e| e.to_string())?;
     let (new, undo) = changed(f, job, &bytes)?;
     nex_core::safe_write::write_quick(&f.path, new).map_err(|e| e.to_string())?;
+    Ok(undo)
+}
+
+/// Makes `edits` in a file on this computer that is not open, if it still
+/// has the text `was`.
+pub(crate) fn edit_file(
+    path: &Path,
+    name: &str,
+    was: &str,
+    edits: &[Edit],
+) -> Result<Undo, String> {
+    let bytes = nex_core::fs::read(path).map_err(|e| e.to_string())?;
+    let (text, encoding) = text_of(&bytes)
+        .filter(|(text, _)| text == was)
+        .ok_or("it was changed since the search")?;
+    if nex_core::encode(&text, encoding) != bytes {
+        return Err("it has bytes that are no text, which would be lost".into());
+    }
+    if write_protected(path) {
+        return Err("it is write-protected".into());
+    }
+    let (new, undo) = rewritten(&real(path), name, &text, encoding, edits)?;
+    nex_core::safe_write::write_quick(&undo.path, new).map_err(|e| e.to_string())?;
     Ok(undo)
 }
 
@@ -765,6 +864,20 @@ fn undo_file(u: &Undo, bytes: std::io::Result<Vec<u8>>) -> Result<(), Fail> {
     Ok(())
 }
 
+#[cfg(test)]
+pub(crate) fn take_back(u: &Undo) -> Result<(), String> {
+    undo_file(u, nex_core::fs::read(&u.path)).map_err(|e| e.why)
+}
+
+/// Takes back the changes of a file on this computer, and tells how it went.
+fn undone(u: Undo, bytes: std::io::Result<Vec<u8>>) -> Msg {
+    match undo_file(&u, bytes) {
+        Ok(()) => Msg::Undone,
+        Err(e) if e.again => Msg::NotUndone(vec![u], e.why),
+        Err(e) => Msg::LeftOut(u.name, e.why),
+    }
+}
+
 // ----- open documents -------------------------------------------------------
 
 fn tab_with<'a>(app: &'a mut App, path: &Path) -> Option<&'a mut crate::app::Tab> {
@@ -773,20 +886,40 @@ fn tab_with<'a>(app: &'a mut App, path: &Path) -> Option<&'a mut crate::app::Tab
         .find(|t| !t.split.shadow && t.doc.path.as_deref() == Some(path))
 }
 
+/// The tab where `u` is to be taken back.
+fn tab_of<'a>(app: &'a mut App, u: &Undo) -> Option<&'a mut crate::app::Tab> {
+    if !u.path.as_os_str().is_empty() {
+        return tab_with(app, &u.path);
+    }
+    let id = u.tab?.0;
+    app.tabs.iter_mut().find(|t| !t.split.shadow && t.id == id)
+}
+
 fn change_tab(tab: &mut crate::app::Tab, f: &FileChange, job: &Job) -> Result<Undo, String> {
+    let chosen = |text: &str| f.chosen(job, text);
+    edit_tab(tab, f.name.clone(), chosen)
+}
+
+/// Makes the edits that `edits` gives for the text of a document, as one
+/// undo step.
+pub(crate) fn edit_tab(
+    tab: &mut crate::app::Tab,
+    name: String,
+    edits: impl FnOnce(&str) -> Result<Vec<Edit>, String>,
+) -> Result<Undo, String> {
     if tab.view.read_only || tab.doc.is_outside() {
         return Err("it is read-only in the editor".into());
     }
     let text = tab.doc.text();
-    let edits = f.chosen(job, &text)?;
+    let edits = edits(&text)?;
     tab.doc.replace_many(&edits);
     Ok(Undo {
-        path: f.path.clone(),
-        name: f.name.clone(),
+        path: tab.doc.path.clone().unwrap_or_default(),
+        name,
         encoding: None,
         tab: Some((tab.id, tab.doc.revision())),
         edits: make(&text, &edits).1,
-        before: f.stamp,
+        before: stamp(&text),
         after: stamp(&tab.doc.text()),
         large: text.len() > LARGE,
     })
@@ -1238,7 +1371,7 @@ pub fn start(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
     let job = search.job.clone();
     let s = &mut app.replace_files;
     s.forget_list();
-    s.links = false;
+    s.about = About::Files;
     s.open = true;
     s.job = Some(job);
     s.place = match &files {
@@ -1358,7 +1491,7 @@ fn start_links(app: &mut App, ctx: &egui::Context) {
     let open: Vec<PathBuf> = search.opened.docs.keys().cloned().collect();
     let s = &mut app.replace_files;
     s.forget_list();
-    s.links = true;
+    s.about = About::Links;
     s.job = Some(job.clone());
     s.step = None;
     // it opens when there are links to change
@@ -1378,7 +1511,7 @@ fn start_links(app: &mut App, ctx: &egui::Context) {
 /// must find what it did. It is undone like any other.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run_now(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
-    if matches!(&app.replace_files.work, Some(w) if w.kind != Kind::Search) {
+    if app.replace_files.changing() {
         wait(app, ctx);
     }
     stop(app);
@@ -1434,11 +1567,13 @@ fn replace(app: &mut App, ctx: &egui::Context) {
             needle: f.query.text.clone(),
             files: Vec::new(),
             moves: Vec::new(),
+            structural: None,
         },
         Job::Links(l) => Step {
             needle: l.title(),
             files: Vec::new(),
             moves: l.moves.clone(),
+            structural: None,
         },
     });
     let mut on_disk = Vec::new();
@@ -1491,7 +1626,7 @@ fn undo(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let Some(step) = s.steps.pop() else {
-        app.notify(ctx, "There is no Replace in Files to undo");
+        app.notify(ctx, "There is no replacement to undo");
         return;
     };
     let taken = |(from, _): &&Move| {
@@ -1505,7 +1640,11 @@ fn undo(app: &mut App, ctx: &egui::Context) {
     }
     // what is listed and not answered yet comes after it
     keep_moves(s);
-    s.links = !step.moves.is_empty();
+    s.about = match step.structural {
+        Some(_) => About::Structural,
+        None if step.moves.is_empty() => About::Files,
+        None => About::Links,
+    };
     s.open = true;
     s.forget_list();
     s.changed = (0, 0);
@@ -1515,22 +1654,35 @@ fn undo(app: &mut App, ctx: &egui::Context) {
         needle: step.needle,
         files: Vec::new(),
         moves: step.moves,
+        structural: step.structural,
     });
     let mut on_disk = Vec::new();
     for u in step.files {
-        match tab_with(app, &u.path).map(|tab| undo_tab(tab, &u)) {
+        match tab_of(app, &u).map(|tab| undo_tab(tab, &u)) {
             Some(Ok(())) => {
                 app.replace_files.in_editor += 1;
                 handle(&mut app.replace_files, Msg::Undone);
             }
             Some(Err(e)) => app.replace_files.left_out.push((u.name, e)),
+            None if u.path.as_os_str().is_empty() => {
+                app.replace_files
+                    .left_out
+                    .push((u.name, "it was closed".into()));
+            }
             None => on_disk.push(u),
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
     if on_disk.iter().any(|u: &Undo| there::is(&u.path)) {
         launch(app, ctx, Kind::Undo, move |stop, progress, send| {
-            there::change(on_disk, stop, progress, send);
+            // documents of a server and others, which were open together
+            let (on_server, here): (Vec<_>, Vec<_>) =
+                on_disk.into_iter().partition(|u| there::is(&u.path));
+            for u in here {
+                let bytes = nex_core::fs::read(&u.path);
+                send(undone(u, bytes));
+            }
+            there::change(on_server, stop, progress, send);
         });
         return;
     }
@@ -1540,13 +1692,7 @@ fn undo(app: &mut App, ctx: &egui::Context) {
         Kind::Undo,
         move || on_disk,
         |u: &Undo| u.path.as_path(),
-        |u, read| {
-            Some(match undo_file(&u, read()) {
-                Ok(()) => Msg::Undone,
-                Err(e) if e.again => Msg::NotUndone(vec![u], e.why),
-                Err(e) => Msg::LeftOut(u.name, e.why),
-            })
-        },
+        |u, read| Some(undone(u, read())),
         |left| Some(Msg::NotUndone(left, STOPPED.into())),
     );
 }
@@ -1607,9 +1753,7 @@ fn finish(app: &mut App, ctx: &egui::Context) {
         if s.steps.last().is_some_and(|t| t.files.is_empty()) {
             s.steps.pop();
         }
-        if s.steps.len() > MAX_STEPS {
-            s.steps.remove(0);
-        }
+        s.forget_oldest();
     }
     let mut text = match work.kind {
         Kind::Search => {
@@ -1648,7 +1792,7 @@ fn finish(app: &mut App, ctx: &egui::Context) {
         1 => ". 1 of them is open and not saved yet".into(),
         n => format!(". {n} of them are open and not saved yet"),
     };
-    let title = if links { LINKS_TITLE } else { TITLE };
+    let title = if links { LINKS_TITLE } else { s.about.title() };
     s.done = Some(text.clone());
     if !s.left_out.is_empty() {
         text += ". Some files were left out";
@@ -1815,7 +1959,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     } else {
         egui::Frame::window(&style)
     };
-    let title = if s.links { LINKS_TITLE } else { TITLE };
+    let title = s.about.title();
     let mut spec = crate::os_window::Spec::new("replace-files", title, egui::vec2(760.0, 520.0));
     spec.resizable = true;
     let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
@@ -1842,7 +1986,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let s = &mut app.replace_files;
         s.open = false;
         // changes under way go on, and the status bar tells how they went
-        if !matches!(&s.work, Some(w) if w.kind != Kind::Search) {
+        if !s.changing() {
             stop(app);
             app.replace_files.forget_list();
             app.replace_files.job = None;
