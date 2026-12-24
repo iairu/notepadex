@@ -163,6 +163,10 @@ pub enum Command {
     StopEncryption,
     /// [`SyncEngine::encrypt_rest`].
     EncryptRest,
+    /// [`SyncEngine::keep_held`].
+    KeepHeld,
+    /// [`SyncEngine::accept_held`].
+    AcceptHeld,
     /// The beginning of these documents: answered by [`Event::Previews`].
     Preview {
         docs: Vec<DocId>,
@@ -212,6 +216,8 @@ const PREVIEW_BYTES: usize = 2048;
 /// link: every window of a device writes the link, and one that does not
 /// have the key yet must not take it from the others.
 const KEY_NAME: &str = "sync-key";
+/// What this device knows of the newest state of the encrypted cloud.
+const NEWEST_NAME: &str = "sync-newest";
 
 /// The key as it was last loaded or saved.
 #[derive(Default)]
@@ -377,6 +383,14 @@ pub(crate) async fn handle<P: Platform>(
             }
             Command::EncryptRest => {
                 engine.encrypt_rest();
+                sync = true;
+            }
+            Command::KeepHeld => {
+                engine.keep_held(platform);
+                sync = true;
+            }
+            Command::AcceptHeld => {
+                engine.accept_held();
                 sync = true;
             }
             Command::Preview { docs } => {

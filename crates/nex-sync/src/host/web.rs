@@ -1,6 +1,8 @@
 //! Browser host: `fetch`, `crypto.getRandomValues`, `localStorage`.
 
-use super::{handle, parse_redirect, Command, Event, KeyKeeper, KEY_NAME, WEB_REDIRECT_URI};
+use super::{
+    handle, parse_redirect, Command, Event, KeyKeeper, KEY_NAME, NEWEST_NAME, WEB_REDIRECT_URI,
+};
 use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -64,6 +66,18 @@ impl Platform for Web {
 
     fn now_ms(&self) -> u64 {
         js_sys::Date::now() as u64
+    }
+
+    fn store_newest(&self, text: &str) {
+        Host::save(NEWEST_NAME, text);
+    }
+
+    fn load_newest(&self) -> Option<String> {
+        Host::load(NEWEST_NAME)
+    }
+
+    fn drop_newest(&self) {
+        Host::remove(NEWEST_NAME);
     }
 }
 

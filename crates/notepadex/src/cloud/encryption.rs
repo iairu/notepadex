@@ -6,7 +6,7 @@ use super::icons::{self, Icon};
 use super::Cloud;
 use crate::encryption::wipe;
 use nex_sync::host::{Command, Password};
-use nex_sync::{Encryption, Provider, MIN_PASSWORD_CHARS};
+use nex_sync::{Encryption, HeldFile, Provider, Status, Wrong, MIN_PASSWORD_CHARS};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Form {
@@ -69,6 +69,29 @@ pub(super) fn news(before: Encryption, now: Encryption) -> Option<&'static str> 
         (TurningOff(_), Off) => Some("The files in the cloud are no longer encrypted"),
         _ => None,
     }
+}
+
+/// The same for files that the cloud leaves out or has old versions of.
+pub(super) fn old_files_news(before: &Status, now: &Status) -> Option<String> {
+    if now.held.iter().all(|h| before.held.contains(h)) {
+        let news = now.record_behind && !before.record_behind;
+        return news.then(|| {
+            "The cloud gives out old data about your changes. See Settings > Cloud Sync...".into()
+        });
+    }
+    let files = match &now.held[..] {
+        [one] => format!(
+            "The cloud does not have the newest version of \"{}\"",
+            one.name
+        ),
+        many => format!(
+            "The cloud does not have the newest versions of {} files",
+            many.len()
+        ),
+    };
+    Some(format!(
+        "{files}. Nothing was changed here: see Settings > Cloud Sync..."
+    ))
 }
 
 /// Seconds to the next round while encryption keeps documents from being
@@ -315,14 +338,116 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
         }
     }
 
+    if on {
+        if let Some(picked) = old_files_ui(ui, &cloud.status, provider) {
+            command = Some(picked);
+        }
+    }
+
     if let Some(command) = command {
-        let answered = !matches!(command, Command::StopEncryption | Command::EncryptRest);
+        let answered = !matches!(
+            command,
+            Command::StopEncryption
+                | Command::EncryptRest
+                | Command::KeepHeld
+                | Command::AcceptHeld
+        );
         let form = &mut cloud.encryption;
         form.error = None;
         form.busy = answered;
         cloud.send(command);
         cloud.next_sync = 0.0;
     }
+}
+
+/// Files that are missing in the cloud, or old there, and what to do about
+/// them.
+fn old_files_ui(ui: &mut egui::Ui, status: &Status, provider: Provider) -> Option<Command> {
+    /// More are only counted.
+    const SHOWN: usize = 8;
+    let warn = ui.visuals().warn_fg_color;
+    if status.record_behind {
+        icons::line(
+            ui,
+            Icon::Warning,
+            warn,
+            format!(
+                "{provider} keeps returning an old list of the changes your devices made. \
+                 NotepadEX goes by what this device remembers. If this does not stop, \
+                 {provider} or someone with access to your account may be holding files back."
+            ),
+        );
+    }
+    let held = &status.held;
+    if held.is_empty() {
+        return None;
+    }
+    let files = match held.len() {
+        1 => "1 file".to_owned(),
+        n => format!("{n} files"),
+    };
+    icons::line(
+        ui,
+        Icon::Warning,
+        warn,
+        egui::RichText::new(format!(
+            "{provider} does not have the newest version of {files}. Nothing was changed on \
+             this device."
+        ))
+        .strong(),
+    );
+    let what = |file: &HeldFile| match file.wrong {
+        Wrong::Missing => "missing",
+        Wrong::Old => "an old version",
+        Wrong::Back => "deleted, but back again",
+    };
+    for file in held.iter().take(SHOWN) {
+        ui.add(egui::Label::new(format!("    \u{2022} {}: {}", file.name, what(file))).truncate());
+    }
+    if held.len() > SHOWN {
+        ui.label(format!("    and {} more", held.len() - SHOWN));
+    }
+    ui.label(format!(
+        "None of your devices recorded such a change. You may have restored or deleted files on \
+         the website of {provider}, or a device has a version of NotepadEX that does not record \
+         its changes yet. If neither is so, someone may have tampered with your files there."
+    ));
+    let mut command = None;
+    ui.horizontal(|ui| {
+        let here = held.iter().filter(|f| f.here).count();
+        let keep = icons::button(Icon::Sync, "Keep This Device's Files");
+        if ui
+            .add_enabled(here > 0, keep)
+            .on_hover_text(
+                "Sends the versions of this device to the cloud, and deletes there again what \
+                 was deleted.",
+            )
+            .on_disabled_hover_text(
+                "This device does not have these files. Look on your other devices.",
+            )
+            .clicked()
+        {
+            command = Some(Command::KeepHeld);
+        }
+        if ui
+            .button("Use What Is in the Cloud")
+            .on_hover_text(
+                "Files that are missing in the cloud are closed or deleted on your devices too, \
+                 and old versions replace the newer ones. Older Versions of a synced folder \
+                 still has them.",
+            )
+            .clicked()
+        {
+            command = Some(Command::AcceptHeld);
+        }
+    });
+    let elsewhere = held.iter().filter(|f| !f.here).count();
+    if elsewhere > 0 && elsewhere < held.len() {
+        ui.label(format!(
+            "{elsewhere} of them are not on this device: another one may have them."
+        ));
+    }
+    command
 }
 
 /// A password field; true when Enter was pressed in it.

@@ -776,6 +776,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 {
                     app.notify(ctx, text);
                 }
+                if let Some(text) = encryption::old_files_news(&cloud.status, &status) {
+                    app.notify(ctx, &text);
+                }
                 // After a sync: something still to send means that
                 // commands arrived after the round started, so go again
                 // right away. (A batch of commands without a sync answers
@@ -1454,6 +1457,10 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
             Some(e) => {
                 let text = egui::RichText::new(e.as_str()).color(error);
                 icons::line(ui, Icon::Warning, error, text);
+            }
+            None if !cloud.status.held.is_empty() => {
+                let text = "Some files in the cloud are missing or old. See below.";
+                icons::line(ui, Icon::Warning, ui.visuals().warn_fg_color, text);
             }
             None if cloud.status.pending > 0 => {
                 icons::line(ui, Icon::Sync, weak, "Sending changes...");

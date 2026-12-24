@@ -126,7 +126,24 @@ and fixed names stay as they are. Contents are ChaCha20-Poly1305 with a key deri
 HMAC-SHA256 of the content (SIV), so the same content gives the same bytes and the hash the service
 reports still tells whether a file changed. The service sees numbers, sizes, times and equal files.
 The MAC of a settings file, manifest or `folder.json` covers its path; documents and files of folders
-can be swapped for one another by the service, which can also withhold files or bring back old ones.
+can be swapped for one another by the service. That it withholds files or brings back old ones is
+noticed, see below.
+
+**Old and missing files** (`src/newest.rs`, `src/engine/held.rs`). Every device notes the content each
+file had last and up to 64 earlier ones (`sync-newest.json` of the configuration folder, or
+`localStorage`; hashes only). The devices share a sealed record of their changes,
+`/encrypted/v1/changes/v1`, with a number that only grows. A round ends with writing it: right away
+after a deletion or a return to an earlier content, otherwise at most every 30 seconds. A file that is
+gone without a deletion in the record, or has a content it had before without a newer entry, is held:
+the engine does nothing with it. After two minutes `Status::held` reports it, and the user has this
+device's version sent (`keep_held`) or accepts the cloud's (`accept_held`), which is recorded for the
+other devices. An old record does not replace what a device remembers and is written again;
+`Status::record_behind` says when that does not help. Downloads are checked by the hash of the bytes.
+
+Limits: a content nobody has seen counts as new, a change hidden together with its record is not
+noticed by a device that saw neither, session manifests are not covered, and new files of synced
+folders are not recorded until they change (there can be 50,000). Deletions are remembered for 180
+days. Versions before the record existed write none, so what they close or delete is held too.
 
 **Turning on.** `key.json` is written first, with the state `turning_on`: a device that sees it and
 has no key syncs nothing until it is given the password. Then every readable file is copied. A new
@@ -171,6 +188,7 @@ the same on every device and keeps two documents of the same name apart.
 | `crates/nex-sync` | The engine: OAuth (PKCE), the Dropbox HTTP API, reconciliation. No I/O of its own: HTTP, randomness and the clock come from a `Platform` trait. Tested against a Dropbox in memory (`tests/common`) |
 | `crates/nex-sync/src/host` | The two hosts (feature `host`): a worker thread with blocking HTTP on the desktop, `fetch` and `localStorage` in the browser |
 | `crates/nex-sync/src/crypt.rs`, `src/engine/encryption.rs`, `src/store.rs` | End-to-end encryption: keys and formats, turning it on and off, and sealing on the way to the service |
+| `crates/nex-sync/src/newest.rs`, `src/engine/held.rs` | Noticing old and missing files with encryption on |
 | `crates/notepadex/src/cloud/encryption.rs` | Its part of the Cloud Sync window |
 | `crates/nex-sync/src/engine/folders.rs`, `src/host/disk.rs` | Synced folders: the rules, and their files and versions on the disk |
 | `crates/notepadex/src/cloud/icons.rs` | The icons, cards and headings of the Cloud Sync windows |

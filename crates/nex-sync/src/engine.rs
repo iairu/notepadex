@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod encryption;
 mod folders;
+mod held;
 mod sessions;
 mod settings;
 use encryption::{Crypt, Next};
@@ -22,6 +23,7 @@ use folders::Folders;
 #[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 pub(crate) use folders::CHANGED;
 pub use folders::{FolderHere, FolderInfo, FolderState, LocalFolder};
+pub use held::HeldFile;
 use sessions::{LocalSession, Merge, Scope};
 pub use sessions::{Manifest, SessionId, SessionInfo};
 pub use settings::MAX_SETTING_BYTES;
@@ -122,6 +124,12 @@ pub struct Status {
     /// With encryption on: readable files in the cloud, which a device with
     /// an older version puts there ([`SyncEngine::encrypt_rest`]).
     pub unencrypted: usize,
+    /// With encryption on: files that the cloud leaves out or has an old
+    /// version of. Nothing is done with them until the user decides:
+    /// [`SyncEngine::keep_held`] or [`SyncEngine::accept_held`].
+    pub held: Vec<HeldFile>,
+    /// The cloud keeps giving out an old record of the changes, or none.
+    pub record_behind: bool,
 }
 
 /// The state of a document in the cloud when this device last agreed
@@ -396,8 +404,9 @@ impl SyncEngine {
             linked: self.is_linked(),
             pending: self
                 .docs
-                .values()
-                .filter(|d| !d.too_large && (d.pending.is_some() || d.base.is_none()))
+                .iter()
+                .filter(|(_, d)| !d.too_large && (d.pending.is_some() || d.base.is_none()))
+                .filter(|(id, _)| !self.holds_doc(id))
                 .count()
                 + self.closed.len()
                 + self.pending_settings(),
@@ -407,6 +416,8 @@ impl SyncEngine {
             files_left: self.folders.left(),
             encryption: self.crypt.phase,
             unencrypted: self.unencrypted(),
+            held: self.held_files(),
+            record_behind: self.store.newest.is_behind(),
         }
     }
 
@@ -533,6 +544,7 @@ impl SyncEngine {
             auth::revoke(platform, self.client.provider, &tokens).await;
         }
         platform.drop_base(None);
+        platform.drop_newest();
         if let Some(host) = platform.folders() {
             host.drop_index(None);
         }
@@ -775,6 +787,7 @@ impl SyncEngine {
                     // The user removed the app in Dropbox.
                     self.tokens = None;
                     platform.drop_base(None);
+                    platform.drop_newest();
                     if let Some(host) = platform.folders() {
                         host.drop_index(None);
                     }
@@ -809,6 +822,7 @@ impl SyncEngine {
                     Next::Wait => return Ok(None),
                 }
             }
+            self.look_for_old(platform, &token).await?;
             let mut first = self.sync_settings(platform, &token, actions).await?;
             if !self.documents {
                 self.sync_folders(platform, &token, actions).await?;
@@ -834,6 +848,9 @@ impl SyncEngine {
                 .cloned()
                 .collect();
             for id in ids {
+                if self.holds_doc(&id) {
+                    continue;
+                }
                 match self.reconcile(platform, &token, &id, actions).await {
                     Ok(()) => {}
                     Err(e) if e.is_local_to_document() => {
@@ -848,6 +865,12 @@ impl SyncEngine {
             Ok(first)
         }
         .await;
+        // What was done is recorded even if the round stopped halfway: the
+        // other devices wait for it.
+        let result = match (self.record_changes(platform, &token).await, result) {
+            (Err(e), Ok(None)) => Ok(Some(e)),
+            (_, result) => result,
+        };
         if let Err(SyncError::Auth(_)) = &result {
             // The access token was refused: get a new one next time.
             if let Some(tokens) = &mut self.tokens {
@@ -1051,10 +1074,15 @@ impl SyncEngine {
     ) -> Result<Option<SyncError>, SyncError> {
         let mut first = None;
         for (id, rev) in self.closed.clone() {
+            let held = self.holds_doc(&id);
+            if held && !self.remote.contains_key(&id) {
+                // It is gone from the cloud, and now it should be.
+                self.store.newest.deleted(&format!("/{id}"));
+            }
             let delete = self
                 .remote
                 .get(&id)
-                .is_some_and(|remote| rev.as_ref().is_none_or(|rev| *rev == remote.rev));
+                .is_some_and(|remote| held || rev.as_ref().is_none_or(|rev| *rev == remote.rev));
             if delete {
                 match self.store.delete(platform, token, &format!("/{id}")).await {
                     Ok(()) => {
@@ -1206,7 +1234,7 @@ impl SyncEngine {
         remote: &Remote,
         actions: &mut Vec<Action>,
     ) -> Result<(), SyncError> {
-        let over = self.reported(platform, id);
+        let over = self.last_reported(platform, id);
         let before = self.docs.get(id).map(|d| (d.name.clone(), d.plain.clone()));
         let (name, bytes) = self.fetch(platform, token, id, remote).await?;
         if before.is_some_and(|(n, plain)| n == name && plain == self.content_hash(&bytes)) {
@@ -1223,7 +1251,7 @@ impl SyncEngine {
     }
 
     /// The content of a document as the host last reported it.
-    fn reported<P: Platform>(&self, platform: &P, id: &str) -> Option<Vec<u8>> {
+    pub(super) fn last_reported<P: Platform>(&self, platform: &P, id: &str) -> Option<Vec<u8>> {
         let doc = self.docs.get(id)?;
         match &doc.pending {
             Some(bytes) if bytes.len() <= MAX_MERGE_BYTES => Some(bytes.clone()),
@@ -1273,7 +1301,7 @@ impl SyncEngine {
             let hash = base.or_else(|| self.seen(platform, id))?;
             self.ancestor(platform, id, &hash)
         });
-        let ours = self.reported(platform, id);
+        let ours = self.last_reported(platform, id);
         let merged = agreed
             .zip(ours.as_ref())
             .and_then(|(base, ours)| merge_text(&base, ours, &bytes))

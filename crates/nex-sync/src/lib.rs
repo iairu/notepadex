@@ -56,6 +56,7 @@ mod hash;
 #[cfg(feature = "host")]
 pub mod host;
 mod merge;
+mod newest;
 mod onedrive;
 mod platform;
 mod provider;
@@ -63,6 +64,7 @@ mod quickxor;
 mod store;
 
 pub use dropbox::Watched;
+pub use engine::HeldFile;
 #[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 pub(crate) use engine::CHANGED;
 pub use engine::{
@@ -73,6 +75,7 @@ pub use engine::{
 pub use files::{bad_name, FolderHost, LocalFile, Scan, Stamp, Version};
 pub use hash::content_hash;
 pub use merge::{merge_text, MAX_MERGE_BYTES};
+pub use newest::Wrong;
 pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};
 pub use provider::{Client, Provider};
 pub use quickxor::quick_xor_hash;
