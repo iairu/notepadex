@@ -26,6 +26,12 @@ name: Release
 # GitHub reads this file from the default branch (develop) for the automatic
 # runs, so changes to it take effect once they are merged into develop.
 #
+# Signatures (docs/RELEASING.md): the Windows packages are signed by SignPath
+# once the repository has the variable SIGNPATH_ORGANIZATION_ID; until then
+# they go out unsigned. The signature that the updater checks is not made
+# here on purpose: whoever controls this repository must not be able to.
+# tools/sign-release.ps1 adds it afterwards, on the developer's computer.
+#
 # If the release for the tag already exists (made by hand with gh, or by an
 # earlier run whose macOS package was cancelled), the publish step adds the
 # package files it is missing and changes nothing else.
@@ -149,6 +155,8 @@ jobs:
   package:
     name: Package (${{ matrix.name }})
     needs: plan
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     runs-on: windows-latest
     timeout-minutes: 60
     strategy:
@@ -201,8 +209,64 @@ jobs:
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName
       - uses: actions/upload-artifact@v7
+        id: upload
         with:
           name: notepadex-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*.msi
+            dist/*.sha256
+
+  # Signs notepadex.exe, notepadex_shell.dll and the .msi, for releases only.
+  # SignPath gets the packages of the job above, signs what
+  # packaging/windows/signpath.xml lists once the request is approved on its
+  # website, and returns them. They take the place of the unsigned ones. A
+  # release that is not approved in time is not published: then start the
+  # failed jobs again.
+  sign-windows:
+    name: Sign the Windows packages
+    needs: [plan, package]
+    if: needs.plan.outputs.publish == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
+    runs-on: windows-latest
+    timeout-minutes: 350
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: notepadex
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ needs.package.outputs.artifact }}
+          wait-for-completion: true
+          # five hours, for the approval
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: dist
+      - name: Check the signatures and write the checksums again
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "NotepadEX-$env:VERSION-windows-x64"
+          Expand-Archive "dist/$name.zip" unpacked
+          if (-not (Test-Path "unpacked/$name/bin/notepadex.cmd")) { throw 'files are missing in the signed .zip' }
+          foreach ($file in "dist/$name.msi", "unpacked/$name/notepadex.exe") {
+            $s = Get-AuthenticodeSignature $file
+            if ($s.Status -ne 'Valid') { throw "$file is not signed: $($s.StatusMessage)" }
+            Write-Output "$file is signed by $($s.SignerCertificate.Subject)"
+          }
+          foreach ($file in "$name.msi", "$name.zip") {
+            $hash = (Get-FileHash "dist/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            [IO.File]::WriteAllText("$PWD/dist/$file.sha256", "$hash *$file`n")
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-x86_64-pc-windows-msvc
+          overwrite: true
           if-no-files-found: error
           path: |
             dist/*.zip
@@ -340,8 +404,9 @@ jobs:
       always() && needs.plan.outputs.publish == 'true' &&
       needs.package.result == 'success' && needs.linux.result == 'success' &&
       needs.web.result == 'success' &&
+      (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') &&
       (needs.test.result == 'success' || needs.test.result == 'skipped')
-    needs: [plan, test, package, linux, macos, web]
+    needs: [plan, test, package, sign-windows, linux, macos, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

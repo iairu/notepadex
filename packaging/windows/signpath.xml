@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What SignPath signs in the Windows packages of a release: the "artifact
+     configuration" of the project notepadex there. SignPath keeps its own
+     copy, so paste a change of this file into the project too.
+     The sparse package of the context menu in the .msi keeps the signature
+     that installer/build.sh gives it. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <zip-file path="NotepadEX-*-windows-x64.zip">
+      <pe-file path="*/notepadex.exe">
+        <authenticode-sign/>
+      </pe-file>
+    </zip-file>
+    <msi-file path="NotepadEX-*-windows-x64.msi">
+      <pe-file path="**/notepadex.exe">
+        <authenticode-sign/>
+      </pe-file>
+      <pe-file path="**/notepadex_shell.dll">
+        <authenticode-sign/>
+      </pe-file>
+      <authenticode-sign/>
+    </msi-file>
+  </zip-file>
+</artifact-configuration>

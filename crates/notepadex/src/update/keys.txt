@@ -1,0 +1,7 @@
+# The public keys that updates are checked with (docs/RELEASING.md,
+# "Signing updates"), one line each: the last line of the minisign.pub file.
+# Without a key here, updates are not checked for a signature. With one, a
+# release that is not signed with a key from this list is never installed.
+#
+# To replace a key, add the new one and keep the old one until everybody has
+# a version that knows the new one.
