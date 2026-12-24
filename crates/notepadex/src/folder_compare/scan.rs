@@ -401,7 +401,12 @@ pub fn plan(list: &[Entry], picked: &[usize], to_right: bool) -> (Vec<Copy>, usi
 
 /// Carries out one copy. `keep` gets the path of a file about to be
 /// replaced. Refuses when the target is no longer what was compared.
-pub fn copy(from: &Path, to: &Path, c: &Copy, keep: &dyn Fn(&Path)) -> Result<(), String> {
+pub fn copy(
+    from: &Path,
+    to: &Path,
+    c: &Copy,
+    keep: &dyn Fn(&Path) -> Result<(), String>,
+) -> Result<(), String> {
     let (from, to) = (from.join(&c.rel), to.join(&c.rel));
     let err = |e: std::io::Error| format!("{}: {e}", to.display());
     if c.kind == Kind::Folder {
@@ -423,7 +428,7 @@ pub fn copy(from: &Path, to: &Path, c: &Copy, keep: &dyn Fn(&Path)) -> Result<()
         return link(&std::fs::read_link(&from).map_err(err)?, &to).map_err(err);
     }
     if c.replaces.is_some() {
-        keep(&to);
+        keep(&to)?;
     }
     std::fs::copy(&from, &to).map_err(err)?;
     // the copy is as old as the original, so the two look alike
@@ -556,7 +561,8 @@ mod tests {
         let kept = std::cell::RefCell::new(Vec::new());
         for c in &ops {
             copy(&d.l(), &d.r(), c, &|p| {
-                kept.borrow_mut().push(std::fs::read_to_string(p).unwrap())
+                kept.borrow_mut().push(std::fs::read_to_string(p).unwrap());
+                Ok(())
             })
             .unwrap();
         }
@@ -567,13 +573,13 @@ mod tests {
         );
         // b.txt to the left
         let (ops, _) = plan(&list, &[6], false);
-        copy(&d.r(), &d.l(), &ops[0], &|_| {}).unwrap();
+        copy(&d.r(), &d.l(), &ops[0], &|_| Ok(())).unwrap();
         assert_eq!(
             std::fs::read_to_string(d.l().join("b.txt")).unwrap(),
             "second"
         );
         // the target is not what was compared any more
-        assert!(copy(&d.r(), &d.l(), &ops[0], &|_| {}).is_err());
+        assert!(copy(&d.r(), &d.l(), &ops[0], &|_| Ok(())).is_err());
         assert!(update(&mut list, &d.l(), &d.r(), Path::new("b.txt"), &o));
         assert_eq!(list[6].status, Status::Same);
         // what is only on the other side is left alone
@@ -617,7 +623,7 @@ mod tests {
         assert_eq!(list.len(), 3);
         let i = list.iter().position(|e| e.name == "loop").unwrap();
         let (ops, _) = plan(&list, &[i], true);
-        copy(&d.l(), &d.r(), &ops[0], &|_| {}).unwrap();
+        copy(&d.l(), &d.r(), &ops[0], &|_| Ok(())).unwrap();
         assert_eq!(
             std::fs::read_link(d.r().join("loop")).unwrap(),
             Path::new("..")

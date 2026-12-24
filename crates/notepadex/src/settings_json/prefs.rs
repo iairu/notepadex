@@ -1091,13 +1091,6 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
-        "local_history",
-        "NotepadEXView/localHistory",
-        Bool,
-        "File > Local History > Keep Local History",
-    ),
-    (
-        "view",
         "image_viewer",
         "NotepadEXView/imageViewer",
         Bool,

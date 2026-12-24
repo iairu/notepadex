@@ -335,8 +335,17 @@ async fn hosting(relay: Arc<Relay>, mut socket: WebSocket) {
     let mut replaced = false;
     if socket.send(Message::Text("ready".into())).await.is_ok() {
         let mut heard = Instant::now();
+        // a page in the background can hardly speak by itself, but the
+        // browser answers these
+        let mut ask = tokio::time::interval(relay.limits.silence / 3);
         loop {
             tokio::select! {
+                _ = ask.tick() => {
+                    let ping = socket.send(Message::Ping(Vec::new().into()));
+                    if !matches!(timeout(relay.limits.patience, ping).await, Ok(Ok(()))) {
+                        break;
+                    }
+                }
                 call = called.recv() => {
                     let Some(ticket) = call else {
                         replaced = true;

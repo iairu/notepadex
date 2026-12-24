@@ -10,7 +10,7 @@
 //!
 //! The text of a protected document is kept out of everything else that
 //! writes to the disk or sends it away: the session's backup of unsaved
-//! text, cloud sync of the open documents, local history and moving the
+//! text, cloud sync of the open documents and moving the
 //! tab to another window.
 
 use crate::app::App;

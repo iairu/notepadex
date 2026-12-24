@@ -361,7 +361,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                                     ui.label(
                                         e.attrs
                                             .mtime
-                                            .map(|t| crate::local_history::when(i64::from(t) * 1000))
+                                            .map(|t| crate::file_prefs::when(i64::from(t) * 1000))
                                             .unwrap_or_default(),
                                     );
                                     ui.end_row();

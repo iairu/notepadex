@@ -25,6 +25,8 @@ pub enum Page {
     Body,
     Headers,
     Request,
+    /// What the scripts found.
+    Tests,
     History,
 }
 
@@ -51,16 +53,49 @@ pub struct PanelState {
     /// The body as it came, not laid out.
     raw: bool,
     shown: Option<Shown>,
+    /// The request on its way that is looked at.
+    pub live: Option<u64>,
+    /// What is typed for a WebSocket.
+    draft: String,
 }
 
 impl PanelState {
     /// Shows a request that ended.
     pub fn show(&mut self, entry: u64) {
         self.entry = Some(entry);
+        self.live = None;
         if self.page == Page::History {
             self.page = Page::Body;
         }
     }
+}
+
+/// The time of a message, and which way it went.
+fn stamp(m: &nex_http::Message) -> String {
+    let arrow = if m.sent { "→" } else { "←" };
+    format!("{arrow} {}", format::duration(m.millis))
+}
+
+fn message_text(m: &nex_http::Message) -> String {
+    if m.binary {
+        format::hex(&m.data, MAX_HEX)
+    } else {
+        String::from_utf8_lossy(&m.data).into_owned()
+    }
+}
+
+/// The messages of a WebSocket, one after the other.
+fn transcript(messages: &[nex_http::Message], raw: bool) -> String {
+    let mut out = String::new();
+    for m in messages {
+        let mut text = message_text(m);
+        if !raw && !m.binary && text.len() <= MAX_PRETTY {
+            text = format::pretty(&text, format::kind(None, &m.data));
+        }
+        out.push_str(&format!("{}\n{}\n\n", stamp(m), text.trim_end()));
+    }
+    out.truncate(out.trim_end().len());
+    out
 }
 
 fn lines(headers: &[(String, String)]) -> String {
@@ -71,6 +106,7 @@ fn lines(headers: &[(String, String)]) -> String {
 fn text_of(x: &Exchange, page: Page, raw: bool) -> (String, &'static str) {
     let r = &x.response;
     match page {
+        Page::Body if !r.messages.is_empty() => (transcript(&r.messages, raw), "normal"),
         Page::Body => {
             let kind = format::kind(r.header("content-type"), &r.body);
             if matches!(kind, Kind::Binary | Kind::Image) {
@@ -101,6 +137,10 @@ fn text_of(x: &Exchange, page: Page, raw: bool) -> (String, &'static str) {
             };
             out.push_str(&format!("{version} {} {reason}\n", r.status));
             out.push_str(&lines(&r.headers));
+            if !r.trailers.is_empty() {
+                out.push_str("\n# After the body\n");
+                out.push_str(&lines(&r.trailers));
+            }
             (out, "http")
         }
         _ => {
@@ -146,6 +186,9 @@ enum Do {
     Save,
     GoTo(u64),
     ClearHistory,
+    ClearVariables,
+    Disconnect(u64),
+    Say(u64, String),
 }
 
 pub fn panel_ui(app: &mut App, ui: &mut Ui) {
@@ -163,8 +206,11 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
         .entry
         .and_then(|id| app.http.entry(id))
         .cloned();
+    let live = live(app);
     if app.http.panel.page == Page::History {
         history(app, ui, &mut todo);
+    } else if let Some(id) = live {
+        conversation(app, ui, id, &mut todo);
     } else if let Some(e) = &entry {
         page(app, ui, e, &mut todo);
     } else {
@@ -194,6 +240,9 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             app.http.panel.shown = None;
             app.http.save();
         }
+        Some(Do::ClearVariables) => app.http.globals.clear(),
+        Some(Do::Disconnect(id)) => http_client::disconnect(app, id),
+        Some(Do::Say(id, text)) => http_client::say(app, id, text),
         Some(Do::Copy) => {
             if let Some(s) = &app.http.panel.shown {
                 ctx.copy_text(s.doc.text());
@@ -214,16 +263,214 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
     }
 }
 
+/// The request on its way that the panel shows, once it has something to
+/// show.
+fn live(app: &App) -> Option<u64> {
+    let id = app.http.panel.live?;
+    let p = app.http.pending.iter().find(|p| p.id == id)?;
+    p.live().map(|_| id)
+}
+
+/// A WebSocket or a gRPC stream while it goes on: its messages, the latest
+/// at the bottom, and a box to send one.
+fn conversation(app: &mut App, ui: &mut Ui, id: u64, todo: &mut Option<Do>) {
+    let theme = app.theme;
+    let Some(p) = app.http.pending.iter().find(|p| p.id == id) else {
+        return;
+    };
+    let Some(call) = p.live() else {
+        return;
+    };
+    if call.open && !p.closing {
+        let draft = &mut app.http.panel.draft;
+        egui::Panel::bottom("http_say")
+            .resizable(false)
+            .show(ui, |ui| {
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let send =
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let button = ui
+                                .add_enabled(!draft.is_empty(), egui::Button::new("Send"))
+                                .on_hover_text("Ctrl+Enter")
+                                .clicked();
+                            let edit = ui.add(
+                                egui::TextEdit::multiline(draft)
+                                    .desired_rows(2)
+                                    .desired_width(ui.available_width())
+                                    .hint_text("Message"),
+                            );
+                            crate::a11y::rename(&edit, "Message");
+                            let key = edit.has_focus()
+                                && ui.input_mut(|i| {
+                                    i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)
+                                });
+                            button || key
+                        });
+                    if send.inner && !draft.is_empty() {
+                        *todo = Some(Do::Say(id, std::mem::take(draft)));
+                    }
+                });
+                ui.add_space(4.0);
+            });
+    }
+    if call.messages.is_empty() {
+        ui.vertical_centered(|ui| {
+            ui.add_space(16.0);
+            ui.label(RichText::new("No messages yet").weak());
+        });
+        return;
+    }
+    let row = ui.text_style_height(&egui::TextStyle::Body) * 2.0 + 8.0;
+    egui::ScrollArea::vertical()
+        .id_salt(("http_messages", id))
+        .auto_shrink([false, false])
+        .stick_to_bottom(true)
+        .show_rows(ui, row, call.messages.len(), |ui, range| {
+            for m in range.filter_map(|i| call.messages.get(i)) {
+                let (r, resp) = ui.allocate_exact_size(
+                    egui::vec2(ui.available_width(), row),
+                    egui::Sense::click(),
+                );
+                // the whole of it is under the pointer, and on the Body
+                // page when the connection ends
+                let start = &m.data[..m.data.len().min(2000)];
+                let text = if m.binary {
+                    format!("{} of binary data", format::size(m.data.len()))
+                } else {
+                    let text = String::from_utf8_lossy(start);
+                    text.split_whitespace().collect::<Vec<_>>().join(" ")
+                };
+                crate::a11y::item(&resp, &format!("{} {text}", stamp(m)), false);
+                if resp.hovered() {
+                    ui.painter().rect_filled(r, 0.0, theme.hot_bg);
+                }
+                let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
+                p.text(
+                    r.min + egui::vec2(8.0, 3.0),
+                    egui::Align2::LEFT_TOP,
+                    stamp(m),
+                    egui::FontId::proportional(11.0),
+                    theme.dim_text,
+                );
+                p.text(
+                    r.min + egui::vec2(8.0, row / 2.0),
+                    egui::Align2::LEFT_TOP,
+                    text,
+                    egui::TextStyle::Body.resolve(ui.style()),
+                    theme.text,
+                );
+                resp.context_menu(|ui| {
+                    if ui.button("Copy").clicked() {
+                        ui.ctx().copy_text(message_text(m));
+                        ui.close();
+                    }
+                });
+            }
+        });
+}
+
+/// The Tests page: how each went, what the scripts said, and the
+/// variables they set.
+fn tests(app: &mut App, ui: &mut Ui, e: Option<&Entry>, todo: &mut Option<Do>) {
+    let dark = app.theme.is_dark();
+    let (good, bad) = (http_client::pass(dark), http_client::fail(dark));
+    egui::ScrollArea::vertical()
+        .id_salt("http_tests")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            egui::Frame::new()
+                .inner_margin(egui::Margin::symmetric(8, 6))
+                .show(ui, |ui| {
+                    if let Some(err) = e.and_then(|e| e.script_error.as_ref()) {
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(format!("The script failed: {err}")).color(bad),
+                            )
+                            .wrap(),
+                        );
+                    }
+                    let results = e.map_or(&[][..], |e| &e.results);
+                    for t in results {
+                        let (mark, colour) = match &t.error {
+                            None => ("✔", good),
+                            Some(_) => ("✖", bad),
+                        };
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(mark).color(colour));
+                            ui.label(&t.name);
+                        });
+                        if let Some(err) = &t.error {
+                            ui.indent("why", |ui| {
+                                ui.add(egui::Label::new(RichText::new(err).color(bad)).wrap());
+                            });
+                        }
+                    }
+                    if results.is_empty() && e.is_none_or(|e| e.script_error.is_none()) {
+                        ui.label(RichText::new("No tests ran").weak());
+                        ui.label(
+                            RichText::new(
+                                "A script after a request checks its answer:\n\n> {%\n  client.test(\"OK\", () => {\n    client.assert(response.status === 200);\n  });\n%}",
+                            )
+                            .weak(),
+                        );
+                    }
+                    if let Some(e) = e.filter(|e| !e.log.is_empty()) {
+                        ui.add_space(8.0);
+                        ui.strong("Log");
+                        for l in &e.log {
+                            ui.add(egui::Label::new(RichText::new(l).monospace()).wrap());
+                        }
+                    }
+                    if !app.http.globals.is_empty() {
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            ui.strong("Variables set by scripts");
+                            if ui.button("Clear").clicked() {
+                                *todo = Some(Do::ClearVariables);
+                            }
+                        });
+                        for (name, value) in &app.http.globals {
+                            let value = match value {
+                                serde_json::Value::String(s) => s.clone(),
+                                v => v.to_string(),
+                            };
+                            ui.add(egui::Label::new(format!("{name} = {value}")).truncate());
+                        }
+                    }
+                });
+        });
+}
+
 /// The buttons, how it went, and the pages.
 fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
     let now = ui.input(|i| i.time);
     ui.horizontal_wrapped(|ui| {
-        if app.http.busy() {
+        let open = live(app).and_then(|id| {
+            let p = app.http.pending.iter().find(|p| p.id == id)?;
+            p.open()
+                .map(|c| (id, p.closing, c.messages.len(), p.entry.url.clone()))
+        });
+        if let Some((id, closing, messages, url)) = open {
+            if ui
+                .add_enabled(!closing, egui::Button::new("Disconnect"))
+                .clicked()
+            {
+                *todo = Some(Do::Disconnect(id));
+            }
+            let said = format!("Connected to {url} · {}", http_client::messages(messages));
+            ui.add(egui::Label::new(said).truncate());
+        } else if app.http.pending.iter().any(|p| p.open().is_none()) {
             if ui.button("Cancel").clicked() {
                 *todo = Some(Do::Run(http_client::CMD_CANCEL));
             }
             ui.busy();
-            let what = app.http.pending.first().map(|p| p.label.clone());
+            let what = app
+                .http
+                .pending
+                .iter()
+                .find(|p| p.open().is_none())
+                .map(|p| p.label.clone());
             ui.add(egui::Label::new(format!("Sending {}", what.unwrap_or_default())).truncate());
         } else if ui
             .button("▶ Send")
@@ -231,6 +478,25 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
             .clicked()
         {
             *todo = Some(Do::Run(http_client::CMD_SEND));
+        }
+        // a connection that is open behind the response that is shown
+        let shown = app.http.panel.live;
+        let other = app
+            .http
+            .pending
+            .iter()
+            .find(|p| p.open().is_some() && Some(p.id) != shown);
+        if let Some(p) = other {
+            if ui
+                .button("Show Connection")
+                .on_hover_text(&p.label)
+                .clicked()
+            {
+                app.http.panel.live = Some(p.id);
+                if app.http.panel.page == Page::History {
+                    app.http.panel.page = Page::Body;
+                }
+            }
         }
         // the environment
         let names = http_client::environment_names(app, now);
@@ -266,15 +532,31 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
             app.http.save();
         }
     });
-    if app.http.panel.page != Page::History {
+    let live = live(app);
+    if app.http.panel.page != Page::History && live.is_none() {
         let id = app.http.panel.entry;
         if let Some(e) = id.and_then(|id| app.http.entry(id)) {
             let colour = http_client::colour(e, app.theme.is_dark());
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(e.outcome()).strong().color(colour));
                 if e.error.is_none() {
-                    let s = format!("{} · {}", format::duration(e.millis), format::size(e.size));
+                    let mut s =
+                        format!("{} · {}", format::duration(e.millis), format::size(e.size));
+                    let version = e.exchange.as_ref().map(|x| x.response.version.as_str());
+                    if let Some(v) = version.filter(|v| !v.is_empty()) {
+                        s.push_str(&format!(" · {v}"));
+                    }
                     ui.label(RichText::new(s).weak());
+                    if let Some(t) = e.tests_said() {
+                        let dark = app.theme.is_dark();
+                        let well = e.script_error.is_none() && e.passed == e.tests;
+                        let colour = if well {
+                            http_client::pass(dark)
+                        } else {
+                            http_client::fail(dark)
+                        };
+                        ui.label(RichText::new(t).color(colour));
+                    }
                 }
             });
             ui.add(
@@ -282,6 +564,14 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
                     .truncate(),
             );
             let x = e.exchange.as_ref().map(|x| &x.response);
+            let grpc = x.and_then(|r| r.grpc.as_ref());
+            let wrong = [
+                grpc.map(|g| &g.message).filter(|m| !m.is_empty()),
+                x.and_then(|r| r.trouble.as_ref()),
+            ];
+            for w in wrong.into_iter().flatten() {
+                ui.add(egui::Label::new(RichText::new(w).color(app.theme.error)).wrap());
+            }
             for n in &e.notes {
                 ui.label(RichText::new(n).weak());
             }
@@ -295,9 +585,14 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
             (Page::Body, "Body"),
             (Page::Headers, "Headers"),
             (Page::Request, "Request"),
+            (Page::Tests, "Tests"),
             (Page::History, "History"),
         ] {
             let on = app.http.panel.page == p;
+            // of a connection there are only the messages yet
+            if live.is_some() && !matches!(p, Page::Body | Page::History) {
+                continue;
+            }
             if ui.selectable_label(on, title).clicked() {
                 app.http.panel.page = p;
             }
@@ -312,7 +607,7 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
             if !app.http.history.is_empty() && ui.button("Clear").clicked() {
                 *todo = Some(Do::ClearHistory);
             }
-        } else if has {
+        } else if has && live.is_none() && app.http.panel.page != Page::Tests {
             ui.separator();
             if app.http.panel.page == Page::Body {
                 ui.toggle_value(&mut app.http.panel.raw, "Raw")
@@ -332,6 +627,10 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
 }
 
 fn page(app: &mut App, ui: &mut Ui, e: &Entry, todo: &mut Option<Do>) {
+    if app.http.panel.page == Page::Tests {
+        tests(app, ui, Some(e), todo);
+        return;
+    }
     let Some(x) = &e.exchange else {
         egui::Frame::new()
             .inner_margin(egui::Margin::symmetric(8, 6))
@@ -360,10 +659,19 @@ fn page(app: &mut App, ui: &mut Ui, e: &Entry, todo: &mut Option<Do>) {
         app.syntax.forget(VIEW_ID);
         app.http.panel.shown = Some(make(ui.ctx(), x, key));
     }
-    if x.response.body.is_empty() && key.page == Page::Body {
+    let nothing = x.response.body.is_empty() && x.response.messages.is_empty();
+    if nothing && key.page == Page::Body {
         ui.vertical_centered(|ui| {
             ui.add_space(16.0);
-            ui.label(RichText::new("The response has no body").weak());
+            let socket = x.request.kind == nex_http::Kind::WebSocket && x.response.status == 101;
+            ui.label(
+                RichText::new(if socket {
+                    "The server and you said nothing"
+                } else {
+                    "The response has no body"
+                })
+                .weak(),
+            );
         });
         return;
     }
@@ -393,7 +701,8 @@ fn page(app: &mut App, ui: &mut Ui, e: &Entry, todo: &mut Option<Do>) {
 fn make(ctx: &egui::Context, x: &Arc<Exchange>, key: Key) -> Shown {
     let r = &x.response;
     let kind = format::kind(r.header("content-type"), &r.body);
-    let picture = (key.page == Page::Body && kind == Kind::Image).then(|| {
+    let of_picture = kind == Kind::Image && r.messages.is_empty();
+    let picture = (key.page == Page::Body && of_picture).then(|| {
         let (image, _) = crate::image_view::decode(&r.body, "")?;
         let most = ctx.input(|i| i.max_texture_side);
         if image.resolution()[0] > most || image.resolution()[1] > most {
@@ -564,7 +873,13 @@ fn history(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
 /// Save…: the body exactly as it came.
 fn save(app: &mut App, ctx: &egui::Context, x: &Exchange) {
     let r = &x.response;
-    let name = file_name(&r.url, format::kind(r.header("content-type"), &r.body));
+    let (name, bytes) = if r.messages.is_empty() {
+        let name = file_name(&r.url, format::kind(r.header("content-type"), &r.body));
+        (name, r.body.clone())
+    } else {
+        let text = transcript(&r.messages, true);
+        ("messages.txt".to_string(), text.into_bytes())
+    };
     #[cfg(not(target_arch = "wasm32"))]
     {
         let Some(path) = rfd::FileDialog::new()
@@ -574,7 +889,7 @@ fn save(app: &mut App, ctx: &egui::Context, x: &Exchange) {
         else {
             return;
         };
-        match nex_core::safe_write::write(&path, &r.body) {
+        match nex_core::safe_write::write(&path, &bytes) {
             Ok(()) => app.notify(ctx, format!("Saved to {}", path.display())),
             Err(e) => app
                 .dialogs
@@ -583,7 +898,7 @@ fn save(app: &mut App, ctx: &egui::Context, x: &Exchange) {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::platform::download(&name, &r.body);
+        crate::platform::download(&name, &bytes);
         app.notify(ctx, format!("Downloaded {name}"));
     }
 }

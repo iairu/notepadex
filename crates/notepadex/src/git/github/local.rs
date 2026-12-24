@@ -1,18 +1,18 @@
-//! The git side of the GitHub panel: which repositories the remotes are,
+//! The git side of the pull request panel: which repositories the remotes are,
 //! checking out a pull request, and pushing a branch to open one.
 
 use super::super::{branches, git};
-use super::model::Repo;
+use super::model::{Forge, Repo};
 use std::path::Path;
 
-/// A remote of the local repository that is on GitHub.
+/// A remote of the local repository that is on GitHub or GitLab.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Remote {
     pub name: String,
     pub repo: Repo,
 }
 
-/// The remotes on GitHub: "upstream" first (the project a fork is of),
+/// The remotes on GitHub and GitLab: "upstream" first (the project a fork is of),
 /// then "origin", then the others.
 pub fn remotes(root: &Path) -> Vec<Remote> {
     let mut list: Vec<Remote> = git(root, &["remote"])
@@ -58,9 +58,10 @@ fn switch_and_follow(root: &Path, branch: &str, target: &str) -> Result<String, 
 /// `branch` is the pull request's branch when it is in that repository
 /// itself: it is checked out by its name and tracks the remote's, so
 /// commits can be pushed to the pull request. From a fork, the changes
-/// come as branch "pr/<number>", which Pull brings up to date.
+/// come as branch "pr/<number>" (GitLab: "mr/<number>"), which Pull brings up to date.
 pub fn check_out(
     root: &Path,
+    forge: Forge,
     source: &str,
     is_remote: bool,
     number: u64,
@@ -85,20 +86,25 @@ pub fn check_out(
             }
         }
     }
-    let name = format!("pr/{number}");
+    let name = forge.branch(number);
     let local = format!("refs/heads/{name}");
     let tracking = format!(
-        "refs/remotes/{}/pr/{number}",
-        if is_remote { source } else { "github" }
+        "refs/remotes/{}/{name}",
+        match forge {
+            _ if is_remote => source,
+            Forge::GitHub => "github",
+            Forge::GitLab => "gitlab",
+        }
     );
-    let head = format!("refs/pull/{number}/head");
+    let head = forge.head_ref(number);
     git(root, &["fetch", source, &format!("+{head}:{tracking}")])?;
-    // a "pr/<number>" of another remote's pull request is left alone
+    // a branch of that name of another remote's pull request is left alone
     if exists(root, &local) {
         let of = git(root, &["config", &format!("branch.{name}.remote")]);
         if of.is_ok_and(|r| r.trim() != source) {
             return Err(format!(
-                "The branch {name} is of another repository's pull request. Rename or delete it first."
+                "The branch {name} is of another repository's {}. Rename or delete it first.",
+                forge.pull()
             ));
         }
         return switch_and_follow(root, &name, &tracking);
@@ -188,7 +194,9 @@ fn template(root: &Path) -> Option<String> {
             f == format!("{dir}pull_request_template.md")
                 || f == format!("{dir}pull_request_template.txt")
         })
-    })?;
+    });
+    // GitLab's default for merge requests
+    let path = path.unwrap_or(".gitlab/merge_request_templates/Default.md");
     git(root, &["show", &format!("HEAD:{path}")]).ok()
 }
 
@@ -265,7 +273,7 @@ mod tests {
         let Some((_t, hub, clone)) = hub("same") else {
             return;
         };
-        check_out(&clone, "origin", true, 7, Some("feature")).unwrap();
+        check_out(&clone, Forge::GitHub, "origin", true, 7, Some("feature")).unwrap();
         assert_eq!(
             (branch(&clone).as_str(), a(&clone).as_str()),
             ("feature", "two\n")
@@ -277,12 +285,12 @@ mod tests {
         commit(&hub, "a.txt", "three\n", "Third");
         run(&hub, &["switch", "-q", "main"]);
         run(&clone, &["switch", "-q", "main"]);
-        check_out(&clone, "origin", true, 7, Some("feature")).unwrap();
+        check_out(&clone, Forge::GitHub, "origin", true, 7, Some("feature")).unwrap();
         assert_eq!(a(&clone), "three\n");
         // the branch is gone: from the pull request itself
         run(&hub, &["branch", "-q", "-D", "feature"]);
         run(&clone, &["switch", "-q", "main"]);
-        check_out(&clone, "origin", true, 7, Some("feature")).unwrap();
+        check_out(&clone, Forge::GitHub, "origin", true, 7, Some("feature")).unwrap();
         assert_eq!(
             (branch(&clone).as_str(), a(&clone).as_str()),
             ("pr/7", "two\n")
@@ -294,7 +302,7 @@ mod tests {
         let Some((_t, hub, clone)) = hub("fork") else {
             return;
         };
-        check_out(&clone, "origin", true, 8, None).unwrap();
+        check_out(&clone, Forge::GitHub, "origin", true, 8, None).unwrap();
         assert_eq!(
             (branch(&clone).as_str(), a(&clone).as_str()),
             ("pr/8", "fork\n")
@@ -307,7 +315,7 @@ mod tests {
         assert_eq!(a(&clone), "more\n");
         // changes that would be lost stop it
         std::fs::write(clone.join("a.txt"), "mine\n").unwrap();
-        assert!(check_out(&clone, "origin", true, 7, Some("feature")).is_err());
+        assert!(check_out(&clone, Forge::GitHub, "origin", true, 7, Some("feature")).is_err());
         assert_eq!(
             (branch(&clone).as_str(), a(&clone).as_str()),
             ("pr/8", "mine\n")
@@ -315,7 +323,27 @@ mod tests {
         // the same number of another repository
         run(&clone, &["checkout", "-q", "--", "a.txt"]);
         let url = hub.display().to_string();
-        assert!(check_out(&clone, &url, false, 8, None).is_err());
+        assert!(check_out(&clone, Forge::GitHub, &url, false, 8, None).is_err());
+    }
+
+    #[test]
+    fn a_merge_request_is_checked_out_as_mr_number() {
+        let Some((_t, hub, clone)) = hub("gitlab") else {
+            return;
+        };
+        run(
+            &hub,
+            &[
+                "update-ref",
+                "refs/merge-requests/8/head",
+                "refs/pull/8/head",
+            ],
+        );
+        check_out(&clone, Forge::GitLab, "origin", true, 8, None).unwrap();
+        assert_eq!(
+            (branch(&clone).as_str(), a(&clone).as_str()),
+            ("mr/8", "fork\n")
+        );
     }
 
     #[test]

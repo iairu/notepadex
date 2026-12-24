@@ -441,6 +441,7 @@ impl Up {
 
     /// The image `base` with the features of the configuration on it: its
     /// name (`base` without any), and the whole metadata.
+    #[allow(clippy::too_many_arguments)]
     fn with_features(
         &self,
         host: &Host,
@@ -500,6 +501,7 @@ impl Up {
     }
 
     /// A configuration with an image or a Dockerfile.
+    #[allow(clippy::too_many_arguments)]
     fn single(
         &self,
         host: &Host,
@@ -593,6 +595,7 @@ impl Up {
     }
 
     /// A configuration with Docker Compose files.
+    #[allow(clippy::too_many_arguments)]
     fn compose(
         &self,
         host: &Host,

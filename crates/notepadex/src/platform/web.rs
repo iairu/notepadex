@@ -71,6 +71,12 @@ extern "C" {
     ) -> JsValue;
     #[wasm_bindgen(js_name = httpCancel)]
     fn http_cancel_js(call: &JsValue);
+    #[wasm_bindgen(js_name = socketOpen)]
+    fn socket_open_js(url: &str, protocols: &str, deliver: &JsValue) -> JsValue;
+    #[wasm_bindgen(js_name = socketSay)]
+    fn socket_say_js(socket: &JsValue, data: &JsValue);
+    #[wasm_bindgen(js_name = socketClose)]
+    fn socket_close_js(socket: &JsValue);
     #[wasm_bindgen(js_name = beep)]
     fn beep_js();
     #[wasm_bindgen(js_name = runScript)]
@@ -117,6 +123,39 @@ pub fn http_send(
 /// Gives up a request of [`http_send`].
 pub fn http_cancel(call: &JsValue) {
     http_cancel_js(call);
+}
+
+/// Opens a WebSocket for the HTTP client: see `socketOpen` in web.js for
+/// what `heard` gets.
+pub fn socket_open(
+    url: &str,
+    protocols: &str,
+    heard: impl Fn(u8, u16, String, Vec<u8>) + 'static,
+) -> JsValue {
+    let deliver = Closure::<dyn Fn(u8, u16, String, JsValue)>::new(
+        move |kind: u8, code: u16, text: String, bytes: JsValue| {
+            let bytes = bytes
+                .dyn_into::<js_sys::Uint8Array>()
+                .map(|a| a.to_vec())
+                .unwrap_or_default();
+            heard(kind, code, text, bytes);
+        },
+    );
+    // JavaScript lets go of it with the socket
+    socket_open_js(url, protocols, &deliver.into_js_value())
+}
+
+/// Sends a text into a WebSocket of [`socket_open`].
+pub fn socket_say(socket: &JsValue, text: &str) {
+    socket_say_js(socket, &JsValue::from_str(text));
+}
+
+pub fn socket_say_bytes(socket: &JsValue, bytes: &[u8]) {
+    socket_say_js(socket, &js_sys::Uint8Array::from(bytes));
+}
+
+pub fn socket_close(socket: &JsValue) {
+    socket_close_js(socket);
 }
 
 /// Ends a worker of [`run_script`].

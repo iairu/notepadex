@@ -1,15 +1,88 @@
-//! What GitHub's REST API answers with, read into the few things the
-//! GitHub panel shows. A field that is missing reads as empty, so an older
+//! What the panel shows of a repository, its pull requests and issues, and
+//! how GitHub's REST API writes it ([`super::gitlab`] reads GitLab's).
+//! A field that is missing reads as empty, so an older
 //! GitHub Enterprise Server works too.
 
 use super::super::hunks;
 use serde_json::Value;
 
-/// A repository on GitHub, or on a GitHub Enterprise Server.
+/// The two sites the panel works with, each on its own server or yours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Forge {
+    GitHub,
+    GitLab,
+}
+
+impl Forge {
+    /// What a server runs, as its name says it (as for permalinks).
+    pub fn of(host: &str) -> Forge {
+        let host = host.to_ascii_lowercase();
+        if host.contains("gitlab") && !host.contains("github") {
+            Forge::GitLab
+        } else {
+            Forge::GitHub
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Forge::GitHub => "GitHub",
+            Forge::GitLab => "GitLab",
+        }
+    }
+
+    /// What it calls a pull request.
+    pub fn pull(self) -> &'static str {
+        match self {
+            Forge::GitHub => "pull request",
+            Forge::GitLab => "merge request",
+        }
+    }
+
+    pub fn pull_title(self) -> &'static str {
+        match self {
+            Forge::GitHub => "Pull Request",
+            Forge::GitLab => "Merge Request",
+        }
+    }
+
+    /// What its numbers are written with: GitLab counts merge requests
+    /// and issues apart, "!5" and "#5".
+    pub fn sign(self, pull: bool) -> char {
+        if pull && self == Forge::GitLab {
+            '!'
+        } else {
+            '#'
+        }
+    }
+
+    /// The local branch of a pull request from a fork: "pr/5".
+    pub fn branch(self, number: u64) -> String {
+        format!("{}{number}", self.branch_prefix())
+    }
+
+    pub fn branch_prefix(self) -> &'static str {
+        match self {
+            Forge::GitHub => "pr/",
+            Forge::GitLab => "mr/",
+        }
+    }
+
+    /// Where the server keeps a pull request's commits.
+    pub fn head_ref(self, number: u64) -> String {
+        match self {
+            Forge::GitHub => format!("refs/pull/{number}/head"),
+            Forge::GitLab => format!("refs/merge-requests/{number}/head"),
+        }
+    }
+}
+
+/// A repository on GitHub or GitLab, or on a server of one's own.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Repo {
     /// "github.com".
     pub host: String,
+    /// On GitLab a group with its subgroups, "group/sub".
     pub owner: String,
     pub name: String,
 }
@@ -17,7 +90,12 @@ pub struct Repo {
 impl Repo {
     /// Reads "owner/name", as the API writes it.
     pub fn from_full_name(host: &str, full: &str) -> Option<Repo> {
-        let (owner, name) = full.split_once('/')?;
+        let gitlab = Forge::of(host) == Forge::GitLab;
+        let (owner, name) = if gitlab {
+            full.rsplit_once('/')?
+        } else {
+            full.split_once('/')?
+        };
         // what goes into an address is made of these characters alone
         let plain = |s: &str| {
             !s.is_empty()
@@ -26,20 +104,24 @@ impl Repo {
                 && s.chars()
                     .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
         };
-        (plain(owner) && plain(name)).then(|| Repo {
+        (owner.split('/').all(plain) && plain(name)).then(|| Repo {
             host: host.to_ascii_lowercase(),
             owner: owner.to_string(),
             name: name.to_string(),
         })
     }
 
-    /// The repository of a remote's URL; `None` when it is not on GitHub.
+    /// The repository of a remote's URL; `None` when it is on neither.
     pub fn from_remote(url: &str) -> Option<Repo> {
         use super::super::permalink::{parse_remote, Host};
-        let remote = parse_remote(url).filter(|r| r.host == Host::GitHub)?;
+        let remote = parse_remote(url).filter(|r| r.host != Host::Bitbucket)?;
         let rest = remote.web.strip_prefix("https://")?;
         let (host, path) = rest.split_once('/')?;
         Repo::from_full_name(host, path)
+    }
+
+    pub fn forge(&self) -> Forge {
+        Forge::of(&self.host)
     }
 
     pub fn full_name(&self) -> String {
@@ -50,7 +132,7 @@ impl Repo {
         format!("https://{}/{}", self.host, self.full_name())
     }
 
-    /// GitHub's names do not tell capitals apart.
+    /// Neither site's names tell capitals apart.
     pub fn same(&self, other: &Repo) -> bool {
         self.host.eq_ignore_ascii_case(&other.host)
             && self.owner.eq_ignore_ascii_case(&other.owner)
@@ -58,7 +140,7 @@ impl Repo {
     }
 }
 
-fn text(v: &Value) -> String {
+pub fn text(v: &Value) -> String {
     v.as_str().unwrap_or_default().to_string()
 }
 
@@ -71,7 +153,8 @@ fn line(v: &Value) -> Option<usize> {
     v.as_u64().map(|n| n as usize)
 }
 
-/// The seconds since 1970 of "2026-12-22T15:59:30Z".
+/// The seconds since 1970 of "2026-12-22T15:59:30Z" or
+/// "2026-12-22T17:59:30.123+02:00".
 pub fn seconds(iso: &str) -> Option<i64> {
     let n = |from: usize, to: usize| iso.get(from..to)?.parse::<i64>().ok();
     let (y, m, d) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
@@ -83,7 +166,16 @@ pub fn seconds(iso: &str) -> Option<i64> {
     let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     let days = era * 146_097 + doe - 719_468;
-    Some(days * 86_400 + h * 3_600 + min * 60 + s)
+    let mut at = days * 86_400 + h * 3_600 + min * 60 + s;
+    if let Some(sign) = iso.get(19..)?.find(['+', '-']).map(|i| i + 19) {
+        let ahead = n(sign + 1, sign + 3)? * 3_600 + n(sign + 4, sign + 6).unwrap_or(0) * 60;
+        at += if iso[sign..].starts_with('+') {
+            -ahead
+        } else {
+            ahead
+        };
+    }
+    Some(at)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +201,18 @@ impl State {
 pub struct Label {
     pub name: String,
     pub colour: [u8; 3],
+}
+
+/// Reads a label. GitLab writes "#d73a4a", and in some places the name alone.
+pub fn label(v: &Value) -> Label {
+    let c = v["color"]
+        .as_str()
+        .and_then(|c| u32::from_str_radix(c.trim_start_matches('#'), 16).ok())
+        .unwrap_or(0x80_80_80);
+    Label {
+        name: v.as_str().map_or_else(|| text(&v["name"]), str::to_string),
+        colour: [(c >> 16) as u8, (c >> 8) as u8, c as u8],
+    }
 }
 
 /// A pull request or an issue, as the lists show it.
@@ -146,16 +250,7 @@ pub fn item(v: &Value) -> Option<Item> {
         .as_array()
         .into_iter()
         .flatten()
-        .map(|l| {
-            let c = l["color"]
-                .as_str()
-                .and_then(|c| u32::from_str_radix(c, 16).ok())
-                .unwrap_or(0x80_80_80);
-            Label {
-                name: text(&l["name"]),
-                colour: [(c >> 16) as u8, (c >> 8) as u8, c as u8],
-            }
-        })
+        .map(label)
         .collect();
     Some(Item {
         number,
@@ -171,33 +266,149 @@ pub fn item(v: &Value) -> Option<Item> {
 }
 
 /// What a pull request has beyond an issue.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pull {
+    /// Its name in GitHub's GraphQL API.
+    pub node: String,
     pub head_ref: String,
     pub head_sha: String,
     /// "owner/name" of the repository the changes come from (`None` once
     /// it is deleted).
     pub head_repo: Option<String>,
     pub base_ref: String,
-    pub commits: u64,
+    /// GitLab does not say how many.
+    pub commits: Option<u64>,
     pub files: u64,
-    pub additions: u64,
-    pub deletions: u64,
-    /// "clean", "dirty" (conflicts), "blocked", "behind"...
-    pub mergeable: String,
+    /// The lines added and deleted; GitLab does not say.
+    pub lines: Option<(u64, u64)>,
+    pub ready: Ready,
+    /// Whether the user may merge it, where the pull request says so.
+    pub can_merge: Option<bool>,
+    /// What was picked for it when it was opened, on GitLab.
+    pub squash: Option<bool>,
+    pub delete_branch: Option<bool>,
+}
+
+/// Whether a pull request can be merged now.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Ready {
+    Yes,
+    /// It can, but not every check passed.
+    Unstable,
+    Conflicts,
+    Behind,
+    /// Something is missing first: what, when the server says it.
+    Blocked(&'static str),
+    /// The server is still working it out.
+    Checking,
+    #[default]
+    Unknown,
+}
+
+fn ready(state: &str) -> Ready {
+    match state {
+        "clean" | "has_hooks" => Ready::Yes,
+        "unstable" => Ready::Unstable,
+        "dirty" => Ready::Conflicts,
+        "behind" => Ready::Behind,
+        "blocked" => Ready::Blocked("Merging is blocked"),
+        "unknown" => Ready::Checking,
+        _ => Ready::Unknown,
+    }
+}
+
+/// A way to merge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    Merge,
+    Squash,
+    Rebase,
+}
+
+impl Way {
+    pub fn label(self) -> &'static str {
+        match self {
+            Way::Merge => "Merge",
+            Way::Squash => "Squash and Merge",
+            Way::Rebase => "Rebase and Merge",
+        }
+    }
+
+    pub fn tip(self, forge: Forge) -> &'static str {
+        match (self, forge) {
+            (Way::Merge, Forge::GitHub) => "Keeps every commit and adds a merge commit",
+            (Way::Merge, Forge::GitLab) => {
+                "Keeps every commit; the project's settings say whether a merge commit is added"
+            }
+            (Way::Squash, _) => "Makes one commit of them all",
+            (Way::Rebase, _) => {
+                "Puts every commit on top of the base branch, without a merge commit"
+            }
+        }
+    }
+
+    pub fn api(self) -> &'static str {
+        match self {
+            Way::Merge => "merge",
+            Way::Squash => "squash",
+            Way::Rebase => "rebase",
+        }
+    }
+}
+
+/// What is known of a repository.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Info {
+    pub default_branch: String,
+    /// The repository it is a fork of.
+    pub parent: Option<Repo>,
+    pub branches: Vec<String>,
+    /// The ways to merge it allows.
+    pub ways: Vec<Way>,
+    /// The server deletes a merged branch by itself.
+    pub deletes_branches: bool,
+    /// Whether the user may write to it, and may label and close what
+    /// others wrote. Yes, too, when the server does not say.
+    pub push: bool,
+    pub triage: bool,
+}
+
+pub fn info(host: &str, v: &Value) -> Info {
+    let yes = |v: &Value| v.as_bool().unwrap_or(true);
+    let may = &v["permissions"];
+    Info {
+        default_branch: v["default_branch"].as_str().unwrap_or("main").to_string(),
+        parent: v["parent"]["full_name"]
+            .as_str()
+            .and_then(|n| Repo::from_full_name(host, n)),
+        branches: Vec::new(),
+        ways: [
+            (Way::Merge, "allow_merge_commit"),
+            (Way::Squash, "allow_squash_merge"),
+            (Way::Rebase, "allow_rebase_merge"),
+        ]
+        .into_iter()
+        .filter(|(_, key)| yes(&v[*key]))
+        .map(|(w, _)| w)
+        .collect(),
+        deletes_branches: v["delete_branch_on_merge"].as_bool() == Some(true),
+        push: yes(&may["push"]),
+        triage: yes(&may["push"]) || yes(&may["triage"]),
+    }
 }
 
 pub fn pull(v: &Value) -> Option<Pull> {
     v["head"].is_object().then(|| Pull {
+        node: text(&v["node_id"]),
         head_ref: text(&v["head"]["ref"]),
         head_sha: text(&v["head"]["sha"]),
         head_repo: v["head"]["repo"]["full_name"].as_str().map(str::to_string),
         base_ref: text(&v["base"]["ref"]),
-        commits: v["commits"].as_u64().unwrap_or(0),
+        commits: v["commits"].as_u64(),
         files: v["changed_files"].as_u64().unwrap_or(0),
-        additions: v["additions"].as_u64().unwrap_or(0),
-        deletions: v["deletions"].as_u64().unwrap_or(0),
-        mergeable: text(&v["mergeable_state"]),
+        lines: v["additions"].as_u64().zip(v["deletions"].as_u64()),
+        ready: ready(v["mergeable_state"].as_str().unwrap_or("")),
+        ..Pull::default()
     })
 }
 
@@ -280,6 +491,8 @@ pub struct LineComment {
     pub start: Option<usize>,
     /// Where it was when it was written.
     pub original_line: Option<usize>,
+    /// The discussion it is in, on GitLab: answers are sent there.
+    pub discussion: String,
 }
 
 pub fn line_comment(v: &Value) -> Option<LineComment> {
@@ -294,6 +507,7 @@ pub fn line_comment(v: &Value) -> Option<LineComment> {
         line: line(&v["line"]),
         start: line(&v["start_line"]),
         original_line: line(&v["original_line"]),
+        discussion: String::new(),
     })
 }
 
@@ -305,6 +519,8 @@ pub struct Row {
     pub old: Option<usize>,
     pub new: Option<usize>,
     pub text: String,
+    /// The next line's numbers before and after, here.
+    pub at: (usize, usize),
 }
 
 impl Row {
@@ -330,6 +546,8 @@ pub struct File {
     pub deletions: u64,
     /// Its changes; empty for a binary or a very large file.
     pub rows: Vec<Row>,
+    /// Its changes were too large to be sent.
+    pub too_large: bool,
     /// The longest line, in characters.
     pub width: usize,
     patch: String,
@@ -381,12 +599,14 @@ impl File {
 pub fn file(v: &Value) -> Option<File> {
     let patch = text(&v["patch"]);
     let rows = rows(&patch);
+    let count = |key: &str| v[key].as_u64().unwrap_or(0);
     Some(File {
+        too_large: rows.is_empty() && count("additions") + count("deletions") > 0,
         path: v["filename"].as_str()?.to_string(),
         previous: v["previous_filename"].as_str().map(str::to_string),
         status: text(&v["status"]),
-        additions: v["additions"].as_u64().unwrap_or(0),
-        deletions: v["deletions"].as_u64().unwrap_or(0),
+        additions: count("additions"),
+        deletions: count("deletions"),
         width: rows
             .iter()
             .map(|r| r.text.chars().count())
@@ -407,6 +627,7 @@ pub fn rows(patch: &str) -> Vec<Row> {
             old: None,
             new: None,
             text: h.header.trim_end().to_string(),
+            at: (old, new),
         });
         for l in &h.lines {
             let kind = l.chars().next().unwrap_or(' ');
@@ -418,6 +639,7 @@ pub fn rows(patch: &str) -> Vec<Row> {
                 text: l[kind.len_utf8()..]
                     .trim_end_matches('\r')
                     .replace('\t', "    "),
+                at: (old, new),
             };
             if matches!(kind, ' ' | '-') {
                 row.old = Some(old);
@@ -560,7 +782,12 @@ mod tests {
         );
         let r = Repo::from_remote("https://github.example.com/a/b.c").unwrap();
         assert_eq!(r.web(), "https://github.example.com/a/b.c");
-        assert_eq!(Repo::from_remote("https://gitlab.com/a/b"), None);
+        assert_eq!(Repo::from_remote("https://bitbucket.org/a/b"), None);
+        // GitLab's groups hold groups
+        let r = Repo::from_remote("git@gitlab.example.com:group/sub/x.git").unwrap();
+        assert_eq!((r.owner.as_str(), r.name.as_str()), ("group/sub", "x"));
+        assert_eq!(r.forge(), Forge::GitLab);
+        assert_eq!(Repo::from_remote("https://gitlab.com/a/../b"), None);
         // nothing that could leave the repository's part of an address
         assert_eq!(Repo::from_remote("https://github.com/a/b/c"), None);
         assert_eq!(Repo::from_remote("https://github.com/a/b?c"), None);
@@ -574,6 +801,10 @@ mod tests {
     fn times() {
         assert_eq!(seconds("1970-01-01T00:00:00Z"), Some(0));
         assert_eq!(seconds("2024-02-29T12:00:01Z"), Some(1_709_208_001));
+        assert_eq!(
+            seconds("2024-02-29T14:00:01.250+02:00"),
+            Some(1_709_208_001)
+        );
         assert_eq!(seconds("soon"), None);
         assert_eq!(duration(200), "3m 20s");
     }

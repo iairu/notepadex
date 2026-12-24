@@ -3,7 +3,7 @@
 //! middle of a review loses nothing.
 
 use super::model::{File, Side};
-use super::{Composer, Key};
+use super::{Composer, Key, Kind};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -109,7 +109,8 @@ pub struct Drafts {
 }
 
 fn name(key: &Key) -> String {
-    format!("{}#{}", key.0.web(), key.1).to_lowercase()
+    let sign = key.0.forge().sign(key.2 == Kind::Pulls);
+    format!("{}{sign}{}", key.0.web(), key.1).to_lowercase()
 }
 
 fn path() -> std::path::PathBuf {

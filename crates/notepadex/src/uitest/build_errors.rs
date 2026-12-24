@@ -105,7 +105,9 @@ fn underlined_followed_and_listed() {
             .iter()
             .map(|f| (f.name.clone(), f.hits[0].line))
             .collect();
-        let name = |f: &str| dir.join("src").join(f).display().to_string();
+        // (as tabs write paths)
+        let src = dir.join("src").canonicalize().unwrap();
+        let name = |f: &str| src.join(f).display().to_string();
         assert_eq!(lines, [(name("main.c"), 3), (name("other.c"), 1)]);
 
         // opened, it has its own

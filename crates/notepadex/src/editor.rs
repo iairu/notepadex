@@ -120,6 +120,10 @@ pub struct ViewState {
     /// The click-to-expand row under this line was clicked (crate::repl
     /// shows the rest of the output, or cuts it again).
     pub note_clicked: Option<usize>,
+    /// Where the pictures with a [`AnnotationPicture::slot`] are on screen,
+    /// and what is seen of the text area (set every frame): crate::repl
+    /// draws tables and widgets there.
+    pub note_spots: Vec<NoteSpot>,
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
@@ -454,6 +458,19 @@ pub struct AnnotationPicture {
     pub texture: Option<egui::TextureId>,
     /// Drawn on white: a see-through picture made for a light page.
     pub on_white: bool,
+    /// Nothing to draw here: its owner puts something of this height, and
+    /// as wide as the text area, in its place once the editor is drawn
+    /// ([`NoteSpot`]).
+    pub slot: Option<usize>,
+}
+
+/// The place of an [`AnnotationPicture::slot`] on screen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NoteSpot {
+    pub line: usize,
+    pub slot: usize,
+    pub rect: egui::Rect,
+    pub clip: egui::Rect,
 }
 
 /// The height of a row and the width of the text area, in points.
@@ -468,6 +485,9 @@ impl AnnotationPicture {
     const GAP: f32 = 4.0;
 
     fn fitted(&self, room: NoteRoom) -> egui::Vec2 {
+        if self.slot.is_some() {
+            return vec2(room.width.max(32.0), self.size.y);
+        }
         crate::live_images::fit(self.size, room.width)
     }
 
@@ -3232,12 +3252,10 @@ fn show_editor(
                 }
             }
         }
-        if resp.drag_stopped() {
-            if view.drag == Some(DragMode::Move) {
-                if let Some(to) = view.drop_at.take() {
-                    let m = ui.input(|i| i.modifiers);
-                    drop_selection(doc, to, m.ctrl || m.command);
-                }
+        if resp.drag_stopped() && view.drag == Some(DragMode::Move) {
+            if let Some(to) = view.drop_at.take() {
+                let m = ui.input(|i| i.modifiers);
+                drop_selection(doc, to, m.ctrl || m.command);
             }
         }
         if ended && !resp.is_pointer_button_down_on() {
@@ -4172,6 +4190,7 @@ fn show_editor(
             row = line_row + segs + lay.note_rows(line);
         }
         // ---- a plugin's annotations: under lines, and after their ends ----
+        let mut spots_under = Vec::new();
         if let Some(p) = plugin
             .as_ref()
             .filter(|p| !rtl && !(p.annotations.is_empty() && p.eol_annotations.is_empty()))
@@ -4227,6 +4246,18 @@ fn show_editor(
                         pos2(x0, y0 + at as f32 * row_h + AnnotationPicture::GAP),
                         pic.fitted(note_room),
                     );
+                    if let Some(slot) = pic.slot {
+                        spots_under.push(NoteSpot {
+                            line,
+                            slot,
+                            rect: r,
+                            clip: Rect::from_min_max(
+                                pos2(clip.left() + gutter_w, clip.top()),
+                                clip.max,
+                            ),
+                        });
+                        continue;
+                    }
                     if pic.on_white {
                         painter.rect_filled(r, 0.0, Color32::WHITE);
                     }
@@ -4316,6 +4347,7 @@ fn show_editor(
                 }
             }
         }
+        view.note_spots = spots_under;
         // ---- Live Markdown Editing: pictures under their lines ----
         let mut spots = Vec::new();
         if let Some(pics) = view.live_md.as_ref().map(|l| l.pics.clone()) {

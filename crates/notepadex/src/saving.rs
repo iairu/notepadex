@@ -2,8 +2,8 @@
 //! the save begins, another thread writes it, and typing goes on.
 //!
 //! * The thread makes the copy of Preferences > Backup > Backup on save,
-//!   encodes (and encrypts) the text, writes the file and keeps the version
-//!   for Local History: all that a slow disk or network drive can hold up.
+//!   encodes (and encrypts) the text, and writes the file: all that a
+//!   slow disk or network drive can hold up.
 //! * A document counts as modified until its file is written, and after
 //!   that when it was changed meanwhile ([`Document::finish_save`]).
 //! * Saves of one document, or to one file, are written one after the
@@ -83,7 +83,6 @@ mod desktop {
         /// Save As: the document's file from now on.
         becomes: bool,
         backup: Option<Backup>,
-        history: bool,
         asked: Instant,
         /// The status bar says that it is being saved.
         told: bool,
@@ -141,7 +140,7 @@ mod desktop {
             .wait_timeout_while(n, Duration::from_secs(10), |n| *n > 0);
     }
 
-    fn write(content: &FileContent, path: &Path, backup: Option<Backup>, history: bool) -> Outcome {
+    fn write(content: &FileContent, path: &Path, backup: Option<Backup>) -> Outcome {
         #[cfg(test)]
         let _disk = SLOW_DISK.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(Err(target)) = backup.map(|b| b.copy()) {
@@ -155,10 +154,6 @@ mod desktop {
             return Outcome::Failed(e);
         }
         let stamp = crate::app::file_stamp(path);
-        // password-protected files have no readable versions to keep
-        if history && !content.is_encrypted() {
-            let _ = crate::local_history::keep_bytes(path, &bytes, "save");
-        }
         Outcome::Saved(stamp)
     }
 
@@ -174,13 +169,13 @@ mod desktop {
             let (tx, rx) = channel();
             job.done = Some(rx);
             let content = job.content.clone();
-            let (path, backup, history) = (job.path.clone(), job.backup.clone(), job.history);
+            let (path, backup) = (job.path.clone(), job.backup.clone());
             let (ctx, answer) = (saves.ctx.clone(), tx.clone());
             let writing = Writing::begin();
             let started = std::thread::Builder::new()
                 .name("save".into())
                 .spawn(move || {
-                    let outcome = write(&content, &path, backup, history);
+                    let outcome = write(&content, &path, backup);
                     drop(writing);
                     let _ = answer.send(outcome);
                     // (a panic is an answer too: the channel is closed)
@@ -246,7 +241,6 @@ mod desktop {
         let backup = (!ask && app.tabs[index].doc.path.is_some())
             .then(|| crate::file_prefs::backup(app, &path))
             .flatten();
-        let history = !app.local_history.disabled;
         let saves = &mut app.saves;
         // an older one that did not begin yet has nothing to add
         saves
@@ -261,7 +255,6 @@ mod desktop {
             path,
             becomes,
             backup,
-            history,
             asked: Instant::now(),
             told: false,
             done: None,
