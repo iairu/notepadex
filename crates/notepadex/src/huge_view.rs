@@ -1712,7 +1712,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
 
     // ----- scrolling -----
     if ui.rect_contains_pointer(area) {
-        let (turn, ctrl) = ui.input(|i| (i.smooth_scroll_delta(), i.modifiers.command));
+        let turn = crate::autoscroll::wheel(ui, [!wrapped, true]);
+        let ctrl = ui.input(|i| i.modifiers.command);
         if turn.y != 0.0 && !ctrl {
             v.scroll(-turn.y / rh, shape);
         }

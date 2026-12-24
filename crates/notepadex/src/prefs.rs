@@ -122,6 +122,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_ENABLEDOCSWITCHER", true);
             d.set_checked("IDC_CHECK_STYLEMRU", true);
             d.set_checked("IDC_CHECK_DETECTENCODING", true);
+            d.set_checked(crate::autoscroll::SETTING, true);
             d.set_checked("IDC_CHECK_SAVEALLCONFIRM", true);
         }
         _ => {}
@@ -286,6 +287,9 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             if !switcher {
                 d.set_checked("IDC_CHECK_STYLEMRU", false);
             }
+            // part of it
+            let still = d.checked(crate::motion::SETTING);
+            grey(d, crate::motion::NO_SMOOTH, still);
             // Scintilla's GDI and DirectWrite modes belong to Notepad++ on
             // Windows: NotepadEX always draws through OpenGL (WebGL on the
             // web), so the choice is kept but has nothing to switch.

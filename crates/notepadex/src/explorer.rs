@@ -1508,6 +1508,7 @@ impl App {
                     if resp.clicked() {
                         acts.push(Act::Activate(i));
                     }
+                    crate::autoscroll::taken(&resp);
                     if resp.middle_clicked() {
                         acts.push(Act::Close(vec![tab.id]));
                     }

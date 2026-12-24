@@ -771,7 +771,7 @@ impl Pane {
         }
         // the mouse wheel scrolls the history
         if resp.contains_pointer() {
-            self.wheel += ui.input(|i| i.smooth_scroll_delta.y) / rh;
+            self.wheel += crate::autoscroll::wheel(ui, [false, true]).y / rh;
             let lines = self.wheel.trunc();
             self.wheel -= lines;
             if lines != 0.0 {

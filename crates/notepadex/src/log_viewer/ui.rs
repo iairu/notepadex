@@ -807,7 +807,7 @@ fn rows(
         }
     }
     if ui.rect_contains_pointer(full) {
-        let d = ui.input(|i| i.smooth_scroll_delta);
+        let d = crate::autoscroll::wheel(ui, true);
         if d.y != 0.0 {
             view.top -= (d.y / rh) as f64;
             moved = true;

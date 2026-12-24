@@ -15,6 +15,7 @@ mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;
+mod autoscroll;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
