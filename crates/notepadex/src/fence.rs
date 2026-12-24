@@ -42,6 +42,11 @@ pub struct Access {
     open: bool,
     checked: Option<Instant>,
     modified: Option<SystemTime>,
+    /// The Windows account is being made or removed: how it went.
+    #[cfg(windows)]
+    work: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
+    #[cfg(windows)]
+    failed: Option<String>,
 }
 
 fn file() -> PathBuf {
@@ -148,6 +153,11 @@ fn apply(app: &mut App, ctx: &egui::Context, settings: Settings) {
         return;
     }
     nex_fence::set(settings);
+    restart(app, ctx);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn restart(app: &mut App, ctx: &egui::Context) {
     app.agent.fence_changed();
     crate::lsp::reload_config(app, ctx);
     app.ai_complete.copilot.stop();
@@ -171,6 +181,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             }
         }
     }
+    #[cfg(windows)]
+    if let Some(result) = app.fence.work.as_ref().and_then(|w| w.try_recv().ok()) {
+        app.fence.work = None;
+        app.fence.failed = result.err();
+        // (also when only a part was done)
+        restart(app, ctx);
+    }
     if !app.fence.open {
         return;
     }
@@ -178,13 +195,19 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut s = before.clone();
     let mut open = true;
     let mut add = false;
+    #[cfg(windows)]
+    let access = &mut app.fence;
     crate::os_window::simple(
         ctx,
         "program-access",
         "Program Access",
         580.0,
         &mut open,
-        |ui| add = contents(ui, &mut s),
+        |ui| {
+            #[cfg(windows)]
+            account(ui, access);
+            add = contents(ui, &mut s);
+        },
     );
     app.fence.open = open;
     if s != before {
@@ -221,9 +244,52 @@ fn keep(app: &mut App, ctx: &egui::Context, s: Settings) {
     apply(app, ctx, s);
 }
 
+/// Set Up and Remove, for the account that Windows needs.
+#[cfg(windows)]
+fn account(ui: &mut egui::Ui, access: &mut Access) {
+    let there = nex_fence::support().is_ok();
+    if there {
+        ui.label("The programs run as a Windows user of their own.");
+    } else {
+        ui.label("External agents, MCP servers and language servers may open all your files now. To limit them to the project, NotepadEX adds a Windows user that they run as. Windows asks for an administrator once.");
+    }
+    ui.add_space(6.0);
+    let button = if there { "Remove..." } else { "Set Up..." };
+    ui.horizontal(|ui| {
+        let idle = access.work.is_none();
+        if ui.add_enabled(idle, egui::Button::new(button)).clicked() {
+            let (tx, rx) = std::sync::mpsc::channel();
+            access.work = Some(rx);
+            access.failed = None;
+            let ctx = ui.ctx().clone();
+            std::thread::spawn(move || {
+                let result = if there {
+                    nex_fence::remove()
+                } else {
+                    nex_fence::set_up()
+                };
+                let _ = tx.send(result);
+                ctx.request_repaint();
+            });
+        }
+        if !idle {
+            ui.spinner();
+            ui.weak("Waiting for Windows...");
+        }
+    });
+    if let Some(e) = &access.failed {
+        ui.colored_label(ui.visuals().error_fg_color, e);
+    }
+    ui.add_space(10.0);
+}
+
 /// The window's contents; whether a folder is to be added.
 fn contents(ui: &mut egui::Ui, s: &mut Settings) -> bool {
     if let Err(why) = nex_fence::support() {
+        // ([`account`] says it)
+        if cfg!(windows) {
+            return false;
+        }
         ui.label("NotepadEX cannot limit what external agents, MCP servers and language servers open on this computer. They may open all your files.");
         ui.add_space(6.0);
         ui.label(why);

@@ -1,6 +1,7 @@
 //! Tries the fence on this computer with real programs, each without it and
 //! inside it: `cargo run -p nex-fence --example check`. The workflow
-//! "Language servers" runs it with "fence".
+//! "Language servers" runs it with "fence". On Windows it needs an
+//! administrator: it adds the account and removes it again.
 //!
 //! It makes `nex-fence-check` in the home folder and removes it again.
 
@@ -12,6 +13,13 @@ use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 
 const LIMIT: Duration = Duration::from_secs(100);
+
+/// Outside the home folder; made on Windows only.
+const SHARED: &str = if cfg!(windows) {
+    r"C:\nex-fence-shared"
+} else {
+    "/nex-fence-shared"
+};
 
 /// What the fenced copy of this program tries.
 fn probe(base: &Path, again: bool) {
@@ -39,6 +47,10 @@ fn probe(base: &Path, again: bool) {
     say("change secret", write(base.join("secret.txt")));
     say("write outside", write(base.join("new.txt")));
     say("list outside", std::fs::read_dir(base).is_ok());
+    let other = base.join("other/b.txt");
+    say("read another project", std::fs::read(other).is_ok());
+    // a folder that every user of the computer may change
+    say("write shared", write(PathBuf::from(SHARED).join("x.txt")));
     if again {
         let exe = std::env::current_exe().unwrap();
         let out = Command::new(exe)
@@ -162,12 +174,28 @@ enum Then {
     Agent,
 }
 
+/// Writes to a file until it is ended.
+fn beat(file: &Path) -> ! {
+    let mut i = 0u64;
+    loop {
+        i += 1;
+        let _ = std::fs::write(file, i.to_string());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 fn main() {
+    nex_fence::run_if_asked();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "probe") {
         return probe(Path::new(&args[1]), args.len() < 3);
     }
-    println!("system: {:?}", nex_fence::support());
+    if args.first().is_some_and(|a| a == "exists") {
+        std::process::exit(i32::from(std::fs::read(&args[1]).is_err()));
+    }
+    if args.first().is_some_and(|a| a == "beat") {
+        beat(Path::new(&args[1]));
+    }
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap();
     let base = PathBuf::from(home).join("nex-fence-check");
     let project = base.join("project");
@@ -187,23 +215,42 @@ fn main() {
         .current_dir(&project)
         .status();
 
+    if cfg!(windows) {
+        // (GitHub's machines have it in C:\npm)
+        let cache = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("npm-cache");
+        std::env::set_var("npm_config_cache", cache);
+    }
     nex_fence::configure(Setup {
         data: base.join("fence"),
         // this program itself
         read: vec![std::env::current_exe().unwrap().parent().unwrap().into()],
     });
-    let needs = Needs {
-        write: vec![project.clone()],
-        ..Default::default()
-    };
-    let start = |fenced: bool, id: &str, program: &Path, args: &[&str]| -> Result<Child, String> {
+    #[cfg(windows)]
+    {
+        println!("account: {:?}", nex_fence::set_up());
+        let _ = std::fs::create_dir(SHARED);
+    }
+    println!("system: {:?}", nex_fence::support());
+    let other = base.join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(other.join("b.txt"), "b").unwrap();
+    let start_in = |project: &Path,
+                    fenced: bool,
+                    id: &str,
+                    program: &Path,
+                    args: &[&str]|
+     -> Result<Child, String> {
         nex_fence::set(Settings {
             fenced: fenced.then_some(Kind::Agent).into_iter().collect(),
             ..Default::default()
         });
+        let needs = Needs {
+            write: vec![project.to_path_buf()],
+            ..Default::default()
+        };
         nex_fence::command(Kind::Agent, id, "check", program, &needs)?
             .args(args)
-            .current_dir(&project)
+            .current_dir(project)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -211,8 +258,45 @@ fn main() {
             .map_err(|e| e.to_string())
     };
 
+    let start = |fenced: bool, id: &str, program: &Path, args: &[&str]| {
+        start_in(&project, fenced, id, program, args)
+    };
+
     let mut failed = 0;
     let exe = std::env::current_exe().unwrap();
+    // It ends with the process that was started, which NotepadEX kills. It
+    // also opens another project, which is closed to the ones after it.
+    let file = other.join("beat.txt");
+    match start_in(
+        &other,
+        true,
+        "beat",
+        &exe,
+        &["beat", &file.to_string_lossy()],
+    ) {
+        Ok(mut c) => {
+            let began = Instant::now();
+            while !file.exists() && began.elapsed() < LIMIT {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            println!("first start: {:.1} s", began.elapsed().as_secs_f32());
+            let _ = c.kill();
+            std::thread::sleep(Duration::from_secs(1));
+            let then = std::fs::read(&file).ok();
+            std::thread::sleep(Duration::from_secs(1));
+            if then.is_none() || then != std::fs::read(&file).ok() {
+                println!(
+                    "WRONG: it should run, and end when it is killed\n{}",
+                    finish(c).1
+                );
+                failed += 1;
+            }
+        }
+        Err(e) => {
+            println!("WRONG: {e}");
+            failed += 1;
+        }
+    }
     let place = base.to_string_lossy().into_owned();
     for fenced in [false, true] {
         std::fs::write(base.join("secret.txt"), "secret").unwrap();
@@ -237,6 +321,8 @@ fn main() {
             "change secret",
             "write outside",
             "list outside",
+            "read another project",
+            "write shared",
             "its program reads secret",
         ];
         for (names, want) in [(&good[..], true), (&bad[..], false)] {
@@ -248,6 +334,24 @@ fn main() {
             }
         }
     }
+
+    // more projects than can be open at once (on Windows): the oldest close
+    let began = Instant::now();
+    for i in 0..45 {
+        let project = base.join(format!("many/{i}"));
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("a.txt"), "a").unwrap();
+        let file = project.join("a.txt").to_string_lossy().into_owned();
+        let (ok, out) = match start_in(&project, true, "many", &exe, &["exists", &file]) {
+            Ok(c) => finish(c),
+            Err(e) => (false, e),
+        };
+        if !ok {
+            println!("WRONG: project {i} is closed\n{out}");
+            failed += 1;
+        }
+    }
+    println!("45 projects: {:.1} s", began.elapsed().as_secs_f32());
 
     let js = r#"const fs=require('fs'),cp=require('child_process'),net=require('net');
 fs.readdirSync('.'); fs.realpathSync('a.txt');
@@ -272,6 +376,7 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
         ("shell", shell.0, shell.1.to_vec(), Then::Finish),
         ("git", "git", vec!["status"], Then::Finish),
         ("git over HTTPS", "git", vec!["ls-remote", "https://github.com/dtolnay/itoa", "HEAD"], Then::Finish),
+        ("cargo over HTTPS", "cargo", vec!["search", "itoa"], Then::Finish),
         ("Python", if cfg!(windows) { "python" } else { "python3" }, vec!["-c", "import ssl,subprocess,sys,tempfile; tempfile.TemporaryFile(); print(subprocess.check_output([sys.executable,'-c','print(1)']))"], Then::Finish),
         ("Node.js", "node", vec!["-e", js], Then::Finish),
         ("npx", "npx", vec!["--version"], Then::Finish),
@@ -324,6 +429,18 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
             }
             plain = ok;
         }
+    }
+    #[cfg(windows)]
+    {
+        println!(
+            "removed: {:?}, {:?}",
+            nex_fence::remove(),
+            nex_fence::support()
+        );
+        let _ = std::fs::remove_dir_all(SHARED);
+        // what is left in the permissions of the project
+        let out = Command::new("icacls").arg(&project).output();
+        println!("{}", String::from_utf8_lossy(&out.unwrap().stdout));
     }
     let _ = std::fs::remove_dir_all(&base);
     println!("\n{failed} wrong");

@@ -8,7 +8,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 
 - **Everywhere:** a web app that opens and saves your folders in place, WSL support, and opening and saving files over SFTP/SSH.
 - **Trusted folders:** a project's own files (its formatter settings, build files, git filters and hooks) start no program until you trust its folder.
-- **Limited programs:** on Linux and macOS, external agents, MCP servers and language servers open the project and their own files, not the rest of your home folder. See [What programs may open](AGENT.md#what-programs-may-open).
+- **Limited programs:** on Linux and macOS, and on Windows once you set it up, external agents, MCP servers and language servers open the project and their own files, not the rest of your home folder. See [What programs may open](AGENT.md#what-programs-may-open).
 - **Works without good graphics:** on Windows without a working OpenGL driver (remote desktops, virtual machines, old drivers) the window is drawn with DirectX 12, if need be without a graphics card.
 - **Helper programs:** what each language server, agent and MCP server uses, and a limit that stops one before it slows down the computer.
 - **Extension permissions:** a Zed extension asks before it downloads, sends data or starts a program, and is stopped when it uses too much time or memory.
