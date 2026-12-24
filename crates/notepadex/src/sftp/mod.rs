@@ -8,9 +8,10 @@
 //! * A password (or the passphrase of a key) typed in the window is handed
 //!   to `ssh` through `SSH_ASKPASS`: `ssh` runs NotepadEX itself, which
 //!   prints it (see [`askpass`]). It is kept in memory for this run only.
-//!   Without one, `ssh` runs in batch mode and never waits for a prompt.
-//! * A new host key is trusted on first use (`StrictHostKeyChecking=
-//!   accept-new`); a host key that changed is refused, as `ssh` does.
+//!   `ssh` never waits for a prompt nobody sees.
+//! * The key of a server that is not known yet is shown in a window, and
+//!   `ssh` goes on only with a yes (`nex_core::ssh_key`, crate::ssh_trust);
+//!   a host key that changed is refused, as `ssh` does.
 //! * An opened file is a local copy in the cache folder,
 //!   `<cache>/sftp/<user@host:port>/<path on the server>`, so everything
 //!   that works on files works on it. Saving it writes the copy, then sends
@@ -255,14 +256,17 @@ pub fn dev_folder_mode(app: &mut App) {
 }
 
 /// `ssh` asking for a password: when NotepadEX runs as the `SSH_ASKPASS` of
-/// a connection, it prints the password and exits.
+/// a connection, it prints the password, or the user's answer about a new
+/// server, and exits.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn askpass() -> Option<i32> {
     std::env::var_os(nex_core::ssh::ASKPASS_ENV)?;
-    let prompt = std::env::args().nth(1).unwrap_or_default().to_lowercase();
-    // a question (`ssh` asks about host keys); NotepadEX never says yes
-    if prompt.contains("yes/no") {
-        println!("no");
+    let prompt = std::env::args_os().nth(1).unwrap_or_default();
+    let prompt = prompt.to_string_lossy();
+    // a question, not a password: only the user says yes to it
+    if prompt.to_lowercase().contains("yes/no") {
+        let yes = nex_core::ssh_key::relay(&prompt);
+        println!("{}", if yes { "yes" } else { "no" });
         return Some(0);
     }
     match std::env::var(nex_core::ssh::SECRET_ENV) {
