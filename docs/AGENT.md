@@ -20,7 +20,7 @@ Open the Agent Panel's **⚙ Settings**, and under **Hosted models** paste a key
 | OpenAI | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` |
 | OpenRouter | [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) | `OPENROUTER_API_KEY` |
 
-Keys are kept in the system's credential store, never in the settings files: the Windows Credential Manager (as `NotepadEX/anthropic-api-key` and so on), the macOS Keychain, or the Secret Service on Linux (GNOME Keyring, KWallet, through `secret-tool`). On a Linux system without one they go to `apiKeys.json` in the settings folder, readable only by you. Without a saved key, the provider's environment variable is used. **Remove** deletes a saved key.
+Keys are kept in the system's credential store, never in the settings files: the Windows Credential Manager (as `NotepadEX/anthropic-api-key` and so on), the macOS Keychain, or the Secret Service on Linux (GNOME Keyring, KWallet, through `secret-tool`). On a Linux system without one they go to `apiKeys.json` in the settings folder, readable only by you. Without a saved key, the provider's environment variable is used. **Remove** deletes a saved key. Preferences > AI Agent > Unsafe Options can keep the keys as plain text in `apiKeys.json` instead, once its sentence is typed.
 
 The model picker then lists the provider's models under its name, beside Ollama's. With a Claude key and no model chosen yet, the panel picks Claude Opus 5.5.
 
@@ -51,7 +51,7 @@ What a tool reads goes to the model, so these wait for **Allow** too, in every p
 
 Not every secret can be recognised, and now and then something harmless is hidden. **Hide passwords and keys in the text that models get** in the panel's Settings turns it off (`hideSecrets` in `agent.json`). The rules are in `crates/nex-core/src/leaks.rs`.
 
-External agents and MCP servers are programs of their own and do not ask; on Linux and macOS [what they may open](#what-programs-may-open) is limited in another way. Nothing is hidden from external agents.
+External agents and MCP servers are programs of their own and do not ask; [what they may open](#what-programs-may-open) is limited in another way. Nothing is hidden from external agents.
 
 The profile next to the model chooses the tools, as in Zed:
 
@@ -115,7 +115,7 @@ Their tools join the built-in agent's own, named `mcp__server__tool`. A tool the
 
 ## What programs may open
 
-External agents, MCP servers and [language servers](LANGUAGE_SERVERS.md) run on Linux and macOS in a fence that the operating system keeps, for them and for everything they start. They open:
+External agents, MCP servers and [language servers](LANGUAGE_SERVERS.md) run in a fence that the operating system keeps, for them and for everything they start. On Linux and macOS it is on from the start. On Windows, press **Set Up** in File > Program Access first, which needs an administrator once. They open:
 
 - the project: its folders, the repository around them (read only, except `.git` for agents) and the agent's copies of it
 - their own files, such as `~/.claude` for Claude Code, and for other programs the folders named like them (`~/.goose`, `~/.config/goose`)
@@ -131,7 +131,12 @@ How the system keeps the fence:
 
 - **Linux:** Landlock, from Linux 5.13 on. Without it programs run as before, and the window says so.
 - **macOS:** a sandbox profile for `sandbox-exec`.
-- **Windows:** not yet. The programs open everything your account can, and the window says so. A restricted token was tried and kept the files closed, but Node.js, on which most agents and servers run, cannot start other programs under one.
+- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and 41 groups for the folders it may open, of which each program gets only its own. **Remove** deletes them. Until then the programs open everything your account can, and the window says so. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
+  - Folders outside your user folder that every user of the computer may read, such as most on a second drive, can still be read. They cannot be changed.
+  - Programs from the Microsoft Store (Python, for one) cannot run as another user. Install them from their own website, or let the program that needs them out.
+  - Passwords in the Windows Credential Manager are yours alone, so a sign-in that is kept there does not work.
+  - A repository that an agent creates belongs to the other user, and git asks you to trust it (`safe.directory`).
+  - Files that you move into the project from elsewhere keep their old permissions. Copy them instead if a program cannot open them.
 
 What it does not do:
 

@@ -28,7 +28,9 @@ description: Browse a server over SSH, open its files and save them back in plac
 <p>NotepadEX uses your system's <code>ssh</code> program (OpenSSH, which comes with Windows 10 and later, macOS and Linux), so your keys, the SSH agent, <code>~/.ssh/config</code> (host aliases, users, ports, jump hosts) and <code>known_hosts</code> all work as they do in a terminal.</p>
 <ul>
 <li><b>Keys and the agent</b> are tried first. If you need a password, or the passphrase of a key that is not in the agent, type it in the <b>Password</b> box and connect again. It is kept in memory until NotepadEX quits, never on disk. Passwords need OpenSSH 8.4 or later (Windows 11, current macOS and Linux); with an older one, use a key.</li>
-<li>The first connection to a new server trusts its host key and adds it to <code>known_hosts</code>. If a server's key changes later, NotepadEX refuses to connect, as <code>ssh</code> does.</li>
+<li id="host-key"><b>NotepadEX asks before it trusts a new server.</b> On the first connection it shows the fingerprint of the server's host key. Compare it with the one from your provider or administrator, then click <b>Trust and Connect</b>, which adds the key to <code>known_hosts</code>, or <b>Don't Connect</b>. Your password is not sent before you answer. Remote folders, git, dev containers and databases reached over SSH ask in the same way, and a terminal asks in the terminal.</li>
+<li>If a server's key changes later, NotepadEX refuses to connect, as <code>ssh</code> does.</li>
+<li>The question needs OpenSSH 8.4 or later. With an older one, connect once with <code>ssh</code> in a terminal to accept the key.</li>
 <li>On Windows, if no <code>ssh</code> is found, install it in Settings &gt; System &gt; Optional features &gt; OpenSSH Client.</li>
 </ul>
 

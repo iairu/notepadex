@@ -1,7 +1,7 @@
 //! Which paths are open: a list of places, of which the deepest one that
 //! holds a path counts.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// From less to more.
@@ -16,6 +16,19 @@ pub(crate) enum Access {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Rules {
     places: BTreeMap<PathBuf, Access>,
+    /// Those that are open to this program and not to every one.
+    own: BTreeSet<PathBuf>,
+    /// Whether what is opened next is.
+    pub for_one: bool,
+}
+
+/// A place that is open, as whole trees.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) struct Opening {
+    pub place: PathBuf,
+    /// Open to this program and not to every one.
+    pub own: bool,
+    pub trees: Vec<(PathBuf, Access)>,
 }
 
 /// Where `path` really is. `None` when nothing is there: a rule needs
@@ -25,6 +38,15 @@ pub(crate) fn real(path: &Path) -> Option<PathBuf> {
 }
 
 impl Rules {
+    fn put(&mut self, path: PathBuf, access: Access) {
+        if self.for_one {
+            self.own.insert(path.clone());
+        } else {
+            self.own.remove(&path);
+        }
+        self.places.insert(path, access);
+    }
+
     /// Closes `path`, whatever was said about it before.
     pub fn close(&mut self, path: &Path) {
         if let Some(p) = real(path) {
@@ -38,9 +60,7 @@ impl Rules {
         match self.places.get(&p) {
             Some(Access::Closed) => {}
             Some(a) if *a >= access => {}
-            _ => {
-                self.places.insert(p, access);
-            }
+            _ => self.put(p, access),
         }
     }
 
@@ -48,7 +68,7 @@ impl Rules {
     pub fn insist(&mut self, path: &Path, access: Access) {
         let Some(p) = real(path) else { return };
         if self.places.get(&p).is_none_or(|a| *a < access) {
-            self.places.insert(p, access);
+            self.put(p, access);
         }
     }
 
@@ -89,15 +109,19 @@ impl Rules {
     /// open to at least the access given. Where a place holds one that is
     /// less open, the things in it are listed one by one instead, and
     /// nothing new can be made directly in it.
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-    pub(crate) fn openings(&self) -> Vec<(PathBuf, Access)> {
-        let mut out = Vec::new();
-        for (p, a) in &self.places {
-            if *a != Access::Closed {
-                self.open_tree(p, *a, &mut out);
+    #[cfg_attr(not(any(target_os = "linux", windows)), allow(dead_code))]
+    pub(crate) fn openings(&self) -> Vec<Opening> {
+        let open = self.places.iter().filter(|(_, a)| **a != Access::Closed);
+        open.map(|(p, a)| {
+            let mut trees = Vec::new();
+            self.open_tree(p, *a, &mut trees);
+            Opening {
+                place: p.clone(),
+                own: self.own.contains(p),
+                trees,
             }
-        }
-        out
+        })
+        .collect()
     }
 
     fn open_tree(&self, dir: &Path, access: Access, out: &mut Vec<(PathBuf, Access)>) {
@@ -144,7 +168,10 @@ mod tests {
         assert_eq!(r.access(&base.join("home/letter.txt")), Access::Closed);
         assert_eq!(r.access(&base.join("home/.ssh/id")), Access::Closed);
         assert_eq!(r.access(&base.join("system")), Access::Read);
-        let mut open = r.openings();
+        let trees = |r: &Rules| -> Vec<(PathBuf, Access)> {
+            r.openings().into_iter().flat_map(|o| o.trees).collect()
+        };
+        let mut open = trees(&r);
         open.sort();
         assert_eq!(
             open,
@@ -160,7 +187,7 @@ mod tests {
         assert_eq!(r.access(&base.join("home/tools")), Access::Read);
         // the home folder as the project: its secrets stay closed
         r.insist(&base.join("home"), Access::Write);
-        let open = r.openings();
+        let open = trees(&r);
         assert!(open.contains(&(base.join("home/letter.txt"), Access::Write)));
         assert!(!open.iter().any(|(p, _)| p.ends_with(".ssh")));
         std::fs::remove_dir_all(&base).unwrap();

@@ -34,6 +34,7 @@ const COMPACT: &str = "IDC_AGENT_COMPACT_CHECK";
 const COMPACT_AT: &str = "IDC_AGENT_COMPACT_PCT_EDIT";
 const RULES: &str = "IDC_AGENT_RULES_CHECK";
 const EDIT_RULES: &str = "IDC_AGENT_EDIT_RULES_BUTTON";
+const UNSAFE: &str = "IDC_AGENT_UNSAFE_BUTTON";
 
 /// The page's controls. They are in `agent.json`, not in `config.xml`.
 pub const CONTROLS: [&str; 17] = [
@@ -320,6 +321,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
             app.dialogs.preferences_open = false;
             crate::notes::open_or_make(app, &super::rules::user_file(), "");
         }
+        Some(UNSAFE) => super::unsafe_options::open(a),
         Some(CLI_ADD) => {
             let (name, line) = (
                 d.text(CLI_NAME).to_string(),

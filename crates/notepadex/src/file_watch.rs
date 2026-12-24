@@ -448,6 +448,11 @@ fn looks_at(app: &App, i: usize) -> bool {
         && !crate::saving::of_tab(app, i)
 }
 
+fn overwrites() -> bool {
+    use crate::agent::unsafe_options::{allowed, Risk};
+    allowed(Risk::Overwrite)
+}
+
 fn own_settings(app: &App, i: usize) -> bool {
     let path = app.tabs[i].doc.path.as_deref();
     path.is_some_and(crate::settings_json::is_own_write)
@@ -476,7 +481,8 @@ fn react(app: &mut App, i: usize, change: Change, detect: Detection) -> bool {
         }
         // the agent at work changed it (an external one, with its own
         // tools): that is no surprise either
-        Change::Modified if !dirty && app.agent.at_work() => {
+        // (over unsaved edits only where the user allowed that)
+        Change::Modified if app.agent.at_work() && (!dirty || overwrites()) => {
             reload(app, i, false);
             return true;
         }

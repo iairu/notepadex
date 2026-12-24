@@ -24,6 +24,7 @@ pub mod seal;
 mod search;
 mod search_text;
 pub mod ssh;
+pub mod ssh_key;
 pub mod there;
 mod words;
 pub mod wsl;

@@ -8,6 +8,7 @@
 //! passwords or keys, is not put into the message. The agent can ask for it
 //! with its tools, and then the user is asked.
 
+use super::unsafe_options::{self, Risk};
 use super::{condense, reach, tools, Agent, Entry};
 use crate::app::App;
 use crate::theme::Theme;
@@ -137,7 +138,7 @@ fn targets(text: &str) -> Vec<String> {
 
 /// The message as the model gets it: with the skill it starts with, and
 /// what it mentions.
-pub(super) fn expand(app: &App, text: &str) -> String {
+pub(super) fn expand(app: &mut App, text: &str) -> String {
     let mut out = text.to_string();
     // (an external agent has commands of its own)
     let own = app.agent.settings.external.is_empty();
@@ -176,7 +177,17 @@ fn withheld(what: &str) -> String {
     )
 }
 
-fn selection(app: &App, max: usize) -> Option<String> {
+/// The user allowed `@` to attach what is withheld otherwise: the model gets
+/// the secrets in `text` as they are.
+fn sends_secrets(app: &mut App, text: &str) -> bool {
+    let sends = unsafe_options::allowed(Risk::SendSecrets);
+    if sends {
+        app.agent.show(text);
+    }
+    sends
+}
+
+fn selection(app: &mut App, max: usize) -> Option<String> {
     let tab = app.tabs.get(app.active)?;
     let (from, to) = (
         tab.doc.sel.anchor.min(tab.doc.sel.caret),
@@ -185,13 +196,14 @@ fn selection(app: &App, max: usize) -> Option<String> {
     if from == to {
         return None;
     }
-    if reach::holds(app, tab) {
+    let (name, held) = (tab.name(), reach::holds(app, tab));
+    let text = tab.doc.slice(from, to);
+    if !sends_secrets(app, &text) && held {
         return Some(withheld("The selection"));
     }
-    let text = condense::clip(&tab.doc.slice(from, to), max);
+    let text = condense::clip(&text, max);
     Some(format!(
-        "<selection document=\"{}\">\n{text}\n</selection>",
-        tab.name()
+        "<selection document=\"{name}\">\n{text}\n</selection>"
     ))
 }
 
@@ -208,15 +220,17 @@ fn open_documents(app: &App, roots: &[PathBuf]) -> Option<String> {
     (!list.is_empty()).then(|| format!("<open_documents>\n{}\n</open_documents>", list.join("\n")))
 }
 
-fn file(app: &App, roots: &[PathBuf], target: &str, max: usize) -> Option<String> {
+fn file(app: &mut App, roots: &[PathBuf], target: &str, max: usize) -> Option<String> {
     // (before the file is touched: only looking at one on another computer
     // signs in there)
-    if !reach::check(app, "read_file", &json!({ "path": target })).is_empty() {
+    let held = !reach::check(app, "read_file", &json!({ "path": target })).is_empty();
+    if held && !unsafe_options::allowed(Risk::SendSecrets) {
         return Some(withheld(target));
     }
     // (not a file: just a word with an @)
     let path = tools::resolve(roots, target).ok()?;
     let text = tools::read_text(app, &path).ok()?;
+    sends_secrets(app, &text);
     Some(format!(
         "<file path=\"{}\">\n{}\n</file>",
         tools::display(roots, &path),

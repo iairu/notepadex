@@ -213,6 +213,8 @@ mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
 mod spell;
+#[cfg(not(target_arch = "wasm32"))]
+mod ssh_trust;
 mod startup;
 mod sticky;
 mod structural;
@@ -293,6 +295,9 @@ fn main() -> eframe::Result {
         std::process::exit(code);
     }
     startup::begin();
+    // on Windows this program also starts the limited ones (File > Program
+    // Access)
+    nex_fence::run_if_asked();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
