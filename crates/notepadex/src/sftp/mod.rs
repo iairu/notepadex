@@ -212,11 +212,20 @@ pub fn saved_file(app: &mut App, path: &Path) {
 pub(crate) fn connect(server: &Server) -> Result<conn::Session, String> {
     conn::connect(server, nex_core::ssh::password(server).as_deref()).map_err(|(text, auth)| {
         if auth {
-            format!("{text}\n\nType the password in File > {OPEN_FOLDER_TITLE} and connect again, or add your key to the SSH agent.")
+            login_hint(text)
         } else {
             text
         }
     })
+}
+
+/// What ssh said, with what to do about it when it refused the login.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn login_hint(text: String) -> String {
+    if !conn::refused(&text) {
+        return text;
+    }
+    format!("{text}\n\nType the password in File > {OPEN_FOLDER_TITLE} and connect again, or add your key to the SSH agent.")
 }
 
 /// The names in folder `path`: (name, folder, link).

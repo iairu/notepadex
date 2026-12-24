@@ -465,7 +465,11 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
                 child: None,
                 client: Files::Container(files),
             })
-            .map_err(|e| (e, false));
+            .map_err(|e| {
+                // that of the server it runs on
+                let auth = server.via.is_some() && refused(&e);
+                (e, auth)
+            });
     }
     let mut cmd = Command::new(nex_core::ssh::ssh_program());
     cmd.args(ssh_args(server, password.is_some()))
@@ -542,6 +546,13 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
     }
 }
 
+/// Whether ssh says that the server refused the login.
+pub fn refused(said: &str) -> bool {
+    ["Permission denied (", "Too many authentication failures"]
+        .iter()
+        .any(|m| said.contains(m))
+}
+
 /// The lines of ssh's stderr worth showing, and whether the login was
 /// refused.
 pub fn explain(stderr: &str, e: &std::io::Error) -> (String, bool) {
@@ -550,9 +561,7 @@ pub fn explain(stderr: &str, e: &std::io::Error) -> (String, bool) {
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with("Warning: Permanently added"))
         .collect();
-    let auth = lines
-        .iter()
-        .any(|l| l.contains("Permission denied") || l.contains("Too many authentication failures"));
+    let auth = refused(stderr);
     let text = if lines.is_empty() {
         format!("The SFTP connection failed: {e}")
     } else {
