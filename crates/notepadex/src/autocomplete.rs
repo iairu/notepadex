@@ -508,12 +508,7 @@ pub fn frame(app: &mut App) {
     let page = app.dialogs.preference_page(PAGE);
     let hint_on_input = page.checked("IDD_FUNC_CHECK");
     let auto = page.checked("IDD_AUTOC_ENABLECHECK");
-    let from = page
-        .sliders
-        .get("IDC_AUTOC_CHAR_SLIDER")
-        .copied()
-        .unwrap_or(1.0)
-        .max(1.0) as usize;
+    let from = crate::lang_prefs::from_nth(page);
     let source = match page
         .texts
         .get("radio:IDD_AUTOC_FUNCRADIO")

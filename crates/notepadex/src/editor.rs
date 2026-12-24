@@ -2563,7 +2563,7 @@ fn show_editor(
                         && (view.lsp.completion.is_some() || view.lsp.calltip.is_some())
                     {
                         // the list first, then the tip, one per press
-                        if view.lsp.completion.take().is_none() {
+                        if !view.lsp.close_completion() {
                             view.lsp.calltip = None;
                         }
                         dismissed = true;
@@ -3106,7 +3106,7 @@ fn show_editor(
             } else if let Some((at, count)) = act {
                 let pos = hit(at, doc);
                 view.desired_col = None;
-                view.lsp.completion = None;
+                view.lsp.close_completion();
                 let mut unit = (pos, pos);
                 if count == 3 {
                     unit = line_with_end(doc, pos);

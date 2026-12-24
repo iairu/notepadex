@@ -183,7 +183,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let current = desktop::current(app, di);
-    let here = List::Found(desktop::specs(app).to_vec());
+    let here = List::Found(desktop::here(app, di));
     let there = desktop::there(app, di);
     let name = app.tabs[di].name().to_string();
     let servers = &mut app.repl.native.servers;
@@ -250,7 +250,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                 }
             });
             ui.add_space(6.0);
-            ui.weak("Jupyter kernels come from the installed kernelspecs\n(jupyter kernelspec list); without Jupyter, the built-in\nREPL runs Python or Node.js.");
+            ui.weak("A Python project's environments come first, then the\nJupyter kernels of the installed kernelspecs\n(jupyter kernelspec list); without Jupyter, the built-in\nREPL runs Python or Node.js.");
             ui.add_space(4.0);
             if ui.button("Refresh").clicked() {
                 refresh = true;
@@ -293,6 +293,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
     if refresh {
         servers.forget();
         app.repl.native.specs = None;
+        app.repl.native.environments.clear();
     }
     if let Some(spec) = pick {
         desktop::choose(app, ctx, di, spec);

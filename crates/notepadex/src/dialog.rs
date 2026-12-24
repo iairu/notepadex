@@ -317,6 +317,16 @@ pub fn apply_dialog_style(ui: &mut Ui) {
         .lerp_to_gamma(accent, 0.25);
 }
 
+/// What a trackbar goes over, and where it stands until it is set: the
+/// percent of its range, except where the number itself is kept.
+fn slider_range(id: &str) -> (std::ops::RangeInclusive<f32>, f32) {
+    match id {
+        // Notepad++ completes from the first character on
+        "IDC_AUTOC_CHAR_SLIDER" => (1.0..=9.0, 1.0),
+        _ => (0.0..=100.0, 50.0),
+    }
+}
+
 /// Shows the controls of `dlg` with the dialog's top-left corner at
 /// `origin`. Controls for which `visible` returns false are skipped.
 pub fn show_controls(
@@ -821,13 +831,17 @@ pub fn show_controls(
                     }
                 }
                 "msctls_trackbar32" => {
-                    let value = state.sliders.entry(k.clone()).or_insert(50.0);
+                    let (range, start) = slider_range(&k);
+                    let value = state.sliders.entry(k.clone()).or_insert(start);
+                    if !range.contains(value) {
+                        *value = start;
+                    }
                     let resp = ui
                         .scope_builder(UiBuilder::new().max_rect(r), |ui| {
                             ui.spacing_mut().slider_width = r.width() - 8.0;
                             crate::theme::slider(
                                 ui,
-                                egui::Slider::new(value, 0.0..=100.0).show_value(false),
+                                egui::Slider::new(value, range).show_value(false),
                             )
                         })
                         .inner;

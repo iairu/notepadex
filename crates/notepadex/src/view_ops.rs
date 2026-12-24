@@ -396,7 +396,10 @@ fn view_in_browser(id: i32, path: &std::path::Path) -> std::io::Result<()> {
     let mut last = std::io::Error::other("not found");
     for c in candidates {
         match Command::new(c).arg(path).spawn() {
-            Ok(_) => return Ok(()),
+            Ok(child) => {
+                crate::platform::let_go(child);
+                return Ok(());
+            }
             Err(e) => last = e,
         }
     }

@@ -538,14 +538,7 @@ fn open_folder(app: &mut App) {
         app.dialogs.message(MENU_TITLE, e.to_string());
         return;
     }
-    let opener = if cfg!(windows) {
-        "explorer"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    if let Err(e) = std::process::Command::new(opener).arg(&dir).spawn() {
+    if let Err(e) = crate::platform::open_with_system(&dir.display().to_string()) {
         app.dialogs
             .message(MENU_TITLE, format!("{}\n{e}", dir.display()));
     }

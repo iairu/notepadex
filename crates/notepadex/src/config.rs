@@ -332,6 +332,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.formatters.on_save).into(),
         set: |a, v| a.formatters.on_save = is_true(v),
     },
+    // Run > Tests > Run Affected Tests on Save (crate::test_explorer)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "testsOnSave",
+        get: |a| yes_no(a.tests.on_save).into(),
+        set: |a, v| a.tests.on_save = is_true(v),
+    },
     // View > Image Viewer (crate::image_view)
     Setting {
         gui_config: "NotepadEXView",

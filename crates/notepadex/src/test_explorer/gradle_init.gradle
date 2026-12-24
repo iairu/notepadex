@@ -1,0 +1,46 @@
+// Tells NotepadEX's Test Explorer about each test as Gradle runs it: one
+// JSON object a line, in the file NOTEPADEX_TEST_REPORT names. With
+// NOTEPADEX_COVERAGE, JaCoCo measures the tests and writes its XML report.
+def report = System.getenv('NOTEPADEX_TEST_REPORT')
+def covered = System.getenv('NOTEPADEX_COVERAGE')
+
+allprojects { p ->
+    if (covered) {
+        p.plugins.withId('java') { p.pluginManager.apply('jacoco') }
+        p.plugins.withId('jacoco') {
+            p.tasks.withType(org.gradle.testing.jacoco.tasks.JacocoReport) { r ->
+                r.reports { x ->
+                    def xml = x.xml
+                    if (xml.hasProperty('required')) { xml.required = true } else { xml.enabled = true }
+                }
+            }
+        }
+    }
+    p.tasks.withType(Test) { t ->
+        if (!report) { return }
+        t.outputs.upToDateWhen { false }
+        t.ignoreFailures = true
+        def out = new File(report)
+        def said = new java.util.concurrent.ConcurrentHashMap()
+        def key = { d -> "${d.className}#${d.name}".toString() }
+        def tell = { Map m ->
+            def line = groovy.json.JsonOutput.toJson(m) + '\n'
+            synchronized (out) { out.append(line, 'UTF-8') }
+        }
+        t.beforeTest { d -> tell(class: d.className, name: d.name, outcome: 'start') }
+        t.onOutput { d, e -> said.put(key(d), (said.get(key(d)) ?: '') + e.message) }
+        t.afterTest { d, r ->
+            def x = r.exception
+            def trace = ''
+            if (x) {
+                def w = new StringWriter()
+                x.printStackTrace(new PrintWriter(w))
+                trace = w.toString()
+            }
+            tell(class: d.className, name: d.name, outcome: r.resultType.toString(),
+                seconds: (r.endTime - r.startTime) / 1000.0d,
+                message: x ? (x.message ?: x.toString()) : '',
+                output: trace, printed: said.remove(key(d)) ?: '')
+        }
+    }
+}

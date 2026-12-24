@@ -1729,7 +1729,12 @@ impl App {
         crate::views::before_remove(self, i);
         let closed = self.tabs.remove(i);
         self.syntax.forget(id);
-        self.file_prefs.renamed.remove(&id);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.git.forget(id);
+        self.lsp.forget(id);
+        self.udl.forget(id);
+        self.panels.function_list.forget(id);
+        self.file_prefs.forget(id);
         if let Some(path) = &closed.doc.path {
             crate::file_prefs::closed(self, path);
         }
@@ -2278,6 +2283,7 @@ impl App {
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
         crate::collab::saved(self, index);
+        crate::test_explorer::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
@@ -4174,6 +4180,8 @@ impl eframe::App for App {
         crate::agent::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
+        // the notebooks' kernels end with us
+        crate::repl::on_exit(self);
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is

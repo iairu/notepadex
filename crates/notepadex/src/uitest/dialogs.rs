@@ -252,7 +252,7 @@ fn try_dialogs(title: &str) {
             ui.key(Modifiers::NONE, Key::Escape);
             let left = ui.dialogs();
             // a floating pane is no dialog: it stays, as in Notepad++
-            let pane = names == ["Debugger"];
+            let pane = names == ["Debugger"] || names == ["Graph"];
             problems.check(pane || left.len() < names.len(), || {
                 format!("{what}: Escape does not close it")
             });
@@ -409,5 +409,32 @@ fn preferences_find_key() {
         ui.settle();
         ui.key(ctrl, Key::F);
         assert!(ui.app().dialogs.find_open);
+    });
+}
+
+/// Looking at Preferences > Auto-Completion changes nothing: words are
+/// still completed from their first character on.
+#[test]
+fn auto_completion_starts_where_it_did() {
+    isolated("dialogs::auto_completion_starts_where_it_did", || {
+        const PAGE: &str = "Auto-Completion";
+        const ID: &str = "IDC_AUTOC_CHAR_SLIDER";
+        let mut ui = Ui::sized(true, &[], egui::vec2(1100.0, 800.0));
+        let ctx = ui.h.ctx.clone();
+        ui.app()
+            .run_command(&ctx, crate::resources::cmd::IDM_SETTING_PREFERENCE);
+        ui.settle();
+        // as an older version kept it, then as it is without one
+        for kept in [Some(50.0), None] {
+            let page = ui.app().dialogs.preference_page_mut(PAGE);
+            page.sliders.remove(ID);
+            page.sliders.extend(kept.map(|v| (ID.to_string(), v)));
+            let row = ui.seen().into_iter().find(|s| s.label == PAGE).unwrap();
+            ui.click_at(row.rect.center());
+            ui.settle();
+            let page = ui.app().dialogs.preference_page(PAGE);
+            assert_eq!(page.sliders.get(ID), Some(&1.0), "{kept:?}");
+            assert_eq!(crate::lang_prefs::from_nth(page), 1);
+        }
     });
 }

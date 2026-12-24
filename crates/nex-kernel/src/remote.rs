@@ -94,13 +94,23 @@ fn specs(server: &Server, found: &Value) -> Vec<KernelSpec> {
         ("node", "javascript", "JavaScript (built-in Node.js REPL)"),
     ] {
         if let Some(p) = found[program].as_str() {
+            // the project's environment has no Jupyter kernel, but it is
+            // what the project runs with
+            let own = found["own"].as_str().filter(|_| program == "python");
             out.push(KernelSpec {
-                name: format!("builtin-{program}"),
-                display_name: display_name.into(),
+                name: match own {
+                    Some(_) => format!("env:{p}"),
+                    None => format!("builtin-{program}"),
+                },
+                display_name: match own {
+                    Some(name) => format!("Python ({name}), built-in REPL"),
+                    None => display_name.into(),
+                },
                 language: language.into(),
                 launch: Launch::BuiltIn {
                     program: p.to_string(),
                     language: language.into(),
+                    env: Default::default(),
                 },
                 dir: None,
                 place: Place::Here,

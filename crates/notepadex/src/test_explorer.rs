@@ -2,7 +2,9 @@
 //! Studio Code's Testing view.
 //!
 //! It finds the tests of the open folders and of the open documents'
-//! projects: `cargo test`, pytest, Jest, Vitest and `go test`. They are
+//! projects: `cargo test`, pytest, Jest, Vitest, `go test`, Maven, Gradle,
+//! `dotnet test`, GoogleTest, Catch2 and doctest (built with CMake),
+//! PHPUnit, Pest, RSpec and Minitest. They are
 //! read from the source with the syntax trees (`nex_syntax::testcases`),
 //! so they are listed at once, without building anything; what only shows
 //! up in a run (the parameter sets of pytest, `it.each`, Go's subtests)
@@ -16,6 +18,8 @@
 //!   numbers, and lists how much of each file ran.
 //! * "Debug Test" starts the test in the debugger, with the breakpoints
 //!   set in the margin.
+//! * "Run Affected Tests on Save" runs the tests in a saved file and in
+//!   the files that use it (`affected`).
 //!
 //! Desktop only: the web app runs no programs.
 
@@ -36,9 +40,10 @@ pub const CMD_SHOW_COVERAGE: i32 = 923_409;
 pub const CMD_CLEAR: i32 = 923_410;
 pub const CMD_STOP: i32 = 923_411;
 pub const CMD_REFRESH: i32 = 923_412;
+pub const CMD_ON_SAVE: i32 = 923_413;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_TEST_EXPLORER..=CMD_REFRESH).contains(&id)
+    (CMD_TEST_EXPLORER..=CMD_ON_SAVE).contains(&id)
 }
 
 /// Run > Tests: title and command; 0 is a separator.
@@ -52,6 +57,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Run Failed Tests", CMD_RUN_FAILED),
     ("Run Last Tests Again", CMD_RUN_AGAIN),
     ("Stop Tests", CMD_STOP),
+    ("Run Affected Tests on Save", CMD_ON_SAVE),
     ("", 0),
     ("Run All Tests with Coverage", CMD_COVER_ALL),
     ("Run Tests in Current File with Coverage", CMD_COVER_FILE),
@@ -153,7 +159,11 @@ pub fn paint_status(p: &egui::Painter, c: egui::Pos2, r: f32, status: Status, di
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+mod affected;
+#[cfg(not(target_arch = "wasm32"))]
 mod coverage;
+#[cfg(not(target_arch = "wasm32"))]
+mod languages;
 #[cfg(not(target_arch = "wasm32"))]
 mod model;
 #[cfg(not(target_arch = "wasm32"))]
@@ -166,18 +176,24 @@ mod report;
 mod run;
 #[cfg(not(target_arch = "wasm32"))]
 mod state;
+#[cfg(not(target_arch = "wasm32"))]
+mod xml;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use panel::panel_ui;
 #[cfg(not(target_arch = "wasm32"))]
-pub use state::{checked, decorate, enabled, frame, margin_clicked, run, TestExplorer};
+pub use state::{checked, decorate, enabled, frame, margin_clicked, run, saved, TestExplorer};
 
 #[cfg(target_arch = "wasm32")]
 mod web {
     use super::*;
 
     #[derive(Default)]
-    pub struct TestExplorer;
+    pub struct TestExplorer {
+        pub on_save: bool,
+    }
+
+    pub fn saved(_app: &mut App, _index: usize) {}
 
     pub fn checked(app: &App, id: i32) -> bool {
         id == CMD_TEST_EXPLORER && app.panels.is_open(crate::panels::Panel::Tests)

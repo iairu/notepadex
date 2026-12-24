@@ -1368,13 +1368,14 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
                 .on_hover_text("Unlink first to sync with another service.");
         } else {
             let mut picked = provider;
-            egui::ComboBox::from_id_salt("cloud-provider")
+            let list = egui::ComboBox::from_id_salt("cloud-provider")
                 .selected_text(provider.name())
                 .show_ui(ui, |ui| {
                     for p in Provider::ALL {
                         ui.selectable_value(&mut picked, p, p.name());
                     }
                 });
+            crate::a11y::rename(&list.response, "Service");
             if picked != provider {
                 cloud.use_provider(ctx, picked);
             }
