@@ -22,7 +22,7 @@ base64 = "0.22"
 wasmparser = "0.264"
 # The same wasmtime as the grammars of extensions (tree-sitter's "wasm"
 # feature) and as zedex.
-wasmtime = { version = "48.0.12", default-features = false, features = [
+wasmtime = { version = "52.0.0", default-features = false, features = [
     "anyhow",
     "runtime",
     "cranelift",
