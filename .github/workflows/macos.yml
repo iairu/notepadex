@@ -3,6 +3,8 @@ name: macOS packages of a release
 # Builds the macOS universal .dmg and .zip of a release that went out without
 # them, because no macOS runner was free, and adds them to it. Runs only when
 # started by hand (Actions > macOS packages of a release > Run workflow).
+# The Intel Macs are a pool of their own, slower but mostly free;
+# macos-latest is an Apple silicon one, as in release.yml.
 # Files that the release has stay as they are.
 
 on:
@@ -48,7 +50,8 @@ jobs:
   macos:
     name: Package (macOS universal)
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 80
+    # an Intel Mac takes about two hours
+    timeout-minutes: 180
     env:
       TAG: ${{ inputs.tag }}
     steps:
@@ -61,7 +64,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          key: macos-intel
+          key: macos
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       - name: Build (Apple silicon)
