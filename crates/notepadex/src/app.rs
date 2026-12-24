@@ -4041,7 +4041,7 @@ impl App {
                     });
                 }
                 // who is in the session: a click opens the Collaborate window
-                if let Some((text, short)) = crate::collab::status_text(self) {
+                if let Some((text, short, command)) = crate::collab::status_text(self) {
                     let layout = |t: String| {
                         let font = FontId::proportional(12.0);
                         ui.painter().layout_no_wrap(t, font, self.theme.text)
@@ -4068,7 +4068,7 @@ impl App {
                         self.theme.text,
                     );
                     if resp.clicked() {
-                        self.pending_commands.push(crate::collab::CMD_WINDOW);
+                        self.pending_commands.push(command);
                     }
                 }
                 #[cfg(not(target_arch = "wasm32"))]

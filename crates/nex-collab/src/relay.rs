@@ -8,6 +8,7 @@ pub use crate::Relay;
 use crate::{Meeting, Through};
 use futures_util::{SinkExt, StreamExt};
 use std::io;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use tokio::net::TcpStream;
@@ -27,6 +28,7 @@ const PING: Duration = Duration::from_secs(15);
 /// The relay's reasons to close a connection (nex_relay).
 const NOT_THERE: u16 = 4404;
 const FULL: u16 = 4429;
+const REPLACED: u16 = 4409;
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
@@ -225,11 +227,29 @@ pub struct Registration {
     _stop: watch::Sender<()>,
 }
 
+/// For the hub of a channel, whose place at the relay another member may
+/// take.
+pub struct Yields {
+    /// Looks whether somebody has it, when the connection was lost. May
+    /// take a while.
+    pub taken: Arc<dyn Fn() -> bool + Send + Sync>,
+    /// Set when somebody has: this hub is at the relay no more.
+    pub moved: Arc<AtomicBool>,
+}
+
+/// Why the hub's connection to the relay ended.
+enum Why {
+    /// Another one waits in its place.
+    Replaced,
+    Lost(String),
+}
+
 /// Waits at the relay for people who want in, connecting again whenever
 /// the connection is lost. `greet` gets each of them.
 pub fn host(
     relay: &Relay,
     key: [u8; 32],
+    yields: Option<Yields>,
     tell: impl Fn(Through) + Send + Sync + 'static,
     greet: impl Fn(Pipe) + Send + Sync + 'static,
 ) -> Registration {
@@ -249,12 +269,29 @@ pub fn host(
             loop {
                 let start = Instant::now();
                 let why = attend(&relay, &key, &tell, &greet).await;
-                tell(Through::Closed(why));
+                let moved = |y: &Yields| {
+                    y.moved.store(true, Ordering::Relaxed);
+                    tell(Through::Closed("the channel is open elsewhere".into()));
+                };
+                match (why, &yields) {
+                    (Why::Replaced, Some(y)) => return moved(y),
+                    (Why::Replaced, None) => {
+                        tell(Through::Closed("the connection was lost".into()));
+                    }
+                    (Why::Lost(why), _) => tell(Through::Closed(why)),
+                }
                 if start.elapsed() > Duration::from_secs(60) {
                     pause = Duration::from_secs(1);
                 }
                 sleep(pause).await;
                 pause = (pause * 2).min(Duration::from_secs(30));
+                if let Some(y) = &yields {
+                    let taken = y.taken.clone();
+                    let taken = tokio::task::spawn_blocking(move || taken()).await;
+                    if taken.unwrap_or(false) {
+                        return moved(y);
+                    }
+                }
             }
         };
         tokio::select! {
@@ -271,11 +308,11 @@ async fn attend<G: Fn(Pipe) + Send + Sync + 'static>(
     key: &[u8; 32],
     tell: &impl Fn(Through),
     greet: &Arc<G>,
-) -> String {
-    let lost = || "the connection was lost".to_string();
+) -> Why {
+    let lost = || Why::Lost("the connection was lost".into());
     let mut socket = match open(relay.at("host")).await {
         Ok(s) => s,
-        Err(why) => return why,
+        Err(why) => return Why::Lost(why),
     };
     if socket
         .send(Message::Binary(key.to_vec().into()))
@@ -301,7 +338,10 @@ async fn attend<G: Fn(Pipe) + Send + Sync + 'static>(
         let text = match m {
             Some(Ok(Message::Text(t))) => t,
             Some(Ok(Message::Close(Some(f)))) if u16::from(f.code) == FULL => {
-                return "it has too many sessions".into();
+                return Why::Lost("it has too many sessions".into());
+            }
+            Some(Ok(Message::Close(Some(f)))) if u16::from(f.code) == REPLACED => {
+                return Why::Replaced;
             }
             Some(Ok(Message::Close(_)) | Err(_)) | None => return lost(),
             Some(Ok(_)) => continue,
