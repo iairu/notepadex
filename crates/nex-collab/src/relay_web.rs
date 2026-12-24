@@ -427,7 +427,7 @@ async fn welcome(address: String, core: Weak<Core>) {
     });
     let Some(id) = core
         .upgrade()
-        .map(|c| c.connected(Out(way.clone(), PhantomData), which == 0))
+        .map(|c| c.connected(Out(way.clone(), PhantomData), c.closed(&secrets[which])))
     else {
         return;
     };
