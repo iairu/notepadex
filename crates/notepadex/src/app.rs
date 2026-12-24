@@ -363,6 +363,9 @@ pub struct App {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub devcontainers: crate::devcontainer::DevContainers,
     pub trust: crate::trust::Trust,
+    /// File > Helper Programs (crate::helpers).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub helpers: crate::helpers::Helpers,
     /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -945,6 +948,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::helpers::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::devcontainer::palette_entries() {
         out.push(Entry {
             label,
@@ -1354,6 +1364,8 @@ impl App {
             sftp: Default::default(),
             devcontainers: Default::default(),
             trust: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            helpers: Default::default(),
             semantic: Default::default(),
             replace_files: Default::default(),
             structural: Default::default(),
@@ -2447,6 +2459,10 @@ impl App {
                             && ui.button(crate::trust::MANAGE_TITLE).clicked()
                         {
                             *clicked = Some(crate::trust::CMD_MANAGE);
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if ui.button(crate::helpers::TITLE).clicked() {
+                            *clicked = Some(crate::helpers::CMD_SHOW);
                         }
                     }
                     if *id == cmd::IDM_LANG_USER {
@@ -5258,6 +5274,8 @@ impl App {
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("helpers", || crate::helpers::frame(self, &ctx));
         part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));
