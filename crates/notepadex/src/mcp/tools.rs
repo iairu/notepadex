@@ -486,7 +486,12 @@ fn find_document(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Resul
         }
     }
     let wanted = v.as_str().unwrap_or_default().trim();
-    let path = fs::canonicalize(std::path::Path::new(wanted)).ok();
+    let wanted_path = std::path::Path::new(wanted);
+    // (only looking for a path on another computer signs in there)
+    let path = match crate::agent::reach::network(wanted_path) {
+        Some(_) => None,
+        None => fs::canonicalize(wanted_path).ok(),
+    };
     tabs.iter()
         .position(|t| match (&t.doc.path, &path) {
             (Some(p), Some(w)) if p == w => true,
@@ -675,6 +680,20 @@ fn search(app: &App, args: &Value) -> Result<String, String> {
 }
 
 fn search_tabs(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Result<String, String> {
+    let which: Vec<usize> = if args.get("document").is_some_and(|v| !v.is_null()) {
+        vec![find_document(tabs, active, args)?]
+    } else {
+        (0..tabs.len()).collect()
+    };
+    search_in(tabs, which, args)
+}
+
+/// `search` in some of the tabs.
+pub(crate) fn search_in(
+    tabs: &[crate::app::Tab],
+    which: Vec<usize>,
+    args: &Value,
+) -> Result<String, String> {
     let query = string(args, "query")?;
     if query.is_empty() {
         return Err("query is empty.".into());
@@ -694,11 +713,6 @@ fn search_tabs(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Result<
     let re =
         fancy_regex::Regex::new(&pattern).map_err(|e| format!("Bad regular expression: {e}"))?;
     let max = number(args, "max_results").unwrap_or(200).max(1);
-    let which: Vec<usize> = if args.get("document").is_some_and(|v| !v.is_null()) {
-        vec![find_document(tabs, active, args)?]
-    } else {
-        (0..tabs.len()).collect()
-    };
     let mut out = String::new();
     let mut count = 0;
     'tabs: for i in which {
