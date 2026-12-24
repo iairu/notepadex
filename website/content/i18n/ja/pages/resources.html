@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">リリースの検証</h2>
 <p>リリースの各ファイル（インストーラーと zip）の隣には <code>.sha256</code> ファイルがあります。両方をダウンロードしたら、PowerShell でダイジェストを比較してください。</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>出力が <code>.sha256</code> ファイルの内容と一致する必要があります。リリースはまだコード署名されておらず、GPG のリリース鍵もまだありません。</p>
 
 <h2 class="heading sub">バイナリの翻訳</h2>

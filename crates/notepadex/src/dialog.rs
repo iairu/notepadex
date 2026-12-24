@@ -155,6 +155,74 @@ impl DialogState {
     }
 }
 
+/// Whether radio button `c` starts a group. "Add your character as part of
+/// word" (Preferences > Delimiter) says it does, but Notepad++ switches it
+/// with the button above it.
+fn starts_group(c: &Control) -> bool {
+    c.has_style("WS_GROUP") && c.id_name != "IDC_RADIO_WORDCHAR_CUSTOM"
+}
+
+/// Where [`DialogState`] keeps the value of a control.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Held {
+    Check,
+    Text,
+    /// A combo box: the index of its entry.
+    Selected,
+    Slider,
+    /// A group of radio buttons, under the first of them: their ids.
+    Radio(Vec<String>),
+}
+
+pub struct HeldControl {
+    pub id: String,
+    pub held: Held,
+}
+
+/// The controls of a dialog that hold a value (not lists), as [`show`]
+/// keeps them.
+pub fn settings(dlg: &Dialog) -> Vec<HeldControl> {
+    let mut out: Vec<HeldControl> = Vec::new();
+    // where the group being read is in `out`
+    let mut group: Option<usize> = None;
+    for c in &dlg.controls {
+        if c.kind == ControlKind::RadioButton {
+            match group {
+                Some(i) if !starts_group(c) => {
+                    if let Held::Radio(ids) = &mut out[i].held {
+                        ids.push(key(c));
+                    }
+                }
+                _ => {
+                    group = Some(out.len());
+                    out.push(HeldControl {
+                        id: key(c),
+                        held: Held::Radio(vec![key(c)]),
+                    });
+                }
+            }
+            continue;
+        }
+        if c.has_style("WS_GROUP") {
+            group = None;
+        }
+        let held = match c.kind {
+            ControlKind::CheckBox => Held::Check,
+            ControlKind::Edit if !c.has_style("ES_READONLY") => Held::Text,
+            ControlKind::ComboBox => Held::Selected,
+            ControlKind::Custom if c.class.eq_ignore_ascii_case("msctls_trackbar32") => {
+                Held::Slider
+            }
+            _ => continue,
+        };
+        // hidden, for good
+        if !c.not_styles.iter().any(|s| s == "WS_VISIBLE") {
+            out.push(HeldControl { id: key(c), held });
+        }
+    }
+    out
+}
+
 /// What the user did in a dialog during this frame.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DialogEvents {
@@ -320,7 +388,7 @@ pub fn show_controls(
     let mut name_of_field: Option<egui::Id> = None;
     for c in &dlg.controls {
         if c.kind == ControlKind::RadioButton {
-            if c.has_style("WS_GROUP") || radio_group.is_empty() {
+            if starts_group(c) || radio_group.is_empty() {
                 radio_group = format!("radio:{}", key(c));
             }
         } else if c.has_style("WS_GROUP") {

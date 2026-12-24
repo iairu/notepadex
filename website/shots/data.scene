@@ -1,0 +1,9 @@
+sh cp $SHOTS_DIR/files/books.json .
+open dark 1300x800 books.json
+run 941300
+sleep 1
+click TextInput:*
+type $.books[?@.price < 10].title
+key Enter
+sleep 1
+shot data-tree

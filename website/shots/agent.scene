@@ -1,0 +1,37 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cp -r $SHOTS_DIR/files/notes .
+sh (python3 $SHOTS_DIR/files/ollama.py 18081 $PWD/shapes 2>ollama.log & echo $! > server.pid) && sleep 1
+env OLLAMA_HOST http://127.0.0.1:18081
+open dark 1200x760 shapes/src/geometry.rs
+folder shapes
+run 902000
+sleep 1.5
+click 1030,660
+type Add a circle to the shapes
+key Enter
+sleep 4
+shot agent-panel
+open dark 1100x700 shapes/src/main.rs
+select "fn describe" 'mm around")\n}'
+run 902002
+sleep 0.5
+type Put it all into one format! call
+key Enter
+sleep 2
+shot inline-assist
+key Escape
+key Escape
+palette AI Completion Settings
+sleep 1
+shot ai-completion-settings
+open dark 1200x760 shapes/src/geometry.rs
+folder shapes
+run 961000
+sleep 1.5
+click "Build Index*"
+sleep 2
+click "TextInput:Describe what*"
+type how far apart are two points
+key Enter
+sleep 2
+shot search-by-meaning
+sh kill $(cat server.pid) || true

@@ -135,7 +135,7 @@ pub(crate) fn asks_whole(doc: &Document) -> bool {
 }
 
 /// The text of `doc`, put together by who needs it: the servers' thread.
-fn later(doc: &Document) -> nex_lsp::Text {
+pub(crate) fn later(doc: &Document) -> nex_lsp::Text {
     if doc.cr_breaks() {
         return doc.text().into();
     }
@@ -995,6 +995,11 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             if builtin_running(app, doc) && app.tab().id == doc {
                 let start = native(app, ctx).completion.as_ref().map(|c| c.word_start);
                 crate::autocomplete::add_functions(app, start.unwrap_or(0), &mut items);
+            }
+            // nor the tables of the connected database
+            if app.tab().id == doc {
+                let start = native(app, ctx).completion.as_ref().map(|c| c.word_start);
+                crate::database::add_names(app, start.unwrap_or(0), &mut items);
             }
             let labels = find(app, doc)
                 .and_then(|i| crate::ext_labels::for_completions(app, i, &items, ctx));

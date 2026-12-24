@@ -10,6 +10,8 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 /// A microphone that is listened to until this is dropped.
 pub struct Microphone {
     sound: Receiver<Result<Vec<f32>, String>>,
+    /// Why it ended, until that is told.
+    ended: std::cell::RefCell<Option<String>>,
     _open: system::Open,
 }
 
@@ -29,22 +31,30 @@ impl Microphone {
         Ok(Microphone {
             _open: system::open(device, send)?,
             sound,
+            ended: Default::default(),
         })
     }
 
-    /// What was heard since the last call.
+    /// What was heard since the last call. When the microphone ended, the
+    /// last of it comes first, then why.
     pub fn read(&self) -> Result<Vec<f32>, String> {
+        if let Some(e) = self.ended.take() {
+            return Err(e);
+        }
         let mut out = Vec::new();
-        loop {
+        let why = loop {
             match self.sound.try_recv() {
                 Ok(Ok(piece)) => out.extend(piece),
-                Ok(Err(e)) => return Err(e),
+                Ok(Err(e)) => break e,
                 Err(TryRecvError::Empty) => return Ok(out),
-                Err(TryRecvError::Disconnected) => {
-                    return Err("the microphone was disconnected".into())
-                }
+                Err(TryRecvError::Disconnected) => break "the microphone was disconnected".into(),
             }
+        };
+        if out.is_empty() {
+            return Err(why);
         }
+        self.ended.replace(Some(why));
+        Ok(out)
     }
 }
 

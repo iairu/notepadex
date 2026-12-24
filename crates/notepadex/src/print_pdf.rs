@@ -51,25 +51,21 @@ impl FontFile {
     }
 
     /// NotepadEX's built-in fonts, as egui has them: the monospace font
-    /// first, then the proportional one and the emoji fonts.
+    /// first, then the proportional one and those of the symbols.
     pub fn builtin() -> Vec<FontFile> {
-        let defs = egui::FontDefinitions::default();
-        [
-            "Hack",
-            "Ubuntu-Light",
-            "NotoEmoji-Regular",
-            "emoji-icon-font",
-        ]
-        .iter()
-        .filter_map(|name| defs.font_data.get(*name))
-        .map(|d| FontFile {
-            data: d.font.clone(),
-            index: d.index,
-            coords: Vec::new(),
-            bold: false,
-            italic: false,
-        })
-        .collect()
+        let mut defs = egui::FontDefinitions::default();
+        crate::symbol_fonts::add_to(&mut defs);
+        ["Hack", "Ubuntu-Light", "symbols", "icons"]
+            .iter()
+            .filter_map(|name| defs.font_data.get(*name))
+            .map(|d| FontFile {
+                data: d.font.clone(),
+                index: d.index,
+                coords: Vec::new(),
+                bold: false,
+                italic: false,
+            })
+            .collect()
     }
 }
 

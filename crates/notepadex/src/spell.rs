@@ -168,7 +168,7 @@ impl std::fmt::Debug for State {
 
 impl State {
     fn load_settings(&mut self) {
-        if let Some(v) = crate::app::read_config(SETTINGS_FILE)
+        if let Some(v) = crate::settings_json::stores::read(SETTINGS_FILE)
             .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
         {
             let flag = |name: &str, default: bool| v[name].as_bool().unwrap_or(default);
@@ -197,6 +197,15 @@ impl State {
         self.speller.set_user_words(&user);
     }
 
+    /// `settings.json` changed them.
+    pub fn reload_settings(&mut self) {
+        // the first frame reads them otherwise
+        if self.started {
+            self.load_settings();
+            self.changed();
+        }
+    }
+
     fn save_settings(&self) {
         let o = &self.opts;
         let v = serde_json::json!({
@@ -211,7 +220,7 @@ impl State {
             "codeCommentsOnly": self.code_comments_only,
             "suggestions": self.suggestions,
         });
-        let _ = crate::app::write_config(
+        let _ = crate::settings_json::stores::write(
             SETTINGS_FILE,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );

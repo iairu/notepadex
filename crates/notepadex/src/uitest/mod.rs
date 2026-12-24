@@ -14,6 +14,7 @@
 //! - `clones` shows a document in two views.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
@@ -29,6 +30,7 @@
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
 //! - `motion` turns the animations off, and looks for any left.
+//! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
@@ -36,7 +38,10 @@
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `saving` types, closes and fails while a file is being written.
+//! - `screen_reader` reads a long note as a screen reader does.
 //! - `session` types in a large document while the session is stored.
+//! - `settings_json` changes settings in `settings.json` and in the program,
+//!   and gives a command a key in one place.
 //! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `slow_files` opens files of a drive that does not answer for a while.
 //! - `status_bar` shows a message of several lines in the status bar.
@@ -66,11 +71,13 @@ mod clones;
 mod collab;
 mod compare;
 mod completion;
+mod copilot;
 mod csv_table;
 mod database;
 mod debugger;
 mod diagram;
 mod dialogs;
+mod docs;
 mod driver;
 mod fields;
 mod find_files;
@@ -85,13 +92,16 @@ mod menus;
 mod motion;
 mod next_edit;
 mod note_links;
+mod notes_media;
 mod pdf;
 mod plugin_popups;
 mod project;
 mod raster;
 mod replace_files;
 mod saving;
+mod screen_reader;
 mod session;
+mod settings_json;
 mod sleep;
 mod slow_files;
 mod status_bar;

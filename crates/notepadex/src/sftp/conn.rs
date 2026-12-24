@@ -494,16 +494,9 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = cmd.spawn().map_err(|e| {
-        (
-            if e.kind() == std::io::ErrorKind::NotFound {
-                "No ssh program was found. Install OpenSSH (on Windows: Settings > System > Optional features > OpenSSH Client).".to_string()
-            } else {
-                format!("ssh could not start: {e}")
-            },
-            false,
-        )
-    })?;
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| (nex_core::ssh::cannot_start(&e), false))?;
     // what ssh says, for the error message
     let said = Arc::new(Mutex::new(String::new()));
     if let Some(mut err) = child.stderr.take() {
@@ -556,26 +549,7 @@ pub fn refused(said: &str) -> bool {
 /// The lines of ssh's stderr worth showing, and whether the login was
 /// refused.
 pub fn explain(stderr: &str, e: &std::io::Error) -> (String, bool) {
-    let lines: Vec<&str> = stderr
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with("Warning: Permanently added"))
-        .collect();
-    let auth = refused(stderr);
-    let text = if lines.is_empty() {
-        format!("The SFTP connection failed: {e}")
-    } else {
-        lines[lines.len().saturating_sub(6)..].join("\n")
-    };
-    let text = if lines
-        .iter()
-        .any(|l| l.contains("REMOTE HOST IDENTIFICATION HAS CHANGED"))
-    {
-        "The server's host key has changed since the last connection, which can mean someone is intercepting it. NotepadEX refuses to connect: if the change is expected, remove the old key with `ssh-keygen -R <host>`.".to_string()
-    } else {
-        text
-    };
-    (text, auth)
+    nex_core::ssh::explain(stderr, &format!("The SFTP connection failed: {e}"))
 }
 
 fn stamp(client: &mut Files, path: &str) -> Option<Stamp> {

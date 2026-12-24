@@ -1,0 +1,17 @@
+# The Python debugger (pip install debugpy), as an extension would start it
+sh cp $SHOTS_DIR/files/stock.py . && (python3 -m debugpy.adapter --host 127.0.0.1 --port 18093 2>adapter.log & echo $! > server.pid) && sleep 1.5
+open dark 1200x860 stock.py
+folder .
+caret "result += item.price * item.count"
+run 910008
+run 910007
+sleep 0.5
+debug Debugpy 18093 {"type": "python", "request": "launch", "name": "stock.py", "program": "$PWD/stock.py", "cwd": "$PWD", "console": "internalConsole", "python": ["python3"]}
+sleep 6
+shot debugger-extension
+click "Dock or unpin"
+click "Dock Bottom"
+sleep 0.5
+key Escape
+shot debugger
+sh cat adapter.log; kill $(cat server.pid) || true

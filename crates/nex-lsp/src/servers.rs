@@ -635,6 +635,7 @@ pub static SERVERS: &[ServerSpec] = &[
 /// The servers that the web app runs, and the script of each: a web worker,
 /// `lsp/<script>.js` beside the app, built from `web/src/<script>.mjs`.
 pub static WEB_WORKERS: &[(&str, &str)] = &[
+    ("typescript-language-server", "typescript"),
     ("vscode-json-language-server", "json"),
     ("vscode-css-language-server", "css"),
     ("vscode-html-language-server", "html"),
@@ -736,7 +737,12 @@ fn comments_allowed(path: Option<&std::path::Path>) -> bool {
         .unwrap_or_default();
     matches!(
         name,
-        "jsconfig.json" | ".eslintrc.json" | "devcontainer.json"
+        "jsconfig.json"
+            | ".eslintrc.json"
+            | "devcontainer.json"
+            // NotepadEX's own and Zed's
+            | "settings.json"
+            | "tasks.json"
     ) || (name.starts_with("tsconfig") && name.ends_with(".json"))
         || path
             .and_then(|p| p.parent())
@@ -797,6 +803,7 @@ mod tests {
         };
         assert_eq!(id("json", "a/tsconfig.build.json"), "jsonc");
         assert_eq!(id("json", ".vscode/settings.json"), "jsonc");
+        assert_eq!(id("json", "notepadex/settings.json"), "jsonc");
         assert_eq!(id("json", "package.json"), "json");
         assert_eq!(id("typescript", "x.tsx"), "typescriptreact");
     }

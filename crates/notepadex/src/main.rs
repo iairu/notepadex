@@ -3,6 +3,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
+mod a11y_text;
+#[cfg(any(test, target_arch = "wasm32"))]
+mod a11y_web;
 // Zed's agent panel and inline assistant with Ollama (the desktop app;
 // the web app has the same commands, which do nothing).
 #[cfg(not(target_arch = "wasm32"))]
@@ -103,6 +106,7 @@ mod http_net;
 mod http_panel;
 mod huge_view;
 mod image_view;
+mod ink;
 mod integrations;
 mod kanban;
 mod keymap;
@@ -136,6 +140,8 @@ mod native_lang;
 mod navigation;
 mod netpath;
 mod nexplugins;
+#[cfg(not(target_arch = "wasm32"))]
+mod note_audio;
 mod note_links;
 mod note_meta;
 mod note_props;
@@ -193,6 +199,7 @@ mod sticky;
 mod structural;
 mod styler;
 mod switcher;
+mod symbol_fonts;
 mod syntax;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
@@ -373,6 +380,7 @@ fn main() {
             .expect("the page has no <canvas id=\"notepadex\">");
         // the documents of the last visit
         platform::web_store::load().await;
+        platform::web_extensions::load().await;
         let runner = eframe::WebRunner::new();
         let result = runner
             .start(

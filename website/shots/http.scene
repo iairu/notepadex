@@ -1,0 +1,10 @@
+sh cp -r $SHOTS_DIR/files/api . && (python3 api/server.py 18080 >/dev/null 2>&1 & echo $! > server.pid) && sleep 1
+open dark 1200x760 api/requests.http
+caret "login"
+palette HTTP Client: Send Request
+sleep 1
+caret "GET {{host}}/items"
+palette HTTP Client: Send Request
+sleep 2
+shot http-client
+sh kill $(cat server.pid) || true

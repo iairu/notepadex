@@ -4,6 +4,7 @@ seo: Run, debug and measure tests
 description: List, run and debug the tests of a project in NotepadEX with cargo test, pytest, Jest, Vitest or go test, and see which lines they cover.
 -->
 <p><b>Run &gt; Tests &gt; Test Explorer</b> lists the tests of the open project and runs them with the project's own tool. Nothing has to be set up.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="The Test Explorer on the left with three tests of a Rust project, all passed, and green check marks beside the tests in the code"><figcaption>The Test Explorer, and the results beside the code.</figcaption></figure>
 <table>
 <thead><tr><th>Tool</th><th>Found by</th><th>Coverage needs</th><th>Debugging needs</th></tr></thead>
 <tbody>
@@ -30,5 +31,6 @@ description: List, run and debug the tests of a project in NotepadEX with cargo 
 <h2>Coverage</h2>
 <p>The <b>Coverage</b> button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, and yellow ones left a branch out. The <b>Coverage</b> tab lists the files. <b>Run &gt; Tests &gt; Show Coverage in Margin</b> hides the strip.</p>
 
-<h2>Remote folders</h2>
-<p>In a folder opened over SSH, and in a <a href="/docs/code/dev-containers/">dev container</a>, the tests run on the server with the tools installed there. They cannot be debugged there. Tests of folders in WSL cannot be run yet, and the web app has no Test Explorer because it cannot start programs.</p>
+<h2>Remote folders, containers and WSL</h2>
+<p>In a folder opened over SSH, in a <a href="/docs/code/dev-containers/">dev container</a> and in a folder of <a href="/docs/code/wsl/">WSL</a>, the tests run there, with the tools installed there, and can be <a href="/docs/code/debugger/#elsewhere">debugged there</a> too. CodeLLDB and js-debug are copied to the server on first use; debugpy and Delve have to be installed on it.</p>
+<p>The web app has no Test Explorer because it cannot start programs.</p>

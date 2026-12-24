@@ -1,0 +1,16 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x760 shapes/README.md
+run IDM_LANG_USER_DLG
+sleep 0.4
+shot user-defined-language
+open dark 1100x700 shapes/README.md
+run IDM_SETTING_SHORTCUT_MAPPER
+sleep 0.4
+shot shortcut-mapper
+open dark 1100x700 shapes/README.md
+run IDM_SETTING_PLUGINADM
+gone "Loading the plugin list*"
+sleep 1
+click "ListItem:Catppuccin Icons*"
+sleep 0.3
+shot plugins-admin

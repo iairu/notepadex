@@ -118,7 +118,7 @@ fn active_id(app: &crate::app::App) -> Option<u64> {
 
 /// Whether it is on in the active document; when that is not Markdown,
 /// whether it will be in the next one opened.
-fn is_on(app: &crate::app::App) -> bool {
+pub fn is_on(app: &crate::app::App) -> bool {
     let live = &app.live_markdown;
     let own = active_id(app).and_then(|id| live.tabs.get(&id));
     own.copied().unwrap_or(live.on)
@@ -155,11 +155,13 @@ pub fn prepare(app: &mut crate::app::App, index: usize, doc_index: usize) {
     }
     // a picture's path is relative to the note's folder
     let base = crate::md_images::base_uri(app.tabs[doc_index].doc.path.as_deref());
-    app.tabs[index]
+    let sheet = crate::ink::sheet_of(app, app.tabs[doc_index].id);
+    let live = app.tabs[index]
         .view
         .live_md
-        .get_or_insert_with(Default::default)
-        .base = base;
+        .get_or_insert_with(Default::default);
+    live.base = base;
+    live.sheet = sheet;
 }
 
 /// What the editor keeps between frames (`ViewState::live_md`).
@@ -178,6 +180,15 @@ pub struct LiveView {
     /// The rows the pictures, formulas and diagrams take under each line
     /// that has some.
     pub image_rows: BTreeMap<usize, usize>,
+    /// The drawing that is drawn on (crate::ink): its link and its size.
+    pub sheet: Option<(String, egui::Vec2)>,
+    /// Where the pictures were drawn last frame, and the part of the
+    /// screen the text has; `origin` is what [`Hit`]s are relative to.
+    pub spots: Vec<crate::live_images::Spot>,
+    pub clip: Option<Rect>,
+    pub origin: egui::Pos2,
+    /// A time of a recording that was clicked (crate::note_audio).
+    pub play: Option<String>,
     /// Pictures pasted into the note, to be saved next to it.
     pub pasted: Vec<Arc<egui::ColorImage>>,
     /// The lines whose rows must be made again (crate::wrap): those read
@@ -1704,6 +1715,14 @@ pub enum Click {
     Copy(usize),
 }
 
+/// Whether a link is a time of a recording, which the desktop app plays.
+pub fn is_time(url: &str) -> bool {
+    !cfg!(target_arch = "wasm32")
+        && url
+            .split_once("#t=")
+            .is_some_and(|(src, _)| crate::live_images::is_sound(src))
+}
+
 fn hit_at<'a>(hits: &'a [Hit], doc: &Document, rel: egui::Pos2) -> Option<&'a Hit> {
     hits.iter()
         .find(|h| h.revision == doc.revision() && h.rect.contains(rel))
@@ -1729,7 +1748,8 @@ pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Op
     if h.copy.is_some_and(|r| r.contains(rel)) {
         return Some(Click::Copy(h.line_start));
     }
-    if !ctrl {
+    // a time of a recording plays it, any other link asks for Ctrl
+    if !ctrl && !h.links.iter().any(|(_, _, url)| is_time(url)) {
         return None;
     }
     let local = (rel - h.at).to_vec2();
@@ -1743,7 +1763,7 @@ pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Op
     let k = [i.saturating_sub(1), i].into_iter().find(|&k| under(k))?;
     h.links
         .iter()
-        .find(|(a, b, _)| *a <= k && k < *b)
+        .find(|(a, b, url)| *a <= k && k < *b && (ctrl || is_time(url)))
         .map(|(_, _, url)| {
             match url
                 .strip_prefix(NOTE_LINK)

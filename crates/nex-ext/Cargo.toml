@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+nex-core = { path = "../nex-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
@@ -18,3 +19,8 @@ net = ["dep:ureq", "dep:flate2", "dep:tar"]
 ureq = { version = "2.12", optional = true, features = ["native-certs"] }
 flate2 = { version = "1", optional = true }
 tar = { version = "0.4", optional = true }
+
+# The web app downloads them with the browser's fetch, and unpacks them here.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+flate2 = "1"
+tar = { version = "0.4", default-features = false }

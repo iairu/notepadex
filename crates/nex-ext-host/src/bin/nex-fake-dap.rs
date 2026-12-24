@@ -7,15 +7,32 @@
 //! output. `NEX_FAKE_DAP_CHILD=1` makes it ask for a child session
 //! (`startDebugging`) at launch.
 //!
+//! `--listen <port>` makes it a server on that port.
+//!
 //! It has two threads, both stopped at each stop, and an exception filter
 //! `raised`: when that is on, the program raises on line 1 first.
 
 use serde_json::{json, Value};
-use std::io::{BufReader, Write};
+use std::io::{BufReader, Read, Write};
 
 fn main() {
-    let mut input = BufReader::new(std::io::stdin().lock());
-    let mut out = std::io::stdout().lock();
+    // `--listen <port>`: a server, for one client
+    let mut args = std::env::args().skip_while(|a| a != "--listen").skip(1);
+    let (from, mut out): (Box<dyn Read>, Box<dyn Write>) = match args.next() {
+        Some(port) => {
+            let port: u16 = port.parse().expect("a port");
+            // a while, as real ones take
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            let l = std::net::TcpListener::bind(("127.0.0.1", port)).expect("the port");
+            let (stream, _) = l.accept().expect("a client");
+            (
+                Box::new(stream.try_clone().expect("a stream")),
+                Box::new(stream),
+            )
+        }
+        None => (Box::new(std::io::stdin()), Box::new(std::io::stdout())),
+    };
+    let mut input = BufReader::new(from);
     let mut seq = 0;
     let mut send = |out: &mut dyn Write, mut msg: Value| {
         seq += 1;

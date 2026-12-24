@@ -32,6 +32,9 @@ pub enum Kind {
     /// A container of Docker or Podman, named by `host`.
     Docker,
     Podman,
+    /// A WSL distro, named by `host`; `user` is the name Windows has for
+    /// its share (crate::there makes these; no stand-ins, no SFTP).
+    Wsl,
 }
 
 impl Kind {
@@ -42,6 +45,7 @@ impl Kind {
             Kind::Ssh => "",
             Kind::Docker => "docker-container:",
             Kind::Podman => "podman-container:",
+            Kind::Wsl => "wsl:",
         }
     }
 }
@@ -141,17 +145,36 @@ impl Server {
     }
 
     /// The SSH server that is connected to: this one, or the one this
-    /// container runs on. None for a container of this computer.
+    /// container runs on. None for a container or a distro of this computer.
     pub fn transport(&self) -> Option<&Server> {
-        if self.is_container() {
-            self.via.as_deref()
-        } else {
-            Some(self)
+        match self.kind {
+            Kind::Ssh => Some(self),
+            Kind::Docker | Kind::Podman => self.via.as_deref(),
+            Kind::Wsl => None,
         }
     }
 
     pub fn is_container(&self) -> bool {
-        self.kind != Kind::Ssh
+        matches!(self.kind, Kind::Docker | Kind::Podman)
+    }
+
+    /// A WSL distro.
+    pub fn wsl(distro: &crate::wsl::Distro) -> Server {
+        Server {
+            user: distro.host.clone(),
+            host: distro.name.clone(),
+            port: 0,
+            kind: Kind::Wsl,
+            via: None,
+        }
+    }
+
+    /// The distro of [`Server::wsl`].
+    pub fn distro(&self) -> Option<crate::wsl::Distro> {
+        (self.kind == Kind::Wsl).then(|| crate::wsl::Distro {
+            host: self.user.clone(),
+            name: self.host.clone(),
+        })
     }
 
     /// `sftp://user@host:port/path`; for a container,
@@ -168,6 +191,9 @@ impl Server {
 impl std::fmt::Display for Server {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.kind.prefix())?;
+        if self.kind == Kind::Wsl {
+            return write!(f, "{}", self.host);
+        }
         if !self.user.is_empty() {
             write!(f, "{}@", self.user)?;
         }
@@ -333,8 +359,12 @@ pub fn locate(local: &Path) -> Option<(Server, String)> {
     })
 }
 
-/// The stand-in of `path` (absolute) on `server`.
+/// The stand-in of `path` (absolute) on `server`; the file itself, as
+/// Windows names it, for a WSL distro.
 pub fn local_of(server: &Server, path: &str) -> PathBuf {
+    if let Some(distro) = server.distro() {
+        return distro.windows_path(path);
+    }
     local_path(&cache_root(), server, path)
 }
 
@@ -413,6 +443,39 @@ pub fn ssh_program() -> PathBuf {
     PathBuf::from("ssh")
 }
 
+/// What to say when `ssh` did not start.
+pub fn cannot_start(e: &std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        "No ssh program was found. Install OpenSSH (on Windows: Settings > System > Optional features > OpenSSH Client).".to_string()
+    } else {
+        format!("ssh could not start: {e}")
+    }
+}
+
+/// The lines of ssh's error output worth showing, or `nothing` when it said
+/// nothing, and whether the login was refused.
+pub fn explain(stderr: &str, nothing: &str) -> (String, bool) {
+    let lines: Vec<&str> = stderr
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with("Warning: Permanently added"))
+        .collect();
+    let auth = lines
+        .iter()
+        .any(|l| l.contains("Permission denied") || l.contains("Too many authentication failures"));
+    let text = if lines
+        .iter()
+        .any(|l| l.contains("REMOTE HOST IDENTIFICATION HAS CHANGED"))
+    {
+        "The server's host key has changed since the last connection, which can mean someone is intercepting it. NotepadEX refuses to connect: if the change is expected, remove the old key with `ssh-keygen -R <host>`.".to_string()
+    } else if lines.is_empty() {
+        nothing.to_string()
+    } else {
+        lines[lines.len().saturating_sub(6)..].join("\n")
+    };
+    (text, auth)
+}
+
 /// The options of every `ssh` NotepadEX runs, and the port and user of
 /// `server`; the host and the command come after them. `tty` asks for a
 /// terminal (the terminal panel); `password`: a password can be asked.
@@ -469,9 +532,9 @@ pub fn quote(s: &str) -> String {
 /// PATH of their profile (`~/.cargo/bin`, nvm, ...) is there, as in a
 /// terminal. A container's commands have that environment already
 /// (crate::container), and a login shell would drop what the image put on
-/// the PATH.
+/// the PATH; a WSL distro's have that PATH too (crate::wsl).
 pub fn login_shell(server: &Server, script: &str) -> String {
-    if server.is_container() {
+    if server.kind != Kind::Ssh {
         return script.to_string();
     }
     format!("exec \"${{SHELL:-/bin/sh}}\" -lc {}", quote(script))
@@ -513,9 +576,10 @@ pub fn askpass_env(server: &Server) -> Vec<(String, String)> {
 
 /// The program that reaches `server`: `ssh`, `docker` or `podman`.
 pub fn program(server: &Server) -> PathBuf {
-    match server.transport() {
-        Some(_) => ssh_program(),
-        None => crate::container::program(server.kind),
+    if server.is_container() && server.via.is_none() {
+        crate::container::program(server.kind)
+    } else {
+        ssh_program()
     }
 }
 
@@ -549,6 +613,10 @@ pub(crate) fn ssh_args(
 /// and never stopping at a prompt; its standard streams are the caller's
 /// to set. No console window shows on Windows.
 pub fn command(server: &Server, remote: &str) -> Command {
+    #[cfg(not(target_arch = "wasm32"))]
+    if server.kind == Kind::Wsl {
+        return wsl_command(server, remote);
+    }
     let mut cmd = Command::new(program(server));
     cmd.args(args(server, remote, false));
     for (k, v) in askpass_env(server) {
@@ -561,6 +629,20 @@ pub fn command(server: &Server, remote: &str) -> Command {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     cmd
+}
+
+/// [`command`] in a WSL distro. The shell is made the first process of its
+/// group, as sshd and Docker do, so that a script can end what it started.
+#[cfg(not(target_arch = "wasm32"))]
+fn wsl_command(server: &Server, script: &str) -> Command {
+    const LEAD: &str = "read -r _ _ _ _ g _ < /proc/$$/stat; \
+        if [ \"$g\" != $$ ] && command -v setsid >/dev/null; then exec setsid /bin/sh -c \"$1\"; fi; \
+        eval \"$1\"";
+    let args = ["-c", LEAD, "sh", script].map(String::from);
+    let mut c = crate::wsl::command(&server.host, None, "/bin/sh", &args, &[]);
+    // its own messages, which are UTF-16 otherwise
+    c.env("WSL_UTF8", "1");
+    c
 }
 
 /// Runs shell command `remote` on `server` and waits: its output, or what
@@ -590,12 +672,12 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
     .stdout(Stdio::piped())
     .stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| {
-        if server.transport().is_none() {
+        if server.is_container() && server.via.is_none() {
             crate::container::cannot_start(server.kind, &e)
-        } else if e.kind() == std::io::ErrorKind::NotFound {
-            "No ssh program was found. Install OpenSSH (on Windows: Settings > System > Optional features > OpenSSH Client).".to_string()
+        } else if server.kind == Kind::Wsl {
+            format!("wsl.exe could not start: {e}")
         } else {
-            format!("ssh could not start: {e}")
+            cannot_start(&e)
         }
     })?;
     if let Some(input) = input {

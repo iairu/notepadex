@@ -15,6 +15,14 @@ description: 在 NotepadEX 中以工作的形式執行建置命令、測試和�
 </ul>
 <p>工作的輸出會顯示在<a href="/docs/code/terminal/">終端機</a>面板中，執行中標示 ▶，成功時標示 ✓，失敗時標示 ✗。</p>
 
+<h2>編輯器中的錯誤</h2>
+<p>工作輸出含有檔案和行號的錯誤時，NotepadEX 會在該檔案中加上底線：錯誤為紅色，警告為黃色。將指標停在上面即可查看訊息。<b>外掛 (NPP) &gt; Language Server &gt; Show Problems</b> 會列出所有檔案的錯誤以及語言伺服器回報的問題，狀態列會顯示數量。</p>
+<ul>
+<li>可辨識常用工具的格式：cargo, rustc, gcc, clang, MSVC, MSBuild, CMake, make, tsc, ESLint, esbuild, Node, Python, pytest, Ruff, mypy, Go, javac, Maven, Kotlin, PHP 等。</li>
+<li>底線會隨文字移動。編輯所標示的內容、再次執行工作或選擇 <b>執行 &gt; Clear Build Errors</b> 後，底線就會消失。</li>
+<li>如果語言伺服器在同一行回報同類問題，則顯示伺服器的訊息。</li>
+</ul>
+
 <h2>執行一次性命令</h2>
 <p>工作清單的用法與 Zed 的工作對話框相同：輸入任何命令，按 <kbd>Alt</kbd>+<kbd>Enter</kbd>（沒有相符的工作時按 <kbd>Enter</kbd>）即可將它當作一次性工作執行。它會以 ↻ 標記保留在最近的工作中，方便日後再次執行。</p>
 <ul>
@@ -45,6 +53,26 @@ description: 在 NotepadEX 中以工作的形式執行建置命令、測試和�
   }
 ]</code></pre>
 <p>命令中可以使用 Zed 的變數，例如 <code>$ZED_FILE</code>（檔案的路徑）、<code>$ZED_WORKTREE_ROOT</code>（專案資料夾）、<code>$ZED_ROW</code>（游標所在的行）和 <code>${ZED_SELECTED_TEXT:default}</code>。若工作中的變數沒有值，就不會提供該工作。含有 <code>"tags": ["rust-test"]</code> 的工作也會出現在 Rust 測試旁的 ▶ 中。</p>
+
+<h3>先執行其他工作的工作</h3>
+<p><code>depends_on</code> 指定在某個工作之前執行的工作。其中一個失敗時，該工作不會執行。只執行其他工作的工作不需要命令。</p>
+<pre><code>[
+  { "label": "Lint", "command": "npm run lint" },
+  { "label": "Build", "command": "npm run build" },
+  { "label": "Publish", "command": "./publish.sh", "depends_on": ["Lint", "Build"] }
+]</code></pre>
+<p>這些工作會依序執行；使用 <code>"depends_order": "parallel"</code> 時則同時執行。對於持續執行的伺服器或監看程式，請加上 <code>"background": true</code>：相依的工作不會等待它結束。在 <code>.vscode/tasks.json</code> 中，<code>dependsOn</code>, <code>dependsOrder</code> 和 <code>isBackground</code> 的作用相同；與 VS Code 一樣，除非 <code>dependsOrder</code> 為 <code>"sequence"</code>，否則工作會同時執行。</p>
+
+<h3>其他工具的錯誤</h3>
+<p>對於無法辨識其錯誤的工具，可用 <code>problem_matcher</code> 描述錯誤格式，與 VS Code 中的 <code>problemMatcher</code> 相同。<code>"problem_matcher": []</code> 會關閉某個工作的底線。</p>
+<pre><code>{
+  "label": "Check the texts",
+  "command": "./check-texts",
+  "problem_matcher": {
+    "severity": "warning",
+    "pattern": { "regexp": "^(.+) line (\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+  }
+}</code></pre>
 
 <h2>來自擴充功能的工作</h2>
 <p>新增語言的擴充功能可以在 <code>languages/&lt;name&gt;/tasks.json</code> 中以 Zed 的格式為該語言提供工作。擴充功能啟用期間，這些工作會在該語言的文件中列出。</p>

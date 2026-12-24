@@ -1,0 +1,9 @@
+sh cp $SHOTS_DIR/files/field-notes.md "Field notes.md"
+open dark 1100x860 "Field notes.md"
+click Button:File
+hover 60,700
+wheel -600
+sleep 0.3
+hover "Export Markdown*"
+sleep 0.4
+shot export-markdown

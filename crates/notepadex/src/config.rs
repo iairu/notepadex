@@ -52,7 +52,8 @@
 use crate::app::App;
 use crate::dialog::DialogState;
 use crate::dialogs::PREFERENCE_PAGES;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 pub const FILE: &str = "config.xml";
 
@@ -72,6 +73,12 @@ pub struct Config {
     defaults: Values,
     /// A change is waiting to be written, since this time.
     pending_since: Option<f64>,
+    /// `settings.json` as it was last taken over, and what it sets of these
+    /// values. They are not `config.xml`'s: a change of one goes there.
+    json: Rc<serde_json::Value>,
+    over: Values,
+    /// `over` is to be made again.
+    look_again: bool,
 }
 
 fn yes_no(v: bool) -> &'static str {
@@ -279,6 +286,13 @@ pub const VIEW: &[Setting] = &[
         attribute: "floatingWindows",
         get: |a| a.npp.docking.floats_value(),
         set: |a, v| a.npp.docking.set_floats(v),
+    },
+    // the panels of Notepad++ plugins that are open (Notepad++'s PluginDlg)
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "openPluginPanels",
+        get: |a| a.npp.open_panels_value(),
+        set: |a, v| a.npp.docking.reopen = Some(v.to_string()).filter(|v| !v.is_empty()),
     },
     // where the panels are docked, or float (crate::dock)
     Setting {
@@ -520,10 +534,16 @@ pub fn snapshot(app: &App) -> Values {
     out
 }
 
-/// The stored settings of the profile in use; none when there is no
-/// `config.xml` yet.
+/// The stored settings of the profile in use, with what its `settings.json`
+/// sets over them; none when there is neither yet.
 pub fn read() -> Values {
-    read_for(&crate::profiles::active())
+    let mut all = read_for(&crate::profiles::active());
+    all.extend(overlay(&crate::settings_json::root()));
+    all
+}
+
+fn overlay(root: &serde_json::Value) -> Values {
+    crate::settings_json::prefs::overlay(root)
 }
 
 /// The stored settings of a profile: its own `config.xml` for the parts
@@ -769,6 +789,7 @@ impl Config {
         apply_view(app, &all);
         app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
         app.config.pending_since = None;
+        app.config.take_json(crate::settings_json::root());
         Ok(())
     }
 
@@ -804,6 +825,7 @@ impl Config {
         }
         app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
         app.config.pending_since = None;
+        app.config.take_json(crate::settings_json::root());
     }
 
     /// Finishes reading `config.xml` once the window is built: its View
@@ -818,7 +840,126 @@ impl Config {
             saved: without_defaults(snapshot(app), &defaults),
             defaults,
             pending_since: None,
+            ..Config::default()
         };
+        app.config.take_json(crate::settings_json::root());
+    }
+
+    /// `settings.json` is applied as it is now.
+    fn take_json(&mut self, root: Rc<serde_json::Value>) {
+        self.over = overlay(&root);
+        self.json = root;
+        self.look_again = false;
+    }
+
+    /// The value a setting has when nothing sets it.
+    pub fn default_of(&self, key: &str) -> Option<&String> {
+        self.defaults.get(key)
+    }
+
+    /// What `settings.json` says may mean something else now (a language
+    /// came): it is looked at again in the next frame.
+    pub fn look_again(&mut self) {
+        self.look_again = true;
+    }
+
+    /// Once a frame: a `settings.json` that changed is applied. What it no
+    /// longer sets goes back to `config.xml`'s value.
+    pub fn follow_json(app: &mut App, ctx: &egui::Context) {
+        let root = crate::settings_json::root();
+        let old = app.config.json.clone();
+        let same = Rc::ptr_eq(&old, &root);
+        if same && !app.config.look_again {
+            return;
+        }
+        if !same {
+            crate::settings_json::stores::changed(app, ctx, &old, &root);
+        }
+        let before = std::mem::take(&mut app.config.over);
+        app.config.take_json(root);
+        let now = &app.config.over;
+        let keys: Vec<String> = before
+            .keys()
+            .chain(now.keys())
+            .filter(|k| before.get(*k) != now.get(*k))
+            .cloned()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        if !keys.is_empty() {
+            Config::restore(app, &keys);
+            ctx.request_repaint();
+        }
+    }
+
+    /// Sets the settings `keys` as they are stored.
+    fn restore(app: &mut App, keys: &[String]) {
+        let mut stored = app.config.defaults.clone();
+        stored.extend(read());
+        stored.retain(|k, _| keys.contains(k));
+        // a control without a value is as it is drawn
+        for (title, kind, id) in keys.iter().filter_map(|k| split_preference(k)) {
+            let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == title) else {
+                continue;
+            };
+            let page = &mut app.dialogs.preference_pages_mut()[i];
+            match kind {
+                "Check" => drop(page.checks.remove(id)),
+                "Text" => drop(page.texts.remove(id)),
+                "Select" => drop(page.selected.remove(id)),
+                _ => drop(page.sliders.remove(id)),
+            }
+            if id == crate::window_prefs::FONT_CHOSEN {
+                // the list is filled again, with the font selected
+                page.items.remove("IDC_COMBO_DIALOG_FONT_NAME");
+            }
+        }
+        apply_dialogs(&mut app.dialogs, &stored);
+        apply_view(app, &stored);
+        if keys.iter().any(|k| k.ends_with("/localization")) {
+            if let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == "General") {
+                crate::native_lang::fill_combo(&mut app.dialogs.preference_pages_mut()[i]);
+            }
+        }
+        let current = without_defaults(snapshot(app), &app.config.defaults);
+        for key in keys {
+            match current.get(key) {
+                Some(v) => app.config.saved.insert(key.clone(), v.clone()),
+                None => app.config.saved.remove(key),
+            };
+        }
+    }
+
+    /// Writes the changes of what `settings.json` sets there, and gives the
+    /// others back.
+    fn write_json(
+        app: &mut App,
+        changes: Vec<(String, Option<String>)>,
+        now: f64,
+    ) -> Vec<(String, Option<String>)> {
+        let (json, xml): (Vec<_>, Vec<_>) = changes
+            .into_iter()
+            .partition(|(k, _)| app.config.over.contains_key(k));
+        let defaults = &app.config.defaults;
+        let set: Vec<_> = json
+            .iter()
+            .filter_map(|(k, v)| {
+                let v = v.as_ref().or(defaults.get(k)).map(String::as_str);
+                crate::settings_json::prefs::for_file(k, v)
+            })
+            .collect();
+        if set.is_empty() {
+            return xml;
+        }
+        match crate::settings_json::write(&set) {
+            Ok(()) => app.config.take_json(crate::settings_json::root()),
+            Err(e) => {
+                app.status_message = Some((e, now + 8.0));
+                let keys: Vec<String> = json.into_iter().map(|(k, _)| k).collect();
+                Config::restore(app, &keys);
+            }
+        }
+        xml
     }
 
     /// Writes the settings when they changed, a moment after the change.
@@ -850,18 +991,21 @@ impl Config {
     /// Only what this window changed, over what is on disk now.
     fn write(app: &mut App, current: Values, now: f64) {
         let saved = &app.config.saved;
-        let keys: std::collections::BTreeSet<&String> =
-            saved.keys().chain(current.keys()).collect();
+        let keys: BTreeSet<&String> = saved.keys().chain(current.keys()).collect();
         let changes = keys
             .into_iter()
             .filter(|k| saved.get(*k) != current.get(*k))
             .map(|k| (k.clone(), current.get(k).cloned()))
             .collect();
+        app.config.saved = current;
+        app.config.pending_since = None;
+        let changes = Config::write_json(app, changes, now);
+        if changes.is_empty() {
+            return;
+        }
         if let Err(e) = write_changes(&crate::profiles::active(), changes) {
             app.status_message = Some((format!("{FILE}: {e}"), now + 5.0));
         }
-        app.config.saved = current;
-        app.config.pending_since = None;
     }
 }
 

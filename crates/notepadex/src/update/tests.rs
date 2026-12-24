@@ -66,9 +66,9 @@ fn reads_a_release() {
         "tag_name": "v9.1.0",
         "html_url": "https://github.com/iairu/notepadex/releases/tag/v9.1.0",
         "assets": [
-            asset("NotepadEX-9.1.0-x64.msi", at, hash.clone()),
-            asset("NotepadEX-9.1.0-x64.msi.sha256", at, hash.clone()),
-            asset("NotepadEX-9.1.0-x64.zip", "https://example.com/x", hash),
+            asset("NotepadEX-9.1.0-windows-x64.msi", at, hash.clone()),
+            asset("NotepadEX-9.1.0-windows-x64.msi.sha256", at, hash.clone()),
+            asset("NotepadEX-9.1.0-windows-x64.zip", "https://example.com/x", hash),
             asset("NotepadEX-9.1.0-linux-x64.AppImage", at, serde_json::json!("sha256:11")),
             asset("NotepadEX-9.1.0-linux-x64.AppImage.sha256", at, serde_json::json!("sha256:22")),
             asset("NotepadEX-9.1.0-linux-x64.tar.gz", at, serde_json::Value::Null),

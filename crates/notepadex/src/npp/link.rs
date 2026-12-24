@@ -34,7 +34,8 @@ pub mod kind {
     pub const NOTIFY: usize = 3;
     pub const MESSAGE: usize = 4;
     pub const COMMAND: usize = 5;
-    pub const CLOSED: usize = 6;
+    /// What happened to one of its panels (dockingResource.h).
+    pub const DOCKED: usize = 6;
     pub const QUIT: usize = 7;
     pub const ANSWER: usize = 8;
     // from the plugin
