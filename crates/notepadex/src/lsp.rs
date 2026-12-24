@@ -740,6 +740,7 @@ const CONFIG_TEMPLATE: &str = r#"{
 "#;
 
 fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize, trigger: Option<char>) {
+    app.tab().view.lsp.completion_closed = false;
     let tab = app.tab().id;
     let doc = &app.tab().doc;
     let pos = to_lsp(doc, caret);
@@ -1235,6 +1236,9 @@ fn refresh_completion(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let tab = &mut app.tabs[index];
+    if std::mem::take(&mut tab.view.lsp.completion_closed) {
+        n.completion = None;
+    }
     // NotepadEX's own list (crate::autocomplete) is not a server's to close
     let clear = |view: &mut crate::lsp_ui::LspView| {
         if view.completion.as_ref().is_some_and(|c| !c.local) {
