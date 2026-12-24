@@ -178,7 +178,6 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
 
 /// The recordings of the previewed note, while it is drawn.
 struct Players {
-    base: String,
     theme: crate::theme::Theme,
     #[cfg(not(target_arch = "wasm32"))]
     desktop: Desktop,
@@ -186,6 +185,7 @@ struct Players {
 
 #[cfg(not(target_arch = "wasm32"))]
 struct Desktop {
+    base: String,
     index: usize,
     tab: u64,
     writable: bool,
@@ -198,9 +198,8 @@ struct Desktop {
 impl Players {
     fn new(app: &mut App, index: usize, base: &str) -> Players {
         #[cfg(target_arch = "wasm32")]
-        let _ = index;
+        let _ = (index, base);
         Players {
-            base: base.to_string(),
             theme: app.theme,
             #[cfg(not(target_arch = "wasm32"))]
             desktop: {
@@ -212,6 +211,7 @@ impl Players {
                     app.markdown.cache.add_link_hook(&c.url);
                 }
                 Desktop {
+                    base: base.to_string(),
                     index,
                     tab: tab.id,
                     writable: !tab.view.read_only,
@@ -228,7 +228,7 @@ impl Players {
         let t = &self.theme;
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(path) =
-            crate::md_images::local_path(&crate::md_images::resolve(src, &self.base))
+            crate::md_images::local_path(&crate::md_images::resolve(src, &self.desktop.base))
         {
             let d = &self.desktop;
             let size = egui::vec2(ui.available_width().min(560.0), crate::note_audio::HEIGHT);

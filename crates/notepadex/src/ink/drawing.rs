@@ -83,12 +83,18 @@ impl Stroke {
             q.distance(a + along * t.clamp(0.0, 1.0)) <= reach
         };
         let one = |q: &Point| near(q.at, a, b);
+        // the ways cross: the ends of each are on both sides of the other
+        let side = |q: Pos2, a: Pos2, b: Pos2| (b - a).rot90().dot(q - a);
+        let cross = |c: Pos2, d: Pos2| {
+            side(a, c, d) * side(b, c, d) < 0.0 && side(c, a, b) * side(d, a, b) < 0.0
+        };
         // (points can be far apart: the way between them counts too)
         self.points.iter().any(one)
             || self
                 .points
                 .windows(2)
-                .any(|w| near(a, w[0].at, w[1].at) || near(b, w[0].at, w[1].at))
+                .map(|w| (w[0].at, w[1].at))
+                .any(|(c, d)| near(a, c, d) || near(b, c, d) || cross(c, d))
     }
 }
 
@@ -329,6 +335,9 @@ mod tests {
             ..s
         };
         assert!(line.touched(pos2(50.0, 2.0), pos2(50.0, 2.0), 3.0));
+        // a quick move across it
+        assert!(line.touched(pos2(40.0, -90.0), pos2(60.0, 80.0), 3.0));
+        assert!(!line.touched(pos2(140.0, -90.0), pos2(160.0, 80.0), 3.0));
     }
 
     #[test]

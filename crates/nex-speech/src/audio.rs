@@ -23,7 +23,7 @@ pub const EXTENSIONS: &[&str] = &[
 
 enum Decoder {
     Symphonia(Box<dyn AudioDecoder>),
-    Opus(Box<opus_decoder::OpusDecoder>),
+    Opus(Box<opus_pure::OpusDecoder>),
 }
 
 fn failed(e: impl std::fmt::Display) -> Error {
@@ -84,7 +84,7 @@ impl Sound {
             return Err(failed("the sound of the file is in an unknown format"));
         };
         let decoder = if params.codec == CODEC_ID_OPUS {
-            let d = opus_decoder::OpusDecoder::new(rate, channels).map_err(failed)?;
+            let d = opus_pure::OpusDecoder::new(rate as i32, channels).map_err(failed)?;
             Decoder::Opus(Box::new(d))
         } else {
             let d = symphonia::default::get_codecs()
@@ -146,8 +146,8 @@ impl Sound {
             match &mut self.decoder {
                 Decoder::Opus(d) => {
                     let (rate, channels) = self.opus;
-                    samples.resize(d.max_frame_size_per_channel() * channels, 0.0);
-                    match d.decode_float(&packet.data, samples, false) {
+                    samples.resize(opus_pure::MAX_PACKET_SAMPLES * channels, 0.0);
+                    match d.decode(&packet.data, opus_pure::MAX_PACKET_SAMPLES, samples) {
                         Ok(n) => {
                             samples.truncate(n * channels);
                             self.any = true;
@@ -199,7 +199,7 @@ impl Sound {
         // past the end there is nothing more, which is no error
         self.any = true;
         match &mut self.decoder {
-            Decoder::Opus(d) => d.reset(),
+            Decoder::Opus(d) => d.reset_state().map_err(failed)?,
             Decoder::Symphonia(d) => d.reset(),
         }
         Ok(())

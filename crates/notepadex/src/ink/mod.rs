@@ -384,6 +384,10 @@ fn write(app: &mut App, ctx: &Context, drawing: &Drawing) -> bool {
 
 /// The drawing is done: the picture takes its place.
 pub fn finish(app: &mut App, ctx: &Context) {
+    if app.ink.sheet.is_some() && !app.tabs.is_empty() {
+        // typing goes on
+        app.tab().view.focus = true;
+    }
     let Some(s) = &mut app.ink.sheet else { return };
     if let Some(now) = s.now.take() {
         s.add(now);
@@ -454,7 +458,7 @@ fn drop_line(doc: &mut nex_core::Document, src: &str) {
 /// Before the shortcuts: Esc is done, and Ctrl+Z and Ctrl+Y undo and redo
 /// strokes while there are some.
 pub fn take_keys(app: &mut App, ctx: &Context) {
-    use egui::{Key, Modifiers};
+    use egui::{Key, KeyboardShortcut, Modifiers};
     if app.ink.sheet.is_none() || ctx.text_edit_focused() {
         return;
     }
@@ -463,14 +467,14 @@ pub fn take_keys(app: &mut App, ctx: &Context) {
         return;
     }
     let Some(s) = &mut app.ink.sheet else { return };
-    let shift = Modifiers::COMMAND | Modifiers::SHIFT;
-    if s.can_redo()
-        && ctx.input_mut(|i| {
-            i.consume_key(shift, Key::Z) || i.consume_key(Modifiers::COMMAND, Key::Y)
-        })
-    {
+    let ctrl = Modifiers::COMMAND;
+    let pressed = |modifiers, key| {
+        let shortcut = KeyboardShortcut::new(modifiers, key);
+        ctx.input_mut(|i| crate::app::consume_shortcut(i, &shortcut))
+    };
+    if s.can_redo() && (pressed(ctrl | Modifiers::SHIFT, Key::Z) || pressed(ctrl, Key::Y)) {
         s.step(false);
-    } else if s.can_undo() && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Z)) {
+    } else if s.can_undo() && pressed(ctrl, Key::Z) {
         s.step(true);
     }
 }

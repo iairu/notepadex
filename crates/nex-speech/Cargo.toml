@@ -19,10 +19,8 @@ ureq = { version = "2.12", features = ["native-certs"] }
 miniz_oxide = "0.8"
 # Audio files, in pure Rust: MP3, M4A, FLAC, Ogg Vorbis, WAV, MKV, WebM, CAF, AIFF.
 symphonia = { version = "0.6", default-features = false, features = ["opt-simd", "aac", "adpcm", "aiff", "alac", "caf", "flac", "isomp4", "mkv", "mp1", "mp2", "mp3", "ogg", "pcm", "vorbis", "wav"] }
-# Opus (voice messages, WebM), which symphonia does not decode.
-opus-decoder = "0.1"
-# Recordings are written as Ogg Opus: about 11 MB an hour. Pure Rust, no
-# dependencies.
+# Opus (voice messages, WebM), which symphonia does not decode, and to write
+# recordings: about 11 MB an hour. Pure Rust, no dependencies.
 opus-pure = "0.2"
 
 # The microphone and the loudspeaker. On Linux the sound system's own

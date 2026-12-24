@@ -20,7 +20,7 @@ const NEAR: f32 = 0.8;
 pub struct Shapes {
     scale: f32,
     dark: bool,
-    made: Vec<(Key, Vec<Shape>)>,
+    made: Vec<(Key, Option<Shape>)>,
 }
 
 /// Tells one stroke from another.
@@ -50,22 +50,44 @@ fn color(s: &Line, dark: bool) -> Color32 {
 }
 
 /// `s` drawn from the corner of the sheet, `scale` times its size.
-fn shapes_of(s: &Line, scale: f32, dark: bool, complete: bool) -> Vec<Shape> {
+fn shapes_of(s: &Line, scale: f32, dark: bool, complete: bool) -> Option<Shape> {
     let edge: Vec<Pos2> = s
         .outline(complete)
         .into_iter()
         .map(|q| (q.to_vec2() * scale).to_pos2())
         .collect();
     if edge.len() < 3 {
-        return Vec::new();
+        return None;
     }
     let c = color(s, dark);
-    let mut out = vec![Shape::mesh(crate::diagram::filled(&edge, c))];
+    let mut mesh = crate::diagram::filled(&edge, c);
     if s.pen == Pen::Ink {
-        // a soft edge
-        out.push(Shape::closed_line(edge, Stroke::new(0.6, c)));
+        soften(&mut mesh, &edge, c);
     }
-    out
+    Some(Shape::mesh(mesh))
+}
+
+/// A soft edge around the area inside `edge`: a band that fades out. (Not a
+/// line: its corners would stick out where the stroke turns sharply.)
+fn soften(mesh: &mut egui::Mesh, edge: &[Pos2], c: Color32) {
+    const BAND: f32 = 0.8;
+    let n = edge.len();
+    let mut area = 0.0;
+    for i in 0..n {
+        let (a, b) = (edge[i], edge[(i + 1) % n]);
+        area += a.x * b.y - b.x * a.y;
+    }
+    let out = if area > 0.0 { BAND } else { -BAND };
+    let first = mesh.vertices.len() as u32;
+    for i in 0..n {
+        let (a, b) = (edge[(i + n - 1) % n], edge[(i + 1) % n]);
+        let away = (b - a).normalized().rot90() * out;
+        mesh.colored_vertex(edge[i], c);
+        mesh.colored_vertex(edge[i] + away, Color32::TRANSPARENT);
+        let (k, next) = (first + 2 * i as u32, first + 2 * ((i + 1) % n) as u32);
+        mesh.add_triangle(k, k + 1, next);
+        mesh.add_triangle(next, k + 1, next + 1);
+    }
 }
 
 impl Shapes {
@@ -326,7 +348,7 @@ fn sheet(app: &mut App, ui: &mut Ui, index: usize, rect: Rect, clip: Rect) {
         let Some(now) = s.now.as_ref().filter(|n| n.pen == pen) else {
             return;
         };
-        for mut shape in shapes_of(now, scale, dark, false) {
+        if let Some(mut shape) = shapes_of(now, scale, dark, false) {
             shape.translate(rect.min.to_vec2());
             p.add(shape);
         }

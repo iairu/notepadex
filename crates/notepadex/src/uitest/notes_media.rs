@@ -4,6 +4,12 @@ use super::driver::Ui;
 use egui::{pos2, vec2, Event, Key, Modifiers, PointerButton, Pos2, Rect};
 use std::path::PathBuf;
 
+const CTRL: Modifiers = Modifiers {
+    ctrl: true,
+    command: true,
+    ..Modifiers::NONE
+};
+
 const NOTE: &str = "# Physics, lecture 4\n\nEnergy is **conserved**:\n\n\nAsk about the exam.\n";
 
 fn open(dark: bool, name: &str, text: &str) -> (Ui, PathBuf) {
@@ -32,8 +38,11 @@ fn press(ui: &mut Ui, label: &str) {
     ui.click_at(at);
 }
 
+/// Whether something on the screen is called `label`.
 fn has(ui: &Ui, label: &str) -> bool {
-    ui.seen().iter().any(|s| s.label == label)
+    ui.seen()
+        .iter()
+        .any(|s| s.label.contains(label) || s.value.contains(label))
 }
 
 /// Moves the pointer along `way`, pressed.
@@ -136,9 +145,9 @@ fn handwriting_in_a_note() {
             assert_eq!(strokes(&mut ui), 11);
             ui.shot(&format!("ink-drawing-{name}"));
             // undo and redo are the pen's while it draws
-            ui.key(Modifiers::CTRL, Key::Z);
+            ui.key(CTRL, Key::Z);
             assert_eq!(strokes(&mut ui), 10);
-            ui.key(Modifiers::CTRL, Key::Y);
+            ui.key(CTRL, Key::Y);
             assert_eq!(strokes(&mut ui), 11);
             press(&mut ui, "Eraser: removes whole strokes");
             draw(
@@ -231,28 +240,94 @@ fn handwriting_without_a_file() {
     });
 }
 
-/// Programs that stand in for the sound system: a microphone that hears a
-/// tone, and a loudspeaker that takes its time.
+/// Programs that stand in for the sound system: a microphone that hears
+/// `hears`, and a loudspeaker that takes its time.
 #[cfg(target_os = "linux")]
-fn sound_system() {
+fn sound_system(hears: &[f32]) {
     use std::os::unix::fs::PermissionsExt;
     let dir = super::work_dir().join("bin");
     std::fs::create_dir_all(&dir).unwrap();
-    let tone: Vec<u8> = (0..16_000 * 60)
-        .map(|i| ((i as f32 * 0.17).sin() * 6000.0) as i16)
-        .flat_map(i16::to_le_bytes)
-        .collect();
-    std::fs::write(dir.join("tone"), tone).unwrap();
+    let sound = hears.iter().map(|s| (s * 32767.0) as i16);
+    let sound: Vec<u8> = sound.flat_map(i16::to_le_bytes).collect();
+    std::fs::write(dir.join("sound"), sound).unwrap();
     let put = |name: &str, text: String| {
         let p = dir.join(name);
         std::fs::write(&p, text).unwrap();
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
     };
-    let tone = dir.join("tone").display().to_string();
-    put("parec", format!("#!/bin/sh\nexec cat '{tone}'\n"));
+    let sound = dir.join("sound").display().to_string();
+    let pieces = hears.len().div_ceil(1600);
+    put(
+        "parec",
+        format!(
+            "#!/bin/sh\nexec 3< '{sound}'\n\
+             for i in $(seq {pieces}); do dd bs=3200 count=1 <&3 2>/dev/null; sleep 0.1; done\n"
+        ),
+    );
     put("paplay", "#!/bin/sh\nexec cat > /dev/null\n".into());
     let path = std::env::var("PATH").unwrap_or_default();
     std::env::set_var("PATH", format!("{}:{path}", dir.display()));
+}
+
+/// Frames until `done`, for four seconds.
+#[cfg(target_os = "linux")]
+fn wait(ui: &mut Ui, what: &str, done: &dyn Fn(&mut Ui) -> bool) {
+    wait_long(ui, what, 4, done);
+}
+
+#[cfg(target_os = "linux")]
+fn wait_long(ui: &mut Ui, what: &str, seconds: u64, done: &dyn Fn(&mut Ui) -> bool) {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    while std::time::Instant::now() < until {
+        ui.frame();
+        if done(ui) {
+            ui.settle();
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    ui.shot("audio-trouble");
+    panic!("{what}: {:?}\n{}", ui.message(), ui.text());
+}
+
+/// With a real model, which is downloaded (43 MB), and a recording of
+/// someone who speaks English for some seconds:
+/// `NOTEPADEX_SPEECH_MODELS=<folder> NOTEPADEX_SPEECH_FILE=<file> cargo test
+/// -p notepadex a_real_transcript -- --ignored`
+#[cfg(target_os = "linux")]
+#[test]
+#[ignore]
+fn a_real_transcript() {
+    // (the test itself has no network)
+    let models = PathBuf::from(std::env::var_os("NOTEPADEX_SPEECH_MODELS").unwrap());
+    let tiny = nex_speech::models::find("tiny").unwrap();
+    if !super::running() && !tiny.ready(&models) {
+        tiny.download(&models, &mut |_| true).unwrap();
+    }
+    super::isolated("notes_media::a_real_transcript", || {
+        let file = std::env::var("NOTEPADEX_SPEECH_FILE").unwrap();
+        let sound = nex_speech::audio::read(std::path::Path::new(&file), &mut || true).unwrap();
+        sound_system(&sound);
+        let (mut ui, _) = open(false, "speech.md", "# Speech\n");
+        ui.app().dictation.choose("tiny");
+        caret_to(&mut ui, 1);
+        press(&mut ui, "Record Audio");
+        let all = sound.len() as u64 / 16_000 + 3;
+        // the microphone ends with the file
+        wait_long(&mut ui, "it goes on", all + 20, &|ui| {
+            ui.text().contains("![Recording ")
+                && !ui.app().command_checked(crate::note_audio::CMD_RECORD)
+        });
+        // with a model there, the transcript is made at once
+        assert!(has(&ui, "Transcribing"));
+        ui.shot("audio-writing");
+        wait_long(&mut ui, "no transcript", 60, &|ui| {
+            ui.text().contains("#t=") && !has(ui, "Transcribing")
+        });
+        ui.shot("audio-transcript");
+        println!("{}", ui.text());
+        assert!(!has(&ui, "Transcribe"));
+    });
 }
 
 #[cfg(target_os = "linux")]
@@ -260,30 +335,19 @@ fn sound_system() {
 fn a_recording_in_a_note() {
     super::isolated("notes_media::a_recording_in_a_note", || {
         use nex_speech::whisper::Segment;
-        sound_system();
+        let tone = |i| (i as f32 * 0.17).sin() * 0.2;
+        sound_system(&(0..16_000 * 60).map(tone).collect::<Vec<f32>>());
         for dark in [false, true] {
             let name = if dark { "dark" } else { "light" };
             let (mut ui, file) = open(dark, &format!("talk {name}.md"), NOTE);
             caret_to(&mut ui, 4);
             press(&mut ui, "Record Audio");
-            let wait = |ui: &mut Ui, what: &str, done: &dyn Fn(&mut Ui) -> bool| {
-                for _ in 0..200 {
-                    ui.frame();
-                    if done(ui) {
-                        ui.settle();
-                        return;
-                    }
-                    std::thread::sleep(std::time::Duration::from_millis(20));
-                }
-                ui.shot("audio-trouble");
-                panic!("{what}: {:?}\n{}", ui.message(), ui.text());
-            };
             wait(&mut ui, "no recording", &|ui| {
                 ui.text().contains("![Recording ")
             });
             // the notes go on below it meanwhile
             ui.type_text("Kinetic and potential");
-            assert!(has(&ui, "Microphone on"));
+            assert!(has(&ui, "Recording into the note"));
             ui.shot(&format!("audio-recording-{name}"));
             press(&mut ui, "Stop");
             wait(&mut ui, "it does not stop", &|ui| {

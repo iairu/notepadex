@@ -158,4 +158,36 @@ mod tests {
         assert!(sound.len() > 4 * 16_000, "{}", sound.len());
         let _ = std::fs::remove_file(path);
     }
+
+    /// Music of others: in stereo, loud, and with sharp beats, which has
+    /// every kind of frame in it.
+    #[test]
+    fn stereo_is_read_as_one_channel() {
+        let path = at("stereo.opus");
+        let mut encoder = OpusEncoder::new(48_000, 2, Application::Audio).unwrap();
+        encoder.bitrate_bps = 96_000;
+        let head = OpusHead::for_encoder(&encoder, 48_000);
+        let file = std::fs::File::create(&path).unwrap();
+        let mut writer = OggOpusWriter::new(file, head).unwrap();
+        let sound: Vec<f32> = (0..48_000 * 2)
+            .flat_map(|i| {
+                let t = i as f32 / 48_000.0;
+                let beat = (-(t * 4.0).fract() * 30.0).exp();
+                let tone = |f: f32| (t * f * std::f32::consts::TAU).sin();
+                let both = tone(330.0) * 0.4 + tone(1700.0) * 0.4 * beat;
+                [both + tone(523.0) * 0.1, both - tone(523.0) * 0.1]
+            })
+            .collect();
+        let mut packet = vec![0; 4000];
+        for frame in sound.chunks_exact(960 * 2) {
+            let n = encoder.encode(frame, 960, &mut packet).unwrap();
+            writer.write_packet(&packet[..n]).unwrap();
+        }
+        writer.finish().unwrap();
+        let mono = crate::audio::read(&path, &mut || true).unwrap();
+        assert!(mono.len().abs_diff(32_000) < 700, "{}", mono.len());
+        let quiet = mono[16_000..].iter().fold(0.0f32, |a, s| a.max(s.abs()));
+        assert!(quiet > 0.35 && quiet < 1.2, "{quiet}");
+        let _ = std::fs::remove_file(path);
+    }
 }

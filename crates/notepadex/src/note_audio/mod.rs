@@ -297,6 +297,8 @@ fn record(app: &mut App, ctx: &Context) {
     app.dictation.stop();
     app.note_audio.pause();
     let microphone = app.dictation.microphone();
+    // the notes go on meanwhile
+    app.tab().view.focus = true;
     app.note_audio.recording = Some(Recording {
         session: record::start(ctx, &microphone, path.clone()),
         tab: app.tabs[i].id,

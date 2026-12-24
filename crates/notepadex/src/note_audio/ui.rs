@@ -240,7 +240,8 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize) {
             let r = h.rect.translate(origin.to_vec2());
             let p = ui.painter_at(clip);
             p.rect_filled(r, 3.0, t.link.gamma_multiply(0.16));
-            let edge = Rect::from_min_size(r.min, vec2(3.0, r.height()));
+            // left of the bullet
+            let edge = Rect::from_min_size(r.min - vec2(5.0, 0.0), vec2(3.0, r.height()));
             p.rect_filled(edge, 1.0, t.link);
         }
     }

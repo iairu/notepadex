@@ -226,6 +226,12 @@ fn models_dir() -> PathBuf {
 }
 
 impl Dictation {
+    #[cfg(test)]
+    pub fn choose(&mut self, model: &str) {
+        self.load();
+        self.settings.model = model.to_string();
+    }
+
     fn load(&mut self) {
         if std::mem::replace(&mut self.read, true) {
             return;
