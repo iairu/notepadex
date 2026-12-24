@@ -6497,6 +6497,7 @@ mod tests {
     #[test]
     fn ghost_text_is_taken_in_parts() {
         let mut doc = Document::from_bytes(b"let x = ");
+        doc.eol = nex_core::Eol::Unix;
         doc.set_caret(8, false);
         let mut view = ViewState {
             ghost: Some(Ghost {

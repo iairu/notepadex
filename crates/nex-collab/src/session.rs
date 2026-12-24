@@ -38,7 +38,7 @@ mod web {
     }
 
     #[derive(Clone, Default)]
-    pub struct VoiceLine;
+    pub struct VoiceLine(());
 
     impl VoiceLine {
         pub(super) fn ear(&self) -> Ear {

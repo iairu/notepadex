@@ -62,6 +62,12 @@ mod tests {
             .join("\n")
     }
 
+    /// (Git writes the source with Windows line breaks there.)
+    fn read(path: &Path) -> String {
+        let text = std::fs::read_to_string(path).unwrap();
+        text.replace("\r\n", "\n")
+    }
+
     /// The symbols of `text`, those written as `\u{...}` too.
     fn symbols(text: &str) -> Vec<char> {
         let escaped = text.split("\\u{").skip(1).filter_map(|t| {
@@ -102,7 +108,7 @@ mod tests {
         let mut missing = std::collections::BTreeMap::new();
         let mut seen = 0;
         for path in paths {
-            for c in symbols(&code(&std::fs::read_to_string(&path).unwrap())) {
+            for c in symbols(&code(&read(&path))) {
                 seen += 1;
                 // the system's emoji font draws these, in colour
                 if egui::epaint::text::has_emoji_presentation(&c.to_string()) {

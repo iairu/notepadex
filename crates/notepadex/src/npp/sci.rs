@@ -3022,8 +3022,8 @@ mod tests {
     #[test]
     fn the_bytes_of_a_code_page() {
         let mut f = Fixture::new("");
-        let mut doc = Document::from_bytes(b"\xFE is \xBA\r\n");
-        doc.encoding = nex_core::Encoding::CodePage(1254);
+        let turkish = nex_core::Encoding::CodePage(1254);
+        let mut doc = Document::from_bytes_as(b"\xFE is \xBA\r\n", Some(turkish));
         let text = doc.text().into_bytes();
         f.data.modifications(&mut doc);
         f.data.show_bytes(&mut doc);
