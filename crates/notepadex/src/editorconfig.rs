@@ -141,6 +141,10 @@ pub fn load(config: &EditorConfig, path: &Path) -> std::io::Result<Document> {
 /// added, as its EditorConfig asks. `path` is where it is going (a Save As
 /// target can be in another folder than the file).
 pub fn before_save(app: &mut App, index: usize, path: &Path) {
+    // the bytes of a PDF are at places written down in it
+    if crate::pdf_view::is_pdf(path) {
+        return;
+    }
     let config = app.editorconfig.get(path);
     // settings.json's remove_trailing_whitespace_on_save and
     // ensure_final_newline_on_save, where the EditorConfig says nothing

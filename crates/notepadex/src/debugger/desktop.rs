@@ -850,7 +850,7 @@ fn locate_scenarios(app: &mut App, ctx: &egui::Context) {
                 let build = s.build.map(|b| match b {
                     nex_ext_host::BuildTaskDefinition::ByName(n) => Build::Task(n),
                     nex_ext_host::BuildTaskDefinition::Template(p) => Build::Template {
-                        task: dap_ext::task_def(&p.template),
+                        task: Box::new(dap_ext::task_def(&p.template)),
                         locator: p.locator_name.or_else(|| Some(locator.clone())),
                     },
                 });

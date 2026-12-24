@@ -280,7 +280,7 @@ pub enum Build {
     /// A task of the scenario's own, and the locator that knows it (when
     /// a locator made the scenario).
     Template {
-        task: crate::tasks::TaskDef,
+        task: Box<crate::tasks::TaskDef>,
         locator: Option<String>,
     },
 }
@@ -300,6 +300,7 @@ pub fn parse_build(v: &Value) -> Option<Build> {
                 .ok()?
                 .into_iter()
                 .next()?;
+            let task = Box::new(task);
             Some(Build::Template { task, locator })
         }
         _ => None,
