@@ -25,6 +25,7 @@
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
@@ -85,6 +86,8 @@ mod folders;
 mod graph;
 mod help;
 mod large;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod leaks;
 mod live_markdown;
 mod macros;
 mod many;

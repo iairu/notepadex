@@ -411,6 +411,11 @@ pub fn adopt(name: &str, xml: &str) {
 }
 
 impl Udls {
+    /// The tab `id` closed: its colours go too.
+    pub fn forget(&mut self, id: u64) {
+        self.cache.remove(&id);
+    }
+
     /// Reads the languages again, after another device changed them.
     pub fn reload(&mut self) {
         self.loaded = false;

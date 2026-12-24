@@ -1360,6 +1360,13 @@ pub struct ListState {
     pub sort_by_default: bool,
 }
 
+impl ListState {
+    /// The tab `id` closed.
+    pub fn forget(&mut self, id: u64) {
+        self.files.remove(&id);
+    }
+}
+
 impl std::fmt::Debug for ListState {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ListState")

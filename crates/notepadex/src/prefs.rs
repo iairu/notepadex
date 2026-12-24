@@ -390,8 +390,7 @@ fn symlink_warning(app: &mut App, events: &DialogEvents) {
 // ----- MISC. ------------------------------------------------------------------------
 
 /// The label beside MISC. > rendering mode, which NotepadEX cannot switch.
-pub const RENDERING_NOTE: &str =
-    "rendering mode (Notepad++ on Windows only; NotepadEX draws with OpenGL)";
+pub const RENDERING_NOTE: &str = "rendering mode (Notepad++ only; NotepadEX has OpenGL)";
 
 /// "Mute all sounds": otherwise the system's alert sound, where Notepad++
 /// beeps (nothing found, no change to go to, the text direction already

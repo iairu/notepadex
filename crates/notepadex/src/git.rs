@@ -995,6 +995,18 @@ impl Git {
         self.made.clear();
     }
 
+    /// The tab `id` closed: what is known of its text goes too.
+    pub fn forget(&mut self, id: u64) {
+        self.made.remove(&id);
+        self.blames.remove(&id);
+        self.conflicts_made.remove(&id);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.marks_at.remove(&id);
+            self.making.remove(&id);
+        }
+    }
+
     fn spawn(
         &mut self,
         ctx: &egui::Context,

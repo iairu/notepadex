@@ -451,6 +451,9 @@ pub(super) fn size_text(bytes: u64) -> String {
 
 /// A short badge next to a session's title.
 fn badge(ui: &mut egui::Ui, text: &str, color: egui::Color32) {
+    // the colour of a selection is made to be behind text, not to be text
+    let v = ui.visuals();
+    let color = crate::theme::legible(color, v.window_fill, v.text_color());
     egui::Frame::new()
         .fill(color.gamma_multiply(0.18))
         .stroke(egui::Stroke::new(1.0, color.gamma_multiply(0.6)))
