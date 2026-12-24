@@ -63,6 +63,8 @@ mod explorer;
 mod ext_host;
 #[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_permissions;
 mod ext_tools;
 mod extensions;
 mod field_keys;

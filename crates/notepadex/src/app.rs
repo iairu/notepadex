@@ -5258,6 +5258,10 @@ impl App {
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("ext_permissions", || {
+            crate::ext_permissions::frame(self, &ctx)
+        });
         part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));

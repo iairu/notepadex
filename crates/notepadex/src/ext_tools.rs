@@ -406,8 +406,11 @@ mod desktop {
                         let ext = ext_host::load(info)?;
                         let cmd =
                             ext.context_server_command(&id, Arc::new(LocalProject(vec![])))?;
+                        let program = ext_host::program(info, &cmd.command);
+                        let named = program.to_string_lossy();
+                        crate::ext_permissions::ask_run(info, &named, &cmd.args, &cmd.env, None)?;
                         (
-                            ext_host::program(info, &cmd.command),
+                            program,
                             cmd.args,
                             cmd.env,
                             Some(ext_host::host().work_dir(&info.id)),
