@@ -73,6 +73,7 @@ const SECRET_NAMES: &[&str] = &[
     "logins.json",
     // NotepadEX's own, where the system has no credential store
     "apikeys.json",
+    "mcp-key",
     ".bash_history",
     ".zsh_history",
     ".python_history",
