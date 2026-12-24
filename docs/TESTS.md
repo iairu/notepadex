@@ -11,18 +11,18 @@
 | `go test` | `go.mod` | nothing | `go install github.com/go-delve/delve/cmd/dlv@latest` |
 | Maven | `pom.xml` | nothing: JaCoCo is run by Maven | not available |
 | Gradle | `build.gradle` or `build.gradle.kts` | nothing: JaCoCo is run by Gradle | not available |
-| `dotnet test` (xUnit, NUnit, MSTest) | a test project's `.csproj` | `dotnet add package coverlet.collector`, which new test projects have | nothing: netcoredbg is downloaded on first use |
+| `dotnet test` (xUnit, NUnit, MSTest) | a test project's `.csproj` | `dotnet add package coverlet.collector`, which new test projects have | nothing: netcoredbg is downloaded on first use. On macOS, build it and put it on the `PATH` |
 | GoogleTest, Catch2 and doctest | `CMakeLists.txt` | `pip install gcovr`, and GCC or Clang | nothing: CodeLLDB is downloaded on first use |
 | PHPUnit and Pest | `composer.json` or `phpunit.xml` | the PHP extension PCOV or Xdebug | Xdebug: its debug adapter is downloaded on first use, and needs Node.js |
 | RSpec and Minitest | `*_spec.rb`, `*_test.rb` and `test_*.rb` | nothing | `gem install debug` |
 
 When something is missing, the panel says so and has a button that runs the command in the terminal. For Python, the `.venv` of the project is used when there is one.
 
-Java, C# and C++ are compiled first; the Log tab shows what the compiler says. A C++ project is built in the folder of its last build, or in `build`, and for coverage in `notepadex-coverage` inside it. Tests that only CTest knows are listed under CTest after the first run.
+Java, C# and C++ are compiled first; the Log tab shows what the compiler says. A C++ project is built in the folder of its last build, or in `build`, and for coverage in `notepadex-coverage` inside it. When that build has no debug information, debugging makes one in `notepadex-debug`. Tests that only CTest knows are listed under CTest after the first run.
 
 - **Running:** Run All, Failed (only the ones that failed), or ▶ on a test, a group or a file. The ▶ beside a test in the editor does the same and turns into its result: ✓, ✖ or – for skipped.
 - **Results:** select a test for its message, output and a link to the line that failed. That line also shows the message in the editor.
-- **Debugging:** the bug button, or Debug Test in the context menu, starts the test in the debugger with your breakpoints.
+- **Debugging:** the bug button, or Debug Test in the context menu, starts the test in the debugger with your breakpoints. CodeLLDB crashes on some classes of GoogleTest; when LLVM's `lldb-dap` is on the `PATH`, that is used instead.
 - **Coverage:** the Coverage button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, yellow ones left a branch out. The Coverage tab lists the files. The strip follows your edits, and Run > Tests > Show Coverage in Margin hides it.
 
 Tests made while running, such as parameter sets, `test.each`, data sets and Go subtests, appear under their test after the first run. So do Rust's doc tests, which cannot be debugged and are not measured.

@@ -167,7 +167,7 @@ pub fn plan(
         Framework::Maven => maven(project, selection, covered, tools),
         Framework::Gradle => gradle(project, selection, covered, tools),
         Framework::Dotnet => dotnet(project, selection, covered, tools),
-        Framework::CMake => return cmake(project, covered, tools),
+        Framework::CMake => return cmake(project, covered, false, tools),
         Framework::PhpUnit | Framework::Pest => return php(project, selection, covered, tools),
         _ => ruby(project, selection, covered, tools),
     })
@@ -425,8 +425,8 @@ fn build_dir(project: &Project, tools: &Tools) -> Option<String> {
     dirs.extend(own.map(|d| d.trim_start_matches("./").to_string()));
     dirs.extend(["build", "out", "out/build"].iter().flat_map(|d| sub(d)));
     dirs.into_iter()
-        // our own, which measures
-        .filter(|d| !d.ends_with("notepadex-coverage"))
+        // our own, to measure and to debug
+        .filter(|d| !d.contains("/notepadex-"))
         .filter_map(|d| {
             let cache = project.dir.join(&d).join("CMakeCache.txt");
             let time = cache.metadata().ok()?.modified().ok()?;
@@ -437,11 +437,11 @@ fn build_dir(project: &Project, tools: &Tools) -> Option<String> {
 }
 
 /// Looks for [`build_dir`] on a server, in the project's folder.
-pub const FIND_BUILD: &str = "printf '\\nNEX:build=%s\\n' \"$(ls -t build/CMakeCache.txt out/CMakeCache.txt _build/CMakeCache.txt *build*/CMakeCache.txt build/*/CMakeCache.txt out/*/CMakeCache.txt out/build/*/CMakeCache.txt 2>/dev/null | grep -v notepadex-coverage | head -n 1 | sed 's,/CMakeCache.txt$,,')\"";
+pub const FIND_BUILD: &str = "printf '\\nNEX:build=%s\\n' \"$(ls -t build/CMakeCache.txt out/CMakeCache.txt _build/CMakeCache.txt *build*/CMakeCache.txt build/*/CMakeCache.txt out/*/CMakeCache.txt out/build/*/CMakeCache.txt 2>/dev/null | grep -v /notepadex- | head -n 1 | sed 's,/CMakeCache.txt$,,')\"";
 
 /// Configures and builds, and asks CTest for the test programs: what they
 /// run comes from [`cmake_steps`].
-fn cmake(project: &Project, covered: bool, tools: &Tools) -> Result<Plan, Problem> {
+fn cmake(project: &Project, covered: bool, debugged: bool, tools: &Tools) -> Result<Plan, Problem> {
     let known = build_dir(project, tools);
     let build = known.clone().unwrap_or_else(|| "build".into());
     let cmake = |args: Vec<String>| Step {
@@ -449,6 +449,12 @@ fn cmake(project: &Project, covered: bool, tools: &Tools) -> Result<Plan, Proble
         args,
         must: true,
         ..Default::default()
+    };
+    // a folder that was configured is not again: the build does it when it
+    // has to, and it may ask the network for the libraries
+    let new = |dir: &str| {
+        let cache = project.dir.join(dir).join("CMakeCache.txt");
+        project.remote.is_some() || !cache.is_file()
     };
     let mut steps = Vec::new();
     let mut dir = build.clone();
@@ -465,15 +471,28 @@ fn cmake(project: &Project, covered: bool, tools: &Tools) -> Result<Plan, Proble
         }
         // a build of its own, kept for the next time
         dir = format!("{build}/notepadex-coverage");
-        steps.push(cmake(strings(&[
-            "-S",
-            ".",
-            "-B",
-            &dir,
-            "-DCMAKE_BUILD_TYPE=Debug",
-            "-DCMAKE_C_FLAGS=--coverage",
-            "-DCMAKE_CXX_FLAGS=--coverage",
-        ])));
+        if new(&dir) {
+            steps.push(cmake(strings(&[
+                "-S",
+                ".",
+                "-B",
+                &dir,
+                "-DCMAKE_BUILD_TYPE=Debug",
+                "-DCMAKE_C_FLAGS=--coverage",
+                "-DCMAKE_CXX_FLAGS=--coverage",
+            ])));
+        }
+    } else if debugged && known.is_some() && !debuggable(project, &build) {
+        dir = format!("{build}/notepadex-debug");
+        if new(&dir) {
+            steps.push(cmake(strings(&[
+                "-S",
+                ".",
+                "-B",
+                &dir,
+                "-DCMAKE_BUILD_TYPE=Debug",
+            ])));
+        }
     } else if known.is_none() {
         steps.push(cmake(strings(&[
             "-S",
@@ -496,6 +515,27 @@ fn cmake(project: &Project, covered: bool, tools: &Tools) -> Result<Plan, Proble
         steps,
         coverage: covered.then(|| (Format::Lcov, Files::one(&out))),
     })
+}
+
+/// Whether a build has what a debugger needs to stop at a line. One on a
+/// server is taken to have it.
+fn debuggable(project: &Project, build: &str) -> bool {
+    if project.remote.is_some() {
+        return true;
+    }
+    let cache = std::fs::read_to_string(project.dir.join(build).join("CMakeCache.txt"));
+    let cache = cache.unwrap_or_default();
+    let value = |name: &str| {
+        let line = cache.lines().find(|l| {
+            l.strip_prefix(name)
+                .is_some_and(|rest| rest.starts_with([':', '=']))
+        });
+        line.and_then(|l| l.split_once('=')).map_or("", |(_, v)| v)
+    };
+    // Visual Studio, Xcode and "Ninja Multi-Config" build "Debug"
+    !value("CMAKE_CONFIGURATION_TYPES").is_empty()
+        || matches!(value("CMAKE_BUILD_TYPE"), "Debug" | "RelWithDebInfo")
+        || value("CMAKE_CXX_FLAGS").contains("-g")
 }
 
 /// Reads what CTest runs in a build.
@@ -770,7 +810,7 @@ pub fn cmake_steps(
 /// The steps that build a project and list its programs, and the
 /// arguments that make one list its tests.
 pub fn cmake_debug(project: &Project, tools: &Tools) -> Result<Vec<Step>, Problem> {
-    cmake(project, false, tools).map(|p| p.steps)
+    cmake(project, false, true, tools).map(|p| p.steps)
 }
 
 /// Lists the tests of a program.

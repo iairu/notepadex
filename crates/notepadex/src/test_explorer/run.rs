@@ -1453,13 +1453,12 @@ const CODELLDB: nex_lsp::servers::Download = nex_lsp::servers::Download {
     java: None,
 };
 
-/// The .NET debugger; it has no build for Macs with Apple's processors.
+/// The .NET debugger; its releases have no build for macOS.
 const NETCOREDBG: nex_lsp::servers::Download = nex_lsp::servers::Download {
     repo: "Samsung/netcoredbg",
     assets: &[
         ("linux-x64", "netcoredbg-linux-amd64.tar.gz"),
         ("linux-arm64", "netcoredbg-linux-arm64.tar.gz"),
-        ("macos-x64", "netcoredbg-osx-amd64.tar.gz"),
         ("windows-x64", "netcoredbg-win64.zip"),
     ],
     bin: "netcoredbg",
@@ -1604,6 +1603,14 @@ impl Side<'_> {
         }
     }
 
+    /// The system the adapter runs on.
+    fn platform(&self) -> Result<&'static str, String> {
+        match self.remote {
+            Some(r) => nex_core::there::platform(&r.server),
+            None => Ok(nex_lsp::install::platform()),
+        }
+    }
+
     /// A debug adapter NotepadEX downloads the first time it is needed;
     /// that of a server is copied there.
     fn adapter(
@@ -1618,12 +1625,10 @@ impl Side<'_> {
             .install
             .as_deref()
             .ok_or_else(|| format!("There is no folder to keep {name} in."))?;
-        let (platform, dir) = match self.remote {
-            Some(r) => {
-                let p = nex_core::there::platform(&r.server)?;
-                (p, dir.join(p))
-            }
-            None => (nex_lsp::install::platform(), dir.to_path_buf()),
+        let platform = self.platform()?;
+        let dir = match self.remote {
+            Some(_) => dir.join(platform),
+            None => dir.to_path_buf(),
         };
         let have = || nex_lsp::install::downloaded(&dir, id);
         let program = match have() {
@@ -1877,10 +1882,16 @@ pub fn debug(
             Err("NotepadEX has no debugger for Java.".to_string().into())
         }
         Framework::Dotnet => {
-            let netcoredbg = match side.which("netcoredbg") {
-                Some(p) => p,
-                None => side.adapter("netcoredbg", "netcoredbg", &NETCOREDBG, tell)?,
-            };
+            let netcoredbg =
+                match side.which("netcoredbg") {
+                    Some(p) => p,
+                    None if side.platform()?.starts_with("macos") => return Err(
+                        "netcoredbg has no download for macOS: build it and put it on the PATH."
+                            .to_string()
+                            .into(),
+                    ),
+                    None => side.adapter("netcoredbg", "netcoredbg", &NETCOREDBG, tell)?,
+                };
             let step = languages::dotnet_debug(project, id, tools);
             tell(Event::Line(shown_command(&step)));
             let pid = dotnet_host(project, step, tools, stop, tell)?;
