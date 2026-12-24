@@ -100,7 +100,12 @@ on, and the last five are kept.
 
 To go back to an earlier day yourself, close NotepadEX and copy that day's file over the one in the
 settings folder. The copies of `config.xml` leave out the GitHub token and the webhook address of
-Preferences > Integrations. The web app keeps no copies.
+Preferences > Integrations.
+
+**In the web app** the settings are in the browser's `localStorage` and the copies in its IndexedDB,
+which browsers store separately. Damaged settings are replaced in the same way, and the damaged text
+opens as a new document. If the browser loses the whole `localStorage`, all copied settings come back.
+Clearing the site's data in the browser removes both.
 
 ## When a part of NotepadEX fails
 

@@ -2896,8 +2896,10 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
 /// The API keys of the hosted providers.
 fn keys_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     ui.label(RichText::new(crate::native_lang::ui("Hosted models").as_ref()).strong());
-    let store = if crate::platform::IS_WEB {
-        crate::native_lang::ui("Keys are kept in this browser's storage and are sent only to their provider. Do not save one on a shared computer.")
+    let store = if crate::platform::IS_WEB && secrets::kept() {
+        crate::native_lang::ui("Keys are kept encrypted in this browser and are sent only to their provider. Do not save one on a shared computer.")
+    } else if crate::platform::IS_WEB {
+        crate::native_lang::ui("This browser can't encrypt keys here, so they are kept only until you close the page. They are sent only to their provider.")
     } else if secrets::file_only() {
         crate::native_lang::ui("No system keychain was found: keys are kept in apiKeys.json in the settings folder, readable only by you.")
     } else if unsafe_options::allowed(unsafe_options::Risk::PlainKeys) {
