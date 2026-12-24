@@ -2,7 +2,9 @@
 
 #![allow(dead_code)]
 
-use nex_sync::{content_hash, HttpRequest, HttpResponse, Platform};
+pub mod server;
+
+use nex_sync::{content_hash, FolderHost, HttpRequest, HttpResponse, Platform};
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -133,6 +135,8 @@ pub struct Device {
     seed: Cell<u64>,
     /// What [`Platform::store_base`] kept.
     pub bases: RefCell<BTreeMap<String, Vec<u8>>>,
+    /// Its synced folders.
+    pub folders: Option<Box<dyn FolderHost>>,
 }
 
 impl Device {
@@ -141,11 +145,16 @@ impl Device {
             cloud: cloud.clone(),
             seed: Cell::new(seed),
             bases: RefCell::default(),
+            folders: None,
         }
     }
 }
 
 impl Platform for Device {
+    fn folders(&self) -> Option<&dyn FolderHost> {
+        self.folders.as_deref()
+    }
+
     async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String> {
         let mut cloud = self.cloud.borrow_mut();
         cloud
@@ -246,6 +255,9 @@ impl Platform for Device {
             }
             "files/upload" => {
                 let path = arg["path"].as_str().unwrap().to_owned();
+                if arg["mode"] == "add" && cloud.files.contains_key(&path.to_lowercase()) {
+                    return Ok(conflict("path/conflict/file/.."));
+                }
                 if let Some(rev) = arg["mode"]["update"].as_str() {
                     match cloud.files.get(&path.to_lowercase()) {
                         Some(f) if f.rev == rev => {}

@@ -1,0 +1,2067 @@
+//! The panel of View > CSV Table View: the cells, what is selected of them,
+//! and the keys, menus and buttons that change them. Every change is one
+//! undo step of the document.
+
+use super::edits::{self, At, Edits, Source};
+use super::formula::{self, Change, Shown};
+use super::{column_name, extension, is_table, parse, reorder, row_order, sniff, Delim, Parsed};
+use crate::app::App;
+use crate::scroll_menu::{ResponseExt, UiExt};
+use crate::theme::Theme;
+use egui::{
+    pos2, vec2, Align2, Event, EventFilter, FontId, Id, Key, Modifiers, Pos2, Rect, RichText,
+    Sense, Stroke, StrokeKind, Ui, Vec2,
+};
+use std::collections::{BTreeMap, HashMap};
+
+/// The row numbers at the left.
+const GUTTER: f32 = 48.0;
+/// The empty column at the right, where a new one starts.
+const NEW_COL: f32 = 64.0;
+const MIN_WIDTH: f32 = 28.0;
+/// A cell shows no more of a long text than this.
+const SHOWN_CHARS: usize = 300;
+
+fn grid_id() -> Id {
+    Id::unique("csv_grid")
+}
+
+fn cell_editor_id() -> Id {
+    Id::unique("csv_cell_editor")
+}
+
+fn bar_editor_id() -> Id {
+    Id::unique("csv_formula_bar")
+}
+
+/// The parsed document and the order of its rows, kept until the
+/// document, the sort or the filter change.
+struct Cache {
+    key: (u64, u64, char),
+    delim: char,
+    /// Decimals are written `2,5`.
+    comma: bool,
+    parsed: Parsed,
+    /// What the formulas show.
+    results: HashMap<At, Shown>,
+    order_key: Option<OrderKey>,
+    order: Vec<usize>,
+    /// The records as they are shown: the header, then `order`.
+    rows: Vec<usize>,
+}
+
+type OrderKey = (Option<(usize, bool)>, String, bool);
+
+impl Cache {
+    fn records(&self) -> usize {
+        self.parsed.records.len()
+    }
+
+    /// The text of a cell in the file.
+    fn raw(&self, r: usize, c: usize) -> &str {
+        self.parsed
+            .values
+            .get(r)
+            .and_then(|v| v.get(c))
+            .map_or("", String::as_str)
+    }
+
+    /// What a cell shows.
+    fn shown(&self, r: usize, c: usize) -> &str {
+        match self.results.get(&(r, c)) {
+            Some(s) => &s.text,
+            None => self.raw(r, c),
+        }
+    }
+
+    fn number(&self, r: usize, c: usize) -> Option<f64> {
+        match self.results.get(&(r, c)) {
+            Some(s) => s.number,
+            None => formula::number(self.raw(r, c), self.comma),
+        }
+    }
+
+    /// The record of the shown row `row`. The rows after the last are those
+    /// a new record would be.
+    fn record(&self, row: usize) -> usize {
+        match self.rows.get(row) {
+            Some(r) => *r,
+            None => self.records() + row - self.rows.len(),
+        }
+    }
+}
+
+/// Where a cell is being typed in.
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    Cell,
+    Bar,
+}
+
+/// The cell being edited.
+struct Editing {
+    /// Its record and field, and its text when the editing began.
+    at: At,
+    old: String,
+    text: String,
+    place: Place,
+    /// Give the field the keyboard, the caret at the end.
+    focus: bool,
+    /// Begun by typing: the arrow keys go to the next cell.
+    typed: bool,
+    /// The reference a click on a cell put in the formula: where it is in
+    /// the text, its length, and the cell.
+    pointed: Option<(usize, usize, At)>,
+}
+
+/// The selected cells, by shown row and column.
+#[derive(Clone, Copy, PartialEq, Default, Debug)]
+struct Sel {
+    anchor: (usize, usize),
+    caret: (usize, usize),
+}
+
+impl Sel {
+    fn cell(at: (usize, usize)) -> Sel {
+        Sel {
+            anchor: at,
+            caret: at,
+        }
+    }
+
+    /// First row, first column, last row, last column.
+    fn bounds(&self) -> (usize, usize, usize, usize) {
+        let (a, b) = (self.anchor, self.caret);
+        (a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1))
+    }
+
+    fn has(&self, row: usize, col: usize) -> bool {
+        let (r0, c0, r1, c1) = self.bounds();
+        (r0..=r1).contains(&row) && (c0..=c1).contains(&col)
+    }
+}
+
+/// What was copied here: pasted back, formulas stay formulas.
+struct Copied {
+    text: String,
+    cells: Vec<Vec<String>>,
+    records: Vec<usize>,
+    col: usize,
+    cut: bool,
+}
+
+pub struct TableView {
+    /// The tab shown: the sort and the delimiter are kept per file.
+    tab: Option<u64>,
+    delim: Delim,
+    header: bool,
+    /// The column sorted by, ascending or not.
+    sort: Option<(usize, bool)>,
+    filter: String,
+    cache: Option<Cache>,
+    editing: Option<Editing>,
+    sel: Sel,
+    /// Enter goes back to the column where Tab began.
+    tab_from: Option<usize>,
+    copied: Option<Copied>,
+    /// The order of the rows after a change made here: they stay where they
+    /// are, also when they would sort or filter differently now.
+    kept_order: Option<Vec<usize>>,
+    widths: Vec<f32>,
+    offset: Vec2,
+    view: Vec2,
+    /// Scroll to the caret.
+    reveal: bool,
+    /// Scroll to the first rows: the header itself never scrolls away.
+    top: bool,
+    /// Take the document's caret to the cell.
+    follow: bool,
+    /// The table had the keyboard last: the menus' Copy, Paste... are its.
+    active: bool,
+    /// The press was dealt with; its release is no other click.
+    pressed: bool,
+    /// The press put a reference into the formula being typed.
+    pointing: bool,
+    /// Something that belongs to the cells was clicked: they get the
+    /// keyboard, also after the release took it away.
+    grab: bool,
+    /// The text of the formula bar while nothing is edited.
+    bar: String,
+    /// The sums of the selection.
+    stats: Option<(Sel, String)>,
+    /// The keys taken before the menus' shortcuts.
+    keys: Vec<Event>,
+}
+
+impl Default for TableView {
+    fn default() -> Self {
+        TableView {
+            tab: None,
+            delim: Delim::Auto,
+            header: true,
+            sort: None,
+            filter: String::new(),
+            cache: None,
+            editing: None,
+            sel: Sel::default(),
+            tab_from: None,
+            copied: None,
+            kept_order: None,
+            widths: Vec::new(),
+            offset: Vec2::ZERO,
+            view: Vec2::ZERO,
+            reveal: false,
+            top: false,
+            follow: false,
+            active: false,
+            pressed: false,
+            pointing: false,
+            grab: false,
+            bar: String::new(),
+            stats: None,
+            keys: Vec::new(),
+        }
+    }
+}
+
+/// Something to do to the table.
+enum Act {
+    Select(Sel),
+    Edit {
+        text: Option<String>,
+        place: Place,
+    },
+    /// Keep what was typed, then go rows down and columns right.
+    Commit(isize, isize),
+    Cancel,
+    Clear,
+    Copy {
+        cut: bool,
+    },
+    RequestPaste,
+    Paste(String),
+    FillDown,
+    InsertRows {
+        below: bool,
+    },
+    DeleteRows,
+    InsertCols {
+        right: bool,
+    },
+    DeleteCols,
+    Sort(Option<(usize, bool)>),
+    SortToFile,
+    Total(&'static str),
+    /// The formulas selected become what they show.
+    Freeze,
+    Undo,
+    Redo,
+}
+
+// ----- the keyboard -----------------------------------------------------
+
+/// Whether the grid uses a key itself.
+fn grid_key(key: Key, m: Modifiers) -> bool {
+    let ctrl = m.ctrl || m.command;
+    if m.alt {
+        return false;
+    }
+    match key {
+        Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight | Key::Home | Key::End => {
+            true
+        }
+        Key::PageUp | Key::PageDown | Key::Tab | Key::Enter => !ctrl,
+        Key::F2 | Key::Delete | Key::Backspace | Key::Escape => !ctrl && !m.shift,
+        Key::A | Key::D => ctrl && !m.shift,
+        Key::Space => ctrl != m.shift,
+        _ => false,
+    }
+}
+
+/// Whether a cell being edited gives a key to the table.
+fn editor_key(key: Key, m: Modifiers, typed: bool) -> bool {
+    if m.ctrl || m.command || m.alt {
+        return false;
+    }
+    match key {
+        Key::Enter | Key::Tab => true,
+        Key::Escape => !m.shift,
+        Key::ArrowUp | Key::ArrowDown => !m.shift,
+        Key::ArrowLeft | Key::ArrowRight => typed && !m.shift,
+        _ => false,
+    }
+}
+
+/// While the table has the keyboard, takes its keys before the menus'
+/// shortcuts do (called before them each frame).
+pub fn take_keys(app: &mut App, ctx: &egui::Context) {
+    let tv = &mut app.table_view;
+    let Some(focus) = ctx.memory(|m| m.focused()) else {
+        return;
+    };
+    let typed = match &tv.editing {
+        Some(e) if focus == cell_editor_id() || focus == bar_editor_id() => {
+            Some(e.typed && e.place == Place::Cell)
+        }
+        _ if focus == grid_id() => None,
+        _ => return,
+    };
+    ctx.input_mut(|i| {
+        let mut spaced = false;
+        i.events.retain(|e| {
+            let take = match (e, typed) {
+                (
+                    Event::Key {
+                        key,
+                        pressed: true,
+                        modifiers,
+                        ..
+                    },
+                    Some(typed),
+                ) => editor_key(*key, *modifiers, typed),
+                (_, Some(_)) => false,
+                (
+                    Event::Key {
+                        key,
+                        pressed: true,
+                        modifiers,
+                        ..
+                    },
+                    None,
+                ) => {
+                    let take = grid_key(*key, *modifiers);
+                    spaced |= take && *key == Key::Space;
+                    take
+                }
+                // the space of Shift+Space is not typed
+                (Event::Text(t), None) if spaced && t == " " => return false,
+                (Event::Text(_) | Event::Copy | Event::Cut | Event::Paste(_), None) => true,
+                _ => false,
+            };
+            if take {
+                tv.keys.push(e.clone());
+            }
+            !take
+        });
+    });
+}
+
+/// Edit > Cut, Copy, Paste, Delete and Select All, from the menus or the
+/// toolbar, while the table is what was used last. Returns whether the
+/// command was the table's.
+pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
+    use crate::resources::cmd::*;
+    if !app.table_view.active
+        || !app.panels.is_open(crate::panels::Panel::TableView)
+        || app.tabs.is_empty()
+    {
+        return false;
+    }
+    let act = match id {
+        IDM_EDIT_CUT => Act::Copy { cut: true },
+        IDM_EDIT_COPY => Act::Copy { cut: false },
+        IDM_EDIT_PASTE => Act::RequestPaste,
+        IDM_EDIT_DELETE => Act::Clear,
+        IDM_EDIT_SELECTALL => Act::Select(Sel {
+            anchor: (usize::MAX, usize::MAX),
+            caret: (0, 0),
+        }),
+        _ => return false,
+    };
+    let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+    let shown = app.table_view.tab == Some(app.tabs[index].id);
+    if !shown || app.table_view.cache.is_none() || app.table_view.editing.is_some() {
+        return false;
+    }
+    run(app, ctx, index, act);
+    true
+}
+
+/// Undo and Redo in a window of its own, where the menus' shortcuts are not
+/// looked at. In the main window they were taken before.
+fn undo_keys(ctx: &egui::Context) -> Option<Act> {
+    if !ctx.memory(|m| m.has_focus(grid_id())) {
+        return None;
+    }
+    ctx.input_mut(|i| {
+        if i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z)
+            || i.consume_key(Modifiers::COMMAND, Key::Y)
+        {
+            Some(Act::Redo)
+        } else if i.consume_key(Modifiers::COMMAND, Key::Z) {
+            Some(Act::Undo)
+        } else {
+            None
+        }
+    })
+}
+
+/// Where Ctrl and an arrow lead: the end of the filled cells, or the next
+/// filled one.
+fn jump(cache: &Cache, from: (usize, usize), dr: isize, dc: isize) -> (usize, usize) {
+    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let step = |(r, c): (usize, usize)| {
+        let r = r.checked_add_signed(dr).filter(|r| *r < rows)?;
+        let c = c.checked_add_signed(dc).filter(|c| *c < cols)?;
+        Some((r, c))
+    };
+    let filled = |(r, c): (usize, usize)| r < rows && !cache.raw(cache.rows[r], c).is_empty();
+    let Some(mut at) = step(from) else {
+        return from;
+    };
+    let run = filled(from) && filled(at);
+    while let Some(next) = step(at) {
+        if run && !filled(next) || !run && filled(at) {
+            break;
+        }
+        at = next;
+    }
+    at
+}
+
+/// What a key asks for.
+fn key_act(tv: &mut TableView, event: &Event, page: usize) -> Option<Act> {
+    let cache = tv.cache.as_ref()?;
+    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    if tv.editing.is_some() {
+        let Event::Key { key, modifiers, .. } = event else {
+            return None;
+        };
+        let back = if modifiers.shift { -1 } else { 1 };
+        return Some(match key {
+            Key::Enter => Act::Commit(back, 0),
+            Key::Tab => Act::Commit(0, back),
+            Key::ArrowUp => Act::Commit(-1, 0),
+            Key::ArrowDown => Act::Commit(1, 0),
+            Key::ArrowLeft => Act::Commit(0, -1),
+            Key::ArrowRight => Act::Commit(0, 1),
+            _ => Act::Cancel,
+        });
+    }
+    let (key, m) = match event {
+        Event::Text(t) => {
+            return Some(Act::Edit {
+                text: Some(t.clone()),
+                place: Place::Cell,
+            })
+        }
+        Event::Copy => return Some(Act::Copy { cut: false }),
+        Event::Cut => return Some(Act::Copy { cut: true }),
+        Event::Paste(t) => return Some(Act::Paste(t.clone())),
+        Event::Key { key, modifiers, .. } => (*key, *modifiers),
+        _ => return None,
+    };
+    let ctrl = m.ctrl || m.command;
+    let (r, c) = tv.sel.caret;
+    let last = (rows.saturating_sub(1), cols.saturating_sub(1));
+    let arrow = |dr: isize, dc: isize| {
+        if ctrl {
+            return jump(cache, (r, c), dr, dc);
+        }
+        (
+            r.saturating_add_signed(dr).min(rows),
+            c.saturating_add_signed(dc).min(cols),
+        )
+    };
+    let to = match key {
+        Key::Tab => {
+            let from = tv.tab_from.unwrap_or(c);
+            tv.tab_from = Some(from);
+            let c = c
+                .saturating_add_signed(if m.shift { -1 } else { 1 })
+                .min(cols);
+            tv.sel = Sel::cell((r, c));
+            (tv.reveal, tv.follow) = (true, true);
+            return None;
+        }
+        Key::Enter => {
+            let r = r.saturating_add_signed(if m.shift { -1 } else { 1 });
+            let c = tv.tab_from.unwrap_or(c);
+            return Some(Act::Select(Sel::cell((r.min(rows), c))));
+        }
+        Key::F2 => {
+            return Some(Act::Edit {
+                text: None,
+                place: Place::Cell,
+            })
+        }
+        Key::Delete | Key::Backspace => return Some(Act::Clear),
+        Key::Escape => return Some(Act::Select(Sel::cell((r, c)))),
+        Key::A => {
+            return Some(Act::Select(Sel {
+                anchor: last,
+                caret: (0, 0),
+            }))
+        }
+        Key::D => return Some(Act::FillDown),
+        Key::Space => {
+            let (r0, c0, r1, c1) = tv.sel.bounds();
+            return Some(Act::Select(if ctrl {
+                Sel {
+                    anchor: (last.0, c1),
+                    caret: (0, c0),
+                }
+            } else {
+                Sel {
+                    anchor: (r1, last.1),
+                    caret: (r0, 0),
+                }
+            }));
+        }
+        Key::ArrowUp => arrow(-1, 0),
+        Key::ArrowDown => arrow(1, 0),
+        Key::ArrowLeft => arrow(0, -1),
+        Key::ArrowRight => arrow(0, 1),
+        Key::Home => (if ctrl { 0 } else { r }, 0),
+        Key::End => (if ctrl { last.0 } else { r }, last.1),
+        Key::PageUp => (r.saturating_sub(page), c),
+        Key::PageDown => ((r + page).min(last.0.max(r)), c),
+        _ => return None,
+    };
+    tv.top = to.0 == 0;
+    Some(Act::Select(Sel {
+        anchor: if m.shift { tv.sel.anchor } else { to },
+        caret: to,
+    }))
+}
+
+// ----- the document -----------------------------------------------------
+
+/// Reads the document again if it changed, and puts its rows in order.
+fn refresh(app: &mut App, index: usize) {
+    let tab_id = app.tabs[index].id;
+    let ext = extension(app, index);
+    let doc = &app.tabs[index].doc;
+    let tv = &mut app.table_view;
+    let key = (tab_id, doc.revision(), tv.delim.char().unwrap_or('\0'));
+    if tv.cache.as_ref().is_none_or(|c| c.key != key) {
+        let text = doc.text();
+        let delim = tv
+            .delim
+            .char()
+            .unwrap_or_else(|| sniff(&text, ext.as_deref()));
+        let parsed = parse(&text, delim);
+        let comma = formula::decimal_comma(&parsed.values, delim);
+        let results = formula::evaluate(&parsed.values, comma);
+        // someone else changed the cell that is being edited, or moved it
+        let old = |e: &Editing| {
+            let v = parsed.values.get(e.at.0).and_then(|v| v.get(e.at.1));
+            v.map_or("", String::as_str) == e.old
+        };
+        if tv.editing.as_ref().is_some_and(|e| !old(e)) {
+            tv.editing = None;
+        }
+        tv.stats = None;
+        tv.cache = Some(Cache {
+            key,
+            delim,
+            comma,
+            parsed,
+            results,
+            order_key: None,
+            order: Vec::new(),
+            rows: Vec::new(),
+        });
+    }
+    let cache = tv.cache.as_mut().expect("parsed");
+    let order_key = Some((tv.sort, tv.filter.clone(), tv.header));
+    if cache.order_key != order_key {
+        let records = cache.records();
+        let header = tv.header && records > 0;
+        let order = match tv.kept_order.take() {
+            Some(mut kept) => {
+                kept.retain(|r| (usize::from(header)..records).contains(r));
+                kept
+            }
+            None => row_order(
+                records,
+                cache.parsed.cols,
+                |r, c| cache.shown(r, c),
+                tv.header,
+                tv.sort,
+                &tv.filter,
+                cache.comma,
+            ),
+        };
+        cache.rows = header
+            .then_some(0)
+            .into_iter()
+            .chain(order.clone())
+            .collect();
+        cache.order = order;
+        cache.order_key = order_key;
+        tv.stats = None;
+    }
+    tv.kept_order = None;
+    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    for at in [&mut tv.sel.anchor, &mut tv.sel.caret] {
+        *at = (at.0.min(rows), at.1.min(cols));
+    }
+}
+
+/// Makes `edits` in the document. The rows stay in `order`.
+fn change(app: &mut App, index: usize, edits: &Edits, order: Vec<usize>) -> bool {
+    let tab = &mut app.tabs[index];
+    if tab.view.read_only || edits.is_empty() {
+        return false;
+    }
+    let doc = &mut tab.doc;
+    let bytes: Vec<_> = edits
+        .iter()
+        .map(|(r, text)| {
+            let range = doc.char_to_offset(r.start)..doc.char_to_offset(r.end);
+            (range, text.clone())
+        })
+        .collect();
+    doc.replace_many(&bytes);
+    app.table_view.kept_order = Some(order);
+    refresh(app, index);
+    (app.table_view.reveal, app.table_view.follow) = (true, true);
+    true
+}
+
+/// Puts `cells` in the table.
+fn set_cells(app: &mut App, index: usize, cells: &BTreeMap<At, String>) -> bool {
+    let eol = app.tabs[index].doc.eol.as_str();
+    let cache = app.table_view.cache.as_ref().expect("parsed");
+    let edits = source(cache, eol).set(cells);
+    // records that are new come after the others
+    let last = cells.keys().next_back().map_or(0, |at| at.0 + 1);
+    let mut order = cache.order.clone();
+    order.extend(cache.records()..last);
+    change(app, index, &edits, order)
+}
+
+fn source<'a>(cache: &'a Cache, eol: &'a str) -> Source<'a> {
+    Source {
+        parsed: &cache.parsed,
+        delim: cache.delim,
+        eol,
+        comma: cache.comma,
+    }
+}
+
+/// The cells of the clipboard `text`, put at the selection: repeated when
+/// the selection is some times as large.
+fn pasted(tv: &TableView, text: &str) -> (BTreeMap<At, String>, Sel) {
+    let cache = tv.cache.as_ref().expect("parsed");
+    let plain = |t: &str| t.replace("\r\n", "\n");
+    let own = tv.copied.as_ref().filter(|c| plain(&c.text) == plain(text));
+    let read;
+    let block: &Vec<Vec<String>> = match own {
+        Some(c) => &c.cells,
+        None => {
+            read = edits::read_block(text, cache.delim);
+            &read
+        }
+    };
+    let (r0, c0, r1, c1) = tv.sel.bounds();
+    let height = block.len();
+    let width = block.iter().map(Vec::len).max().unwrap_or(0);
+    let mut out = BTreeMap::new();
+    if height == 0 || width == 0 {
+        return (out, tv.sel);
+    }
+    let times = |have: usize, one: usize| {
+        if have.is_multiple_of(one) {
+            have
+        } else {
+            one
+        }
+    };
+    let rows = times(r1 - r0 + 1, height);
+    let cols = times(c1 - c0 + 1, width);
+    for i in 0..rows {
+        let record = cache.record(r0 + i);
+        let line = &block[i % height];
+        for j in 0..cols {
+            let mut v = line.get(j % width).cloned().unwrap_or_default();
+            if let Some(own) = own.filter(|o| !o.cut) {
+                let down = record as isize - own.records[i % height] as isize;
+                let right = (c0 + j) as isize - (own.col + j % width) as isize;
+                if let Some(moved) = formula::copied(&v, cache.comma, down, right) {
+                    v = moved;
+                }
+            }
+            out.insert((record, c0 + j), v);
+        }
+    }
+    let sel = Sel {
+        anchor: (r0 + rows - 1, c0 + cols - 1),
+        caret: (r0, c0),
+    };
+    (out, sel)
+}
+
+/// The formulas that add up (or average, count...) the selection, and
+/// where they go: the cells below, or a new row.
+fn totals(tv: &TableView, function: &str) -> Result<(BTreeMap<At, String>, Sel), &'static str> {
+    let cache = tv.cache.as_ref().expect("parsed");
+    let first = usize::from(tv.header && cache.records() > 0);
+    let formula_of = |c: usize, a: usize, b: usize| {
+        let (a, b) = (formula::cell_name(a, c), formula::cell_name(b, c));
+        format!("={function}({a}:{b})")
+    };
+    let (mut r0, c0, mut r1, c1) = tv.sel.bounds();
+    let one = (r0, c0) == (r1, c1);
+    if one && cache.raw(cache.record(r0), c0).is_empty() {
+        // an empty cell: the numbers right above it
+        let record = cache.record(r0);
+        let mut top = record;
+        while top > first && cache.number(top - 1, c0).is_some() {
+            top -= 1;
+        }
+        if top == record {
+            return Err("There are no numbers above this cell");
+        }
+        let cells = BTreeMap::from([((record, c0), formula_of(c0, top, record - 1))]);
+        return Ok((cells, Sel::cell((r0, c0))));
+    }
+    if one {
+        // the whole column of a cell
+        (r0, r1) = (first, cache.rows.len() - 1);
+    }
+    r0 = r0.max(if r1 > r0 { first } else { r0 });
+    r1 = r1.min(cache.rows.len().saturating_sub(1));
+    if r0 > r1 {
+        return Err("There are no numbers in the selection");
+    }
+    let records = || (r0..=r1).map(|r| cache.rows[r]);
+    let (a, b) = (records().min().unwrap_or(0), records().max().unwrap_or(0));
+    if b - a != r1 - r0 {
+        return Err("The selected rows are not next to each other in the file: clear the filter and the sort first");
+    }
+    let cols: Vec<usize> = (c0..=c1)
+        .filter(|c| (a..=b).any(|r| cache.number(r, *c).is_some()))
+        .collect();
+    if cols.is_empty() {
+        return Err("There are no numbers in the selection");
+    }
+    let mut to = b + 1;
+    while to < cache.records() && cols.iter().any(|c| !cache.raw(to, *c).is_empty()) {
+        to += 1;
+    }
+    let row = cache.rows.iter().position(|r| *r == to);
+    let row = row.unwrap_or(cache.rows.len());
+    let cells = cols
+        .iter()
+        .map(|c| ((to, *c), formula_of(*c, a, b)))
+        .collect();
+    let sel = Sel {
+        anchor: (row, cols[cols.len() - 1]),
+        caret: (row, cols[0]),
+    };
+    Ok((cells, sel))
+}
+
+/// Does `act`.
+fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
+    refresh(app, index);
+    let read_only = app.tabs[index].view.read_only;
+    let eol = app.tabs[index].doc.eol.as_str();
+    let tv = &mut app.table_view;
+    let cache = tv.cache.as_ref().expect("parsed");
+    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let (r0, c0, r1, c1) = tv.sel.bounds();
+    // the selected cells that exist
+    let real_rows = r0..(r1 + 1).min(rows).max(r0);
+    let real_cols = c0..(c1 + 1).min(cols).max(c0);
+    match act {
+        Act::Select(sel) => {
+            let real = |(r, c): (usize, usize)| match r {
+                usize::MAX => (rows.saturating_sub(1), cols.saturating_sub(1)),
+                _ => (r, c),
+            };
+            tv.sel = Sel {
+                anchor: real(sel.anchor),
+                caret: sel.caret,
+            };
+            tv.tab_from = None;
+            (tv.reveal, tv.follow) = (true, true);
+        }
+        Act::Edit { text, place } => {
+            if read_only {
+                return;
+            }
+            let at = (cache.record(tv.sel.caret.0), tv.sel.caret.1);
+            let old = cache.raw(at.0, at.1).to_string();
+            tv.editing = Some(Editing {
+                at,
+                typed: text.is_some(),
+                text: text.unwrap_or_else(|| old.clone()),
+                old,
+                place,
+                // the formula bar has it already
+                focus: place == Place::Cell,
+                pointed: None,
+            });
+            tv.reveal = true;
+        }
+        Act::Cancel => {
+            tv.editing = None;
+            ctx.memory_mut(|m| m.request_focus(grid_id()));
+        }
+        Act::Commit(down, right) => {
+            let Some(e) = tv.editing.take() else { return };
+            if (down, right) != (0, 0) {
+                ctx.memory_mut(|m| m.request_focus(grid_id()));
+                let (r, c) = tv.sel.caret;
+                // what is new makes room for a next one
+                let c_to = c.saturating_add_signed(right).min(cols + 1);
+                let to = if right != 0 {
+                    tv.tab_from = tv.tab_from.or(Some(c));
+                    (r, c_to)
+                } else {
+                    let c = tv.tab_from.take().unwrap_or(c);
+                    (r.saturating_add_signed(down).min(rows + 1), c)
+                };
+                tv.sel = Sel::cell(to);
+                (tv.reveal, tv.follow) = (true, true);
+            }
+            if e.text != e.old {
+                set_cells(app, index, &BTreeMap::from([(e.at, e.text)]));
+            }
+            refresh(app, index);
+        }
+        Act::Clear => {
+            let cells = real_rows
+                .flat_map(|r| real_cols.clone().map(move |c| (r, c)))
+                .map(|(r, c)| ((cache.rows[r], c), String::new()))
+                .collect();
+            set_cells(app, index, &cells);
+        }
+        Act::Copy { cut } => {
+            if real_rows.is_empty() || real_cols.is_empty() || (cut && read_only) {
+                return;
+            }
+            let block = |get: &dyn Fn(usize, usize) -> String| -> Vec<Vec<String>> {
+                real_rows
+                    .clone()
+                    .map(|r| {
+                        let r = cache.rows[r];
+                        real_cols.clone().map(|c| get(r, c)).collect()
+                    })
+                    .collect()
+            };
+            let text = edits::write_block(&block(&|r, c| cache.shown(r, c).to_string()));
+            ctx.copy_text(text.clone());
+            tv.copied = Some(Copied {
+                text,
+                cells: block(&|r, c| cache.raw(r, c).to_string()),
+                records: real_rows.clone().map(|r| cache.rows[r]).collect(),
+                col: c0,
+                cut,
+            });
+            if cut {
+                run(app, ctx, index, Act::Clear);
+            }
+        }
+        Act::RequestPaste => {
+            ctx.memory_mut(|m| m.request_focus(grid_id()));
+            crate::editor::request_paste(ctx);
+        }
+        Act::Paste(text) => {
+            let (cells, sel) = pasted(tv, &text);
+            if !read_only && !cells.is_empty() {
+                set_cells(app, index, &cells);
+                app.table_view.sel = sel;
+                refresh(app, index);
+            }
+        }
+        Act::FillDown => {
+            // the header's name is not a value to repeat
+            let header = usize::from(tv.header);
+            let top = match r1 > r0 {
+                true => r0.max(if r1 > header { header } else { r0 }),
+                false if r0 > 0 => r0 - 1,
+                false => return,
+            };
+            if top >= rows {
+                return;
+            }
+            let from = cache.rows[top];
+            let mut cells = BTreeMap::new();
+            for r in top + 1..=r1 {
+                let record = cache.record(r);
+                for c in real_cols.clone() {
+                    let v = cache.raw(from, c);
+                    let down = record as isize - from as isize;
+                    let v = formula::copied(v, cache.comma, down, 0).unwrap_or(v.to_string());
+                    cells.insert((record, c), v);
+                }
+            }
+            set_cells(app, index, &cells);
+        }
+        Act::InsertRows { below } => {
+            let count = r1 - r0 + 1;
+            // beside the row that is shown there, wherever it is in the file
+            let (at, shown) = if below {
+                (cache.record(r1.min(rows)) + 1, r1 + 1)
+            } else {
+                // the header stays the first row
+                let r0 = r0.max(usize::from(tv.header && cache.records() > 0));
+                (cache.record(r0), r0)
+            };
+            let at = at.min(cache.records());
+            let edits = source(cache, eol).insert_rows(at, count);
+            let header = usize::from(tv.header && cache.records() > 0);
+            let moved = Change::Insert { at, count };
+            let mut order: Vec<usize> =
+                cache.order.iter().filter_map(|r| moved.moved(*r)).collect();
+            let place = shown.saturating_sub(header).min(order.len());
+            order.splice(place..place, at..at + count);
+            if change(app, index, &edits, order) {
+                let tv = &mut app.table_view;
+                let shown = shown.min(rows);
+                tv.sel = Sel {
+                    anchor: (shown + count - 1, c1),
+                    caret: (shown, c0),
+                };
+                refresh(app, index);
+            }
+        }
+        Act::DeleteRows => {
+            let mut gone: Vec<usize> = real_rows.map(|r| cache.rows[r]).collect();
+            gone.sort_unstable();
+            if gone.is_empty() {
+                return;
+            }
+            let edits = source(cache, eol).delete_rows(&gone);
+            let moved = Change::Delete(gone);
+            let order = cache.order.iter().filter_map(|r| moved.moved(*r)).collect();
+            if change(app, index, &edits, order) {
+                app.table_view.sel = Sel {
+                    anchor: (r0, c0),
+                    caret: (r0, c1),
+                };
+                refresh(app, index);
+            }
+        }
+        Act::InsertCols { right } => {
+            let count = c1 - c0 + 1;
+            let at = if right { c1 + 1 } else { c0 }.min(cols);
+            let edits = source(cache, eol).insert_cols(at, count);
+            columns_moved(app, index, &edits, &Change::Insert { at, count });
+            app.table_view.sel.anchor.1 = at + count - 1;
+            app.table_view.sel.caret.1 = at;
+            refresh(app, index);
+        }
+        Act::DeleteCols => {
+            let gone: Vec<usize> = real_cols.collect();
+            if gone.is_empty() {
+                return;
+            }
+            let edits = if gone.len() == cols {
+                vec![(0..cache.parsed.len, String::new())]
+            } else {
+                source(cache, eol).delete_cols(&gone)
+            };
+            columns_moved(app, index, &edits, &Change::Delete(gone));
+            app.table_view.sel.anchor.1 = c0;
+            app.table_view.sel.caret.1 = c0;
+            refresh(app, index);
+        }
+        Act::Sort(sort) => {
+            tv.sort = sort;
+            refresh(app, index);
+        }
+        Act::SortToFile => {
+            if read_only {
+                return;
+            }
+            let doc = &mut app.tabs[index].doc;
+            let text = doc.text();
+            let new = reorder(
+                &text,
+                &cache.parsed,
+                tv.header,
+                &cache.order,
+                eol,
+                cache.delim,
+                cache.comma,
+            );
+            if new != text {
+                let len = doc.len_chars();
+                doc.replace_range(0, len, &new);
+                doc.set_caret(0, false);
+            }
+            tv.sort = None;
+            refresh(app, index);
+        }
+        Act::Total(function) => match totals(tv, function) {
+            Ok((cells, sel)) => {
+                if set_cells(app, index, &cells) {
+                    app.table_view.sel = sel;
+                    refresh(app, index);
+                }
+            }
+            Err(why) => app.notify(ctx, why),
+        },
+        Act::Freeze => {
+            let (rows, cols) = (real_rows, real_cols);
+            let chosen: std::collections::HashSet<usize> = rows.map(|r| cache.rows[r]).collect();
+            let cells = cache
+                .results
+                .iter()
+                .filter(|((r, c), s)| s.error.is_none() && cols.contains(c) && chosen.contains(r))
+                .map(|(at, s)| (*at, s.text.clone()))
+                .collect();
+            set_cells(app, index, &cells);
+        }
+        Act::Undo | Act::Redo => {
+            use crate::resources::cmd::{IDM_EDIT_REDO, IDM_EDIT_UNDO};
+            let undo = matches!(act, Act::Undo);
+            app.run_command(ctx, if undo { IDM_EDIT_UNDO } else { IDM_EDIT_REDO });
+            refresh(app, index);
+        }
+    }
+}
+
+/// Changes the columns, with their widths and the one sorted by.
+fn columns_moved(app: &mut App, index: usize, edits: &Edits, moved: &Change) {
+    if app.tabs[index].view.read_only {
+        return;
+    }
+    let tv = &mut app.table_view;
+    let order = tv.cache.as_ref().expect("parsed").order.clone();
+    tv.sort = tv
+        .sort
+        .and_then(|(c, asc)| moved.moved(c).map(|c| (c, asc)));
+    match moved {
+        Change::Insert { at, count } => {
+            let at = (*at).min(tv.widths.len());
+            tv.widths.splice(at..at, vec![100.0; *count]);
+        }
+        Change::Delete(gone) => {
+            let mut c = 0;
+            tv.widths.retain(|_| {
+                c += 1;
+                gone.binary_search(&(c - 1)).is_err()
+            });
+        }
+    }
+    change(app, index, edits, order);
+}
+
+// ----- the panel --------------------------------------------------------
+
+pub fn panel_ui(app: &mut App, ui: &mut Ui) {
+    let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+    let tab_id = app.tabs[index].id;
+    if app.table_view.tab != Some(tab_id) {
+        let keep = std::mem::take(&mut app.table_view.cache);
+        app.table_view = TableView {
+            tab: Some(tab_id),
+            cache: keep,
+            ..Default::default()
+        };
+    }
+    // a panel in a window of its own gets its keys here
+    take_keys(app, ui.ctx());
+    let ctx = ui.ctx().clone();
+    let read_only = app.tabs[index].view.read_only;
+    let mut acts: Vec<Act> = Vec::new();
+    let table_file = is_table(app, index);
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(6, 4))
+        .show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| tool_bar(&mut app.table_view, ui, read_only, &mut acts));
+        });
+    if !table_file && app.table_view.delim == Delim::Auto {
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.add_space(6.0);
+            ui.label(
+                "Open a CSV or TSV file to see it as a table here, or pick its delimiter above.",
+            );
+        });
+        return;
+    }
+    refresh(app, index);
+    match ctx.memory(|m| m.focused()) {
+        // the menus and the toolbar take the keyboard and give it to nothing
+        None => {}
+        Some(id) => {
+            app.table_view.active = [grid_id(), cell_editor_id(), bar_editor_id()].contains(&id)
+        }
+    }
+    acts.extend(undo_keys(&ctx));
+    for act in acts.drain(..) {
+        // a button was clicked: the typing goes on in the cells
+        app.table_view.grab = true;
+        run(app, &ctx, index, act);
+    }
+    let row_h = (ui.text_style_height(&egui::TextStyle::Body) + 6.0).round();
+    let page = ((app.table_view.view.y / row_h) as usize).max(2) - 1;
+    for event in std::mem::take(&mut app.table_view.keys) {
+        if let Some(act) = key_act(&mut app.table_view, &event, page) {
+            run(app, &ctx, index, act);
+        }
+    }
+
+    let theme = app.theme;
+    summary(&app.table_view, ui);
+    let full = ui.available_rect_before_wrap();
+    let bar_h = row_h + 8.0;
+    let bar = Rect::from_min_size(full.min, vec2(full.width(), bar_h));
+    let stats = Rect::from_min_max(pos2(full.left(), full.bottom() - row_h - 2.0), full.max);
+    let area = Rect::from_min_max(bar.left_bottom(), stats.right_top());
+    ui.allocate_rect(full, Sense::hover());
+    let mut lost = formula_bar(&mut app.table_view, ui, bar, read_only, &theme, &mut acts);
+    if area.height() > row_h * 2.0 && area.width() > GUTTER + 40.0 {
+        lost |= cells(
+            &mut app.table_view,
+            ui,
+            area,
+            row_h,
+            read_only,
+            &theme,
+            &mut acts,
+        );
+    }
+    stats_line(&mut app.table_view, ui, stats, &theme);
+    // a click put a reference into the formula: the typing goes on
+    let pointing = app.table_view.pointing;
+    if !ctx.input(|i| i.pointer.primary_down()) {
+        app.table_view.pointing = false;
+    }
+    if lost && !pointing {
+        // before the click that took the keyboard selects something else
+        acts.insert(0, Act::Commit(0, 0));
+    }
+    let any = !acts.is_empty();
+    for act in acts {
+        if !matches!(act, Act::Edit { .. } | Act::Commit(..)) {
+            app.table_view.grab = true;
+        }
+        run(app, &ctx, index, act);
+    }
+    if any {
+        ctx.request_repaint();
+    }
+    let tv = &mut app.table_view;
+    if tv.grab {
+        if tv.editing.is_none() {
+            ctx.memory_mut(|m| m.request_focus(grid_id()));
+        }
+        tv.grab = ctx.input(|i| i.pointer.primary_down());
+    }
+    // the caret of the document goes along
+    if std::mem::take(&mut tv.follow) {
+        let cache = tv.cache.as_ref().expect("parsed");
+        let r = cache.record(tv.sel.caret.0);
+        let pos = match cache.parsed.fields.get(r) {
+            Some(f) => f
+                .get(tv.sel.caret.1)
+                .map_or(cache.parsed.records[r].end, |f| f.start),
+            None => cache.parsed.len,
+        };
+        let tab = &mut app.tabs[index];
+        tab.doc.set_caret(pos, false);
+        tab.view.reveal_caret = true;
+    }
+}
+
+/// The delimiter, the header row, the filter, and what changes the table.
+fn tool_bar(tv: &mut TableView, ui: &mut Ui, read_only: bool, acts: &mut Vec<Act>) {
+    ui.label("Delimiter:");
+    egui::ComboBox::from_id_salt("csv_delim")
+        .selected_text(tv.delim.label())
+        .show_ui(ui, |ui| {
+            for d in Delim::ALL {
+                ui.selectable_value(&mut tv.delim, d, d.label());
+            }
+        });
+    ui.checkbox(&mut tv.header, "First row is header");
+    ui.label("Filter:");
+    ui.add(egui::TextEdit::singleline(&mut tv.filter).desired_width(120.0));
+    let sorted = tv.sort.is_some();
+    if ui
+        .add_enabled(
+            sorted && !read_only,
+            egui::Button::new("Apply Sort to File"),
+        )
+        .on_hover_text("Reorder the rows of the document as they are shown")
+        .clicked()
+    {
+        acts.push(Act::SortToFile);
+    }
+    if ui
+        .add_enabled(sorted, egui::Button::new("Unsort"))
+        .clicked()
+    {
+        acts.push(Act::Sort(None));
+    }
+    let (r0, c0, r1, c1) = tv.sel.bounds();
+    ui.add_enabled_ui(!read_only && tv.cache.is_some(), |ui| {
+        ui.scroll_menu_button("Insert", |ui| {
+            insert_items(ui, r1 - r0 + 1, c1 - c0 + 1, acts);
+        });
+        ui.scroll_menu_button("Delete", |ui| {
+            delete_items(ui, r1 - r0 + 1, c1 - c0 + 1, acts);
+        });
+        ui.scroll_menu_button("Σ Sum", |ui| {
+            for (name, function) in [
+                ("Sum", "SUM"),
+                ("Average", "AVERAGE"),
+                ("Count", "COUNT"),
+                ("Smallest", "MIN"),
+                ("Largest", "MAX"),
+            ] {
+                if ui.button(name).clicked() {
+                    acts.push(Act::Total(function));
+                    ui.close();
+                }
+            }
+        })
+        .response
+        .on_hover_text("Add a formula below the selected cells, or below the column");
+    });
+}
+
+fn counted(what: &str, one: &str, many: &str, n: usize, place: &str) -> String {
+    let text = if n == 1 {
+        format!("{what} {one} {place}")
+    } else {
+        format!("{what} {n} {many} {place}")
+    };
+    text.trim_end().to_string()
+}
+
+fn insert_items(ui: &mut Ui, rows: usize, cols: usize, acts: &mut Vec<Act>) {
+    let (row, col) = (("Row", "Rows", rows), ("Column", "Columns", cols));
+    for ((one, many, n), place, act) in [
+        (row, "Above", Act::InsertRows { below: false }),
+        (row, "Below", Act::InsertRows { below: true }),
+        (col, "Left", Act::InsertCols { right: false }),
+        (col, "Right", Act::InsertCols { right: true }),
+    ] {
+        if ui.button(counted("Insert", one, many, n, place)).clicked() {
+            acts.push(act);
+            ui.close();
+        }
+    }
+}
+
+fn delete_items(ui: &mut Ui, rows: usize, cols: usize, acts: &mut Vec<Act>) {
+    for (one, many, n, act) in [
+        ("Row", "Rows", rows, Act::DeleteRows),
+        ("Column", "Columns", cols, Act::DeleteCols),
+    ] {
+        if ui.button(counted("Delete", one, many, n, "")).clicked() {
+            acts.push(act);
+            ui.close();
+        }
+    }
+}
+
+/// The menu of the cells, the row numbers and the column letters.
+fn context_menu(tv: &TableView, ui: &mut Ui, read_only: bool, acts: &mut Vec<Act>) {
+    let (r0, c0, r1, c1) = tv.sel.bounds();
+    let mut item = |ui: &mut Ui, on: bool, text: &str, key: &str, act: Act| {
+        let button = egui::Button::new(text).shortcut_text(key);
+        if ui.add_enabled(on, button).clicked() {
+            acts.push(act);
+            ui.close();
+        }
+    };
+    let edit = !read_only;
+    item(ui, edit, "Cut", "Ctrl+X", Act::Copy { cut: true });
+    item(ui, true, "Copy", "Ctrl+C", Act::Copy { cut: false });
+    item(ui, edit, "Paste", "Ctrl+V", Act::RequestPaste);
+    item(ui, edit, "Clear", "Del", Act::Clear);
+    item(ui, edit, "Fill Down", "Ctrl+D", Act::FillDown);
+    let formulas = tv.cache.as_ref().is_some_and(|c| {
+        c.results.keys().any(|(r, col)| {
+            (c0..=c1).contains(col)
+                && c.rows
+                    .get(r0..)
+                    .is_some_and(|rows| rows.iter().take(r1 - r0 + 1).any(|x| x == r))
+        })
+    });
+    item(
+        ui,
+        edit && formulas,
+        "Replace Formulas with Results",
+        "",
+        Act::Freeze,
+    );
+    ui.separator();
+    ui.add_enabled_ui(edit, |ui| {
+        insert_items(ui, r1 - r0 + 1, c1 - c0 + 1, acts);
+        delete_items(ui, r1 - r0 + 1, c1 - c0 + 1, acts);
+    });
+    ui.separator();
+    let col = tv.sel.caret.1;
+    for (text, asc) in [("Sort Ascending", true), ("Sort Descending", false)] {
+        if ui.button(text).clicked() {
+            acts.push(Act::Sort(Some((col, asc))));
+            ui.close();
+        }
+    }
+}
+
+fn summary(tv: &TableView, ui: &mut Ui) {
+    let cache = tv.cache.as_ref().expect("parsed");
+    let rows = cache.records() - usize::from(tv.header && cache.records() > 0);
+    let shown = cache.order.len();
+    let mut s = format!(
+        "{rows} rows × {} columns, separated by {}",
+        cache.parsed.cols,
+        match cache.delim {
+            '\t' => "tabs".to_string(),
+            d => format!("\"{d}\""),
+        }
+    );
+    if shown != rows {
+        s.push_str(&format!(" · {shown} shown"));
+    }
+    ui.horizontal(|ui| {
+        ui.add_space(6.0);
+        ui.label(RichText::new(s).weak());
+    });
+}
+
+/// The sums of the selected numbers, under the table.
+fn stats_line(tv: &mut TableView, ui: &mut Ui, rect: Rect, t: &Theme) {
+    if tv.stats.as_ref().is_none_or(|(sel, _)| *sel != tv.sel) {
+        let cache = tv.cache.as_ref().expect("parsed");
+        let (r0, c0, r1, c1) = tv.sel.bounds();
+        let (mut filled, mut n, mut sum) = (0usize, 0usize, 0.0);
+        let (mut min, mut max) = (f64::MAX, f64::MIN);
+        for &r in cache.rows.iter().take(r1 + 1).skip(r0) {
+            for c in c0..(c1 + 1).min(cache.parsed.cols) {
+                filled += usize::from(!cache.shown(r, c).is_empty());
+                if let Some(v) = cache.number(r, c) {
+                    n += 1;
+                    sum += v;
+                    min = min.min(v);
+                    max = max.max(v);
+                }
+            }
+        }
+        let show = |v| formula::show_number(v, cache.comma);
+        let text = match (filled, n) {
+            (0 | 1, _) => String::new(),
+            (_, 0) => format!("Count: {filled}"),
+            _ => format!(
+                "Sum: {}   Average: {}   Min: {}   Max: {}   Count: {filled}",
+                show(sum),
+                show(sum / n as f64),
+                show(min),
+                show(max),
+            ),
+        };
+        tv.stats = Some((tv.sel, text));
+    }
+    let text = tv.stats.as_ref().map_or("", |s| s.1.as_str());
+    let p = ui.painter_at(rect);
+    p.hline(rect.x_range(), rect.top(), Stroke::new(1.0, t.line));
+    if !text.is_empty() {
+        let font = egui::TextStyle::Body.resolve(ui.style());
+        let at = rect.left_center() + vec2(8.0, 0.0);
+        p.text(at, Align2::LEFT_CENTER, text, font, t.text);
+        crate::a11y::label(ui, Id::unique("csv_stats"), rect, text);
+    }
+}
+
+fn set_cursor(ctx: &egui::Context, id: Id, at: usize) {
+    let mut state = egui::text_edit::TextEditState::load(ctx, id).unwrap_or_default();
+    let end = egui::text::CCursor::new(at);
+    state
+        .cursor
+        .set_char_range(Some(egui::text::CCursorRange::one(end)));
+    state.store(ctx, id);
+}
+
+/// A field a cell is edited in.
+fn field(e: &mut Editing, ui: &mut Ui, id: Id, rect: Rect) -> egui::Response {
+    if e.focus {
+        let at = match e.pointed {
+            Some((start, len, _)) => start + len,
+            None => e.text.chars().count(),
+        };
+        set_cursor(ui.ctx(), id, at);
+    }
+    let edit = egui::TextEdit::singleline(&mut e.text)
+        .id(id)
+        .margin(egui::Margin::symmetric(4, 2))
+        .align(Align2::LEFT_CENTER)
+        .desired_width(rect.width() - 8.0)
+        .event_filter(EventFilter {
+            tab: true,
+            horizontal_arrows: true,
+            vertical_arrows: true,
+            escape: true,
+        });
+    let resp = ui.put(rect, edit);
+    if e.focus {
+        resp.request_focus();
+        e.focus = false;
+    }
+    if resp.changed() {
+        e.pointed = None;
+    }
+    resp
+}
+
+/// The name of the cell and its text, as the file has it. Returns whether
+/// it lost the keyboard to something else.
+fn formula_bar(
+    tv: &mut TableView,
+    ui: &mut Ui,
+    rect: Rect,
+    read_only: bool,
+    t: &Theme,
+    acts: &mut Vec<Act>,
+) -> bool {
+    let cache = tv.cache.as_ref().expect("parsed");
+    let caret = (cache.record(tv.sel.caret.0), tv.sel.caret.1);
+    let name = formula::cell_name(caret.0, caret.1);
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let name_rect = Rect::from_min_size(rect.min, vec2(GUTTER + 12.0, rect.height()));
+    ui.painter().text(
+        name_rect.center(),
+        Align2::CENTER_CENTER,
+        &name,
+        font,
+        t.text,
+    );
+    crate::a11y::label(ui, Id::unique("csv_cell_name"), name_rect, &name);
+    let at = Rect::from_min_max(
+        pos2(name_rect.right(), rect.top() + 2.0),
+        pos2(rect.right() - 6.0, rect.bottom() - 3.0),
+    );
+    let id = bar_editor_id();
+    if let Some(e) = &mut tv.editing {
+        let mine = e.place == Place::Bar;
+        // the field in the cell is drawn later, and asks for it then
+        let cells = !mine && std::mem::take(&mut e.focus);
+        let resp = field(e, ui, id, at);
+        e.focus = cells;
+        if resp.gained_focus() || resp.has_focus() {
+            e.place = Place::Bar;
+            e.typed = false;
+            e.focus = false;
+        }
+        return mine && resp.lost_focus();
+    }
+    tv.bar.clear();
+    tv.bar.push_str(cache.raw(caret.0, caret.1));
+    let edit = egui::TextEdit::singleline(&mut tv.bar)
+        .id(id)
+        .margin(egui::Margin::symmetric(4, 2))
+        .align(Align2::LEFT_CENTER)
+        .desired_width(at.width() - 8.0)
+        .interactive(!read_only);
+    let resp = ui.put(at, edit);
+    crate::a11y::rename(&resp, "Text of the cell");
+    if resp.has_focus() && !read_only {
+        acts.push(Act::Edit {
+            text: None,
+            place: Place::Bar,
+        });
+    }
+    false
+}
+
+/// The width that shows the texts of a column.
+fn fitting(cache: &Cache, ui: &Ui, font: &FontId, col: usize, most: f32) -> f32 {
+    let digit = ui.fonts_mut(|f| f.glyph_width(font, '0'));
+    let long = cache
+        .rows
+        .iter()
+        .take(200)
+        .map(|r| cache.shown(*r, col).chars().take(200).count())
+        .max()
+        .unwrap_or(0);
+    (long as f32 * digit + 14.0).clamp(56.0, most).round()
+}
+
+/// The table itself. Returns whether the field of a cell lost the keyboard
+/// to something else.
+fn cells(
+    tv: &mut TableView,
+    ui: &mut Ui,
+    area: Rect,
+    row_h: f32,
+    read_only: bool,
+    t: &Theme,
+    acts: &mut Vec<Act>,
+) -> bool {
+    let ctx = ui.ctx().clone();
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let cache = tv.cache.as_ref().expect("parsed");
+    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let header = usize::from(tv.header && rows > 0);
+    while tv.widths.len() < cols {
+        let c = tv.widths.len();
+        tv.widths.push(fitting(cache, ui, &font, c, 240.0));
+    }
+    tv.widths.truncate(cols);
+    // the left edge of each column, the new one's and the end
+    let mut xs = Vec::with_capacity(cols + 2);
+    let mut x = 0.0;
+    for w in tv.widths.iter().copied().chain([NEW_COL]) {
+        xs.push(x);
+        x += w;
+    }
+    xs.push(x);
+
+    let letters = Rect::from_min_size(
+        area.min + vec2(GUTTER, 0.0),
+        vec2(area.width() - GUTTER, row_h),
+    );
+    let frozen = letters.translate(vec2(0.0, row_h));
+    let top = row_h * (1 + header) as f32;
+    let body = Rect::from_min_max(area.min + vec2(GUTTER, top), area.max);
+    let gutter = Rect::from_min_max(
+        area.min + vec2(0.0, row_h),
+        pos2(body.left(), area.bottom()),
+    );
+
+    // ----- where it is scrolled to -----
+    let (caret_r, caret_c) = tv.sel.caret;
+    let mut scroll = egui::ScrollArea::both()
+        .id_salt(("csv_table", tv.tab))
+        .auto_shrink([false, false]);
+    if std::mem::take(&mut tv.reveal) && tv.view != Vec2::ZERO {
+        let into = |offset: f32, view: f32, a: f32, b: f32| {
+            if a < offset || b - a > view {
+                a
+            } else if b > offset + view {
+                b - view
+            } else {
+                offset
+            }
+        };
+        let mut to = tv.offset;
+        to.x = into(to.x, tv.view.x, xs[caret_c], xs[caret_c + 1]);
+        if std::mem::take(&mut tv.top) {
+            to.y = 0.0;
+        } else if caret_r >= header {
+            let y = (caret_r - header) as f32 * row_h;
+            to.y = into(to.y, tv.view.y, y, y + row_h);
+        }
+        if to != tv.offset {
+            scroll = scroll.scroll_offset(to);
+        }
+    }
+    // the rows below the header, and the empty one for a new record
+    let size = vec2(x, (rows - header + 1) as f32 * row_h);
+    let mut body_ui = ui.new_child(egui::UiBuilder::new().max_rect(body));
+    body_ui.set_clip_rect(body.intersect(ui.clip_rect()));
+    let out = scroll.show_viewport(&mut body_ui, |ui, _| {
+        ui.set_min_size(size);
+        ui.interact(ui.clip_rect(), grid_id(), Sense::click_and_drag())
+    });
+    let resp = out.inner;
+    let offset = out.state.clamped_offset();
+    tv.offset = offset;
+    tv.view = out.inner_rect.size();
+    let body = body.intersect(out.inner_rect);
+    let focused = ctx.memory(|m| m.has_focus(grid_id()));
+    if focused {
+        let filter = EventFilter {
+            tab: true,
+            horizontal_arrows: true,
+            vertical_arrows: true,
+            escape: true,
+        };
+        ctx.memory_mut(|m| m.set_focus_lock_filter(grid_id(), filter));
+    }
+
+    // ----- where things are -----
+    let col_at = |x: f32| {
+        let x = x - body.left() + offset.x;
+        xs[..=cols].partition_point(|l| *l <= x).saturating_sub(1)
+    };
+    let row_at = |y: f32| {
+        if header == 1 && y < body.top() && offset.y <= 0.0 {
+            return 0;
+        }
+        let y = (y - body.top() + offset.y).max(0.0);
+        ((y / row_h) as usize + header).min(rows)
+    };
+    let row_y = |r: usize| {
+        if r < header {
+            frozen.top()
+        } else {
+            body.top() + ((r - header) as f64 * row_h as f64 - offset.y as f64) as f32
+        }
+    };
+    let col_x = |c: usize| body.left() + xs[c] - offset.x;
+    let cell_rect = |r: usize, c: usize| {
+        Rect::from_min_max(
+            pos2(col_x(c), row_y(r)),
+            pos2(col_x(c + 1), row_y(r) + row_h),
+        )
+    };
+    let first_row = (offset.y / row_h) as usize + header;
+    let last_row = (first_row + (body.height() / row_h) as usize + 1).min(rows);
+    let (first_col, last_col) = (col_at(body.left()), col_at(body.right()));
+
+    // ----- the pointer -----
+    let shift = ctx.input(|i| i.modifiers.shift);
+    let press = |r: &egui::Response| {
+        r.is_pointer_button_down_on() && ctx.input(|i| i.pointer.primary_down())
+    };
+    let frozen_resp = (header == 1).then(|| {
+        ui.interact(
+            frozen,
+            Id::unique("csv_header_row"),
+            Sense::click_and_drag(),
+        )
+    });
+    let at_pointer = |p: Pos2| (row_at(p.y), col_at(p.x));
+    for r in [Some(&resp), frozen_resp.as_ref()].into_iter().flatten() {
+        let Some(p) = r.interact_pointer_pos() else {
+            continue;
+        };
+        let down = press(r);
+        // a click that came and went within a frame
+        if down || (r.clicked() && !tv.pressed) {
+            let begins = !std::mem::replace(&mut tv.pressed, down);
+            let at = if header == 1 && r.id != grid_id() {
+                // held in the header, the pointer may go down into the rows
+                (if p.y < body.top() { 0 } else { row_at(p.y) }, col_at(p.x))
+            } else {
+                at_pointer(p)
+            };
+            let cell = (cache.record(at.0), at.1);
+            if let Some(e) = tv.editing.as_mut() {
+                if point(&ctx, e, cell, begins) {
+                    tv.pointing = true;
+                    continue;
+                }
+            }
+            if begins {
+                tv.grab = true;
+            }
+            let sel = Sel {
+                anchor: if begins && !shift { at } else { tv.sel.anchor },
+                caret: at,
+            };
+            if begins || sel != tv.sel {
+                acts.push(Act::Select(sel));
+                if down {
+                    ctx.request_repaint();
+                }
+            }
+        }
+        if r.secondary_clicked() {
+            let at = at_pointer(p);
+            if !tv.sel.has(at.0, at.1) {
+                tv.sel = Sel::cell(at);
+                tv.follow = true;
+            }
+            tv.grab = true;
+        }
+        if r.double_clicked() && tv.editing.is_none() {
+            acts.push(Act::Edit {
+                text: None,
+                place: Place::Cell,
+            });
+        }
+    }
+
+    // ----- the cells -----
+    let grid_line = Stroke::new(1.0, t.line.gamma_multiply(0.7));
+    let a11y = crate::a11y::enabled(&ctx);
+    let ui_painter = ui.painter().clone();
+    ui_painter.rect_filled(area, 0.0, t.ctrl_bg);
+    let body_painter = ui.painter_at(body);
+    let frozen = Rect::from_min_max(frozen.min, pos2(body.right(), frozen.bottom()));
+    let frozen_painter = ui.painter_at(frozen);
+    let editing_at = tv.editing.as_ref().map(|e| e.at);
+    let strong = t.soft_bg;
+    let visible = (0..header).chain(first_row..=last_row);
+    for r in visible.clone() {
+        let record = cache.record(r);
+        let p = if r < header {
+            frozen_painter.rect_filled(frozen, 0.0, strong);
+            &frozen_painter
+        } else {
+            &body_painter
+        };
+        for c in first_col..=last_col {
+            let rect = cell_rect(r, c);
+            let selected = tv.sel.has(r, c);
+            if selected && tv.sel.anchor != tv.sel.caret {
+                p.rect_filled(rect, 0.0, t.link.gamma_multiply(0.16));
+            }
+            p.hline(rect.x_range(), rect.bottom() - 0.5, grid_line);
+            p.vline(rect.right() - 0.5, rect.y_range(), grid_line);
+            let shown = match (&tv.editing, editing_at == Some((record, c))) {
+                (Some(e), true) => e.text.as_str(),
+                _ => cache.shown(record, c),
+            };
+            let result = cache.results.get(&(record, c));
+            if a11y && r < rows && c < cols {
+                let id = Id::unique(("csv_cell", record, c));
+                let seen = rect.intersect(p.clip_rect());
+                if seen.is_positive() {
+                    crate::a11y::label(ui, id, seen, shown);
+                }
+            }
+            if shown.is_empty() {
+                continue;
+            }
+            let text: String = shown
+                .chars()
+                .take(SHOWN_CHARS)
+                .map(|c| if c == '\n' || c == '\r' { ' ' } else { c })
+                .collect();
+            let colour = match result {
+                Some(s) if s.error.is_some() => t.error,
+                _ => t.text,
+            };
+            let galley = p.layout_no_wrap(text, font.clone(), colour);
+            let right = r >= header && cache.number(record, c).is_some();
+            let inner = rect.shrink2(vec2(5.0, 0.0));
+            let x = if right {
+                (inner.right() - galley.size().x).max(inner.left())
+            } else {
+                inner.left()
+            };
+            let y = rect.center().y - galley.size().y / 2.0;
+            p.with_clip_rect(p.clip_rect().intersect(rect.shrink2(vec2(2.0, 0.0))))
+                .galley(pos2(x, y), galley, colour);
+        }
+    }
+    // the outline of the selection, and of the cell the keys go to
+    let (r0, c0, r1, c1) = tv.sel.bounds();
+    let accent = if focused || tv.editing.is_some() {
+        t.link
+    } else {
+        t.dim_text
+    };
+    let outline = |a: (usize, usize), b: (usize, usize), w: f32| {
+        let rect = cell_rect(a.0, a.1).union(cell_rect(b.0, b.1));
+        // an outline from the frozen header into rows scrolled away
+        let p = if a.0 < header && b.0 < header {
+            &frozen_painter
+        } else {
+            &body_painter
+        };
+        p.rect_stroke(
+            rect.shrink(0.5),
+            0.0,
+            Stroke::new(w, accent),
+            StrokeKind::Inside,
+        );
+    };
+    if r0 < header && r1 >= header {
+        outline((header, c0), (r1, c1), 1.0);
+        outline((0, c0), (0, c1), 1.0);
+    } else {
+        outline((r0, c0), (r1, c1), 1.0);
+    }
+    outline(tv.sel.caret, tv.sel.caret, 2.0);
+
+    // ----- the row numbers -----
+    let gutter_resp = ui.interact(gutter, Id::unique("csv_rows"), Sense::click_and_drag());
+    ui_painter.rect_filled(gutter, 0.0, t.bg);
+    let numbers = ui.painter_at(gutter);
+    let below = ui.painter_at(Rect::from_min_max(
+        pos2(gutter.left(), body.top()),
+        gutter.max,
+    ));
+    let small = FontId::proportional((font.size - 1.5).max(8.0));
+    for r in visible {
+        let rect = Rect::from_min_size(pos2(gutter.left(), row_y(r)), vec2(GUTTER, row_h));
+        let p = if r < header { &numbers } else { &below };
+        if (r0..=r1).contains(&r) {
+            p.rect_filled(rect, 0.0, t.hot_bg);
+        }
+        p.hline(rect.x_range(), rect.bottom() - 0.5, grid_line);
+        let name = if r < rows {
+            (cache.rows[r] + 1).to_string()
+        } else {
+            "+".to_string()
+        };
+        p.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            &name,
+            small.clone(),
+            t.dim_text,
+        );
+        let seen = rect.intersect(p.clip_rect());
+        if a11y && seen.is_positive() {
+            let id = Id::unique(("csv_row", r));
+            let label = if r < rows {
+                format!("Row {name}")
+            } else {
+                "New Row".to_string()
+            };
+            crate::a11y::label(ui, id, seen, &label);
+        }
+    }
+    let last = (rows.saturating_sub(1), cols.saturating_sub(1));
+    if let Some(p) = gutter_resp.interact_pointer_pos() {
+        let row = if header == 1 && p.y < body.top() {
+            0
+        } else {
+            row_at(p.y)
+        };
+        let down = press(&gutter_resp);
+        if down || (gutter_resp.clicked() && !tv.pressed) {
+            let begins = !std::mem::replace(&mut tv.pressed, down);
+            let from = if begins && !shift {
+                row
+            } else {
+                tv.sel.anchor.0
+            };
+            let sel = Sel {
+                anchor: (from, last.1),
+                caret: (row, 0),
+            };
+            if begins || sel != tv.sel {
+                acts.push(Act::Select(sel));
+            }
+            tv.grab = true;
+        }
+        if gutter_resp.secondary_clicked() && !(tv.sel.has(row, 0) && tv.sel.has(row, last.1)) {
+            tv.sel = Sel {
+                anchor: (row, last.1),
+                caret: (row, 0),
+            };
+        }
+    }
+
+    // ----- the column letters -----
+    let letters = Rect::from_min_max(letters.min, pos2(body.right(), letters.bottom()));
+    let corner = Rect::from_min_size(area.min, vec2(GUTTER, row_h));
+    ui_painter.rect_filled(corner.union(letters), 0.0, t.bg);
+    ui_painter.hline(area.x_range(), letters.bottom() - 0.5, grid_line);
+    let corner_resp = ui.interact(corner, Id::unique("csv_corner"), Sense::click());
+    crate::a11y::button(&corner_resp, "Select All Cells");
+    if corner_resp.hovered() {
+        ui_painter.rect_filled(corner, 0.0, t.hot_bg);
+    }
+    if corner_resp.clicked() {
+        acts.push(Act::Select(Sel {
+            anchor: last,
+            caret: (0, 0),
+        }));
+        tv.grab = true;
+    }
+    let p = ui.painter_at(letters);
+    let mut menus = vec![resp, gutter_resp];
+    menus.extend(frozen_resp);
+    let mut resize: Option<(usize, f32)> = None;
+    for c in first_col..=last_col {
+        let rect = Rect::from_min_max(
+            pos2(col_x(c), letters.top()),
+            pos2(col_x(c + 1), letters.bottom()),
+        );
+        let seen = rect.intersect(letters);
+        if !seen.is_positive() {
+            continue;
+        }
+        let resp = ui.interact(seen, Id::unique(("csv_col", c)), Sense::click_and_drag());
+        if (c0..=c1).contains(&c) || resp.hovered() {
+            p.rect_filled(rect, 0.0, t.hot_bg);
+        }
+        p.vline(rect.right() - 0.5, rect.y_range(), grid_line);
+        let new = c == cols;
+        let name = if new { "+".into() } else { column_name(c) };
+        p.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            &name,
+            small.clone(),
+            t.dim_text,
+        );
+        let label = if new {
+            "New Column".to_string()
+        } else {
+            format!("Column {name}")
+        };
+        crate::a11y::button(&resp, &label);
+        if let Some(at) = resp.interact_pointer_pos() {
+            let to = col_at(at.x);
+            let down = press(&resp);
+            if down || (resp.clicked() && !tv.pressed) {
+                let begins = !std::mem::replace(&mut tv.pressed, down);
+                let from = if begins && !shift {
+                    to
+                } else {
+                    tv.sel.anchor.1
+                };
+                let sel = Sel {
+                    anchor: (last.0, from),
+                    caret: (0, to),
+                };
+                if begins || sel != tv.sel {
+                    acts.push(Act::Select(sel));
+                }
+                tv.grab = true;
+            }
+            if resp.secondary_clicked() && !(tv.sel.has(0, c) && tv.sel.has(last.0, c)) {
+                tv.sel = Sel {
+                    anchor: (last.0, c),
+                    caret: (0, c),
+                };
+            }
+        }
+        menus.push(resp);
+        if new {
+            continue;
+        }
+        // sorts by the column
+        let sorted = tv.sort.filter(|s| s.0 == c).map(|s| s.1);
+        let button = Rect::from_center_size(
+            pos2(rect.right() - 14.0, rect.center().y),
+            vec2(14.0, row_h - 4.0),
+        );
+        let seen = button.intersect(letters);
+        if seen.is_positive() {
+            let resp = ui
+                .interact(seen, Id::unique(("csv_sort", c)), Sense::click())
+                .on_hover_text("Sort by this column: up, down, or as in the file");
+            crate::a11y::button(&resp, &format!("Sort by column {name}"));
+            if resp.hovered() {
+                p.rect_filled(button, 2.0, t.soft_bg);
+            }
+            sort_arrow(&p, button.center(), sorted, t);
+            if resp.clicked() {
+                acts.push(Act::Sort(match sorted {
+                    None => Some((c, true)),
+                    Some(true) => Some((c, false)),
+                    Some(false) => None,
+                }));
+            }
+        }
+        // its right edge is dragged to size it
+        let edge = Rect::from_min_max(
+            pos2(rect.right() - 4.0, rect.top()),
+            pos2(rect.right() + 3.0, rect.bottom()),
+        )
+        .intersect(letters);
+        if edge.is_positive() {
+            let resp = ui
+                .interact(edge, Id::unique(("csv_edge", c)), Sense::click_and_drag())
+                .on_hover_and_drag_cursor(egui::CursorIcon::ResizeColumn);
+            crate::a11y::hidden(&resp);
+            if resp.double_clicked() {
+                resize = Some((c, fitting(cache, ui, &font, c, 600.0)));
+            } else if let Some(at) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
+                resize = Some((c, (at.x - rect.left()).max(MIN_WIDTH)));
+            }
+        }
+    }
+    if let Some((c, w)) = resize {
+        tv.widths[c] = w;
+    }
+    if !ctx.input(|i| i.pointer.primary_down()) {
+        tv.pressed = false;
+    }
+
+    // ----- hints and menus -----
+    if let Some(p) = menus[0].hover_pos() {
+        let (r, c) = at_pointer(p);
+        let result = cache.results.get(&(cache.record(r), c));
+        if let Some(why) = result.and_then(|s| s.error) {
+            menus[0].clone().on_hover_text_at_pointer(why);
+        }
+    }
+    for resp in &menus {
+        resp.scroll_context_menu(|ui| context_menu(tv, ui, read_only, acts));
+    }
+
+    // ----- the cell being edited, over the others -----
+    // the press and the release both take the keyboard from the formula
+    let refocus = tv.pointing;
+    if let Some(e) = tv.editing.as_mut().filter(|_| refocus) {
+        e.focus = true;
+    }
+    let Some(e) = tv.editing.as_mut().filter(|e| e.place == Place::Cell) else {
+        return false;
+    };
+    let row = cache.rows.iter().position(|r| *r == e.at.0);
+    let row = row.unwrap_or(rows);
+    let mut rect = cell_rect(row, e.at.1.min(cols));
+    let clip = if row < header { frozen } else { body };
+    let long = e.text.chars().count() as f32 * font.size * 0.62 + 20.0;
+    rect.max.x = rect
+        .right()
+        .max((rect.left() + long).min(clip.right()))
+        .max(rect.left() + 60.0);
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+    child.set_clip_rect(clip);
+    child.painter().rect_filled(rect, 0.0, t.ctrl_bg);
+    let resp = field(e, &mut child, cell_editor_id(), rect);
+    resp.lost_focus() && !refocus
+}
+
+/// A click on a cell while a formula waits for one: its name goes into the
+/// formula, or the range up to it while the pointer is held.
+fn point(ctx: &egui::Context, e: &mut Editing, cell: At, begins: bool) -> bool {
+    if !formula::is_formula(&e.text) && e.text != "=" {
+        return false;
+    }
+    let (start, len, from) = match e.pointed {
+        Some(p) if !begins => p,
+        // another cell instead of the one before
+        Some((start, len, _)) => (start, len, cell),
+        None if !begins => return false,
+        None => {
+            let id = match e.place {
+                Place::Cell => cell_editor_id(),
+                Place::Bar => bar_editor_id(),
+            };
+            let at = egui::text_edit::TextEditState::load(ctx, id)
+                .and_then(|s| s.cursor.char_range())
+                .map_or(usize::MAX, |r| usize::from(r.primary.index));
+            let at = at.min(e.text.chars().count());
+            let before = e.text.chars().take(at).filter(|c| *c != ' ').last();
+            if !before.is_some_and(|c| "=(+-*/^&,;<>:".contains(c)) {
+                return false;
+            }
+            (at, 0, cell)
+        }
+    };
+    let name = if from == cell {
+        formula::cell_name(cell.0, cell.1)
+    } else {
+        let (a, b) = (from, cell);
+        format!(
+            "{}:{}",
+            formula::cell_name(a.0.min(b.0), a.1.min(b.1)),
+            formula::cell_name(a.0.max(b.0), a.1.max(b.1))
+        )
+    };
+    let chars: Vec<char> = e.text.chars().collect();
+    let end = (start + len).min(chars.len());
+    e.text = chars[..start.min(end)]
+        .iter()
+        .copied()
+        .chain(name.chars())
+        .chain(chars[end..].iter().copied())
+        .collect();
+    e.pointed = Some((start, name.chars().count(), from));
+    e.focus = true;
+    true
+}
+
+/// Up, down, or both when the column is not sorted by.
+fn sort_arrow(p: &egui::Painter, at: Pos2, sorted: Option<bool>, t: &Theme) {
+    let triangle = |y: f32, up: bool, colour| {
+        let tip = if up { -3.0 } else { 3.0 };
+        let points = vec![
+            at + vec2(-3.5, y),
+            at + vec2(3.5, y),
+            at + vec2(0.0, y + tip),
+        ];
+        p.add(egui::Shape::convex_polygon(points, colour, Stroke::NONE));
+    };
+    match sorted {
+        Some(up) => triangle(if up { 1.5 } else { -1.5 }, up, t.text),
+        None => {
+            triangle(-1.0, true, t.disabled_text);
+            triangle(1.0, false, t.disabled_text);
+        }
+    }
+}

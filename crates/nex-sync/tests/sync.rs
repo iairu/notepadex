@@ -40,6 +40,7 @@ fn open(id: &str, name: &str, bytes: &[u8]) -> Action {
         name: name.into(),
         bytes: bytes.to_vec(),
         base: None,
+        file: None,
     }
 }
 
@@ -686,6 +687,7 @@ fn edits_made_while_the_application_was_closed_are_merged() {
             name: "plan.md".into(),
             bytes: b"one\n2\n3!\n".to_vec(),
             base: Some(b"one\n2\nthree\n".to_vec()),
+            file: None,
         }]
     );
 

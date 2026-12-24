@@ -205,6 +205,9 @@ registry = ["nex-ext/net"]
 
 # The interface tests (src/uitest): the program itself, run without a window.
 [dev-dependencies]
+# What a screen reader makes of the tree (src/a11y_text_tests.rs), in the
+# version egui_kittest has.
+accesskit_consumer = "0.39"
 egui_kittest = { version = "0.38", default-features = false, features = ["eframe"] }
 rfd = { path = "../nex-dialogs", package = "nex-dialogs", features = ["script"] }
 

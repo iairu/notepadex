@@ -333,6 +333,9 @@ pub struct App {
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
+    /// The errors the tasks wrote (crate::build_errors).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub build_errors: crate::build_errors::BuildErrors,
     /// Run > Tests: the Test Explorer (crate::test_explorer).
     pub tests: crate::test_explorer::TestExplorer,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
@@ -1103,7 +1106,9 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
-        ctx.add_plugin(crate::a11y::FieldNames);
+        ctx.add_plugin(crate::a11y::Outputs::default());
+        #[cfg(target_arch = "wasm32")]
+        crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::motion::Wheel);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
@@ -1327,6 +1332,8 @@ impl App {
             kanban: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            build_errors: Default::default(),
             tests: Default::default(),
             repl: Default::default(),
             scripts: Default::default(),
@@ -2207,6 +2214,10 @@ impl App {
             );
             return false;
         }
+        // a file of somebody else's folder is saved there
+        if !ask && crate::collab::save(self, index) {
+            return true;
+        }
         // a huge file: in the background (crate::huge_view)
         let shown = crate::views::document_index(self, index);
         if crate::huge_view::shows(self, shown) {
@@ -2255,6 +2266,7 @@ impl App {
         // a copy of a remote file goes to its server
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
+        crate::collab::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
@@ -3061,7 +3073,7 @@ impl App {
         let tv = crate::csv_view::CMD_TABLE_VIEW;
         if ui
             .button(check(self.command_checked(tv), crate::csv_view::TITLE))
-            .on_hover_text("Show a CSV or TSV file as a table with sortable columns")
+            .on_hover_text("Edit a CSV or TSV file as a spreadsheet, with formulas")
             .clicked()
         {
             *clicked = Some(tv);
@@ -3256,6 +3268,7 @@ impl App {
             }
             crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
             crate::help::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Help),
+            crate::collab::CMD_PANEL => self.panels.is_open(crate::panels::Panel::SharedProject),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
@@ -4109,6 +4122,11 @@ impl eframe::App for App {
         crate::bench::input(self, ctx, raw_input);
     }
 
+    #[cfg(target_arch = "wasm32")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::a11y_web::input(raw_input);
+    }
+
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -4252,6 +4270,8 @@ impl App {
         crate::explorer::take_keys(self, &ctx);
         // the Data Tree's own keys, while it has the keyboard
         crate::data_view::take_keys(self, &ctx);
+        // the CSV table's own keys, while it has the keyboard
+        crate::csv_view::take_keys(self, &ctx);
         crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
@@ -4755,6 +4775,35 @@ impl App {
     }
 
     /// [`App::editor_pane`]: when it fails, the other tabs still work.
+    /// Finds the headings and functions of document `doc_index`, which the
+    /// web app's text for screen readers has as headings. AccessKit has none
+    /// in a text field, so elsewhere nobody would read them.
+    fn headings(&mut self, ctx: &egui::Context, index: usize, doc_index: usize) {
+        const MAX: usize = 4 << 20;
+        if !(crate::platform::IS_WEB || cfg!(test)) || !crate::a11y::enabled(ctx) {
+            return;
+        }
+        let language = crate::lsp::language_of(self, doc_index);
+        let (id, doc) = (self.tabs[doc_index].id, &self.tabs[doc_index].doc);
+        if doc.len_bytes() > MAX || self.pace.busy(id, doc) {
+            return;
+        }
+        let ask = crate::syntax::Ask::Soon;
+        let outline = self.syntax.outline(id, language, doc, ask);
+        let found = crate::a11y_text::Found {
+            revision: doc.revision(),
+            language: language.name,
+            outline: outline.map_or(0, |o| std::sync::Arc::as_ptr(&o) as usize),
+        };
+        let known = &self.tabs[index].view.headings;
+        if known.as_ref().is_some_and(|h| h.found == found) {
+            return;
+        }
+        let symbols = crate::panels::document_symbols(self, doc_index);
+        let headings = crate::a11y_text::Headings::of(found, &symbols);
+        self.tabs[index].view.headings = Some(std::sync::Arc::new(headings));
+    }
+
     fn guarded_pane(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let name = format!("editor of tab {}", self.tabs[index].id);
         crate::crash::area(ui, &name, |ui| self.editor_pane(ui, index, commands));
@@ -4868,6 +4917,9 @@ impl App {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
+            // the errors of the tasks run
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::build_errors::prepare(self, index, doc_index);
             // Preferences > Highlighting > Incorrect Syntax
             crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
         }
@@ -4924,6 +4976,7 @@ impl App {
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
         });
         crate::minimap::prepare(self, index, doc_index, smart);
+        self.headings(ui.ctx(), index, doc_index);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
         let plugin_entries = crate::nexplugins::context_menu(self);
