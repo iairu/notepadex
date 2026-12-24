@@ -610,6 +610,11 @@ fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     (config, error)
 }
 
+/// The settings that say what may be installed.
+pub(crate) fn install_config(app: &mut App, ctx: &egui::Context) -> Config {
+    load_config(native(app, ctx).config_path.as_ref()).0
+}
+
 pub(crate) fn to_lsp(doc: &Document, pos: usize) -> Position {
     let (line, character) = doc.pos_to_utf16(pos.min(doc.len_chars()));
     Position {
@@ -1005,6 +1010,10 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             text,
             choices,
         } => crate::lsp_features::question(app, ctx, question, server, text, choices),
+        Event::AskInstall { server, offer } => {
+            use crate::lsp_features::Offered;
+            crate::lsp_features::ask_install(app, ctx, Offered::Server(server), &offer);
+        }
         Event::Message { server, text } => app.notify(ctx, format!("{server}: {text}")),
         Event::Installed { server, result } => match result {
             Ok(()) => {
