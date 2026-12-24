@@ -28,4 +28,4 @@ description: Formatera dokument i NotepadEX med Prettier, språkservern eller en
 }</code></pre>
 <p><code>"formatter"</code> är <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, ett externt kommando (det får texten på sin standardinmatning, och <code>{buffer_path}</code> i dess argument är filens sökväg) eller en lista med sådana, som körs efter varandra.</p>
 <p>Formateringen är ett enda ångrasteg: <kbd>Ctrl+Z</kbd> tar tillbaka den.</p>
-<div class="callout"><p>Formatering kräver skrivbordsprogrammet; webbappen har inga formaterare.</p></div>
+<div class="callout"><p>Webbappen formaterar med sina inbyggda <a href="/docs/code/language-servers/">språkservrar</a>: JSON, CSS, HTML, JavaScript, TypeScript och YAML. Prettier och de andra formateringsprogrammen kräver skrivbordsprogrammet.</p></div>

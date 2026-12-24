@@ -8,7 +8,7 @@ description: NotepadEX в Windows с файлами внутри WSL: откры
 
 <h2>Открытие файлов</h2>
 <ul>
-<li><b>Из оболочки WSL:</b> введите <code>notepadex file.txt</code> или <code>nex .</code>, чтобы открыть текущую папку как проект (<code>nex</code> — короткая форма <code>notepadex</code>). Установщик добавляет папку <code>bin</code> NotepadEX в <code>PATH</code> Windows, который WSL добавляет в <code>PATH</code> каждого дистрибутива; скрипт <code>notepadex</code> оттуда преобразует пути Linux в пути Windows и запускает NotepadEX, не занимая оболочку. С портативным .zip добавьте его папку <code>bin</code> в <code>PATH</code> сами.</li>
+<li><b>Из оболочки WSL:</b> введите <code>notepadex file.txt</code> или <code>nex .</code>, чтобы открыть текущую папку как проект (<code>nex</code> — короткая форма <code>notepadex</code>). Установщик добавляет папку <code>bin</code> NotepadEX в <code>PATH</code> Windows, который WSL добавляет в <code>PATH</code> каждого дистрибутива; скрипт <code>notepadex</code> оттуда преобразует пути Linux в пути Windows и запускает NotepadEX, не занимая оболочку. С портативным .zip добавьте его папку <code>bin</code> в <code>PATH</code> сами. Сначала включите команды; см. <a href="/docs/getting-started/command-line/">Командная строка</a>.</li>
 <li><b>Из Windows:</b> «Файл &gt; Открыть», «Папка как Проект» и командная строка принимают пути вида <code>\\wsl.localhost\&lt;distro&gt;\…</code> и <code>\\wsl$\&lt;distro&gt;\…</code>. Они находятся на вашем компьютере, поэтому предупреждение о сетевом пути для них не показывается.</li>
 </ul>
 <p>Сохранение записывает файл на месте, поэтому его владелец и права, например бит исполнения у скрипта, остаются прежними, как и концы строк.</p>

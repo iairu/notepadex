@@ -83,7 +83,8 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <p>Elsőként a <code>PATH</code> változóban lévő szervert használja. A Dockból vagy az alkalmazások menüjéből indított alkalmazások rövidebb <code>PATH</code> változót kaphatnak, mint a terminál; ha a <code>~/.cargo/bin</code>, a <code>~/go/bin</code> mappába vagy nvm-mel telepített szerver nem található, adja meg a teljes elérési útját <code>command</code> értékként az <code>lsp.json</code> fájlban, vagy indítsa a NotepadEX-et terminálból.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>A webalkalmazásban nincsenek nyelvi szerverek: a böngésző nem tud programokat indítani. A kiemelés, a szintaxisfán alapuló Függvénylista és a szókiegészítés továbbra is működik.</p>
+<p>A webalkalmazásban ezekhez van nyelvi szerver: <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> és <b>TypeScript</b>, <b>TOML</b> és <b>YAML</b>. Az alkalmazás részei, és a böngészőben futnak, így nincs mit telepíteni, és a szöveg nem kerül sehova. Egy szerver akkor töltődik le, amikor először nyit meg egy fájlt a nyelvén, utána internet nélkül is működik. Az olyan fájlokhoz, mint a <code>package.json</code> és a <code>Cargo.toml</code>, a szerver a fájl sémáját is letölti a <code>schemastore.org</code> oldalról.</p>
+<p>Ha a projekt mappáját munkaterületként nyitja meg, a szerverek a többi fájljában is keresnek: a definíciók, a hivatkozások és az átnevezés fájlokon át működnek, a TypeScript pedig olvassa a <code>node_modules</code> csomagjainak típusait. Az önmagában megnyitott fájl csak magában áll. Más nyelvekhez az asztali program kell, mert a böngésző nem tud programokat indítani.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

@@ -2,14 +2,18 @@
 //! the Debugger and Watch panels, the Edit Breakpoint dialog and the
 //! `debug.json` scenarios.
 
+mod low_level;
+
 use super::dap_ext::{self, Build};
 use super::*;
 use crate::ext_host;
 use crate::motion::UiExt as _;
 use egui::RichText;
+use nex_core::ssh::Server;
 use nex_ext_host::dap::{
-    AdapterStart, Capabilities, Command, ExceptionChoice, ExceptionFilter, ExceptionInfo, Frame,
-    Session, SessionStart, SourceBreakpoint, Thread, Update, Variable, Watch,
+    Access, AdapterStart, Capabilities, Command, DataBreakpoint, DataTarget, ExceptionChoice,
+    ExceptionFilter, ExceptionInfo, Frame, Session, SessionStart, SourceBreakpoint, Thread, Update,
+    Variable, Watch,
 };
 use nex_ext_host::{
     DebugConfig, DebugRequest, DebugTaskDefinition, ExtensionInfo, LaunchRequest,
@@ -26,6 +30,11 @@ enum Job {
     /// Scenarios the extensions' debug locators made of the project's
     /// tasks.
     Located(Vec<Scenario>),
+    /// The scenario files of a server's folder: their text, by file, or
+    /// `None` if they could not be read.
+    Files(PathBuf, Option<Vec<(PathBuf, String)>>),
+    /// Show this file (one that was just made on a server).
+    Open(PathBuf),
     /// A session started (its name), or why not.
     Started(String, Result<Session, String>),
 }
@@ -180,8 +189,16 @@ struct Run {
     thread: i64,
     /// What the selected thread stopped on.
     exception: Option<ExceptionInfo>,
-    /// Why a value was not changed.
+    /// Why a value was not changed, or cannot be paused on.
     not_set: Option<String>,
+    /// The value whose change paused the program: `count: 3 → 4`.
+    changed: Option<String>,
+    /// The breakpoints on values.
+    data: Vec<DataBreakpoint>,
+    memory: low_level::RunMemory,
+    code: low_level::RunCode,
+    /// The scopes that are read only when opened (registers) and are open.
+    open_scopes: HashSet<String>,
 }
 
 /// After variables were read again: those that were open are read again
@@ -271,7 +288,31 @@ impl Run {
             thread: 0,
             exception: None,
             not_set: None,
+            changed: None,
+            data: Vec::new(),
+            memory: Default::default(),
+            code: Default::default(),
+            open_scopes: HashSet::new(),
         }
+    }
+
+    /// The address of the instruction the selected frame is at.
+    fn pointer(&self) -> Option<u64> {
+        let frame = self.frames.iter().find(|f| Some(f.id) == self.frame)?;
+        frame.pointer
+    }
+
+    /// New scopes are shown: those that were opened by hand open again.
+    fn new_scopes(&mut self, scopes: Vec<(Variable, Vec<Variable>)>) {
+        self.children.clear();
+        self.expanded.clear();
+        for (s, vars) in &scopes {
+            if vars.is_empty() && s.reference != 0 && self.open_scopes.contains(&s.name) {
+                self.expanded.insert(s.reference);
+                self.send(Command::Expand(s.reference));
+            }
+        }
+        self.scopes = scopes;
     }
 
     fn send(&self, c: Command) {
@@ -316,6 +357,10 @@ pub struct State {
     scenario: Option<usize>,
     scenarios: Vec<Scenario>,
     scenario_errors: Vec<String>,
+    /// The scenario files of servers' folders, as last read.
+    files: HashMap<PathBuf, Vec<(PathBuf, String)>>,
+    /// The window opened and waits for them to have something to start.
+    offer_later: bool,
     /// The JSON schema of an adapter's settings, as last read.
     schema: Option<(String, Option<std::sync::Arc<Value>>)>,
     tx: Sender<Job>,
@@ -329,6 +374,7 @@ pub struct State {
     watch_input: String,
     editing: Option<Editing>,
     value_edit: Option<ValueEdit>,
+    panes: low_level::Panes,
 }
 
 impl Default for State {
@@ -342,6 +388,8 @@ impl Default for State {
             scenario: None,
             scenarios: Vec::new(),
             scenario_errors: Vec::new(),
+            files: HashMap::new(),
+            offer_later: false,
             schema: None,
             tx,
             rx,
@@ -353,6 +401,7 @@ impl Default for State {
             watch_input: String::new(),
             editing: None,
             value_edit: None,
+            panes: Default::default(),
         }
     }
 }
@@ -379,6 +428,28 @@ pub fn status(app: &App) -> (bool, bool, usize) {
     let s = &app.debugger.state;
     let run = s.run().filter(|r| !r.ended);
     (run.is_some(), run.is_some_and(|r| r.stopped), s.live())
+}
+
+/// What can be done with the selected session, which is paused; nothing
+/// when it is not.
+pub fn abilities(app: &App) -> Capabilities {
+    let run = app.debugger.state.run().filter(|r| !r.ended && r.stopped);
+    run.and_then(|r| r.caps).unwrap_or_default()
+}
+
+/// Pauses the program when the value of an expression changes.
+pub fn pause_when_changed(app: &mut App, expression: String) {
+    let state = &mut app.debugger.state;
+    state.window_open = true;
+    if let Some(run) = state.runs.get_mut(state.active) {
+        run.not_set = None;
+    }
+    let target = DataTarget {
+        container: None,
+        name: expression.clone(),
+        expression: Some(expression),
+    };
+    state.send(Command::WatchData(target, Access::Write));
 }
 
 /// Whether a plain click in the margin sets breakpoints: while the
@@ -500,6 +571,12 @@ fn root(app: &App) -> Option<PathBuf> {
         .or_else(|| app.panels.folders.first().cloned())
 }
 
+/// The server the active document's project is on, or its WSL distro, and
+/// the project's folder there: what is debugged runs there too.
+fn there(app: &App) -> Option<(Server, String)> {
+    nex_core::there::locate(&root(app)?)
+}
+
 /// Fills in Zed's task variables ($ZED_FILE, $ZED_WORKTREE_ROOT, ...) in
 /// the strings of a configuration.
 fn substitute(value: &mut Value, vars: &crate::tasks::Context) {
@@ -511,6 +588,17 @@ fn substitute(value: &mut Value, vars: &crate::tasks::Context) {
         }
         Value::Array(a) => a.iter_mut().for_each(|v| substitute(v, vars)),
         Value::Object(o) => o.values_mut().for_each(|v| substitute(v, vars)),
+        _ => {}
+    }
+}
+
+/// The paths of the editor in the strings of a configuration, as `server`
+/// has them.
+fn paths_on(server: &Server, value: &mut Value) {
+    match value {
+        Value::String(s) => *s = nex_core::there::text_on(server, s),
+        Value::Array(a) => a.iter_mut().for_each(|v| paths_on(server, v)),
+        Value::Object(o) => o.values_mut().for_each(|v| paths_on(server, v)),
         _ => {}
     }
 }
@@ -674,6 +762,7 @@ fn scenario_files(app: &App) -> Vec<(PathBuf, bool)> {
     }
     let mut out = Vec::new();
     for r in roots {
+        let r = crate::tasks::files_root(r);
         out.push((r.join(".zed").join("debug.json"), false));
         out.push((r.join(".vscode").join("launch.json"), true));
     }
@@ -681,14 +770,88 @@ fn scenario_files(app: &App) -> Vec<(PathBuf, bool)> {
     out
 }
 
-fn load_scenarios(app: &mut App) {
+/// The folder on a server whose scenario file `path` is, unless the file
+/// is one of this computer.
+fn root_there(path: &Path) -> Option<PathBuf> {
+    nex_core::ssh::locate(path)?;
+    Some(path.parent()?.parent()?.to_path_buf())
+}
+
+/// Reads the scenario files; those on servers come a moment later.
+/// Reads the scenario files. Whether some are still to come from a server.
+fn load_scenarios(app: &mut App, ctx: &egui::Context) -> bool {
+    let mut roots: Vec<PathBuf> = scenario_files(app)
+        .iter()
+        .filter_map(|(p, _)| root_there(p))
+        .collect();
+    roots.dedup();
+    let mut to_come = false;
+    for root in roots {
+        let Some((server, dir)) = nex_core::ssh::locate(&root) else {
+            continue;
+        };
+        to_come = true;
+        let tx = app.debugger.state.tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            const FILES: [&str; 2] = [".zed/debug.json", ".vscode/launch.json"];
+            // a line before each file, which no JSON file has
+            let script = format!(
+                "cd -- {} || exit 1; for f in {}; do [ -f \"$f\" ] && printf '\\nNEX:file=%s\\n' \"$f\" && cat -- \"$f\"; done; exit 0",
+                nex_core::ssh::quote(&dir),
+                FILES.join(" ")
+            );
+            let out = nex_core::ssh::run(&server, &crate::remote::sh(&script)).ok();
+            let files = out.map(|out| {
+                out.split("\nNEX:file=")
+                    .skip(1)
+                    .filter_map(|part| {
+                        let (name, text) = part.split_once('\n')?;
+                        let path = name.split('/').fold(root.clone(), |p, n| p.join(n));
+                        Some((path, text.to_string()))
+                    })
+                    .collect()
+            });
+            let _ = tx.send(Job::Files(root, files));
+            ctx.request_repaint();
+        });
+    }
+    read_scenarios(app);
+    to_come
+}
+
+/// Something to start in the window that was just opened: the first
+/// scenario, else a configuration for the current file.
+fn offer(app: &mut App, ctx: &egui::Context) {
+    let state = &app.debugger.state;
+    if !state.config.is_empty() {
+        return;
+    }
+    if state.scenarios.is_empty() {
+        ask_config(app, ctx);
+    } else {
+        choose_scenario(app, Some(0));
+    }
+}
+
+fn read_scenarios(app: &mut App) {
     let mut list = Vec::new();
     let mut errors = Vec::new();
     for (path, vscode) in scenario_files(app) {
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        let text = match root_there(&path) {
+            Some(root) => app
+                .debugger
+                .state
+                .files
+                .get(&root)
+                .and_then(|files| files.iter().find(|(p, _)| *p == path))
+                .map(|(_, text)| text.clone()),
+            None => std::fs::read_to_string(&path).ok(),
+        };
+        let Some(text) = text else {
             continue;
         };
-        let source = path.display().to_string();
+        let source = crate::remote::shown(&path);
         let parsed = if vscode {
             parse_launch_json(&text, &source)
         } else {
@@ -746,7 +909,7 @@ fn locate_scenarios(app: &mut App, ctx: &egui::Context) {
                 let build = s.build.map(|b| match b {
                     nex_ext_host::BuildTaskDefinition::ByName(n) => Build::Task(n),
                     nex_ext_host::BuildTaskDefinition::Template(p) => Build::Template {
-                        task: dap_ext::task_def(&p.template),
+                        task: Box::new(dap_ext::task_def(&p.template)),
                         locator: p.locator_name.or_else(|| Some(locator.clone())),
                     },
                 });
@@ -787,10 +950,11 @@ fn choose_scenario(app: &mut App, index: Option<usize>) {
 /// Opens the project's `.zed/debug.json`, made with an example first.
 fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
     let path = match root(app) {
-        Some(r) => r.join(".zed").join("debug.json"),
+        Some(r) => crate::tasks::files_root(r).join(".zed").join("debug.json"),
         None => crate::app::config_dir().join("debug.json"),
     };
-    if !path.exists() {
+    let there = nex_core::ssh::locate(&path);
+    if there.is_some() || !path.exists() {
         let adapter = adapters(app)
             .first()
             .map(|(a, _, _)| a.clone())
@@ -803,6 +967,24 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
 // $ZED_WORKTREE_ROOT, $ZED_ROW, $ZED_SELECTED_TEXT, with a default: ${{ZED_ROW:1}}\n\
 [\n  {{\n    \"label\": \"Debug the current file\",\n    \"adapter\": \"{adapter}\",\n    \"request\": \"launch\",\n    \"program\": \"$ZED_FILE\",\n    \"cwd\": \"$ZED_WORKTREE_ROOT\"\n  }}\n]\n"
         );
+        if let Some((server, file)) = there {
+            let tx = app.debugger.state.tx.clone();
+            let ctx = ctx.clone();
+            std::thread::spawn(move || {
+                let script = format!(
+                    "f={}; [ -e \"$f\" ] || {{ mkdir -p -- \"${{f%/*}}\" && cat > \"$f\"; }}",
+                    nex_core::ssh::quote(&file)
+                );
+                let script = crate::remote::sh(&script);
+                let made = nex_core::ssh::run_input(&server, &script, Some(example.as_bytes()));
+                let _ = tx.send(match made {
+                    Ok(_) => Job::Open(path),
+                    Err(e) => Job::Config(Err(format!("{}: {e}", server.url(&file)))),
+                });
+                ctx.request_repaint();
+            });
+            return;
+        }
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
@@ -828,6 +1010,12 @@ fn ask_config(app: &mut App, ctx: &egui::Context) {
         .map(|p| p.display().to_string())
         .unwrap_or_default();
     let cwd = root(app).map(|p| p.display().to_string());
+    let there = there(app);
+    let on = |text: String| match &there {
+        Some((server, _)) => nex_core::there::text_on(server, &text),
+        None => text,
+    };
+    let (program, cwd) = (on(program), cwd.map(on));
     let tx = app.debugger.state.tx.clone();
     let ctx = ctx.clone();
     app.debugger.state.scenario = None;
@@ -844,7 +1032,8 @@ fn ask_config(app: &mut App, ctx: &egui::Context) {
             }),
             stop_on_entry: None,
         };
-        let result = ext_host::load(&info)
+        let server = there.as_ref().map(|(s, _)| s);
+        let result = ext_host::load_on(server, &info)
             .and_then(|ext| ext.dap_config_to_scenario(config))
             .map(|s| pretty(&s.config))
             .or_else(|_| {
@@ -896,9 +1085,24 @@ fn start(app: &mut App, ctx: &egui::Context) {
             return;
         }
     };
+    let there = there(app);
+    if there.is_some() && crate::terminal::container_starting(root(app).as_deref()) {
+        app.debugger.state.status = crate::terminal::CONTAINER_STARTING.into();
+        return;
+    }
     let vars = crate::tasks::context(app, app.active);
-    substitute(&mut config, &vars);
+    let mut own = vars.clone();
+    if let Some((server, _)) = &there {
+        dap_ext::vars_on(server, &mut own);
+    }
+    substitute(&mut config, &own);
+    if let Some((server, _)) = &there {
+        paths_on(server, &mut config);
+    }
     let config = config.to_string();
+    // the toolchains of the active file's project
+    let path = app.tab().doc.path.clone();
+    let activated = crate::toolchains::activated_for(app, path.as_deref());
     // the scenario's build task, filled in
     let build = {
         let state = &app.debugger.state;
@@ -936,7 +1140,10 @@ fn start(app: &mut App, ctx: &egui::Context) {
         },
     };
     let locators = locators(app);
-    let root = root(app).unwrap_or_else(|| PathBuf::from("."));
+    let root = match &there {
+        Some((_, dir)) => dir.clone(),
+        None => root(app).map_or(".".into(), |r| r.display().to_string()),
+    };
     let breakpoints: BTreeMap<PathBuf, Vec<SourceBreakpoint>> = app
         .debugger
         .breakpoints
@@ -962,6 +1169,10 @@ fn start(app: &mut App, ctx: &egui::Context) {
             }
         }
     };
+    let name = match &there {
+        Some((server, _)) => format!("{name} on {}", nex_core::there::label(server)),
+        None => name,
+    };
     // ended sessions make room
     let selected = state.run().map(|r| r as *const Run);
     state.runs.retain(|r| !r.ended);
@@ -974,13 +1185,20 @@ fn start(app: &mut App, ctx: &egui::Context) {
     state.status.clear();
     std::thread::spawn(move || {
         let result = (|| {
-            let ext = ext_host::load(&info)?;
+            let server = there.as_ref().map(|(s, _)| s);
+            let ext = ext_host::load_on(server, &info)?;
             let mut config = config;
             if let Some((task, locator)) = &build {
                 let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
                 ctx.request_repaint();
-                dap_ext::run_build(task)?;
-                if let Some(request) = locate(&locators, locator.as_deref(), task, &adapter) {
+                dap_ext::run_build(task, &activated, there.as_ref())?;
+                let mut task = task.clone();
+                if let Some(server) = server {
+                    dap_ext::task_on(server, &mut task);
+                }
+                if let Some(request) =
+                    locate(server, &locators, locator.as_deref(), &task, &adapter)
+                {
                     // the adapter's configuration for what was built, the
                     // scenario's own settings over it (as zedex does)
                     let own: Value = serde_json::from_str(&config).unwrap_or(Value::Null);
@@ -1008,7 +1226,8 @@ fn start(app: &mut App, ctx: &egui::Context) {
                 config: config.clone(),
                 tcp_connection: None,
             };
-            let bin = ext.get_dap_binary(&adapter, task, None, ext_host::worktree(&root))?;
+            let worktree = ext_host::worktree_on(server, &root);
+            let mut bin = ext.get_dap_binary(&adapter, task, None, worktree)?;
             let request = match bin.request_args.request {
                 StartDebuggingRequestArgumentsRequest::Attach => "attach",
                 StartDebuggingRequestArgumentsRequest::Launch => match kind {
@@ -1016,8 +1235,14 @@ fn start(app: &mut App, ctx: &egui::Context) {
                     _ => "launch",
                 },
             };
-            let configuration: Value = serde_json::from_str(&bin.request_args.configuration)
+            let mut configuration: Value = serde_json::from_str(&bin.request_args.configuration)
                 .map_err(|e| format!("the configuration is not JSON: {e}"))?;
+            if let Some(server) = server {
+                ext_host::move_adapter(server, &info, &mut bin, &mut configuration, &|text| {
+                    let _ = tx.send(Job::Busy(text));
+                    ctx.request_repaint();
+                })?;
+            }
             let tcp = bin.connection.map(|c| {
                 let ip: std::net::IpAddr = c.host.into();
                 (
@@ -1029,11 +1254,20 @@ fn start(app: &mut App, ctx: &egui::Context) {
             let start = SessionStart {
                 adapter_id: adapter.clone(),
                 adapter: AdapterStart {
-                    program: bin.command.as_deref().map(|c| ext_host::program(&info, c)),
+                    program: bin.command.as_deref().map(|c| match server {
+                        Some(_) => PathBuf::from(c),
+                        None => ext_host::program(&info, c),
+                    }),
                     args: bin.arguments,
-                    env: bin.envs,
-                    cwd: bin.cwd.map(PathBuf::from).or(Some(root)),
+                    env: {
+                        // the adapter's own variables come first
+                        let mut env = activated;
+                        nex_lsp::toolchain::set_vars(&mut env, bin.envs);
+                        env
+                    },
+                    cwd: Some(PathBuf::from(bin.cwd.unwrap_or(root))),
                     tcp,
+                    server: server.cloned(),
                 },
                 request: request.into(),
                 configuration,
@@ -1074,6 +1308,7 @@ pub fn start_session(app: &mut App, ctx: &egui::Context, name: String, mut start
 /// it: `locator` when the scenario names one, else the first locator
 /// that knows the task.
 fn locate(
+    server: Option<&Server>,
     locators: &[(String, ExtensionInfo)],
     locator: Option<&str>,
     task: &crate::tasks::Resolved,
@@ -1084,7 +1319,7 @@ fn locate(
         if locator.is_some_and(|l| l != name) {
             continue;
         }
-        let Ok(ext) = ext_host::load(info) else {
+        let Ok(ext) = ext_host::load_on(server, info) else {
             continue;
         };
         if locator.is_none()
@@ -1108,18 +1343,16 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_DEBUGGER => {
             state.window_open = true;
-            load_scenarios(app);
+            let to_come = load_scenarios(app, ctx);
             locate_scenarios(app, ctx);
-            let state = &mut app.debugger.state;
-            if state.config.is_empty() {
-                if state.scenarios.is_empty() {
-                    ask_config(app, ctx);
-                } else {
-                    choose_scenario(app, Some(0));
-                }
+            app.debugger.state.offer_later = to_come;
+            if !to_come {
+                offer(app, ctx);
             }
         }
         CMD_WATCH => state.watch_open = !state.watch_open,
+        CMD_MEMORY => state.panes.memory_open = !state.panes.memory_open,
+        CMD_DISASSEMBLY => state.panes.code_open = !state.panes.code_open,
         CMD_EDIT_SCENARIOS => edit_scenarios(app, ctx),
         CMD_EDIT_BREAKPOINT | CMD_LOGPOINT => {
             if let Some((path, line)) = caret_line(app) {
@@ -1136,6 +1369,8 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_STEP_OVER => state.send(Command::Next),
         CMD_STEP_INTO => state.send(Command::StepIn),
         CMD_STEP_OUT => state.send(Command::StepOut),
+        CMD_STEP_OVER_INSTRUCTION => state.send(Command::NextInstruction),
+        CMD_STEP_INTO_INSTRUCTION => state.send(Command::StepInstruction),
         CMD_STOP => state.send(Command::Stop),
         CMD_STOP_ALL => {
             for r in &state.runs {
@@ -1149,7 +1384,9 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
 /// Shows where the program stopped.
 fn reveal(app: &mut App, path: &Path, line: usize) {
     let known = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
-    if !app.tabs.iter().any(known) && !path.is_file() {
+    // a file of a server is fetched
+    let there = nex_core::ssh::locate(path).is_some();
+    if !app.tabs.iter().any(known) && !there && !path.is_file() {
         return;
     }
     app.open_path_then(path, move |app| {
@@ -1176,9 +1413,12 @@ fn push_output(output: &mut String, text: &str) {
 }
 
 fn poll(app: &mut App, ctx: &egui::Context) {
+    let (mut read_again, mut open) = (false, None);
     while let Ok(job) = app.debugger.state.rx.try_recv() {
         let state = &mut app.debugger.state;
-        state.busy = None;
+        if !matches!(job, Job::Files(..)) {
+            state.busy = None;
+        }
         match job {
             Job::Config(Ok(c)) => state.config = c,
             Job::Busy(b) => state.busy = Some(b),
@@ -1190,6 +1430,13 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Job::Config(Err(e)) => state.status = e,
+            Job::Files(root, files) => {
+                if let Some(files) = files {
+                    state.files.insert(root, files);
+                }
+                read_again = true;
+            }
+            Job::Open(path) => open = Some(path),
             Job::Started(name, Ok(s)) => {
                 state.runs.push(Run::new(name, s));
                 state.active = state.runs.len() - 1;
@@ -1199,6 +1446,15 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 state.window_open = true;
             }
         }
+    }
+    if read_again {
+        read_scenarios(app);
+        if std::mem::take(&mut app.debugger.state.offer_later) {
+            offer(app, ctx);
+        }
+    }
+    if let Some(path) = open {
+        app.open_path(&path);
     }
     let mut stop_at = None;
     let mut children = Vec::new();
@@ -1217,6 +1473,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.at = None;
                     run.exception = None;
                     run.not_set = None;
+                    run.changed = None;
                 }
                 Update::Stopped {
                     reason,
@@ -1225,11 +1482,15 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     frame,
                     scopes,
                     exception,
+                    changed,
                 } => {
                     run.stopped = true;
                     run.status = format!("Paused ({reason})");
                     run.thread = thread;
                     run.exception = exception;
+                    run.changed = changed;
+                    run.memory.stopped();
+                    run.code.stopped();
                     run.not_set = None;
                     state.value_edit = None;
                     run.frame = frame;
@@ -1238,9 +1499,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                         .find(|f| Some(f.id) == frame)
                         .and_then(|f| Some((f.path.clone()?, f.line.saturating_sub(1))));
                     run.frames = frames;
-                    run.scopes = scopes;
-                    run.children.clear();
-                    run.expanded.clear();
+                    run.new_scopes(scopes);
                     stop_at = run.at.clone();
                     // the session that stopped is the one shown
                     state.active = i;
@@ -1248,18 +1507,19 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
                 Update::Scopes(id, scopes) => {
                     run.frame = Some(id);
-                    run.scopes = scopes;
-                    run.children.clear();
-                    run.expanded.clear();
+                    run.new_scopes(scopes);
+                    run.memory.frame_changed();
+                    run.code.stopped();
                 }
                 Update::Refreshed(id, scopes) => {
                     if run.frame == Some(id) {
                         let old = std::mem::replace(&mut run.scopes, scopes.clone());
                         for (scope, vars) in &old {
-                            if let Some((_, new)) =
+                            if let Some((s, new)) =
                                 scopes.iter().find(|(s, _)| s.name == scope.name)
                             {
                                 run.carry(vars, new);
+                                run.carry(std::slice::from_ref(scope), std::slice::from_ref(s));
                             }
                         }
                     }
@@ -1274,7 +1534,15 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.thread = selected;
                 }
                 Update::ExceptionFilters(f) => filters.push((run.session.adapter_id.clone(), f)),
-                Update::NotSet(e) => run.not_set = Some(e),
+                Update::NotSet(e) => run.not_set = Some(format!("Not changed: {e}")),
+                Update::NotWatched(e) => {
+                    run.not_set = Some(format!("The breakpoint on the value: {e}"));
+                }
+                Update::DataBreakpoints(list) => run.data = list,
+                Update::Memory(result) => run.memory.read(result),
+                Update::MemoryChanged => run.memory.changed(),
+                Update::Disassembly(result) => run.code.read(result),
+                Update::InstructionBreakpoints(list) => run.code.verified(list),
                 Update::Output(cat, text) => {
                     if cat == "result" {
                         push_output(&mut run.output, &format!("< {text}"));
@@ -1304,6 +1572,10 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     run.children.clear();
                     run.threads.clear();
                     run.exception = None;
+                    run.changed = None;
+                    run.data.clear();
+                    run.code = Default::default();
+                    run.memory = Default::default();
                     run.status = match err {
                         Some(e) => format!("Ended: {e}"),
                         None => "Ended".into(),
@@ -1377,6 +1649,15 @@ enum Act {
     EditValue(Target, String, bool),
     SetValue(Target, String),
     CancelValue,
+    /// Pause when a value changes or is read; and no longer.
+    WatchData(DataTarget, Access),
+    UnwatchData(u64),
+    /// Show the memory, or the machine code, at an address or expression.
+    ShowMemory(String),
+    ShowCode(String),
+    /// The Disassembly goes to where the program is paused.
+    FollowCode,
+    ToggleInstruction(u64),
 }
 
 /// The adapter schema's checks of the configuration, and its settings to
@@ -1442,10 +1723,12 @@ fn schema_ui(ui: &mut egui::Ui, schema: &Value, config: &str, acts: &mut Vec<Act
 
 /// The variables in `container` (a scope or a variable), and those open
 /// below them.
+#[allow(clippy::too_many_arguments)]
 fn variable_rows(
     ui: &mut egui::Ui,
     vars: &[Variable],
     container: i64,
+    place: &low_level::Place,
     run: &Run,
     edit: &mut Edits,
     depth: usize,
@@ -1456,9 +1739,11 @@ fn variable_rows(
             ui.add_space(depth as f32 * 14.0);
             expander(ui, v, run, acts);
             ui.label(RichText::new(&v.name).strong());
-            value_ui(ui, v, run.target_of(container, v), true, edit, acts);
+            let more = low_level::More::of(run, Some(container), v, place);
+            value_ui(ui, v, run.target_of(container, v), more, true, edit, acts);
         });
-        children(ui, v, run, edit, depth, acts);
+        let inside = place.inside(v, place.expression(v, low_level::is_gdb(run)));
+        children(ui, v, &inside, run, edit, depth, acts);
     }
 }
 
@@ -1468,6 +1753,7 @@ fn value_ui(
     ui: &mut egui::Ui,
     v: &Variable,
     target: Option<Target>,
+    more: Option<low_level::More>,
     fresh: bool,
     edit: &mut Edits,
     acts: &mut Vec<Act>,
@@ -1515,7 +1801,8 @@ fn value_ui(
         galley.size().x + gap
     });
     let pencil_width = if target.is_some() { 26.0 + gap } else { 0.0 };
-    let room = (ui.available_width() - kind_width - pencil_width).max(60.0);
+    let more_width = if more.is_some() { 26.0 + gap } else { 0.0 };
+    let room = (ui.available_width() - kind_width - pencil_width - more_width).max(60.0);
     let sense = if target.is_some() {
         egui::Sense::click()
     } else {
@@ -1537,6 +1824,9 @@ fn value_ui(
             acts.push(Act::EditValue(target, v.value.clone(), watch));
         }
     }
+    if let Some(more) = more {
+        low_level::more_ui(ui, more, acts);
+    }
 }
 
 fn expander(ui: &mut egui::Ui, v: &Variable, run: &Run, acts: &mut Vec<Act>) {
@@ -1557,6 +1847,7 @@ fn expander(ui: &mut egui::Ui, v: &Variable, run: &Run, acts: &mut Vec<Act>) {
 fn children(
     ui: &mut egui::Ui,
     v: &Variable,
+    inside: &low_level::Place,
     run: &Run,
     edit: &mut Edits,
     depth: usize,
@@ -1564,7 +1855,16 @@ fn children(
 ) {
     if v.reference != 0 && run.expanded.contains(&v.reference) {
         if let Some(children) = run.children.get(&v.reference) {
-            variable_rows(ui, children, v.reference, run, edit, depth + 1, acts);
+            variable_rows(
+                ui,
+                children,
+                v.reference,
+                inside,
+                run,
+                edit,
+                depth + 1,
+                acts,
+            );
         }
     }
 }
@@ -1640,7 +1940,8 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
     let mut acts = Vec::new();
     breakpoint_dialog(app, ctx, &mut acts);
     let state = &app.debugger.state;
-    if !state.window_open && !state.watch_open {
+    let panes = &state.panes;
+    if !state.window_open && !state.watch_open && !panes.memory_open && !panes.code_open {
         apply(app, ctx, acts);
         return;
     }
@@ -1678,7 +1979,30 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             });
         });
     }
+    let (mut close_memory, mut close_code) = (false, false);
+    if app.debugger.state.panes.code_open {
+        let place = dock.place("debug_code", crate::dock::Place::Right);
+        dock.show(ui, "debug_code", place, 560.0, fill, |ui, dock| {
+            let title = "Disassembly";
+            close_code = dock.caption(ui, "debug_code", title, place, &theme).close;
+            egui::Frame::new().inner_margin(6).show(ui, |ui| {
+                low_level::code_ui(app, ui, &mut acts);
+            });
+        });
+    }
+    if app.debugger.state.panes.memory_open {
+        let place = dock.place("debug_memory", crate::dock::Place::Bottom);
+        dock.show(ui, "debug_memory", place, 260.0, fill, |ui, dock| {
+            let title = "Memory";
+            close_memory = dock.caption(ui, "debug_memory", title, place, &theme).close;
+            egui::Frame::new().inner_margin(6).show(ui, |ui| {
+                low_level::memory_ui(app, ui);
+            });
+        });
+    }
     app.panels.dock = dock;
+    app.debugger.state.panes.memory_open &= !close_memory;
+    app.debugger.state.panes.code_open &= !close_code;
     if close_debugger {
         app.debugger.state.window_open = false;
     }
@@ -1864,6 +2188,9 @@ fn debugger_ui(
             r.on_hover_text(RichText::new(&e.trace).monospace());
         }
     }
+    if let Some(what) = run.and_then(|r| r.changed.as_ref()) {
+        ui.add(egui::Label::new(RichText::new(what).strong().monospace()).wrap());
+    }
     ui.columns(2, |cols| {
         let ui = &mut cols[0];
         if let Some(run) = run.filter(|r| !r.threads.is_empty()) {
@@ -1915,7 +2242,9 @@ fn debugger_ui(
             .id_salt("dap_bps")
             .max_height(120.0)
             .show(ui, |ui| {
-                if breakpoints.is_empty() {
+                let live = run.filter(|r| !r.ended);
+                let low = live.is_some_and(|r| !r.data.is_empty() || r.code.has_breakpoints());
+                if breakpoints.is_empty() && !low {
                     ui.weak(
                         "None: click in the margin, or Zed Extensions > Debug > Toggle Breakpoint.",
                     );
@@ -1967,6 +2296,9 @@ fn debugger_ui(
                         });
                     }
                 }
+                if let Some(run) = live {
+                    low_level::breakpoints_ui(ui, run, acts);
+                }
             });
         ui.label(RichText::new("Stop on Exceptions").strong());
         // those of the session that runs, else of the adapter chosen
@@ -1987,11 +2319,22 @@ fn debugger_ui(
             .show(ui, |ui| {
                 if let Some(run) = run {
                     if let Some(e) = &run.not_set {
-                        ui.colored_label(RED, format!("Not changed: {e}"));
+                        ui.colored_label(RED, e);
                     }
                     for (scope, vars) in &run.scopes {
-                        ui.label(RichText::new(&scope.name).underline());
-                        variable_rows(ui, vars, scope.reference, run, edit, 0, acts);
+                        let place = low_level::Place::scope(&scope.name);
+                        let title = RichText::new(&scope.name).underline();
+                        if vars.is_empty() && scope.reference != 0 {
+                            // read when it is opened, as registers often are
+                            ui.horizontal(|ui| {
+                                expander(ui, scope, run, acts);
+                                ui.label(title);
+                            });
+                            children(ui, scope, &place, run, edit, 0, acts);
+                            continue;
+                        }
+                        ui.label(title);
+                        variable_rows(ui, vars, scope.reference, &place, run, edit, 0, acts);
                     }
                 }
             });
@@ -2033,7 +2376,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
         watch: true,
     };
     if let Some(e) = run.and_then(|r| r.not_set.as_ref()) {
-        ui.colored_label(RED, format!("Not changed: {e}"));
+        ui.colored_label(RED, e);
     }
     egui::ScrollArea::vertical()
         .id_salt("dap_watch")
@@ -2051,7 +2394,9 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                             expander(ui, v, run, acts);
                             ui.label(RichText::new(w).strong());
                             let target = run.target(w).filter(|_| stopped && !v.read_only);
-                            value_ui(ui, v, target, stopped, edit, acts);
+                            let more =
+                                low_level::More::with(run, None, v, Some(w.clone()), w.starts_with('$'));
+                            value_ui(ui, v, target, more, stopped, edit, acts);
                         }
                         (Some(Watch { result: Err(e), .. }), _) => {
                             ui.add_space(18.0);
@@ -2071,7 +2416,8 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                     }
                 });
                 if let (Some(Watch { result: Ok(v), .. }), Some(run)) = (value, run) {
-                    children(ui, v, run, edit, 0, acts);
+                    let inside = low_level::Place::default().inside(v, Some(w.clone()));
+                    children(ui, v, &inside, run, edit, 0, acts);
                 }
             }
         });
@@ -2211,6 +2557,9 @@ fn apply(app: &mut App, ctx: &egui::Context, acts: Vec<Act>) {
             Act::Expand(r) => {
                 if let Some(run) = state.runs.get_mut(state.active) {
                     run.expanded.insert(r);
+                    if let Some((s, _)) = run.scopes.iter().find(|(s, _)| s.reference == r) {
+                        run.open_scopes.insert(s.name.clone());
+                    }
                     if !run.children.contains_key(&r) {
                         run.send(Command::Expand(r));
                     }
@@ -2219,8 +2568,22 @@ fn apply(app: &mut App, ctx: &egui::Context, acts: Vec<Act>) {
             Act::Collapse(r) => {
                 if let Some(run) = state.runs.get_mut(state.active) {
                     run.expanded.remove(&r);
+                    if let Some((s, _)) = run.scopes.iter().find(|(s, _)| s.reference == r) {
+                        run.open_scopes.remove(&s.name);
+                    }
                 }
             }
+            Act::WatchData(target, access) => {
+                if let Some(run) = state.runs.get_mut(state.active) {
+                    run.not_set = None;
+                    run.send(Command::WatchData(target, access));
+                }
+            }
+            Act::UnwatchData(key) => state.send(Command::UnwatchData(key)),
+            Act::ShowMemory(at) => low_level::show_memory(state, at),
+            Act::ShowCode(at) => low_level::show_code(state, at),
+            Act::FollowCode => low_level::follow_code(state),
+            Act::ToggleInstruction(a) => low_level::toggle_instruction(state, a),
             Act::RemoveBreakpoint(p, l) => set_breakpoint(app, &p, l, None),
             Act::SetBreakpoint(p, l, b) => set_breakpoint(app, &p, l, Some(b)),
             Act::EditBreakpoint(p, l) => edit_breakpoint(app, &p, l, false),
@@ -2240,7 +2603,7 @@ fn apply(app: &mut App, ctx: &egui::Context, acts: Vec<Act>) {
                 state.scenario = None;
             }
             Act::ReloadScenarios => {
-                load_scenarios(app);
+                load_scenarios(app, ctx);
                 locate_scenarios(app, ctx);
             }
             Act::Select(i) => {
@@ -2421,6 +2784,7 @@ mod tests {
             reference,
             evaluate_name: None,
             read_only: false,
+            memory: None,
         };
         let old = [var("a", 1), var("b", 2), var("c", 3), var("d", 4)];
         let new = [var("a", 1), var("b", 9), var("c", 0), var("d", 4)];

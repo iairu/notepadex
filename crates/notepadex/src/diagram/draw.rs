@@ -670,6 +670,13 @@ impl Maker {
     }
 }
 
+/// The triangles of the area inside `edge` (crate::ink).
+pub fn filled(edge: &[Pos2], c: Color32) -> Mesh {
+    let mut mesh = Mesh::default();
+    area(&vec![(edge.to_vec(), true)], c, &mut mesh);
+    mesh
+}
+
 /// Fills the area inside `flat`, whatever its shape.
 fn area(flat: &Flat, c: Color32, mesh: &mut Mesh) {
     use lyon_tessellation::math::point;

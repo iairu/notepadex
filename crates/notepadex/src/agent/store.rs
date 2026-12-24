@@ -1,11 +1,14 @@
 //! The threads kept between runs: one JSON file each in `agentThreads`
-//! in the settings folder, on this computer only.
+//! in the settings folder, on this computer only (in the web app, in the
+//! browser's IndexedDB).
 //!
 //! What a checkpoint kept of the files is not saved, nor what waits for
 //! an answer: a call that waited or ran when NotepadEX closed is marked
 //! as interrupted, and Continue lets the model go on from there.
 
 use super::condense::Condensed;
+use super::copies::Tree;
+use super::jobs::Place;
 use super::{Call, CallState, Entry, Thread};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -19,8 +22,8 @@ pub(super) fn dir() -> PathBuf {
 }
 
 pub(super) fn now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64)
 }
 
@@ -41,6 +44,7 @@ pub(super) fn stamp(t: &Thread) -> u64 {
         &t.title,
         t.acp_busy,
         &t.session,
+        t.trees.iter().map(|t| &t.base).collect::<Vec<_>>(),
     )
         .hash(&mut h);
     h.finish()
@@ -91,6 +95,9 @@ pub(super) fn to_json(t: &Thread) -> Value {
         "session": t.session.as_ref().or(t.resume.as_ref()),
         "folder": t.folder,
         "contextSize": t.context_size,
+        "ownCopy": t.place == Some(Place::Copy),
+        "copy": t.copy_id,
+        "trees": t.trees.iter().map(Tree::to_json).collect::<Vec<_>>(),
     })
 }
 
@@ -152,8 +159,33 @@ pub(super) fn from_json(v: &Value) -> Option<Thread> {
         })
         .filter(|c| c.upto <= messages.len())
         .collect();
+    // (a folder's name of ours, not a path)
+    let copy_id = Some(s(&v["copy"]))
+        .filter(|c| c.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+        .unwrap_or_default();
+    let at = super::copies::root().join(&copy_id);
+    let trees: Vec<Tree> = v["trees"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Tree::from_json)
+        .collect();
+    let there = |t: &Tree| t.dir.starts_with(&at) && t.dir.is_dir() && t.repo.is_dir();
+    let trees = if copy_id.is_empty() || !trees.iter().all(there) {
+        Vec::new()
+    } else {
+        trees
+    };
     let mut t = Thread {
         title: s(&v["title"]),
+        place: Some(if v["ownCopy"] == true {
+            Place::Copy
+        } else {
+            Place::Project
+        }),
+        copy_id,
+        trees,
+        restored: true,
         // the system prompt is made anew, so Claude's thinking so far is
         // not sent again
         thinking_from: messages.len(),
@@ -178,8 +210,31 @@ pub(super) fn from_json(v: &Value) -> Option<Thread> {
     Some(t)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn file(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}.json"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn keep(dir: &Path, id: &str, text: String) {
+    if std::fs::create_dir_all(dir).is_ok() {
+        let _ = nex_core::safe_write::write_quick(file(dir, id), text);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn forget(dir: &Path, id: &str) {
+    let _ = std::fs::remove_file(file(dir, id));
+}
+
+#[cfg(target_arch = "wasm32")]
+fn keep(_: &Path, id: &str, text: String) {
+    super::web::keep_thread(id, &text);
+}
+
+#[cfg(target_arch = "wasm32")]
+fn forget(_: &Path, id: &str) {
+    super::web::forget_thread(id);
 }
 
 /// Saves a thread that has something new; gives it its file's name the
@@ -192,23 +247,21 @@ pub(super) fn save(dir: &Path, t: &mut Thread) {
     t.saved = stamp;
     t.updated = now();
     if t.file.is_empty() {
-        t.file = format!("{:013}-{}-{}", t.updated, std::process::id(), t.serial);
+        t.file = format!("{:013}-{}-{}", t.updated, super::process_id(), t.serial);
     }
-    if std::fs::create_dir_all(dir).is_ok() {
-        let _ = nex_core::safe_write::write_quick(file(dir, &t.file), to_json(t).to_string());
-    }
+    keep(dir, &t.file, to_json(t).to_string());
 }
 
 pub(super) fn delete(dir: &Path, t: &Thread) {
     if !t.file.is_empty() {
-        let _ = std::fs::remove_file(file(dir, &t.file));
+        forget(dir, &t.file);
     }
 }
 
-/// The threads saved, the latest first; those over [`MAX_THREADS`] are
-/// deleted.
+/// The threads saved, the latest first.
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn load(dir: &Path) -> Vec<Thread> {
-    let mut out: Vec<Thread> = std::fs::read_dir(dir)
+    let files = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
@@ -217,18 +270,34 @@ pub(super) fn load(dir: &Path) -> Vec<Thread> {
             if path.extension()? != "json" {
                 return None;
             }
-            let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).ok()?).ok()?;
-            let mut t = from_json(&v)?;
-            t.file = path.file_stem()?.to_string_lossy().into_owned();
+            let id = path.file_stem()?.to_string_lossy().into_owned();
+            Some((id, std::fs::read_to_string(&path).ok()?))
+        });
+    from_saved(dir, files)
+}
+
+/// The threads of `saved` (id and JSON), the latest first; those over
+/// [`MAX_THREADS`] are deleted.
+pub(super) fn from_saved(dir: &Path, saved: impl Iterator<Item = (String, String)>) -> Vec<Thread> {
+    let mut out: Vec<Thread> = saved
+        .filter_map(|(id, text)| {
+            let mut t = from_json(&serde_json::from_str(&text).ok()?)?;
+            t.file = id;
             t.saved = stamp(&t);
             Some(t)
         })
         .collect();
     out.sort_by_key(|t| std::cmp::Reverse(t.updated));
-    for t in out.iter().skip(MAX_THREADS) {
-        delete(dir, t);
-    }
-    out.truncate(MAX_THREADS);
+    let mut n = 0;
+    out.retain(|t| {
+        n += 1;
+        // (one with a copy may have changes to review)
+        let keep = n <= MAX_THREADS || !t.trees.is_empty();
+        if !keep {
+            delete(dir, t);
+        }
+        keep
+    });
     out
 }
 

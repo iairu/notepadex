@@ -21,12 +21,18 @@
 //! - Long jobs: a conversation that nears the model's context window is
 //!   condensed ([`condense`]), a job pauses after many tool rounds or when
 //!   it goes in circles, and threads are kept between runs ([`store`]).
+//! - The web app ([`web`]) has the models, the tools and the threads, not
+//!   what are programs: external agents, MCP servers and copies.
+//! - Several jobs at once ([`jobs`]): each can work in its own copy of the
+//!   project ([`copies`]), reviewed at the end.
 
 pub mod acp;
 pub mod checkpoints;
 pub(crate) mod condense;
 pub mod context_servers;
+mod copies;
 pub mod inline;
+mod jobs;
 pub mod ollama;
 pub mod providers;
 pub mod rpc;
@@ -34,11 +40,14 @@ pub mod rules;
 pub mod secrets;
 mod store;
 pub mod tools;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 use crate::app::App;
 use crate::motion::UiExt as _;
 use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
+use nex_core::fs;
 use ollama::{Event, Model};
 use providers::{ChatRequest, Provider};
 use serde_json::{json, Value};
@@ -68,6 +77,8 @@ const DEFAULT_ROUNDS: u64 = 200;
 /// Pauses when the same calls gave the same results this many times in a
 /// row.
 const MAX_REPEATS: usize = 5;
+/// What an empty thread says.
+const HINT: &str = "The agent works in the project (Folder as Workspace, or the folders of your open files) and in your open documents. For example: \"Create docs/setup.md explaining how to build this\", \"Add error handling to the open script\", \"Where is the config parsed?\". Changes wait for your Allow.";
 /// The most of a tool's result a card shows.
 const MAX_SHOWN: usize = 2000;
 
@@ -209,7 +220,13 @@ pub struct Settings {
     pub max_rounds: u64,
     /// Keep the threads when NotepadEX closes.
     pub keep_threads: bool,
+    /// Every new thread works in its own copy of the project, not only
+    /// one started while another works.
+    pub own_copy: bool,
 }
+
+/// The settings file, in the settings folder.
+const FILE: &str = "agent.json";
 
 impl Default for Settings {
     fn default() -> Self {
@@ -227,15 +244,12 @@ impl Default for Settings {
             rules: true,
             max_rounds: DEFAULT_ROUNDS,
             keep_threads: true,
+            own_copy: false,
         }
     }
 }
 
 impl Settings {
-    fn file() -> std::path::PathBuf {
-        crate::app::config_dir().join("agent.json")
-    }
-
     pub fn from_json(v: &Value) -> Settings {
         let d = Settings::default();
         let s = |k: &str| {
@@ -282,6 +296,7 @@ impl Settings {
                 .unwrap_or(d.max_rounds)
                 .clamp(1, 10_000),
             keep_threads: v["keepThreads"].as_bool().unwrap_or(d.keep_threads),
+            own_copy: v["ownCopy"].as_bool().unwrap_or(d.own_copy),
         }
     }
 
@@ -300,26 +315,20 @@ impl Settings {
             "useRules": self.rules,
             "maxToolRounds": self.max_rounds,
             "keepThreads": self.keep_threads,
+            "ownCopy": self.own_copy,
         })
     }
 
     fn load() -> Settings {
-        std::fs::read_to_string(Self::file())
-            .ok()
+        crate::settings_json::stores::read(FILE)
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .map(|v| Settings::from_json(&v))
             .unwrap_or_default()
     }
 
     fn save(&self) {
-        let path = Self::file();
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = nex_core::safe_write::write(
-            path,
-            serde_json::to_string_pretty(&self.to_json()).unwrap_or_default(),
-        );
+        let text = serde_json::to_string_pretty(&self.to_json()).unwrap_or_default();
+        let _ = crate::settings_json::stores::write(FILE, &text);
     }
 
     /// The address to use: the setting, `OLLAMA_HOST`, or the default.
@@ -511,7 +520,7 @@ enum Entry {
 }
 
 /// One conversation.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 struct Thread {
     title: String,
     /// The messages sent to the model (the system prompt first).
@@ -570,6 +579,26 @@ struct Thread {
     auth: bool,
     /// The agent's context window, when it says.
     context_size: u64,
+    /// The answer being streamed.
+    stream: Option<Stream>,
+    /// The rules files found when the thread last asked: shown in the panel.
+    rules_found: Vec<std::path::PathBuf>,
+    /// The model has the tool `semantic_search` (crate::semantic).
+    semantic: bool,
+    /// The model and profile, while another thread is shown.
+    using: Option<jobs::Using>,
+    /// Where the agent works, once chosen.
+    place: Option<jobs::Place>,
+    /// The thread's own copy of the project: its folder's name, and the
+    /// copy of each repository.
+    copy_id: String,
+    trees: Vec<copies::Tree>,
+    preparing: Option<jobs::Preparing>,
+    reviewing: jobs::Reviewing,
+    /// Of an earlier run, and not used since.
+    restored: bool,
+    /// What it was doing in the last frame.
+    was: jobs::Status,
 }
 
 impl Thread {
@@ -650,6 +679,7 @@ impl Thread {
 }
 
 /// An answer being streamed.
+#[derive(Debug)]
 struct Stream {
     rx: Receiver<Event>,
     cancel: Arc<AtomicBool>,
@@ -694,6 +724,8 @@ type ModelsFound = (Provider, Result<Vec<Model>, String>);
 pub struct Agent {
     pub open: bool,
     pub focus_input: bool,
+    /// The text field, once it was shown.
+    pub input_id: Option<egui::Id>,
     pub settings: Settings,
     loaded: bool,
     pub models: Vec<Model>,
@@ -713,8 +745,7 @@ pub struct Agent {
     /// The threads of earlier runs, being read.
     saved_rx: Option<Receiver<Vec<Thread>>>,
     /// When a thread was last saved.
-    last_save: Option<std::time::Instant>,
-    stream: Option<Stream>,
+    last_save: Option<web_time::Instant>,
     input: String,
     show_settings: bool,
     show_history: bool,
@@ -728,18 +759,29 @@ pub struct Agent {
     context: context_servers::ContextServers,
     /// The last thread serial given.
     serials: u64,
-    /// The rules files found when the thread last asked: shown in the panel.
-    rules_found: Vec<std::path::PathBuf>,
-    /// The model has the tool `semantic_search` (crate::semantic).
-    semantic: bool,
+    /// The project's folders, and whether they can be copied.
+    copyable: (Vec<std::path::PathBuf>, bool),
     /// The external agent and MCP server being added in the settings.
     new_agent: (String, String),
     new_server: (String, String, String),
+    /// The tool calls waiting for their files.
+    #[cfg(target_arch = "wasm32")]
+    queue: web::Queue,
+}
+
+/// (A page has no process.)
+fn process_id() -> u32 {
+    if crate::platform::IS_WEB {
+        0
+    } else {
+        std::process::id()
+    }
 }
 
 impl Agent {
+    /// The thread shown is at work.
     pub fn busy(&self) -> bool {
-        self.stream.is_some() || self.thread.acp_busy || self.thread.running()
+        self.thread.busy()
     }
 
     fn thread_by_serial(&mut self, serial: u64) -> Option<&mut Thread> {
@@ -777,6 +819,15 @@ impl Agent {
         }
     }
 
+    /// `settings.json` changed them.
+    pub fn reload_settings(&mut self, ctx: &egui::Context) {
+        if self.loaded {
+            self.settings = Settings::load();
+            self.refresh(ctx);
+            self.context.sync(&self.settings.servers, ctx, &[]);
+        }
+    }
+
     /// Reads the settings and looks for the models, the first time.
     pub fn load(&mut self, ctx: &egui::Context) {
         if !self.loaded {
@@ -786,9 +837,19 @@ impl Agent {
             self.context.sync(&self.settings.servers, ctx, &[]);
             let (tx, rx) = std::sync::mpsc::channel();
             let wake = ctx.clone();
-            std::thread::spawn(move || {
-                let _ = tx.send(store::load(&store::dir()));
+            #[cfg(target_arch = "wasm32")]
+            wasm_bindgen_futures::spawn_local(async move {
+                let saved = web::threads().await;
+                let _ = tx.send(store::from_saved(&store::dir(), saved.into_iter()));
                 wake.request_repaint();
+            });
+            #[cfg(not(target_arch = "wasm32"))]
+            std::thread::spawn(move || {
+                let threads = store::load(&store::dir());
+                let known: Vec<String> = threads.iter().map(|t| t.copy_id.clone()).collect();
+                let _ = tx.send(threads);
+                wake.request_repaint();
+                copies::remove_lost(&copies::root(), &known);
             });
             self.saved_rx = Some(rx);
         }
@@ -819,7 +880,7 @@ impl Agent {
             }
             return;
         }
-        self.last_save = Some(std::time::Instant::now());
+        self.last_save = Some(web_time::Instant::now());
         let dir = store::dir();
         for t in std::iter::once(&mut self.thread).chain(self.history.iter_mut()) {
             store::save(&dir, t);
@@ -835,8 +896,8 @@ impl Agent {
         self.models_pending = ready.len();
         for p in ready {
             let (tx, url, wake) = (tx.clone(), url.clone(), ctx.clone());
-            std::thread::spawn(move || {
-                let _ = tx.send((p, providers::models(p, &url)));
+            providers::find_models(p, url, move |found| {
+                let _ = tx.send((p, found));
                 wake.request_repaint();
             });
         }
@@ -926,28 +987,24 @@ impl Agent {
     }
 }
 
+/// Shows a new thread. The one shown so far goes on with its job.
 fn new_thread(a: &mut Agent) {
-    if let Some(s) = a.stream.take() {
-        s.cancel.store(true, Ordering::Relaxed);
-    }
     a.serials += 1;
-    let old = std::mem::replace(
-        &mut a.thread,
-        Thread {
-            serial: a.serials,
-            ..Thread::default()
-        },
-    );
-    if !old.entries.is_empty() {
-        a.history.insert(0, old);
-        while a.history.len() > store::MAX_THREADS {
-            if let Some(t) = a.history.pop() {
-                store::delete(&store::dir(), &t);
-            }
-        }
+    a.show_thread(Thread {
+        serial: a.serials,
+        rules_found: a.thread.rules_found.clone(),
+        ..Thread::default()
+    });
+    while a.history.len() > store::MAX_THREADS {
+        // the oldest one that nothing is lost with
+        let Some(i) = a.history.iter().rposition(Thread::deletable) else {
+            break;
+        };
+        let mut t = a.history.remove(i);
+        t.remove_copy();
+        store::delete(&store::dir(), &t);
     }
     a.focus_input = true;
-    a.show_history = false;
 }
 
 /// What the model is told before the conversation, after Zed's system
@@ -958,7 +1015,7 @@ fn system_prompt(app: &App, profile: Profile) -> String {
         return base;
     }
     let user = rules::user();
-    let project = rules::project(&tools::roots(app));
+    let project = rules::project(&tools::project_roots(app));
     format!("{base}{}", rules::prompt(user.as_ref(), &project))
 }
 
@@ -969,13 +1026,15 @@ fn rules_files(app: &App) -> Vec<std::path::PathBuf> {
     }
     rules::user()
         .into_iter()
-        .chain(rules::project(&tools::roots(app)))
+        .chain(rules::project(&tools::project_roots(app)))
         .map(|r| r.file)
         .collect()
 }
 
 fn base_prompt(app: &App, profile: Profile) -> String {
     let roots = tools::roots(app);
+    let project_roots = tools::project_roots(app);
+    let own = !app.agent.thread.trees.is_empty();
     let project = if roots.is_empty() {
         "There is no project folder: the user has opened no folder and no saved file. Work with the open documents, or ask for an absolute path.".to_string()
     } else {
@@ -998,7 +1057,7 @@ fn base_prompt(app: &App, profile: Profile) -> String {
             .doc
             .path
             .as_ref()
-            .map(|p| tools::display(&roots, p))
+            .map(|p| tools::display(&project_roots, p))
             .unwrap_or_else(|| "untitled".into());
         docs.push_str(&format!(
             "- id {}: {}{} ({path}){}\n",
@@ -1009,6 +1068,12 @@ fn base_prompt(app: &App, profile: Profile) -> String {
         ));
     }
     let tools = match profile {
+        Profile::Write if own => "You work in your own copy of the project, while the user and other agents \
+            may work in the project itself. You can read, search, create and edit the copy's files with your \
+            tools, which run without asking; do the whole job, then say briefly what you changed. The user \
+            reviews all your changes at the end and brings them into the project. Read a file before you \
+            edit it, and prefer edit_file for changes to existing files. The open documents below are the \
+            user's, in the project: your copy started with their text, and you cannot change them.",
         Profile::Write => "You can read, search, create and edit files and documents with your tools. \
             When the user asks for a change, make it with the tools instead of only describing it; \
             when they ask for a new file, create it with write_file (or create_file without a path for an \
@@ -1032,9 +1097,11 @@ fn request(app: &mut App, ctx: &egui::Context) {
     // read the whole conversation again, and Claude lose its thinking
     if app.agent.thread.system_for != Some(profile) {
         let system = json!({ "role": "system", "content": system_prompt(app, profile) });
-        app.agent.rules_found = rules_files(app);
-        app.agent.semantic = crate::semantic::agent_offers(app);
+        let rules = rules_files(app);
+        let semantic = crate::semantic::agent_offers(app);
         let t = &mut app.agent.thread;
+        t.rules_found = rules;
+        t.semantic = semantic;
         t.system_for = Some(profile);
         if t.messages.first().is_some_and(|m| m["role"] == "system") {
             t.messages[0] = system;
@@ -1058,7 +1125,10 @@ fn request(app: &mut App, ctx: &egui::Context) {
 fn tool_list(a: &Agent) -> Vec<Value> {
     let profile = a.settings.profile;
     let mut t = tools::definitions(profile);
-    if a.semantic && profile.allows(crate::semantic::TOOL) {
+    if !a.thread.trees.is_empty() {
+        t.retain(|d| tools::in_copies(d["function"]["name"].as_str().unwrap_or_default()));
+    }
+    if a.thread.semantic && profile.allows(crate::semantic::TOOL) {
         t.push(crate::semantic::agent_tool());
     }
     // the MCP servers' tools: those that only read in the Ask profile
@@ -1187,12 +1257,14 @@ fn stream(
 ) {
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
-    let c = cancel.clone();
     let wake = ctx.clone();
-    std::thread::spawn(move || {
-        providers::stream_chat(req, &c, &tx, &|| wake.request_repaint());
-    });
-    a.stream = Some(Stream {
+    providers::start(
+        move || req,
+        cancel.clone(),
+        tx,
+        move || wake.request_repaint(),
+    );
+    a.thread.stream = Some(Stream {
         rx,
         cancel,
         thinking: String::new(),
@@ -1229,6 +1301,9 @@ fn send(app: &mut App, ctx: &egui::Context) {
     if text.is_empty() || a.busy() || a.thread.waiting() > 0 {
         return;
     }
+    #[cfg(target_arch = "wasm32")]
+    web::unlock(app);
+    let a = &mut app.agent;
     // an external agent chosen: its thread (a new one when the thread was
     // another's)
     let chosen = (!a.settings.external.is_empty()).then(|| a.settings.external.clone());
@@ -1246,7 +1321,7 @@ fn send(app: &mut App, ctx: &egui::Context) {
         mark(&mut a.thread);
         a.thread.entries.push(Entry::User(text.clone()));
         a.thread.plan.clear();
-        acp::send(app, ctx, text);
+        jobs::begin(app, ctx, jobs::Then::External(text));
         return;
     }
     if a.settings.model.is_empty() {
@@ -1264,7 +1339,7 @@ fn send(app: &mut App, ctx: &egui::Context) {
     a.thread
         .messages
         .push(json!({ "role": "user", "content": text }));
-    start_job(app, ctx);
+    jobs::begin(app, ctx, jobs::Then::Job);
 }
 
 /// Lets the model answer, with a new count of rounds.
@@ -1273,7 +1348,13 @@ fn start_job(app: &mut App, ctx: &egui::Context) {
     t.rounds = 0;
     t.repeated = (0, 0);
     t.system_for = None;
+    #[cfg(not(target_arch = "wasm32"))]
     request(app, ctx);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let ctx = ctx.clone();
+        web::with_rules(app, move |app| request(app, &ctx));
+    }
 }
 
 /// Goes on with a job that paused, was stopped or failed.
@@ -1292,7 +1373,7 @@ fn go_on(app: &mut App, ctx: &egui::Context) {
             .messages
             .push(json!({ "role": "user", "content": text }));
     }
-    start_job(app, ctx);
+    jobs::begin(app, ctx, jobs::Then::Job);
 }
 
 /// Starts the checkpoint of the message about to be added.
@@ -1333,7 +1414,7 @@ fn keep_before(app: &mut App, name: &str, args: &Value) {
                 .filter(|p| !p.is_empty())
             {
                 let p = std::path::PathBuf::from(p);
-                let p = if p.is_absolute() {
+                let p = if fs::is_absolute(&p) {
                     Some(p)
                 } else {
                     app.tabs
@@ -1381,27 +1462,16 @@ fn keep_before(app: &mut App, name: &str, args: &Value) {
     }
 }
 
-/// Puts files and documents back as they were before message `k`'s
-/// checkpoint; the built-in agent's thread goes back to that message.
-fn restore_checkpoint(app: &mut App, ctx: &egui::Context, k: usize) {
-    let a = &mut app.agent;
-    if a.busy() || k >= a.thread.checkpoints.len() {
-        return;
-    }
-    let cps: Vec<checkpoints::Checkpoint> = a.thread.checkpoints[k..]
-        .iter()
-        .map(|m| m.checkpoint.clone())
-        .collect();
-    let incomplete = cps.iter().any(|c| c.incomplete);
-    let r = checkpoints::restore(&cps);
+/// Restores checkpoints, the open documents too.
+fn put_back(app: &mut App, cps: &[checkpoints::Checkpoint]) -> checkpoints::Restored {
+    #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))]
+    let mut r = checkpoints::restore(cps);
+    // (a file that is gone again has nothing to reload)
+    #[cfg(target_arch = "wasm32")]
+    r.files.retain(|p| fs::is_file(p));
     for p in &r.files {
         if let Some(i) = tools::tab_of(app, p) {
-            if let Ok(text) = std::fs::read_to_string(p) {
-                app.tabs[i].doc.set_text(&text);
-                app.tabs[i].doc.mark_clean();
-                let id = app.tabs[i].id;
-                app.watch.synced(id, p.clone());
-            }
+            jobs::reload(app, i, p);
         }
     }
     for (id, text, clean) in &r.docs {
@@ -1414,9 +1484,27 @@ fn restore_checkpoint(app: &mut App, ctx: &egui::Context, k: usize) {
             }
         }
     }
+    r
+}
+
+/// Puts files and documents back as they were before message `k`'s
+/// checkpoint; the built-in agent's thread goes back to that message.
+fn restore_checkpoint(app: &mut App, ctx: &egui::Context, k: usize) {
+    let a = &mut app.agent;
+    if a.busy() || k >= a.thread.checkpoints.len() {
+        return;
+    }
+    let cps: Vec<checkpoints::Checkpoint> = a.thread.checkpoints[k..]
+        .iter()
+        .map(|m| m.checkpoint.clone())
+        .collect();
+    let incomplete = cps.iter().any(|c| c.incomplete);
+    let r = put_back(app, &cps);
     let a = &mut app.agent;
     let t = &mut a.thread;
     t.plan.clear();
+    // what is changed in the thread's copy is looked at again
+    t.reviewing = jobs::Reviewing::default();
     let mut note = if r.errors.is_empty() {
         "Restored the files to before this message.".to_string()
     } else {
@@ -1478,14 +1566,24 @@ fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
             };
         return;
     }
-    if tools::writes(&name) {
-        keep_before(app, &name, &args);
+    #[cfg(target_arch = "wasm32")]
+    web::queue(app, ctx, i);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let state = run_now(app, ctx, &name, &args);
+        app.agent.thread.calls[i].state = state;
     }
-    let state = match tools::call(app, ctx, &name, &args) {
+}
+
+/// Runs one of the agent's own tools.
+fn run_now(app: &mut App, ctx: &egui::Context, name: &str, args: &Value) -> CallState {
+    if tools::writes(name) {
+        keep_before(app, name, args);
+    }
+    match tools::call(app, ctx, name, args) {
         Ok(r) => CallState::Done(r),
         Err(e) => CallState::Failed(e),
-    };
-    app.agent.thread.calls[i].state = state;
+    }
 }
 
 /// The streamed answer is complete.
@@ -1569,13 +1667,25 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
         } else {
             a.settings.profile.allows(&c.name)
         };
-        if !allowed {
+        let own = !a.thread.trees.is_empty();
+        let stays = own && tools::stays_in_copy(app, &c.args);
+        if own && !tools::in_copies(&c.name) {
+            app.agent.thread.calls[i].state = CallState::Failed(format!(
+                "{} is not available: you work in your own copy of the project. Use the file tools.",
+                c.name
+            ));
+        } else if !allowed {
             app.agent.thread.calls[i].state = CallState::Failed(format!(
                 "The {} profile does not allow {}.",
                 app.agent.settings.profile.name(),
                 c.name
             ));
-        } else if !asks(a, &c.name) || a.settings.always_allow.contains(&c.name) {
+        } else if !asks(a, &c.name)
+            || tools::writes(&c.name) && stays
+            // (Always Allow is for the project; from a copy, a change
+            // outside of it asks)
+            || a.settings.always_allow.contains(&c.name) && (!own || a.context.has(&c.name))
+        {
             run_tool(app, ctx, i);
         }
     }
@@ -1665,10 +1775,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     inline::frame(app, ctx);
     acp::frame(app, ctx);
     // the MCP servers' answers, and those of the search by meaning
-    let roots = tools::roots(app);
+    let roots = tools::project_roots(app);
     let mut results = app.agent.context.poll(&roots);
     results.extend(crate::semantic::agent_results(app));
-    let mut wake = false;
+    let mut wake = Vec::new();
     for ((serial, i), r) in results {
         if let Some(t) = app.agent.thread_by_serial(serial) {
             if let Some(c) = t.calls.get_mut(i) {
@@ -1677,16 +1787,31 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                         Ok(r) => CallState::Done(r),
                         Err(e) => CallState::Failed(e),
                     };
-                    wake |= serial == app.agent.thread.serial;
+                    wake.push(serial);
                 }
             }
         }
     }
-    if wake {
-        continue_round(app, ctx);
+    for serial in wake {
+        jobs::on(app, serial, |app| continue_round(app, ctx));
     }
+    let streaming: Vec<u64> = std::iter::once(&app.agent.thread)
+        .chain(&app.agent.history)
+        .filter(|t| t.stream.is_some())
+        .map(|t| t.serial)
+        .collect();
+    for serial in streaming {
+        jobs::on(app, serial, |app| take_answer(app, ctx));
+    }
+    #[cfg(target_arch = "wasm32")]
+    web::frame(app, ctx);
+    jobs::frame(app, ctx);
+}
+
+/// What came of the thread's streamed answer.
+fn take_answer(app: &mut App, ctx: &egui::Context) {
     let a = &mut app.agent;
-    let Some(s) = a.stream.as_mut() else {
+    let Some(s) = a.thread.stream.as_mut() else {
         return;
     };
     let mut finished = false;
@@ -1729,7 +1854,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     if let Some(e) = failed {
-        let s = a.stream.take().expect("streaming");
+        let s = a.thread.stream.take().expect("streaming");
         if s.condensing.is_some() {
             a.thread.entries.push(Entry::Error(format!(
                 "The conversation could not be condensed: {e}"
@@ -1754,7 +1879,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     }
     if finished {
-        let s = a.stream.take().expect("streaming");
+        let s = a.thread.stream.take().expect("streaming");
         match s.condensing {
             Some(c) => finish_condensing(app, ctx, &s, c),
             None => finish(app, ctx, s),
@@ -1790,7 +1915,7 @@ fn call_title(app: &App, c: &Call) -> String {
         "read_file" => format!("Read file {first}"),
         "write_file" => {
             let exists = tools::resolve(&tools::roots(app), s("path"))
-                .map(|p| p.exists())
+                .map(|p| fs::exists(&p))
                 .unwrap_or(false);
             if exists {
                 format!("Overwrite {first}")
@@ -1863,17 +1988,18 @@ pub fn diff_lines(old: &str, new: &str, context: usize) -> Vec<DiffLine> {
             similar::ChangeTag::Insert => DiffLine::Added(text),
         });
     }
-    let changed: Vec<usize> = all
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| !matches!(l, DiffLine::Same(_)))
-        .map(|(i, _)| i)
-        .collect();
-    let keep = |i: usize| changed.iter().any(|&c| c.abs_diff(i) <= context);
+    // near[i]: a line within `context` of a change
+    let mut near = vec![false; all.len()];
+    for (i, l) in all.iter().enumerate() {
+        if !matches!(l, DiffLine::Same(_)) {
+            let end = (i + context + 1).min(all.len());
+            near[i.saturating_sub(context)..end].fill(true);
+        }
+    }
     let mut out = Vec::new();
     let mut skipped = false;
     for (i, l) in all.into_iter().enumerate() {
-        if keep(i) {
+        if near[i] {
             if skipped {
                 out.push(DiffLine::Same("⋯".into()));
                 skipped = false;
@@ -1949,7 +2075,7 @@ fn code_box(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, text: &str,
 }
 
 /// What a waiting call would change, to look at before Allow.
-fn call_preview(app: &App, ui: &mut Ui, i: usize, c: &Call) {
+fn call_preview(roots: &[std::path::PathBuf], ui: &mut Ui, i: usize, c: &Call) {
     let s = |k: &str| {
         c.args
             .get(k)
@@ -1959,9 +2085,9 @@ fn call_preview(app: &App, ui: &mut Ui, i: usize, c: &Call) {
     };
     match c.name.as_str() {
         "write_file" => {
-            let old = tools::resolve(&tools::roots(app), &s("path"))
+            let old = tools::resolve(roots, &s("path"))
                 .ok()
-                .and_then(|p| std::fs::read_to_string(p).ok());
+                .and_then(|p| fs::read_to_string(&p).ok());
             match old {
                 Some(old) => diff_ui(
                     ui,
@@ -2018,8 +2144,18 @@ enum Action {
     Send,
     Stop,
     NewThread,
-    OpenThread(usize),
+    /// By its serial number.
+    OpenThread(u64),
     DeleteThread(usize),
+    /// Brings the checked changes of the thread's copy into the project.
+    ApplyReview,
+    DiscardReview,
+    /// Takes back the last of those.
+    UndoReview,
+    /// Looks at the copy's changes again.
+    LookAgain,
+    /// Compares a changed file with the project's.
+    CompareChange(usize),
     /// Goes on with the job.
     Continue,
     /// Condenses the conversation now.
@@ -2052,6 +2188,7 @@ enum Action {
 
 fn entries_ui(
     app: &App,
+    roots: &[std::path::PathBuf],
     a: &Agent,
     markdown: &mut egui_commonmark::CommonMarkCache,
     ui: &mut Ui,
@@ -2216,7 +2353,7 @@ fn entries_ui(
                                 }
                             }
                             CallState::Waiting => {
-                                call_preview(app, ui, *i, c);
+                                call_preview(roots, ui, *i, c);
                                 ui.horizontal_wrapped(|ui| {
                                     if ui
                                         .button(RichText::new("Allow").strong())
@@ -2304,7 +2441,7 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
         .width(width)
         .height(400.0)
         .show_ui(ui, |ui| {
-            if agents {
+            if agents && !crate::platform::IS_WEB {
                 ui.label(
                     RichText::new(crate::native_lang::ui("External Agents").as_ref())
                         .small()
@@ -2432,7 +2569,9 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
 /// The API keys of the hosted providers.
 fn keys_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     ui.label(RichText::new(crate::native_lang::ui("Hosted models").as_ref()).strong());
-    let store = if secrets::file_only() {
+    let store = if crate::platform::IS_WEB {
+        crate::native_lang::ui("Keys are kept in this browser's storage and are sent only to their provider. Do not save one on a shared computer.")
+    } else if secrets::file_only() {
         crate::native_lang::ui("No system keychain was found: keys are kept in apiKeys.json in the settings folder, readable only by you.")
     } else if cfg!(windows) {
         crate::native_lang::ui("Keys are kept in the Windows Credential Manager.")
@@ -2536,6 +2675,19 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                     actions.push(Action::Refresh);
                 }
             });
+            if let Some(origin) = crate::ai_complete::page_origin() {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(format!(
+                            "{} OLLAMA_ORIGINS={origin}",
+                            crate::native_lang::ui("Ollama has to allow this page. Start it with:")
+                        ))
+                        .small()
+                        .weak(),
+                    )
+                    .wrap(),
+                );
+            }
             ui.horizontal(|ui| {
                 ui.label(crate::native_lang::ui("Context window:").as_ref());
                 if ui
@@ -2581,8 +2733,25 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                     crate::native_lang::ui("Keep threads after closing NotepadEX").as_ref(),
                 )
                 .on_hover_text(
+                    crate::native_lang::ui(if crate::platform::IS_WEB {
+                        "In this browser only. ✕ in History deletes a thread."
+                    } else {
+                        "In the agentThreads folder of the settings folder, on this computer only. ✕ in History deletes a thread."
+                    })
+                    .as_ref(),
+                )
+                .changed()
+            {
+                actions.push(Action::SaveSettings);
+            }
+            if !crate::platform::IS_WEB && ui
+                .checkbox(
+                    &mut a.settings.own_copy,
+                    crate::native_lang::ui("Start every thread in its own copy of the project").as_ref(),
+                )
+                .on_hover_text(
                     crate::native_lang::ui(
-                        "In the agentThreads folder of the settings folder, on this computer only. ✕ in History deletes a thread.",
+                        "For projects in git. Without this, only a thread started while another one works gets a copy.",
                     )
                     .as_ref(),
                 )
@@ -2635,9 +2804,24 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             ui.add_space(4.0);
             rules_ui(ui, a, actions);
             ui.add_space(4.0);
-            agents_ui(ui, a, actions);
-            ui.add_space(4.0);
-            servers_ui(ui, a, actions);
+            if crate::platform::IS_WEB {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(
+                            crate::native_lang::ui(
+                                "External agents and MCP servers are programs: they need the desktop app.",
+                            )
+                            .as_ref(),
+                        )
+                        .weak(),
+                    )
+                    .wrap(),
+                );
+            } else {
+                agents_ui(ui, a, actions);
+                ui.add_space(4.0);
+                servers_ui(ui, a, actions);
+            }
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(crate::native_lang::ui("Pull models with").as_ref()).weak());
@@ -2677,15 +2861,9 @@ fn rules_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             .clicked()
         {
             let f = rules::user_file();
-            if !f.exists() {
-                if let Some(d) = f.parent() {
-                    let _ = std::fs::create_dir_all(d);
-                }
-                let _ = std::fs::write(&f, "");
-            }
             actions.push(Action::OpenFile(f));
         }
-        for f in &a.rules_found {
+        for f in &a.thread.rules_found {
             let name = f
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
@@ -2699,6 +2877,9 @@ fn rules_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             }
         }
     });
+    if crate::platform::IS_WEB {
+        return;
+    }
     ui.add(
         egui::Label::new(
             RichText::new(tr(
@@ -3008,7 +3189,10 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let t = app.theme;
     let place = app.panels.dock.place(DOCK_KEY, crate::dock::Place::Right);
     let mut dock = std::mem::take(&mut app.panels.dock);
+    let roots = tools::roots(app);
+    let project_roots = tools::project_roots(app);
     let mut a = std::mem::take(&mut app.agent);
+    a.look_at_project(&project_roots);
     let mut actions = Vec::new();
     let mut close = false;
     dock.show(ui, DOCK_KEY, place, 380.0, t.bg, |ui, dock| {
@@ -3048,10 +3232,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     a.show_settings = !a.show_settings;
                 }
             });
-            if a.thread.external.is_none() && a.settings.external.is_empty() && !a.rules_found.is_empty() {
+            jobs::jobs_ui(ui, &a, &t, &mut actions);
+            if a.thread.external.is_none() && a.settings.external.is_empty() && !a.thread.rules_found.is_empty() {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(crate::native_lang::ui("Rules:").as_ref()).small().color(t.dim_text));
-                    for f in &a.rules_found {
+                    for f in &a.thread.rules_found {
                         let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                         let name = if f == &rules::user_file() { crate::native_lang::ui("My Rules").into_owned() } else { name };
                         if ui.link(RichText::new(name).small()).on_hover_text(f.display().to_string()).clicked() {
@@ -3094,14 +3279,20 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                                     };
                                     ui.horizontal_wrapped(|ui| {
                                         if ui
-                                            .small_button("✕")
+                                            .add_enabled(h.deletable(), egui::Button::new("✕").small())
                                             .on_hover_text(crate::native_lang::ui("Delete this thread").as_ref())
+                                            .on_disabled_hover_text(
+                                                crate::native_lang::ui(
+                                                    "Stop its job, or apply or discard its changes, before you delete it",
+                                                )
+                                                .as_ref(),
+                                            )
                                             .clicked()
                                         {
                                             actions.push(Action::DeleteThread(i));
                                         }
                                         if ui.selectable_label(false, title).clicked() {
-                                            actions.push(Action::OpenThread(i));
+                                            actions.push(Action::OpenThread(h.serial));
                                         }
                                         if h.updated > 0 {
                                             ui.label(RichText::new(crate::cloud::ago(h.updated)).small().color(t.dim_text));
@@ -3172,11 +3363,16 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                                 .color(t.dim_text),
                             );
                         });
+                        let hint = if a.place() == jobs::Place::Copy {
+                            jobs::Place::Copy.description()
+                        } else {
+                            HINT
+                        };
                         ui.add(
                             egui::Label::new(
                                 RichText::new(
                                     crate::native_lang::ui(
-                                        "The agent works in the project (Folder as Workspace, or the folders of your open files) and in your open documents. For example: \"Create docs/setup.md explaining how to build this\", \"Add error handling to the open script\", \"Where is the config parsed?\". Changes wait for your Allow.",
+                                        hint,
                                     )
                                     .as_ref(),
                                 )
@@ -3186,7 +3382,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                         );
                     }
                     let mut markdown = std::mem::take(&mut a.markdown);
-                    entries_ui(app, &a, &mut markdown, ui, &mut actions);
+                    entries_ui(app, &roots, &a, &mut markdown, ui, &mut actions);
                     a.markdown = markdown;
                     if !a.thread.plan.is_empty() {
                         plan_ui(ui, &a.thread.plan, &t);
@@ -3196,11 +3392,17 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                         auth_ui(ui, &a, &t, &mut actions);
                         ui.add_space(6.0);
                     }
-                    let condensing = a.stream.as_ref().is_some_and(|s| s.condensing.is_some());
+                    let condensing = a.thread.stream.as_ref().is_some_and(|s| s.condensing.is_some());
                     if condensing
                         || a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. }))
                     {
-                        let label = if condensing { "Condensing the conversation…" } else { "Generating…" };
+                        let label = if condensing {
+                            "Condensing the conversation…"
+                        } else if a.thread.preparing.is_some() {
+                            "Copying the project…"
+                        } else {
+                            "Generating…"
+                        };
                         ui.horizontal(|ui| {
                             ui.busy();
                             ui.label(
@@ -3221,6 +3423,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     {
                         actions.push(Action::Continue);
                     }
+                    jobs::review_ui(ui, &mut a, &t, &mut actions);
                     if a.thread.waiting() > 1
                         && ui
                             .button(crate::native_lang::ui("Allow All").as_ref())
@@ -3241,6 +3444,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 .desired_rows(3)
                 .desired_width(ui.available_width());
             let r = ui.add(edit);
+            a.input_id = Some(r.id);
             if a.focus_input {
                 r.request_focus();
                 a.focus_input = false;
@@ -3294,6 +3498,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 }
             });
             ui.horizontal(|ui| {
+                jobs::place_ui(ui, &mut a, &t);
                 if a.thread.waiting() > 0 {
                     ui.label(
                         RichText::new(
@@ -3348,6 +3553,15 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         match action {
             Action::Send => send(app, &ctx),
             Action::Stop => {
+                if let Some(p) = &mut app.agent.thread.preparing {
+                    // the copy is finished, for the next message
+                    p.then = None;
+                    app.agent
+                        .thread
+                        .entries
+                        .push(Entry::Note("Stopped.".into()));
+                    continue;
+                }
                 if app.agent.thread.external.is_some() {
                     acp::cancel(app);
                     continue;
@@ -3357,7 +3571,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 app.agent.context.forget(serial);
                 // the model is told the results it was waiting for
                 app.agent.thread.close_round("Stopped by the user.");
-                if let Some(s) = app.agent.stream.take() {
+                if let Some(s) = app.agent.thread.stream.take() {
                     s.cancel.store(true, Ordering::Relaxed);
                     // what came so far stays in the thread
                     let text = split_thinking(&s.text).1;
@@ -3376,7 +3590,8 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             Action::NewThread => new_thread(&mut app.agent),
             Action::DeleteThread(i) => {
                 if i < app.agent.history.len() {
-                    let t = app.agent.history.remove(i);
+                    let mut t = app.agent.history.remove(i);
+                    t.remove_copy();
                     store::delete(&store::dir(), &t);
                 }
             }
@@ -3386,37 +3601,41 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     app.notify(&ctx, "There is nothing to condense yet");
                 }
             }
-            Action::OpenThread(i) => {
+            Action::OpenThread(serial) => {
                 let a = &mut app.agent;
-                if a.busy() || i >= a.history.len() {
+                let Some(i) = a.history.iter().position(|t| t.serial == serial) else {
                     continue;
-                }
+                };
                 let picked = a.history.remove(i);
                 // its agent answers the next message
                 let agent = picked.external.clone().unwrap_or_default();
                 if agent.is_empty() || acp::find(&a.settings.agents, &agent).is_some() {
                     a.settings.external = agent;
                 }
-                let current = std::mem::replace(&mut a.thread, picked);
-                if !current.entries.is_empty() {
-                    a.history.insert(0, current);
-                }
-                a.show_history = false;
+                a.show_thread(picked);
             }
+            Action::ApplyReview => jobs::apply(app, &ctx),
+            Action::DiscardReview => jobs::discard(app, &ctx),
+            Action::UndoReview => jobs::undo(app, &ctx),
+            Action::LookAgain => jobs::look_again(app),
+            Action::CompareChange(n) => jobs::compare(app, n),
             Action::Refresh => app.agent.refresh(&ctx),
             Action::SaveSettings => app.agent.save_settings(),
             Action::SyncServers => {
-                let roots = tools::roots(app);
+                let roots = tools::project_roots(app);
                 app.agent.sync_servers(&ctx, &roots);
             }
             Action::RestartServer(name) => {
-                let roots = tools::roots(app);
+                let roots = tools::project_roots(app);
                 app.agent.context.restart(&name, &ctx, &roots);
             }
             Action::Restore(k) => restore_checkpoint(app, &ctx, k),
             Action::Permission(i, option) => acp::choose(app, i, &option),
             Action::Auth(method) => acp::authenticate(app, &ctx, &method),
             Action::Retry => acp::retry(app, &ctx),
+            Action::OpenFile(path) if path == rules::user_file() => {
+                crate::notes::open_or_make(app, &path, "")
+            }
             Action::OpenFile(path) => app.open_path(&path),
             Action::SetKey(p, key) => {
                 let removing = key.trim().is_empty();
@@ -3586,6 +3805,7 @@ mod tests {
             rules: false,
             max_rounds: 40,
             keep_threads: false,
+            own_copy: true,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
         assert_eq!(Settings::from_json(&json!({})), Settings::default());

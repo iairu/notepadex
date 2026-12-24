@@ -1,0 +1,441 @@
+//! View > CSV Table View: a CSV file edited as a spreadsheet.
+
+use super::driver::{Seen, Ui};
+use crate::csv_view::CMD_TABLE_VIEW;
+use egui::accesskit::Role;
+use egui::{pos2, Event, Key, Modifiers, PointerButton, Pos2};
+
+const CTRL: Modifiers = Modifiers {
+    alt: false,
+    ctrl: true,
+    shift: false,
+    mac_cmd: false,
+    command: true,
+};
+const NONE: Modifiers = Modifiers::NONE;
+const SHIFT: Modifiers = Modifiers::SHIFT;
+const TEXT: &str = "item,price,n\npen,1.50,10\nink,4,2\n\"cap, red\",2.25,4\n";
+
+fn open(dark: bool, text: &str) -> Ui {
+    let file = super::work_dir().join("prices.csv");
+    std::fs::write(&file, text).unwrap();
+    let mut ui = Ui::sized(dark, &[file], egui::vec2(1500.0, 800.0));
+    let ctx = ui.h.ctx.clone();
+    ui.app().run_command(&ctx, CMD_TABLE_VIEW);
+    ui.settle();
+    ui
+}
+
+/// Texts have what they say as their value, buttons as their label.
+fn is(s: &Seen, text: &str) -> bool {
+    s.label == text || (s.role == Role::Label && s.value == text)
+}
+
+fn seen(ui: &Ui, label: &str) -> Seen {
+    let found = ui.seen().into_iter().find(|s| is(s, label));
+    found.unwrap_or_else(|| {
+        ui.shot(&format!("missing-{}", label.replace(' ', "-")));
+        panic!("no {label:?}")
+    })
+}
+
+/// The middle of a cell: `B3`.
+fn at(ui: &Ui, cell: &str) -> Pos2 {
+    let (col, row) = cell.split_at(1);
+    let find = |name: String, new: &str| {
+        let all = ui.seen();
+        let found = all.iter().find(|s| is(s, &name));
+        found.map_or_else(|| seen(ui, new).rect, |s| s.rect)
+    };
+    let x = find(format!("Column {col}"), "New Column").center().x;
+    let y = find(format!("Row {row}"), "New Row").center().y;
+    pos2(x - 12.0, y)
+}
+
+fn click(ui: &mut Ui, cell: &str) {
+    let at = at(ui, cell);
+    ui.click_at(at);
+}
+
+fn button(ui: &mut Ui, pos: Pos2, pressed: bool, modifiers: Modifiers) {
+    ui.h.event(Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers,
+    });
+    ui.settle();
+}
+
+fn drag(ui: &mut Ui, from: &str, to: &str) {
+    let (from, to) = (at(ui, from), at(ui, to));
+    ui.hover(from);
+    button(ui, from, true, NONE);
+    ui.hover(to);
+    button(ui, to, false, NONE);
+}
+
+fn double_click(ui: &mut Ui, cell: &str) {
+    let pos = at(ui, cell);
+    ui.hover(pos);
+    for pressed in [true, false, true, false] {
+        ui.h.input_mut().events.push(Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: NONE,
+        });
+    }
+    ui.settle();
+}
+
+fn send(ui: &mut Ui, e: Event) {
+    ui.h.event(e);
+    ui.settle();
+}
+
+/// An entry of the menu that a button, or a right click on a cell, opens.
+fn choose(ui: &mut Ui, menu: &str, entry: &str) {
+    let press = |ui: &mut Ui, name: &str| {
+        let all = ui.seen();
+        let b = all
+            .iter()
+            // the menu is drawn over the toolbar
+            .rfind(|s| s.role == Role::Button && s.label.starts_with(name) && s.enabled)
+            .unwrap_or_else(|| {
+                ui.shot("missing");
+                panic!("no button {name:?}")
+            });
+        ui.click_at(b.rect.center());
+    };
+    if menu.len() == 2 {
+        let at = at(ui, menu);
+        ui.press_at(at, PointerButton::Secondary);
+    } else {
+        press(ui, menu);
+    }
+    press(ui, entry);
+}
+
+fn name(ui: &Ui, cell: &str) -> bool {
+    ui.seen()
+        .iter()
+        .any(|s| s.role == Role::Label && is(s, cell))
+}
+
+#[test]
+fn typing_and_keys() {
+    super::isolated("csv_table::typing_and_keys", || {
+        let mut ui = open(false, TEXT);
+        // typed over a cell, Tab along, Enter back under the first
+        click(&mut ui, "A3");
+        ui.type_text("ball");
+        ui.key(NONE, Key::Tab);
+        ui.type_text("5");
+        ui.key(NONE, Key::Enter);
+        assert_eq!(
+            ui.text(),
+            "item,price,n\npen,1.50,10\nball,5,2\n\"cap, red\",2.25,4\n"
+        );
+        assert!(name(&ui, "A4"));
+        // Escape leaves the cell; F2 and a double click go on in its text
+        ui.type_text("zzz");
+        ui.key(NONE, Key::Escape);
+        ui.key(NONE, Key::F2);
+        ui.type_text("dish");
+        ui.key(NONE, Key::Enter);
+        double_click(&mut ui, "C2");
+        ui.type_text("5");
+        // the click elsewhere keeps what was typed
+        click(&mut ui, "B2");
+        assert_eq!(
+            ui.text(),
+            "item,price,n\npen,1.50,105\nball,5,2\n\"cap, reddish\",2.25,4\n"
+        );
+        // the caret of the text follows
+        let doc = ui.app().doc();
+        assert_eq!(doc.slice(0, doc.sel.caret), "item,price,n\npen,");
+        // past the end: a new row and a new column
+        ui.key(CTRL, Key::End);
+        ui.key(NONE, Key::ArrowDown);
+        ui.type_text("7");
+        ui.key(NONE, Key::ArrowRight);
+        ui.type_text("x");
+        ui.key(NONE, Key::Enter);
+        assert!(ui.text().ends_with(",4\n,,7,x\n"), "{:?}", ui.text());
+        // each was one step, and the menus' Undo has them
+        ui.key(CTRL, Key::Z);
+        ui.key(CTRL, Key::Z);
+        assert!(ui.text().ends_with("2.25,4\n"));
+        // Delete empties the selection, not the text of the editor
+        ui.key(CTRL, Key::Home);
+        ui.key(NONE, Key::ArrowDown);
+        ui.key(SHIFT, Key::ArrowDown);
+        ui.key(NONE, Key::Delete);
+        assert_eq!(
+            ui.text(),
+            "item,price,n\n,1.50,105\n,5,2\n\"cap, reddish\",2.25,4\n"
+        );
+        ui.key(CTRL, Key::Z);
+        assert!(ui.text().contains("\npen,1.50,105\nball,"));
+        // the header is a row like the others
+        double_click(&mut ui, "C1");
+        ui.type_text("umber");
+        ui.key(NONE, Key::Enter);
+        assert!(ui.text().starts_with("item,price,number\n"));
+    });
+}
+
+#[test]
+fn blocks_are_copied_and_pasted() {
+    super::isolated("csv_table::blocks_are_copied_and_pasted", || {
+        let mut ui = open(true, TEXT);
+        drag(&mut ui, "B2", "C4");
+        assert!(seen(
+            &ui,
+            "Sum: 23.75   Average: 3.95833333333333   Min: 1.5   Max: 10   Count: 6"
+        )
+        .rect
+        .is_positive());
+        ui.shot("selection-dark");
+        send(&mut ui, Event::Copy);
+        assert_eq!(ui.clipboard, "1.50\t10\n4\t2\n2.25\t4");
+        // from another spreadsheet, over the end of the table
+        click(&mut ui, "C4");
+        send(&mut ui, Event::Paste("1\t\"a\"\"b\"\r\n2\tc,d\r\n".into()));
+        assert_eq!(
+            ui.text(),
+            "item,price,n\npen,1.50,10\nink,4,2\n\"cap, red\",2.25,1,\"a\"\"b\"\n,,2,\"c,d\"\n"
+        );
+        ui.key(CTRL, Key::Z);
+        assert_eq!(ui.text(), TEXT);
+        // one value into every selected cell
+        drag(&mut ui, "C2", "C4");
+        send(&mut ui, Event::Paste("0".into()));
+        assert_eq!(
+            ui.text(),
+            "item,price,n\npen,1.50,0\nink,4,0\n\"cap, red\",2.25,0\n"
+        );
+        // the toolbar's buttons are the table's while it is in use
+        choose(&mut ui, "Copy", "Paste");
+        assert_eq!(ui.clipboard, "0\n0\n0");
+        assert!(ui.text().ends_with("ink,4,0\n\"cap, red\",2.25,0\n"));
+        // cut from here to there
+        click(&mut ui, "A2");
+        send(&mut ui, Event::Cut);
+        click(&mut ui, "A3");
+        choose(&mut ui, "A3", "Paste");
+        assert_eq!(
+            ui.text(),
+            "item,price,n\n,1.50,0\npen,4,0\n\"cap, red\",2.25,0\n"
+        );
+    });
+}
+
+#[test]
+fn rows_and_columns() {
+    super::isolated("csv_table::rows_and_columns", || {
+        let mut ui = open(false, TEXT);
+        drag(&mut ui, "A2", "A3");
+        choose(&mut ui, "Insert", "Insert 2 Rows Below");
+        assert_eq!(
+            ui.text(),
+            "item,price,n\npen,1.50,10\nink,4,2\n,,\n,,\n\"cap, red\",2.25,4\n"
+        );
+        choose(&mut ui, "Delete", "Delete 2 Rows");
+        assert_eq!(ui.text(), TEXT);
+        // a whole column by its letter
+        let b = seen(&ui, "Column B").rect;
+        ui.click_at(pos2(b.left() + 20.0, b.center().y));
+        choose(&mut ui, "B3", "Insert Column Left");
+        assert_eq!(
+            ui.text(),
+            "item,,price,n\npen,,1.50,10\nink,,4,2\n\"cap, red\",,2.25,4\n"
+        );
+        choose(&mut ui, "Delete", "Delete Column");
+        assert_eq!(ui.text(), TEXT);
+        // a sorted table: the new row stays beside the one it was added to
+        let sort = seen(&ui, "Sort by column B").rect.center();
+        ui.click_at(sort);
+        // pen 1.5, cap 2.25, ink 4
+        let third = seen(&ui, "ink").rect.center().y;
+        assert!(seen(&ui, "cap, red").rect.center().y < third);
+        let ink = seen(&ui, "ink").rect.center();
+        ui.click_at(ink);
+        choose(&mut ui, "Insert", "Insert Row Above");
+        assert_eq!(
+            ui.text(),
+            "item,price,n\npen,1.50,10\n,,\nink,4,2\n\"cap, red\",2.25,4\n"
+        );
+        ui.type_text("new");
+        ui.key(NONE, Key::Enter);
+        let y = |ui: &Ui, t: &str| seen(ui, t).rect.center().y;
+        assert!(y(&ui, "cap, red") < y(&ui, "new") && y(&ui, "new") < y(&ui, "ink"));
+        // no rows left at all
+        ui.key(CTRL, Key::A);
+        choose(&mut ui, "Delete", "Delete 5 Rows");
+        assert_eq!(ui.text(), "");
+        ui.shot("empty");
+    });
+}
+
+#[test]
+fn formulas() {
+    super::isolated("csv_table::formulas", || {
+        let mut ui = open(false, TEXT);
+        // cells are clicked into a formula
+        click(&mut ui, "D2");
+        ui.type_text("=");
+        click(&mut ui, "B2");
+        ui.type_text("*");
+        click(&mut ui, "C2");
+        ui.key(NONE, Key::Enter);
+        assert!(ui.text().contains("pen,1.50,10,=B2*C2\n"), "{}", ui.text());
+        seen(&ui, "15");
+        // filled down, the references go along
+        drag(&mut ui, "D2", "D4");
+        ui.key(CTRL, Key::D);
+        assert!(ui
+            .text()
+            .contains("ink,4,2,=B3*C3\n\"cap, red\",2.25,4,=B4*C4\n"));
+        click(&mut ui, "D1");
+        ui.type_text("total");
+        ui.key(NONE, Key::Enter);
+        // the sum of the column, in a new row
+        choose(&mut ui, "Σ Sum", "Sum");
+        assert!(ui.text().ends_with(",,,=SUM(D2:D4)\n"), "{}", ui.text());
+        seen(&ui, "32");
+        ui.shot("formulas-light");
+        // copied here: the formula; for others: what it shows
+        send(&mut ui, Event::Copy);
+        assert_eq!(ui.clipboard, "32");
+        click(&mut ui, "C5");
+        send(&mut ui, Event::Paste("32".into()));
+        assert!(ui.text().ends_with(",,=SUM(C2:C4),=SUM(D2:D4)\n"));
+        seen(&ui, "16");
+        // a row taken away: the sums get shorter
+        click(&mut ui, "A3");
+        choose(&mut ui, "Delete", "Delete Row");
+        assert!(ui.text().ends_with(",=B3*C3\n,,=SUM(C2:C3),=SUM(D2:D3)\n"));
+        // a range dragged into a formula, in the bar above the table
+        click(&mut ui, "A4");
+        ui.type_text("=MAX(");
+        drag(&mut ui, "B2", "C3");
+        ui.type_text(")");
+        ui.key(NONE, Key::Enter);
+        assert!(ui.text().contains("\n=MAX(B2:C3),,"), "{}", ui.text());
+        // the results take the place of the formulas
+        ui.key(CTRL, Key::A);
+        choose(&mut ui, "A4", "Replace Formulas with Results");
+        assert_eq!(
+            ui.text(),
+            "item,price,n,total\npen,1.50,10,15\n\"cap, red\",2.25,4,9\n10,,14,24\n"
+        );
+        ui.key(CTRL, Key::Z);
+        // the sum of an empty cell is of the numbers above
+        click(&mut ui, "B4");
+        choose(&mut ui, "Σ Sum", "Average");
+        assert!(ui.text().contains("=AVERAGE(B2:B3)"));
+    });
+}
+
+#[test]
+fn the_formula_bar() {
+    super::isolated("csv_table::the_formula_bar", || {
+        let mut ui = open(true, "a;b\n1,5;=A2*2\n");
+        seen(&ui, "3");
+        click(&mut ui, "B2");
+        let bar = ui
+            .seen()
+            .into_iter()
+            .find(|s| s.role == Role::TextInput && s.value == "=A2*2")
+            .expect("the formula");
+        ui.click_at(bar.rect.right_center() - egui::vec2(10.0, 0.0));
+        ui.type_text("+");
+        click(&mut ui, "A2");
+        ui.shot("formula-bar-dark");
+        ui.key(NONE, Key::Enter);
+        assert_eq!(ui.text(), "a;b\n1,5;=A2*2+A2\n");
+        seen(&ui, "4,5");
+        // a mistake says so
+        ui.key(NONE, Key::ArrowUp);
+        ui.type_text("=A9/0");
+        ui.key(NONE, Key::Enter);
+        seen(&ui, "#DIV/0!");
+        // a read-only document is left alone
+        ui.app().tab().view.read_only = true;
+        let before = ui.text();
+        click(&mut ui, "A2");
+        ui.type_text("9");
+        ui.key(NONE, Key::Delete);
+        send(&mut ui, Event::Paste("x".into()));
+        assert_eq!(ui.text(), before);
+    });
+}
+
+#[test]
+fn many_rows() {
+    super::isolated("csv_table::many_rows", || {
+        let rows: String = (1..50_000).map(|i| format!("{i},a\n")).collect();
+        let mut ui = open(false, &format!("n,t\n{rows}"));
+        click(&mut ui, "A2");
+        ui.key(CTRL, Key::ArrowDown);
+        assert!(name(&ui, "A50000"));
+        let last = seen(&ui, "49999").rect;
+        assert!(last.is_positive() && last.bottom() < 800.0);
+        ui.key(NONE, Key::PageUp);
+        ui.key(CTRL, Key::Home);
+        seen(&ui, "Row 2");
+        // the wheel scrolls, the header stays
+        let at = at(&ui, "A5");
+        ui.hover(at);
+        ui.wheel(-400.0);
+        seen(&ui, "Row 1");
+        assert!(!ui.seen().iter().any(|s| is(s, "Row 2")));
+    });
+}
+
+/// Changes of two sheets of a workbook outlive a restart, and are in the
+/// file once it is saved.
+#[test]
+fn sheets_of_a_workbook_are_kept() {
+    super::isolated("csv_table::sheets_of_a_workbook_are_kept", || {
+        use crate::csv_view::excel;
+        let file = super::work_dir().join("budget.xlsx");
+        let budget = include_bytes!("../../../../website/shots/files/budget.xlsx");
+        std::fs::write(&file, budget).unwrap();
+        let mut ui = Ui::sized(true, std::slice::from_ref(&file), egui::vec2(1500.0, 800.0));
+        ui.settle();
+        assert!(ui.text().contains("Travel,2026-01-15,450"), "{}", ui.text());
+        let doc = &mut ui.app().tabs[0].doc;
+        let at = doc.text().find("Travel").unwrap();
+        doc.replace_range(at, at + 6, "Trips");
+        excel::show_sheet(ui.app(), 0, 1);
+        ui.settle();
+        assert!(ui.text().starts_with("Who,What\nAda,"), "{}", ui.text());
+        let doc = &mut ui.app().tabs[0].doc;
+        doc.replace_range(9, 12, "Eva");
+        let session = crate::session::snapshot(ui.app());
+        drop(ui);
+
+        let mut ui = Ui::sized(true, &[], egui::vec2(1500.0, 800.0));
+        assert!(crate::session::apply(ui.app(), &session));
+        ui.settle();
+        assert!(ui.text().starts_with("Who,What\nEva,"), "{}", ui.text());
+        assert!(ui.app().tabs[0].doc.is_dirty());
+        assert_eq!(std::fs::read(&file).unwrap(), budget);
+        ui.app().tabs[0].doc.save().unwrap();
+        let saved = |sheet: usize| {
+            let doc = excel::load(&file).unwrap().unwrap();
+            let mut ui = Ui::sized(true, &[], egui::vec2(1500.0, 800.0));
+            ui.app().push_opened(doc);
+            let last = ui.app().tabs.len() - 1;
+            if sheet > 0 {
+                excel::show_sheet(ui.app(), last, sheet);
+            }
+            ui.app().tabs[last].doc.text()
+        };
+        assert!(saved(0).contains("Trips,2026-01-15,450"));
+        assert!(saved(1).starts_with("Who,What\nEva,"));
+    });
+}

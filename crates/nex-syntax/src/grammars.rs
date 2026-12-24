@@ -5,8 +5,8 @@
 //! iairu/zedex), its queries are used (`queries/<name>/`), so that a file
 //! looks as it does in zedex (JavaScript is parsed with the TSX grammar,
 //! as there); the other grammars bring their own queries, or those of
-//! nvim-treesitter (`queries/{commonlisp,d,gdscript,matlab,pascal}`)
-//! where they have none.
+//! nvim-treesitter (`queries/{commonlisp,d,gdscript,hcl,matlab,
+//! pascal,rst,wgsl}`) where they have none, or ones written for NotepadEX.
 
 use nex_core::Language as NppLanguage;
 use tree_sitter::Language;
@@ -86,11 +86,11 @@ static CORE: &[Grammar] = &[
 /// times bigger to download. `wasm/build-grammars.mjs` builds them for it,
 /// from a list that must match this one (a test checks it).
 macro_rules! full_grammars {
-    ($($name:literal, $aliases:expr, $language:expr, $highlights:expr, $lexer:literal, $suffixes:expr;)*) => {
+    ($($name:literal, $aliases:expr, $language:expr, $highlights:expr, $injections:expr, $lexer:literal, $suffixes:expr;)*) => {
         #[cfg(feature = "full")]
         #[rustfmt::skip]
         static FULL: &[Grammar] = &[$(
-            Grammar { name: $name, aliases: $aliases, language: $language, highlights: $highlights, injections: "", lexer: $lexer, suffixes: $suffixes },
+            Grammar { name: $name, aliases: $aliases, language: $language, highlights: $highlights, injections: $injections, lexer: $lexer, suffixes: $suffixes },
         )*];
         // In the web app the language and its queries come with the
         // grammar's module, once it is loaded.
@@ -107,30 +107,57 @@ macro_rules! full_grammars {
 
 #[rustfmt::skip]
 full_grammars! {
-    "ada", &[], lang!(tree_sitter_ada::LANGUAGE), tree_sitter_ada::HIGHLIGHTS_QUERY, "ada", &[];
-    "asm", &["assembly", "nasm"], lang!(tree_sitter_asm::LANGUAGE), tree_sitter_asm::HIGHLIGHTS_QUERY, "asm", &["s"];
-    "csharp", &["c#", "cs", "c-sharp", "c_sharp"], lang!(tree_sitter_c_sharp::LANGUAGE), tree_sitter_c_sharp::HIGHLIGHTS_QUERY, "cs", &[];
-    "commonlisp", &["lisp", "common lisp", "elisp"], lang!(tree_sitter_commonlisp::LANGUAGE_COMMONLISP), zed!("commonlisp", highlights), "lisp", &[];
-    "d", &["dlang"], lang!(tree_sitter_d::LANGUAGE), zed!("d", highlights), "d", &[];
-    "dart", &[], lang!(tree_sitter_dart::LANGUAGE), tree_sitter_dart::HIGHLIGHTS_QUERY, "java", &["dart"];
-    "elixir", &["ex"], lang!(tree_sitter_elixir::LANGUAGE), tree_sitter_elixir::HIGHLIGHTS_QUERY, "ruby", &["ex", "exs"];
-    "erlang", &["erl"], lang!(tree_sitter_erlang::LANGUAGE), tree_sitter_erlang::HIGHLIGHTS_QUERY, "erlang", &[];
-    "fortran", &[], lang!(tree_sitter_fortran::LANGUAGE), tree_sitter_fortran::HIGHLIGHTS_QUERY, "fortran", &[];
-    "gdscript", &["gd"], lang!(tree_sitter_gdscript::LANGUAGE), zed!("gdscript", highlights), "gdscript", &[];
-    "haskell", &["hs"], lang!(tree_sitter_haskell::LANGUAGE), tree_sitter_haskell::HIGHLIGHTS_QUERY, "haskell", &[];
-    "matlab", &["octave"], lang!(tree_sitter_matlab::LANGUAGE), zed!("matlab", highlights), "matlab", &[];
-    "objc", &["objective-c", "objectivec", "objective-cpp"], lang!(tree_sitter_objc::LANGUAGE), tree_sitter_objc::HIGHLIGHTS_QUERY, "objc", &[];
-    "ocaml", &["caml", "ml"], lang!(tree_sitter_ocaml::LANGUAGE_OCAML), tree_sitter_ocaml::HIGHLIGHTS_QUERY, "caml", &[];
-    "pascal", &["delphi"], lang!(tree_sitter_pascal::LANGUAGE), zed!("pascal", highlights), "pascal", &[];
-    "powershell", &["ps1", "pwsh", "posh"], lang!(tree_sitter_powershell::LANGUAGE), tree_sitter_powershell::HIGHLIGHTS_QUERY, "powershell", &[];
-    "r", &["rlang"], lang!(tree_sitter_r::LANGUAGE), tree_sitter_r::HIGHLIGHTS_QUERY, "r", &[];
-    "sas", &[], lang!(tree_sitter_sas::LANGUAGE), tree_sitter_sas::HIGHLIGHTS_QUERY, "sas", &[];
-    "scala", &[], lang!(tree_sitter_scala::LANGUAGE), tree_sitter_scala::HIGHLIGHTS_QUERY, "java", &["scala", "sc", "sbt"];
-    "scheme", &["racket"], lang!(tree_sitter_scheme::LANGUAGE), tree_sitter_scheme::HIGHLIGHTS_QUERY, "scheme", &[];
-    "sql", &["mssql", "tsql", "mysql", "postgresql", "sqlite"], lang!(tree_sitter_sequel::LANGUAGE), tree_sitter_sequel::HIGHLIGHTS_QUERY, "sql", &[];
-    "swift", &[], lang!(tree_sitter_swift::LANGUAGE), tree_sitter_swift::HIGHLIGHTS_QUERY, "swift", &[];
-    "vhdl", &[], lang!(tree_sitter_vhdl::LANGUAGE), tree_sitter_vhdl::HIGHLIGHTS_QUERY, "vhdl", &[];
-    "zig", &[], lang!(tree_sitter_zig::LANGUAGE), tree_sitter_zig::HIGHLIGHTS_QUERY, "rust", &["zig", "zon"];
+    "ada", &[], lang!(tree_sitter_ada::LANGUAGE), tree_sitter_ada::HIGHLIGHTS_QUERY, "", "ada", &[];
+    "asm", &["assembly", "nasm"], lang!(tree_sitter_asm::LANGUAGE), tree_sitter_asm::HIGHLIGHTS_QUERY, "", "asm", &["s"];
+    "csharp", &["c#", "cs", "c-sharp", "c_sharp"], lang!(tree_sitter_c_sharp::LANGUAGE), tree_sitter_c_sharp::HIGHLIGHTS_QUERY, "", "cs", &[];
+    "commonlisp", &["lisp", "common lisp", "elisp"], lang!(tree_sitter_commonlisp::LANGUAGE_COMMONLISP), zed!("commonlisp", highlights), "", "lisp", &[];
+    "d", &["dlang"], lang!(tree_sitter_d::LANGUAGE), zed!("d", highlights), "", "d", &[];
+    "dart", &[], lang!(tree_sitter_dart::LANGUAGE), tree_sitter_dart::HIGHLIGHTS_QUERY, "", "java", &["dart"];
+    "elixir", &["ex"], lang!(tree_sitter_elixir::LANGUAGE), tree_sitter_elixir::HIGHLIGHTS_QUERY, "", "ruby", &["ex", "exs"];
+    "erlang", &["erl"], lang!(tree_sitter_erlang::LANGUAGE), tree_sitter_erlang::HIGHLIGHTS_QUERY, "", "erlang", &[];
+    "fortran", &[], lang!(tree_sitter_fortran::LANGUAGE), tree_sitter_fortran::HIGHLIGHTS_QUERY, "", "fortran", &[];
+    "gdscript", &["gd"], lang!(tree_sitter_gdscript::LANGUAGE), zed!("gdscript", highlights), "", "gdscript", &[];
+    "haskell", &["hs"], lang!(tree_sitter_haskell::LANGUAGE), tree_sitter_haskell::HIGHLIGHTS_QUERY, "", "haskell", &[];
+    "matlab", &["octave"], lang!(tree_sitter_matlab::LANGUAGE), zed!("matlab", highlights), "", "matlab", &[];
+    "objc", &["objective-c", "objectivec", "objective-cpp"], lang!(tree_sitter_objc::LANGUAGE), tree_sitter_objc::HIGHLIGHTS_QUERY, "", "objc", &[];
+    "ocaml", &["caml", "ml"], lang!(tree_sitter_ocaml::LANGUAGE_OCAML), tree_sitter_ocaml::HIGHLIGHTS_QUERY, "", "caml", &[];
+    "pascal", &["delphi"], lang!(tree_sitter_pascal::LANGUAGE), zed!("pascal", highlights), "", "pascal", &[];
+    "powershell", &["ps1", "pwsh", "posh"], lang!(tree_sitter_powershell::LANGUAGE), tree_sitter_powershell::HIGHLIGHTS_QUERY, "", "powershell", &[];
+    "r", &["rlang"], lang!(tree_sitter_r::LANGUAGE), tree_sitter_r::HIGHLIGHTS_QUERY, "", "r", &[];
+    "sas", &[], lang!(tree_sitter_sas::LANGUAGE), tree_sitter_sas::HIGHLIGHTS_QUERY, "", "sas", &[];
+    "scala", &[], lang!(tree_sitter_scala::LANGUAGE), tree_sitter_scala::HIGHLIGHTS_QUERY, "", "java", &["scala", "sc", "sbt"];
+    "scheme", &["racket"], lang!(tree_sitter_scheme::LANGUAGE), tree_sitter_scheme::HIGHLIGHTS_QUERY, "", "scheme", &[];
+    "sql", &["mssql", "tsql", "mysql", "postgresql", "sqlite"], lang!(tree_sitter_sequel::LANGUAGE), tree_sitter_sequel::HIGHLIGHTS_QUERY, "", "sql", &[];
+    "swift", &[], lang!(tree_sitter_swift::LANGUAGE), tree_sitter_swift::HIGHLIGHTS_QUERY, "", "swift", &[];
+    "vhdl", &[], lang!(tree_sitter_vhdl::LANGUAGE), tree_sitter_vhdl::HIGHLIGHTS_QUERY, "", "vhdl", &[];
+    "zig", &[], lang!(tree_sitter_zig::LANGUAGE), tree_sitter_zig::HIGHLIGHTS_QUERY, "", "rust", &["zig", "zon"];
+    "astro", &[], lang!(tree_sitter_astro_next::LANGUAGE), zed!("astro", highlights), zed!("astro", injections), "html", &[];
+    "bicep", &[], lang!(tree_sitter_bicep::LANGUAGE), tree_sitter_bicep::HIGHLIGHTS_QUERY, "", "typescript", &[];
+    "clojure", &["clj", "cljs", "edn"], lang!(tree_sitter_clojure_orchard::LANGUAGE), zed!("clojure", highlights), "", "lisp", &[];
+    "dockerfile", &["docker", "containerfile"], lang!(tree_sitter_containerfile::LANGUAGE), tree_sitter_containerfile::HIGHLIGHTS_QUERY, zed!("dockerfile", injections), "bash", &[];
+    "elm", &[], lang!(tree_sitter_elm::LANGUAGE), tree_sitter_elm::HIGHLIGHTS_QUERY, "", "haskell", &[];
+    "fish", &[], tree_sitter_fish::language, tree_sitter_fish::HIGHLIGHTS_QUERY, "", "bash", &[];
+    "fsharp", &["f#", "fs"], lang!(tree_sitter_fsharp::LANGUAGE_FSHARP), tree_sitter_fsharp::HIGHLIGHTS_QUERY, "", "caml", &[];
+    "gleam", &[], lang!(tree_sitter_gleam::LANGUAGE), tree_sitter_gleam::HIGHLIGHT_QUERY, "", "rust", &[];
+    "glsl", &["vert", "frag"], lang!(tree_sitter_glsl::LANGUAGE_GLSL), tree_sitter_glsl::HIGHLIGHTS_QUERY, "", "cpp", &[];
+    "graphql", &["gql"], lang!(tree_sitter_graphql::LANGUAGE), zed!("graphql", highlights), "", "typescript", &[];
+    "groovy", &["gradle", "jenkinsfile"], lang!(tree_sitter_groovy::LANGUAGE), zed!("groovy", highlights), "", "java", &[];
+    "hcl", &["terraform", "tf", "tofu", "opentofu"], lang!(tree_sitter_hcl::LANGUAGE), zed!("hcl", highlights), "", "rust", &[];
+    "julia", &["jl"], lang!(tree_sitter_julia::LANGUAGE), zed!("julia", highlights), "", "python", &[];
+    "kotlin", &["kt", "kts"], lang!(tree_sitter_kotlin_ng::LANGUAGE), zed!("kotlin", highlights), "", "java", &[];
+    "less", &[], tree_sitter_less::language, zed!("less", highlights), "", "css", &[];
+    "nix", &[], lang!(tree_sitter_nix::LANGUAGE), tree_sitter_nix::HIGHLIGHTS_QUERY, tree_sitter_nix::INJECTIONS_QUERY, "rust", &[];
+    "odin", &[], lang!(tree_sitter_odin::LANGUAGE), tree_sitter_odin::HIGHLIGHTS_QUERY, "", "go", &[];
+    "prisma", &[], lang!(tree_sitter_prisma::LANGUAGE), tree_sitter_prisma::HIGHLIGHTS_QUERY, "", "typescript", &[];
+    "proto", &["protobuf", "proto3", "protocol buffers"], lang!(tree_sitter_proto::LANGUAGE), tree_sitter_proto::HIGHLIGHTS_QUERY, "", "cpp", &[];
+    "rst", &["restructuredtext", "rest"], lang!(tree_sitter_rst::LANGUAGE), zed!("rst", highlights), "", "markdown", &[];
+    "scss", &["sass"], tree_sitter_scss::language, zed!("scss", highlights), "", "css", &[];
+    "solidity", &["sol"], lang!(tree_sitter_solidity::LANGUAGE), zed!("solidity", highlights), "", "cpp", &[];
+    "starlark", &["bazel", "bzl"], lang!(tree_sitter_starlark::LANGUAGE), tree_sitter_starlark::HIGHLIGHTS_QUERY, "", "python", &[];
+    "svelte", &[], lang!(tree_sitter_svelte_ng::LANGUAGE), zed!("svelte", highlights), zed!("svelte", injections), "html", &[];
+    "typst", &["typ"], lang!(tree_sitter_typst::LANGUAGE), tree_sitter_typst::HIGHLIGHTS_QUERY, tree_sitter_typst::INJECTIONS_QUERY, "markdown", &[];
+    "vue", &["vue.js"], lang!(tree_sitter_vue_next::LANGUAGE), zed!("vue", highlights), zed!("vue", injections), "html", &[];
+    "wgsl", &[], lang!(tree_sitter_wgsl_bevy::LANGUAGE), zed!("wgsl", highlights), "", "rust", &[];
 }
 
 /// Whether the grammar called `name` (its own name, not an alias) is
@@ -187,6 +214,7 @@ pub fn for_npp_language(lang: &NppLanguage, file_name: Option<&str>) -> Option<&
         "registry" => "ini",
         "fortran77" => "fortran",
         "asp" | "jsp" => "html",
+        "terraform" => "hcl",
         other => other,
     };
     by_name(name)
@@ -246,14 +274,18 @@ pub fn outline_query(grammar_name: &str) -> Option<&'static str> {
         "c" => q!("c"),
         "cpp" => q!("cpp"),
         "csharp" => q!("csharp"),
+        "clojure" => q!("clojure"),
         "css" => q!("css"),
         "go" => q!("go"),
+        "graphql" => q!("graphql"),
+        "hcl" => q!("hcl"),
         "html" => q!("html"),
         "ini" => q!("ini"),
         "java" => q!("java"),
         "javascript" => q!("javascript"),
         "json" => q!("json"),
         "jsonc" => q!("jsonc"),
+        "kotlin" => q!("kotlin"),
         "lua" => q!("lua"),
         "make" => q!("make"),
         "markdown" => q!("markdown"),
@@ -267,6 +299,7 @@ pub fn outline_query(grammar_name: &str) -> Option<&'static str> {
         "toml" => q!("toml"),
         "tsx" => q!("tsx"),
         "typescript" => q!("typescript"),
+        "typst" => q!("typst"),
         "xml" => q!("xml"),
         "yaml" => q!("yaml"),
         "zig" => q!("zig"),

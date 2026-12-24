@@ -1,11 +1,20 @@
-//! A shell or a task running in a pseudo-terminal (ConPTY on Windows).
+//! A shell or a task running in a pseudo-terminal (ConPTY on Windows), or
+//! the terminal that somebody else shares (crate::collab), whose program
+//! runs on their computer.
 
 use super::screen::Screen;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::shells::{Kind, Shell};
+#[cfg(not(target_arch = "wasm32"))]
 use portable_pty::{CommandBuilder, MasterPty, PtySize};
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::{
+    atomic::{AtomicBool, AtomicUsize, Ordering},
+    mpsc,
+};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Rows and columns, and the size of a character cell in pixels.
@@ -26,6 +35,7 @@ impl Default for Size {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Size {
     fn pty(self) -> PtySize {
         PtySize {
@@ -39,21 +49,76 @@ impl Size {
 
 pub struct Session {
     screen: Arc<Mutex<Screen>>,
-    writer: Arc<Mutex<Box<dyn Write + Send>>>,
+    size: Size,
+    name: String,
+    run: Run,
+}
+
+/// Where the program runs.
+enum Run {
+    #[cfg(not(target_arch = "wasm32"))]
+    Here(Program),
+    /// On another computer: what is typed is collected for it.
+    Elsewhere(Vec<u8>),
+}
+
+/// Hears what a program writes, as it goes to the screen.
+#[cfg(not(target_arch = "wasm32"))]
+type Tap = Box<dyn FnMut(&[u8]) + Send>;
+
+#[cfg(not(target_arch = "wasm32"))]
+struct Program {
+    /// To the thread that writes to it: a program that does not read must
+    /// not hold up the window.
+    input: Input,
     master: Box<dyn MasterPty + Send>,
     child: Box<dyn portable_pty::Child + Send + Sync>,
-    size: Size,
     exited: Arc<AtomicBool>,
     exit: Option<i32>,
-    name: String,
     /// The folder it started in.
     dir: Option<PathBuf>,
     /// Its paths are those of this WSL distro.
     distro: Option<String>,
     /// The command that ends what runs in a dev container's terminal.
     hang_up: Option<Vec<String>>,
+    tap: Arc<Mutex<Option<Tap>>>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone)]
+struct Input {
+    to: mpsc::Sender<Vec<u8>>,
+    /// The bytes the program has not taken yet.
+    waiting: Arc<AtomicUsize>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Input {
+    fn start(mut writer: Box<dyn Write + Send>) -> Input {
+        let (to, from) = mpsc::channel::<Vec<u8>>();
+        let waiting = Arc::new(AtomicUsize::new(0));
+        let left = waiting.clone();
+        std::thread::spawn(move || {
+            for bytes in from {
+                let _ = writer.write_all(&bytes);
+                let _ = writer.flush();
+                left.fetch_sub(bytes.len(), Ordering::Relaxed);
+            }
+        });
+        Input { to, waiting }
+    }
+
+    fn send(&self, bytes: &[u8]) {
+        self.waiting.fetch_add(bytes.len(), Ordering::Relaxed);
+        let _ = self.to.send(bytes.to_vec());
+    }
+}
+
+/// The most that others type ahead of a program that does not read.
+#[cfg(not(target_arch = "wasm32"))]
+const TYPED_AHEAD: usize = 1 << 20;
+
+#[cfg(not(target_arch = "wasm32"))]
 impl Session {
     /// A program (a task) in a terminal: `argv` in `dir` with `env`.
     pub fn program(
@@ -72,17 +137,18 @@ impl Session {
             c.env(k, v);
         }
         let mut s = Session::spawn(ctx, dir, size, c, program.clone(), None)?;
-        s.hang_up = hang_up;
+        s.program_mut().hang_up = hang_up;
         Ok(s)
     }
 
     /// A shell, marked by its script (crate::terminal::integration) when
-    /// `marked`. `before` is what an earlier shell left on the screen.
+    /// `marked`, with the variables `env`. `before` is what an earlier shell left on the screen.
     pub fn shell(
         ctx: &egui::Context,
         dir: Option<PathBuf>,
         size: Size,
         shell: &Shell,
+        env: &[(String, String)],
         marked: bool,
         before: Option<&str>,
     ) -> Result<Session, String> {
@@ -104,11 +170,11 @@ impl Session {
                 let (program, args) = start.argv.split_first().ok_or("no command")?;
                 let mut c = CommandBuilder::new(program);
                 c.args(args);
-                for (k, v) in start.env {
+                for (k, v) in env.iter().cloned().chain(start.env) {
                     c.env(k, v);
                 }
                 let mut s = Session::spawn(ctx, dir, size, c, shell.name.clone(), before)?;
-                s.hang_up = hang_up;
+                s.program_mut().hang_up = hang_up;
                 return Ok(s);
             }
             Kind::Wsl(distro) => distro,
@@ -141,8 +207,9 @@ impl Session {
         c.env("WSLENV", list);
         // wsl.exe is told the folder with --cd
         let mut s = Session::spawn(ctx, None, size, c, shell.name.clone(), before)?;
-        s.dir = dir;
-        s.distro = distro.clone();
+        let p = s.program_mut();
+        p.dir = dir;
+        p.distro = distro.clone();
         Ok(s)
     }
 
@@ -169,9 +236,7 @@ impl Session {
         let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
-        let writer = Arc::new(Mutex::new(
-            pair.master.take_writer().map_err(|e| e.to_string())?,
-        ));
+        let input = Input::start(pair.master.take_writer().map_err(|e| e.to_string())?);
         let mut screen = Screen::new(size.rows, size.cols);
         screen.set_cell(size.cell.0, size.cell.1);
         if let Some(text) = before {
@@ -186,9 +251,11 @@ impl Session {
         }
         let screen = Arc::new(Mutex::new(screen));
         let exited = Arc::new(AtomicBool::new(false));
+        let tap: Arc<Mutex<Option<Tap>>> = Arc::default();
         {
             let screen = screen.clone();
-            let writer = writer.clone();
+            let input = input.clone();
+            let tap = tap.clone();
             let exited = exited.clone();
             let ctx = ctx.clone();
             std::thread::spawn(move || {
@@ -197,11 +264,16 @@ impl Session {
                     match reader.read(&mut buf) {
                         Ok(0) | Err(_) => break,
                         Ok(n) => {
-                            let replies = screen.lock().expect("terminal").feed(&buf[..n]);
+                            let mut screen = screen.lock().expect("terminal");
+                            let replies = screen.feed(&buf[..n]);
+                            // (while the screen is held: who takes a
+                            // picture of it misses nothing)
+                            if let Some(tap) = tap.lock().expect("terminal").as_mut() {
+                                tap(&buf[..n]);
+                            }
+                            drop(screen);
                             if !replies.is_empty() {
-                                let mut w = writer.lock().expect("terminal");
-                                let _ = w.write_all(&replies);
-                                let _ = w.flush();
+                                input.send(&replies);
                             }
                             ctx.request_repaint();
                         }
@@ -213,23 +285,91 @@ impl Session {
         }
         Ok(Session {
             screen,
-            writer,
-            master: pair.master,
-            child,
             size,
-            exited,
-            exit: None,
             name,
-            dir,
-            distro: None,
-            hang_up: None,
+            run: Run::Here(Program {
+                input,
+                master: pair.master,
+                child,
+                exited,
+                exit: None,
+                dir,
+                distro: None,
+                hang_up: None,
+                tap,
+            }),
         })
     }
 
+    fn program_mut(&mut self) -> &mut Program {
+        match &mut self.run {
+            Run::Here(p) => p,
+            Run::Elsewhere(_) => unreachable!("it was just started here"),
+        }
+    }
+
+    /// Has `tap` hear what the program writes, or nobody.
+    pub fn set_tap(&self, tap: Option<Tap>) {
+        if let Run::Here(p) = &self.run {
+            *p.tap.lock().expect("terminal") = tap;
+        }
+    }
+
+    /// What somebody else types. It is dropped when the program has not
+    /// read a lot already.
+    pub fn write_for_others(&mut self, bytes: &[u8]) {
+        if let Run::Here(p) = &self.run {
+            if p.input.waiting.load(Ordering::Relaxed) < TYPED_AHEAD {
+                p.input.send(bytes);
+            }
+        }
+    }
+}
+
+impl Session {
+    /// The terminal that somebody else shares.
+    pub fn elsewhere(name: String, rows: u16, cols: u16) -> Session {
+        Session {
+            screen: Arc::new(Mutex::new(Screen::new(rows, cols))),
+            size: Size {
+                rows,
+                cols,
+                ..Default::default()
+            },
+            name,
+            run: Run::Elsewhere(Vec::new()),
+        }
+    }
+
+    pub fn is_elsewhere(&self) -> bool {
+        matches!(self.run, Run::Elsewhere(_))
+    }
+
+    /// What was typed for the program on the other computer.
+    pub fn take_typed(&mut self) -> Vec<u8> {
+        match &mut self.run {
+            Run::Elsewhere(typed) => std::mem::take(typed),
+            #[cfg(not(target_arch = "wasm32"))]
+            Run::Here(_) => Vec::new(),
+        }
+    }
+
+    /// What the program on the other computer wrote. What it asks the
+    /// terminal is answered there.
+    pub fn show(&mut self, bytes: &[u8]) {
+        self.screen().feed(bytes);
+    }
+
+    pub fn size(&self) -> Size {
+        self.size
+    }
+
     pub fn write(&mut self, bytes: &[u8]) {
-        let mut w = self.writer.lock().expect("terminal");
-        let _ = w.write_all(bytes);
-        let _ = w.flush();
+        match &mut self.run {
+            #[cfg(not(target_arch = "wasm32"))]
+            Run::Here(p) => p.input.send(bytes),
+            Run::Elsewhere(typed) => typed.extend(bytes),
+        }
     }
 
     /// Returns whether the rows moved: the lines wrap anew.
@@ -246,7 +386,10 @@ impl Session {
             screen.resize(size.rows, size.cols);
         }
         drop(screen);
-        let _ = self.master.resize(size.pty());
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Run::Here(p) = &self.run {
+            let _ = p.master.resize(size.pty());
+        }
         wrapped
     }
 
@@ -269,9 +412,49 @@ impl Session {
     }
 
     /// The folder the shell is in now, as far as it tells; else the one it
-    /// started in.
+    /// started in. None when that is on another computer.
     pub fn cwd(&self) -> Option<PathBuf> {
-        if let Some(d) = self.screen().cwd.clone() {
+        match &self.run {
+            #[cfg(not(target_arch = "wasm32"))]
+            Run::Here(p) => p.cwd(self.screen().cwd.clone()),
+            Run::Elsewhere(_) => None,
+        }
+    }
+
+    pub fn exited(&mut self) -> bool {
+        match &mut self.run {
+            #[cfg(not(target_arch = "wasm32"))]
+            Run::Here(p) => p.exited.load(Ordering::Relaxed) || p.exit_code().is_some(),
+            Run::Elsewhere(_) => false,
+        }
+    }
+
+    /// The exit code, once the program ended.
+    pub fn exit_code(&mut self) -> Option<i32> {
+        match &mut self.run {
+            #[cfg(not(target_arch = "wasm32"))]
+            Run::Here(p) => p.exit_code(),
+            Run::Elsewhere(_) => None,
+        }
+    }
+
+    pub fn kill(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Run::Here(p) = &mut self.run {
+            if let Some(argv) = p.hang_up.take() {
+                if !p.exited.load(Ordering::Relaxed) && p.exit_code().is_none() {
+                    nex_core::container::launch(&argv);
+                }
+            }
+            let _ = p.child.kill();
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Program {
+    fn cwd(&self, told: Option<String>) -> Option<PathBuf> {
+        if let Some(d) = told {
             return Some(match &self.distro {
                 Some(n) if d.starts_with('/') => nex_core::wsl::Distro::new(n).windows_path(&d),
                 _ => PathBuf::from(d),
@@ -288,27 +471,13 @@ impl Session {
         self.dir.clone()
     }
 
-    pub fn exited(&mut self) -> bool {
-        self.exited.load(Ordering::Relaxed) || self.exit_code().is_some()
-    }
-
-    /// The exit code, once the program ended.
-    pub fn exit_code(&mut self) -> Option<i32> {
+    fn exit_code(&mut self) -> Option<i32> {
         if self.exit.is_none() {
             if let Ok(Some(status)) = self.child.try_wait() {
                 self.exit = Some(status.exit_code() as i32);
             }
         }
         self.exit
-    }
-
-    pub fn kill(&mut self) {
-        if let Some(argv) = self.hang_up.take() {
-            if !self.exited() {
-                nex_core::container::launch(&argv);
-            }
-        }
-        let _ = self.child.kill();
     }
 }
 
@@ -345,7 +514,8 @@ mod tests {
             default: false,
         };
         let size = Size::default();
-        let mut s = Session::shell(&ctx, Some("/usr".into()), size, &shell, true, None).unwrap();
+        let mut s =
+            Session::shell(&ctx, Some("/usr".into()), size, &shell, &[], true, None).unwrap();
         wait(&s, "a prompt", |s| !s.marks.is_empty());
         std::thread::sleep(std::time::Duration::from_millis(400));
         s.write(b"cd /usr/bin\r");
@@ -403,7 +573,7 @@ mod windows_tests {
             default: false,
         };
         let size = Size::default();
-        let mut s = Session::shell(&ctx, None, size, &shell, true, None).unwrap();
+        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None).unwrap();
         for (n, line) in ["echo nex42", fails, ""].iter().enumerate() {
             let mut there = false;
             for _ in 0..600 {

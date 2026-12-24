@@ -1,6 +1,6 @@
 # Agent Panel and Inline Assist
 
-NotepadEX has Zed's agent panel and inline assistant. Models come from your own [Ollama](https://ollama.com) server, on this computer or another one you choose, and, with your own API keys, from Anthropic (Claude), OpenAI and OpenRouter. Nothing is sent to a hosted provider unless you add its key and choose one of its models. Both are part of the desktop app; the web app cannot use them.
+NotepadEX has Zed's agent panel and inline assistant. Models come from your own [Ollama](https://ollama.com) server, on this computer or another one you choose, and, with your own API keys, from Anthropic (Claude), OpenAI and OpenRouter. Nothing is sent to a hosted provider unless you add its key and choose one of its models. Both also work in the web app, where API keys and threads are kept in the browser; external agents, MCP servers and copies of the project need the desktop app.
 
 ## Setting up Ollama
 
@@ -48,7 +48,7 @@ The profile next to the model chooses the tools, as in Zed:
 | Ask | Only the ones that read and search |
 | Minimal | None: a plain chat |
 
-Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts over, and **History** goes back to the earlier threads.
+Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts another one, and **History** goes back to the earlier threads.
 
 Settings also has the **context window**, the most context an Ollama model is asked for (`num_ctx`, 16,384 tokens by default). A larger window needs more memory.
 
@@ -58,6 +58,27 @@ Settings also has the **context window**, the most context an Ollama model is as
 - **Condensing.** When a conversation takes three quarters of the model's context window, the model first writes a summary of its older part, and goes on with the summary and the recent messages. The thread shows where that happened, with the summary folded, and keeps every message. **Condense**, beside the token count, does it at once. A provider that refuses a conversation as too long is asked again after condensing.
 - **Long results.** The results of one round take at most about a third of the window; the middle of a longer one is left out, and the model is told so.
 - **After closing.** The latest 100 threads are kept in `agentThreads` in the settings folder, on this computer only (Cloud Sync leaves them out). They include what the agent read from your files. **✕** in History deletes a thread, and Settings can turn keeping them off. A tool call that waited or ran when NotepadEX closed is marked as interrupted. **Restore Checkpoint** is there only for messages sent since NotepadEX started. An external agent opens its earlier session again if it can; if not, the thread says that it does not remember the conversation.
+
+## Several jobs at once
+
+**New Thread** no longer stops the thread before it: every thread goes on with its job while you work in another one. A list at the top of the panel shows the threads that work, need your answer, or have changes to review; click one to go to it. The status bar says when a thread you are not looking at needs you or is done. Each thread keeps its own model and profile. How many answers an Ollama server gives at the same time is its own setting (`OLLAMA_NUM_PARALLEL`).
+
+A new thread has a choice under the message box:
+
+- **In the project**: the agent works in your files, and each change waits for Allow.
+- **In its own copy**: the agent works in a copy of the project, without asking for each change, and you review all its changes at the end. This is what a thread gets by itself when it is started while another one works. **Settings > Start every thread in its own copy of the project** makes it the choice for all.
+
+The copy is a git worktree of each repository of the project, in `agentCopies` (in `%LOCALAPPDATA%\NotepadEX` on Windows, else in the settings folder of this computer). It starts as your project is at that moment: uncommitted changes, new files and the unsaved text of open documents included. What git ignores (build output, `node_modules`, `.env`) is not in it, nor new files over 50 MB. Your branches, index and files are left alone. The copy needs a repository on this computer with at least one commit; folders on servers and in WSL are worked in directly, and so are folders of the project that are not in git, where each change asks as before.
+
+When the job is done, **Review the agent's changes** lists the files with their diffs:
+
+- **Apply to Project** merges the checked files into the project, and into open documents with unsaved changes without saving them. Where you changed the same lines meanwhile, the file gets conflict markers, with the editor's Accept buttons. A file that cannot be merged is left alone and stays in the review.
+- **Discard** drops the changes.
+- **Undo** takes back the last Apply or Discard, until the thread's next message.
+
+Nothing is committed: the changes are yours to commit. Changes not reviewed yet are still there after a restart, and a thread that has some cannot be deleted. When nothing is left to review, the thread's next message starts from the project as it is then.
+
+In its copy the built-in agent has the file tools only: it can read the open documents, but not change them. MCP tools still ask, and so does any change outside the copy. External agents run in the copy too; their edits inside it are allowed by themselves, and commands and everything else ask as the agent words it.
 
 ## External agents: Claude Code, Gemini CLI, Codex
 
@@ -98,7 +119,7 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
-The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds` and `keepThreads` among them).
+The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads` and `ownCopy` among them).
 
 ## Completions as you type
 
@@ -112,10 +133,19 @@ It works on Windows, macOS, Linux and in the web app.
 - Completions are offered where the rest of the line is blank or only
   closing brackets and quotes.
 
+### The next edit
+
+Edit > AI Completion > Predict the Next Edit (on with the completions as you type) offers what the last edit leaves to change elsewhere: an old name still used, a new argument missing. The old text is on red, the new line in a green box.
+
+- **Tab** goes to the edit, and on its line makes it as one undo step and offers the next one. **Esc** drops it.
+- **Alt+F9** (Suggest Next Edit) asks at once. The completions as you type have to be on, since they keep the recent edits.
+- The model gets the recent edits as diffs and writes a short excerpt of the file again with the change finished; what differs is offered. This needs a model that follows instructions: qwen2.5-coder:3b works well, base models that only fill in the middle do not. The settings can name another model for edits than for completions.
+- Completions and edits also get related parts of the other open documents and of files in the same folder that the text names. Files that hold secrets by their name (`.env`, keys) and encrypted documents are left out, and hosted models get none of it unless the settings allow it.
+
 Edit > AI Completion > AI Completion Settings chooses the server, the model
 (empty: the Agent Panel's), the pause before asking and the most lines one
-completion offers. The settings are kept in `aiCompletion.json`. On the
-desktop the model list also has the Agent Panel's hosted models (Claude,
+completion offers. The settings are kept in `aiCompletion.json`. The
+model list also has the Agent Panel's hosted models (Claude,
 OpenAI, OpenRouter); they get the document with the caret marked, like the
 Ollama models that cannot fill in the middle, and answer more slowly than
 a small local model.
@@ -130,6 +160,24 @@ ollama pull qwen2.5-coder:1.5b
 
 Other models get the document with the caret marked and are asked for the
 missing text alone; they are slower.
+
+**GitHub Copilot.** On the desktop, AI Completion Settings can take the
+completions from GitHub Copilot instead of a model. **Install and Sign In**
+downloads GitHub's own language server for editors
+(`@github/copilot-language-server` on npm, about 150 MB, into `lsp-servers`
+in the settings folder; one on `PATH` is used if there is one) and then
+shows a code to enter on GitHub. The account needs a Copilot plan; there is
+a free one. The keys, the pause and the most lines are the same. The
+documents you complete in are sent to GitHub, which also hears which
+completions were shown and taken; the server's telemetry setting is off.
+Files that hold secrets by their name (`.env`, keys, passwords) and encrypted
+documents are never sent. Copilot learns of your other open files and the
+project's folders only when you tick **Let Copilot use other open files and
+the project's folders**. For
+Copilot on a GitHub Enterprise server, enter its address in the settings
+window. NotepadEX looks for a newer language server once a day and uses it at
+the next start. Predict the Next Edit works with Copilot too. The web app has
+no Copilot.
 
 **Web app.** The page talks to Ollama from your browser, so Ollama has to
 allow the page's origin. Start it with

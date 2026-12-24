@@ -4,6 +4,7 @@ seo: Regular expressions for search and replace
 description: Use regular expressions in Find, Replace and Find in Files of NotepadEX: the syntax, capture groups, case changes and conditionals, with examples.
 -->
 <p>Choose <b>Regular expression</b> under <b>Search Mode</b> in the Find dialog to search with patterns. NotepadEX uses a Rust regular expression engine with look-around and back-references, and reads replacements in the same format as Notepad++.</p>
+<figure><img src="/docs-img/regular-expressions.webp" alt="The Replace dialog with a regular expression that swaps first and last names, over a list of names in which the first lines are changed"><figcaption>Swapping names with a regular expression and its groups.</figcaption></figure>
 
 <h2>The basics</h2>
 <table>
@@ -60,4 +61,4 @@ description: Use regular expressions in Find, Replace and Find in Files of Notep
 <p>Notepad++ uses the Boost engine. NotepadEX reads the same replacement format, including case changes and conditionals, and the common search syntax is the same. A few Boost-only constructs are not supported, such as <code>\Q…\E</code> quoting and possessive quantifiers like <code>a++</code>. "Match whole word only" is greyed out in regular expression mode, as in Notepad++; use <code>\b</code> instead.</p>
 
 <h2>Test before you replace</h2>
-<p>Click <b>Count</b> or <b>Find All in Current Document</b> first to see what a pattern matches. If a Replace All goes wrong, <kbd>Ctrl+Z</kbd> undoes it in one step, and the <a href="/docs/files/local-history/">local history</a> keeps the last saved versions of the file.</p>
+<p>Click <b>Count</b> or <b>Find All in Current Document</b> first to see what a pattern matches. If a Replace All goes wrong, <kbd>Ctrl+Z</kbd> undoes it in one step.</p>

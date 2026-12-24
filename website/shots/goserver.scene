@@ -1,0 +1,10 @@
+# gopls has to be on the PATH
+sh cp -r $SHOTS_DIR/files/greet .
+open dark 1100x700 greet/main.go
+folder greet
+sleep 6
+caret "count)"
+key Enter
+type fmt.Pr
+sleep 2.5
+shot lsp-completion

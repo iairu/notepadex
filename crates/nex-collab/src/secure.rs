@@ -37,6 +37,19 @@ pub fn random<const N: usize>() -> [u8; N] {
     b
 }
 
+/// The hash of the token that proves who made a channel.
+pub(crate) fn seal(token: &[u8; 16]) -> [u8; 16] {
+    derive(b"NotepadEX channel seal\0", token)
+}
+
+pub(crate) fn derive<const N: usize>(what: &[u8], from: &[u8; 16]) -> [u8; N] {
+    let mut h = Sha256::new();
+    h.update(what);
+    h.update(from);
+    let hash = h.finalize();
+    std::array::from_fn(|i| hash[i])
+}
+
 fn key(secret: &Secret) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(b"NotepadEX invitation\0");

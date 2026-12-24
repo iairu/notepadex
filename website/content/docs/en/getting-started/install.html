@@ -11,16 +11,16 @@ description: How to download and install NotepadEX: the Windows installer or por
 <div data-os="windows">
 <p>Windows 10 and Windows 11 on x64 are supported. There are two builds:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Installer (.msi)</b></a>: installs to <code>C:\Program Files\NotepadEX</code>, adds a Start menu entry, puts <code>notepadex</code> on the <code>PATH</code> and adds <b>Edit with NotepadEX</b> to the Explorer right-click menu.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Installer (.msi)</b></a>: installs to <code>C:\Program Files\NotepadEX</code>, adds a Start menu entry, and adds <b>Edit with NotepadEX</b> to the Explorer right-click menu.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Portable (.zip)</b></a>: unzip it anywhere, for example on a USB drive, and run <code>notepadex.exe</code>. Nothing is written to the registry.</li>
 </ul>
 <ol class="steps" data-howto="Install NotepadEX on Windows">
-<li>Download <b>NotepadEX-x64.msi</b> from the download page.</li>
+<li>Download <b>NotepadEX-windows-x64.msi</b> from the download page.</li>
 <li>Run it. The installer is not code-signed yet, so Microsoft Defender SmartScreen may warn the first time: choose <b>More info</b>, then <b>Run anyway</b>.</li>
 <li>Follow the wizard: welcome, licence, install folder, ready to install.</li>
-<li>On the last page, tick what you want: <b>Launch NotepadEX</b>, open <b>.md</b> files with NotepadEX and open <b>.txt</b> files with NotepadEX. Click <b>Finish</b>.</li>
+<li>On the last page, tick what you want: <b>Launch NotepadEX</b>, open <b>.md</b> files with NotepadEX and open <b>.txt</b> files with NotepadEX. Click <b>Finish</b>. The <code>notepadex</code> and <code>nex</code> commands are optional: tick <b>Install the notepadex and nex commands</b> on the last page of the installer, or turn them on or off later in Preferences on the <b>MISC.</b> page.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="The six pages of the NotepadEX installer for Windows: welcome, licence, destination folder, ready to install, an upgrade notice and the finish page with three check boxes"><figcaption>The installer's pages. An existing version is replaced in the same step, and your settings are kept.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="The six pages of the NotepadEX installer for Windows: welcome, licence, destination folder, ready to install, an upgrade notice and the finish page with check boxes"><figcaption>The installer's pages. An existing version is replaced in the same step, and your settings are kept.</figcaption></figure>
 <p>Windows protects a default app that you have already picked. If .txt or .md files already open in another program, the installer opens <b>Settings &gt; Default apps</b> on the NotepadEX page, where one click confirms the change.</p>
 <p>To remove NotepadEX, use <b>Settings &gt; Apps &gt; Installed apps</b>. Your settings stay in <code>%APPDATA%\NotepadEX</code>; delete that folder too for a clean removal.</p>
 </div><!-- /panel -->
@@ -56,7 +56,7 @@ description: How to download and install NotepadEX: the Windows installer or por
 </div><!-- /os -->
 
 <h2>Where NotepadEX keeps your settings</h2>
-<p>Preferences, shortcuts, themes, sessions, macros and the local history are files in one settings folder, in the same shape as Notepad++'s (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> and so on):</p>
+<p>Preferences, shortcuts, themes, sessions and macros are files in one settings folder, in the same shape as Notepad++'s (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> and so on):</p>
 <table>
 <thead><tr><th>Platform</th><th>Settings folder</th></tr></thead>
 <tbody>

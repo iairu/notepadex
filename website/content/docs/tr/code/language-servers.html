@@ -83,7 +83,8 @@ description: NotepadEX; tamamlama, üzerine gelme, tanımlar, başvurular, yenid
 <p>Önce <code>PATH</code> üzerindeki sunucu kullanılır. Dock'tan ya da uygulamalar menüsünden başlatılan uygulamalar terminalinizden daha kısa bir <code>PATH</code> alabilir; <code>~/.cargo/bin</code>, <code>~/go/bin</code> içine ya da nvm ile kurduğunuz bir sunucu bulunamıyorsa tam yolunu <code>lsp.json</code> içinde <code>command</code> olarak verin ya da NotepadEX'i bir terminalden başlatın.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Web uygulamasında dil sunucusu yoktur: bir tarayıcı program başlatamaz. Vurgulama, sözdizimi ağacından gelen Fonksiyon Listesi ve sözcük tamamlama yine de çalışır.</p>
+<p>Web uygulamasında <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> ve <b>TypeScript</b>, <b>TOML</b> ve <b>YAML</b> için dil sunucuları vardır. Uygulamanın parçasıdırlar ve tarayıcının içinde çalışırlar; bu yüzden yüklenecek bir şey yoktur ve metniniz hiçbir yere gönderilmez. Bir sunucu, dilindeki bir dosyayı ilk açtığınızda indirilir ve sonra çevrimdışı da çalışır. <code>package.json</code> ve <code>Cargo.toml</code> gibi dosyalar için sunucu, dosyanın şemasını da <code>schemastore.org</code> adresinden indirir.</p>
+<p>Proje klasörünü çalışma alanı olarak açarsanız sunucular klasörün diğer dosyalarına da bakar: tanımlar, başvurular ve yeniden adlandırma dosyalar arasında çalışır, TypeScript de <code>node_modules</code> içindeki paketlerin türlerini okur. Tek başına açılan bir dosya kendi başına ele alınır. Diğer diller masaüstü programını gerektirir, çünkü bir tarayıcı program başlatamaz.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

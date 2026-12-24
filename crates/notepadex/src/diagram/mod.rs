@@ -15,10 +15,11 @@
 //! - The wheel moves around, Ctrl+wheel zooms, the space bar held drags.
 //!
 //! Every change is written back into the document, only where it differs,
-//! so saving, undo, Local History and the dirty marker work as for any
+//! so saving, undo and the dirty marker work as for any
 //! file. "Open as Text" shows the JSON or XML.
 
 mod draw;
+pub use draw::filled;
 mod fonts;
 pub use fonts::add_to as add_fonts;
 mod panels;
@@ -185,10 +186,10 @@ impl Doc {
 #[derive(Default)]
 pub struct Boards {
     /// Tabs shown as text (by tab id).
-    as_text: HashSet<u64>,
+    pub as_text: HashSet<u64>,
     /// Tabs shown as a diagram though their name does not say so, and
     /// whether as draw.io's.
-    forced: HashMap<u64, bool>,
+    pub forced: HashMap<u64, bool>,
     views: HashMap<u64, View>,
     side: panels::Side,
     /// Brings the pictures diagrams link to.

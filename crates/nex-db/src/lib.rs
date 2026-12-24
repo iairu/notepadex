@@ -1,24 +1,31 @@
-//! The databases of NotepadEX's Database panel: SQLite files, PostgreSQL
-//! and MySQL (or MariaDB) servers.
+//! The databases of NotepadEX's Database panel: SQLite files, PostgreSQL,
+//! MySQL (or MariaDB) and SQL Server.
 //!
 //! [`Connection::open`] starts a thread that connects and then does what it
 //! is asked, one thing after the other; the answers come as [`Event`]s, so
 //! the window never waits for a server. [`Connection::cancel`] stops the
 //! statement that runs.
 
+mod complete;
+pub mod design;
 mod edit;
 mod export;
+mod mssql;
 mod mysql;
 mod pg;
+mod plan;
 mod schema;
 pub mod sql;
 mod sqlite;
 mod tls;
+mod tunnel;
 mod worker;
 
+pub use complete::{complete, Item, Suggestion, Suggestions};
 pub use edit::{typed, Changes};
 pub use export::{export, hex, literal, Format};
-pub use schema::{ColumnInfo, Details, Namespace, Table, TableKind};
+pub use plan::{can_measure, Plan, Step};
+pub use schema::{ColumnInfo, Columns, Details, Namespace, Table, TableKind};
 pub use worker::{ApplyError, Connection, Event};
 
 use serde::{Deserialize, Serialize};
@@ -31,16 +38,18 @@ pub enum Kind {
     Sqlite,
     Postgres,
     MySql,
+    MsSql,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 3] = [Kind::Sqlite, Kind::Postgres, Kind::MySql];
+    pub const ALL: [Kind; 4] = [Kind::Sqlite, Kind::Postgres, Kind::MySql, Kind::MsSql];
 
     pub fn label(self) -> &'static str {
         match self {
             Kind::Sqlite => "SQLite",
             Kind::Postgres => "PostgreSQL",
             Kind::MySql => "MySQL / MariaDB",
+            Kind::MsSql => "SQL Server",
         }
     }
 
@@ -49,6 +58,7 @@ impl Kind {
             Kind::Sqlite => 0,
             Kind::Postgres => 5432,
             Kind::MySql => 3306,
+            Kind::MsSql => 1433,
         }
     }
 }
@@ -100,20 +110,98 @@ pub struct Config {
     /// A PEM file with the authorities to trust besides the usual ones.
     pub ca_file: String,
     pub read_only: bool,
+    /// The SSH server to go through: `user@host:port`, or a name of
+    /// `~/.ssh/config`. The host is then the one it knows; empty: none.
+    pub ssh: String,
+}
+
+/// The parts of a host as it was typed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct Address<'a> {
+    pub host: &'a str,
+    /// SQL Server's `host\instance`.
+    pub instance: Option<&'a str>,
+    /// SQL Server's `host,port`.
+    pub port: Option<u16>,
 }
 
 impl Config {
     pub fn port(&self) -> u16 {
         if self.port == 0 {
-            self.kind.default_port()
+            let typed = self.address().port;
+            typed.unwrap_or(self.kind.default_port())
         } else {
             self.port
         }
     }
 
-    /// Whether the server is this computer.
+    pub(crate) fn address(&self) -> Address<'_> {
+        let host = self.host.trim();
+        if self.kind != Kind::MsSql {
+            return Address {
+                host,
+                ..Default::default()
+            };
+        }
+        let host = host.strip_prefix("tcp:").unwrap_or(host);
+        let (host, port) = match host.rsplit_once(',') {
+            Some((h, p)) => (h.trim(), p.trim().parse().ok()),
+            None => (host, None),
+        };
+        let (host, instance) = match host.split_once('\\') {
+            Some((h, i)) => (h, Some(i)),
+            None => (host, None),
+        };
+        Address {
+            host: match host {
+                "." | "(local)" => "localhost",
+                h => h,
+            },
+            // the instance without a name
+            instance: instance.filter(|i| !i.eq_ignore_ascii_case("MSSQLSERVER")),
+            port,
+        }
+    }
+
+    /// Whether a password is needed: not for a file, nor for the Windows
+    /// account in use.
+    pub fn needs_password(&self) -> bool {
+        match self.kind {
+            Kind::Sqlite => false,
+            Kind::MsSql => !self.user.trim().is_empty(),
+            _ => true,
+        }
+    }
+
+    /// The SSH server to go through, if there is one.
+    pub fn ssh_server(&self) -> Result<Option<nex_core::ssh::Server>> {
+        let text = self.ssh.trim();
+        if self.kind == Kind::Sqlite || text.is_empty() {
+            return Ok(None);
+        }
+        let bad = || {
+            Error::new(format!(
+                "\"{text}\" is not an SSH server. Write it as user@host, user@host:port or a name from ~/.ssh/config."
+            ))
+        };
+        let server = nex_core::ssh::Server::parse(text).filter(|s| !s.is_container());
+        let server = server.ok_or_else(bad)?;
+        if self.host.trim().starts_with('/') {
+            return Err(Error::new(
+                "A socket file cannot be reached through SSH: write the server's host name.",
+            ));
+        }
+        if self.kind == Kind::MySql && self.tls() == Tls::Verify {
+            return Err(Error::new(
+                "The certificate of a MySQL server cannot be checked through SSH. Set Encryption to \"On, accept any certificate\" or \"Off\". The way to the SSH server is encrypted either way.",
+            ));
+        }
+        Ok(Some(server))
+    }
+
+    /// Whether the server is this computer, or the SSH server itself.
     pub fn is_local(&self) -> bool {
-        let h = self.host.trim();
+        let h = self.address().host;
         h.is_empty()
             || h.eq_ignore_ascii_case("localhost")
             || h.starts_with('/')
@@ -336,15 +424,21 @@ trait Backend {
     fn interrupt(&self) -> Interrupt;
     /// Whether the server still answers.
     fn alive(&mut self) -> bool;
+    /// Whether the connection is known to be of no more use.
+    fn broken(&self) -> bool {
+        false
+    }
     /// Whether a transaction is open, where the database says so.
     fn in_transaction(&self) -> Option<bool>;
 }
 
-fn connect(config: &Config, password: &str) -> Result<Box<dyn Backend>> {
+/// `via`: the port of this computer that stands in for the server.
+fn connect(config: &Config, password: &str, via: Option<u16>) -> Result<Box<dyn Backend>> {
     Ok(match config.kind {
         Kind::Sqlite => Box::new(sqlite::Sqlite::open(config)?),
-        Kind::Postgres => Box::new(pg::Pg::connect(config, password)?),
-        Kind::MySql => Box::new(mysql::My::connect(config, password)?),
+        Kind::Postgres => Box::new(pg::Pg::connect(config, password, via)?),
+        Kind::MySql => Box::new(mysql::My::connect(config, password, via)?),
+        Kind::MsSql => Box::new(mssql::Ms::connect(config, password, via)?),
     })
 }
 
@@ -382,6 +476,30 @@ mod tests {
         }
         assert_eq!(c("localhost", Tls::Verify).tls(), Tls::Verify);
         assert_eq!(c("db.example.com", Tls::Off).tls(), Tls::Off);
+    }
+
+    #[test]
+    fn servers_behind_ssh() {
+        let c = |kind, host: &str, ssh: &str, tls| Config {
+            kind,
+            host: host.into(),
+            ssh: ssh.into(),
+            tls,
+            ..Default::default()
+        };
+        let server = |c: Config| c.ssh_server().map(|s| s.map(|s| s.to_string()));
+        let (pg, my) = (Kind::Postgres, Kind::MySql);
+        assert_eq!(server(c(pg, "db", " ", Tls::Auto)), Ok(None));
+        let found = Ok(Some("ann@bastion:2222".to_string()));
+        assert_eq!(server(c(pg, "db", " ann@bastion:2222 ", Tls::Auto)), found);
+        for bad in ["-oProxyCommand=x", "a b", "docker-container:x"] {
+            assert!(server(c(pg, "db", bad, Tls::Auto)).is_err(), "{bad}");
+        }
+        assert!(server(c(pg, "/run/postgresql", "bastion", Tls::Auto)).is_err());
+        // its name would be checked against 127.0.0.1
+        assert!(server(c(my, "db", "bastion", Tls::Auto)).is_err());
+        assert!(server(c(my, "db", "bastion", Tls::Insecure)).is_ok());
+        assert!(server(c(my, "", "bastion", Tls::Auto)).is_ok());
     }
 
     #[test]

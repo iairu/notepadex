@@ -83,7 +83,8 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <p>Server di <code>PATH</code> Anda dipakai terlebih dahulu. Aplikasi yang dijalankan dari Dock atau menu aplikasi bisa mendapat <code>PATH</code> yang lebih pendek daripada terminal Anda; jika server yang Anda pasang di <code>~/.cargo/bin</code>, <code>~/go/bin</code>, atau dengan nvm tidak ditemukan, berikan jalur lengkapnya sebagai <code>command</code> di <code>lsp.json</code>, atau jalankan NotepadEX dari terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Aplikasi web tidak punya server bahasa: peramban tidak bisa menjalankan program. Penyorotan, Daftar Fungsi dari pohon sintaks, dan pelengkapan kata tetap berfungsi.</p>
+<p>Aplikasi web punya server bahasa untuk <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> dan <b>TypeScript</b>, <b>TOML</b>, serta <b>YAML</b>. Semuanya bagian dari aplikasi dan berjalan di dalam peramban, jadi tidak ada yang perlu dipasang dan teks Anda tidak dikirim ke mana pun. Sebuah server diunduh saat Anda pertama kali membuka berkas dalam bahasanya, dan setelah itu bekerja luring. Untuk berkas seperti <code>package.json</code> dan <code>Cargo.toml</code>, server juga mengunduh skema berkas itu dari <code>schemastore.org</code>.</p>
+<p>Jika Anda membuka folder proyek sebagai ruang kerja, server juga melihat berkas lain di dalamnya: definisi, referensi, dan penggantian nama berlaku antarberkas, dan TypeScript membaca tipe paket di <code>node_modules</code>. Berkas yang dibuka sendiri berdiri sendiri. Bahasa lain memerlukan program desktop, karena peramban tidak bisa menjalankan program.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

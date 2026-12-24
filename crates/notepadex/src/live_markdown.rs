@@ -20,7 +20,7 @@
 use egui::text::{CCursor, LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Stroke};
 use nex_core::Document;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 pub use crate::live_blocks::{Blocks, Callout, Drawing, Figure, Kind};
@@ -57,8 +57,11 @@ pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
 /// The settings, kept in config.xml.
 #[derive(Debug)]
 pub struct Live {
-    /// View > Live Markdown Editing.
+    /// View > Live Markdown Editing, as chosen last: for the documents
+    /// opened from now on.
     pub on: bool,
+    /// Whether it is on in each Markdown document seen so far, by tab id.
+    pub tabs: HashMap<u64, bool>,
     /// Lines wrap at the window's edge while it is on, whatever View > Word
     /// wrap says.
     pub wrap: bool,
@@ -66,10 +69,20 @@ pub struct Live {
     pub bar: bool,
 }
 
+#[cfg(test)]
+impl Live {
+    /// Turns it on or off in every document.
+    pub fn set_all(&mut self, on: bool) {
+        self.on = on;
+        self.tabs.clear();
+    }
+}
+
 impl Default for Live {
     fn default() -> Self {
         Live {
             on: false,
+            tabs: HashMap::new(),
             wrap: true,
             bar: true,
         }
@@ -81,38 +94,74 @@ pub fn run(app: &mut crate::app::App, id: i32) {
     match id {
         CMD_WRAP => live.wrap = !live.wrap,
         CMD_BAR => live.bar = !live.bar,
-        _ => live.on = !live.on,
+        _ => {
+            let on = !is_on(app);
+            // the others stay as they are
+            for i in 0..app.tabs.len() {
+                if crate::markdown::is_markdown(app, crate::views::document_index(app, i)) {
+                    let live = &mut app.live_markdown;
+                    live.tabs.entry(app.tabs[i].id).or_insert(live.on);
+                }
+            }
+            app.live_markdown.on = on;
+            if let Some(own) = active_id(app).and_then(|id| app.live_markdown.tabs.get_mut(&id)) {
+                *own = on;
+            }
+        }
     }
+}
+
+fn active_id(app: &crate::app::App) -> Option<u64> {
+    let last = app.tabs.len().checked_sub(1)?;
+    Some(app.tabs[app.active.min(last)].id)
+}
+
+/// Whether it is on in the active document; when that is not Markdown,
+/// whether it will be in the next one opened.
+pub fn is_on(app: &crate::app::App) -> bool {
+    let live = &app.live_markdown;
+    let own = active_id(app).and_then(|id| live.tabs.get(&id));
+    own.copied().unwrap_or(live.on)
 }
 
 pub fn checked(app: &crate::app::App, id: i32) -> bool {
     match id {
         CMD_WRAP => app.live_markdown.wrap,
         CMD_BAR => app.live_markdown.bar,
-        _ => app.live_markdown.on,
+        _ => is_on(app),
     }
 }
 
 /// Before the editor of tab `index` (showing the document of tab
 /// `doc_index`) is drawn: what it needs to draw the document rendered, or
-/// nothing when it is not Markdown or the setting is off.
+/// nothing when it is not Markdown or that is off for it.
 pub fn prepare(app: &mut crate::app::App, index: usize, doc_index: usize) {
-    let wanted = app.live_markdown.on
+    let markdown = crate::markdown::is_markdown(app, doc_index);
+    let id = app.tabs[index].id;
+    let live = &mut app.live_markdown;
+    // the tabs that were closed
+    if live.tabs.len() > app.tabs.len() {
+        live.tabs
+            .retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
+    }
+    let wanted = markdown
+        && *live.tabs.entry(id).or_insert(live.on)
         && !app.tabs[index].view.rtl
         && app.tabs[index].view.compare.is_none()
-        && app.tabs[doc_index].doc.len_lines() <= MAX_LINES
-        && crate::markdown::is_markdown(app, doc_index);
+        && app.tabs[doc_index].doc.len_lines() <= MAX_LINES;
     if !wanted {
         app.tabs[index].view.live_md = None;
         return;
     }
     // a picture's path is relative to the note's folder
     let base = crate::md_images::base_uri(app.tabs[doc_index].doc.path.as_deref());
-    app.tabs[index]
+    let sheet = crate::ink::sheet_of(app, app.tabs[doc_index].id);
+    let live = app.tabs[index]
         .view
         .live_md
-        .get_or_insert_with(Default::default)
-        .base = base;
+        .get_or_insert_with(Default::default);
+    live.base = base;
+    live.sheet = sheet;
 }
 
 /// What the editor keeps between frames (`ViewState::live_md`).
@@ -131,6 +180,15 @@ pub struct LiveView {
     /// The rows the pictures, formulas and diagrams take under each line
     /// that has some.
     pub image_rows: BTreeMap<usize, usize>,
+    /// The drawing that is drawn on (crate::ink): its link and its size.
+    pub sheet: Option<(String, egui::Vec2)>,
+    /// Where the pictures were drawn last frame, and the part of the
+    /// screen the text has; `origin` is what [`Hit`]s are relative to.
+    pub spots: Vec<crate::live_images::Spot>,
+    pub clip: Option<Rect>,
+    pub origin: egui::Pos2,
+    /// A time of a recording that was clicked (crate::note_audio).
+    pub play: Option<String>,
     /// Pictures pasted into the note, to be saved next to it.
     pub pasted: Vec<Arc<egui::ColorImage>>,
     /// The lines whose rows must be made again (crate::wrap): those read
@@ -1657,6 +1715,14 @@ pub enum Click {
     Copy(usize),
 }
 
+/// Whether a link is a time of a recording, which the desktop app plays.
+pub fn is_time(url: &str) -> bool {
+    !cfg!(target_arch = "wasm32")
+        && url
+            .split_once("#t=")
+            .is_some_and(|(src, _)| crate::live_images::is_sound(src))
+}
+
 fn hit_at<'a>(hits: &'a [Hit], doc: &Document, rel: egui::Pos2) -> Option<&'a Hit> {
     hits.iter()
         .find(|h| h.revision == doc.revision() && h.rect.contains(rel))
@@ -1682,7 +1748,8 @@ pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Op
     if h.copy.is_some_and(|r| r.contains(rel)) {
         return Some(Click::Copy(h.line_start));
     }
-    if !ctrl {
+    // a time of a recording plays it, any other link asks for Ctrl
+    if !ctrl && !h.links.iter().any(|(_, _, url)| is_time(url)) {
         return None;
     }
     let local = (rel - h.at).to_vec2();
@@ -1696,7 +1763,7 @@ pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Op
     let k = [i.saturating_sub(1), i].into_iter().find(|&k| under(k))?;
     h.links
         .iter()
-        .find(|(a, b, _)| *a <= k && k < *b)
+        .find(|(a, b, url)| *a <= k && k < *b && (ctrl || is_time(url)))
         .map(|(_, _, url)| {
             match url
                 .strip_prefix(NOTE_LINK)

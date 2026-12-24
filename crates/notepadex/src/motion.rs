@@ -1,4 +1,6 @@
-//! Preferences > MISC. > Disable all animations (NotepadEX's own setting).
+//! Preferences > MISC. > Disable all animations, and Disable
+//! smooth-scrolling for the part of it that is scrolling (NotepadEX's own
+//! settings).
 //!
 //! What moves by itself in NotepadEX, and what stands still with it:
 //!
@@ -12,18 +14,28 @@
 //!   the notes graph while it lays itself out;
 //! - on Windows, the system's effects as a window opens, closes, minimizes
 //!   or maximizes, the Open and Save dialogs too ([`windows`]).
+//!
+//! Without smooth scrolling the wheel, scrolling to a place and flicks stand
+//! still ([`jumps`]).
 
 use egui::{Context, Event, MouseWheelUnit, RawInput, Style, TouchPhase, Ui};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const PAGE: &str = "MISC.";
 pub const SETTING: &str = "IDC_CHECK_NOANIMATIONS";
+pub const NO_SMOOTH: &str = "IDC_CHECK_NOSMOOTHSCROLL";
 
 static OFF: AtomicBool = AtomicBool::new(false);
+static JUMPS: AtomicBool = AtomicBool::new(false);
 
 /// Whether animations are turned off.
 pub fn off() -> bool {
     OFF.load(Ordering::Relaxed)
+}
+
+/// Whether scrolling is at its end at once.
+pub fn jumps() -> bool {
+    off() || JUMPS.load(Ordering::Relaxed)
 }
 
 /// Before there is a window: the setting as it is stored, so that the
@@ -45,24 +57,31 @@ fn set(off: bool) {
 /// Every frame, before anything is drawn: takes the setting over. The
 /// style is looked at each time, as a new theme brings its own.
 pub fn sync(dialogs: &crate::dialogs::Dialogs, ctx: &Context) {
-    set(dialogs.preference_page(PAGE).checked(SETTING));
-    let off = off();
+    let page = dialogs.preference_page(PAGE);
+    set(page.checked(SETTING));
+    JUMPS.store(page.checked(NO_SMOOTH), Ordering::Relaxed);
+    crate::autoscroll::set(page.checked(crate::autoscroll::SETTING));
+    let (off, jumps) = (off(), jumps());
     let done = {
         let s = ctx.global_style();
-        (s.animation_time == 0.0) == off && s.visuals.text_cursor.blink != off
+        (s.animation_time == 0.0) == off
+            && (s.spacing.scroll.kinetic.decay_time == 0.0) == jumps
+            && s.visuals.text_cursor.blink != off
     };
     if !done {
-        ctx.all_styles_mut(|s| style(s, off));
+        ctx.all_styles_mut(|s| style(s, off, jumps));
     }
 }
 
-fn style(s: &mut Style, off: bool) {
+fn style(s: &mut Style, off: bool, jumps: bool) {
     let usual = Style::default();
     s.animation_time = usual.animation_time;
     s.scroll_animation = usual.scroll_animation;
     s.spacing.scroll.kinetic = usual.spacing.scroll.kinetic;
     if off {
         s.animation_time = 0.0;
+    }
+    if jumps {
         s.scroll_animation = egui::style::ScrollAnimation::none();
         s.spacing.scroll.kinetic.decay_time = 0.0;
         s.spacing.scroll.kinetic.rubber_band = false;
@@ -75,12 +94,12 @@ fn style(s: &mut Style, off: bool) {
 
 /// The longest turn of the wheel egui scrolls by at once, in points. It
 /// takes a longer one for a notch and lets it glide.
-const AT_ONCE: f32 = 7.0;
+pub const AT_ONCE: f32 = 7.0;
 
 /// How many points of Ctrl+wheel make one step of zoom.
 pub fn points_per_notch(line: f32) -> f32 {
-    // the notches come as points while animations are off
-    if off() {
+    // the notches come as points without smooth scrolling
+    if jumps() {
         line
     } else {
         50.0
@@ -98,7 +117,7 @@ impl egui::Plugin for Wheel {
 
     fn input_hook(&mut self, ctx: &Context, input: &mut RawInput) {
         let turned = |e: &Event| matches!(e, Event::MouseWheel { .. });
-        if !off() || !input.events.iter().any(turned) {
+        if !jumps() || !input.events.iter().any(turned) {
             return;
         }
         let line = ctx.options(|o| o.input_options.line_scroll_speed);
@@ -115,7 +134,7 @@ impl egui::Plugin for Wheel {
 
 /// A turn of the wheel as turns of [`AT_ONCE`] at most; other events as
 /// they are.
-fn pieces(event: Event, line: f32, page: f32) -> Vec<Event> {
+pub fn pieces(event: Event, line: f32, page: f32) -> Vec<Event> {
     let Event::MouseWheel {
         unit,
         delta,
@@ -326,10 +345,14 @@ mod tests {
     fn the_style_comes_back() {
         let usual = Style::default();
         let mut s = usual.clone();
-        style(&mut s, true);
+        style(&mut s, false, true);
+        assert_eq!(s.scroll_animation, egui::style::ScrollAnimation::none());
+        assert_eq!(s.animation_time, usual.animation_time);
+        assert!(s.visuals.text_cursor.blink);
+        style(&mut s, true, true);
         assert_eq!(s.animation_time, 0.0);
         assert!(!s.visuals.text_cursor.blink);
-        style(&mut s, false);
+        style(&mut s, false, false);
         assert_eq!(s, usual);
     }
 }

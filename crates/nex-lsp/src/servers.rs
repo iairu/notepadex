@@ -242,6 +242,8 @@ const TAILWIND_SETTINGS: &str = r#"{"tailwindCSS": {"emmetCompletions": true, "v
 /// version 3 leaves them to a second server through the editor.
 const VUE_OPTIONS: &str = r#"{"typescript": {"tsdk": "${tsdk}"}, "vue": {"hybridMode": false}}"#;
 
+const ASTRO_OPTIONS: &str = r#"{"typescript": {"tsdk": "${tsdk}"}}"#;
+
 /// The server stops on a document when it gets no settings.
 const PRISMA_SETTINGS: &str = r#"{"prisma": {"enableDiagnostics": true}}"#;
 
@@ -290,7 +292,7 @@ pub static SERVERS: &[ServerSpec] = &[
         ["javascript.js", "typescript", "javascript"], &["tsconfig.json", "jsconfig.json", "package.json", ".git"],
         Npm(&["typescript-language-server", "typescript@^6"]), "Run `npm install -g typescript-language-server typescript@6`.",
         { initialization_options: Some(TS_OPTIONS) }),
-    server!("vscode-css-language-server", "vscode-css-language-server", ["--stdio"], ["css"], &["package.json", ".git"],
+    server!("vscode-css-language-server", "vscode-css-language-server", ["--stdio"], ["css", "scss", "less"], &["package.json", ".git"],
         Npm(&["vscode-langservers-extracted"]), "Run `npm install -g vscode-langservers-extracted`.",
         { initialization_options: Some(FORMATTER), settings: Some(CSS_SETTINGS) }),
     server!("vscode-html-language-server", "vscode-html-language-server", ["--stdio"], ["html", "asp", "jsp"], GIT,
@@ -517,30 +519,34 @@ pub static SERVERS: &[ServerSpec] = &[
             ])),
             "Run `npm install -g @biomejs/biome`.")
     },
-    // ---- languages that zedex extensions add (`ext:` names), with the
-    // ---- server ids those extensions use
-    server!("zls", "zls", [], ["ext:zig"], &["build.zig", "build.zig.zon", ".git"],
+    // ---- languages beyond Notepad++, with the server ids that zedex
+    // ---- extensions use
+    server!("zls", "zls", [], ["zig"], &["build.zig", "build.zig.zon", ".git"],
         GitHub(download!("zigtools/zls", "zls", [
             ("linux-x64", "zls-x86_64-linux.tar.xz"), ("linux-arm64", "zls-aarch64-linux.tar.xz"),
             ("macos-x64", "zls-x86_64-macos.tar.xz"), ("macos-arm64", "zls-aarch64-macos.tar.xz"),
             ("windows-x64", "zls-x86_64-windows.zip"),
         ])),
         "Install ZLS (https://github.com/zigtools/zls)."),
-    server!("tinymist", "tinymist", [], ["ext:typst"], &["typst.toml", ".git"],
+    server!("tinymist", "tinymist", [], ["typst"], &["typst.toml", ".git"],
         GitHub(download!("Myriad-Dreamin/tinymist", "tinymist*", [
             ("linux-x64", "tinymist-linux-x64"), ("linux-arm64", "tinymist-linux-arm64"),
             ("macos-x64", "tinymist-darwin-x64"), ("macos-arm64", "tinymist-darwin-arm64"),
             ("windows-x64", "tinymist-win32-x64.exe"),
         ])),
         "Install Tinymist (https://github.com/Myriad-Dreamin/tinymist)."),
-    server!("marksman", "marksman", ["server"], ["ext:markdown"], &[".marksman.toml", ".git"],
-        GitHub(download!("artempyanykh/marksman", "marksman*", [
-            ("linux-x64", "marksman-linux-x64"), ("linux-arm64", "marksman-linux-arm64"),
-            ("macos-x64", "marksman-macos"), ("macos-arm64", "marksman-macos"),
-            ("windows-x64", "marksman.exe"),
-        ])),
-        "Install Marksman (https://github.com/artempyanykh/marksman)."),
-    server!("clojure-lsp", "clojure-lsp", [], ["ext:clojure"], &["deps.edn", "project.clj", "bb.edn", ".git"],
+    ServerSpec {
+        // most Markdown is no wiki: only where its settings are
+        requires_marker: true,
+        ..server!("marksman", "marksman", ["server"], ["markdown"], &[".marksman.toml"],
+            GitHub(download!("artempyanykh/marksman", "marksman*", [
+                ("linux-x64", "marksman-linux-x64"), ("linux-arm64", "marksman-linux-arm64"),
+                ("macos-x64", "marksman-macos"), ("macos-arm64", "marksman-macos"),
+                ("windows-x64", "marksman.exe"),
+            ])),
+            "Install Marksman (https://github.com/artempyanykh/marksman).")
+    },
+    server!("clojure-lsp", "clojure-lsp", [], ["clojure"], &["deps.edn", "project.clj", "bb.edn", ".git"],
         GitHub(download!("clojure-lsp/clojure-lsp", "clojure-lsp", [
             ("linux-x64", "clojure-lsp-native-linux-amd64.zip"),
             ("linux-arm64", "clojure-lsp-native-linux-aarch64.zip"),
@@ -549,7 +555,7 @@ pub static SERVERS: &[ServerSpec] = &[
             ("windows-x64", "clojure-lsp-native-windows-amd64.zip"),
         ])),
         "Install clojure-lsp (https://clojure-lsp.io/installation/)."),
-    server!("gleam", "gleam", ["lsp"], ["ext:gleam"], &["gleam.toml", ".git"],
+    server!("gleam", "gleam", ["lsp"], ["gleam"], &["gleam.toml", ".git"],
         GitHub(download!("gleam-lang/gleam", "gleam", [
             ("linux-x64", "gleam-v*-x86_64-unknown-linux-musl.tar.gz"),
             ("linux-arm64", "gleam-v*-aarch64-unknown-linux-musl.tar.gz"),
@@ -558,29 +564,29 @@ pub static SERVERS: &[ServerSpec] = &[
             ("windows-x64", "gleam-v*-x86_64-pc-windows-msvc.zip"),
         ])),
         "Install Gleam (https://gleam.run/getting-started/installing/)."),
-    server!("kotlin-language-server", "kotlin-language-server", [], ["ext:kotlin"],
+    server!("kotlin-language-server", "kotlin-language-server", [], ["kotlin"],
         &["settings.gradle.kts", "settings.gradle", "build.gradle.kts", "pom.xml", ".git"],
         GitHub(&Download { repo: "fwcd/kotlin-language-server", java: Some((17, 21)), bin: "kotlin-language-server",
             assets: &[("any", "server.zip")] }),
         "Install the Kotlin language server (https://github.com/fwcd/kotlin-language-server); it needs Java 17 to 21."),
-    server!("nil", "nil", [], ["ext:nix"], &["flake.nix", ".git"],
+    server!("nil", "nil", [], ["nix"], &["flake.nix", ".git"],
         Nix("nixpkgs#nil"), "Install nil (https://github.com/oxalica/nil), for example with `nix profile install nixpkgs#nil`."),
-    server!("dockerfile-language-server", "docker-langserver", ["--stdio"], ["ext:dockerfile"], GIT,
+    server!("dockerfile-language-server", "docker-langserver", ["--stdio"], ["dockerfile"], GIT,
         Npm(&["dockerfile-language-server-nodejs"]), "Run `npm install -g dockerfile-language-server-nodejs`."),
-    server!("svelte-language-server", "svelteserver", ["--stdio"], ["ext:svelte"], &["svelte.config.js", "package.json", ".git"],
+    server!("svelte-language-server", "svelteserver", ["--stdio"], ["svelte"], &["svelte.config.js", "package.json", ".git"],
         Npm(&["svelte-language-server", "typescript@^6"]), "Run `npm install -g svelte-language-server`."),
-    server!("vue-language-server", "vue-language-server", ["--stdio"], ["ext:vue.js"], &["package.json", ".git"],
+    server!("vue-language-server", "vue-language-server", ["--stdio"], ["vue"], &["package.json", ".git"],
         Npm(&["@vue/language-server@^2", "typescript@^5"]), "Run `npm install -g @vue/language-server@2 typescript@5`.",
         { initialization_options: Some(VUE_OPTIONS) }),
-    server!("prisma-language-server", "prisma-language-server", ["--stdio"], ["ext:prisma"], &["package.json", ".git"],
+    server!("prisma-language-server", "prisma-language-server", ["--stdio"], ["prisma"], &["package.json", ".git"],
         Npm(&["@prisma/language-server"]), "Run `npm install -g @prisma/language-server`.",
         { settings: Some(PRISMA_SETTINGS) }),
-    server!("elm-language-server", "elm-language-server", ["--stdio"], ["ext:elm"], &["elm.json", ".git"],
+    server!("elm-language-server", "elm-language-server", ["--stdio"], ["elm"], &["elm.json", ".git"],
         Npm(&["@elm-tooling/elm-language-server", "elm@latest-0.19.1", "elm-test", "elm-format"]), "Run `npm install -g @elm-tooling/elm-language-server`."),
-    server!("graphql", "graphql-lsp", ["server", "-m", "stream"], ["ext:graphql"],
+    server!("graphql", "graphql-lsp", ["server", "-m", "stream"], ["graphql"],
         &[".graphqlrc", ".graphqlrc.yml", ".graphqlrc.json", "graphql.config.js", "package.json", ".git"],
         Npm(&["graphql-language-service-cli"]), "Run `npm install -g graphql-language-service-cli`."),
-    server!("terraform-ls", "terraform-ls", ["serve"], ["ext:terraform"], &[".terraform", ".git"],
+    server!("terraform-ls", "terraform-ls", ["serve"], ["terraform"], &[".terraform", ".git"],
         Url(download!("hashicorp/terraform-ls", "terraform-ls", [
             ("linux-x64", "https://releases.hashicorp.com/terraform-ls/${version}/terraform-ls_${version}_linux_amd64.zip"),
             ("linux-arm64", "https://releases.hashicorp.com/terraform-ls/${version}/terraform-ls_${version}_linux_arm64.zip"),
@@ -589,16 +595,47 @@ pub static SERVERS: &[ServerSpec] = &[
             ("windows-x64", "https://releases.hashicorp.com/terraform-ls/${version}/terraform-ls_${version}_windows_amd64.zip"),
             ("windows-arm64", "https://releases.hashicorp.com/terraform-ls/${version}/terraform-ls_${version}_windows_arm64.zip"),
         ])), "Install terraform-ls (https://github.com/hashicorp/terraform-ls)."),
-    server!("dart", "dart", ["language-server", "--protocol=lsp"], ["ext:dart"], &["pubspec.yaml", ".git"],
+    server!("dart", "dart", ["language-server", "--protocol=lsp"], ["dart"], &["pubspec.yaml", ".git"],
         Manual, "The Dart language server comes with the Dart SDK (https://dart.dev/get-dart)."),
-    server!("elixir-ls", "elixir-ls", [], ["ext:elixir"], &["mix.exs", ".git"],
+    server!("elixir-ls", "elixir-ls", [], ["elixir"], &["mix.exs", ".git"],
         GitHub(download!("elixir-lsp/elixir-ls", "language_server.${script}", [("any", "elixir-ls-v*.zip")])),
         "Install ElixirLS (https://github.com/elixir-lsp/elixir-ls)."),
+    server!("astro-ls", "astro-ls", ["--stdio"], ["astro"], &["astro.config.mjs", "astro.config.ts", "package.json", ".git"],
+        Npm(&["@astrojs/language-server", "typescript@^5"]), "Run `npm install -g @astrojs/language-server typescript@5`.",
+        { initialization_options: Some(ASTRO_OPTIONS) }),
+    server!("solidity-language-server", "nomicfoundation-solidity-language-server", ["--stdio"], ["solidity"],
+        &["hardhat.config.ts", "hardhat.config.js", "foundry.toml", "package.json", ".git"],
+        Npm(&["@nomicfoundation/solidity-language-server"]), "Run `npm install -g @nomicfoundation/solidity-language-server`."),
+    server!("fish-lsp", "fish-lsp", ["start"], ["fish"], &["config.fish", ".git"],
+        Npm(&["fish-lsp"]), "Run `npm install -g fish-lsp`."),
+    server!("protols", "protols", [], ["proto"], &["protols.toml", ".git"],
+        Cargo("protols"), "Run `cargo install protols`."),
+    server!("fsautocomplete", "fsautocomplete", ["--adaptive-lsp-server-enabled"], ["fsharp"], &["*.sln", "*.fsproj", ".git"],
+        Dotnet("fsautocomplete"), "Run `dotnet tool install -g fsautocomplete`."),
+    server!("esbonio", "esbonio", [], ["rst"], &["conf.py", "pyproject.toml", ".git"],
+        Pip(&["esbonio"]), "Run `pip install esbonio`."),
+    server!("metals", "metals", [], ["scala"], &["build.sbt", "build.sc", "project.scala", ".git"],
+        Manual, "Run `cs install metals` (https://scalameta.org/metals/)."),
+    server!("julia-language-server", "julia", ["--startup-file=no", "-e", "using LanguageServer; runserver()"], ["julia"], &["Project.toml", ".git"],
+        Manual, "In Julia run `using Pkg; Pkg.add(\"LanguageServer\")`."),
+    server!("groovy-language-server", "groovy-language-server", [], ["groovy"], &["build.gradle", "pom.xml", ".git"],
+        Manual, "Install groovy-language-server (https://github.com/GroovyLanguageServer/groovy-language-server)."),
+    server!("wgsl-analyzer", "wgsl-analyzer", [], ["wgsl"], GIT,
+        Manual, "Install wgsl-analyzer (https://github.com/wgsl-analyzer/wgsl-analyzer)."),
+    server!("glsl_analyzer", "glsl_analyzer", [], ["glsl"], GIT,
+        Manual, "Install glsl_analyzer (https://github.com/nolanderc/glsl_analyzer)."),
+    server!("ols", "ols", [], ["odin"], &["ols.json", ".git"],
+        Manual, "Install ols (https://github.com/DanielGavin/ols)."),
+    server!("starpls", "starpls", ["server"], ["starlark"], &["MODULE.bazel", "WORKSPACE", ".git"],
+        Manual, "Install starpls (https://github.com/withered-magic/starpls)."),
+    server!("bicep-langserver", "bicep-langserver", ["--stdio"], ["bicep"], &["bicepconfig.json", ".git"],
+        Manual, "Install the Bicep language server (https://github.com/Azure/bicep)."),
 ];
 
 /// The servers that the web app runs, and the script of each: a web worker,
 /// `lsp/<script>.js` beside the app, built from `web/src/<script>.mjs`.
 pub static WEB_WORKERS: &[(&str, &str)] = &[
+    ("typescript-language-server", "typescript"),
     ("vscode-json-language-server", "json"),
     ("vscode-css-language-server", "css"),
     ("vscode-html-language-server", "html"),
@@ -645,7 +682,7 @@ pub fn for_language(language: &str) -> impl Iterator<Item = &'static ServerSpec>
 /// as JavaScript, whose servers cannot read them.
 pub fn server_language(language: &'static str, path: &std::path::Path) -> &'static str {
     match (language, path.extension().and_then(|e| e.to_str())) {
-        ("javascript.js", Some(e)) if e.eq_ignore_ascii_case("vue") => "ext:vue.js",
+        ("javascript.js", Some(e)) if e.eq_ignore_ascii_case("vue") => "vue",
         _ => language,
     }
 }
@@ -656,6 +693,14 @@ pub fn current_id(id: &str) -> &str {
         "omnisharp" => "csharp-ls",
         _ => id,
     }
+}
+
+/// The current name of a language that an older lsp.json names as one of a
+/// zedex extension (`ext:kotlin`).
+pub fn current_language(name: &str) -> &str {
+    name.strip_prefix("ext:")
+        .and_then(nex_core::lang::by_zed_name)
+        .map_or(name, |l| l.name)
 }
 
 pub fn by_id(id: &str) -> Option<&'static ServerSpec> {
@@ -680,7 +725,6 @@ pub fn language_id(language: &nex_core::Language, path: Option<&std::path::Path>
         ("css", "less") => "less",
         ("json", "jsonc") => "jsonc",
         ("json", _) if comments_allowed(path) => "jsonc",
-        ("ext:vue.js", _) => "vue",
         _ => language.lsp_id,
     }
 }
@@ -693,7 +737,12 @@ fn comments_allowed(path: Option<&std::path::Path>) -> bool {
         .unwrap_or_default();
     matches!(
         name,
-        "jsconfig.json" | ".eslintrc.json" | "devcontainer.json"
+        "jsconfig.json"
+            | ".eslintrc.json"
+            | "devcontainer.json"
+            // NotepadEX's own and Zed's
+            | "settings.json"
+            | "tasks.json"
     ) || (name.starts_with("tsconfig") && name.ends_with(".json"))
         || path
             .and_then(|p| p.parent())
@@ -740,6 +789,8 @@ mod tests {
             }
         }
         assert_eq!(by_id("omnisharp").unwrap().id, "csharp-ls");
+        assert_eq!(current_language("ext:vue.js"), "vue");
+        assert_eq!(current_language("ext:roc"), "ext:roc");
     }
 
     #[test]
@@ -752,6 +803,7 @@ mod tests {
         };
         assert_eq!(id("json", "a/tsconfig.build.json"), "jsonc");
         assert_eq!(id("json", ".vscode/settings.json"), "jsonc");
+        assert_eq!(id("json", "notepadex/settings.json"), "jsonc");
         assert_eq!(id("json", "package.json"), "json");
         assert_eq!(id("typescript", "x.tsx"), "typescriptreact");
     }

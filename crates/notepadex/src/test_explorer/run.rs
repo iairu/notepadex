@@ -7,6 +7,7 @@ use super::model::{title_pattern, Case, CaseId, Framework, Project};
 use super::place::{Place, Remote};
 use super::report::{self, Report};
 use crate::remote::sh;
+use nex_ext_host::dap::AdapterStart;
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -82,6 +83,8 @@ pub struct Tools {
     pub scratch: PathBuf,
     /// Where NotepadEX keeps the debug adapters it downloads.
     pub install: Option<PathBuf>,
+    /// The variables of the project's toolchains (crate::toolchains).
+    pub env: Vec<(String, String)>,
     /// What was found on the server of a remote project.
     there: Option<There>,
 }
@@ -92,6 +95,7 @@ impl Tools {
             python,
             scratch: scratch_dir(),
             install,
+            env: Vec::new(),
             there: None,
         }
     }
@@ -107,7 +111,9 @@ impl Tools {
     fn program(&self, name: &str) -> String {
         match &self.there {
             Some(_) => name.to_string(),
-            None => program(name),
+            None => crate::toolchains::which(name, &self.env)
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| name.to_string()),
         }
     }
 
@@ -153,13 +159,6 @@ fn chunks(names: Vec<String>, max: usize) -> Vec<Vec<String>> {
         }
     }
     out
-}
-
-/// The program `cargo`, `node`... also where a GUI's PATH misses it.
-fn program(name: &str) -> String {
-    nex_lsp::install::which(name, None, "")
-        .map(|p| p.display().to_string())
-        .unwrap_or_else(|| name.to_string())
 }
 
 /// `cargo test`'s options for the target a container is.
@@ -1012,7 +1011,14 @@ fn run_all(
         }
     };
     let tools = &tools;
-    let plan = plan(project, selection, covered, tools)?;
+    let mut plan = plan(project, selection, covered, tools)?;
+    if tools.there.is_none() {
+        for step in &mut plan.steps {
+            // a step's own variables come first
+            let own = std::mem::replace(&mut step.env, tools.env.clone());
+            nex_lsp::toolchain::set_vars(&mut step.env, own);
+        }
+    }
     let report_file = tools.scratch.join("report.jsonl");
     let mut read = 0; // how much of the plugin's file was taken in
     let mut any = false;
@@ -1151,27 +1157,116 @@ const CODELLDB: nex_lsp::servers::Download = nex_lsp::servers::Download {
     java: None,
 };
 
-/// A debug adapter NotepadEX downloads the first time it is needed.
-fn adapter(
-    id: &str,
-    name: &str,
-    d: &nex_lsp::servers::Download,
-    tools: &Tools,
-    tell: &dyn Fn(Event),
-) -> Result<PathBuf, Problem> {
-    let dir = tools
-        .install
-        .as_deref()
-        .ok_or_else(|| format!("There is no folder to keep {name} in."))?;
-    if let Some(p) = nex_lsp::install::which(id, Some(dir), id).filter(|p| p.starts_with(dir)) {
-        return Ok(p);
+/// Where a test is debugged: on this computer, or where its project is.
+struct Side<'a> {
+    tools: &'a Tools,
+    remote: Option<&'a Remote>,
+    dir: PathBuf,
+}
+
+impl Side<'_> {
+    /// The project's folder, as the tools there name it.
+    fn dir(&self) -> String {
+        match self.remote {
+            Some(r) => r.dir.clone(),
+            None => self.dir.display().to_string(),
+        }
     }
-    tell(Event::Line(format!("Downloading {name}...")));
-    nex_lsp::install::download(id, d, dir, true)
-        .map_err(|e| format!("{name} could not be downloaded: {e}"))?;
-    nex_lsp::install::which(id, Some(dir), id)
-        .filter(|p| p.starts_with(dir))
-        .ok_or_else(|| format!("{name} was downloaded but not found.").into())
+
+    /// `rel` of the project (with `/`).
+    fn join(&self, rel: &str) -> String {
+        match self.remote {
+            Some(_) if rel == "." => self.dir(),
+            Some(r) => crate::sftp::proto::join(&r.dir, rel),
+            None => self.dir.join(rel).display().to_string(),
+        }
+    }
+
+    fn which(&self, name: &str) -> Option<String> {
+        match self.remote {
+            Some(r) => nex_core::ssh::which(&r.server, name),
+            None => nex_lsp::install::which(name, None, "").map(|p| p.display().to_string()),
+        }
+    }
+
+    fn free_port(&self) -> Result<u16, String> {
+        match self.remote {
+            Some(r) => nex_core::there::free_port(&r.server),
+            None => free_port(),
+        }
+    }
+
+    /// What a program says, on both its outputs.
+    fn output_of(&self, program: &str, args: &[&str]) -> Option<String> {
+        let Some(r) = self.remote else {
+            return output_of(program, args, &self.tools.env);
+        };
+        let words: Vec<String> = std::iter::once(&program)
+            .chain(args)
+            .map(|a| nex_core::ssh::quote(a))
+            .collect();
+        let script = format!(
+            "cd -- {} && {{ {} </dev/null 2>&1; true; }}",
+            nex_core::ssh::quote(&r.dir),
+            words.join(" ")
+        );
+        nex_core::there::run(&r.server, &script).ok()
+    }
+
+    /// An adapter that talks over its standard streams, or over `port`.
+    fn start(&self, program: &str, args: Vec<String>, port: Option<u16>) -> AdapterStart {
+        AdapterStart {
+            program: Some(PathBuf::from(program)),
+            args,
+            cwd: Some(PathBuf::from(self.dir())),
+            tcp: port.map(|p| ("127.0.0.1".to_string(), p, Some(Duration::from_secs(20)))),
+            server: self.remote.map(|r| r.server.clone()),
+            env: self.tools.env.clone(),
+        }
+    }
+
+    /// A debug adapter NotepadEX downloads the first time it is needed;
+    /// that of a server is copied there.
+    fn adapter(
+        &self,
+        id: &str,
+        name: &str,
+        d: &nex_lsp::servers::Download,
+        tell: &dyn Fn(Event),
+    ) -> Result<String, Problem> {
+        let dir = self
+            .tools
+            .install
+            .as_deref()
+            .ok_or_else(|| format!("There is no folder to keep {name} in."))?;
+        let (platform, dir) = match self.remote {
+            Some(r) => {
+                let p = nex_core::there::platform(&r.server)?;
+                (p, dir.join(p))
+            }
+            None => (nex_lsp::install::platform(), dir.to_path_buf()),
+        };
+        let have = || nex_lsp::install::downloaded(&dir, id);
+        let program = match have() {
+            Some(p) => p,
+            None => {
+                tell(Event::Line(format!("Downloading {name}...")));
+                nex_lsp::install::download_for(platform, id, d, &dir, true)
+                    .map_err(|e| format!("{name} could not be downloaded: {e}"))?;
+                have().ok_or_else(|| format!("{name} was downloaded but not found."))?
+            }
+        };
+        let Some(r) = self.remote else {
+            return Ok(program.display().to_string());
+        };
+        let top = dir.join(id);
+        let there =
+            nex_ext_host::there::push(&r.server, &top, &format!("debug-adapters/{id}"), &|l| {
+                tell(Event::Line(l))
+            })?;
+        let rel = program.strip_prefix(&top).unwrap_or(&program);
+        Ok(format!("{there}/{}", super::model::slashes(rel)))
+    }
 }
 
 fn free_port() -> Result<u16, String> {
@@ -1181,9 +1276,11 @@ fn free_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-fn output_of(program: &str, args: &[&str]) -> Option<String> {
+fn output_of(program: &str, args: &[&str], env: &[(String, String)]) -> Option<String> {
     let mut cmd = Command::new(program);
-    cmd.args(args).stdin(Stdio::null());
+    cmd.args(args)
+        .envs(env.iter().map(|(k, v)| (k, v)))
+        .stdin(Stdio::null());
     nex_lsp::install::hide_console(&mut cmd);
     let out = cmd.output().ok()?;
     let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -1193,51 +1290,50 @@ fn output_of(program: &str, args: &[&str]) -> Option<String> {
 
 /// The test program of a crate that holds test `name`, built first.
 fn cargo_program(
+    side: &Side,
     project: &Project,
     id: &CaseId,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
-) -> Result<PathBuf, Problem> {
+) -> Result<String, Problem> {
     let mut args = strings(&["test", "--no-run", "--message-format=json"]);
     args.extend(cargo_target_args(project, &id.container));
+    let mut env = side.tools.env.clone();
+    env.push(("CARGO_TERM_COLOR".into(), "never".into()));
     let step = Step {
-        program: program("cargo"),
+        program: side.tools.program("cargo"),
         args,
-        env: vec![("CARGO_TERM_COLOR".into(), "never".into())],
+        env,
         reads: Reads::Nothing,
         quiet: false,
     };
     tell(Event::Line(shown_command(&step)));
     let mut programs = Vec::new();
-    let ok = run_step(
-        &step,
-        &project.dir,
-        stop,
-        |l| {
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(&l) else {
-                tell(Event::Line(report::plain(&l)));
-                return;
-            };
-            if let Some(said) = v["message"]["rendered"].as_str() {
-                for l in said.lines() {
-                    tell(Event::Line(report::plain(l)));
-                }
+    let line = |l: String| {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&l) else {
+            tell(Event::Line(report::plain(&l)));
+            return;
+        };
+        if let Some(said) = v["message"]["rendered"].as_str() {
+            for l in said.lines() {
+                tell(Event::Line(report::plain(l)));
             }
-            if let (Some(e), Some(true)) =
-                (v["executable"].as_str(), v["profile"]["test"].as_bool())
-            {
-                programs.push(PathBuf::from(e));
-            }
-        },
-        || {},
-    )?;
+        }
+        if let (Some(e), Some(true)) = (v["executable"].as_str(), v["profile"]["test"].as_bool()) {
+            programs.push(e.to_string());
+        }
+    };
+    let ok = match (side.remote, &side.tools.there) {
+        (Some(remote), Some(there)) => run_step_there(&step, remote, there, stop, line, |_| {})?.0,
+        _ => run_step(&step, &project.dir, stop, line, || {})?,
+    };
     if !ok {
         return Err("The tests did not compile: see the log.".to_string().into());
     }
     // the library and the program are both "unit tests"
     let line = format!("{}: test", id.path.join("::"));
-    let holds = |p: &PathBuf| {
-        output_of(&p.display().to_string(), &["--list"])
+    let holds = |p: &String| {
+        side.output_of(p, &["--list"])
             .is_some_and(|t| t.lines().any(|l| l == line))
     };
     let found = match programs.as_slice() {
@@ -1247,8 +1343,8 @@ fn cargo_program(
     found.ok_or_else(|| "The test program was not found.".to_string().into())
 }
 
-/// What the debugger starts for test `id`. Breakpoints and watches are
-/// added by the debugger.
+/// What the debugger starts for test `id`, where its project is.
+/// Breakpoints and watches are added by the debugger.
 pub fn debug(
     project: &Project,
     id: &CaseId,
@@ -1256,9 +1352,22 @@ pub fn debug(
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
 ) -> Result<nex_ext_host::dap::SessionStart, Problem> {
-    use nex_ext_host::dap::{AdapterStart, SessionStart};
+    use nex_ext_host::dap::SessionStart;
     use serde_json::json;
-    let cwd = Some(project.dir.clone());
+    let mut tools = tools.clone();
+    let mut _scratch = None;
+    if let Some(r) = &project.remote {
+        let there = prepare_there(project, r)?;
+        _scratch = Some(ScratchThere(r.server.clone(), there.scratch.clone()));
+        tools.python = there.python.clone();
+        tools.there = Some(there);
+    }
+    let tools = &tools;
+    let side = Side {
+        tools,
+        remote: project.remote.as_ref(),
+        dir: project.dir.clone(),
+    };
     let start = |id: &str, adapter: AdapterStart, configuration: serde_json::Value| SessionStart {
         adapter_id: id.into(),
         adapter,
@@ -1266,20 +1375,15 @@ pub fn debug(
         configuration,
         ..Default::default()
     };
-    let local = |port| Some(("127.0.0.1".to_string(), port, Some(Duration::from_secs(20))));
     match project.framework {
         Framework::Pytest => {
-            let has = output_of(&tools.python, &["-c", "import debugpy, pytest"]);
+            let has = side.output_of(&tools.python, &["-c", "import debugpy, pytest"]);
             let has = has.ok_or_else(|| format!("{} did not start.", tools.python))?;
-            if let Some(p) = has.lines().find_map(|l| missing(l, &tools.python, false)) {
+            let there = project.remote.is_some();
+            if let Some(p) = has.lines().find_map(|l| missing(l, &tools.python, there)) {
                 return Err(p);
             }
-            let adapter = AdapterStart {
-                program: Some(PathBuf::from(&tools.python)),
-                args: strings(&["-m", "debugpy.adapter"]),
-                cwd: cwd.clone(),
-                ..Default::default()
-            };
+            let adapter = side.start(&tools.python, strings(&["-m", "debugpy.adapter"]), None);
             let test = pytest_id(id);
             Ok(start(
                 "debugpy",
@@ -1287,16 +1391,24 @@ pub fn debug(
                 json!({
                     "type": "debugpy", "request": "launch", "name": "pytest",
                     "module": "pytest", "args": [test, "-s", "--color=no", "--no-header"],
-                    "cwd": project.dir, "python": [tools.python],
+                    "cwd": side.dir(), "python": [tools.python],
                     "console": "internalConsole", "justMyCode": true,
                 }),
             ))
         }
         Framework::Go => {
-            let dlv = nex_lsp::install::which("dlv", None, "").or_else(|| {
-                let path = output_of(&program("go"), &["env", "GOPATH"])?;
+            let dlv = side.which("dlv").or_else(|| {
+                let path = side.output_of(&tools.program("go"), &["env", "GOPATH"])?;
+                // a login shell may greet before it
+                let path = path.lines().last()?.trim();
+                if side.remote.is_some() {
+                    let dlv = format!("{path}/bin/dlv");
+                    let said = side.output_of(&dlv, &["version"])?;
+                    return said.contains("Delve").then_some(dlv);
+                }
                 let name = if cfg!(windows) { "dlv.exe" } else { "dlv" };
-                Some(Path::new(path.trim()).join("bin").join(name)).filter(|p| p.is_file())
+                let dlv = Path::new(path).join("bin").join(name);
+                dlv.is_file().then(|| dlv.display().to_string())
             });
             let dlv = dlv.ok_or_else(|| Problem {
                 text: "Debugging Go tests needs Delve.".into(),
@@ -1305,14 +1417,9 @@ pub fn debug(
                     "go install github.com/go-delve/delve/cmd/dlv@latest".into(),
                 )),
             })?;
-            let port = free_port()?;
-            let adapter = AdapterStart {
-                program: Some(dlv),
-                args: vec!["dap".into(), format!("--listen=127.0.0.1:{port}")],
-                cwd: cwd.clone(),
-                tcp: local(port),
-                ..Default::default()
-            };
+            let port = side.free_port()?;
+            let args = vec!["dap".into(), format!("--listen=127.0.0.1:{port}")];
+            let adapter = side.start(&dlv, args, Some(port));
             let chosen = by_container(std::slice::from_ref(id));
             let run = go_pattern(&chosen).unwrap_or_default();
             Ok(start(
@@ -1320,8 +1427,8 @@ pub fn debug(
                 adapter,
                 json!({
                     "request": "launch", "mode": "test", "name": "go test",
-                    "program": project.dir.join(&id.container),
-                    "cwd": project.dir.join(&id.container),
+                    "program": side.join(&id.container),
+                    "cwd": side.join(&id.container),
                     "outputMode": "remote",
                     "args": ["-test.v", "-test.run", run],
                 }),
@@ -1331,7 +1438,7 @@ pub fn debug(
             if id.container == "doc" {
                 return Err("Doc tests cannot be debugged.".to_string().into());
             }
-            let exe = cargo_program(project, id, stop, tell)?;
+            let exe = cargo_program(&side, project, id, stop, tell)?;
             let args = json!([
                 id.path.join("::"),
                 "--exact",
@@ -1340,64 +1447,49 @@ pub fn debug(
             ]);
             let config = json!({
                 "request": "launch", "name": "cargo test", "type": "lldb",
-                "program": exe, "args": args, "cwd": project.dir,
+                "program": exe, "args": args, "cwd": side.dir(),
                 "terminal": "console",
             });
-            if let Some(lldb) = nex_lsp::install::which("lldb-dap", None, "") {
-                let adapter = AdapterStart {
-                    program: Some(lldb),
-                    cwd: cwd.clone(),
-                    ..Default::default()
-                };
-                return Ok(start("lldb-dap", adapter, config));
+            if let Some(lldb) = side.which("lldb-dap") {
+                return Ok(start(
+                    "lldb-dap",
+                    side.start(&lldb, Vec::new(), None),
+                    config,
+                ));
             }
             // not an installed GDB or lldb-dap: the one of Ubuntu 24.04 runs
             // the program before the breakpoints are in, the other crashes
-            let codelldb = adapter("codelldb", "CodeLLDB", &CODELLDB, tools, tell)?;
-            let port = free_port()?;
-            let adapter = AdapterStart {
-                program: Some(codelldb),
-                args: vec!["--port".into(), port.to_string()],
-                cwd: cwd.clone(),
-                tcp: local(port),
-                ..Default::default()
-            };
+            let codelldb = side.adapter("codelldb", "CodeLLDB", &CODELLDB, tell)?;
+            let port = side.free_port()?;
+            let args = vec!["--port".into(), port.to_string()];
+            let adapter = side.start(&codelldb, args, Some(port));
             Ok(start("codelldb", adapter, config))
         }
         Framework::Jest | Framework::Vitest => {
             let tool = js_tool(project, tools)?;
-            let server = adapter(
-                "js-debug",
-                "the JavaScript debugger",
-                &JS_DEBUG,
-                tools,
-                tell,
-            )?;
-            let port = free_port()?;
+            let node = match side.remote {
+                Some(r) => side.which("node").ok_or_else(|| {
+                    let server = nex_core::there::label(&r.server);
+                    format!("Node.js was not found on {server}.")
+                })?,
+                None => tools.program("node"),
+            };
+            let server = side.adapter("js-debug", "the JavaScript debugger", &JS_DEBUG, tell)?;
+            let port = side.free_port()?;
             let mut args = js_args(project, std::slice::from_ref(id));
             if project.framework == Framework::Vitest {
                 args.extend(strings(&["--no-file-parallelism", "--test-timeout=0"]));
             } else {
                 args.extend(strings(&["--runInBand", "--testTimeout=100000000"]));
             }
-            let node = program("node");
-            let adapter = AdapterStart {
-                program: Some(PathBuf::from(&node)),
-                args: vec![
-                    server.display().to_string(),
-                    port.to_string(),
-                    "127.0.0.1".into(),
-                ],
-                cwd: cwd.clone(),
-                tcp: local(port),
-                ..Default::default()
-            };
+            let own = vec![server, port.to_string(), "127.0.0.1".into()];
+            let adapter = side.start(&node, own, Some(port));
             Ok(start(
                 "pwa-node",
                 adapter,
                 json!({
                     "type": "pwa-node", "request": "launch", "name": project.framework.name(),
-                    "program": tool, "args": args, "cwd": project.dir,
+                    "program": tool, "args": args, "cwd": side.dir(),
                     "runtimeExecutable": node, "console": "internalConsole",
                     "autoAttachChildProcesses": true, "outputCapture": "std",
                     "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
@@ -1433,6 +1525,7 @@ mod tests {
             python: "python3".into(),
             scratch: PathBuf::from("/s"),
             install: None,
+            env: Vec::new(),
             there: None,
         };
         plan(p, selection, covered, &tools)
@@ -1556,7 +1649,7 @@ mod tests {
 
     /// With the real tools: NOTEPADEX_TESTS_DEMO names a folder of projects
     /// whose packages are installed. Every test of them is run, then run
-    /// with coverage, and (NOTEPADEX_TESTS_DEBUG=1) the first one of each
+    /// with coverage, and (NOTEPADEX_TESTS_DEBUG=1; "only" for nothing else) the first one of each
     /// is stopped by the debugger on its last line.
     #[test]
     fn real_projects() {
@@ -1586,12 +1679,17 @@ mod tests {
                 },
                 scratch: scratch_dir(),
                 install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                env: Vec::new(),
                 there: None,
             }
         };
         let stop = AtomicBool::new(false);
         for mut p in projects {
             println!("== {} ({})", p.name, p.framework.name());
+            if std::env::var("NOTEPADEX_TESTS_DEBUG").is_ok_and(|v| v == "only") {
+                debug_first(&p, &tools(&p));
+                continue;
+            }
             let go = |p: &mut Project, ids: &[CaseId], covered: bool| {
                 let events = std::cell::RefCell::new(Vec::new());
                 p.start(ids);
@@ -1648,7 +1746,7 @@ mod tests {
                 }
             }
             assert!(tree.passed > 0 && tree.failed > 0);
-            if debugs && p.remote.is_none() {
+            if debugs {
                 debug_first(&p, &tools(&p));
             }
         }

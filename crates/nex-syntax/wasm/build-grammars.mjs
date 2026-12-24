@@ -32,9 +32,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const syntax = path.resolve(here, "..");
 const repo = path.resolve(syntax, "../..");
 
-// [grammar name, crate, source directory in the crate, highlights query]:
-// the query is a path in the crate, or `queries/...` of nex-syntax when it
-// starts with "nex:".
+// [grammar name, crate, source directory in the crate, highlights query,
+// injections query if it has one]: a query is a path in the crate, or
+// `queries/...` of nex-syntax when it starts with "nex:".
 export const GRAMMARS = [
   ["ada", "tree-sitter-ada", "src", "queries/highlights.scm"],
   ["asm", "tree-sitter-asm", "src", "queries/asm/highlights.scm"],
@@ -60,6 +60,33 @@ export const GRAMMARS = [
   ["swift", "tree-sitter-swift", "src", "queries/highlights.scm"],
   ["vhdl", "tree-sitter-vhdl", "src", "queries/Neovim/highlights.scm"],
   ["zig", "tree-sitter-zig", "src", "queries/highlights.scm"],
+  ["astro", "tree-sitter-astro-next", "src", "nex:astro/highlights.scm", "nex:astro/injections.scm"],
+  ["bicep", "tree-sitter-bicep", "src", "queries/highlights.scm"],
+  ["clojure", "tree-sitter-clojure-orchard", "src", "nex:clojure/highlights.scm"],
+  ["dockerfile", "tree-sitter-containerfile", "src", "queries/highlights.scm", "nex:dockerfile/injections.scm"],
+  ["elm", "tree-sitter-elm", "src", "queries/highlights.scm"],
+  ["fish", "tree-sitter-fish", "src", "queries/highlights.scm"],
+  ["fsharp", "tree-sitter-fsharp", "fsharp/src", "queries/highlights.scm"],
+  ["gleam", "tree-sitter-gleam", "src", "queries/highlights.scm"],
+  ["glsl", "tree-sitter-glsl", "src", "queries/highlights.scm"],
+  ["graphql", "tree-sitter-graphql", "src", "nex:graphql/highlights.scm"],
+  ["groovy", "tree-sitter-groovy", "src", "nex:groovy/highlights.scm"],
+  ["hcl", "tree-sitter-hcl", "src", "nex:hcl/highlights.scm"],
+  ["julia", "tree-sitter-julia", "src", "nex:julia/highlights.scm"],
+  ["kotlin", "tree-sitter-kotlin-ng", "src", "nex:kotlin/highlights.scm"],
+  ["less", "tree-sitter-less", "src", "nex:less/highlights.scm"],
+  ["nix", "tree-sitter-nix", "src", "queries/highlights.scm", "queries/injections.scm"],
+  ["odin", "tree-sitter-odin", "src", "queries/highlights.scm"],
+  ["prisma", "tree-sitter-prisma", "src", "queries/highlights.scm"],
+  ["proto", "tree-sitter-proto", "src", "queries/highlights.scm"],
+  ["rst", "tree-sitter-rst", "src", "nex:rst/highlights.scm"],
+  ["scss", "tree-sitter-scss", "src", "nex:scss/highlights.scm"],
+  ["solidity", "tree-sitter-solidity", "src", "nex:solidity/highlights.scm"],
+  ["starlark", "tree-sitter-starlark", "src", "queries/highlights.scm"],
+  ["svelte", "tree-sitter-svelte-ng", "src", "nex:svelte/highlights.scm", "nex:svelte/injections.scm"],
+  ["typst", "tree-sitter-typst", "src", "queries/highlights.scm", "queries/injections.scm"],
+  ["vue", "tree-sitter-vue-next", "src", "nex:vue/highlights.scm", "nex:vue/injections.scm"],
+  ["wgsl", "tree-sitter-wgsl-bevy", "src", "nex:wgsl/highlights.scm"],
 ];
 
 // What a module may import: everything else must be inside it.
@@ -155,8 +182,16 @@ function main() {
     libc.push(obj);
   }
 
+  // the same C library as a module, for the grammars of extensions, which
+  // run apart from the app (src/sandbox.js): tree-sitter ships it in a header
+  const header = fs.readFileSync(path.join(stdlib, "external_scanner_stdlib.h"), "utf8");
+  const hex = header.slice(header.indexOf("STDLIB_WASM[]")).split("}")[0].match(/0x[0-9a-f]{2}/g);
+  const library = Uint8Array.from(hex, Number);
+  if (!WebAssembly.validate(library)) throw new Error("external_scanner_stdlib.h holds no WebAssembly module");
+  fs.writeFileSync(path.join(out, "stdlib.wasm"), library);
+
   let total = 0;
-  for (const [name, crate, srcDir, query] of GRAMMARS) {
+  for (const [name, crate, srcDir, query, injections] of GRAMMARS) {
     const dir = dirs.get(crate);
     if (!dir) throw new Error(`${crate} is not in Cargo.lock`);
     const src = path.join(dir, srcDir);
@@ -174,7 +209,7 @@ function main() {
       objs.push(obj);
     }
     const parser = fs.readFileSync(path.join(src, "parser.c"), "utf8");
-    const symbol = parser.match(/\b(tree_sitter_\w+)\s*\(\s*void\s*\)\s*\{/)?.[1];
+    const symbol = parser.match(/\b(tree_sitter_\w+)\s*\(\s*(?:void)?\s*\)\s*\{/)?.[1];
     if (!symbol) throw new Error(`${crate}: no tree_sitter_* function in parser.c`);
     const wasm = path.join(tmp, `${name}.wasm`);
     run(ld, [
@@ -197,10 +232,10 @@ function main() {
       const key = `${i.module}.${i.name}`;
       if (!ALLOWED_IMPORTS.has(key)) throw new Error(`${name}.wasm imports ${key}, which the app does not give`);
     }
-    const highlights = query.startsWith("nex:")
-      ? fs.readFileSync(path.join(syntax, "queries", query.slice(4)), "utf8")
-      : fs.readFileSync(path.join(dir, query), "utf8");
-    bytes = withSection(bytes, "nex.highlights", highlights);
+    const read = (q) =>
+      fs.readFileSync(q.startsWith("nex:") ? path.join(syntax, "queries", q.slice(4)) : path.join(dir, q), "utf8");
+    bytes = withSection(bytes, "nex.highlights", read(query));
+    if (injections) bytes = withSection(bytes, "nex.injections", read(injections));
     fs.writeFileSync(path.join(out, `${name}.wasm`), bytes);
     total += bytes.length;
     console.log(`build-grammars: ${name}.wasm ${(bytes.length / 1024).toFixed(0)} KiB`);

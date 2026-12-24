@@ -13,12 +13,17 @@
 //!   they came, thinking blocks and their signatures included, which go
 //!   back unchanged with the next request.
 
-use super::ollama::{self, Event, Model};
+#[cfg(not(target_arch = "wasm32"))]
+use super::ollama;
+use super::ollama::{Event, Model};
 use super::secrets;
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -89,9 +94,10 @@ impl Provider {
         }
     }
 
-    /// The Chat Completions API of the OpenAI-compatible providers.
-    fn base(self) -> &'static str {
+    /// The API of a hosted provider.
+    pub(super) fn base(self) -> &'static str {
         match self {
+            Provider::Anthropic => "https://api.anthropic.com/v1",
             Provider::OpenRouter => "https://openrouter.ai/api/v1",
             _ => "https://api.openai.com/v1",
         }
@@ -125,7 +131,36 @@ pub struct ChatRequest {
     pub info: Option<Model>,
 }
 
+/// Asks for one answer, which comes to `tx` until it is done or `cancel` is
+/// set. `make` gives the request, on the thread that sends it.
+pub fn start(
+    make: impl FnOnce() -> ChatRequest + Send + 'static,
+    cancel: Arc<AtomicBool>,
+    tx: Sender<Event>,
+    wake: impl Fn() + Send + 'static,
+) {
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::spawn(move || stream_chat(make(), &cancel, &tx, &wake));
+    #[cfg(target_arch = "wasm32")]
+    super::web::stream_chat(&make(), cancel, tx, wake);
+}
+
+/// Asks a provider for its models; `done` gets them.
+pub fn find_models(
+    provider: Provider,
+    ollama_url: String,
+    done: impl FnOnce(Result<Vec<Model>, String>) + Send + 'static,
+) {
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::spawn(move || done(models(provider, &ollama_url)));
+    #[cfg(target_arch = "wasm32")]
+    wasm_bindgen_futures::spawn_local(async move {
+        done(super::web::models(provider, ollama_url).await);
+    });
+}
+
 /// Streams one answer to `tx` until it is done or `cancel` is set.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn stream_chat(
     req: ChatRequest,
     cancel: &Arc<AtomicBool>,
@@ -149,24 +184,39 @@ pub fn stream_chat(
 }
 
 /// The whole answer at once (for completions as you type).
-pub fn complete(req: ChatRequest) -> Result<String, String> {
+pub fn complete(
+    make: impl FnOnce() -> ChatRequest + Send + 'static,
+    done: impl FnOnce(Result<String, String>) + Send + 'static,
+) {
     let (tx, rx) = std::sync::mpsc::channel();
-    let cancel = Arc::new(AtomicBool::new(false));
-    stream_chat(req, &cancel, &tx, &|| {});
-    drop(tx);
-    let mut text = String::new();
-    for e in rx {
-        match e {
-            Event::Text(t) => text.push_str(&t),
-            Event::Error(e) => return Err(e),
-            Event::Anthropic(content) => text = anthropic_text(&content).1,
-            _ => {}
+    let done = std::cell::Cell::new(Some(done));
+    let text_so_far = std::cell::RefCell::new(String::new());
+    let take = move || {
+        for e in rx.try_iter() {
+            let mut text = text_so_far.borrow_mut();
+            let end = match e {
+                Event::Text(t) => {
+                    text.push_str(&t);
+                    continue;
+                }
+                Event::Anthropic(content) => {
+                    *text = anthropic_text(&content).1;
+                    continue;
+                }
+                Event::Error(e) => Err(e),
+                Event::Done { .. } => Ok(std::mem::take(&mut *text)),
+                _ => continue,
+            };
+            if let Some(done) = done.take() {
+                done(end);
+            }
         }
-    }
-    Ok(text)
+    };
+    start(make, Arc::new(AtomicBool::new(false)), tx, take);
 }
 
 /// Every model of a provider.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn models(provider: Provider, ollama_url: &str) -> Result<Vec<Model>, String> {
     if provider == Provider::Ollama {
         return ollama::models(ollama_url);
@@ -506,8 +556,128 @@ pub fn anthropic_model(v: &Value) -> Option<Model> {
     })
 }
 
+/// The beta that `fallbacks` belongs to.
+pub(super) const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
+
+/// Claude's streamed answer (server-sent events), put together a line at a
+/// time: what the SDK does on the desktop.
+#[cfg(target_arch = "wasm32")]
+#[derive(Debug, Default)]
+pub struct ClaudeStream {
+    message: Value,
+    /// The JSON of the tool calls still arriving, by their block.
+    inputs: std::collections::BTreeMap<usize, String>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl ClaudeStream {
+    /// The events of one line of the stream.
+    pub fn line(&mut self, line: &str) -> Vec<Event> {
+        let Some(v) = line
+            .trim()
+            .strip_prefix("data:")
+            .and_then(|d| serde_json::from_str::<Value>(d.trim()).ok())
+        else {
+            return Vec::new();
+        };
+        let index = v["index"].as_u64().unwrap_or(0) as usize;
+        match v["type"].as_str().unwrap_or_default() {
+            "message_start" => {
+                self.message = v["message"].clone();
+                self.inputs.clear();
+            }
+            "content_block_start" => {
+                if let Some(c) = self.message["content"].as_array_mut() {
+                    c.push(v["content_block"].clone());
+                }
+            }
+            "content_block_delta" => return self.delta(index, &v["delta"]),
+            "content_block_stop" => {
+                if let Some(json) = self.inputs.remove(&index) {
+                    let input = if json.trim().is_empty() {
+                        Ok(json!({}))
+                    } else {
+                        serde_json::from_str(&json)
+                    };
+                    match input {
+                        Ok(input) => self.message["content"][index]["input"] = input,
+                        Err(e) => {
+                            return vec![Event::Error(format!(
+                                "Claude's tool call could not be read: {e}"
+                            ))]
+                        }
+                    }
+                }
+            }
+            "message_delta" => {
+                for part in ["usage", "delta"] {
+                    let to = match part {
+                        "usage" => &mut self.message["usage"],
+                        _ => &mut self.message,
+                    };
+                    if let (Some(from), Some(to)) = (v[part].as_object(), to.as_object_mut()) {
+                        let given = from
+                            .iter()
+                            .filter(|(k, v)| !v.is_null() || k.starts_with("stop_"));
+                        to.extend(given.map(|(k, v)| (k.clone(), v.clone())));
+                    }
+                }
+            }
+            "message_stop" => return anthropic_events(&self.message),
+            "error" => {
+                let why = v["error"]["message"].as_str().unwrap_or("unknown error");
+                return vec![Event::Error(format!("Anthropic: {why}"))];
+            }
+            _ => {}
+        }
+        Vec::new()
+    }
+
+    fn delta(&mut self, index: usize, d: &Value) -> Vec<Event> {
+        let s = |k: &str| d[k].as_str().unwrap_or_default().to_string();
+        let kind = d["type"].as_str().unwrap_or_default();
+        if kind == "input_json_delta" {
+            self.inputs
+                .entry(index)
+                .or_default()
+                .push_str(&s("partial_json"));
+            return Vec::new();
+        }
+        let Some(block) = self
+            .message
+            .get_mut("content")
+            .and_then(|c| c.get_mut(index))
+        else {
+            return Vec::new();
+        };
+        let mut add = |k: &str| {
+            let more = s(k);
+            let text = format!("{}{more}", block[k].as_str().unwrap_or_default());
+            block[k] = json!(text);
+            more
+        };
+        match kind {
+            "text_delta" => vec![Event::Text(add("text"))],
+            "thinking_delta" => vec![Event::Thinking(add("thinking"))],
+            "signature_delta" => {
+                block["signature"] = d["signature"].clone();
+                Vec::new()
+            }
+            "citations_delta" => {
+                match block["citations"].as_array_mut() {
+                    Some(c) => c.push(d["citation"].clone()),
+                    None => block["citations"] = json!([d["citation"]]),
+                }
+                Vec::new()
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
 /// Claude through the official Anthropic SDK, on a runtime of its own on
 /// the request's thread.
+#[cfg(not(target_arch = "wasm32"))]
 mod claude {
     use super::*;
     use anthropic::types::beta::messages::MessageCreateParams;
@@ -562,7 +732,7 @@ mod claude {
             let mut params: MessageCreateParams =
                 serde_json::from_value(body).map_err(|e| format!("Anthropic request: {e}"))?;
             if fallbacks {
-                params = params.add_beta("server-side-fallback-2026-07-01");
+                params = params.add_beta(FALLBACK_BETA);
             }
             runtime()?.block_on(async {
                 let mut stream = client
@@ -611,6 +781,7 @@ mod claude {
 
 // ------------------------------------------------- OpenAI and OpenRouter
 
+#[cfg(not(target_arch = "wasm32"))]
 fn http(read: Duration) -> ureq::Agent {
     ureq::AgentBuilder::new()
         .try_proxy_from_env(true)
@@ -619,24 +790,29 @@ fn http(read: Duration) -> ureq::Agent {
         .build()
 }
 
+/// The message of an error answer.
+pub(super) fn status_error(p: Provider, code: u16, body: &str) -> String {
+    let msg = serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|v| {
+            v["error"]["message"]
+                .as_str()
+                .or(v["error"].as_str())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| body.trim().to_string());
+    if code == 401 {
+        format!("{} did not accept the API key: {msg}", p.title())
+    } else {
+        format!("{} answered {code}: {msg}", p.title())
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn http_error(p: Provider, e: ureq::Error) -> String {
     match e {
         ureq::Error::Status(code, resp) => {
-            let body = resp.into_string().unwrap_or_default();
-            let msg = serde_json::from_str::<Value>(&body)
-                .ok()
-                .and_then(|v| {
-                    v["error"]["message"]
-                        .as_str()
-                        .or(v["error"].as_str())
-                        .map(str::to_string)
-                })
-                .unwrap_or_else(|| body.trim().to_string());
-            if code == 401 {
-                format!("{} did not accept the API key: {msg}", p.title())
-            } else {
-                format!("{} answered {code}: {msg}", p.title())
-            }
+            status_error(p, code, &resp.into_string().unwrap_or_default())
         }
         ureq::Error::Transport(t) => format!("Cannot reach {} ({t}).", p.title()),
     }
@@ -718,6 +894,7 @@ pub fn openai_model(p: Provider, v: &Value) -> Option<Model> {
 
 /// One request to a path of a provider's API, with its answer (the
 /// embeddings of crate::semantic).
+#[cfg(not(target_arch = "wasm32"))]
 pub fn openai_post(p: Provider, key: &str, path: &str, body: &Value) -> Result<Value, String> {
     let resp = http(Duration::from_secs(120))
         .post(&format!("{}{path}", p.base()))
@@ -729,6 +906,7 @@ pub fn openai_post(p: Provider, key: &str, path: &str, body: &Value) -> Result<V
         .map_err(|_| format!("{}'s answer could not be read.", p.title()))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn openai_models(p: Provider, key: &str) -> Result<Vec<Model>, String> {
     let resp = http(Duration::from_secs(30))
         .get(&format!("{}/models", p.base()))
@@ -926,6 +1104,7 @@ impl ChatStream {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn openai_stream(key: &str, req: &ChatRequest, cancel: &Arc<AtomicBool>, send: &dyn Fn(Event)) {
     use std::io::BufRead;
     let p = req.provider;

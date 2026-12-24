@@ -7,6 +7,7 @@ use crate::process::Tree;
 use crate::rpc::{Connection, Inbound};
 use crate::scope::{self, Folders, RustLoad, RustProject, Scope};
 use crate::servers::{self, Install};
+use crate::toolchain::{self, Lang};
 use crate::uri::{path_from_uri, path_to_uri};
 use nex_core::Language;
 use serde_json::{json, Value};
@@ -251,7 +252,7 @@ impl Text {
         Text(Box::new(make))
     }
 
-    fn make(self) -> String {
+    pub(crate) fn make(self) -> String {
         (self.0)()
     }
 }
@@ -462,6 +463,7 @@ impl LspManager {
                 worker.batch(waiting);
             }
             worker.check_starting();
+            crate::web::go_on();
         }
         self.events.try_iter().collect()
     }
@@ -1309,7 +1311,7 @@ impl Worker {
             if ok {
                 self.attach(doc);
             } else {
-                let state = self.missing_state(self.docs[&doc].language());
+                let state = self.missing_state(self.docs[&doc].language(), &self.docs[&doc].path);
                 self.emit(Event::Status { doc, state });
             }
         }
@@ -1994,9 +1996,28 @@ impl Worker {
         self.emit(Event::Diagnostics { doc, items });
     }
 
-    fn missing_state(&self, language: &str) -> ServerState {
+    /// What to say of a file at `path` that no server runs for.
+    fn missing_state(&self, language: &str, path: &Path) -> ServerState {
+        // one that only some projects use is missing in those alone
+        let wanted = |id: &str| {
+            let Some(spec) = servers::by_id(id).filter(|s| s.requires_marker) else {
+                return true;
+            };
+            let markers: Vec<String> = spec.root_markers.iter().map(|m| m.to_string()).collect();
+            self.config
+                .servers
+                .get(id)
+                .is_some_and(|s| s.command.is_some() || s.root_markers.is_some())
+                || self
+                    .folders
+                    .holding(path)
+                    .is_some_and(|f| scope::root_in(&f, path, id, &markers, true).is_some())
+        };
         let ids = self.config.candidates(language);
-        let ids: Vec<&String> = ids.iter().filter(|id| !self.config.is_addon(id)).collect();
+        let ids: Vec<&String> = ids
+            .iter()
+            .filter(|id| !self.config.is_addon(id) && wanted(id))
+            .collect();
         let Some(first) = ids.first() else {
             return ServerState::NoServer;
         };
@@ -2037,7 +2058,7 @@ impl Worker {
             return d
                 .failure
                 .clone()
-                .unwrap_or_else(|| self.missing_state(d.language()));
+                .unwrap_or_else(|| self.missing_state(d.language(), &d.path));
         };
         let names: Vec<&str> = d
             .servers
@@ -2091,7 +2112,7 @@ impl Worker {
         };
         if resolved.is_empty() {
             if let Some((host, _)) = &ssh {
-                let state = match self.missing_state(language) {
+                let state = match self.missing_state(language, &path) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
                         hint: if host.is_container() {
                             format!(
@@ -2112,7 +2133,7 @@ impl Worker {
             }
             if let Some(distro) = &wsl {
                 // a file inside WSL needs the server installed there
-                let state = match self.missing_state(language) {
+                let state = match self.missing_state(language, &path) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
                         hint: format!(
                             "The file is in WSL: install {server} inside {} (in a WSL terminal). {hint}",
@@ -2126,7 +2147,7 @@ impl Worker {
                 self.emit(Event::Status { doc, state });
                 return;
             }
-            let state = self.missing_state(language);
+            let state = self.missing_state(language, &path);
             // like zedex, fetch a missing server the first time a file
             // needs it, unless lsp.json says "auto_install": false
             if let ServerState::Missing {
@@ -2223,6 +2244,13 @@ impl Worker {
                 Some(env) if language == "python" && local => crate::python::apply(&mut r, env),
                 _ => {}
             }
+            // and the Rust, Go or Java chosen for one of theirs
+            let toolchain = Lang::of_language(language)
+                .filter(|_| local)
+                .and_then(|l| toolchain::for_root(&self.config.toolchains, l, project));
+            if let Some(t) = toolchain {
+                toolchain::apply(&mut r, t);
+            }
             if scope.single {
                 scope::for_single_files(&mut r);
             }
@@ -2270,7 +2298,7 @@ impl Worker {
             conns.push(conn);
         }
         if conns.is_empty() {
-            let state = failure.unwrap_or_else(|| self.missing_state(language));
+            let state = failure.unwrap_or_else(|| self.missing_state(language, &path));
             if let Some(d) = self.docs.get_mut(&doc) {
                 d.failure = Some(state.clone());
             }
@@ -2320,9 +2348,9 @@ impl Worker {
             root,
             single: false,
         };
-        // the web app's documents are in no folder
+        // the web app's documents are in an opened folder, or in none
         if cfg!(target_arch = "wasm32") {
-            return Some(whole(PathBuf::from("/")));
+            return Some(whole(folder.unwrap_or(Path::new("/")).to_path_buf()));
         }
         let dir = path.parent().unwrap_or(Path::new("/"));
         // a program that runs already, with its own project open
@@ -2351,10 +2379,16 @@ impl Worker {
             if self.needs_folder.contains(&r.id) {
                 return Some(whole(find_root(path, &r.root_markers)));
             }
-            // files with different Python environments get servers of their own
-            let python = crate::python::project_of(&self.config.python, dir)
-                .filter(|_| servers::by_id(&r.id).is_some_and(|s| s.languages.contains(&"python")));
-            return single(match python {
+            // files with different Python environments or toolchains get
+            // servers of their own
+            let serves = |l: &str| servers::by_id(&r.id).is_some_and(|s| s.languages.contains(&l));
+            let python =
+                crate::python::project_of(&self.config.python, dir).filter(|_| serves("python"));
+            let toolchain = || {
+                let (_, lang) = toolchain::SERVERS.iter().find(|(id, _)| *id == r.id)?;
+                toolchain::project_of(&self.config.toolchains, *lang, dir)
+            };
+            return single(match python.or_else(toolchain) {
                 Some(project) => project.to_path_buf(),
                 None => scope::empty_dir(self.config.install_dir.as_deref())
                     .unwrap_or_else(|| dir.to_path_buf()),
@@ -3014,7 +3048,7 @@ impl Worker {
 
     fn install(&mut self, doc: DocId) {
         let Some(d) = self.docs.get(&doc) else { return };
-        let state = self.missing_state(d.language());
+        let state = self.missing_state(d.language(), &d.path);
         let ServerState::Missing {
             server,
             installable: true,

@@ -6,6 +6,7 @@
 
 use crate::kernel::{no_window, sigint, Cmd, Emit, Event, Tail};
 use crate::output::Output;
+use nex_core::ssh::{quote, Server};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
@@ -17,8 +18,10 @@ use std::sync::Arc;
 const MARK: &str = "\u{1e}NEX";
 
 const PYTHON: &str = r#"
-import sys, json, ast, traceback, time
+import sys, os, json, ast, traceback, time, builtins, getpass, collections
 _p = sys.stdout
+_in = sys.stdin
+_todo = collections.deque()
 _cur = [0]
 def _send(m):
     m["id"] = _cur[0]
@@ -34,17 +37,38 @@ class _W:
     def isatty(self): return False
 sys.stdout = _W("stdout")
 sys.stderr = _W("stderr")
+def _ask(prompt="", password=False):
+    _send({"input": str(prompt), "password": password})
+    while True:
+        _l = _in.readline()
+        if not _l:
+            raise EOFError
+        _m = json.loads(_l)
+        if "input" in _m:
+            return _m["input"]
+        _todo.append(_l)
+class _I:
+    encoding = "utf-8"
+    def readline(self, size=-1): return _ask() + "\n"
+    def __iter__(self): return self
+    def __next__(self): return self.readline()
+    def isatty(self): return False
+sys.stdin = _I()
+builtins.input = lambda prompt="": _ask(prompt)
+getpass.getpass = lambda prompt="Password: ", stream=None, **k: _ask(prompt, True)
 _g = {"__name__": "__main__", "__builtins__": __builtins__}
 _n = 0
-_send({"ready": True, "info": "Python " + sys.version.split()[0]})
+_send({"ready": True, "info": "Python " + sys.version.split()[0], "pid": os.getpid()})
 while True:
     try:
-        _line = sys.stdin.readline()
+        _line = _todo.popleft() if _todo else _in.readline()
     except KeyboardInterrupt:
         continue
     if not _line:
         break
     _r = json.loads(_line)
+    if "code" not in _r:
+        continue
     _cur[0] = _r["id"]
     _n += 1
     _ok = True
@@ -99,27 +123,43 @@ async function run(req) {
   }
   send({ done: true, ok, count, seconds: (performance.now() - t0) / 1000 });
 }
-readline.createInterface({ input: process.stdin }).on('line', l => { queue = queue.then(() => run(JSON.parse(l))); });
-send({ ready: true, info: 'Node.js ' + process.version });
+readline.createInterface({ input: process.stdin }).on('line', l => { if (JSON.parse(l).code !== undefined) queue = queue.then(() => run(JSON.parse(l))); });
+send({ ready: true, info: 'Node.js ' + process.version, pid: process.pid });
 "#;
 
 pub(crate) fn run(
+    server: Option<&Server>,
     program: &str,
     language: &str,
     cwd: Option<PathBuf>,
     cmds: Receiver<Cmd>,
     emit: Emit,
 ) {
-    let mut cmd = Command::new(program);
-    if language == "python" {
-        cmd.args(["-u", "-c", PYTHON])
-            .env("PYTHONIOENCODING", "utf-8");
+    let args: &[&str] = if language == "python" {
+        &["-u", "-c", PYTHON]
     } else {
-        cmd.args(["-e", NODE]);
-    }
-    if let Some(d) = &cwd {
-        cmd.current_dir(d);
-    }
+        &["-e", NODE]
+    };
+    let mut cmd = match server {
+        Some(s) => {
+            let words: Vec<String> = args.iter().map(|a| quote(a)).collect();
+            let script = format!(
+                "PYTHONIOENCODING=utf-8 exec {} {}",
+                quote(program),
+                words.join(" ")
+            );
+            let dir = cwd.as_ref().map(|d| d.to_string_lossy());
+            crate::remote::command(s, dir.as_deref(), &script)
+        }
+        None => {
+            let mut cmd = Command::new(program);
+            cmd.args(args).env("PYTHONIOENCODING", "utf-8");
+            if let Some(d) = &cwd {
+                cmd.current_dir(d);
+            }
+            cmd
+        }
+    };
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -133,7 +173,11 @@ pub(crate) fn run(
             return;
         }
     };
-    let pid = child.id();
+    // (there, the driver tells its own)
+    let pid = Arc::new(AtomicU64::new(match server {
+        Some(_) => 0,
+        None => child.id() as u64,
+    }));
     let current = Arc::new(AtomicU64::new(0));
     let tail = Tail::default();
     let (Some(mut stdin), Some(stdout), Some(stderr)) =
@@ -158,6 +202,8 @@ pub(crate) fn run(
                 if exec > 0 {
                     emit.send(Event::Output {
                         exec,
+                        parent: String::new(),
+                        display: None,
                         output: Output::Stream {
                             name: "stderr".into(),
                             text,
@@ -169,7 +215,8 @@ pub(crate) fn run(
     }
     // stdout: the driver's messages
     let reader = {
-        let (emit, current) = (emit.clone(), current.clone());
+        let (emit, current, pid) = (emit.clone(), current.clone(), pid.clone());
+        let far = server.is_some();
         let tail = tail.clone();
         let program = program.to_string();
         std::thread::spawn(move || {
@@ -184,6 +231,9 @@ pub(crate) fn run(
                 match line.strip_prefix(MARK) {
                     Some(m) => {
                         if let Ok(v) = serde_json::from_str::<Value>(m) {
+                            if let Some(p) = v["pid"].as_u64().filter(|_| far) {
+                                pid.store(p, Ordering::Relaxed);
+                            }
                             if let Some(e) = event(&v) {
                                 if let Event::Output { exec, .. } = &e {
                                     // stray writes belong to the run that writes
@@ -204,6 +254,8 @@ pub(crate) fn run(
                         if exec > 0 {
                             emit.send(Event::Output {
                                 exec,
+                                parent: String::new(),
+                                display: None,
                                 output: Output::Stream {
                                     name: "stdout".into(),
                                     text: line.clone(),
@@ -243,10 +295,27 @@ pub(crate) fn run(
                     break;
                 }
             }
+            Cmd::Input(text) => {
+                let line = json!({ "input": text }).to_string() + "\n";
+                let sent = stdin.write_all(line.as_bytes());
+                if sent.and_then(|_| stdin.flush()).is_err() {
+                    break;
+                }
+            }
+            // widgets need a Jupyter kernel
+            Cmd::Comm { .. } => emit.send(Event::CommDone),
             Cmd::Interrupt => {
-                if !sigint(pid) {
+                let pid = pid.load(Ordering::Relaxed);
+                let stopped = match server {
+                    Some(_) if pid == 0 => false,
+                    Some(s) => nex_core::ssh::run(s, &format!("kill -INT {pid}")).is_ok(),
+                    None => sigint(pid as u32),
+                };
+                if !stopped {
                     emit.send(Event::Output {
                         exec: current.load(Ordering::Relaxed),
+                        parent: String::new(),
+                        display: None,
                         output: Output::Stream {
                             name: "stderr".into(),
                             text: "The built-in REPL cannot be interrupted here: restart it instead.\n".into(),
@@ -274,15 +343,26 @@ fn event(v: &Value) -> Option<Event> {
     if let Some(name) = v["stream"].as_str() {
         return Some(Event::Output {
             exec,
+            parent: String::new(),
+            display: None,
             output: Output::Stream {
                 name: name.to_string(),
                 text: v["text"].as_str().unwrap_or("").to_string(),
             },
         });
     }
+    if let Some(prompt) = v["input"].as_str() {
+        return Some(Event::Input {
+            exec,
+            prompt: prompt.to_string(),
+            password: v["password"].as_bool().unwrap_or(false),
+        });
+    }
     if let Some(r) = v["result"].as_str() {
         return Some(Event::Output {
             exec,
+            parent: String::new(),
+            display: None,
             output: Output::plain(r, v["count"].as_u64()),
         });
     }
@@ -291,6 +371,8 @@ fn event(v: &Value) -> Option<Event> {
         e["output_type"] = json!("error");
         return Some(Event::Output {
             exec,
+            parent: String::new(),
+            display: None,
             output: Output::from_json(&e)?,
         });
     }

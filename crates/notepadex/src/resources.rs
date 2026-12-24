@@ -2,6 +2,7 @@
 //! templates, command identifiers, default shortcuts and toolbar icons.
 
 use nex_rc::{Defines, Dialog, Menu, MenuItem, Resources};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -45,6 +46,41 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDM_TOOL_INTEG_WEBHOOK (IDM_TOOL + 51)\n",
     "#define IDM_TOOL_INTEG_SETTINGS (IDM_TOOL + 52)\n",
     "#define IDM_TOOL_INTEG_CLIPPER (IDM_TOOL + 53)\n",
+    // the languages beyond Notepad++ (nex_core::lang), in the free numbers
+    // before IDM_LANG_EXTERNAL (+ 165); new ones go to the end
+    "#define IDM_LANG_HTTP (IDM_LANG + 100)\n",
+    "#define IDM_LANG_ASTRO (IDM_LANG + 101)\n",
+    "#define IDM_LANG_BICEP (IDM_LANG + 102)\n",
+    "#define IDM_LANG_CLOJURE (IDM_LANG + 103)\n",
+    "#define IDM_LANG_DART (IDM_LANG + 104)\n",
+    "#define IDM_LANG_DOCKERFILE (IDM_LANG + 105)\n",
+    "#define IDM_LANG_ELIXIR (IDM_LANG + 106)\n",
+    "#define IDM_LANG_ELM (IDM_LANG + 107)\n",
+    "#define IDM_LANG_FSHARP (IDM_LANG + 108)\n",
+    "#define IDM_LANG_FISH (IDM_LANG + 109)\n",
+    "#define IDM_LANG_GLEAM (IDM_LANG + 110)\n",
+    "#define IDM_LANG_GLSL (IDM_LANG + 111)\n",
+    "#define IDM_LANG_GRAPHQL (IDM_LANG + 112)\n",
+    "#define IDM_LANG_GROOVY (IDM_LANG + 113)\n",
+    "#define IDM_LANG_JULIA (IDM_LANG + 114)\n",
+    "#define IDM_LANG_KOTLIN (IDM_LANG + 115)\n",
+    "#define IDM_LANG_LESS (IDM_LANG + 116)\n",
+    "#define IDM_LANG_MARKDOWN (IDM_LANG + 117)\n",
+    "#define IDM_LANG_NIX (IDM_LANG + 118)\n",
+    "#define IDM_LANG_ODIN (IDM_LANG + 119)\n",
+    "#define IDM_LANG_PRISMA (IDM_LANG + 120)\n",
+    "#define IDM_LANG_PROTO (IDM_LANG + 121)\n",
+    "#define IDM_LANG_RST (IDM_LANG + 122)\n",
+    "#define IDM_LANG_SCALA (IDM_LANG + 123)\n",
+    "#define IDM_LANG_SCSS (IDM_LANG + 124)\n",
+    "#define IDM_LANG_SOLIDITY (IDM_LANG + 125)\n",
+    "#define IDM_LANG_STARLARK (IDM_LANG + 126)\n",
+    "#define IDM_LANG_SVELTE (IDM_LANG + 127)\n",
+    "#define IDM_LANG_TERRAFORM (IDM_LANG + 128)\n",
+    "#define IDM_LANG_TYPST (IDM_LANG + 129)\n",
+    "#define IDM_LANG_VUE (IDM_LANG + 130)\n",
+    "#define IDM_LANG_WGSL (IDM_LANG + 131)\n",
+    "#define IDM_LANG_ZIG (IDM_LANG + 132)\n",
     // Preferences > Integrations (see integrations.rs)
     "#define IDD_PREFERENCE_SUB_INTEGRATIONS 27200\n",
     "#define IDC_INTEG_MCP_GB_STATIC 27201\n",
@@ -136,6 +172,13 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_AUTOC_LANGPAIRS 27302\n",
     // MISC. > Disable all animations (see motion.rs)
     "#define IDC_CHECK_NOANIMATIONS 27303\n",
+    // MISC. > Disable smooth-scrolling, Middle-click scrolling (see
+    // motion.rs, autoscroll.rs)
+    "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
+    "#define IDC_CHECK_MIDDLECLICKSCROLL 27310\n",
+    // MISC. > Command Line (see command_line_tools.rs)
+    "#define IDC_CHECK_COMMANDLINETOOLS 27311\n",
+    "#define IDC_COMMANDLINETOOLS_STATIC 27312\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -305,6 +348,10 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
+    CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
+    CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
+    CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10
+    LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
 END
 "#;
 
@@ -391,7 +438,7 @@ pub fn npp() -> &'static Npp {
             }
             Err(e) => panic!("modern.rc: {e}"),
         }
-        rebrand(&mut resources);
+        rebrand(&mut resources, &defines);
         let mut command_names = HashMap::new();
         for name in defines.names().filter(|n| n.starts_with("IDM_")) {
             if let Some(v) = defines.int(name) {
@@ -426,10 +473,79 @@ pub fn rebrand_text(text: &str) -> String {
         .replace("notepad++", "notepadex")
 }
 
+/// Puts the languages beyond Notepad++ in a Language menu: the long one, or
+/// the compact one with a submenu for each letter.
+fn add_languages(menu: &mut Vec<MenuItem>, defines: &Defines) {
+    fn text(item: &MenuItem) -> String {
+        match item {
+            MenuItem::Item { text, .. } | MenuItem::Popup { text, .. } => text.to_lowercase(),
+            MenuItem::Separator => String::new(),
+        }
+    }
+    /// Before the first greater one of `list`, or at the end.
+    fn insert(list: &mut Vec<MenuItem>, item: MenuItem) {
+        let at = list.iter().position(|i| text(i) > text(&item));
+        list.insert(at.unwrap_or(list.len()), item);
+    }
+    /// The entries of the languages: between the first two separators.
+    fn entries(menu: &[MenuItem]) -> std::ops::Range<usize> {
+        let mut at = (0..menu.len()).filter(|&i| matches!(menu[i], MenuItem::Separator));
+        let start = at.next().map_or(0, |i| i + 1);
+        start..at.next().unwrap_or(menu.len())
+    }
+    let compact = menu
+        .iter()
+        .any(|i| matches!(i, MenuItem::Popup { text, .. } if text == "A"));
+    for l in nex_core::lang::LANGUAGES {
+        let Some(id_name) = l.menu_id else { continue };
+        if l.lang_type != nex_core::LangType::EXTERNAL {
+            continue;
+        }
+        let id = defines.int(id_name).expect("the language's command") as i32;
+        let new = MenuItem::Item {
+            text: l.short_name.into(),
+            id_name: id_name.into(),
+            id,
+            flags: Vec::new(),
+        };
+        let letter = l.short_name[..1].to_uppercase();
+        // where the letter's entries are, or would be
+        let all = entries(menu);
+        let first = all
+            .clone()
+            .find(|&i| text(&menu[i]) >= letter.to_lowercase())
+            .unwrap_or(all.end);
+        let count = menu[first..all.end]
+            .iter()
+            .take_while(|i| text(i).starts_with(&letter.to_lowercase()))
+            .count();
+        if !compact {
+            let mut list: Vec<_> = menu.drain(first..first + count).collect();
+            insert(&mut list, new);
+            menu.splice(first..first, list);
+        } else if let (1, Some(MenuItem::Popup { items, .. })) = (count, menu.get_mut(first)) {
+            insert(items, new);
+        } else if count == 0 {
+            menu.insert(first, new);
+        } else {
+            // the letter's only entry so far moves to a submenu
+            let mut items: Vec<_> = menu.drain(first..first + count).collect();
+            insert(&mut items, new);
+            menu.insert(
+                first,
+                MenuItem::Popup {
+                    text: letter,
+                    items,
+                },
+            );
+        }
+    }
+}
+
 /// Rebrands the menus and dialogs, points the About box at NotepadEX's
 /// website, adds the About pages of the projects it derives from or follows
 /// to the ? menu and makes GitHub issues its support (Support, Submit Feedback...).
-fn rebrand(resources: &mut Resources) {
+fn rebrand(resources: &mut Resources, defines: &Defines) {
     fn items(list: &mut [MenuItem]) {
         for item in list.iter_mut() {
             match item {
@@ -450,6 +566,13 @@ fn rebrand(resources: &mut Resources) {
         items(&mut menu.items);
         if menu.name != "IDR_M30_MENU" {
             continue;
+        }
+        for item in menu.items.iter_mut() {
+            if let MenuItem::Popup { text, items } = item {
+                if text == "&Language" {
+                    add_languages(items, defines);
+                }
+            }
         }
         let help = menu.items.iter_mut().find_map(|i| match i {
             MenuItem::Popup { text, items } if text == "&?" => Some(items),
@@ -601,7 +724,19 @@ pub fn menu(name: &str) -> &'static Menu {
 }
 
 pub fn command_id(name: &str) -> Option<i32> {
-    npp().defines.int(name).map(|v| v as i32)
+    thread_local! {
+        // the ones asked for: the toolbar and the menus ask in every frame,
+        // and most are sums of other names
+        static KNOWN: RefCell<HashMap<String, Option<i32>>> = RefCell::default();
+    }
+    KNOWN.with_borrow_mut(|known| {
+        if let Some(id) = known.get(name) {
+            return *id;
+        }
+        let id = npp().defines.int(name).map(|v| v as i32);
+        known.insert(name.to_string(), id);
+        id
+    })
 }
 
 pub fn icon_bytes(path: &str) -> Option<&'static [u8]> {
@@ -801,6 +936,55 @@ mod tests {
             .controls
             .iter()
             .any(|c| c.text == "https://www.notepadex.com/"));
+    }
+
+    #[test]
+    fn language_menus_have_every_language() {
+        let mut menus = Vec::new();
+        for i in &menu("IDR_M30_MENU").items {
+            if let MenuItem::Popup { text, items } = i {
+                if text == "&Language" {
+                    menus.push(items);
+                }
+            }
+        }
+        assert_eq!(menus.len(), 2);
+        let title = |i: &MenuItem| match i {
+            MenuItem::Item { text, .. } | MenuItem::Popup { text, .. } => text.clone(),
+            MenuItem::Separator => "-".to_string(),
+        };
+        let long: Vec<String> = menus[0].iter().map(title).collect();
+        let short: Vec<String> = menus[1].iter().map(title).collect();
+        assert_eq!(
+            short.concat(),
+            "None (Normal Text)-ABCDEFGHIJKLMNOPRSTVWGSLXMLYAMLZig-User Defined LanguageUser-Defined"
+        );
+        let after = |a: &str, b: &str| {
+            let at = long.iter().position(|t| t == a).unwrap();
+            assert_eq!(long[at + 1], b);
+        };
+        after("Makefile", "Markdown");
+        after("Markdown", "Matlab");
+        after("KIXtart", "Kotlin");
+        after("YAML", "Zig");
+        let mut ids = std::collections::HashSet::new();
+        for l in nex_core::lang::LANGUAGES {
+            let Some(name) = l.menu_id else { continue };
+            let id = command_id(name).unwrap_or_else(|| panic!("{name}"));
+            assert!(ids.insert(id), "{name}");
+            assert_eq!(npp().command_names[&id], name);
+            fn has(items: &[MenuItem], id: i32) -> usize {
+                let one = |i: &MenuItem| match i {
+                    MenuItem::Item { id: other, .. } => (*other == id) as usize,
+                    MenuItem::Popup { items, .. } => has(items, id),
+                    MenuItem::Separator => 0,
+                };
+                items.iter().map(one).sum()
+            }
+            for m in &menus {
+                assert_eq!(has(m, id), 1, "{name}");
+            }
+        }
     }
 
     #[test]

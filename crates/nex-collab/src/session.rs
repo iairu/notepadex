@@ -11,15 +11,41 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
+#[cfg(target_arch = "wasm32")]
+pub use web::{Ear, VoiceLine};
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use native::{answers, Ear, VoiceLine};
 #[cfg(not(target_arch = "wasm32"))]
 use native::{connect, Kept, Out};
 #[cfg(target_arch = "wasm32")]
 use {crate::relay::connect, crate::relay::Out};
 
-/// What a session that is shared keeps open; the web app shares none.
+/// What a session that is shared keeps open: its place at the relay.
 #[cfg(target_arch = "wasm32")]
-type Kept = ();
+type Kept = Option<crate::relay::Registration>;
+
+/// The web app has no calls: nobody speaks or hears.
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use crate::wire::PersonId;
+
+    #[derive(Clone, Default)]
+    pub struct Ear;
+
+    impl Ear {
+        pub(crate) fn hear(&self, _: PersonId, _: Vec<u8>) {}
+    }
+
+    #[derive(Clone, Default)]
+    pub struct VoiceLine(());
+
+    impl VoiceLine {
+        pub(super) fn ear(&self) -> Ear {
+            Ear
+        }
+    }
+}
 
 /// How long somebody whose connection dropped tries to get back.
 const RETRY: Duration = Duration::from_secs(170);
@@ -54,6 +80,22 @@ pub struct Person {
     /// The document they are in, and their selections there.
     pub doc: Option<DocId>,
     pub sels: Vec<Sel>,
+    /// They take part in the voice call.
+    pub call: Option<CallInfo>,
+    /// The session they show to the channel.
+    pub posting: Option<Posting>,
+}
+
+impl Person {
+    fn new(info: PersonInfo) -> Person {
+        Person {
+            info,
+            doc: None,
+            sels: Vec::new(),
+            call: None,
+            posting: None,
+        }
+    }
 }
 
 /// What happened since the last [`Session::poll`].
@@ -63,6 +105,35 @@ pub enum Event {
     Opened(DocId),
     /// A document is no longer shared.
     Closed(DocId),
+    /// Another folder is shared ([`Session::project`]), its files changed,
+    /// or it is no longer shared.
+    Project,
+    /// What came of [`Session::ask`].
+    Answered(u32, Answer),
+    /// To the one who shares: somebody asks for something in the shared
+    /// folder ([`Session::answer`]).
+    Asked(PersonId, u32, Ask),
+    /// Somebody takes part in the voice call, or no longer.
+    Called(PersonId, bool),
+    /// Somebody shows a session to the channel, or no longer.
+    Posted(PersonId),
+    /// A document is another file of the shared folder now: it was renamed.
+    Renamed(DocId),
+    /// A terminal is shared ([`Session::terminal`]), changed, or is no
+    /// longer shared.
+    Terminal,
+    /// What the shared terminal writes.
+    Output(Vec<u8>),
+    /// To the one who shares: somebody wants to see the terminal
+    /// ([`Session::show_terminal`]).
+    Watches(PersonId),
+    /// The same: somebody types in it.
+    Typed(PersonId, Vec<u8>),
+    // of channels, for crate::channel
+    Marked(DocId, Version),
+    Brought(Notes),
+    Reach(Vec<std::net::IpAddr>),
+    Rekeyed(Keys),
     Joined(String),
     Left(String),
     /// The session is live (again).
@@ -80,7 +151,6 @@ pub(crate) enum Net {
 }
 
 enum Side {
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Host {
         hub: Hub,
         inbox: mpsc::Receiver<ToPeer>,
@@ -109,20 +179,63 @@ pub struct Session {
     pub me: PersonId,
     pub name: String,
     pub can_edit: bool,
+    /// The one who shares lets the others edit.
+    others_edit: bool,
     pub people: BTreeMap<PersonId, Person>,
     pub docs: BTreeMap<DocId, Shared>,
+    /// The shared folder, for a guest.
+    pub project: Option<Arc<ProjectInfo>>,
+    /// The documents that are files of the shared folder, and whether they
+    /// open only for those who ask.
+    located: BTreeMap<DocId, (String, bool)>,
+    next_ask: u32,
+    /// The terminal that is shared.
+    terminal: Option<TerminalInfo>,
+    #[cfg(not(target_arch = "wasm32"))]
+    folder: Option<crate::project::Folder>,
     next_doc: DocId,
     cursor: (Option<DocId>, Vec<Sel>),
     wake: Wake,
+    /// Of a channel: it does not wait for a connection that dropped.
+    channel: bool,
+    /// How one takes part in the voice call.
+    call: Option<CallInfo>,
+    voice: VoiceLine,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    reached: bool,
 }
 
 impl Session {
-    /// Starts sharing; the documents follow with [`Session::share`].
-    #[cfg(not(target_arch = "wasm32"))]
+    /// Starts sharing; the documents follow with [`Session::share`]. The
+    /// web app needs a relay for it.
     pub fn host(options: &Options, wake: Wake) -> std::io::Result<Session> {
+        let setup = crate::hub::Setup {
+            name: &options.name,
+            can_edit: options.can_edit,
+            secret: crate::secure::random(),
+            port: crate::hub::PORT,
+            channel: None,
+        };
+        let key = crate::secure::random();
+        Session::start(options, setup, key, None, VoiceLine::default(), wake)
+    }
+
+    /// The same, for a hub set up in some other way.
+    pub(crate) fn start(
+        options: &Options,
+        setup: crate::hub::Setup,
+        key: [u8; 32],
+        yields: Option<crate::relay::Yields>,
+        voice: VoiceLine,
+        wake: Wake,
+    ) -> std::io::Result<Session> {
         let (out, inbox) = mpsc::channel();
-        let hub = Hub::start(&options.name, options.can_edit, out, wake.clone())?;
+        let channel = setup.channel.is_some();
+        let hub = Hub::start(setup, out, voice.ear(), wake.clone())?;
+        #[cfg(not(target_arch = "wasm32"))]
+        voice.through_hub(hub.line());
         let internet = Arc::new(Mutex::new(Internet::Off));
+        #[cfg(not(target_arch = "wasm32"))]
         let opening = options.internet.then(|| {
             *internet.lock().unwrap() = Internet::Asking;
             let (told, wake) = (internet.clone(), wake.clone());
@@ -132,11 +245,10 @@ impl Session {
             })
         });
         let through = Arc::new(Mutex::new(Through::Off));
-        let key = crate::secure::random();
         let registration = options.relay.as_ref().map(|relay| {
             *through.lock().unwrap() = Through::Asking;
             let (told, wake) = (through.clone(), wake.clone());
-            hub.register(relay, key, move |t| {
+            hub.register(relay, key, yields, move |t| {
                 *told.lock().unwrap() = t;
                 wake();
             })
@@ -148,14 +260,28 @@ impl Session {
                 internet,
                 meeting: options.relay.clone().map(|r| Meeting::new(r, &key)),
                 through,
+                #[cfg(not(target_arch = "wasm32"))]
                 _kept: (opening, registration),
+                #[cfg(target_arch = "wasm32")]
+                _kept: registration,
             },
             state: State::Live,
             me: HOST,
+            channel,
+            reached: false,
+            call: None,
+            voice,
             name: clean_name(&options.name, "Host"),
             can_edit: true,
+            others_edit: options.can_edit,
             people: BTreeMap::new(),
             docs: BTreeMap::new(),
+            project: None,
+            located: BTreeMap::new(),
+            next_ask: 0,
+            terminal: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            folder: None,
             next_doc: 1,
             cursor: (None, Vec::new()),
             wake,
@@ -165,11 +291,24 @@ impl Session {
     /// Joins the session of an invitation. It is live once
     /// [`Event::Connected`] arrives.
     pub fn join(invite: Invite, name: &str, wake: Wake) -> Session {
+        let patience = Duration::from_secs(12);
+        Session::connect(invite, name, patience, false, VoiceLine::default(), wake)
+    }
+
+    pub(crate) fn connect(
+        invite: Invite,
+        name: &str,
+        patience: Duration,
+        channel: bool,
+        voice: VoiceLine,
+        wake: Wake,
+    ) -> Session {
         let cancel = Arc::new(AtomicBool::new(false));
         let net = connect(
             invite.clone(),
-            Duration::from_secs(12),
+            patience,
             cancel.clone(),
+            voice.clone(),
             wake.clone(),
         );
         Session {
@@ -183,10 +322,21 @@ impl Session {
             },
             state: State::Connecting,
             me: 0,
+            channel,
+            reached: false,
+            call: None,
+            voice,
             name: clean_name(name, "Guest"),
             can_edit: false,
+            others_edit: false,
             people: BTreeMap::new(),
             docs: BTreeMap::new(),
+            project: None,
+            located: BTreeMap::new(),
+            next_ask: 0,
+            terminal: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            folder: None,
             next_doc: 1,
             cursor: (None, Vec::new()),
             wake,
@@ -195,6 +345,11 @@ impl Session {
 
     pub fn is_host(&self) -> bool {
         matches!(self.side, Side::Host { .. })
+    }
+
+    /// Whether the one who shares, which is here, lets the others edit.
+    pub fn others_can_edit(&self) -> bool {
+        self.others_edit
     }
 
     pub fn is_over(&self) -> bool {
@@ -269,6 +424,17 @@ impl Session {
 
     /// Shares a document with everybody in the session.
     pub fn share(&mut self, info: DocInfo, doc: &Document) -> Option<DocId> {
+        self.share_at(info, doc, None)
+    }
+
+    /// The same. With its path in the shared folder it opens only for
+    /// those who ask for it.
+    pub fn share_at(
+        &mut self,
+        info: DocInfo,
+        doc: &Document,
+        path: Option<String>,
+    ) -> Option<DocId> {
         let Side::Host { hub, .. } = &self.side else {
             return None;
         };
@@ -277,21 +443,151 @@ impl Session {
         let base = doc.rope().to_string();
         let mut shared = Shared::new(id, info.clone(), self.me, &base);
         shared.attach(doc);
-        hub.control(Control::Share(DocState {
+        let state = DocState {
             id,
             info,
             base: Some(base),
             ops: Vec::new(),
             version: Vec::new(),
-        }));
+        };
+        hub.control(Control::Share(state, path.clone()));
+        if let Some(path) = path {
+            self.located.insert(id, (path, true));
+        }
         self.docs.insert(id, shared);
         Some(id)
     }
 
     pub fn unshare(&mut self, id: DocId) {
+        // (the notes of a channel are nobody's to take away)
+        if self.channel {
+            return;
+        }
         if let Side::Host { hub, .. } = &self.side {
             hub.control(Control::Unshare(id));
             self.docs.remove(&id);
+            self.located.remove(&id);
+        }
+    }
+
+    /// Tells where a document shared by itself is in the shared folder.
+    pub fn locate(&mut self, id: DocId, path: String) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Locate(id, path.clone()));
+            self.located.insert(id, (path, false));
+        }
+    }
+
+    /// The same for a file that got another name: it opens for those it
+    /// opened for before.
+    pub fn relocate(&mut self, id: DocId, path: String) {
+        let Some(place) = self.located.get_mut(&id) else {
+            return;
+        };
+        place.0 = path.clone();
+        if let Some(d) = self.docs.get_mut(&id) {
+            d.info.name = clean_file_name(&path);
+        }
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Locate(id, path));
+        }
+    }
+
+    /// The documents that are files of the shared folder, and where.
+    pub fn located(&self) -> impl Iterator<Item = (DocId, &str)> {
+        self.located.iter().map(|(id, (p, _))| (*id, p.as_str()))
+    }
+
+    /// Shares a terminal, or changes what is said of it; with None it is
+    /// taken back, and what the others type from then on goes nowhere.
+    pub fn share_terminal(&mut self, terminal: Option<TerminalInfo>) {
+        if let Side::Host { hub, .. } = &self.side {
+            if self.terminal != terminal {
+                hub.control(Control::Terminal(terminal.clone()));
+                self.terminal = terminal;
+            }
+        }
+    }
+
+    /// What is on terminal `id`, for somebody who asked, or anew for all
+    /// who watch it. What it writes after that goes to them too.
+    pub fn show_terminal(&self, id: u32, to: Option<PersonId>, screen: Vec<u8>) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Screen(id, to, screen));
+        }
+    }
+
+    /// Passes on what a shared terminal writes, from the thread that reads
+    /// it.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn terminal_line(&self) -> Option<impl Fn(u32, &[u8]) + Send + 'static> {
+        let Side::Host { hub, .. } = &self.side else {
+            return None;
+        };
+        let line = hub.line();
+        Some(move |id, bytes: &[u8]| line.control(Control::Output(id, bytes.to_vec())))
+    }
+
+    /// Shares the names of the files in `root`; the files themselves are
+    /// handed out when somebody asks ([`Event::Asked`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn share_folder(&mut self, root: &std::path::Path) -> std::io::Result<()> {
+        if let Side::Host { hub, .. } = &self.side {
+            self.folder = Some(crate::project::Folder::share(
+                root,
+                hub.line(),
+                self.wake.clone(),
+            )?);
+        }
+        Ok(())
+    }
+
+    /// Stops that. The files of it that are open stay shared.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn unshare_folder(&mut self) {
+        if let (Side::Host { hub, .. }, Some(_)) = (&self.side, self.folder.take()) {
+            hub.control(Control::Project(None));
+        }
+    }
+
+    /// The folder that is shared from here.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn folder(&self) -> Option<&crate::project::Folder> {
+        self.folder.as_ref()
+    }
+
+    /// Searches the shared folder for somebody; the answers go to them as
+    /// they come. `open` has the text of files that are being edited, by
+    /// their paths in the folder.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn search(
+        &mut self,
+        person: PersonId,
+        ask: u32,
+        query: &Query,
+        open: std::collections::HashMap<String, String>,
+    ) {
+        match &mut self.folder {
+            Some(f) => f.search(person, ask, query, open),
+            None => self.answer(
+                person,
+                ask,
+                Answer::Failed("No folder is shared any more.".into()),
+            ),
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn stop_search(&mut self, person: PersonId) {
+        if let Some(f) = &mut self.folder {
+            f.stop_search(person);
+        }
+    }
+
+    /// Answers what somebody asked for.
+    pub fn answer(&self, to: PersonId, ask: u32, answer: Answer) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Answer(to, ask, answer));
         }
     }
 
@@ -305,9 +601,126 @@ impl Session {
         }
     }
 
+    /// Tells everybody in a channel that they have this version of a
+    /// document ([`Event::Marked`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn mark(&self, id: DocId) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Mark(id));
+        }
+    }
+
+    /// Shares a text that is in no document here.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn share_text(&mut self, info: DocInfo, text: &str) -> Option<DocId> {
+        let id = self.share(info, &Document::from_bytes(text.as_bytes()))?;
+        if let Some(d) = self.docs.get_mut(&id) {
+            let _ = d.sync_closed();
+        }
+        Some(id)
+    }
+
+    /// Changes a document that is not open here.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn rewrite(&mut self, id: DocId, edits: &crate::shared::Edits) {
+        let op = self.docs.get_mut(&id).and_then(|d| d.rewrite(edits));
+        if let Some(op) = op {
+            self.send(ToHub::Op(id, op));
+        }
+    }
+
     // ----- everybody ------------------------------------------------------
 
-    fn send(&self, m: ToHub) {
+    /// Takes part in the voice call, or no longer. What is said goes over
+    /// [`Session::voice`].
+    pub fn set_call(&mut self, call: Option<CallInfo>) {
+        if std::mem::replace(&mut self.call, call) != call {
+            self.send(ToHub::Call(call));
+        }
+    }
+
+    pub fn call(&self) -> Option<CallInfo> {
+        self.call
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn voice(&self) -> VoiceLine {
+        self.voice.clone()
+    }
+
+    /// Somebody answered, whether they let one in or not.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn reached(&self) -> bool {
+        self.reached
+    }
+
+    /// Of a channel, whose documents are nobody's own.
+    pub fn is_channel(&self) -> bool {
+        self.channel
+    }
+
+    /// Whether the computer that passes everything on can do calls.
+    pub fn is_live(&self) -> bool {
+        self.state == State::Live
+    }
+
+    /// Asks the one who shares for something in the shared folder; the
+    /// answer has the number returned. None when there is no connection.
+    pub fn ask(&mut self, ask: Ask) -> Option<u32> {
+        if self.is_host() || self.state != State::Live || self.project.is_none() {
+            return None;
+        }
+        self.next_ask += 1;
+        self.send(ToHub::Ask(self.next_ask, ask));
+        Some(self.next_ask)
+    }
+
+    /// The terminal that is shared.
+    pub fn terminal(&self) -> Option<&TerminalInfo> {
+        self.terminal.as_ref()
+    }
+
+    /// Asks to see the terminal somebody else shares.
+    pub fn watch_terminal(&self) {
+        if !self.is_host() && self.terminal.is_some() {
+            self.send(ToHub::Watch);
+        }
+    }
+
+    /// Whether one may type in the terminal somebody else shares.
+    pub fn can_type(&self) -> bool {
+        self.can_edit && self.is_live() && self.terminal.as_ref().is_some_and(|t| t.typing)
+    }
+
+    /// Types in it.
+    pub fn type_in_terminal(&self, keys: &[u8]) {
+        if !self.is_host() && self.can_type() {
+            for some in keys.chunks(MAX_TYPED) {
+                self.send(ToHub::Type(some.to_vec()));
+            }
+        }
+    }
+
+    /// Where a document is in the shared folder.
+    pub fn path(&self, id: DocId) -> Option<&str> {
+        self.located.get(&id).map(|(p, _)| p.as_str())
+    }
+
+    /// The document that is this file of the shared folder.
+    pub fn at_path(&self, path: &str) -> Option<DocId> {
+        self.located
+            .iter()
+            .find(|(id, (p, _))| p == path && self.docs.contains_key(id))
+            .map(|(id, _)| *id)
+    }
+
+    /// Whether a document was shared as a file of the folder, and not by
+    /// itself.
+    pub fn is_quiet(&self, id: DocId) -> bool {
+        self.located.get(&id).is_some_and(|(_, quiet)| *quiet)
+    }
+
+    pub(crate) fn send(&self, m: ToHub) {
         match &self.side {
             Side::Host { hub, .. } => hub.control(Control::Message(m)),
             Side::Guest { out: Some(out), .. } if self.state == State::Live => {
@@ -319,6 +732,21 @@ impl Session {
 
     /// Leaves the session; for the one who shares, ends it for all.
     pub fn leave(&mut self) {
+        self.leave_with(None);
+    }
+
+    pub(crate) fn leave_with(&mut self, why: Option<&'static str>) {
+        if let (Side::Host { hub, .. }, Some(why)) = (&self.side, why) {
+            hub.control(Control::End(why));
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.voice.hang_up();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.folder = None;
+        }
+        self.project = None;
+        self.terminal = None;
         match std::mem::replace(&mut self.side, Side::Over) {
             // dropping the hub says goodbye
             Side::Host { .. } | Side::Over => {}
@@ -405,6 +833,10 @@ impl Session {
 
     /// Takes in what arrived.
     pub fn poll(&mut self) -> Vec<Event> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(f) = &mut self.folder {
+            f.watched(!self.people.is_empty());
+        }
         let mut events = Vec::new();
         loop {
             let m = match &mut self.side {
@@ -449,6 +881,7 @@ impl Session {
         else {
             return;
         };
+        self.reached = true;
         *relayed = through_relay;
         let _ = tx.send(ToHub::Hello {
             protocol: PROTOCOL,
@@ -458,6 +891,8 @@ impl Session {
                 docs: self.docs.iter().map(|(id, d)| (*id, d.seen())).collect(),
             }),
         });
+        #[cfg(not(target_arch = "wasm32"))]
+        self.voice.through_link(tx.clone());
         *out = Some(tx);
     }
 
@@ -474,10 +909,18 @@ impl Session {
             return;
         };
         *out = None;
-        if token.is_none() {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.voice.hang_up();
+        if token.is_none() || self.channel {
             return self.end("The connection was closed.".into(), events);
         }
-        *net = connect(invite.clone(), RETRY, cancel.clone(), self.wake.clone());
+        *net = connect(
+            invite.clone(),
+            RETRY,
+            cancel.clone(),
+            self.voice.clone(),
+            self.wake.clone(),
+        );
         if self.state == State::Live {
             events.push(Event::Lost);
         }
@@ -500,14 +943,7 @@ impl Session {
                 }
                 self.people = people
                     .into_iter()
-                    .map(|info| {
-                        let person = Person {
-                            info,
-                            doc: None,
-                            sels: Vec::new(),
-                        };
-                        (person.info.id, person)
-                    })
+                    .map(|info| (info.id, Person::new(info)))
                     .collect();
                 let gone: Vec<DocId> = self
                     .docs
@@ -517,10 +953,14 @@ impl Session {
                     .collect();
                 for id in gone {
                     self.docs.remove(&id);
+                    self.located.remove(&id);
                     events.push(Event::Closed(id));
                 }
                 self.state = State::Live;
                 self.cursor = (None, Vec::new());
+                if self.call.is_some() {
+                    self.send(ToHub::Call(self.call));
+                }
                 events.push(Event::Connected);
             }
             ToPeer::Opened(d) => match (d.base, self.docs.get_mut(&d.id)) {
@@ -535,7 +975,9 @@ impl Session {
                         return self.damaged(events);
                     }
                     self.docs.insert(d.id, shared);
-                    events.push(Event::Opened(d.id));
+                    if !self.is_quiet(d.id) {
+                        events.push(Event::Opened(d.id));
+                    }
                 }
                 // back after a lost connection: each side gets what it
                 // missed
@@ -547,7 +989,55 @@ impl Session {
                 }
                 (None, None) => {}
             },
+            ToPeer::Project(p) => {
+                self.project = p.map(|p| Arc::new(clean_project(p)));
+                events.push(Event::Project);
+            }
+            ToPeer::Folders(empty) => {
+                if let Some(p) = &mut self.project {
+                    Arc::make_mut(p).empty = clean_paths(empty);
+                    events.push(Event::Project);
+                }
+            }
+            ToPeer::Located(id, path, quiet) => {
+                let old = self.located.insert(id, (path.clone(), quiet));
+                if old.is_some_and(|(p, _)| p != path) {
+                    if let Some(d) = self.docs.get_mut(&id) {
+                        d.info.name = clean_file_name(&path);
+                        events.push(Event::Renamed(id));
+                    }
+                }
+            }
+            ToPeer::Terminal(t) => {
+                let t = t.map(|t| TerminalInfo {
+                    name: clean_name(&t.name, "Terminal"),
+                    // (what somebody sends must not take all the memory)
+                    rows: t.rows.clamp(1, 500),
+                    cols: t.cols.clamp(2, 1000),
+                    ..t
+                });
+                self.terminal = t;
+                events.push(Event::Terminal);
+            }
+            ToPeer::Output(bytes) => events.push(Event::Output(bytes)),
+            ToPeer::Watches(who) => {
+                if self.is_host() {
+                    events.push(Event::Watches(who));
+                }
+            }
+            ToPeer::Typed(who, keys) => {
+                if self.is_host() {
+                    events.push(Event::Typed(who, keys));
+                }
+            }
+            ToPeer::Answer(n, answer) => events.push(Event::Answered(n, answer)),
+            ToPeer::Asked(who, n, ask) => {
+                if self.is_host() {
+                    events.push(Event::Asked(who, n, ask));
+                }
+            }
             ToPeer::Closed(id) => {
+                self.located.remove(&id);
                 if self.docs.remove(&id).is_some() {
                     events.push(Event::Closed(id));
                 }
@@ -557,15 +1047,17 @@ impl Session {
                 if new {
                     events.push(Event::Joined(info.name.clone()));
                 }
-                let p = self.people.entry(info.id).or_insert_with(|| Person {
-                    info: info.clone(),
-                    doc: None,
-                    sels: Vec::new(),
-                });
+                let p = self
+                    .people
+                    .entry(info.id)
+                    .or_insert_with(|| Person::new(info.clone()));
                 p.info = info;
             }
             ToPeer::Left(id) => {
                 if let Some(p) = self.people.remove(&id) {
+                    if p.call.is_some() {
+                        events.push(Event::Called(id, false));
+                    }
                     events.push(Event::Left(p.info.name));
                 }
             }
@@ -581,6 +1073,26 @@ impl Session {
             }
             ToPeer::Ended(why) => self.end(why, events),
             ToPeer::Ping => {}
+            ToPeer::Call(id, call) => {
+                if let Some(p) = self.people.get_mut(&id) {
+                    if p.call.is_some() != call.is_some() {
+                        events.push(Event::Called(id, call.is_some()));
+                    }
+                    p.call = call;
+                }
+            }
+            // these go past here (VoiceLine)
+            ToPeer::Voice(..) => {}
+            ToPeer::Posted(id, posting) => {
+                if let Some(p) = self.people.get_mut(&id) {
+                    p.posting = posting;
+                    events.push(Event::Posted(id));
+                }
+            }
+            ToPeer::Marked(id, version) => events.push(Event::Marked(id, version)),
+            ToPeer::Brought(_, notes) => events.push(Event::Brought(notes)),
+            ToPeer::Reach(all) => events.push(Event::Reach(all)),
+            ToPeer::Rekeyed(keys) => events.push(Event::Rekeyed(keys)),
         }
     }
 
@@ -603,6 +1115,7 @@ impl Drop for Session {
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
     use super::*;
+    use crate::hub::Line;
     use crate::relay::{self, Pipe, Registration};
     use crate::secure::{self, Wire};
     use crate::{link, reach};
@@ -610,17 +1123,82 @@ mod native {
     use std::time::Instant;
 
     pub type Out = mpsc::Sender<ToHub>;
+    type Hears = Box<dyn Fn(PersonId, Vec<u8>) + Send>;
+
+    /// Where the voices of the others go, on any thread.
+    #[derive(Clone, Default)]
+    pub struct Ear(Arc<Mutex<Option<Hears>>>);
+
+    impl Ear {
+        pub(crate) fn hear(&self, from: PersonId, piece: Vec<u8>) {
+            if let Some(hears) = self.0.lock().unwrap().as_ref() {
+                hears(from, piece);
+            }
+        }
+    }
+
+    enum Way {
+        Hub(Line),
+        Link(Out),
+    }
+
+    /// The way voices take past the interface, which may be busy. It stays
+    /// the same when the connection is a new one.
+    #[derive(Clone, Default)]
+    pub struct VoiceLine {
+        out: Arc<Mutex<Option<Way>>>,
+        ear: Ear,
+    }
+
+    impl VoiceLine {
+        /// Sends a piece of one's own voice to those in the call.
+        pub fn say(&self, piece: Vec<u8>) {
+            match self.out.lock().unwrap().as_ref() {
+                Some(Way::Hub(hub)) => hub.control(Control::Message(ToHub::Voice(piece))),
+                Some(Way::Link(out)) => {
+                    let _ = out.send(ToHub::Voice(piece));
+                }
+                None => {}
+            }
+        }
+
+        /// Hands what the others say to `hears`, or to nobody.
+        pub fn listen(&self, hears: Option<Hears>) {
+            *self.ear.0.lock().unwrap() = hears;
+        }
+
+        pub(super) fn ear(&self) -> Ear {
+            self.ear.clone()
+        }
+
+        pub(super) fn through_hub(&self, hub: Line) {
+            *self.out.lock().unwrap() = Some(Way::Hub(hub));
+        }
+
+        pub(super) fn through_link(&self, out: Out) {
+            *self.out.lock().unwrap() = Some(Way::Link(out));
+        }
+
+        pub(super) fn hang_up(&self) {
+            *self.out.lock().unwrap() = None;
+        }
+    }
+
     /// The port on the router and the place at the relay.
     pub type Kept = (Option<reach::Opening>, Option<Registration>);
 
     /// How long the direct ways are tried before the relay is, too.
     const HEAD_START: Duration = Duration::from_secs(2);
 
+    /// The most that a direct way may take.
+    const DIRECT: Duration = Duration::from_secs(8);
+
     /// Connects in the background, trying again for `patience`.
     pub fn connect(
         invite: Invite,
         patience: Duration,
         cancel: Arc<AtomicBool>,
+        voice: VoiceLine,
         wake: Wake,
     ) -> mpsc::Receiver<Net> {
         let (tx, rx) = mpsc::channel();
@@ -630,7 +1208,7 @@ mod native {
                 let start = Instant::now();
                 let mut pause = Duration::from_millis(300);
                 loop {
-                    let why = match dial(&invite) {
+                    let why = match dial(&invite, patience.min(DIRECT)) {
                         Ok((halves, relayed)) => {
                             if cancel.load(Ordering::Relaxed) {
                                 return;
@@ -639,12 +1217,16 @@ mod native {
                             let (ready, go) = mpsc::channel::<()>();
                             let go = Mutex::new(Some(go));
                             let (events, woken) = (tx.clone(), wake.clone());
+                            let ear = voice.ear();
                             let link = link::start(
                                 halves,
                                 || ToHub::Ping,
                                 move |m| {
                                     if let Some(go) = go.lock().unwrap().take() {
                                         let _ = go.recv();
+                                    }
+                                    if let Some(ToPeer::Voice(from, piece)) = m {
+                                        return ear.hear(from, piece);
                                     }
                                     let _ = events.send(match m {
                                         Some(m) => Net::Message(m),
@@ -688,10 +1270,15 @@ mod native {
         Relay(String),
     }
 
+    /// Looks whether somebody lets people in with this invitation.
+    pub fn answers(invite: &Invite) -> bool {
+        dial(invite, Duration::from_secs(3)).is_ok()
+    }
+
     /// Tries every address of the invitation at once, and the relay when
     /// none of them answers soon; the first way that works is taken.
     /// Also tells whether that is the relay.
-    fn dial(invite: &Invite) -> Result<(secure::Halves, bool), String> {
+    fn dial(invite: &Invite, direct: Duration) -> Result<(secure::Halves, bool), String> {
         let (tx, rx) = mpsc::channel();
         let begin = |way: Box<dyn FnOnce() -> Result<(secure::Halves, bool), Miss> + Send>| {
             let tx = tx.clone();
@@ -706,8 +1293,7 @@ mod native {
         let mut trying = 0;
         for to in invite.sockets() {
             trying += usize::from(begin(Box::new(move || {
-                let stream = TcpStream::connect_timeout(&to, Duration::from_secs(8))
-                    .map_err(|_| Miss::Nobody)?;
+                let stream = TcpStream::connect_timeout(&to, direct).map_err(|_| Miss::Nobody)?;
                 secure::connect(Wire::Tcp(stream), &secret)
                     .map(|halves| (halves, false))
                     .map_err(|_| Miss::Refused)

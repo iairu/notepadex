@@ -1,0 +1,13 @@
+sh cp -r $SHOTS_DIR/files/shapes . && cp -r $SHOTS_DIR/files/notes . && cp $SHOTS_DIR/files/fruit.txt .
+open dark 1100x700 shapes/src/main.rs shapes/src/geometry.rs fruit.txt
+right-click "Tab:geometry.rs*"
+sleep 0.2
+hover "Close Multiple Tabs*"
+sleep 0.4
+shot tab-context-menu
+key Escape
+key Escape
+run IDM_FILE_CLOSE
+hold-keys Ctrl+Tab
+sleep 0.5
+shot ctrl-tab-switcher

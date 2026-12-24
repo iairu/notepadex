@@ -14,10 +14,12 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-syntax` | Syntax highlighting with tree-sitter: zedex's grammars and queries, built-in grammars and lexers for the Notepad++ languages, grammars of extensions, Style Configurator colours | Lexilla, `ScintillaEditView` styling |
 | `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
-| `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections | none: beyond Notepad++ |
+| `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections, channels | none: beyond Notepad++ |
+| `nex-xlsx` | Excel workbooks: reads the sheets, and writes changed cells while the rest of the file stays | none: beyond Notepad++ |
+| `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
-| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
-| `nex-db` | Databases: SQLite, PostgreSQL and MySQL connections on a worker thread, a splitter of SQL scripts, export of results | none: beyond Notepad++ |
+| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
@@ -77,7 +79,13 @@ Principles:
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
-  signs of waiting and, on Windows, the system's window effects.
+  signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
+  next to it does only the scrolling.
+- Middle-click scrolling, as in web browsers, in the text, lists and panels; Preferences >
+  MISC. > Middle-click scrolling turns it off.
+- On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's
+  last page (`NEX_CLI=1` for msiexec), or Preferences > MISC. > Install the notepadex and
+  nex commands. Both change the user's `PATH`; an update keeps what is set.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
@@ -88,6 +96,11 @@ Principles:
   `syntax_errors` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
+- Everything in Preferences, the View menu and the windows with settings of their own is in
+  `settings.json` too, and a change made in the program is written there. Preferences > All
+  settings lists it all.
+- Shortcuts that work in one place only (editor, terminal, Explorer, Search results, Agent
+  Panel): Settings > Shortcut Mapper > Modify > Works in.
 - Search by Meaning (Search > Search by Meaning): questions in plain language over the
   workspace folders and the notes folder. An embedding model (the user's Ollama; OpenAI or
   OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning
@@ -95,12 +108,20 @@ Principles:
   shared one, and holds no text of the files. Each folder is indexed only after the user's click, which names
   the place its text goes to when that is not this computer. The agent has the same search
   as `semantic_search`. Desktop only (`crates/notepadex/src/semantic`).
-- Database panel (View > Database): SQLite files, PostgreSQL and MySQL or MariaDB servers.
+- Database panel (View > Database): SQLite files, PostgreSQL, MySQL or MariaDB, and SQL Server.
   Browse tables, page through their rows, run the SQL of a document (`Ctrl+Shift+Enter` in a
   SQL document) and export results as CSV, TSV, JSON, Markdown or INSERT statements.
   Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
   transaction in which each statement must be about exactly one row (`nex-db`'s `edit` and
   `Connection::apply`). Changing and deleting need a primary key.
+  Auto-completion in a SQL document offers the tables and columns of the connected database
+  (`nex-db`'s `complete`: it reads the words of an unfinished statement, not its grammar).
+  Tables are made, changed and dropped in a window: the difference between the table and
+  its design becomes SQL for each database (`design`), shown before it runs. SQLite tables
+  are made anew where it cannot change them in place. A diagram shows the tables of a schema
+  and their foreign keys (`database/diagram.rs`); its places are in `database-diagrams.json`.
+  Explain shows a statement's plan as a tree, measured when asked (`plan`). A server is
+  reached through another one with the system's `ssh -W` (`tunnel`).
   Connections are in `databases.json` without passwords; a password is saved only in the
   system's credential store. Desktop only.
 - Help Book (`Shift+F1`, ? > Help Book): the documentation of notepadex.com/docs inside the
@@ -135,11 +156,16 @@ Principles:
   other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - File > Collaborate: several people edit the same documents at once, with everybody's
   carets and selections, connected directly with an invitation, or through a relay
-  (`nex-relay`), which the web app joins with, too. See
+  (`nex-relay`), which the web app joins with and shares documents through, too. A whole project
+  folder can be shared: the others browse, open, search and save its files in the Shared Project
+  panel, and create, rename and delete them. The one who shares can show a terminal and let the
+  others type in it. Voice calls,
+  and channels where the same people meet again and keep notes, need no server either. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a
-  document removes it from the cloud. See [SYNC.md](SYNC.md).
+  document removes it from the cloud. Synced folders keep whole folders the same on every
+  desktop, with merging and older versions. See [SYNC.md](SYNC.md).
 
 ### Web app (done)
 
@@ -195,7 +221,8 @@ Sessions (`nex-session`): every window has a session that comes back at the next
 unsaved text included, so quitting the last window does not ask about unsaved documents. A
 second launch hands its files to the running NotepadEX, which adds them to its session; when
 NotepadEX is not running they join the previous session. Windows that were open at the last
-quit come back as windows of their own. Command line: the Notepad++ switches plus
+quit come back as windows of their own. The split views come back in their places and sizes, and
+each document as it was shown (log viewer, Live Markdown, hex, a drawing as its text). Command line: the Notepad++ switches plus
 `--session <id>` and `--new-window`.
 
 ### M6: panels and views (done)
@@ -227,9 +254,9 @@ Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed ext
 debugger, NotepadEX's own WebAssembly plugins with a plugin SDK, git with gutter marks, inline blame, a branch picker, staging single hunks,
 interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
-viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
-history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
-Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions, UMLet diagrams
+viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save,
+WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
+Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files, checkpoints and several jobs at once, each in a git worktree of its own), Dropbox sync with synced sessions, UMLet diagrams
 (crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
 Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas), and conversion between those
 formats, UMLet and canvases (crate `nex-redraw`).
@@ -239,6 +266,7 @@ formats, UMLet and canvases (crate `nex-redraw`).
 1. Close the remaining parity gaps below.
 2. New features (the "EX" in NotepadEX).
 3. Ports to more platforms: macOS packaging, Linux packages, and the web app.
+4. The Windows Package Manager catalog: `winget install notepadex` (package `iairu.notepadex`) is in review.
 
 ## Known gaps
 

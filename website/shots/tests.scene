@@ -1,0 +1,8 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1200x760 shapes/src/main.rs
+folder shapes
+run 923400
+sleep 2
+click "Run all tests"
+sleep 25
+shot test-explorer

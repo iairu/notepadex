@@ -2,8 +2,11 @@
 title: Agent Panel
 seo: Agent Panel: an AI agent for your project
 description: Let an AI agent read, write and search the files of your project in NotepadEX, approve each change, undo it, or use Claude Code, Gemini CLI or Codex.
+new: 0.6.8
 -->
-<p><b>View &gt; Agent Panel</b> opens a chat with an agent that can read and change the files of your project: the folders in the Explorer, or without them the folders of the open files. It also works on the open documents, unsaved ones included. Set up a model first, see <a href="/docs/ai/">AI</a>. The panel is part of the desktop program.</p>
+<p><b>View &gt; Agent Panel</b> opens a chat with an agent that can read and change the files of your project: the folders in the Explorer, or without them the folders of the open files. It also works on the open documents, unsaved ones included. Set up a model first, see <a href="/docs/ai/">AI</a>.</p>
+<div class="callout"><p>The panel works in the <a href="/docs/getting-started/web-app/">web app</a> too, with Ollama, Claude, OpenAI and OpenRouter models. External agents, MCP servers and copies of the project need the desktop program.</p></div>
+<figure><img src="/docs-img/agent-panel.webp" alt="A thread in the Agent Panel: the request to add a circle, the file the agent has read, its answer, and an edit that waits for Allow or Deny"><figcaption>The agent has read a file and waits for your answer before it edits it.</figcaption></figure>
 
 <h2>Approve changes</h2>
 <p>A tool that changes something waits on a card that shows the change as a diff:</p>
@@ -30,8 +33,18 @@ description: Let an AI agent read, write and search the files of your project in
 <ul>
 <li>After 200 rounds of tools, or when it repeats itself, the agent pauses until you press <b>Continue</b>. Settings has the number.</li>
 <li>When a conversation nearly fills what the model can read, its older part is summarised. <b>Condense</b> does it at once.</li>
-<li><b>New Thread</b> starts over, and <b>History</b> goes back to the latest 100 threads. They are kept on this computer only, and settings can turn that off.</li>
+<li><b>New Thread</b> starts another one, and <b>History</b> goes back to the latest 100 threads. They are kept on this computer only, and settings can turn that off.</li>
 </ul>
+
+<h2 id="several-jobs" data-en>Several jobs at once</h2>
+<p>A thread goes on with its job when you start or open another one. The list at the top of the panel shows which threads work, need your answer, or have changes to review.</p>
+<p>A thread started while another one works gets its own copy of the project, a git worktree. The choice under the message box, <b>In the project</b> or <b>In its own copy</b>, decides it for any new thread. In its copy the agent edits without asking, and at the end you review everything:</p>
+<ul>
+<li><b>Apply to Project</b> merges the checked files with what you changed meanwhile. If you both changed the same lines, you choose in the editor.</li>
+<li><b>Discard</b> drops the changes.</li>
+<li><b>Undo</b> takes back either one.</li>
+</ul>
+<p>The project has to be in a git repository on this computer. Files that git ignores are not in the copy.</p>
 
 <h2>Rules</h2>
 <p>The agent follows the first rules file it finds at the top of a project folder, such as <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> or <code>CLAUDE.md</code>. <b>Settings &gt; Rules &gt; Edit My Rules</b> has your own rules for every project.</p>

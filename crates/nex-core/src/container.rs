@@ -10,6 +10,9 @@
 //! The first time it is reached, a stopped container is started and the
 //! environment of its user's shell is read ([`info`]); every command then
 //! runs with it, as a terminal there would.
+//!
+//! A container may run on an SSH server ([`Server::via`]): `docker` is then
+//! run there, over `ssh` ([`command`]).
 
 use crate::ssh::{Kind, Server};
 use serde_json::Value;
@@ -40,7 +43,7 @@ pub struct Info {
     pub user: String,
     /// Set for every command, besides what the container sets itself.
     pub env: Vec<(String, String)>,
-    /// The folder of this computer it was made for.
+    /// The folder it was made for, of the computer it runs on.
     pub local_folder: String,
     pub config_file: String,
     /// The folder opened in it (containers of ours).
@@ -138,8 +141,46 @@ pub(crate) fn cannot_start(kind: Kind, e: &std::io::Error) -> String {
     }
 }
 
-/// Runs `docker args` and waits: its output, or what it said was wrong.
-pub fn run_engine(kind: Kind, args: &[&str]) -> Result<String, String> {
+/// `docker args` as words of the shell of SSH server `via`.
+pub fn words<S: AsRef<str>>(via: &Server, kind: Kind, args: &[S]) -> Vec<String> {
+    let name = match kind {
+        Kind::Podman => "podman",
+        _ => "docker",
+    };
+    // the PATH of a command over ssh is often shorter than a terminal's
+    let program = crate::ssh::which(via, name).unwrap_or_else(|| name.into());
+    let mut out = Vec::new();
+    match program.rsplit_once('/').map(|(dir, _)| dir) {
+        None | Some("" | "/bin" | "/usr/bin") => {}
+        // its credential helpers and plugins lie beside it
+        Some(dir) => {
+            out.push("env".into());
+            out.push(format!("PATH=\"$PATH\":{}", crate::ssh::quote(dir)));
+        }
+    }
+    out.push(crate::ssh::quote(&program));
+    out.extend(args.iter().map(|a| crate::ssh::quote(a.as_ref())));
+    out
+}
+
+/// `docker args` on this computer, or on SSH server `via`.
+pub fn command<S: AsRef<str>>(via: Option<&Server>, kind: Kind, args: &[S]) -> Command {
+    match via {
+        Some(via) => crate::ssh::command(via, &words(via, kind, args).join(" ")),
+        None => {
+            let mut c = engine(kind);
+            c.args(args.iter().map(AsRef::as_ref));
+            c
+        }
+    }
+}
+
+/// Runs `docker args`, on SSH server `via` when there is one, and waits:
+/// its output, or what it said was wrong.
+pub fn run_engine(via: Option<&Server>, kind: Kind, args: &[&str]) -> Result<String, String> {
+    if let Some(via) = via {
+        return crate::ssh::run(via, &words(via, kind, args).join(" "));
+    }
     let out = engine(kind)
         .args(args)
         .stdin(Stdio::null())
@@ -289,8 +330,7 @@ pub fn was_started(server: &Server) -> bool {
 /// waiting for them.
 pub fn stop_started() {
     for (server, stop) in lock(&STARTED).drain(..) {
-        let _ = engine(server.kind)
-            .args(stop)
+        let _ = command(server.via.as_deref(), server.kind, &stop)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -306,7 +346,7 @@ pub fn stop(server: &Server) -> Result<(), String> {
         .map(|(_, a)| a.clone())
         .unwrap_or_else(|| vec!["stop".into(), server.host.clone()]);
     let args: Vec<&str> = list.iter().map(String::as_str).collect();
-    let result = run_engine(server.kind, &args);
+    let result = run_engine(server.via.as_deref(), server.kind, &args);
     let state = state(server);
     let mut state = lock(&state);
     state.info = None;
@@ -316,9 +356,11 @@ pub fn stop(server: &Server) -> Result<(), String> {
     Ok(())
 }
 
-/// `docker inspect` of container `name`.
-pub fn inspect(kind: Kind, name: &str) -> Result<Value, String> {
-    let out = run_engine(kind, &["container", "inspect", name]).map_err(|e| {
+/// `docker inspect` of container `server`.
+pub fn inspect(server: &Server) -> Result<Value, String> {
+    let (kind, name) = (server.kind, &server.host);
+    let args = ["container", "inspect", name];
+    let out = run_engine(server.via.as_deref(), kind, &args).map_err(|e| {
         if e.to_lowercase().contains("no such container") {
             format!("The container {name} does not exist any more. File > Dev Containers > Rebuild Dev Container makes it again.")
         } else {
@@ -376,7 +418,8 @@ pub fn stop_args(name: &str, meta: &[Value], labels: &Value) -> Vec<String> {
 
 fn prepare(server: &Server, may_start: bool) -> Result<Info, String> {
     let name = &server.host;
-    let mut v = inspect(server.kind, name)?;
+    let run = |args: &[&str]| run_engine(server.via.as_deref(), server.kind, args);
+    let mut v = inspect(server)?;
     let meta = metadata(v["Config"]["Labels"][LABEL_METADATA].as_str());
     let mut fresh = false;
     if v["State"]["Running"].as_bool() != Some(true) {
@@ -389,12 +432,11 @@ fn prepare(server: &Server, may_start: bool) -> Result<Info, String> {
         // the other services of a Compose project come up with it
         let labels = &v["Config"]["Labels"];
         match labels["com.docker.compose.project"].as_str() {
-            Some(p) => run_engine(server.kind, &["compose", "-p", p, "start"])
-                .or_else(|_| run_engine(server.kind, &["start", name]))?,
-            None => run_engine(server.kind, &["start", name])?,
+            Some(p) => run(&["compose", "-p", p, "start"]).or_else(|_| run(&["start", name]))?,
+            None => run(&["start", name])?,
         };
         started(server, stop_args(name, &meta, labels));
-        v = inspect(server.kind, name)?;
+        v = inspect(server)?;
         fresh = true;
     }
     let config = &v["Config"];
@@ -410,7 +452,9 @@ fn prepare(server: &Server, may_start: bool) -> Result<Info, String> {
     let (local_folder, workspace) = (label(LABEL_FOLDER), label(LABEL_WORKSPACE));
     let info = Info {
         env,
-        mounted: is_mounted(&v["Mounts"], &workspace_of(&workspace, &local_folder)),
+        // the files of a server are not this computer's
+        mounted: server.via.is_none()
+            && is_mounted(&v["Mounts"], &workspace_of(&workspace, &local_folder)),
         local_folder,
         config_file: label(LABEL_CONFIG),
         workspace,
@@ -420,7 +464,7 @@ fn prepare(server: &Server, may_start: bool) -> Result<Info, String> {
         // forwarded one would lead to itself
         forward_ports: meta
             .iter()
-            .filter(|_| v["HostConfig"]["NetworkMode"] != "host")
+            .filter(|_| server.via.is_some() || v["HostConfig"]["NetworkMode"] != "host")
             .filter_map(|m| m.get("forwardPorts")?.as_array())
             .flatten()
             .cloned()
@@ -434,8 +478,8 @@ fn prepare(server: &Server, may_start: bool) -> Result<Info, String> {
             .flat_map(scripts)
         {
             let script = crate::ssh::in_dir(&info.workspace, &script.1);
-            let _ = engine(server.kind)
-                .args(args_with(&info, name, &script, false))
+            let args = args_with(&info, name, &script, false);
+            let _ = command(server.via.as_deref(), server.kind, &args)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -493,8 +537,8 @@ fn probe(server: &Server, user: &str, how: &str) -> Vec<(String, String)> {
             "; SHELL=\"$s\" exec \"$s\" {flags} 'printf {START}; cat /proc/self/environ; printf {END}'"
         ));
     }
-    let mut child = match engine(server.kind)
-        .args(["exec", "-u", user, &server.host, "/bin/sh", "-c", &script])
+    let args = ["exec", "-u", user, &server.host, "/bin/sh", "-c", &script];
+    let mut child = match command(server.via.as_deref(), server.kind, &args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -699,9 +743,10 @@ const TERMINAL: &str = "NOTEPADEX_TERMINAL";
 /// that its terminal has closed.
 pub fn hang_up(argv: &mut Vec<String>) -> Option<Vec<String>> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
-    let ours = argv.len() > 8
-        && argv[1..4] == ["exec", "-i", "-t"]
-        && argv[..argv.len() - 1].ends_with(&["/bin/sh".into(), "-c".into()]);
+    // after `docker`, or after `ssh ... -- host docker`
+    let at = argv.windows(3).position(|w| w == ["exec", "-i", "-t"])?;
+    let ours =
+        argv.len() > at + 7 && argv[..argv.len() - 1].ends_with(&["/bin/sh".into(), "-c".into()]);
     if !ours {
         return None;
     }
@@ -712,17 +757,46 @@ pub fn hang_up(argv: &mut Vec<String>) -> Option<Vec<String>> {
     );
     // as the same user, and without a terminal of its own
     let mut stop = argv.clone();
-    stop.retain(|a| a != "-t");
+    stop.remove(at + 2);
     // the processes of the terminal, less those that left it (daemons)
-    *stop.last_mut()? = format!(
+    let script = format!(
         r#"for p in /proc/[0-9]*; do
 tr '\0' '\n' < $p/environ 2>/dev/null | grep -qx '{mark}' || continue
 set -- $(sed 's/^.*) //' $p/stat 2>/dev/null)
 [ "${{5:-0}}" = 0 ] || kill -HUP "${{p#/proc/}}" 2>/dev/null
 done"#
     );
-    argv.splice(4..4, ["-e".to_string(), mark]);
+    match ssh_target(argv) {
+        Some((via, host)) => {
+            *stop.last_mut()? = crate::ssh::quote(&script);
+            let program = stop[0].clone();
+            stop = crate::ssh::ssh_args(&via, false, stop.split_off(host + 1));
+            stop.insert(0, program);
+        }
+        None => *stop.last_mut()? = script,
+    }
+    argv.splice(at + 3..at + 3, ["-e".to_string(), mark]);
     Some(stop)
+}
+
+/// The server that `argv`, a command of [`crate::ssh::args`], runs `docker`
+/// on, and where in it the server's name is.
+fn ssh_target(argv: &[String]) -> Option<(Server, usize)> {
+    let exec = argv.iter().position(|a| a == "exec")?;
+    let host = argv[..exec].iter().position(|a| a == "--")? + 1;
+    let of = |flag: &str| {
+        let i = argv[..host].iter().position(|a| a == flag)?;
+        argv.get(i + 1)
+    };
+    let mut server = Server {
+        user: of("-l").cloned().unwrap_or_default(),
+        host: argv.get(host)?.clone(),
+        port: 0,
+        kind: Kind::Ssh,
+        via: None,
+    };
+    server.port = of("-p").and_then(|p| p.parse().ok()).unwrap_or(0);
+    Some((server, host))
 }
 
 /// Runs `argv` and does not wait for it.
@@ -731,6 +805,9 @@ pub fn launch(argv: &[String]) {
         return;
     };
     let mut c = Command::new(program);
+    if let Some((via, _)) = ssh_target(argv) {
+        c.envs(crate::ssh::askpass_env(&via));
+    }
     c.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -786,6 +863,32 @@ mod tests {
         assert!(is_mounted(&mounts, "/work") && is_mounted(&mounts, "/work/app"));
         assert!(!is_mounted(&mounts, "/work/target/x"));
         assert!(!is_mounted(&mounts, "/workspace") && !is_mounted(&json!(null), "/work"));
+    }
+
+    /// The terminal of a container on a server: the command that ends it
+    /// goes over ssh as well.
+    #[test]
+    fn terminals_hang_up_over_ssh() {
+        let via = Server::parse("me@box:2222").unwrap();
+        let exec = args_with(&Info::default(), "app", "echo 'a b'", true);
+        let mut argv = vec!["ssh".to_string()];
+        let words =
+            std::iter::once("docker".to_string()).chain(exec.iter().map(|a| crate::ssh::quote(a)));
+        argv.extend(crate::ssh::ssh_args(&via, true, words));
+        assert_eq!(*argv.last().unwrap(), crate::ssh::quote("echo 'a b'"));
+        assert_eq!(ssh_target(&argv).unwrap().0, via);
+        let stop = hang_up(&mut argv).expect("a terminal");
+        assert!(argv.iter().any(|a| a.starts_with("NOTEPADEX_TERMINAL=")));
+        assert_eq!(stop[..2], ["ssh", "-T"]);
+        assert!(stop.contains(&"BatchMode=yes".into()) && !stop.contains(&"-tt".into()));
+        let at = stop.iter().position(|a| a == "box").unwrap();
+        assert_eq!(stop[at + 1..at + 4], ["docker", "exec", "-i"]);
+        assert!(!stop[at..].contains(&"-t".into()));
+        assert!(stop.last().unwrap().starts_with("'for p in"));
+        // a shell of the server itself is not one of a container
+        let mut shell = vec!["ssh".to_string()];
+        shell.extend(crate::ssh::ssh_args(&via, true, ["exec sh -l".to_string()]));
+        assert_eq!(hang_up(&mut shell), None);
     }
 
     #[test]

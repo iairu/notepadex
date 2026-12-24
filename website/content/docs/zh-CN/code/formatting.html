@@ -28,4 +28,4 @@ description: 在 NotepadEX 中用 Prettier、语言服务器或 rustfmt、gofmt�
 }</code></pre>
 <p><code>"formatter"</code> 的值可以是 <code>"auto"</code>、<code>"language_server"</code>、<code>"prettier"</code>、一个外部命令（它从标准输入读取文本，参数中的 <code>{buffer_path}</code> 表示文件路径），或者由以上各项组成的列表，依次运行。</p>
 <p>格式化是一个撤消步骤：按 <kbd>Ctrl+Z</kbd> 即可撤回。</p>
-<div class="callout"><p>格式化需要桌面程序；网页版没有格式化程序。</p></div>
+<div class="callout"><p>网页版使用内置的<a href="/docs/code/language-servers/">语言服务器</a>进行格式化：JSON、CSS、HTML、JavaScript、TypeScript 和 YAML。Prettier 和其他格式化程序需要桌面程序。</p></div>

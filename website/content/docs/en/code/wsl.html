@@ -8,7 +8,7 @@ description: Use NotepadEX on Windows with files inside WSL: open them from a Li
 
 <h2>Open files</h2>
 <ul>
-<li><b>From a WSL shell:</b> type <code>notepadex file.txt</code>, or <code>nex .</code> to open the current folder as the project (<code>nex</code> is short for <code>notepadex</code>). The installer puts NotepadEX's <code>bin</code> folder on the Windows <code>PATH</code>, which WSL adds to every distro's <code>PATH</code>; the <code>notepadex</code> script there turns Linux paths into Windows ones and starts NotepadEX without holding the shell. With the portable .zip, add its <code>bin</code> folder to <code>PATH</code> yourself.</li>
+<li><b>From a WSL shell:</b> type <code>notepadex file.txt</code>, or <code>nex .</code> to open the current folder as the project (<code>nex</code> is short for <code>notepadex</code>). The installer puts NotepadEX's <code>bin</code> folder on the Windows <code>PATH</code>, which WSL adds to every distro's <code>PATH</code>; the <code>notepadex</code> script there turns Linux paths into Windows ones and starts NotepadEX without holding the shell. With the portable .zip, add its <code>bin</code> folder to <code>PATH</code> yourself. Turn the commands on first; see <a href="/docs/getting-started/command-line/">Command line</a>.</li>
 <li><b>From Windows:</b> File &gt; Open, Folder as Workspace and the command line accept <code>\\wsl.localhost\&lt;distro&gt;\…</code> and <code>\\wsl$\&lt;distro&gt;\…</code> paths. They are on your computer, so no Network Path Warning is shown for them.</li>
 </ul>
 <p>Saving writes the file in place, so its owner and permissions, such as a script's executable bit, stay as they were, and its line endings too.</p>
@@ -18,6 +18,9 @@ description: Use NotepadEX on Windows with files inside WSL: open them from a Li
 
 <h2>Language servers</h2>
 <p>A file inside a distro gets the language servers installed <i>in that distro</i>, started there with the <code>PATH</code> of your login shell, so <code>~/.cargo/bin</code>, <code>~/go/bin</code> and nvm's Node are found. File paths are translated both ways. When a server is missing, the status bar says what to install in the distro; NotepadEX's own downloads are Windows programs, so they are not used there.</p>
+
+<h2 data-en>Debugging and tests</h2>
+<p>For a project inside a distro, the <a href="/docs/code/debugger/#elsewhere">debugger</a> and your program run in the distro, and the <a href="/docs/code/test-explorer/">Test Explorer</a> runs and debugs the project's tests with the tools installed there.</p>
 
 <h2>Terminal</h2>
 <ul>

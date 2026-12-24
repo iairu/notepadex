@@ -47,6 +47,14 @@
 //! `text` is then null and `text_file` names it (see [`store`]). A session
 //! with the texts in it reads as before.
 //!
+//! `layout` tells how the views share the editor area ([`Layout`]); it is
+//! there when there is more than one. A view is its number, a split an object:
+//! `{ "stacked": false, "ratio": 0.5, "first": 0, "second": 1 }`. Without it
+//! the views come back side by side. `shown_as` of a tab tells what it is
+//! shown as in place of the plain text, or that it is shown as text
+//! although it could be shown otherwise: `["log"]`, `["text:canvas"]` (the
+//! names are the application's). Sessions of earlier versions have none.
+//!
 //! [`npp`] reads and writes the same session as Notepad++'s `session.xml`
 //! (File > Load Session / Save Session).
 
@@ -108,9 +116,82 @@ pub struct TabState {
     /// Notepad++'s backup of the unsaved text (`backupFilePath`), read
     /// from a `session.xml`; not part of the JSON.
     pub backup: Option<String>,
+    /// Which part of its file `text` is, for a file with several (a sheet
+    /// of an Excel workbook), in the words of the program.
+    pub part: Option<String>,
     /// The file that [`store`] keeps `text` in. With no `text`, the text is
     /// in that file only: it was not read, or could not be.
     pub text_file: Option<String>,
+    /// What it is shown as: a log, bytes in hex, a drawing as its text...
+    /// None in a session that does not tell.
+    pub shown_as: Option<Vec<String>>,
+}
+
+/// How the views share the editor area.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Layout {
+    /// One view, by its number ([`TabState::view`]).
+    View(usize),
+    /// Two parts side by side, or one above the other (`stacked`).
+    Split {
+        stacked: bool,
+        /// The first part's share of the width (or height), 0 to 1.
+        ratio: f32,
+        first: Box<Layout>,
+        second: Box<Layout>,
+    },
+}
+
+impl Layout {
+    /// The views, left to right and top to bottom.
+    pub fn views(&self) -> Vec<usize> {
+        match self {
+            Layout::View(v) => vec![*v],
+            Layout::Split { first, second, .. } => {
+                let mut views = first.views();
+                views.extend(second.views());
+                views
+            }
+        }
+    }
+
+    fn to_value(&self) -> Value {
+        match self {
+            Layout::View(v) => json!(v),
+            Layout::Split {
+                stacked,
+                ratio,
+                first,
+                second,
+            } => json!({
+                "stacked": stacked,
+                "ratio": ratio,
+                "first": first.to_value(),
+                "second": second.to_value(),
+            }),
+        }
+    }
+
+    /// None when `v` is not a layout, or has a view twice.
+    fn from_value(v: &Value) -> Option<Layout> {
+        fn part(v: &Value) -> Option<Layout> {
+            if let Some(view) = v.as_u64() {
+                return Some(Layout::View(view as usize));
+            }
+            Some(Layout::Split {
+                stacked: v["stacked"].as_bool()?,
+                ratio: (v["ratio"].as_f64()? as f32).clamp(0.1, 0.9),
+                first: Box::new(part(&v["first"])?),
+                second: Box::new(part(&v["second"])?),
+            })
+        }
+        let layout = part(v)?;
+        let mut views = layout.views();
+        let count = views.len();
+        views.sort_unstable();
+        views.dedup();
+        (views.len() == count).then_some(layout)
+    }
 }
 
 /// The documents of one window.
@@ -129,6 +210,9 @@ pub struct Session {
     /// The folders of Folder as Workspace, when the window has its own
     /// (a folder opened in a new window). None: those of `config.xml`.
     pub folders: Option<Vec<String>>,
+    /// How the views share the editor area. None: one view, or a session
+    /// that does not tell.
+    pub layout: Option<Layout>,
 }
 
 fn lines(v: &Value) -> Vec<usize> {
@@ -171,6 +255,12 @@ impl TabState {
         if let Some(file) = text_file {
             v["text_file"] = json!(file);
         }
+        if let Some(part) = &self.part {
+            v["part"] = json!(part);
+        }
+        if let Some(shown_as) = &self.shown_as {
+            v["shown_as"] = json!(shown_as);
+        }
         v
     }
 
@@ -199,7 +289,13 @@ impl TabState {
             rtl: v["rtl"].as_bool().unwrap_or(false),
             disk: v["disk"][0].as_u64().zip(v["disk"][1].as_u64()),
             backup: None,
+            part: s("part"),
             text_file: s("text_file").filter(|f| is_valid_id(f)),
+            shown_as: v["shown_as"].as_array().map(|list| {
+                list.iter()
+                    .filter_map(|x| x.as_str().map(str::to_owned))
+                    .collect()
+            }),
         }
     }
 
@@ -244,6 +340,9 @@ impl Session {
         if let Some(folders) = &self.folders {
             v["folders"] = json!(folders);
         }
+        if let Some(layout) = &self.layout {
+            v["layout"] = layout.to_value();
+        }
         v.to_string()
     }
 
@@ -268,6 +367,7 @@ impl Session {
                     .filter_map(|f| f.as_str().map(str::to_owned))
                     .collect()
             }),
+            layout: Layout::from_value(&root["layout"]),
         })
     }
 
@@ -380,6 +480,7 @@ mod tests {
                     pinned: true,
                     colour: Some(3),
                     rtl: true,
+                    shown_as: Some(vec!["log".into()]),
                     ..tab(Some("/tmp/a.txt"))
                 },
                 TabState {
@@ -390,11 +491,35 @@ mod tests {
             ],
             byte_offsets: false,
             folders: Some(vec!["/tmp/project".into()]),
+            layout: Some(Layout::Split {
+                stacked: true,
+                ratio: 0.3,
+                first: Box::new(Layout::View(1)),
+                second: Box::new(Layout::Split {
+                    stacked: false,
+                    ratio: 0.71,
+                    first: Box::new(Layout::View(0)),
+                    second: Box::new(Layout::View(2)),
+                }),
+            }),
         };
         assert_eq!(
             Session::from_json(&s.to_json(), "ffffffffffffffff"),
             Some(s)
         );
+    }
+
+    #[test]
+    fn a_damaged_layout_is_left_out() {
+        for layout in [
+            r#"{"stacked":true,"ratio":0.5,"first":0,"second":0}"#,
+            r#"{"stacked":true,"ratio":0.5,"first":0}"#,
+            r#""side by side""#,
+        ] {
+            let text = format!(r#"{{"tabs":[{{"name":"a"}}],"layout":{layout}}}"#);
+            let s = Session::from_json(&text, "0000000000000001").unwrap();
+            assert_eq!((s.layout, s.tabs.len()), (None, 1), "{layout}");
+        }
     }
 
     #[test]

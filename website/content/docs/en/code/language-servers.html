@@ -32,12 +32,13 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <tr><td>Edit Color at Caret</td><td>A color picker, with the ways the server can write the color</td></tr>
 <tr><td>Rename Symbol</td><td>Renames across the project; files that were not open are opened unsaved, so you can review the change and undo it</td></tr>
 <tr><td>Code Actions</td><td>Quick fixes, refactorings and the line's code lenses</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>Applied as one undo step</td></tr>
+<tr><td>Organize Imports</td><td>Applied as one undo step</td></tr>
+<tr><td>Format Document, Format Selection, Format on Save</td><td>The same as in <b>Edit &gt; Format</b>: see <a href="/docs/code/formatting/">Formatting</a></td></tr>
 <tr><td>Show Parameter Info</td><td>The signature, with the current parameter in bold</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>Grows the selection to the surrounding expression, statement, block…</td></tr>
 <tr><td>Open Link at Caret</td><td>Opens a link the server found in the document</td></tr>
 <tr><td>Show Problems</td><td>Every error and warning of the project as editable excerpts in the Search results panel, each message under its lines</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save, Linked Editing, Document Colors</td><td>Switches; hints and lenses are drawn after the end of their line</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors</td><td>Switches; hints and lenses are drawn after the end of their line</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay hints after Rust function calls showing parameter types, and the palette listing the symbols of the file after typing @"><figcaption>Inlay hints, and <code>@</code> in the palette for the file's symbols.</figcaption></figure>
@@ -84,7 +85,22 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 
 <h2 id="python" data-en>Choose the Python environment</h2>
 <p>For a Python file, the status bar shows the environment its project uses, for example <b>Python 3.12 (.venv)</b>. Click it to pick another. The list has the virtual environments of venv, uv and Poetry and the conda environments found for the project, and <b>System Python (PATH)</b>. The choice is kept for each project.</p>
-<p>Pyright, basedpyright, pylsp and Ruff start with that environment, and <a href="/docs/code/tasks/">tasks</a> run with it activated. This is in the desktop app only.</p>
+<p>Pyright, basedpyright, pylsp and Ruff start with that environment, and <a href="/docs/code/tasks/">tasks</a> and new <a href="/docs/code/terminal/">terminals</a> run with it activated. This is in the desktop app only.</p>
+
+<h2 id="toolchains" data-en>Choose the version of Node.js, Rust, Go or Java</h2>
+<p>For a JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy or Scala file, the status bar shows the version its project uses, for example <b>Node.js 22.13</b>. Click it to pick another of the versions installed on your computer. The choice is kept for each project; the packages of one workspace share it.</p>
+<table>
+<thead><tr><th>Language</th><th>Versions it finds</th><th>Files that ask for a version</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew and the one on <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, Volta's in <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>The toolchains of rustup</td><td><code>rust-toolchain.toml</code>, which rustup reads itself</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, those the go command downloaded, goenv, gvm, asdf, mise, Homebrew and the system's</td><td><code>.go-version</code>, and <code>go.mod</code>, which the go command reads itself</td></tr>
+<tr><td>Java</td><td>JDKs of SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, the system's folders and <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>With <b>Automatic</b>, a project gets the version such a file asks for, also from <code>.tool-versions</code> or <code>mise.toml</code>, and otherwise the system's. When that version is not installed, the list says so; NotepadEX does not install one. After you install a version or change such a file, choose <b>Refresh Versions</b> in the list.</p>
+<p><a href="/docs/code/tasks/">Tasks</a>, <a href="/docs/code/test-explorer/">tests</a>, the <a href="/docs/code/debugger/">debugger</a>, formatters and new <a href="/docs/code/terminal/">terminals</a> of the project use the version. So do rust-analyzer and gopls, and Eclipse JDT LS checks your code against that JDK. The JavaScript and TypeScript servers go on running on a Node.js of their own. A terminal that is open already keeps its version, and your shell's startup files can still change it.</p>
+<p>This is for files on this computer, in the desktop app. In WSL, over SSH and in dev containers, the version installed there is used.</p>
 
 <h2>Platform notes</h2>
 <div class="os">
@@ -95,8 +111,8 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p>A server on your <code>PATH</code> is used first. Apps started from the Dock or the applications menu may get a shorter <code>PATH</code> than your terminal; if a server you installed in <code>~/.cargo/bin</code>, <code>~/go/bin</code> or with nvm is not found, give its full path as <code>command</code> in <code>lsp.json</code>, or start NotepadEX from a terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>The web app has language servers for <b>JSON</b>, <b>CSS</b> (with SCSS and Less), <b>HTML</b>, <b>TOML</b> and <b>YAML</b>. The built-in engine for Batch, AutoIt and the other languages without a server works there too, within the file. All of them are part of the app and run inside the browser, so there is nothing to install and your text is not sent anywhere. A server is fetched the first time you open a file of its language, and works offline after that. For files such as <code>package.json</code> and <code>Cargo.toml</code> the server also downloads the file's schema from <code>schemastore.org</code>, so it can complete the keys and check the values.</p>
-<p>Every document is on its own there: nothing is looked up in files that are not open. <code>lsp.json</code> works too and is kept in the browser. Other languages need the desktop program, because a browser cannot start programs.</p>
+<p>The web app has language servers for <b>JSON</b>, <b>CSS</b> (with SCSS and Less), <b>HTML</b>, <b>JavaScript</b> and <b>TypeScript</b>, <b>TOML</b> and <b>YAML</b>. The built-in engine for Batch, AutoIt and the other languages without a server works there too. All of them are part of the app and run inside the browser, so there is nothing to install and your text is not sent anywhere. A server is fetched the first time you open a file of its language, and works offline after that. For files such as <code>package.json</code> and <code>Cargo.toml</code> the server also downloads the file's schema from <code>schemastore.org</code>, so it can complete the keys and check the values.</p>
+<p>Open the project with <b>File &gt; Open Folder as Workspace</b>, and the servers also look in its other files: definitions, references and renaming go from file to file, classes in HTML lead to their style sheets, and TypeScript reads the types of the packages in <code>node_modules</code>. A file opened by itself is on its own. <code>lsp.json</code> works too and is kept in the browser. Other languages need the desktop program, because a browser cannot start programs.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

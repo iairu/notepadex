@@ -1305,6 +1305,7 @@ fn draw(
             finish_typing(view);
         }
     }
+    crate::autoscroll::taken(&resp);
     if resp.drag_started_by(egui::PointerButton::Middle)
         || resp.drag_started_by(egui::PointerButton::Secondary)
         || space && resp.drag_started()

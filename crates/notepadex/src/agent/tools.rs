@@ -10,6 +10,7 @@
 //! absolute path, work too.
 
 use crate::app::App;
+use nex_core::fs;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -73,6 +74,26 @@ const FILE_WRITES: &[&str] = &[
 /// The MCP server's tools the agent leaves out (Zed's agent has no menu
 /// commands).
 const LEFT_OUT: &[&str] = &["run_command", "list_commands", "close_document"];
+
+/// The editor's tools a job in its own copy of the project does not have:
+/// they change the user's documents, or what is in front of the user.
+const NOT_IN_COPIES: &[&str] = &[
+    "open_file",
+    "new_document",
+    "activate_document",
+    "select_range",
+    "create_file",
+    "replace_text",
+    "insert_text",
+    "replace_selection",
+    "set_document_text",
+    "save_document",
+];
+
+/// Whether a job in its own copy of the project has the tool.
+pub fn in_copies(name: &str) -> bool {
+    !NOT_IN_COPIES.contains(&name)
+}
 
 /// Whether a tool changes documents or files: it asks first.
 pub fn writes(name: &str) -> bool {
@@ -217,14 +238,26 @@ pub fn definitions(profile: Profile) -> Vec<Value> {
         .collect()
 }
 
-/// The project's root folders.
+/// The root folders the agent's thread works in: the project's, or their
+/// copies.
 pub fn roots(app: &App) -> Vec<PathBuf> {
+    let trees = &app.agent.thread.trees;
+    project_roots(app)
+        .iter()
+        .map(|r| super::copies::mapped(trees, r))
+        .collect()
+}
+
+/// The project's root folders.
+pub fn project_roots(app: &App) -> Vec<PathBuf> {
     if !app.panels.folders.is_empty() {
         return app.panels.folders.clone();
     }
     let mut out: Vec<PathBuf> = Vec::new();
     for t in &app.tabs {
-        if let Some(dir) = t.doc.path.as_ref().and_then(|p| p.parent()) {
+        let dir = t.doc.path.as_ref().and_then(|p| p.parent());
+        // (a file opened by itself in the web app has no folder)
+        if let Some(dir) = dir.filter(|d| !d.as_os_str().is_empty()) {
             if !out.iter().any(|r| dir.starts_with(r)) {
                 out.retain(|r| !r.starts_with(dir));
                 out.push(dir.to_path_buf());
@@ -248,7 +281,8 @@ pub fn resolve(roots: &[PathBuf], path: &str) -> Result<PathBuf, String> {
         return Err("The path is empty.".into());
     }
     let as_given = PathBuf::from(path.trim());
-    if as_given.is_absolute() {
+    // (or a file opened by itself in the web app)
+    if fs::is_absolute(&as_given) || fs::covers(&as_given) {
         return Ok(as_given);
     }
     let first = p.split('/').next().unwrap_or_default();
@@ -337,19 +371,19 @@ fn files(roots: &[PathBuf]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let mut stack: Vec<PathBuf> = roots.to_vec();
     while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
+        let Ok(entries) = fs::list(&dir) else {
             continue;
         };
-        for e in entries.flatten() {
-            let p = e.path();
-            let Ok(kind) = e.file_type() else { continue };
-            if kind.is_dir() {
-                let name = e.file_name();
-                if !SKIPPED.iter().any(|s| *s == name.to_string_lossy()) {
-                    stack.push(p);
+        for e in entries {
+            if e.link || e.special {
+                continue;
+            }
+            if e.dir {
+                if !SKIPPED.contains(&e.name.as_str()) {
+                    stack.push(e.path);
                 }
-            } else if kind.is_file() {
-                out.push(p);
+            } else {
+                out.push(e.path);
                 if out.len() >= MAX_FILES {
                     return out;
                 }
@@ -375,7 +409,7 @@ fn number(args: &Value, key: &str) -> Option<usize> {
 
 /// The open tab of a file.
 pub(crate) fn tab_of(app: &App, path: &Path) -> Option<usize> {
-    let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     app.tabs
         .iter()
         .position(|t| t.doc.path.as_deref() == Some(canonical.as_path()))
@@ -397,31 +431,254 @@ pub fn numbered(text: &str, start: usize, end: usize) -> String {
     out
 }
 
+/// The path is in the thread's copy of the project: its files are changed
+/// on disk, without a tab.
+fn in_copy(app: &App, path: &Path) -> bool {
+    super::copies::inside(&app.agent.thread.trees, path)
+}
+
+/// Whether everything a call works on is in the thread's copy.
+pub fn stays_in_copy(app: &App, args: &Value) -> bool {
+    let roots = roots(app);
+    let mut paths = ["path", "source_path", "destination_path"]
+        .iter()
+        .filter_map(|k| args.get(*k).and_then(Value::as_str))
+        .peekable();
+    paths.peek().is_some() && paths.all(|p| resolve(&roots, p).is_ok_and(|p| in_copy(app, &p)))
+}
+
+/// edit_file without a tab: all the edits, or none.
+fn edit_on_disk(path: &Path, edits: &[Value]) -> Result<(), String> {
+    let mut doc = nex_core::Document::load(path)
+        .map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+    for (n, e) in edits.iter().enumerate() {
+        crate::mcp::tools::replace_text(&mut doc, e)
+            .map_err(|e| format!("Edit {} of {}: {e} No edit was made.", n + 1, edits.len()))?;
+    }
+    doc.save()
+        .map_err(|e| format!("Cannot write {}: {e}", path.display()))
+}
+
 const MAX_FILE: u64 = 4 * 1024 * 1024;
 /// Lines read_file gives without a range.
 const MAX_LINES: usize = 1500;
 
 pub(crate) fn read_text(app: &App, path: &Path) -> Result<String, String> {
-    if let Some(i) = tab_of(app, path) {
+    if let Some(i) = tab_of(app, path).filter(|_| !in_copy(app, path)) {
         return Ok(app.tabs[i].doc.text());
     }
-    let meta =
-        std::fs::metadata(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
-    if meta.is_dir() {
+    let meta = fs::metadata(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+    if meta.dir {
         return Err(format!(
             "{} is a folder: use list_directory.",
             path.display()
         ));
     }
-    if meta.len() > MAX_FILE {
+    if meta.len > MAX_FILE {
         return Err(format!(
             "{} is too large to read ({} bytes).",
             path.display(),
-            meta.len()
+            meta.len
         ));
     }
-    let bytes = std::fs::read(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+    let bytes = fs::read(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
     String::from_utf8(bytes).map_err(|_| format!("{} is not a text file.", path.display()))
+}
+
+/// The tool `grep`: given the files' texts, it keeps what its page shows.
+pub struct Grep {
+    regex: fancy_regex::Regex,
+    include: Option<fancy_regex::Regex>,
+    offset: usize,
+    /// Of each file with matches, by its shown path: how many, and the
+    /// first ones as they are shown (no more than the page can reach).
+    found: std::collections::BTreeMap<String, (usize, Vec<String>)>,
+}
+
+/// The matches grep gives at once.
+const PAGE: usize = 20;
+
+impl Grep {
+    pub fn new(args: &Value) -> Result<Grep, String> {
+        let pattern = string(args, "regex")?;
+        let case = args
+            .get("case_sensitive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let regex = fancy_regex::Regex::new(&if case {
+            pattern.to_string()
+        } else {
+            format!("(?i){pattern}")
+        })
+        .map_err(|e| format!("Invalid regular expression: {e}"))?;
+        let include = match args.get("include_pattern").and_then(Value::as_str) {
+            Some(g) if !g.trim().is_empty() => {
+                Some(fancy_regex::Regex::new(&glob_regex(g)).map_err(|e| e.to_string())?)
+            }
+            _ => None,
+        };
+        Ok(Grep {
+            regex,
+            include,
+            offset: number(args, "offset").unwrap_or(0),
+            found: Default::default(),
+        })
+    }
+
+    /// The files of the project to look in.
+    pub fn files(&self, roots: &[PathBuf]) -> Vec<PathBuf> {
+        let mut all = files(roots);
+        if let Some(inc) = &self.include {
+            all.retain(|p| {
+                let shown = display(roots, p);
+                let rest = shown.split_once('/').map(|(_, r)| r).unwrap_or(&shown);
+                inc.is_match(&shown).unwrap_or(false) || inc.is_match(rest).unwrap_or(false)
+            });
+        }
+        all
+    }
+
+    pub fn look(&mut self, shown: String, text: &str) {
+        let lines: Vec<&str> = text.lines().collect();
+        let mut count = 0;
+        let mut blocks = Vec::new();
+        for (n, line) in lines.iter().enumerate() {
+            if !self.regex.is_match(line).unwrap_or(false) {
+                continue;
+            }
+            count += 1;
+            if count > self.offset + PAGE {
+                continue;
+            }
+            let a = n.saturating_sub(1);
+            let b = (n + 1).min(lines.len() - 1);
+            let mut out = format!("\n### L{}-{}\n```\n", a + 1, b + 1);
+            for l in &lines[a..=b] {
+                out.push_str(l);
+                out.push('\n');
+            }
+            out.push_str("```\n");
+            blocks.push(out);
+        }
+        if count > 0 {
+            self.found.insert(shown, (count, blocks));
+        }
+    }
+
+    pub fn result(&self) -> String {
+        let total: usize = self.found.values().map(|f| f.0).sum();
+        if total == 0 {
+            return "No matches found.".into();
+        }
+        let mut out = String::new();
+        let mut before = 0;
+        for (shown, (count, blocks)) in &self.found {
+            let skip = self.offset.saturating_sub(before);
+            let take = (self.offset + PAGE).saturating_sub(before.max(self.offset));
+            for (k, b) in blocks.iter().skip(skip).take(take).enumerate() {
+                if k == 0 {
+                    out.push_str(&format!("\n## Matches in {shown}\n"));
+                }
+                out.push_str(b);
+            }
+            before += count;
+        }
+        let mut head = format!("Found {total} matches");
+        if total > self.offset + PAGE {
+            head.push_str(&format!(" (more with offset {})", self.offset + PAGE));
+        }
+        format!("{head}:\n{out}")
+    }
+}
+
+/// The paths a call names, in the project.
+#[cfg(target_arch = "wasm32")]
+fn named(app: &App, args: &Value) -> Vec<PathBuf> {
+    let roots = roots(app);
+    ["path", "source_path", "destination_path"]
+        .iter()
+        .filter_map(|k| args.get(*k).and_then(Value::as_str))
+        .filter_map(|p| resolve(&roots, p).ok())
+        .filter_map(|p| fs::canonicalize(&p).ok())
+        .collect()
+}
+
+/// Whether the folders a call works in are listed; false: they are being
+/// listed now.
+#[cfg(target_arch = "wasm32")]
+pub fn look_up(app: &App, name: &str, args: &Value) -> Result<bool, String> {
+    let mut paths = named(app, args);
+    if matches!(name, "grep" | "find_path") {
+        paths.extend(roots(app));
+    }
+    for p in &paths {
+        let mount = fs::with(|f| f.mount_of(p).cloned());
+        let Some(mount) = mount.filter(|m| m.folder) else {
+            continue;
+        };
+        if !mount.ready {
+            crate::platform::web_fs::unlock(&mount.path);
+            return Err(format!(
+                "The browser has not allowed access to {} on this visit. Tell the user to allow it (a click on the folder in the workspace asks for it), then try again.",
+                display(&roots(app), &mount.path)
+            ));
+        }
+        // from the opened folder down: one of those left out of the first
+        // look (node_modules) is listed only now
+        let mut ways: Vec<&Path> = p
+            .ancestors()
+            .take_while(|a| a.starts_with(&mount.path))
+            .collect();
+        ways.reverse();
+        for dir in ways {
+            if fs::is_dir(dir) && !fs::is_listed(dir) {
+                let _ = fs::list(dir);
+                return Ok(false);
+            }
+        }
+        // what is deleted or moved is kept in the checkpoint
+        if matches!(name, "delete_path" | "move_path") && !listed(p) {
+            return Ok(false);
+        }
+    }
+    Ok(!fs::scanning())
+}
+
+/// Whether all under `dir` is listed; what is not is asked for.
+#[cfg(target_arch = "wasm32")]
+fn listed(dir: &Path) -> bool {
+    let mut all = true;
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        if !fs::is_dir(&d) {
+            continue;
+        }
+        all &= fs::is_listed(&d);
+        for e in fs::list(&d).unwrap_or_default() {
+            if e.dir {
+                stack.push(e.path);
+            }
+        }
+    }
+    all
+}
+
+/// The files that have to be read before a call runs.
+#[cfg(target_arch = "wasm32")]
+pub fn files_of(app: &App, name: &str, args: &Value) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = named(app, args);
+    let deep = matches!(name, "delete_path" | "move_path");
+    while let Some(p) = stack.pop() {
+        if fs::is_file(&p) {
+            out.push(p);
+        } else if deep {
+            let under = fs::list(&p).unwrap_or_default();
+            stack.extend(under.into_iter().map(|e| e.path));
+        }
+    }
+    out.truncate(super::checkpoints::MAX_FILES);
+    out
 }
 
 /// Runs a tool.
@@ -461,17 +718,18 @@ pub fn call(
         "write_file" => {
             let p = path("path")?;
             let content = string(args, "content")?;
-            if p.is_dir() {
+            if fs::is_dir(&p) {
                 return Err(format!("{} is a folder.", p.display()));
             }
-            let existed = p.exists();
+            let existed = fs::exists(&p);
             if let Some(dir) = p.parent() {
-                std::fs::create_dir_all(dir)
+                fs::create_dir_all(dir)
                     .map_err(|e| format!("Cannot make the folder {}: {e}", dir.display()))?;
             }
             nex_core::safe_write::write(&p, content)
                 .map_err(|e| format!("Cannot write {}: {e}", p.display()))?;
             match tab_of(app, &p) {
+                _ if in_copy(app, &p) => {}
                 Some(i) => {
                     app.tabs[i].doc.set_text(content);
                     app.tabs[i].doc.mark_clean();
@@ -497,8 +755,18 @@ pub fn call(
             if edits.is_empty() {
                 return Err("No edits.".into());
             }
+            let count = format!(
+                "Applied {} edit{} to {}",
+                edits.len(),
+                if edits.len() == 1 { "" } else { "s" },
+                display(&roots, &p)
+            );
+            if in_copy(app, &p) && fs::is_file(&p) {
+                edit_on_disk(&p, &edits)?;
+                return Ok(format!("{count} and saved it."));
+            }
             if tab_of(app, &p).is_none() {
-                if !p.is_file() {
+                if !fs::is_file(&p) {
                     return Err(format!(
                         "{} does not exist: create it with write_file.",
                         display(&roots, &p)
@@ -538,14 +806,15 @@ pub fn call(
                 }
             }
             app.activate(i);
-            let saved = was_clean && app.save_tab(i, false);
+            // (some browsers can only read folders: saving is a download)
+            let can = !crate::platform::IS_WEB || fs::writable(&p);
+            let saved = was_clean && can && app.save_tab(i, false);
             Ok(format!(
-                "Applied {} edit{} to {}{}.",
-                edits.len(),
-                if edits.len() == 1 { "" } else { "s" },
-                display(&roots, &p),
+                "{count}{}.",
                 if saved {
                     " and saved it"
+                } else if !can {
+                    " (not saved: this browser cannot write to folders, the user has to save it)"
                 } else {
                     " (not saved: it had unsaved changes)"
                 }
@@ -566,12 +835,9 @@ pub fn call(
             let p = resolve(&roots, given)?;
             let mut dirs = Vec::new();
             let mut files = Vec::new();
-            for e in std::fs::read_dir(&p)
-                .map_err(|e| format!("Cannot list {}: {e}", p.display()))?
-                .flatten()
-            {
-                let shown = display(&roots, &e.path());
-                if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+            for e in fs::list(&p).map_err(|e| format!("Cannot list {}: {e}", p.display()))? {
+                let shown = display(&roots, &e.path);
+                if e.dir && !e.link {
                     dirs.push(shown);
                 } else {
                     files.push(shown);
@@ -628,82 +894,22 @@ pub fn call(
             Ok(out)
         }
         "grep" => {
-            let pattern = string(args, "regex")?;
-            let case = args
-                .get("case_sensitive")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
-            let re = fancy_regex::Regex::new(&if case {
-                pattern.to_string()
-            } else {
-                format!("(?i){pattern}")
-            })
-            .map_err(|e| format!("Invalid regular expression: {e}"))?;
-            let include = match args.get("include_pattern").and_then(Value::as_str) {
-                Some(g) if !g.trim().is_empty() => {
-                    Some(fancy_regex::Regex::new(&glob_regex(g)).map_err(|e| e.to_string())?)
-                }
-                _ => None,
-            };
-            let offset = number(args, "offset").unwrap_or(0);
-            let mut found = 0usize;
-            let mut out = String::new();
-            for p in files(&roots) {
-                let shown = display(&roots, &p);
-                if let Some(inc) = &include {
-                    let rest = shown.split_once('/').map(|(_, r)| r).unwrap_or(&shown);
-                    if !inc.is_match(&shown).unwrap_or(false)
-                        && !inc.is_match(rest).unwrap_or(false)
-                    {
-                        continue;
-                    }
-                }
-                let Ok(text) = read_text(app, &p) else {
-                    continue;
-                };
-                let lines: Vec<&str> = text.lines().collect();
-                let mut header = false;
-                for (n, line) in lines.iter().enumerate() {
-                    if !re.is_match(line).unwrap_or(false) {
-                        continue;
-                    }
-                    found += 1;
-                    if found <= offset || found > offset + 20 {
-                        continue;
-                    }
-                    if !header {
-                        out.push_str(&format!("\n## Matches in {shown}\n"));
-                        header = true;
-                    }
-                    let a = n.saturating_sub(1);
-                    let b = (n + 1).min(lines.len() - 1);
-                    out.push_str(&format!("\n### L{}-{}\n```\n", a + 1, b + 1));
-                    for l in &lines[a..=b] {
-                        out.push_str(l);
-                        out.push('\n');
-                    }
-                    out.push_str("```\n");
+            let mut grep = Grep::new(args)?;
+            for p in grep.files(&roots) {
+                if let Ok(text) = read_text(app, &p) {
+                    grep.look(display(&roots, &p), &text);
                 }
             }
-            Ok(if found == 0 {
-                "No matches found.".into()
-            } else {
-                let mut head = format!("Found {found} matches");
-                if found > offset + 20 {
-                    head.push_str(&format!(" (more with offset {})", offset + 20));
-                }
-                format!("{head}:\n{out}")
-            })
+            Ok(grep.result())
         }
         "create_directory" => {
             let p = path("path")?;
-            std::fs::create_dir_all(&p)
-                .map_err(|e| format!("Cannot create {}: {e}", p.display()))?;
+            fs::create_dir_all(&p).map_err(|e| format!("Cannot create {}: {e}", p.display()))?;
             Ok(format!("Created the folder {}.", display(&roots, &p)))
         }
         "copy_path" => {
             let (from, to) = (path("source_path")?, path("destination_path")?);
-            if to.exists() {
+            if fs::exists(&to) {
                 return Err(format!("{} already exists.", display(&roots, &to)));
             }
             copy(&from, &to).map_err(|e| format!("Cannot copy {}: {e}", from.display()))?;
@@ -715,16 +921,15 @@ pub fn call(
         }
         "move_path" => {
             let (from, to) = (path("source_path")?, path("destination_path")?);
-            if to.exists() {
+            if fs::exists(&to) {
                 return Err(format!("{} already exists.", display(&roots, &to)));
             }
             if let Some(dir) = to.parent() {
-                let _ = std::fs::create_dir_all(dir);
+                let _ = fs::create_dir_all(dir);
             }
-            std::fs::rename(&from, &to)
-                .map_err(|e| format!("Cannot move {}: {e}", from.display()))?;
+            fs::rename(&from, &to).map_err(|e| format!("Cannot move {}: {e}", from.display()))?;
             // an open tab follows its file
-            let canonical = std::fs::canonicalize(&to).unwrap_or(to.clone());
+            let canonical = fs::canonicalize(&to).unwrap_or(to.clone());
             for t in &mut app.tabs {
                 if let Some(old) = t.doc.path.clone() {
                     if let Ok(rest) = old.strip_prefix(&from) {
@@ -744,17 +949,31 @@ pub fn call(
         }
         "delete_path" => {
             let p = path("path")?;
-            if !p.exists() {
+            if !fs::exists(&p) {
                 return Err(format!("{} does not exist.", display(&roots, &p)));
             }
             if roots.iter().any(|r| r == &p) {
                 return Err("A root folder of the project cannot be deleted.".into());
             }
-            trash::delete(&p).map_err(|e| format!("Cannot delete {}: {e}", p.display()))?;
-            Ok(format!(
-                "Deleted {} (it is in the Recycle Bin).",
-                display(&roots, &p)
-            ))
+            if in_copy(app, &p) {
+                // (the project still has it, until the review)
+                if p.is_dir() && !p.is_symlink() {
+                    std::fs::remove_dir_all(&p)
+                } else {
+                    std::fs::remove_file(&p)
+                }
+                .map_err(|e| format!("Cannot delete {}: {e}", p.display()))?;
+                return Ok(format!("Deleted {}.", display(&roots, &p)));
+            }
+            delete(&p).map_err(|e| format!("Cannot delete {}: {e}", p.display()))?;
+            Ok(if crate::platform::IS_WEB {
+                format!("Deleted {}.", display(&roots, &p))
+            } else {
+                format!(
+                    "Deleted {} (it is in the Recycle Bin).",
+                    display(&roots, &p)
+                )
+            })
         }
         _ => {
             // a relative create_file path: in the project, as the file tools
@@ -775,6 +994,26 @@ pub fn call(
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn delete(path: &Path) -> Result<(), trash::Error> {
+    trash::delete(path)
+}
+
+/// (A browser has no trash; the message's checkpoint has the files.)
+#[cfg(target_arch = "wasm32")]
+fn delete(path: &Path) -> std::io::Result<()> {
+    fs::remove(path)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+    if let Some(dir) = to.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    fs::copy(from, to)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
     if from.is_dir() {
         std::fs::create_dir_all(to)?;

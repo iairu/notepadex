@@ -243,7 +243,7 @@ pub fn cases_of(project: &Project, file: &Path, text: &str) -> Vec<Case> {
 }
 
 fn dir_name(dir: &Path) -> String {
-    if let Some((_, path)) = nex_core::ssh::locate(dir) {
+    if let Some((_, path)) = nex_core::there::locate(dir) {
         let name = path.rsplit('/').next().filter(|n| !n.is_empty());
         return name.unwrap_or("/").to_string();
     }
@@ -356,7 +356,7 @@ impl Files for There {
     fn remote(&self, dir: &Path) -> Option<Remote> {
         Some(Remote {
             server: self.listing.server.clone(),
-            dir: nex_core::ssh::locate(dir)?.1,
+            dir: nex_core::there::path_on(&self.listing.server, dir)?,
             files: self.listing.files.clone(),
         })
     }

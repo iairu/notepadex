@@ -12,6 +12,8 @@
 //!
 //! In code only comments and strings are checked, by default; in text,
 //! Markdown, LaTeX and HTML everything but code, links and tags is.
+//!
+//! Grammar and style, in the same menu and window, are crate::grammar's.
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -96,6 +98,8 @@ pub enum Page {
     Dictionaries,
     Options,
     UserDictionary,
+    /// Grammar and style (crate::grammar).
+    Grammar,
 }
 
 /// The spell checker's settings and dictionaries.
@@ -168,7 +172,7 @@ impl std::fmt::Debug for State {
 
 impl State {
     fn load_settings(&mut self) {
-        if let Some(v) = crate::app::read_config(SETTINGS_FILE)
+        if let Some(v) = crate::settings_json::stores::read(SETTINGS_FILE)
             .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
         {
             let flag = |name: &str, default: bool| v[name].as_bool().unwrap_or(default);
@@ -197,6 +201,15 @@ impl State {
         self.speller.set_user_words(&user);
     }
 
+    /// `settings.json` changed them.
+    pub fn reload_settings(&mut self) {
+        // the first frame reads them otherwise
+        if self.started {
+            self.load_settings();
+            self.changed();
+        }
+    }
+
     fn save_settings(&self) {
         let o = &self.opts;
         let v = serde_json::json!({
@@ -211,7 +224,7 @@ impl State {
             "codeCommentsOnly": self.code_comments_only,
             "suggestions": self.suggestions,
         });
-        let _ = crate::app::write_config(
+        let _ = crate::settings_json::stores::write(
             SETTINGS_FILE,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );
@@ -607,7 +620,7 @@ enum Mode {
 }
 
 /// Languages of prose: checked through, but for code, links and markup.
-fn is_prose(language: &Language) -> bool {
+pub(crate) fn is_prose(language: &Language) -> bool {
     if language.name.starts_with("udl:") {
         return true;
     }
@@ -621,7 +634,7 @@ fn is_prose(language: &Language) -> bool {
 }
 
 /// Highlight names that are not prose, in a prose language.
-fn not_prose(capture: &str) -> bool {
+pub(crate) fn not_prose(capture: &str) -> bool {
     let c = capture.split("|#").next().unwrap_or(capture);
     [
         "literal",
@@ -981,6 +994,7 @@ pub fn menu(
     state: &State,
     ui: &mut egui::Ui,
     entries: &[(i32, &str)],
+    on: &dyn Fn(i32) -> bool,
     shortcut: &dyn Fn(i32) -> Option<String>,
     clicked: &mut Option<i32>,
 ) {
@@ -1013,7 +1027,7 @@ pub fn menu(
                     }
                 });
             }
-            let mut button = egui::Button::new(check(checked(state, *id), title));
+            let mut button = egui::Button::new(check(checked(state, *id) || on(*id), title));
             if let Some(s) = shortcut(*id) {
                 button = button.shortcut_text(s);
             }
@@ -1086,7 +1100,9 @@ fn show_window(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut open = true;
-    let s = &mut app.spell;
+    let App {
+        spell: s, grammar, ..
+    } = app;
     let mut page_now = page;
     crate::os_window::simple(ctx, "dspellcheck", "DSpellCheck", 560.0, &mut open, |ui| {
         ui.horizontal(|ui| {
@@ -1094,6 +1110,7 @@ fn show_window(app: &mut App, ctx: &egui::Context) {
                 (Page::Dictionaries, "Dictionaries"),
                 (Page::Options, "Options"),
                 (Page::UserDictionary, "User Dictionary"),
+                (Page::Grammar, "Grammar and Style"),
             ] {
                 if ui.selectable_label(page_now == p, name).clicked() {
                     if p == Page::UserDictionary {
@@ -1108,6 +1125,7 @@ fn show_window(app: &mut App, ctx: &egui::Context) {
             Page::Dictionaries => dictionaries_page(s, ui, ctx),
             Page::Options => options_page(s, ui),
             Page::UserDictionary => user_page(s, ui),
+            Page::Grammar => crate::grammar::page(grammar, ui, &s.languages),
         }
         if !s.status.is_empty() {
             ui.separator();

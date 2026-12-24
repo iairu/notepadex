@@ -11,14 +11,14 @@ description: 如何下载和安装 NotepadEX：Windows 安装程序或便携版 
 <div data-os="windows">
 <p>支持 x64 架构的 Windows 10 和 Windows 11。有两种构建：</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>安装程序 (.msi)</b></a>：安装到 <code>C:\Program Files\NotepadEX</code>，添加开始菜单项，将 <code>notepadex</code> 加入 <code>PATH</code>，并在资源管理器的右键菜单中添加 <b>Edit with NotepadEX</b>。</li>
+<li><a href="/downloads/latest/windows-msi/"><b>安装程序 (.msi)</b></a>：安装到 <code>C:\Program Files\NotepadEX</code>，添加开始菜单项，并在资源管理器的右键菜单中添加 <b>Edit with NotepadEX</b>。</li>
 <li><a href="/downloads/latest/windows-zip/"><b>便携版 (.zip)</b></a>：解压到任意位置（例如 U 盘），然后运行 <code>notepadex.exe</code>。不会向注册表写入任何内容。</li>
 </ul>
 <ol class="steps" data-howto="在 Windows 上安装 NotepadEX">
-<li>从下载页面下载 <b>NotepadEX-x64.msi</b>。</li>
+<li>从下载页面下载 <b>NotepadEX-windows-x64.msi</b>。</li>
 <li>运行它。安装程序目前还没有代码签名，因此首次运行时 Microsoft Defender SmartScreen 可能会发出警告：选择<b>更多信息</b>，然后选择<b>仍要运行</b>。</li>
 <li>按照向导操作：欢迎、许可协议、安装文件夹、准备安装。</li>
-<li>在最后一页勾选你需要的选项：<b>Launch NotepadEX</b>、用 NotepadEX 打开 <b>.md</b> 文件，以及用 NotepadEX 打开 <b>.txt</b> 文件。点击 <b>Finish</b>。</li>
+<li>在最后一页勾选你需要的选项：<b>Launch NotepadEX</b>、用 NotepadEX 打开 <b>.md</b> 文件，以及用 NotepadEX 打开 <b>.txt</b> 文件。点击 <b>Finish</b>。<code>notepadex</code> 和 <code>nex</code> 命令是可选的：在安装程序的最后一页勾选 <b>Install the notepadex and nex commands</b>，或者以后在首选项的 <b>MISC.</b> 页面中打开或关闭。</li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="NotepadEX Windows 安装程序的六个页面：欢迎、许可协议、目标文件夹、准备安装、升级提示，以及带有三个复选框的完成页面"><figcaption>安装程序的各个页面。已有的版本会在同一步骤中被替换，你的设置会保留。</figcaption></figure>
 <p>Windows 会保护你已经选定的默认应用。如果 .txt 或 .md 文件已经由其他程序打开，安装程序会打开 <b>设置 &gt; 默认应用</b>中 NotepadEX 的页面，点击一下即可确认更改。</p>

@@ -8,8 +8,12 @@ use std::ops::Range;
 /// `DELIMITER`), without the comments and blanks around them.
 ///
 /// Semicolons in strings, quoted names, comments, PostgreSQL's `$$` bodies,
-/// SQLite triggers and the bodies of MySQL routines do not split.
+/// SQLite triggers and the bodies of MySQL routines do not split. SQL
+/// Server's scripts split at `GO` too, see [`batches`].
 pub fn split(sql: &str, kind: Kind) -> Vec<Range<usize>> {
+    if kind == Kind::MsSql {
+        return batches(sql);
+    }
     let mut s = Splitter {
         b: sql.as_bytes(),
         kind,
@@ -40,6 +44,106 @@ pub fn statement_at(sql: &str, kind: Kind, caret: usize) -> Option<Range<usize>>
         }
     }
     all.iter().find(|r| r.start > caret).or(all.last()).cloned()
+}
+
+/// The statements of a Transact-SQL script. `GO` on a line of its own ends
+/// a batch (`GO 5`: it runs five times). A batch stays whole when its
+/// statements need each other: one that declares variables, and one that
+/// makes a routine, a trigger or a view, whose text goes on to its end.
+fn batches(sql: &str) -> Vec<Range<usize>> {
+    // more than this is a mistake, and fills the memory
+    const MOST: usize = 10_000;
+    let all = tokens(sql, Kind::MsSql);
+    let code: Vec<&Token> = all.iter().filter(|t| t.what != What::Comment).collect();
+    let word = |t: &Token| match t.what {
+        What::Word => sql[t.start..t.end].to_ascii_uppercase(),
+        _ => String::new(),
+    };
+    // whether nothing but blanks is between the line's start and `at`
+    let first = |at: usize| {
+        let line = sql[..at].rfind('\n').map_or(0, |i| i + 1);
+        sql[line..at].trim().is_empty()
+    };
+    let mut out = Vec::new();
+    let mut from = 0;
+    let mut i = 0;
+    while i <= code.len() {
+        let mut times = 1;
+        let mut next = i + 1;
+        if let Some(t) = code.get(i) {
+            let end = sql[t.end..].find('\n').map_or(sql.len(), |e| t.end + e);
+            let rest: Vec<&&Token> = code[i + 1..].iter().take_while(|n| n.start < end).collect();
+            let count = match rest.as_slice() {
+                [] => Some(1),
+                [n] => sql[n.start..n.end].parse::<usize>().ok(),
+                _ => None,
+            };
+            match count.filter(|_| word(t) == "GO" && first(t.start)) {
+                Some(n) => {
+                    times = n.min(MOST);
+                    next += rest.len();
+                }
+                None => {
+                    i += 1;
+                    continue;
+                }
+            }
+        }
+        let part = batch(&code[from..i], &word);
+        for _ in 0..times {
+            out.extend(part.iter().cloned());
+        }
+        from = next.min(code.len());
+        i = next;
+    }
+    out
+}
+
+/// The statements of one batch.
+fn batch(code: &[&Token], word: &dyn Fn(&Token) -> String) -> Vec<Range<usize>> {
+    let (Some(first), Some(last)) = (code.first(), code.last()) else {
+        return Vec::new();
+    };
+    let words: Vec<String> = code.iter().map(|t| word(t)).collect();
+    let makes = matches!(words[0].as_str(), "CREATE" | "ALTER")
+        && words.iter().take(4).any(|w| {
+            matches!(
+                w.as_str(),
+                "PROCEDURE" | "PROC" | "FUNCTION" | "TRIGGER" | "VIEW"
+            )
+        });
+    if makes || words.iter().any(|w| w == "DECLARE") {
+        return std::iter::once(first.start..last.end).collect();
+    }
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut open: Option<Range<usize>> = None;
+    for (i, t) in code.iter().enumerate() {
+        let next = words.get(i + 1).map_or("", String::as_str);
+        if t.what == What::Sign(b';') && depth == 0 && next != "ELSE" {
+            out.extend(open.take());
+            continue;
+        }
+        match words[i].as_str() {
+            "BEGIN"
+                if !matches!(
+                    next,
+                    "TRAN" | "TRANSACTION" | "DISTRIBUTED" | "DIALOG" | "CONVERSATION"
+                ) =>
+            {
+                depth += 1
+            }
+            "CASE" => depth += 1,
+            "END" if next != "CONVERSATION" => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        match &mut open {
+            Some(r) => r.end = t.end,
+            None => open = Some(t.start..t.end),
+        }
+    }
+    out.extend(open);
+    out
 }
 
 struct Splitter<'a> {
@@ -95,7 +199,7 @@ impl Splitter<'_> {
                         depth -= 1;
                         self.i += 2;
                     }
-                    (b'/', b'*') if self.kind == Kind::Postgres => {
+                    (b'/', b'*') if matches!(self.kind, Kind::Postgres | Kind::MsSql) => {
                         depth += 1;
                         self.i += 2;
                     }
@@ -118,7 +222,8 @@ impl Splitter<'_> {
             } else if c == close {
                 self.i += 1;
                 // a doubled quote is a quote
-                if close != b']' && self.at(self.i) == close {
+                let doubles = close != b']' || self.kind == Kind::MsSql;
+                if doubles && self.at(self.i) == close {
                     self.i += 1;
                 } else {
                     return;
@@ -254,6 +359,8 @@ impl Splitter<'_> {
                 Kind::Postgres => {
                     matches!(word.as_str(), "PROCEDURE" | "FUNCTION") && body.words <= 4
                 }
+                // see `batches`
+                Kind::MsSql => false,
             };
         }
         if body.routine {
@@ -274,6 +381,110 @@ impl Splitter<'_> {
             }
         }
         body.last = word;
+    }
+}
+
+/// What a [`Token`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum What {
+    /// A keyword, a name without quotes or a number.
+    Word,
+    /// A name in quotes; `closed`: it has both of them.
+    Quoted {
+        closed: bool,
+    },
+    /// A string literal.
+    Text {
+        closed: bool,
+    },
+    Comment,
+    Sign(u8),
+}
+
+/// A piece of a statement: its bytes `start..end`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Token {
+    pub what: What,
+    pub start: usize,
+    pub end: usize,
+}
+
+/// The words, names, literals, signs and comments of `sql`.
+pub(crate) fn tokens(sql: &str, kind: Kind) -> Vec<Token> {
+    let mut s = Splitter {
+        b: sql.as_bytes(),
+        kind,
+        i: 0,
+    };
+    let mut out = Vec::new();
+    while s.i < s.b.len() {
+        let start = s.i;
+        let c = s.at(start);
+        if c.is_ascii_whitespace() {
+            s.i += 1;
+            continue;
+        }
+        let what = if s.comment() {
+            What::Comment
+        } else {
+            // (read again from its start, the last quote must be a second one)
+            let mut quoted = |close: u8, backslash: bool| {
+                s.quoted(close, backslash);
+                s.i > start + 1 && s.at(s.i - 1) == close && closes(&s.b[start..s.i], close, kind)
+            };
+            match c {
+                b'\'' => What::Text {
+                    closed: quoted(b'\'', kind == Kind::MySql),
+                },
+                b'"' if kind == Kind::MySql => What::Text {
+                    closed: quoted(b'"', true),
+                },
+                b'"' => What::Quoted {
+                    closed: quoted(b'"', false),
+                },
+                b'`' if matches!(kind, Kind::Sqlite | Kind::MySql) => What::Quoted {
+                    closed: quoted(b'`', false),
+                },
+                b'[' if matches!(kind, Kind::Sqlite | Kind::MsSql) => What::Quoted {
+                    closed: quoted(b']', false),
+                },
+                b'$' if kind == Kind::Postgres && s.dollar() => What::Text { closed: true },
+                _ if word_byte(c) => {
+                    while word_byte(s.at(s.i)) {
+                        s.i += 1;
+                    }
+                    if kind == Kind::Postgres
+                        && s.i == start + 1
+                        && c.eq_ignore_ascii_case(&b'e')
+                        && s.at(s.i) == b'\''
+                    {
+                        s.quoted(b'\'', true);
+                        What::Text { closed: true }
+                    } else {
+                        What::Word
+                    }
+                }
+                _ => {
+                    s.i += 1;
+                    What::Sign(c)
+                }
+            }
+        };
+        out.push(Token {
+            what,
+            start,
+            end: s.i,
+        });
+    }
+    out
+}
+
+/// Whether the last byte of a quoted text closes it: in `'a''` it is the
+/// second half of a doubled quote.
+fn closes(text: &[u8], close: u8, kind: Kind) -> bool {
+    (close == b']' && kind != Kind::MsSql) || {
+        let run = text[1..].iter().rev().take_while(|c| **c == close).count();
+        run % 2 == 1
     }
 }
 
@@ -303,11 +514,374 @@ pub fn first_word(sql: &str, kind: Kind) -> String {
     String::from_utf8_lossy(&s.b[from..s.i]).to_ascii_uppercase()
 }
 
-/// A name in quotes: `"a b"`, or `` `a b` `` in MySQL.
+/// A name in quotes: `"a b"`, `` `a b` `` in MySQL, `[a b]` in SQL Server.
 pub fn quote_name(name: &str, kind: Kind) -> String {
     match kind {
         Kind::MySql => format!("`{}`", name.replace('`', "``")),
+        Kind::MsSql => format!("[{}]", name.replace(']', "]]")),
         _ => format!("\"{}\"", name.replace('"', "\"\"")),
+    }
+}
+
+/// Words that cannot stand for a name without quotes, in one of the
+/// dialects or another.
+const RESERVED: &[&str] = &[
+    "add",
+    "all",
+    "alter",
+    "analyse",
+    "analyze",
+    "and",
+    "any",
+    "array",
+    "as",
+    "asc",
+    "authorization",
+    "between",
+    "both",
+    "by",
+    "case",
+    "cast",
+    "check",
+    "collate",
+    "column",
+    "commit",
+    "constraint",
+    "create",
+    "cross",
+    "current_date",
+    "current_role",
+    "current_time",
+    "current_timestamp",
+    "current_user",
+    "default",
+    "deferrable",
+    "delete",
+    "desc",
+    "distinct",
+    "do",
+    "drop",
+    "else",
+    "end",
+    "escape",
+    "except",
+    "exists",
+    "false",
+    "fetch",
+    "for",
+    "foreign",
+    "from",
+    "full",
+    "grant",
+    "group",
+    "having",
+    "ilike",
+    "in",
+    "index",
+    "initially",
+    "inner",
+    "insert",
+    "intersect",
+    "into",
+    "is",
+    "isnull",
+    "join",
+    "lateral",
+    "leading",
+    "left",
+    "like",
+    "limit",
+    "localtime",
+    "localtimestamp",
+    "natural",
+    "not",
+    "notnull",
+    "null",
+    "offset",
+    "on",
+    "only",
+    "or",
+    "order",
+    "outer",
+    "over",
+    "overlaps",
+    "placing",
+    "primary",
+    "references",
+    "returning",
+    "right",
+    "select",
+    "session_user",
+    "set",
+    "similar",
+    "some",
+    "symmetric",
+    "table",
+    "then",
+    "to",
+    "trailing",
+    "transaction",
+    "true",
+    "union",
+    "unique",
+    "update",
+    "user",
+    "using",
+    "values",
+    "variadic",
+    "verbose",
+    "when",
+    "where",
+    "window",
+    "with",
+];
+
+/// The same, in MySQL and MariaDB only.
+const RESERVED_MYSQL: &[&str] = &[
+    "accessible",
+    "before",
+    "bigint",
+    "binary",
+    "blob",
+    "call",
+    "cascade",
+    "change",
+    "char",
+    "character",
+    "condition",
+    "continue",
+    "convert",
+    "cube",
+    "cursor",
+    "database",
+    "databases",
+    "dec",
+    "decimal",
+    "declare",
+    "delayed",
+    "describe",
+    "div",
+    "double",
+    "dual",
+    "each",
+    "elseif",
+    "empty",
+    "enclosed",
+    "escaped",
+    "exit",
+    "explain",
+    "float",
+    "force",
+    "function",
+    "generated",
+    "groups",
+    "if",
+    "ignore",
+    "int",
+    "integer",
+    "interval",
+    "key",
+    "keys",
+    "kill",
+    "lag",
+    "lead",
+    "leave",
+    "lines",
+    "load",
+    "lock",
+    "long",
+    "loop",
+    "match",
+    "mod",
+    "numeric",
+    "of",
+    "optimize",
+    "option",
+    "out",
+    "outfile",
+    "partition",
+    "precision",
+    "procedure",
+    "purge",
+    "range",
+    "rank",
+    "read",
+    "real",
+    "recursive",
+    "release",
+    "rename",
+    "repeat",
+    "replace",
+    "require",
+    "restrict",
+    "return",
+    "revoke",
+    "row",
+    "row_number",
+    "rows",
+    "schema",
+    "schemas",
+    "separator",
+    "show",
+    "signal",
+    "smallint",
+    "specific",
+    "sql",
+    "starting",
+    "stored",
+    "straight_join",
+    "system",
+    "terminated",
+    "tinyint",
+    "trigger",
+    "undo",
+    "unlock",
+    "unsigned",
+    "usage",
+    "use",
+    "varchar",
+    "varying",
+    "virtual",
+    "while",
+    "write",
+    "xor",
+    "zerofill",
+];
+
+/// The same, in SQL Server only.
+const RESERVED_MSSQL: &[&str] = &[
+    "backup",
+    "begin",
+    "break",
+    "browse",
+    "bulk",
+    "cascade",
+    "checkpoint",
+    "close",
+    "clustered",
+    "coalesce",
+    "compute",
+    "contains",
+    "containstable",
+    "continue",
+    "convert",
+    "cursor",
+    "database",
+    "dbcc",
+    "deallocate",
+    "declare",
+    "deny",
+    "disk",
+    "distributed",
+    "double",
+    "dump",
+    "errlvl",
+    "exec",
+    "execute",
+    "exit",
+    "external",
+    "file",
+    "fillfactor",
+    "freetext",
+    "freetexttable",
+    "function",
+    "goto",
+    "holdlock",
+    "identity",
+    "identity_insert",
+    "identitycol",
+    "if",
+    "key",
+    "kill",
+    "lineno",
+    "load",
+    "merge",
+    "national",
+    "nocheck",
+    "nonclustered",
+    "nullif",
+    "of",
+    "off",
+    "offsets",
+    "open",
+    "opendatasource",
+    "openquery",
+    "openrowset",
+    "openxml",
+    "option",
+    "percent",
+    "pivot",
+    "plan",
+    "precision",
+    "print",
+    "proc",
+    "procedure",
+    "public",
+    "raiserror",
+    "read",
+    "readtext",
+    "reconfigure",
+    "replication",
+    "restore",
+    "restrict",
+    "return",
+    "revert",
+    "revoke",
+    "rollback",
+    "rowcount",
+    "rowguidcol",
+    "rule",
+    "save",
+    "schema",
+    "securityaudit",
+    "semantickeyphrasetable",
+    "semanticsimilaritydetailstable",
+    "semanticsimilaritytable",
+    "setuser",
+    "shutdown",
+    "statistics",
+    "system_user",
+    "tablesample",
+    "textsize",
+    "top",
+    "tran",
+    "trigger",
+    "truncate",
+    "try_convert",
+    "tsequal",
+    "unpivot",
+    "updatetext",
+    "use",
+    "varying",
+    "view",
+    "waitfor",
+    "while",
+    "within",
+    "writetext",
+];
+
+/// Whether a word is a keyword rather than a name.
+pub(crate) fn is_reserved(word: &str, kind: Kind) -> bool {
+    let has = |list: &[&str]| list.iter().any(|w| w.eq_ignore_ascii_case(word));
+    has(RESERVED)
+        || (kind == Kind::MySql && has(RESERVED_MYSQL))
+        || (kind == Kind::MsSql && has(RESERVED_MSSQL))
+}
+
+/// A name as it is written in a statement: in quotes only when it needs
+/// them.
+pub fn name(name: &str, kind: Kind) -> String {
+    let plain = name.bytes().enumerate().all(|(i, c)| match c {
+        b'a'..=b'z' | b'_' => true,
+        // PostgreSQL reads them as small letters
+        b'A'..=b'Z' => kind != Kind::Postgres,
+        b'0'..=b'9' => i > 0,
+        _ => false,
+    });
+    if plain && !name.is_empty() && !is_reserved(name, kind) {
+        name.to_string()
+    } else {
+        quote_name(name, kind)
     }
 }
 
@@ -325,6 +899,8 @@ pub fn quote_text(text: &str, kind: Kind) -> String {
     let t = text.replace('\'', "''");
     match kind {
         Kind::MySql => format!("'{}'", t.replace('\\', "\\\\")),
+        // else the letters outside the database's code page are lost
+        Kind::MsSql => format!("N'{t}'"),
         _ => format!("'{t}'"),
     }
 }
@@ -379,6 +955,37 @@ mod tests {
         assert_eq!(parts("select 'x; y", Kind::MySql), ["select 'x; y"]);
         assert_eq!(parts("select 'x\\", Kind::MySql), ["select 'x\\"]);
         assert_eq!(parts("a /* b", Kind::Postgres), ["a"]);
+    }
+
+    #[test]
+    fn names_are_quoted_when_they_must_be() {
+        let (s, p, m) = (Kind::Sqlite, Kind::Postgres, Kind::MySql);
+        assert_eq!(name("customer_id2", p), "customer_id2");
+        assert_eq!(name("Orders", p), "\"Orders\"");
+        assert_eq!(name("Orders", s), "Orders");
+        assert_eq!(name("order", s), "\"order\"");
+        assert_eq!(name("rank", m), "`rank`");
+        assert_eq!(name("rank", p), "rank");
+        assert_eq!(name("2nd", m), "`2nd`");
+        assert_eq!(name("a b", p), "\"a b\"");
+    }
+
+    #[test]
+    fn tokens_know_what_is_open() {
+        let last = |t: &str, k| tokens(t, k).last().unwrap().what;
+        let quoted = |closed| What::Quoted { closed };
+        assert_eq!(last("\"a", Kind::Sqlite), quoted(false));
+        assert_eq!(last("\"a\"", Kind::Sqlite), quoted(true));
+        assert_eq!(last("\"a\"\"", Kind::Sqlite), quoted(false));
+        assert_eq!(last("\"", Kind::Sqlite), quoted(false));
+        assert_eq!(last("[a", Kind::Sqlite), quoted(false));
+        assert_eq!(last("\"a", Kind::MySql), What::Text { closed: false });
+        assert_eq!(last("a -- b", Kind::MySql), What::Comment);
+        let t: Vec<&str> = tokens("a.b=e'\\'' /* c */+1", Kind::Postgres)
+            .iter()
+            .map(|t| &"a.b=e'\\'' /* c */+1"[t.start..t.end])
+            .collect();
+        assert_eq!(t, ["a", ".", "b", "=", "e'\\''", "/* c */", "+", "1"]);
     }
 
     #[test]

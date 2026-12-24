@@ -232,7 +232,7 @@ fn replace(
     };
     let tab = &mut app.tabs[index];
     let caret = tab.doc.sel.caret;
-    tab.doc = doc;
+    tab.doc = crate::csv_view::excel::reloaded(&tab.doc, doc);
     let end = tab.doc.len_chars();
     tab.doc
         .set_caret(if go_to_end { end } else { caret.min(end) }, false);
@@ -377,14 +377,29 @@ fn looks_at(app: &App, i: usize) -> bool {
         && !crate::saving::of_tab(app, i)
 }
 
+fn own_settings(app: &App, i: usize) -> bool {
+    let path = app.tabs[i].doc.path.as_deref();
+    path.is_some_and(crate::settings_json::is_own_write)
+}
+
 /// Does what is to be done about the changed file of tab `i`. False when
 /// that is a question: the other files wait for the answer.
 fn react(app: &mut App, i: usize, change: Change, detect: Detection) -> bool {
     let (id, dirty) = (app.tabs[i].id, app.tabs[i].doc.is_dirty());
+    // what another device changed in a synced folder is no surprise
+    #[cfg(not(target_arch = "wasm32"))]
+    if change == Change::Modified && crate::cloud::file_changed(app, i) {
+        return true;
+    }
     let ask = match change {
         Change::None => return true,
         Change::Modified if detect.silent && !dirty => {
             reload(app, i, detect.go_to_end);
+            return true;
+        }
+        // Preferences changed a setting that is in it
+        Change::Modified if !dirty && own_settings(app, i) => {
+            reload(app, i, false);
             return true;
         }
         Change::Modified => Ask::Reload(id),

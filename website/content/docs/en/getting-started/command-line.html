@@ -2,6 +2,7 @@
 title: Command line
 seo: Command line: the notepadex command
 description: Start NotepadEX from a terminal: open files at a line, compare two files, choose a language, open folders, and use every Notepad++ switch.
+new: 0.6.7
 -->
 <p>NotepadEX takes the same command-line switches as Notepad++, plus a few of its own. <b>? &gt; Command Line Arguments</b> shows the full list inside the program.</p>
 <figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX opened from the command line on a Rust file at a given line, with the title bar showing extra text added by -titleAdd"><figcaption>A file opened at line 15 with <code>-n15</code>, and <code>-titleAdd</code> text in the title bar.</figcaption></figure>
@@ -9,8 +10,8 @@ description: Start NotepadEX from a terminal: open files at a line, compare two 
 <h2>The notepadex command</h2>
 <div class="os">
 <div data-os="windows">
-<p>The installer adds <code>C:\Program Files\NotepadEX\bin</code> to the system <code>PATH</code>, so <code>notepadex</code>, and <code>nex</code> for short, work in Command Prompt, PowerShell and Windows Terminal (open a new terminal after installing). They also work inside WSL shells, where Linux paths are turned into Windows paths for you; see <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>With the portable .zip, add its <code>bin</code> folder to <code>PATH</code> yourself, or run <code>notepadex.exe</code> with its full path.</p>
+<p>The <code>notepadex</code> and <code>nex</code> commands are optional: tick <b>Install the notepadex and nex commands</b> on the last page of the installer, or turn them on or off later in Preferences on the <b>MISC.</b> page. This adds <code>C:\Program Files\NotepadEX\bin</code> to your <code>PATH</code>, so <code>notepadex</code>, and <code>nex</code> for short, work in Command Prompt, PowerShell and Windows Terminal (open a new terminal after installing). They also work inside WSL shells, where Linux paths are turned into Windows paths for you; see <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>With the portable .zip, turn the commands on in Preferences on the <b>MISC.</b> page, or run <code>notepadex.exe</code> with its full path.</p>
 </div><!-- /panel -->
 <div data-os="mac">
 <p>The program inside the app bundle takes the switches. Add a short name for it to your shell profile:</p>

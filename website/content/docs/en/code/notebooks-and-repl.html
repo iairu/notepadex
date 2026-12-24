@@ -2,8 +2,10 @@
 title: Notebooks and the REPL
 seo: Jupyter notebooks and running code in cells
 description: Open Jupyter notebooks in NotepadEX and run code cell by cell in a Jupyter kernel, Python or Node.js, with output and plots under the code.
+new: 0.6.7
 -->
 <p>Run a piece of code and see its output under it, in the editor. Code runs in a kernel that stays alive between runs, so later cells see the variables of earlier ones.</p>
+<figure><img src="/docs-img/notebook.webp" alt="A notebook with a text cell and three code cells, the printed result of one and a bar chart under another"><figcaption>A Jupyter notebook, with the output under each cell.</figcaption></figure>
 
 <h2>Run code</h2>
 <p><b>Run &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) runs:</p>
@@ -22,14 +24,38 @@ max(values)</code></pre>
 
 <h2>Kernels</h2>
 <p>NotepadEX uses a Jupyter kernel of the document's language when one is installed: ipykernel, IJulia, IRkernel, evcxr and others. Without Jupyter, Python and Node.js still work with a built-in REPL. <b>Run &gt; Select Kernel…</b> picks another one, and each document has a kernel of its own.</p>
+<p>The kernel of a file on an SSH server, in a dev container or in WSL runs there; see <a href="#servers">Servers and containers</a>.</p>
 <p><b>Interrupt Kernel</b> stops code that takes too long, <b>Restart Kernel</b> starts with empty variables, and <b>Shut Down Kernel</b> ends it.</p>
 
 <h2>Output</h2>
 <ul>
 <li>Plots and other pictures show under the cell. <b>Run &gt; Open Pictures of Cell</b> opens them in the image viewer.</li>
+<li>Tables, such as a pandas DataFrame, show as tables. Click a column's name to sort by it, and <b>Open as CSV</b> to work on the table in a tab of its own.</li>
+<li>Markdown, HTML text and LaTeX formulas show formatted.</li>
+<li>Interactive web pages, such as Plotly and Bokeh charts, have a button that opens them in your browser. That runs the scripts in them, so use it only for notebooks you trust.</li>
 <li>A long output shows its first rows. Click the row that says how many more there are to see all of it.</li>
 <li><b>Clear Outputs</b> takes the outputs away.</li>
 </ul>
+
+<h2 id="input" data-en>Code that asks for input</h2>
+<p>When code calls <code>input()</code> or <code>getpass()</code>, a field shows under the cell. Type the answer and press <kbd>Enter</kbd>; the code then goes on. This works in Jupyter kernels and in the built-in Python REPL.</p>
+
+<h2 id="widgets" data-en>Interactive widgets</h2>
+<p>The widgets of <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> work under the cell: sliders, text fields, lists, buttons, date and color pickers, file uploads, progress bars (tqdm too), tabs and boxes, and <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widgets need a Jupyter kernel with ipywidgets installed. Saving the notebook keeps how they look; run their cell again to use them. Widgets that bring their own JavaScript, such as ipympl and anywidget, need Jupyter in a browser.</p>
+
+<h2 id="servers" data-en>Servers and containers</h2>
+<p>Open a file or folder on an <a href="/docs/files/sftp/">SSH server</a>, in a <a href="/docs/code/dev-containers/">dev container</a> or in <a href="/docs/code/wsl/">WSL</a>, and its code runs there, in the file's folder. A <code>.venv</code> of the project comes first, then the kernels Jupyter has there. The server needs Python 3.</p>
+<p>To use a Jupyter server that is already running (JupyterLab, Notebook or JupyterHub):</p>
+<ol>
+<li>Choose <b>Run &gt; Select Kernel…</b>.</li>
+<li>Under <b>Use a running Jupyter server</b>, paste the address Jupyter printed, with its token, and press <b>Connect</b>.</li>
+<li>Pick one of its kernels.</li>
+</ol>
+<p>The code then runs on that server, in its folder and not the document's. NotepadEX remembers the address, and keeps the token in the system's credential store. Servers that ask for a password and have no token are not supported.</p>
 
 <h2>Jupyter notebooks</h2>
 <p>A notebook (<code>.ipynb</code>) opens as a script of cells with its outputs under them. Saving writes a notebook again, with the outputs of the cells you ran. The web app opens notebooks with their outputs, but runs no kernels.</p>

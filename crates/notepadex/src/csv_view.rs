@@ -1,11 +1,30 @@
 //! Beyond Notepad++: View > CSV Table View. The active CSV or TSV file as
-//! a grid beside the editor: columns sorted by a click on their header,
-//! rows filtered, cells edited in place (the document follows), and a
-//! click on a cell takes the editor's caret there.
+//! a spreadsheet beside the editor.
+//!
+//! - this file reads tables, sorts and filters them;
+//! - [`formula`] works out the cells that start with `=`;
+//! - [`edits`] is what a change of cells, rows or columns changes in the
+//!   text;
+//! - [`filter`] is the filter of a column;
+//! - [`chart`] and [`pivot`] are what [`pages`] shows beside the table;
+//!   [`scene`] draws a chart in the panel or as a picture;
+//! - [`excel`] opens and saves the sheets of Excel workbooks;
+//! - [`grid`] is the panel: the selection, the keyboard, the clipboard.
+
+mod chart;
+mod edits;
+pub mod excel;
+mod filter;
+mod formula;
+mod grid;
+mod pages;
+mod pivot;
+mod scene;
 
 use crate::app::App;
-use egui::{RichText, Ui};
 use std::ops::Range;
+
+pub use grid::{command, panel_ui, take_keys, TableView};
 
 pub const CMD_TABLE_VIEW: i32 = 905_300;
 pub const TITLE: &str = "CSV Table View";
@@ -21,6 +40,12 @@ pub struct Parsed {
     pub records: Vec<Range<usize>>,
     pub fields: Vec<Vec<Range<usize>>>,
     pub values: Vec<Vec<String>>,
+    /// Whether each field is written in quotes.
+    pub quoted: Vec<Vec<bool>>,
+    /// Where each record ends with its line ending.
+    pub next: Vec<usize>,
+    /// The length of the text, in chars.
+    pub len: usize,
     /// The most fields of a record.
     pub cols: usize,
 }
@@ -29,17 +54,27 @@ pub struct Parsed {
 /// fields may hold the delimiter, line breaks and doubled quotes. Blank
 /// lines are not records.
 pub fn parse(text: &str, delim: char) -> Parsed {
+    parse_with(text, delim, false)
+}
+
+/// [`parse`], where `blanks` makes blank lines records of one empty field.
+pub fn parse_with(text: &str, delim: char, blanks: bool) -> Parsed {
     let chars: Vec<char> = text.chars().collect();
     let n = chars.len();
-    let mut out = Parsed::default();
+    let mut out = Parsed {
+        len: n,
+        ..Default::default()
+    };
     let mut i = 0;
     let end_of_field = |c: char| c == delim || c == '\n' || c == '\r';
     while i < n {
         let start = i;
         let mut fields = Vec::new();
         let mut values = Vec::new();
+        let mut quoted = Vec::new();
         loop {
             let f = i;
+            quoted.push(i < n && chars[i] == '"');
             let mut v = String::new();
             if i < n && chars[i] == '"' {
                 i += 1;
@@ -77,11 +112,13 @@ pub fn parse(text: &str, delim: char) -> Parsed {
         if i < n && chars[i] == '\n' {
             i += 1;
         }
-        if end > start {
+        if end > start || blanks {
             out.cols = out.cols.max(fields.len());
             out.records.push(start..end);
             out.fields.push(fields);
             out.values.push(values);
+            out.quoted.push(quoted);
+            out.next.push(i);
         }
     }
     out
@@ -148,7 +185,9 @@ pub fn extension(app: &App, index: usize) -> Option<String> {
 }
 
 pub fn is_table(app: &App, index: usize) -> bool {
-    extension(app, index).is_some_and(|e| matches!(e.as_str(), "csv" | "tsv" | "tab" | "psv"))
+    excel::of(&app.tabs[index].doc).is_some()
+        || extension(app, index)
+            .is_some_and(|e| matches!(e.as_str(), "csv" | "tsv" | "tab" | "psv"))
         || crate::lsp::language_of(app, index)
             .name
             .to_ascii_lowercase()
@@ -195,372 +234,130 @@ impl Delim {
     }
 }
 
-/// The parsed document and the order of its rows, kept until the
-/// document, the sort or the filter change.
-struct Cache {
-    key: (u64, u64, char),
-    delim: char,
-    parsed: Parsed,
-    order_key: (Option<(usize, bool)>, String, bool),
-    order: Vec<usize>,
+/// Rows with named columns: the table that is shown, or a pivot table.
+trait Rows {
+    fn columns(&self) -> usize;
+    fn name(&self, c: usize) -> String;
+    fn len(&self) -> usize;
+    fn text(&self, r: usize, c: usize) -> &str;
+    fn number(&self, r: usize, c: usize) -> Option<f64>;
 }
 
-/// The cell being edited: its record, field and text.
-struct Editing {
-    record: usize,
-    field: usize,
-    text: String,
-    focus: bool,
-}
-
-pub struct TableView {
-    /// The tab shown: the sort and the delimiter are kept per file.
-    tab: Option<u64>,
-    delim: Delim,
-    header: bool,
-    /// The column sorted by, ascending or not.
-    sort: Option<(usize, bool)>,
-    filter: String,
-    cache: Option<Cache>,
-    editing: Option<Editing>,
-}
-
-impl Default for TableView {
-    fn default() -> Self {
-        TableView {
-            tab: None,
-            delim: Delim::Auto,
-            header: true,
-            sort: None,
-            filter: String::new(),
-            cache: None,
-            editing: None,
-        }
-    }
+/// The columns that have more numbers than texts.
+fn number_columns(data: &dyn Rows) -> Vec<usize> {
+    let rows = data.len().min(1000);
+    (0..data.columns())
+        .filter(|c| {
+            let filled = (0..rows).filter(|r| !data.text(*r, *c).trim().is_empty());
+            let numbers = (0..rows).filter(|r| data.number(*r, *c).is_some());
+            let numbers = numbers.count();
+            numbers > 0 && numbers * 2 > filled.count()
+        })
+        .collect()
 }
 
 /// The records shown in order: the header (if any) left out, those
-/// without `filter` left out, sorted by `sort`.
-pub fn row_order(
-    values: &[Vec<String>],
+/// without `filter` or that do not pass left out, sorted by `sort`.
+/// `cell`: what a cell shows.
+#[allow(clippy::too_many_arguments)]
+pub fn row_order<'a>(
+    records: usize,
+    cols: usize,
+    cell: impl Fn(usize, usize) -> &'a str,
     header: bool,
     sort: Option<(usize, bool)>,
     filter: &str,
+    comma: bool,
+    passes: impl Fn(usize) -> bool,
 ) -> Vec<usize> {
-    let skip = usize::from(header && !values.is_empty());
+    let skip = usize::from(header && records > 0);
     let needle = filter.to_lowercase();
-    let mut order: Vec<usize> = (skip..values.len())
+    let mut order: Vec<usize> = (skip..records)
+        .filter(|&r| passes(r))
         .filter(|&r| {
-            needle.is_empty() || values[r].iter().any(|v| v.to_lowercase().contains(&needle))
+            needle.is_empty() || (0..cols).any(|c| cell(r, c).to_lowercase().contains(&needle))
         })
         .collect();
     if let Some((col, asc)) = sort {
-        let empty = String::new();
-        order.sort_by(|&a, &b| {
-            let va = values[a].get(col).unwrap_or(&empty);
-            let vb = values[b].get(col).unwrap_or(&empty);
-            let o = crate::md_table::compare_cells(va, vb);
+        // numbers, then texts, then what is empty
+        let key = |r: usize| {
+            let v = cell(r, col).trim();
+            let number = formula::number(v, comma);
+            let kind = match number {
+                _ if v.is_empty() => 2,
+                Some(_) => 0,
+                None => 1,
+            };
+            (kind, number.unwrap_or(0.0), v.to_lowercase(), v)
+        };
+        let mut keyed: Vec<_> = order.into_iter().map(|r| (key(r), r)).collect();
+        keyed.sort_by(|(a, _), (b, _)| {
+            let o =
+                a.0.cmp(&b.0)
+                    .then(a.1.total_cmp(&b.1))
+                    .then_with(|| a.2.cmp(&b.2));
+            let o = if a.0 == 1 {
+                o.then_with(|| a.3.cmp(b.3))
+            } else {
+                o
+            };
             if asc {
                 o
             } else {
                 o.reverse()
             }
         });
+        order = keyed.into_iter().map(|(_, r)| r).collect();
     }
     order
 }
 
 /// The text with its records in `order` (the header first): each
 /// record's own text kept, the line ending of the document between them.
-pub fn reorder(text: &str, parsed: &Parsed, header: bool, order: &[usize], eol: &str) -> String {
+/// The formulas follow the rows they refer to.
+pub fn reorder(
+    text: &str,
+    parsed: &Parsed,
+    header: bool,
+    order: &[usize],
+    eol: &str,
+    delim: char,
+    comma: bool,
+) -> String {
     let chars: Vec<char> = text.chars().collect();
-    let rec = |r: usize| chars[parsed.records[r].clone()].iter().collect::<String>();
-    let mut lines: Vec<String> = Vec::new();
+    let mut all: Vec<usize> = Vec::with_capacity(parsed.records.len());
     if header && !parsed.records.is_empty() {
-        lines.push(rec(0));
+        all.push(0);
     }
-    let shown: std::collections::HashSet<usize> = order.iter().copied().collect();
-    lines.extend(order.iter().map(|&r| rec(r)));
+    all.extend(order);
     // rows the filter hides keep their place after the others
-    let skip = usize::from(header);
-    lines.extend(
-        (skip..parsed.records.len())
-            .filter(|r| !shown.contains(r))
-            .map(rec),
-    );
+    let mut shown = vec![false; parsed.records.len()];
+    all.iter().for_each(|r| shown[*r] = true);
+    all.extend((0..parsed.records.len()).filter(|r| !shown[*r]));
+    let mut new_row = vec![0; all.len()];
+    for (new, old) in all.iter().enumerate() {
+        new_row[*old] = new;
+    }
+    let record = |r: usize| {
+        let mut out = String::new();
+        let mut at = parsed.records[r].start;
+        for (field, v) in parsed.fields[r].iter().zip(&parsed.values[r]) {
+            let to = |old: usize| new_row.get(old).copied().unwrap_or(old);
+            if let Some(new) = formula::reordered(v, comma, to) {
+                out.extend(&chars[at..field.start]);
+                out.push_str(&escape(&new, delim));
+                at = field.end;
+            }
+        }
+        out.extend(&chars[at..parsed.records[r].end]);
+        out
+    };
+    let lines: Vec<String> = all.iter().map(|r| record(*r)).collect();
     let mut out = lines.join(eol);
     if text.ends_with('\n') || text.ends_with('\r') {
         out.push_str(eol);
     }
     out
-}
-
-pub fn panel_ui(app: &mut App, ui: &mut Ui) {
-    let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
-    let tab_id = app.tabs[index].id;
-    if app.table_view.tab != Some(tab_id) {
-        let keep = std::mem::take(&mut app.table_view.cache);
-        app.table_view = TableView {
-            tab: Some(tab_id),
-            cache: keep,
-            ..Default::default()
-        };
-    }
-    let table_file = is_table(app, index);
-    // the bar: the delimiter, the header row, the filter
-    let mut sort_to_file = false;
-    egui::Frame::new()
-        .inner_margin(egui::Margin::symmetric(6, 4))
-        .show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                let tv = &mut app.table_view;
-                ui.label("Delimiter:");
-                egui::ComboBox::from_id_salt("csv_delim")
-                    .selected_text(tv.delim.label())
-                    .show_ui(ui, |ui| {
-                        for d in Delim::ALL {
-                            ui.selectable_value(&mut tv.delim, d, d.label());
-                        }
-                    });
-                ui.checkbox(&mut tv.header, "First row is header");
-                ui.label("Filter:");
-                ui.add(egui::TextEdit::singleline(&mut tv.filter).desired_width(120.0));
-                let sorted = tv.sort.is_some();
-                if ui
-                    .add_enabled(sorted, egui::Button::new("Apply Sort to File"))
-                    .on_hover_text("Reorder the rows of the document as they are shown")
-                    .clicked()
-                {
-                    sort_to_file = true;
-                }
-                if ui
-                    .add_enabled(sorted, egui::Button::new("Unsort"))
-                    .clicked()
-                {
-                    tv.sort = None;
-                }
-            });
-        });
-    if !table_file && app.table_view.delim == Delim::Auto {
-        ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            ui.add_space(6.0);
-            ui.label(
-                "Open a CSV or TSV file to see it as a table here, or pick its delimiter above.",
-            );
-        });
-        return;
-    }
-    // parse once per revision
-    let doc = &app.tabs[index].doc;
-    let revision = doc.revision();
-    let ext = extension(app, index);
-    let want = app.table_view.delim.char().unwrap_or('\0');
-    let stale = app
-        .table_view
-        .cache
-        .as_ref()
-        .is_none_or(|c| c.key != (tab_id, revision, want));
-    if stale {
-        let text = doc.text();
-        let delim = app
-            .table_view
-            .delim
-            .char()
-            .unwrap_or_else(|| sniff(&text, ext.as_deref()));
-        let parsed = parse(&text, delim);
-        app.table_view.cache = Some(Cache {
-            key: (tab_id, revision, want),
-            delim,
-            parsed,
-            order_key: (None, "\u{0}".into(), false),
-            order: Vec::new(),
-        });
-    }
-    let tv = &mut app.table_view;
-    let cache = tv.cache.as_mut().expect("parsed");
-    let order_key = (tv.sort, tv.filter.clone(), tv.header);
-    if cache.order_key != order_key {
-        cache.order = row_order(&cache.parsed.values, tv.header, tv.sort, &tv.filter);
-        cache.order_key = order_key;
-    }
-    let delim = cache.delim;
-    if sort_to_file {
-        let tab = &mut app.tabs[index];
-        if !tab.view.read_only {
-            let doc = &mut tab.doc;
-            let text = doc.text();
-            let eol = doc.eol.as_str();
-            let new = reorder(&text, &cache.parsed, tv.header, &cache.order, eol);
-            if new != text {
-                let len = doc.len_chars();
-                doc.replace_range(0, len, &new);
-                doc.set_caret(0, false);
-            }
-            tv.sort = None;
-        }
-        return;
-    }
-    let parsed = &cache.parsed;
-    let cols = parsed.cols.max(1);
-    let header = tv.header && !parsed.values.is_empty();
-    ui.horizontal(|ui| {
-        ui.add_space(6.0);
-        let rows = parsed.values.len() - usize::from(header);
-        let shown = cache.order.len();
-        let mut s = format!(
-            "{rows} rows × {cols} columns, separated by {}",
-            match delim {
-                '\t' => "tabs".to_string(),
-                d => format!("\"{d}\""),
-            }
-        );
-        if shown != rows {
-            s.push_str(&format!(" · {shown} shown"));
-        }
-        ui.label(RichText::new(s).weak());
-    });
-    let mut goto: Option<usize> = None;
-    let mut commit: Option<(usize, usize, String)> = None;
-    let mut start_edit: Option<(usize, usize)> = None;
-    let mut sort_click: Option<usize> = None;
-    let row_h = ui.text_style_height(&egui::TextStyle::Body) + 6.0;
-    let order = &cache.order;
-    let editing = &mut tv.editing;
-    let sort = tv.sort;
-    egui::ScrollArea::horizontal()
-        .id_salt(("csv_table_h", tab_id))
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            use egui_extras::{Column, TableBuilder};
-            let mut tb = TableBuilder::new(ui)
-                .id_salt(("csv_table", tab_id, cols))
-                .striped(true)
-                .resizable(true)
-                .auto_shrink([false, false])
-                .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                .column(Column::auto().at_least(36.0));
-            for _ in 0..cols {
-                tb = tb.column(Column::initial(120.0).at_least(40.0).clip(true));
-            }
-            tb.header(row_h, |mut h| {
-                h.col(|ui| {
-                    ui.label(RichText::new("#").strong());
-                });
-                for c in 0..cols {
-                    h.col(|ui| {
-                        let name = if header {
-                            parsed.values[0].get(c).cloned().unwrap_or_default()
-                        } else {
-                            column_name(c)
-                        };
-                        let arrow = match sort {
-                            Some((sc, true)) if sc == c => " ▲",
-                            Some((sc, false)) if sc == c => " ▼",
-                            _ => "",
-                        };
-                        let resp = ui
-                            .add(
-                                egui::Label::new(RichText::new(format!("{name}{arrow}")).strong())
-                                    .sense(egui::Sense::click())
-                                    .truncate(),
-                            )
-                            .on_hover_text("Click to sort by this column");
-                        if resp.clicked() {
-                            sort_click = Some(c);
-                        }
-                    });
-                }
-            })
-            .body(|body| {
-                body.rows(row_h, order.len(), |mut row| {
-                    let r = order[row.index()];
-                    row.col(|ui| {
-                        ui.label(RichText::new((r + 1).to_string()).weak());
-                    });
-                    for c in 0..cols {
-                        row.col(|ui| {
-                            let is_editing = editing
-                                .as_ref()
-                                .is_some_and(|e| e.record == r && e.field == c);
-                            if is_editing {
-                                let e = editing.as_mut().expect("editing");
-                                let resp = ui.add(
-                                    egui::TextEdit::singleline(&mut e.text)
-                                        .desired_width(f32::INFINITY),
-                                );
-                                if e.focus {
-                                    resp.request_focus();
-                                    e.focus = false;
-                                }
-                                let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
-                                if esc {
-                                    *editing = None;
-                                } else if resp.lost_focus() {
-                                    commit = Some((r, c, e.text.clone()));
-                                }
-                                return;
-                            }
-                            let v = parsed.values[r].get(c).map_or("", String::as_str);
-                            let shown = v.replace(['\r', '\n'], " ");
-                            let resp = ui.add(
-                                egui::Label::new(shown)
-                                    .sense(egui::Sense::click())
-                                    .truncate(),
-                            );
-                            if resp.double_clicked() {
-                                start_edit = Some((r, c));
-                            } else if resp.clicked() {
-                                let f = parsed.fields[r]
-                                    .get(c)
-                                    .map_or(parsed.records[r].end, |f| f.start);
-                                goto = Some(f);
-                            }
-                        });
-                    }
-                });
-            });
-        });
-    if let Some(c) = sort_click {
-        tv.sort = match tv.sort {
-            Some((sc, true)) if sc == c => Some((c, false)),
-            Some((sc, false)) if sc == c => None,
-            _ => Some((c, true)),
-        };
-    }
-    if let Some((r, c)) = start_edit {
-        let text = parsed.values[r].get(c).cloned().unwrap_or_default();
-        tv.editing = Some(Editing {
-            record: r,
-            field: c,
-            text,
-            focus: true,
-        });
-    }
-    if let Some((r, c, text)) = commit {
-        tv.editing = None;
-        let old = parsed.values[r].get(c).cloned();
-        let field = parsed.fields[r].get(c).cloned();
-        let rec_end = parsed.records[r].end;
-        let have = parsed.fields[r].len();
-        let tab = &mut app.tabs[index];
-        if old.as_deref() != Some(text.as_str()) && !tab.view.read_only {
-            let doc = &mut tab.doc;
-            match field {
-                Some(f) => doc.replace_range(f.start, f.end, &escape(&text, delim)),
-                None => {
-                    // a short record gains the fields up to this one
-                    let pad: String = std::iter::repeat_n(delim, c + 1 - have).collect();
-                    doc.replace_range(rec_end, rec_end, &format!("{pad}{}", escape(&text, delim)));
-                }
-            }
-        }
-    }
-    if let Some(pos) = goto {
-        let tab = &mut app.tabs[index];
-        tab.doc.set_caret(pos.min(tab.doc.len_chars()), false);
-        tab.view.reveal_caret = true;
-    }
 }
 
 /// Column names as spreadsheets have them: A..Z, AA..
@@ -579,6 +376,20 @@ pub fn column_name(mut c: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn order(p: &Parsed, header: bool, sort: Option<(usize, bool)>, filter: &str) -> Vec<usize> {
+        let cell = |r: usize, c: usize| p.values[r].get(c).map_or("", String::as_str);
+        row_order(
+            p.values.len(),
+            p.cols,
+            cell,
+            header,
+            sort,
+            filter,
+            false,
+            |_| true,
+        )
+    }
 
     #[test]
     fn parses_quotes_and_line_breaks() {
@@ -609,21 +420,21 @@ mod tests {
     fn sorts_filters_and_reorders() {
         let text = "name,n\nb,10\na,9\nc,100\n";
         let p = parse(text, ',');
-        let o = row_order(&p.values, true, Some((1, true)), "");
+        let o = order(&p, true, Some((1, true)), "");
         assert_eq!(o, vec![2, 1, 3]);
-        let o = row_order(&p.values, true, Some((0, false)), "");
+        let o = order(&p, true, Some((0, false)), "");
         assert_eq!(o, vec![3, 1, 2]);
-        assert_eq!(row_order(&p.values, true, None, "A"), vec![2]);
-        assert_eq!(row_order(&p.values, false, None, ""), vec![0, 1, 2, 3]);
-        let o = row_order(&p.values, true, Some((1, true)), "");
+        assert_eq!(order(&p, true, None, "A"), vec![2]);
+        assert_eq!(order(&p, false, None, ""), vec![0, 1, 2, 3]);
+        let o = order(&p, true, Some((1, true)), "");
         assert_eq!(
-            reorder(text, &p, true, &o, "\n"),
+            reorder(text, &p, true, &o, "\n", ',', false),
             "name,n\na,9\nb,10\nc,100\n"
         );
         // hidden rows follow the shown ones
-        let o = row_order(&p.values, true, Some((1, false)), "c");
+        let o = order(&p, true, Some((1, false)), "c");
         assert_eq!(
-            reorder(text, &p, true, &o, "\n"),
+            reorder(text, &p, true, &o, "\n", ',', false),
             "name,n\nc,100\nb,10\na,9\n"
         );
     }
@@ -641,26 +452,18 @@ mod tests {
     }
 
     #[test]
-    fn table_renders_without_panic() {
-        let ctx = egui::Context::default();
-        let mut out = ctx.run_ui(Default::default(), |ui| {
-            use egui_extras::{Column, TableBuilder};
-            TableBuilder::new(ui)
-                .column(Column::auto())
-                .columns(Column::initial(100.0), 2)
-                .header(20.0, |mut h| {
-                    h.col(|ui| {
-                        ui.label("#");
-                    });
-                })
-                .body(|body| {
-                    body.rows(18.0, 3, |mut row| {
-                        row.col(|ui| {
-                            ui.label("x");
-                        });
-                    });
-                });
-        });
-        out.textures_delta.clear();
+    fn formulas_follow_sorted_rows() {
+        let text = "n,a,b\nx,3,=B2*2\ny,1,=B3*2\nall,=SUM(B2:B3),\n";
+        let p = parse(text, ',');
+        assert_eq!(
+            reorder(text, &p, true, &[2, 1, 3], "\n", ',', false),
+            "n,a,b\ny,1,=B2*2\nx,3,=B3*2\nall,=SUM(B2:B3),\n"
+        );
+    }
+
+    #[test]
+    fn sorts_numbers_texts_and_blanks() {
+        let p = parse("10\nb\n\"\"\n9\nA\n$1.5\n", ',');
+        assert_eq!(order(&p, false, Some((0, true)), ""), [5, 3, 0, 4, 1, 2]);
     }
 }

@@ -5,8 +5,8 @@
   Wizard: welcome, licence, install folder, ready, progress (which removes a
   previous version, installs the new one and refreshes the Windows icon
   cache), and a finish page with
-  three ticks: launch NotepadEX, open .md files with it, open .txt files
-  with it.
+  four ticks: launch NotepadEX, install the notepadex and nex commands, open
+  .md files with it, open .txt files with it.
 
   "Edit with NotepadEX" is added to the Explorer right-click menu of every
   file, like Notepad++'s "Edit with Notepad++": a registry verb for the
@@ -55,9 +55,16 @@
     <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
       <Component>
         <File Id="NotepadExExe" Source="$(var.BinDir)\notepadex.exe" KeyPath="yes">
+          <!-- A plain shortcut to notepadex.exe that shows the program's own
+               icon. Not an advertised one (Advertise="yes") and no Icon=:
+               those take the icon from C:\Windows\Installer\{product code},
+               a folder that is another one in every version and that Windows
+               Installer fills only after it has made the shortcut. The Start
+               menu can look in between, and then keeps a blank icon.
+               installer/test/smoke.ps1 checks this. -->
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="NotepadEX"
-                    Description="The notepad, extended." Icon="NotepadEX.ico"
-                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+                    Description="The notepad, extended."
+                    WorkingDirectory="INSTALLFOLDER" Advertise="no" />
         </File>
       </Component>
       <Component>
@@ -82,12 +89,11 @@
     <!-- `notepadex`, and `nex` for short, on the command line, as `code` for VS
          Code: the .cmd files for cmd and PowerShell, the shell scripts for WSL,
          whose distros append the Windows PATH to their own. `nex` is the same
-         file under another name. The folder is added to
-         the system PATH and taken off it again on removal. -->
+         file under another name. They do nothing until the folder is on the
+         PATH: that is the user's choice (NEX_CLI below). -->
     <ComponentGroup Id="CommandLine" Directory="BINFOLDER">
       <Component Id="CommandLineCmd">
         <File Id="NotepadExCmd" Name="notepadex.cmd" Source="installer\bin\notepadex.cmd" KeyPath="yes" />
-        <Environment Id="PathBin" Name="PATH" Value="[BINFOLDER]" Permanent="no" Part="last" Action="set" System="yes" />
       </Component>
       <Component Id="CommandLineWsl">
         <File Id="NotepadExSh" Name="notepadex" Source="installer\bin\notepadex" KeyPath="yes" />
@@ -121,6 +127,10 @@
           <RegistryValue Key="FileAssociations" Name=".txt" Value="NotepadEX.txt" Type="string" />
           <RegistryValue Key="FileAssociations" Name=".md" Value="NotepadEX.md" Type="string" />
         </RegistryKey>
+        <!-- Tells the next version that this one left the PATH to the user:
+             the versions without it always put the commands on the system
+             PATH (NEX_CLI below). -->
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX" Name="CommandLineIsOptional" Value="1" Type="string" />
         <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="NotepadEX"
                        Value="Software\NotepadEX\Capabilities" Type="string" />
       </Component>
@@ -226,11 +236,41 @@
     <WixVariable Id="WixUIBannerBmp" Value="installer\assets\banner.bmp" />
     <WixVariable Id="WixUIDialogBmp" Value="installer\assets\dialog.bmp" />
 
-    <!-- The finish page ticks. Launch is ticked by default; the two file
-         types are opt-in. -->
+    <!-- The `notepadex` and `nex` commands: opt-in, with a tick on the finish
+         page, with NEX_CLI=1 on the command line of msiexec, or later in
+         Preferences > MISC. notepadex.exe itself puts the bin folder on the
+         user's PATH and takes it off (command_line_tools.rs), as the user.
+
+         NEX_CLI starts as 1 for who has the commands: they turned them on
+         (CommandLineTools, written by notepadex.exe), or they upgrade a
+         version that put them on the system PATH, from which the removal of
+         that version takes them. "first": once, so that the installation
+         does not set it again after the wizard. -->
+    <Property Id="NEX_CLI" Secure="yes" />
+    <Property Id="NEX_CLI_USER" Secure="yes">
+      <RegistrySearch Id="CommandLineUser" Root="HKCU" Key="Software\NotepadEX" Name="CommandLineTools" Type="raw" />
+    </Property>
+    <Property Id="NEX_CLI_OPTIONAL" Secure="yes">
+      <RegistrySearch Id="CommandLineOptional" Root="HKLM" Key="Software\NotepadEX" Name="CommandLineIsOptional" Type="raw" />
+    </Property>
+    <SetProperty Id="NEX_CLI" Value="1" After="AppSearch" Sequence="first"
+                 Condition="NOT Installed AND NOT NEX_CLI AND WIX_UPGRADE_DETECTED AND (NEX_CLI_USER=&quot;on&quot; OR NOT NEX_CLI_OPTIONAL)" />
+    <SetProperty Id="NexAddCommands" Sequence="execute" Before="NexAddCommands"
+                 Value="&quot;[#NotepadExExe]&quot; --command-line-tools on" />
+    <CustomAction Id="NexAddCommands" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="NexRemoveCommands" Sequence="execute" Before="NexRemoveCommands"
+                 Value="&quot;[#NotepadExExe]&quot; --command-line-tools off" />
+    <CustomAction Id="NexRemoveCommands" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+
+    <!-- The finish page ticks. Launch is ticked by default; the commands
+         (unless the user has them) and the two file types are opt-in. -->
     <Property Id="NEX_LAUNCH" Value="1" />
     <Property Id="WixShellExecTarget" Value="[#NotepadExExe]" />
     <CustomAction Id="NexLaunch" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" />
+    <CustomAction Id="NexSetCommands" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="immediate" Return="ignore" />
     <CustomAction Id="NexAssociate" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="immediate" Return="ignore" />
 
@@ -250,6 +290,8 @@
       <Custom Action="NexDistrustCert" After="NexUnregisterMenu" Condition="REMOVE~=&quot;ALL&quot;" />
       <Custom Action="NexTrustCert" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="NexRegisterMenu" After="NexTrustCert" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="NexRemoveCommands" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="NexAddCommands" After="InstallFiles" Condition="NOT Installed AND NEX_CLI=&quot;1&quot;" />
       <Custom Action="NexRefreshIcons" Before="InstallFinalize" />
     </InstallExecuteSequence>
 
@@ -259,7 +301,7 @@
 
   <!-- The wizard. It is WiX's WixUI_InstallDir set with its own welcome page
        (which announces the removal of a previous version) and its own finish
-       page (the three ticks). -->
+       page (the four ticks). -->
   <Fragment>
     <UI Id="NexUI">
       <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="9" />
@@ -299,15 +341,17 @@
         <!-- After the bitmap, so the bitmap does not paint over them. -->
         <Control Id="LaunchCheckBox" Type="CheckBox" X="135" Y="112" Width="220" Height="14" Hidden="yes"
                  Property="NEX_LAUNCH" CheckBoxValue="1" Text="!(loc.NexExitLaunch)" ShowCondition="NOT Installed" />
-        <Control Id="MdCheckBox" Type="CheckBox" X="135" Y="130" Width="220" Height="14" Hidden="yes"
+        <Control Id="CliCheckBox" Type="CheckBox" X="135" Y="130" Width="220" Height="14" Hidden="yes"
+                 Property="NEX_CLI" CheckBoxValue="1" Text="!(loc.NexExitCli)" ShowCondition="NOT Installed" />
+        <Control Id="MdCheckBox" Type="CheckBox" X="135" Y="148" Width="220" Height="14" Hidden="yes"
                  Property="NEX_ASSOC_MD" CheckBoxValue="1" Text="!(loc.NexExitMd)" ShowCondition="NOT Installed" />
-        <Control Id="TxtCheckBox" Type="CheckBox" X="135" Y="148" Width="220" Height="14" Hidden="yes"
+        <Control Id="TxtCheckBox" Type="CheckBox" X="135" Y="166" Width="220" Height="14" Hidden="yes"
                  Property="NEX_ASSOC_TXT" CheckBoxValue="1" Text="!(loc.NexExitTxt)" ShowCondition="NOT Installed" />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="50" Transparent="yes" NoPrefix="yes" Text="!(loc.NexExitTitle)" />
         <Control Id="Description" Type="Text" X="135" Y="76" Width="220" Height="30" Transparent="yes" NoPrefix="yes" Text="!(loc.NexExitDescription)" />
-        <Control Id="AssocNote" Type="Text" X="135" Y="172" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes"
+        <Control Id="AssocNote" Type="Text" X="135" Y="190" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes"
                  Text="!(loc.NexExitNote)" ShowCondition="NOT Installed" />
       </Dialog>
 
@@ -343,21 +387,30 @@
       <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
       <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
 
-      <!-- Finish: make NotepadEX the default for the ticked file types, then
-           launch it, then close. Only after an install, never after a repair
-           or a removal. -->
+      <!-- Finish: turn the commands on, or off for who had them, make
+           NotepadEX the default for the ticked file types, then launch it,
+           then close. Only after an install, never after a repair or a
+           removal. -->
       <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="1"
+               Value="&quot;[#NotepadExExe]&quot; --command-line-tools on"
+               Condition="NOT Installed AND NEX_CLI" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="2"
+               Value="&quot;[#NotepadExExe]&quot; --command-line-tools off"
+               Condition="NOT Installed AND NOT NEX_CLI AND WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Event="DoAction" Value="NexSetCommands" Order="3"
+               Condition="NOT Installed AND (NEX_CLI OR WIX_UPGRADE_DETECTED)" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="4"
                Value="&quot;[System64Folder]cmd.exe&quot; /d /s /c &quot;&quot;[#AssociateCmd]&quot; .md&quot;"
                Condition="NOT Installed AND NEX_ASSOC_MD AND NOT NEX_ASSOC_TXT" />
-      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="2"
+      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="5"
                Value="&quot;[System64Folder]cmd.exe&quot; /d /s /c &quot;&quot;[#AssociateCmd]&quot; .txt&quot;"
                Condition="NOT Installed AND NEX_ASSOC_TXT AND NOT NEX_ASSOC_MD" />
-      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="3"
+      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="6"
                Value="&quot;[System64Folder]cmd.exe&quot; /d /s /c &quot;&quot;[#AssociateCmd]&quot; .md .txt&quot;"
                Condition="NOT Installed AND NEX_ASSOC_MD AND NEX_ASSOC_TXT" />
-      <Publish Dialog="NexExitDlg" Control="Finish" Event="DoAction" Value="NexAssociate" Order="4"
+      <Publish Dialog="NexExitDlg" Control="Finish" Event="DoAction" Value="NexAssociate" Order="7"
                Condition="NOT Installed AND (NEX_ASSOC_MD OR NEX_ASSOC_TXT)" />
-      <Publish Dialog="NexExitDlg" Control="Finish" Event="DoAction" Value="NexLaunch" Order="5"
+      <Publish Dialog="NexExitDlg" Control="Finish" Event="DoAction" Value="NexLaunch" Order="8"
                Condition="NOT Installed AND NEX_LAUNCH" />
       <Publish Dialog="NexExitDlg" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
     </UI>

@@ -23,7 +23,7 @@ pub enum Panel {
     ClipboardHistory,
     /// Beyond Notepad++: View > Git > Git Panel.
     Git,
-    /// Beyond Notepad++: View > Git > GitHub Pull Requests and Issues.
+    /// Beyond Notepad++: View > Git > Pull Requests and Issues.
     GitHub,
     /// Beyond Notepad++: View > Markdown Preview.
     MarkdownPreview,
@@ -57,9 +57,15 @@ pub enum Panel {
     Http,
     /// Beyond Notepad++: ? > Help Book (crate::help).
     Help,
+    /// Beyond Notepad++: File > Collaborate > Shared Project
+    /// (crate::collab).
+    SharedProject,
     /// Beyond Notepad++: a panel of a NotepadEX plugin, by number
     /// (crate::nexplugins).
     Plugin(u16),
+    /// A panel of a Notepad++ plugin, by number (crate::npp::panels).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    Npp(u16),
 }
 
 impl Panel {
@@ -75,7 +81,7 @@ impl Panel {
             Panel::Characters => "ASCII Codes Insertion Panel",
             Panel::ClipboardHistory => "Clipboard History",
             Panel::Git => "Git",
-            Panel::GitHub => "GitHub",
+            Panel::GitHub => "Pull Requests",
             Panel::MarkdownPreview => crate::markdown::TITLE,
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
@@ -91,7 +97,9 @@ impl Panel {
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
             Panel::Help => crate::help::TITLE,
+            Panel::SharedProject => crate::collab::PANEL_TITLE,
             Panel::Plugin(n) => crate::nexplugins::panel_def(n).map_or("Plugin", |d| &d.title),
+            Panel::Npp(n) => crate::npp::panels::def(n).map_or("Plugin", |d| &d.name),
         }
     }
 
@@ -121,7 +129,10 @@ impl Panel {
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
             Panel::Help => crate::help::CMD_PANEL,
+            Panel::SharedProject => crate::collab::CMD_PANEL,
             Panel::Plugin(n) => crate::nexplugins::panel_command(n),
+            // its plugin opens it, with a command of its own
+            Panel::Npp(_) => 0,
         }
     }
 
@@ -153,6 +164,7 @@ impl Panel {
             Panel::Hierarchy,
             Panel::Http,
             Panel::Help,
+            Panel::SharedProject,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -163,6 +175,9 @@ impl Panel {
     /// right docks.
     pub fn default_place(self) -> Place {
         use nex_plugin_api::manifest::Place as Asked;
+        if let Panel::Npp(n) = self {
+            return crate::npp::panels::def(n).map_or(Place::Left, |d| d.place);
+        }
         if let Panel::Plugin(n) = self {
             return match crate::nexplugins::panel_def(n).map(|d| d.place) {
                 Some(Asked::Left) => Place::Left,
@@ -177,6 +192,7 @@ impl Panel {
                 | Panel::Project(_)
                 | Panel::Git
                 | Panel::Tests
+                | Panel::SharedProject
         ) {
             Place::Left
         } else if matches!(
@@ -197,6 +213,7 @@ impl Panel {
             Panel::Plugin(n) => {
                 crate::nexplugins::panel_def(n).map_or_else(String::new, |d| d.key.clone())
             }
+            Panel::Npp(n) => crate::npp::panels::def(n).map_or_else(String::new, |d| d.key.clone()),
             p => format!("{p:?}").to_ascii_lowercase(),
         }
     }
@@ -561,6 +578,7 @@ impl App {
                 self.panels.docked_in(side, true),
             ];
             let size = match (side, shown) {
+                (_, Panel::Npp(_)) => self.npp.docking.size(side.index()),
                 (Place::Top | Place::Bottom, Panel::TableView | Panel::Http | Panel::Help) => 280.0,
                 (_, Panel::TableView) => 420.0,
                 (Place::Top | Place::Bottom, Panel::Database) => 320.0,
@@ -573,7 +591,7 @@ impl App {
                 (_, Panel::Git) => 260.0,
                 (_, Panel::GitHub) => 460.0,
                 (_, Panel::Tests) => 320.0,
-                (_, Panel::FolderAsWorkspace) => 250.0,
+                (_, Panel::FolderAsWorkspace | Panel::SharedProject) => 250.0,
                 _ => 220.0,
             };
             let fill = self.theme.bg;
@@ -648,6 +666,8 @@ impl App {
             .iter()
             .copied()
             .filter(|p| self.panels.place(*p) == Place::Float)
+            // those of Notepad++ plugins float in windows of Windows
+            .filter(|p| !matches!(p, Panel::Npp(_)))
             .collect();
         for p in floating {
             let fill = self.theme.bg;
@@ -672,7 +692,11 @@ impl App {
     ) {
         let t = self.theme;
         let half = (place != Place::Float).then_some(second);
-        let caption = dock.caption_in(ui, &shown.key(), shown.title(), place, half, &t);
+        let title = match shown {
+            Panel::Npp(n) => crate::npp::panels::caption(n),
+            p => p.title().to_owned(),
+        };
+        let caption = dock.caption_in(ui, &shown.key(), &title, place, half, &t);
         if caption.close {
             self.panels.close(shown);
             return;
@@ -720,7 +744,9 @@ impl App {
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
                 Panel::Help => crate::help::panel_ui(self, ui),
+                Panel::SharedProject => crate::collab::panel_ui(self, ui),
                 Panel::Plugin(_) => crate::nexplugins::panel_ui(self, ui, shown),
+                Panel::Npp(n) => crate::npp::panel_ui(self, ui, n),
             });
         });
         if place == Place::Float {
@@ -742,11 +768,8 @@ impl App {
                     pos2(x, strip.top()),
                     vec2(g.size().x + 12.0, tabs_h - 2.0),
                 );
-                let resp = ui.interact(
-                    r,
-                    ui.scope_id().with(("dock_tab", p.title())),
-                    Sense::click(),
-                );
+                let resp =
+                    ui.interact(r, ui.scope_id().with(("dock_tab", p.key())), Sense::click());
                 crate::a11y::tab(&resp, p.title(), p == shown);
                 let fill = if p == shown {
                     t.ctrl_bg

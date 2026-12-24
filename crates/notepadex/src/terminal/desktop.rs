@@ -2,6 +2,7 @@
 //! tasks, and the commands of View > Terminal.
 
 use super::layout::{neighbour, Node, BAR};
+use super::screen::Screen;
 use super::session::{Session, Size};
 use super::view::{Act, Pane};
 use super::*;
@@ -10,6 +11,7 @@ use crate::shells::{Kind, Shell};
 use egui::{pos2, Align2, FontId, Rect, Sense, Stroke, Ui};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 /// The terminal's name in the docking manager.
 const DOCK_KEY: &str = "terminal";
@@ -39,6 +41,7 @@ pub struct Terminal {
     /// Tasks run in terminals of their own (crate::tasks), the latest
     /// last.
     tasks: Vec<TaskTerminal>,
+    next_task: u64,
     /// The task terminal shown, else the shells.
     showing: Option<usize>,
     /// The list of shells a new terminal offers, while it is shown.
@@ -47,6 +50,9 @@ pub struct Terminal {
     /// Run Selection starts it.
     last: Option<Shell>,
     pub(super) store: super::saved::Store,
+    /// The shell that others see (crate::collab), and what the caption says
+    /// of it.
+    pub shared: Option<(u64, String)>,
 }
 
 /// Choose a shell: the shells of the machine (crate::shells), one picked
@@ -67,6 +73,7 @@ impl Picker {
 
 /// A task running, or run, in a terminal of its own.
 struct TaskTerminal {
+    id: u64,
     label: String,
     /// The command line, shown in the caption's tooltip.
     command: String,
@@ -96,6 +103,12 @@ impl Terminal {
         }
         let id = self.tabs.get(self.tab)?.active;
         self.panes.get_mut(&id)
+    }
+
+    /// Shell `id`, while it runs.
+    pub fn running(&mut self, id: u64) -> Option<&mut Pane> {
+        let pane = self.panes.get_mut(&id)?;
+        (!pane.session.exited()).then_some(pane)
     }
 
     /// There is a terminal, or a task's output, to close.
@@ -174,7 +187,8 @@ impl Terminal {
 
 /// Starts a task in a terminal of its own: `argv` in `cwd` with `env`.
 /// A finished terminal of the same label is reused unless `new_terminal`;
-/// one still running is shown again unless `concurrent`.
+/// one still running is shown again unless `concurrent`. Returns its id,
+/// and whether it was started now.
 #[allow(clippy::too_many_arguments)]
 pub fn spawn_task(
     app: &mut App,
@@ -188,7 +202,7 @@ pub fn spawn_task(
     hide: crate::tasks::Hide,
     new_terminal: bool,
     concurrent: bool,
-) -> Result<(), String> {
+) -> Result<(u64, bool), String> {
     use crate::tasks::Reveal;
     let t = &mut app.terminal;
     if !concurrent {
@@ -202,11 +216,14 @@ pub fn spawn_task(
                 t.open = true;
                 t.focus = reveal == Reveal::Always;
             }
-            return Ok(());
+            return Ok((t.tasks[i].id, false));
         }
     }
     let session = Session::program(ctx, cwd, t.size, &argv, &env)?;
+    t.next_task += 1;
+    let id = t.next_task;
     let task = TaskTerminal {
+        id,
         label: label.to_string(),
         command: command.to_string(),
         pane: Pane::new(session, None),
@@ -244,12 +261,18 @@ pub fn spawn_task(
         t.open = true;
         t.focus = reveal == Reveal::Always;
     }
-    Ok(())
+    Ok((id, true))
+}
+
+/// The screen of task terminal `id`, for what reads its output.
+pub fn task_screen(app: &App, id: u64) -> Option<Arc<Mutex<Screen>>> {
+    let k = app.terminal.tasks.iter().find(|k| k.id == id)?;
+    Some(k.pane.session.shared())
 }
 
 /// Notes the tasks that ended, and closes those that hide when they do.
-/// Returns the labels and exit codes of those that ended this frame.
-pub fn poll_tasks(app: &mut App) -> Vec<(String, i32)> {
+/// Returns the ids, labels and exit codes of those that ended this frame.
+pub fn poll_tasks(app: &mut App) -> Vec<(u64, String, i32)> {
     use crate::tasks::Hide;
     let mut ended = Vec::new();
     let t = &mut app.terminal;
@@ -257,21 +280,18 @@ pub fn poll_tasks(app: &mut App) -> Vec<(String, i32)> {
         if k.exit.is_none() {
             if let Some(code) = k.pane.session.exit_code() {
                 k.exit = Some(code);
-                ended.push((k.label.clone(), code));
+                ended.push((k.id, k.label.clone(), code));
             }
         }
     }
-    let shown = t
-        .showing
-        .and_then(|i| t.tasks.get(i))
-        .map(|k| k.label.clone());
+    let shown = t.showing.and_then(|i| t.tasks.get(i)).map(|k| k.id);
     t.tasks.retain(|k| {
         !matches!(
             (k.exit, k.hide),
             (Some(_), Hide::Always) | (Some(0), Hide::OnSuccess)
         )
     });
-    t.showing = shown.and_then(|l| t.tasks.iter().position(|k| k.label == l));
+    t.showing = shown.and_then(|id| t.tasks.iter().position(|k| k.id == id));
     ended
 }
 
@@ -430,6 +450,20 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 pub fn open_in(app: &mut App, ctx: &egui::Context, dir: PathBuf) {
     super::saved::bring_back(app, ctx);
     open_picker(app, Some(dir));
+}
+
+/// Starts a shell to share with others (crate::collab), in `dir` or where
+/// new ones start, and shows it. Returns its id.
+pub fn open_shared(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>) -> Option<u64> {
+    super::saved::bring_back(app, ctx);
+    let before = app.terminal.next_id;
+    start(app, ctx, dir, Place::Tab);
+    if app.terminal.next_id == before {
+        return None;
+    }
+    app.terminal.open = true;
+    app.terminal.focus = true;
+    Some(app.terminal.next_id)
 }
 
 /// The folder a new shell starts in: the active document's, else the first
@@ -607,7 +641,8 @@ fn launch(
         }
         return;
     }
-    match new_pane(ctx, dir, shell, app.terminal.size, before) {
+    let size = app.terminal.size;
+    match new_pane(app, ctx, dir, shell, size, before) {
         Ok(pane) => {
             app.terminal.add(pane, place);
             // a server's shell is offered by its folder, not remembered
@@ -619,8 +654,10 @@ fn launch(
     }
 }
 
-/// A shell in a terminal of its own.
+/// A shell in a terminal of its own, with the toolchains of the projects
+/// `dir` is in.
 pub(super) fn new_pane(
+    app: &mut App,
     ctx: &egui::Context,
     dir: Option<PathBuf>,
     shell: &Shell,
@@ -629,8 +666,12 @@ pub(super) fn new_pane(
 ) -> Result<Pane, String> {
     // a remote folder's stand-in is no place to work in
     let dir = dir.filter(|d| nex_core::ssh::locate(d).is_none());
+    let env = match &dir {
+        Some(d) if !is_remote(shell) => crate::toolchains::activated(app, d),
+        _ => Vec::new(),
+    };
     let marked = crate::settings_json::terminal().shell_integration;
-    let session = Session::shell(ctx, dir, size, shell, marked, before)?;
+    let session = Session::shell(ctx, dir, size, shell, &env, marked, before)?;
     Ok(Pane::new(session, Some(shell.clone())))
 }
 
@@ -944,6 +985,16 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             );
             resp.on_hover_text(tip).clicked()
         };
+        if let Some((_, label)) = &app.terminal.shared {
+            if button(
+                ui,
+                "Shared",
+                label,
+                "The others in the session see a terminal of yours. Click to stop sharing it",
+            ) {
+                command = Some(crate::collab::CMD_STOP_TERMINAL);
+            }
+        }
         if button(
             ui,
             "New",
@@ -1020,6 +1071,10 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 if n > 1 {
                     label.push_str(&format!(" ({n})"));
                 }
+                let shared = term.shared.as_ref().map(|s| s.0);
+                if shared.is_some_and(|id| tab.tree.panes().contains(&id)) {
+                    label.push_str(" - shared");
+                }
                 if term.showing.is_none() && term.picker.is_none() && term.tab == i {
                     label = format!("[{label}]");
                 }
@@ -1060,7 +1115,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         app.tab().view.focus = true;
     }
     if let Some(id) = command {
-        run(app, &ctx, id);
+        if crate::collab::handles(id) {
+            crate::collab::run(app, &ctx, id);
+        } else {
+            run(app, &ctx, id);
+        }
     }
 }
 

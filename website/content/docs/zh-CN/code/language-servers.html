@@ -83,7 +83,8 @@ description: NotepadEX 运行语言服务器，提供自动补全、悬停提示
 <p>优先使用 <code>PATH</code> 中的服务器。从程序坞或应用程序菜单启动的应用，得到的 <code>PATH</code> 可能比终端中的短；如果找不到你安装在 <code>~/.cargo/bin</code>、<code>~/go/bin</code> 中或用 nvm 安装的服务器，请在 <code>lsp.json</code> 中将其完整路径填写为 <code>command</code>，或者从终端启动 NotepadEX。</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>网页版没有语言服务器：浏览器无法启动程序。不过语法高亮、基于语法树的函数列表和单词补全仍然可用。</p>
+<p>网页版为 <b>JSON</b>、<b>CSS</b>（SCSS、Less）、<b>HTML</b>、<b>JavaScript</b> 和 <b>TypeScript</b>、<b>TOML</b> 以及 <b>YAML</b> 提供语言服务器。它们是应用的一部分，在浏览器中运行，因此无需安装任何东西，您的文本也不会发送到任何地方。首次打开某种语言的文件时会下载对应的服务器，之后可离线使用。对于 <code>package.json</code> 和 <code>Cargo.toml</code> 等文件，服务器还会从 <code>schemastore.org</code> 下载文件的架构。</p>
+<p>将项目文件夹作为工作区打开后，服务器还会查看其中的其他文件：定义、引用和重命名可以跨文件使用，TypeScript 会读取 <code>node_modules</code> 中软件包的类型。单独打开的文件只按其自身处理。其他语言需要桌面程序，因为浏览器无法启动程序。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

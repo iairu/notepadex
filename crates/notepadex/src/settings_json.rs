@@ -24,9 +24,21 @@
 //! `.editorconfig`, which wins over every setting, as it does over
 //! Preferences.
 //!
+//! NotepadEX's own file sets everything else too: a section for each page of
+//! Preferences and for the View menu ([`prefs`]), and one for each window
+//! that keeps settings of its own ([`stores`]). It wins over what they keep,
+//! and a change made in one of them to a setting that is in the file is
+//! written there ([`write`]). A project's file sets none of these: a folder
+//! from somewhere else must not change the program.
+//!
 //! A language block is found by Zed's name of the language ("C++",
 //! "Shell Script"), by its Language menu name or by its `langs.xml` name
 //! ("cpp"), without regard to case.
+
+mod edit;
+pub mod list;
+pub mod prefs;
+pub mod stores;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -52,6 +64,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
     (
         "hard_tabs",
         "Indent with tab characters instead of spaces",
+        "Indentation",
+    ),
+    (
+        "backspace_unindents",
+        "Backspace in the indent removes a whole level, not one space",
         "Indentation",
     ),
     (
@@ -167,6 +184,7 @@ pub struct Overrides {
     pub use_autoclose: Option<bool>,
     pub syntax_errors: Option<bool>,
     pub line_numbers: Option<bool>,
+    pub backspace_unindents: Option<bool>,
 }
 
 impl Overrides {
@@ -186,7 +204,8 @@ impl Overrides {
             ensure_final_newline_on_save,
             use_autoclose,
             syntax_errors,
-            line_numbers
+            line_numbers,
+            backspace_unindents
         );
     }
 
@@ -290,6 +309,76 @@ fn parse_fonts(v: &Value) -> Result<Fonts, String> {
     Ok(f)
 }
 
+/// What a setting of a window ([`stores`]) holds.
+#[derive(Clone, Copy, Debug)]
+pub enum Kind {
+    Bool,
+    Number(i64, i64),
+    Numbers(&'static [i64]),
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    Decimal(f64, f64),
+    Text,
+    Words(&'static [&'static str]),
+    Strings,
+    /// Its window knows.
+    Any,
+}
+
+impl Kind {
+    /// What it can be set to, in words.
+    pub fn takes(&self) -> String {
+        match self {
+            Kind::Bool => "true or false".into(),
+            Kind::Number(a, b) => format!("a number from {a} to {b}"),
+            Kind::Decimal(a, b) => format!("a number from {a} to {b}"),
+            Kind::Numbers(n) => format!(
+                "one of {}",
+                n.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+            ),
+            Kind::Text => "a text".into(),
+            Kind::Words(w) => format!(
+                "one of {}",
+                w.iter()
+                    .map(|w| Value::from(*w).to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Kind::Strings => "a list of texts".into(),
+            Kind::Any => "a list or an object".into(),
+        }
+    }
+
+    fn check(&self, v: &Value) -> Result<(), String> {
+        let ok = match self {
+            Kind::Bool => v.is_boolean(),
+            Kind::Number(a, b) => v.as_i64().is_some_and(|n| (*a..=*b).contains(&n)),
+            Kind::Decimal(a, b) => v.as_f64().is_some_and(|n| (*a..=*b).contains(&n)),
+            Kind::Numbers(l) => v.as_i64().is_some_and(|n| l.contains(&n)),
+            Kind::Text => v.is_string(),
+            Kind::Words(_) => self.word(v).is_some(),
+            Kind::Strings => v.as_array().is_some_and(|a| a.iter().all(Value::is_string)),
+            Kind::Any => v.is_array() || v.is_object(),
+        };
+        ok.then_some(()).ok_or_else(|| self.takes())
+    }
+
+    /// The word `v` is, as the window writes it.
+    fn word(&self, v: &Value) -> Option<&'static str> {
+        let (Kind::Words(words), Some(v)) = (self, v.as_str()) else {
+            return None;
+        };
+        words.iter().find(|w| w.eq_ignore_ascii_case(v)).copied()
+    }
+}
+
+/// Whether two values say the same: 1 is 1.0.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a.as_f64(), b.as_f64()) {
+        (Some(a), Some(b)) => a == b,
+        _ => a == b,
+    }
+}
+
 /// One `settings.json`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct File {
@@ -354,6 +443,7 @@ fn parse_level(v: &Value) -> Result<Overrides, String> {
     o.ensure_final_newline_on_save = bool_of("ensure_final_newline_on_save")?;
     o.use_autoclose = bool_of("use_autoclose")?;
     o.syntax_errors = bool_of("syntax_errors")?;
+    o.backspace_unindents = bool_of("backspace_unindents")?;
     o.line_numbers = match v.get("gutter") {
         None | Some(Value::Null) => None,
         Some(Value::Object(g)) => match g.get("line_numbers") {
@@ -370,19 +460,38 @@ fn parse_level(v: &Value) -> Result<Overrides, String> {
 /// editor settings. Keys it does not know are left to others (the
 /// formatters) or ignored, as Zed's settings files hold many.
 pub fn parse(text: &str) -> Result<File, String> {
+    from_value(&value_of(text)?)
+}
+
+/// The JSON of a `settings.json`; an empty file is an empty object.
+fn value_of(text: &str) -> Result<Value, String> {
     let stripped = crate::tasks::strip_jsonc(text);
-    if stripped.trim().is_empty() {
-        return Ok(File::default());
+    let stripped = stripped.trim_start_matches('\u{feff}').trim();
+    if stripped.is_empty() {
+        return Ok(Value::Object(Default::default()));
     }
-    let v: Value = serde_json::from_str(&stripped).map_err(|e| e.to_string())?;
+    let v: Value = serde_json::from_str(stripped).map_err(|e| e.to_string())?;
     if !v.is_object() {
         return Err("the settings must be an object".into());
     }
+    Ok(v)
+}
+
+/// [`parse`] for NotepadEX's own file, which sets the program too.
+fn parse_global(text: &str) -> Result<(File, Value), String> {
+    let v = value_of(text)?;
+    let f = from_value(&v)?;
+    prefs::check(&v)?;
+    stores::check(&v)?;
+    Ok((f, v))
+}
+
+fn from_value(v: &Value) -> Result<File, String> {
     let mut f = File {
-        sleep_tabs_after: parse_sleep(&v)?,
-        terminal: parse_terminal(&v)?,
-        fonts: parse_fonts(&v)?,
-        top: parse_level(&v)?,
+        sleep_tabs_after: parse_sleep(v)?,
+        terminal: parse_terminal(v)?,
+        fonts: parse_fonts(v)?,
+        top: parse_level(v)?,
         languages: BTreeMap::new(),
     };
     match v.get("languages") {
@@ -431,6 +540,8 @@ struct Read {
     modified: Option<SystemTime>,
     checked: Instant,
     parsed: Rc<Result<File, String>>,
+    /// The whole of it.
+    root: Rc<Value>,
 }
 
 struct Found {
@@ -445,6 +556,8 @@ struct Cache {
     docs: HashMap<(Option<PathBuf>, &'static str), Found>,
     /// What the project of a document sets, by its path.
     projects: HashMap<PathBuf, Project>,
+    /// The time stamp [`write`] left on NotepadEX's own file.
+    written: Option<SystemTime>,
 }
 
 /// A project's `settings.json`. It is read on another thread: the project
@@ -475,20 +588,89 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
             return r.parsed.clone();
         }
     }
-    let parsed = Rc::new(match std::fs::read_to_string(path) {
-        Ok(text) => parse(&text).map_err(|e| format!("{}: {e}", path.display())),
+    // while the file is broken, what it said last still counts
+    let last = cache.files.get(path);
+    let (parsed, root) = match std::fs::read_to_string(path) {
+        Ok(text) => match parse_global(&text) {
+            Ok((file, root)) => (Ok(file), Rc::new(root)),
+            Err(e) => (
+                match last {
+                    Some(r) if r.parsed.is_ok() => (*r.parsed).clone(),
+                    _ => Err(format!("{}: {e}", path.display())),
+                },
+                last.map(|r| r.root.clone()).unwrap_or_default(),
+            ),
+        },
         // no file: nothing set
-        Err(_) => Ok(File::default()),
-    });
+        Err(_) => (Ok(File::default()), Rc::default()),
+    };
+    let parsed = Rc::new(parsed);
     cache.files.insert(
         path.to_path_buf(),
         Read {
             modified,
             checked: now,
             parsed: parsed.clone(),
+            root,
         },
     );
     parsed
+}
+
+/// All of NotepadEX's own `settings.json`, as last read right.
+pub fn root() -> Rc<Value> {
+    if crate::platform::IS_WEB {
+        return Rc::default();
+    }
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        let path = global_file();
+        read(&mut c, &path);
+        c.files
+            .get(&path)
+            .map(|r| r.root.clone())
+            .unwrap_or_default()
+    })
+}
+
+/// Sets values in NotepadEX's own `settings.json`: only them, whatever else
+/// is in it. It is made when it is not there.
+pub fn write(changes: &[(Vec<&str>, Value)]) -> Result<(), String> {
+    let path = global_file();
+    let said = |e: String| format!("{}: {e}", path.display());
+    let mut text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => TEMPLATE.to_string(),
+        Err(e) => return Err(said(e.to_string())),
+    };
+    // a file with a mistake in it is the user's to mend
+    parse_global(&text).map_err(said)?;
+    for (at, value) in changes {
+        text = edit::set(&text, at, value).map_err(said)?;
+    }
+    parse_global(&text).map_err(said)?;
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(|e| said(e.to_string()))?;
+    }
+    crate::app::write_raw(&crate::profiles::resolve("settings.json"), &text)
+        .map_err(|e| said(e.to_string()))?;
+    let modified = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        c.files.remove(&path);
+        c.docs.clear();
+        c.written = modified;
+    });
+    Ok(())
+}
+
+/// Whether the file at `path` is as [`write`] left it: a tab that shows it
+/// is brought up to date without a question.
+pub fn is_own_write(path: &Path) -> bool {
+    let written = CACHE.with(|c| c.borrow().written);
+    written.is_some()
+        && is_global(path)
+        && std::fs::metadata(path).and_then(|m| m.modified()).ok() == written
 }
 
 /// What the project of the document `path` sets, as last read. The first
@@ -648,10 +830,24 @@ pub fn saved(app: &mut App, path: &Path) {
     if path.file_name().is_none_or(|n| n != "settings.json") {
         return;
     }
-    CACHE.with(|c| *c.borrow_mut() = Cache::default());
-    let error = std::fs::read_to_string(path)
-        .ok()
-        .and_then(|text| parse(&text).err());
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        c.docs.clear();
+        c.projects.clear();
+        for r in c.files.values_mut() {
+            // read again, but not forgotten: it may be broken now
+            r.checked = Instant::now().checked_sub(RECHECK).unwrap_or(r.checked);
+            r.modified = None;
+        }
+    });
+    let global = is_global(path);
+    let error = std::fs::read_to_string(path).ok().and_then(|text| {
+        if global {
+            parse_global(&text).err()
+        } else {
+            parse(&text).err()
+        }
+    });
     let ours = |m: &str| m.starts_with(ERROR_PREFIX);
     match error {
         Some(e) => {
@@ -667,7 +863,49 @@ pub fn saved(app: &mut App, path: &Path) {
     }
 }
 
+/// Whether `path` is NotepadEX's own file, however it is written.
+pub fn is_global(path: &Path) -> bool {
+    let ours = global_file();
+    path == ours || matches!((path.canonicalize(), ours.canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
+
 const ERROR_PREFIX: &str = "Settings not applied: ";
+
+/// A `settings.json` for, or from, someone else: without what is this
+/// device's or could start programs or let others in, and without the
+/// places on this device. The user's formatters stay
+/// (`profiles::bundle::Bundle::warnings` says so).
+pub fn shareable(text: &str) -> String {
+    let Ok(root) = value_of(text) else {
+        return text.to_string();
+    };
+    let mut out = text.to_string();
+    let mut take = |path: &[&str]| {
+        // what cannot be taken out must not go along
+        out = edit::remove(&out, path).unwrap_or_default();
+    };
+    let private = stores::STORES.iter().filter(|s| s.private);
+    let private = private
+        .map(|s| s.section)
+        .chain(prefs::PRIVATE.iter().copied());
+    let mut gone: Vec<&str> = Vec::new();
+    for section in private.filter(|s| root.get(s).is_some()) {
+        take(&[section]);
+        gone.push(section);
+    }
+    let ours = |s: &str| {
+        prefs::all().iter().any(|p| p.section == s) || stores::STORES.iter().any(|t| t.section == s)
+    };
+    let sections = root.as_object().into_iter().flatten();
+    for (section, values) in sections.filter(|(s, _)| ours(s) && !gone.contains(&s.as_str())) {
+        for (name, value) in values.as_object().into_iter().flatten() {
+            if value.as_str().is_some_and(crate::profiles::is_path) {
+                take(&[section, name]);
+            }
+        }
+    }
+    out
+}
 
 // ----- applying them ---------------------------------------------------------------
 
@@ -680,6 +918,9 @@ pub fn indent(o: &Overrides, base: crate::typing::Indent) -> crate::typing::Inde
     }
     if let Some(hard) = o.hard_tabs {
         i.spaces = !hard;
+    }
+    if let Some(on) = o.backspace_unindents {
+        i.backspace_unindents = on;
     }
     i
 }
@@ -734,9 +975,13 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
 // Settings > Preferences; a "languages" block applies to one language only,
 // and a file's .editorconfig wins over both. A project's own
 // .zed/settings.json applies on top of this file.
+//
+// Everything in Preferences and the View menu can be set here too, and wins
+// over it. Preferences > All settings lists what there is, with its value now.
 {
   // "tab_size": 4,
   // "hard_tabs": false,
+  // "backspace_unindents": false,
   // "auto_indent": true,
   // "soft_wrap": "none",            // "editor_width", "preferred_line_length"
   // "preferred_line_length": 80,
@@ -752,6 +997,9 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "formatter": "auto",
   // "sleep_tabs_after": 10,         // minutes, 0: never
   // "terminal": { "shell_integration": true, "restore": true },
+  // "tab_bar": { "vertical": true },
+  // "dark_mode": { "mode": "system" },
+  // "view": { "minimap": true, "word_wrap": false },
   "languages": {
     // "Python": { "tab_size": 4, "format_on_save": "on" },
     // "Makefile": { "hard_tabs": true },
@@ -780,6 +1028,19 @@ pub fn edit_global(app: &mut App, ctx: &egui::Context) {
     app.open_path(&path);
 }
 
+/// The keys of the windows with settings of their own: key, what it does and
+/// the window.
+fn window_keys() -> &'static [(String, &'static str, &'static str)] {
+    static KEYS: std::sync::OnceLock<Vec<(String, &str, &str)>> = std::sync::OnceLock::new();
+    KEYS.get_or_init(|| {
+        let of = |s: &'static stores::Store| {
+            let keys = s.keys.iter();
+            keys.map(|(k, _, _, what)| (format!("{}.{k}", s.section), *what, s.window))
+        };
+        stores::STORES.iter().flat_map(of).collect()
+    })
+}
+
 /// The `settings.json` keys that hold every word of `query` (lower case)
 /// in their name or what they do: (key, what it does).
 pub fn search(query: &str) -> Vec<(&'static str, &'static str)> {
@@ -787,13 +1048,15 @@ pub fn search(query: &str) -> Vec<(&'static str, &'static str)> {
     if words.is_empty() {
         return Vec::new();
     }
-    KEYS.iter()
-        .filter(|(key, what, page)| {
-            let hay =
-                format!("{key} {} {what} {page}", key.replace(['_', '.'], " ")).to_lowercase();
-            words.iter().all(|w| hay.contains(w))
-        })
-        .map(|(k, w, _)| (*k, *w))
+    let hit = |key: &str, what: &str, page: &str| {
+        let hay = format!("{key} {} {what} {page}", key.replace(['_', '.'], " ")).to_lowercase();
+        words.iter().all(|w| hay.contains(w))
+    };
+    let own = KEYS.iter().filter(|(k, w, p)| hit(k, w, p));
+    let own = own.map(|(k, w, _)| (*k, *w));
+    // what has a control on a page is found there
+    let windows = window_keys().iter().filter(|(k, w, p)| hit(k, w, p));
+    own.chain(windows.map(|(k, w, _)| (k.as_str(), *w)))
         .collect()
 }
 

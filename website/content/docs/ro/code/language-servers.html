@@ -83,7 +83,8 @@ description: NotepadEX rulează și instalează servere de limbaj pentru complet
 <p>Un server din <code>PATH</code> este folosit primul. Aplicațiile pornite din Dock sau din meniul de aplicații pot primi un <code>PATH</code> mai scurt decât terminalul tău; dacă un server instalat în <code>~/.cargo/bin</code>, <code>~/go/bin</code> sau cu nvm nu este găsit, dă-i calea completă ca <code>command</code> în <code>lsp.json</code> sau pornește NotepadEX dintr-un terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Aplicația web nu are servere de limbaj: un browser nu poate porni programe. Evidențierea sintaxei, Lista funcțiilor din arborele sintactic și completarea cuvintelor funcționează în continuare.</p>
+<p>Aplicația web are servere de limbaj pentru <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> și <b>TypeScript</b>, <b>TOML</b> și <b>YAML</b>. Fac parte din aplicație și rulează în browser, așa că nu este nimic de instalat, iar textul nu este trimis nicăieri. Un server este descărcat prima dată când deschideți un fișier în limbajul lui, apoi funcționează și offline. Pentru fișiere ca <code>package.json</code> și <code>Cargo.toml</code>, serverul descarcă și schema fișierului de la <code>schemastore.org</code>.</p>
+<p>Dacă deschideți dosarul proiectului ca spațiu de lucru, serverele se uită și în celelalte fișiere ale lui: definițiile, referințele și redenumirea trec de la un fișier la altul, iar TypeScript citește tipurile pachetelor din <code>node_modules</code>. Un fișier deschis separat este tratat de sine stătător. Celelalte limbaje au nevoie de programul desktop, pentru că un browser nu poate porni programe.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

@@ -1,0 +1,69 @@
+<!--
+title: Everything in one window
+seo: Diagrams, notes and logs in one window
+description: Open each part of the NotepadEX screenshot yourself: Explorer, draw.io, Excalidraw, live Markdown, log viewer and Graph View, by menu or command palette.
+-->
+<p>This is one NotepadEX window with a diagram, a drawing, a note and a log open side by side, the Explorer on the left and the graph of the notes on the right. Nothing in it needs a plugin. This page shows how to open each part, from the menus and from the <a href="/docs/customize/title-bar-and-palette/">command palette</a>.</p>
+<figure><img src="/docs-img/workspace.webp" alt="NotepadEX in dark mode: the Explorer on the left, a draw.io diagram above an Excalidraw drawing, a Markdown note and a log file in split views, and the Graph View on the right"><figcaption>Six parts of NotepadEX in one window.</figcaption></figure>
+
+<h2>Every part and its command</h2>
+<p>Press <kbd>Ctrl+Shift+P</kbd>, type a few letters of the name in the last column and press <kbd>Enter</kbd>.</p>
+<table>
+<thead><tr><th>In the screenshot</th><th>In the menus</th><th>In the command palette</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, left</td><td><b>View &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">draw.io diagram</a>, top</td><td><b>File &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Excalidraw drawing</a>, bottom left</td><td><b>File &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Live Markdown</a>, bottom right</td><td><b>View &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Log viewer</a>, below the note</td><td><b>View &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, right</td><td><b>View &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Split views</a></td><td><b>View &gt; Move/Clone Current Document &gt; Move to Other View</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p>Choose <b>File &gt; Open Folder as Workspace...</b> (<code>File: Open Folder as Workspace...</code>) and pick a folder. The Explorer opens with its files. <b>View &gt; Explorer (Folder as Workspace)</b> shows and hides it afterwards.</p>
+<ul>
+<li><b>Open Editors</b> lists the open documents. The badge counts the unsaved ones, which have a dot.</li>
+<li>The folder tree has the name of your folder. Click a file to open it.</li>
+<li><b>Outline</b> and <b>Timeline</b>, at the bottom, start folded up. Click one to see the symbols of the current file or its earlier versions.</li>
+</ul>
+<p>More in <a href="/docs/files/workspace-and-projects/">Workspace and projects</a>.</p>
+
+<h2 id="drawio">draw.io diagram</h2>
+<p>Open a <code>.drawio</code> file like any other, or start one with <b>File &gt; New draw.io Diagram</b>. The shapes are on the left, the pages below the diagram, and the colours, lines and <b>Layers</b> on the right. The <b>Panels</b> button (<code>Diagram: Show / Hide Panels</code>) hides both sides. <b>Light</b> (<code>Diagram: Light Canvas On / Off</code>) changes the background, and <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) shows the XML.</p>
+
+<h2 id="excalidraw">Excalidraw drawing</h2>
+<p>Open an <code>.excalidraw</code> file, or choose <b>File &gt; New Excalidraw Drawing</b>. Press <kbd>P</kbd> for the pen used in the screenshot, <kbd>A</kbd> for an arrow and <kbd>T</kbd> for text. The panel on the right sets the stroke, fill, sloppiness, edges and arrow type of the next shape, or of the selected one.</p>
+<p>More on both in <a href="/docs/files/excalidraw-and-drawio/">Excalidraw and draw.io</a>.</p>
+
+<h2 id="markdown">Live Markdown editing</h2>
+<p>Open a <code>.md</code> file and press <kbd>Ctrl+Shift+M</kbd>, or choose <b>View &gt; Live Markdown Editing</b>. Headings, lists and tables are shown as they will look, and the line with the caret shows its Markdown. <b>View &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) shows and hides the bar above the note.</p>
+<p>The colours in the margin are the change history: orange for lines not saved yet, green for saved ones. More in <a href="/docs/notes/live-markdown/">Live Markdown editing</a>.</p>
+
+<h2 id="log">Log viewer</h2>
+<p>Open the log and choose <b>View &gt; Log Viewer</b>. The buttons at the top count the lines of each level, and a click hides that level: in the screenshot <b>Info</b> is off, so the errors and warnings remain. These commands work in it:</p>
+<table>
+<thead><tr><th>To</th><th>In the viewer</th><th>In the command palette</th></tr></thead>
+<tbody>
+<tr><td>Merge in another log by time</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Go to a time</td><td>The <b>Go to</b> field (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Go to the next or previous error</td><td>The two <b>Error</b> buttons</td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Colour words or lines</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Show every line again</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>More in <a href="/docs/files/log-viewer/">Log viewer</a>.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Open the folder with your notes, then choose <b>View &gt; Graph View</b>. Every dot is a note and every line a link; click a dot to open its note. The <b>Local</b> button, or <b>View &gt; Local Graph</b> (<code>View: Local Graph</code>), shows only the notes near the current one. The button with two arrows (<code>Graph: Large Graph</code>) enlarges the graph over the window.</p>
+<p>More in <a href="/docs/notes/linked-notes-and-graph/">Links, tags and the graph</a>.</p>
+
+<h2 id="split">Put them side by side</h2>
+<ol class="steps" data-howto="Arrange documents side by side in NotepadEX">
+<li>Open the documents. Each one gets a tab.</li>
+<li>Drag a tab to the left, right, top or bottom edge of a view. A highlight shows where it will go.</li>
+<li>Let go, and drag the bars between the views to size them.</li>
+<li>Drag a panel, such as the Explorer or the Graph View, by its title to another side of the window.</li>
+</ol>
+<p>From the keyboard, <code>View: Move/Clone Current Document: Move to Other View</code> moves the document and <kbd>F8</kbd> (<code>View: Focus on Another View</code>) goes to the next view. More in <a href="/docs/editing/tabs-and-views/">Tabs and split views</a>.</p>

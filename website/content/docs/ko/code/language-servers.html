@@ -83,7 +83,8 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 <p><code>PATH</code>에 있는 서버를 먼저 씁니다. Dock이나 응용 프로그램 메뉴에서 시작한 앱은 터미널보다 짧은 <code>PATH</code>를 받을 수 있습니다. <code>~/.cargo/bin</code>, <code>~/go/bin</code>에 설치했거나 nvm으로 설치한 서버를 찾지 못하면, <code>lsp.json</code>의 <code>command</code>에 전체 경로를 적거나 터미널에서 NotepadEX를 시작하세요.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>웹 앱에는 언어 서버가 없습니다. 브라우저는 프로그램을 시작할 수 없기 때문입니다. 구문 강조, 구문 트리 기반 함수 목록, 단어 자동 완성은 그대로 동작합니다.</p>
+<p>웹 앱에는 <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b>와 <b>TypeScript</b>, <b>TOML</b>, <b>YAML</b>용 언어 서버가 있습니다. 모두 앱의 일부이며 브라우저 안에서 실행되므로 설치할 것이 없고 텍스트가 어디로도 전송되지 않습니다. 서버는 해당 언어의 파일을 처음 열 때 내려받고, 그 뒤로는 오프라인에서도 작동합니다. <code>package.json</code>이나 <code>Cargo.toml</code> 같은 파일은 서버가 <code>schemastore.org</code>에서 파일의 스키마도 내려받습니다.</p>
+<p>프로젝트 폴더를 작업 영역으로 열면 서버가 그 안의 다른 파일도 살펴봅니다. 정의, 참조, 이름 바꾸기가 파일 사이에서 작동하고, TypeScript는 <code>node_modules</code>에 있는 패키지의 타입을 읽습니다. 따로 연 파일은 그 파일만 따로 다룹니다. 브라우저는 프로그램을 시작할 수 없으므로 다른 언어에는 데스크톱 프로그램이 필요합니다.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

@@ -2,7 +2,7 @@
 # of every page and checks what the finish page ticks do. Needs an elevated
 # shell on a desktop session, with NotepadEX not installed.
 #
-#   pwsh installer/test/wizard.ps1 dist/NotepadEX-dev-x64.msi target/installer/NotepadEX-old-x64.msi dist/wizard
+#   pwsh installer/test/wizard.ps1 dist/NotepadEX-dev-windows-x64.msi target/installer/NotepadEX-old-windows-x64.msi dist/wizard
 #
 # It runs the wizard twice: a first install of the older package with every
 # tick off, then this package, which upgrades it, with every tick on.
@@ -124,7 +124,10 @@ function Invoke-Wizard([string]$Package, [string]$Prefix, [bool]$TickAll) {
     $page = Wait-Control 'Finish' 300
     $launch = (Wait-Control 'Launch NotepadEX').Control
     Assert (Get-Ticked $launch) "$Prefix`: the launch tick is on by default"
+    $commands = (Wait-Control 'Install the notepadex and nex commands').Control
+    Assert (-not (Get-Ticked $commands)) "$Prefix`: the commands are not ticked by default"
     if ($TickAll) {
+        Tick $commands
         Tick (Wait-Control 'Open .md files with NotepadEX').Control
         Tick (Wait-Control 'Open .txt files with NotepadEX').Control
     } else {
@@ -137,22 +140,28 @@ function Invoke-Wizard([string]$Package, [string]$Prefix, [bool]$TickAll) {
     Assert ($setup.ExitCode -eq 0) "$Prefix`: Setup ended with exit code 0"
 }
 
+function Test-Commands {
+    @([Environment]::GetEnvironmentVariable('PATH', 'User') -split ';' | Where-Object { $_.TrimEnd('\') -eq "$env:ProgramFiles\NotepadEX\bin" }).Count -eq 1
+}
 Invoke-Wizard $Older 'install' $false
+Assert (-not (Test-Commands)) 'with their tick off the notepadex and nex commands are not installed'
 Assert ($null -eq (Get-Process notepadex -ErrorAction SilentlyContinue)) 'with the launch tick off NotepadEX did not start'
 Assert (-not (Test-Path 'HKCU:\Software\Classes\.md')) 'with the file type ticks off .md is untouched'
 
 Register-CimIndicationEvent -Query "SELECT * FROM Win32_ProcessStartTrace WHERE ProcessName = 'notepadex.exe'" -SourceIdentifier NexStart
 Invoke-Wizard $Msi 'upgrade' $true
 Assert (Select-String -Path "$Out\upgrade.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the previous version'
+Assert (Test-Commands) 'the tick installed the notepadex and nex commands'
 foreach ($ext in '.md', '.txt') {
     $progid = (Get-ItemProperty "HKCU:\Software\Classes\$ext" -ErrorAction SilentlyContinue).'(default)'
     Assert ($progid -eq "NotepadEX$ext") "the $ext tick made NotepadEX$ext the user's choice"
 }
 # The CI runners have no GPU, so NotepadEX may start and close again before
-# a process list sees it: check the process start events instead.
+# a process list sees it: check the process start events instead. The first
+# one is the finish page setting up the commands (--command-line-tools).
 $started = $null
 foreach ($i in 1..100) {
-    $started = Get-Event -SourceIdentifier NexStart -ErrorAction SilentlyContinue | Select-Object -First 1
+    $started = Get-Event -SourceIdentifier NexStart -ErrorAction SilentlyContinue | Select-Object -Skip 1 -First 1
     if ($started) { break }
     Start-Sleep -Milliseconds 200
 }
@@ -165,5 +174,6 @@ Start-Sleep -Seconds 1
 
 $remove = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart'
 Assert ($remove.ExitCode -eq 0) 'NotepadEX was removed again'
+Assert (-not (Test-Commands)) 'the notepadex and nex commands were removed too'
 Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
 Write-Host 'The wizard passed.'

@@ -1,9 +1,10 @@
 <!--
 title: HTTP client
 seo: HTTP client for .http files
-description: Write HTTP requests in a .http file, send them from the editor and read the response beside them, with variables, environments, GraphQL and cURL.
+description: Write HTTP requests in a .http file, send them from the editor and read the response beside them, with WebSocket, gRPC, test scripts, variables and cURL.
 -->
 <p>Write HTTP requests in a <code>.http</code> or <code>.rest</code> file, send them from the editor and read the response beside them. The format is the one of the REST Client extension of VS Code and the HTTP Client of the JetBrains IDEs, so most of their files work as they are.</p>
+<figure><img src="/docs-img/http-client.webp" alt="A .http file with three requests, a green arrow beside each, and the JSON response of one of them in the HTTP Response panel"><figcaption>Requests in a .http file, and the response beside them.</figcaption></figure>
 <pre><code>@page = 2
 
 ### Log in
@@ -35,8 +36,60 @@ Authorization: Bearer {{login.response.body.$.token}}</code></pre>
 <tr><td><code># @no-redirect</code></td><td>Shows a redirect instead of following it</td></tr>
 <tr><td><code># @timeout 5</code></td><td>The seconds to wait, 120 without it</td></tr>
 <tr><td><code># @no-cookie-jar</code></td><td>Sends and keeps no cookies</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Describes a gRPC service</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Where the imports of that file are looked for</td></tr>
 </tbody>
 </table>
+
+<h2 id="http2" data-en>HTTP/2</h2>
+<p>An <code>https</code> server that has HTTP/2 is spoken to with it, others with HTTP/1.1. Write <code>HTTP/1.1</code> or <code>HTTP/2</code> after the address to choose, as in <code>GET https://example.com/ HTTP/2</code>. The panel shows which one was used.</p>
+
+<h2 id="websocket" data-en>WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> on a line stands between messages, and <code>=== wait-for-server</code> waits for an answer before the next one. The panel shows the messages of both sides as they come. The connection stays open: type more messages in the box below, send them with <kbd>Ctrl+Enter</kbd>, and press <b>Disconnect</b> when you are done. <b>Send All Requests in File</b> closes it after the last message.</p>
+
+<h2 id="grpc" data-en>gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>The address ends with the service and the method, the headers are the metadata, and the message is JSON. Without <code># @proto</code> the server is asked to describe itself (server reflection). Write <code>grpcs://</code> before the address for an encrypted connection. Methods with streams work too: several messages stand between <code>===</code>, and the answers show as they come.</p>
+
+<h2 id="scripts" data-en>Scripts that check the answers</h2>
+<p>JavaScript in <code>&gt; {% ... %}</code> after a request gets its response. In <code>&lt; {% ... %}</code> before the request it runs before it is sent. <code>&gt; ./check.js</code> runs a file.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>The <b>Tests</b> page of the panel shows which tests passed, what the scripts logged and the variables they set. How many passed also stands after the line of the request.</p>
+<table>
+<thead><tr><th>In a script</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>A test, which fails when the function throws</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Throws when the condition is false</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Writes to the <b>Tests</b> page</td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Sets a variable for all later requests, until NotepadEX is closed</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Sets a variable for this request only</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>The answer; the body is an object when it is JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>One of its headers</td></tr>
+<tr><td><code>response.messages</code></td><td>The messages of a WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>How a gRPC call ended, such as <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Scripts reach no files and no network, and are stopped after 10 seconds.</p>
 
 <h2>Variables</h2>
 <p>A name in double braces is looked up in the file (<code>@name = value</code>), then in the chosen environment. A variable without a value is an error, not an empty text.</p>
@@ -74,8 +127,8 @@ Authorization: Bearer {{login.response.body.$.token}}</code></pre>
 
 <h2>Limits</h2>
 <ul>
-<li>Requests use HTTP/1.1, and certificates have to be valid.</li>
+<li>Certificates have to be valid, and there is no HTTP/3.</li>
 <li>Up to 50 MB of a body are kept.</li>
-<li>Scripts of the JetBrains client are left out, and the panel says so.</li>
-<li>In the web app the browser sends the requests, so they only reach servers that allow it (CORS).</li>
+<li>Lines of the JetBrains client that write the response to a file (<code>&gt;&gt; file</code>) are left out, and the panel says so.</li>
+<li>In the web app the browser sends the requests, so they only reach servers that allow it (CORS). A browser cannot send gRPC, or headers with a WebSocket.</li>
 </ul>

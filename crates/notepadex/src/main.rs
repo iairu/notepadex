@@ -3,18 +3,19 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
-// Zed's agent panel and inline assistant with Ollama (the desktop app;
-// the web app has the same commands, which do nothing).
-#[cfg(not(target_arch = "wasm32"))]
-mod agent;
-#[cfg(target_arch = "wasm32")]
-#[path = "agent/web.rs"]
+mod a11y_text;
+#[cfg(any(test, target_arch = "wasm32"))]
+mod a11y_web;
+// Zed's agent panel and inline assistant. (Programs, which external agents
+// and MCP servers are, do not run in the web app.)
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod agent;
 mod ai_complete;
 mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;
+mod autoscroll;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
@@ -22,6 +23,8 @@ mod bidi;
 mod boost_regex;
 mod brackets;
 mod breadcrumbs;
+#[cfg(not(target_arch = "wasm32"))]
+mod build_errors;
 mod bundled_plugins;
 mod canvas;
 mod chrome;
@@ -29,6 +32,7 @@ mod clipper;
 mod cloud;
 mod cmdline;
 mod collab;
+mod command_line_tools;
 mod commands;
 mod compare;
 mod config;
@@ -89,6 +93,7 @@ mod freeze;
 mod front_matter;
 mod function_list;
 mod git;
+mod grammar;
 mod hash;
 mod helix;
 mod help;
@@ -97,8 +102,10 @@ mod hierarchy;
 mod http_client;
 mod http_net;
 mod http_panel;
+mod http_script;
 mod huge_view;
 mod image_view;
+mod ink;
 mod integrations;
 mod kanban;
 mod keymap;
@@ -107,7 +114,6 @@ mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
-mod local_history;
 mod log_viewer;
 mod lsp;
 mod lsp_features;
@@ -128,10 +134,14 @@ mod monitor;
 mod motion;
 mod multibuffer;
 mod multiwindow;
+mod native_for;
 mod native_lang;
 mod navigation;
 mod netpath;
 mod nexplugins;
+#[cfg(not(target_arch = "wasm32"))]
+mod note_audio;
+mod note_links;
 mod note_meta;
 mod note_props;
 mod note_query;
@@ -162,6 +172,8 @@ mod profiles;
 mod python_env;
 mod redraw;
 mod remote;
+#[cfg(not(target_arch = "wasm32"))]
+mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
@@ -176,9 +188,9 @@ mod settings_json;
 mod sftp;
 #[cfg(windows)]
 mod shell_menu;
-#[cfg(not(target_arch = "wasm32"))]
 mod shells;
 mod shortcuts;
+mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
 mod spell;
@@ -187,6 +199,7 @@ mod sticky;
 mod structural;
 mod styler;
 mod switcher;
+mod symbol_fonts;
 mod syntax;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
@@ -201,6 +214,8 @@ mod theme;
 mod todo;
 mod tool_panels;
 mod toolbar;
+#[cfg(not(target_arch = "wasm32"))]
+mod toolchains;
 mod tray;
 mod typing;
 mod udl;
@@ -237,6 +252,10 @@ fn main() -> eframe::Result {
     }
     // `-action=convert`: UMLet diagrams to other formats, as UMLet does
     if let Some(code) = umlet::cli::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
+    }
+    // the installer's tick for the notepadex and nex commands
+    if let Some(code) = command_line_tools::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
         std::process::exit(code);
     }
     // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
@@ -313,6 +332,7 @@ fn main() -> eframe::Result {
     }
     let options = eframe::NativeOptions {
         viewport,
+        dithering: repaint::DITHERING,
         ..Default::default()
     };
     startup::mark("window icon");
@@ -363,6 +383,7 @@ fn main() {
             .expect("the page has no <canvas id=\"notepadex\">");
         // the documents of the last visit
         platform::web_store::load().await;
+        platform::web_extensions::load().await;
         let runner = eframe::WebRunner::new();
         let result = runner
             .start(

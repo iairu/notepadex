@@ -12,7 +12,17 @@
 //! The session follows every thread of the program and which of them are
 //! stopped; one is selected, and the call stack, the variables and the step
 //! commands are its.
+//!
+//! An adapter may run on a server, in a container or in a WSL distro
+//! ([`AdapterStart::server`], `there`): it is given the paths files have
+//! there, and what it says of files comes back as the editor names them.
 
+mod low_level;
+
+pub use low_level::{parse_address, Access, DataBreakpoint, DataTarget, Instruction, Memory};
+
+use crate::there::{self, Paths};
+use nex_core::ssh::Server;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -36,6 +46,10 @@ pub struct AdapterStart {
     pub cwd: Option<PathBuf>,
     /// Connect to this address instead of talking over stdio.
     pub tcp: Option<(String, u16, Option<Duration>)>,
+    /// Where it runs, when not on this computer: the program, its folder
+    /// and the address are that server's then, and so are the paths in the
+    /// session's configuration.
+    pub server: Option<Server>,
 }
 
 /// A debug session to start.
@@ -130,6 +144,14 @@ pub struct Capabilities {
     pub log_points: bool,
     pub set_variable: bool,
     pub set_expression: bool,
+    /// Can stop when a value changes.
+    pub data_breakpoints: bool,
+    pub read_memory: bool,
+    pub write_memory: bool,
+    pub disassemble: bool,
+    pub instruction_breakpoints: bool,
+    /// Can step a single machine instruction.
+    pub step_instructions: bool,
 }
 
 /// A watch expression and its value in the selected frame.
@@ -177,6 +199,31 @@ pub enum Command {
         expression: String,
         value: String,
     },
+    /// Step over, and into, one machine instruction.
+    NextInstruction,
+    StepInstruction,
+    /// Stop when a value changes, or is read.
+    WatchData(DataTarget, Access),
+    /// Take a data breakpoint away, by its key.
+    UnwatchData(u64),
+    /// Read memory at an address or an expression.
+    Memory {
+        at: String,
+        /// The reference `at` had, when it need not be worked out again.
+        reference: Option<String>,
+        offset: i64,
+        count: usize,
+    },
+    WriteMemory(u64, Vec<u8>),
+    /// The instructions around an address or an expression: how many
+    /// below it, and from it on.
+    Disassemble {
+        at: String,
+        before: usize,
+        after: usize,
+    },
+    /// The breakpoints on instructions changed.
+    InstructionBreakpoints(Vec<u64>),
     Stop,
 }
 
@@ -188,6 +235,8 @@ pub struct Frame {
     pub path: Option<PathBuf>,
     /// 1-based.
     pub line: usize,
+    /// The address of the instruction it is at.
+    pub pointer: Option<u64>,
 }
 
 /// A variable (or a scope, which has children only).
@@ -202,6 +251,9 @@ pub struct Variable {
     pub evaluate_name: Option<String>,
     /// The adapter says that it cannot be changed.
     pub read_only: bool,
+    /// The adapter's reference to its memory: for a pointer, what it
+    /// points to.
+    pub memory: Option<String>,
 }
 
 impl Variable {
@@ -222,6 +274,10 @@ impl Variable {
                 .filter(|e| !e.is_empty())
                 .map(str::to_string),
             read_only,
+            memory: v["memoryReference"]
+                .as_str()
+                .filter(|m| !m.is_empty())
+                .map(str::to_string),
         }
     }
 }
@@ -243,6 +299,8 @@ pub enum Update {
         /// The scopes of that frame, with their variables.
         scopes: Vec<(Variable, Vec<Variable>)>,
         exception: Option<ExceptionInfo>,
+        /// The value a data breakpoint stopped on: `count: 3 → 4`.
+        changed: Option<String>,
     },
     /// The threads of the program, and the selected one.
     Threads(Vec<Thread>, i64),
@@ -252,6 +310,17 @@ pub enum Update {
     Refreshed(i64, Vec<(Variable, Vec<Variable>)>),
     /// A value could not be changed, and why.
     NotSet(String),
+    /// A data breakpoint could not be set or removed, and why.
+    NotWatched(String),
+    DataBreakpoints(Vec<DataBreakpoint>),
+    /// What was read, or why nothing was.
+    Memory(Result<Memory, String>),
+    /// Memory read before may be another now.
+    MemoryChanged,
+    /// The instructions around an address, and the address.
+    Disassembly(Result<(u64, Vec<Instruction>), String>),
+    /// Which breakpoints on instructions are set.
+    InstructionBreakpoints(Vec<(u64, bool)>),
     /// The scopes of another frame.
     Scopes(i64, Vec<(Variable, Vec<Variable>)>),
     /// The children of a variable.
@@ -271,7 +340,7 @@ pub enum Update {
     Ended(Option<String>),
 }
 
-enum In {
+pub(crate) enum In {
     Ui(Command),
     Event(String, Value),
     Reverse(i64, String, Value),
@@ -288,12 +357,57 @@ pub struct Connection {
     seq: Mutex<i64>,
     pending: Pending,
     child: Option<Child>,
+    /// What runs on a server for it.
+    there: Vec<there::Process>,
+    /// The last the adapter wrote to its error output.
+    said: Said,
+}
+
+/// The last lines of an error output.
+pub(crate) type Said = Arc<Mutex<Vec<String>>>;
+
+/// Passes the error output of an adapter on as output of the session.
+pub(crate) fn follow_errors(from: impl Read + Send + 'static, tx: Sender<In>, said: Said) {
+    std::thread::spawn(move || {
+        for line in BufReader::new(from).lines().map_while(Result::ok) {
+            if line.starts_with("Warning: Permanently added") {
+                continue; // ssh, of a new server
+            }
+            if let Ok(mut s) = said.lock() {
+                if s.len() == 5 {
+                    s.remove(0);
+                }
+                s.push(line.clone());
+            }
+            let _ = tx.send(In::Event(
+                "output".into(),
+                json!({"category": "stderr", "output": format!("{line}\n")}),
+            ));
+        }
+    });
+}
+
+/// `e`, with what the adapter said last.
+pub(crate) fn with_said(e: String, said: &Said) -> String {
+    // its last words may still be on the way
+    std::thread::sleep(Duration::from_millis(100));
+    let said = said.lock().map(|s| s.join("\n")).unwrap_or_default();
+    if said.trim().is_empty() {
+        e
+    } else {
+        format!("{e}\n{said}")
+    }
 }
 
 impl Connection {
     /// Starts or connects to the adapter; incoming events and reverse
     /// requests go to `tx`.
     fn open(start: &AdapterStart, tx: Sender<In>) -> Result<Connection, String> {
+        let said = Said::default();
+        if let Some(server) = &start.server {
+            let (reader, writer, there) = there::open(server, start, &tx, &said)?;
+            return Ok(Self::over(reader, writer, tx, None, there, said));
+        }
         let mut child = None;
         if let Some(program) = &start.program {
             let mut cmd = Process::new(program);
@@ -345,16 +459,20 @@ impl Connection {
             }
         };
         if let Some(err) = child.as_mut().and_then(|c| c.stderr.take()) {
-            let tx = tx.clone();
-            std::thread::spawn(move || {
-                for line in BufReader::new(err).lines().map_while(Result::ok) {
-                    let _ = tx.send(In::Event(
-                        "output".into(),
-                        json!({"category": "stderr", "output": format!("{line}\n")}),
-                    ));
-                }
-            });
+            follow_errors(err, tx.clone(), said.clone());
         }
+        Ok(Self::over(reader, writer, tx, child, Vec::new(), said))
+    }
+
+    /// The connection over an open pair of streams.
+    fn over(
+        reader: Box<dyn Read + Send>,
+        writer: Box<dyn Write + Send>,
+        tx: Sender<In>,
+        child: Option<Child>,
+        there: Vec<there::Process>,
+        said: Said,
+    ) -> Connection {
         let pending: Pending = Default::default();
         let p = pending.clone();
         std::thread::spawn(move || {
@@ -367,12 +485,14 @@ impl Connection {
             }
             let _ = tx.send(In::Closed);
         });
-        Ok(Connection {
+        Connection {
             writer: Mutex::new(writer),
             seq: Mutex::new(0),
             pending,
             child,
-        })
+            there,
+            said,
+        }
     }
 
     fn send(&self, mut msg: Value) -> Result<i64, String> {
@@ -427,6 +547,11 @@ impl Connection {
 
 impl Drop for Connection {
     fn drop(&mut self) {
+        if !self.there.is_empty() {
+            // an adapter on the standard streams ends with its input
+            self.writer = Mutex::new(Box::new(std::io::sink()));
+            self.there.clear();
+        }
         if let Some(c) = &mut self.child {
             let deadline = Instant::now() + Duration::from_secs(2);
             while Instant::now() < deadline {
@@ -578,7 +703,7 @@ fn scopes(conn: &Connection, frame: i64) -> Result<Vec<(Variable, Vec<Variable>)
     Ok(out)
 }
 
-fn stack(conn: &Connection, thread: i64) -> Result<Vec<Frame>, String> {
+fn stack(conn: &Connection, paths: &Paths, thread: i64) -> Result<Vec<Frame>, String> {
     let body = conn.request(
         "stackTrace",
         json!({"threadId": thread, "startFrame": 0, "levels": 100}),
@@ -594,8 +719,11 @@ fn stack(conn: &Connection, thread: i64) -> Result<Vec<Frame>, String> {
                     path: f
                         .pointer("/source/path")
                         .and_then(Value::as_str)
-                        .map(PathBuf::from),
+                        .map(|p| paths.here(p)),
                     line: f["line"].as_u64().unwrap_or(0) as usize,
+                    pointer: f["instructionPointerReference"]
+                        .as_str()
+                        .and_then(parse_address),
                 })
                 .collect()
         })
@@ -805,7 +933,13 @@ fn set_exceptions(
     Ok(())
 }
 
-fn capabilities(caps: &Value) -> Capabilities {
+/// Whether an adapter is gdb itself.
+pub fn is_gdb(adapter_id: &str) -> bool {
+    adapter_id.to_lowercase().contains("gdb")
+}
+
+/// `gdb`: the adapter is gdb, whose console sets data breakpoints.
+fn capabilities(caps: &Value, gdb: bool) -> Capabilities {
     let flag = |k: &str| caps[k].as_bool() == Some(true);
     Capabilities {
         conditional_breakpoints: flag("supportsConditionalBreakpoints"),
@@ -813,24 +947,32 @@ fn capabilities(caps: &Value) -> Capabilities {
         log_points: flag("supportsLogPoints"),
         set_variable: flag("supportsSetVariable"),
         set_expression: flag("supportsSetExpression"),
+        data_breakpoints: gdb || flag("supportsDataBreakpoints"),
+        read_memory: flag("supportsReadMemoryRequest"),
+        write_memory: flag("supportsWriteMemoryRequest"),
+        disassemble: flag("supportsDisassembleRequest"),
+        instruction_breakpoints: flag("supportsInstructionBreakpoints"),
+        step_instructions: flag("supportsSteppingGranularity"),
     }
 }
 
 /// Reads the call stack of a stopped thread and tells the UI; the frame
 /// shown, and its thread's exception when that is why it stopped.
+#[allow(clippy::too_many_arguments)]
 fn show_thread(
     conn: &Connection,
+    paths: &Paths,
     thread: i64,
     reason: &str,
     frames: Vec<Frame>,
     exception: Option<ExceptionInfo>,
+    changed: Option<String>,
     send: &dyn Fn(Update),
 ) -> Option<i64> {
     // a thread often stops inside a library without source, as where a C++
     // exception is thrown: the frame that called it is shown
-    let frame = frames
-        .iter()
-        .find(|f| f.path.as_ref().is_some_and(|p| p.is_file()))
+    let frame = paths
+        .first_with_source(&frames)
         .or(frames.first())
         .map(|f| f.id);
     let scopes = frame.and_then(|f| scopes(conn, f).ok()).unwrap_or_default();
@@ -841,18 +983,23 @@ fn show_thread(
         frame,
         scopes,
         exception,
+        changed,
     });
     frame
 }
 
 fn set_breakpoints(
     conn: &Connection,
+    paths: &Paths,
     caps: &Capabilities,
     path: &std::path::Path,
     bps: &[SourceBreakpoint],
     placed: &mut Placed,
     send: &dyn Fn(Update),
 ) -> Result<(), String> {
+    let Some(source) = paths.there(path) else {
+        return Ok(()); // a file of another computer
+    };
     let list: Vec<Value> = bps
         .iter()
         .map(|b| {
@@ -879,7 +1026,7 @@ fn set_breakpoints(
     let body = conn.request(
         "setBreakpoints",
         json!({
-            "source": {"path": path, "name": path.file_name().map(|n| n.to_string_lossy())},
+            "source": {"path": source, "name": path.file_name().map(|n| n.to_string_lossy())},
             "breakpoints": list,
             "lines": lines,
         }),
@@ -1111,6 +1258,7 @@ fn refresh(conn: &Connection, frame: Option<i64>, watch_list: &[String], send: &
     if !watch_list.is_empty() {
         send(Update::Watches(watches(conn, watch_list, frame)));
     }
+    send(Update::MemoryChanged);
 }
 
 fn run(
@@ -1120,7 +1268,10 @@ fn run(
     send: &dyn Fn(Update),
 ) -> Result<(), String> {
     let conn = Connection::open(&start.adapter, tx.clone())?;
-    let mut caps = conn.request(
+    let paths = Paths::new(&start.adapter);
+    // the programs `runInTerminal` started on a server
+    let mut programs: Vec<there::Process> = Vec::new();
+    let initialize = conn.request(
         "initialize",
         json!({
             "clientID": "notepadex",
@@ -1133,9 +1284,16 @@ fn run(
             "supportsVariableType": true,
             "supportsRunInTerminalRequest": true,
             "supportsStartDebuggingRequest": true,
+            "supportsMemoryReferences": true,
+            "supportsMemoryEvent": true,
         }),
-    )?;
-    let mut abilities = capabilities(&caps);
+    );
+    let mut caps = initialize.map_err(|e| with_said(e, &conn.said))?;
+    let is_gdb = is_gdb(&start.adapter_id);
+    // gdb's console sets data breakpoints, unless the adapter does
+    let by_console =
+        |caps: &Value| is_gdb && caps["supportsDataBreakpoints"].as_bool() != Some(true);
+    let mut abilities = capabilities(&caps, by_console(&caps));
     send(Update::Capabilities(abilities));
     let mut filters = exception_filters(&caps);
     send(Update::ExceptionFilters(filters.clone()));
@@ -1145,7 +1303,7 @@ fn run(
     let mut placed: Placed = HashMap::new();
     let configure = |filters: &[ExceptionFilter], placed: &mut Placed| {
         for (path, bps) in &start.breakpoints {
-            if let Err(e) = set_breakpoints(&conn, &abilities, path, bps, placed, send) {
+            if let Err(e) = set_breakpoints(&conn, &paths, &abilities, path, bps, placed, send) {
                 send(Update::Output("console".into(), format!("{e}\n")));
             }
         }
@@ -1208,6 +1366,9 @@ fn run(
     }
     wait(launched, request)?;
     send(Update::Running);
+    let mut data = low_level::DataBreakpoints::default();
+    // the call stack last shown
+    let mut stack_shown: Vec<Frame> = Vec::new();
     let mut thread = 1i64;
     let mut frame = None;
     let mut threads = Threads::default();
@@ -1234,7 +1395,7 @@ fn run(
                     let id = body["threadId"].as_i64().unwrap_or(thread);
                     let reason = body["reason"].as_str().unwrap_or("paused").to_string();
                     let all = body["allThreadsStopped"].as_bool() == Some(true);
-                    let mut frames = stack(&conn, id).unwrap_or_default();
+                    let mut frames = stack(&conn, &paths, id).unwrap_or_default();
                     // another thread that is stopped and looked at already
                     let looking = id != thread && threads.is_stopped(thread);
                     if reason == "breakpoint" {
@@ -1284,13 +1445,17 @@ fn run(
                         && id != thread
                         && threads.is_stopped(thread);
                     if keep {
-                        frames = stack(&conn, thread).unwrap_or_default();
+                        frames = stack(&conn, &paths, thread).unwrap_or_default();
                     } else {
                         thread = id;
                     }
                     send(threads.update(thread));
                     let exception = raised.get(&thread).cloned();
-                    frame = show_thread(&conn, thread, &reason, frames, exception, send);
+                    let changed = data.stopped(&conn, &reason, &body, &frames);
+                    stack_shown = frames.clone();
+                    frame = show_thread(
+                        &conn, &paths, thread, &reason, frames, exception, changed, send,
+                    );
                     if !watch_list.is_empty() {
                         send(Update::Watches(watches(&conn, &watch_list, frame)));
                     }
@@ -1319,7 +1484,13 @@ fn run(
                         asking = ask_threads(&conn, &tx);
                     }
                 }
-                "breakpoint" if body["reason"] != "removed" => {
+                "breakpoint" if body["reason"] == "removed" => {
+                    if data.removed(body["breakpoint"]["id"].as_i64()) {
+                        send(data.update());
+                    }
+                }
+                "memory" => send(Update::MemoryChanged),
+                "breakpoint" => {
                     // one that waited for its code to load is set now
                     let b = &body["breakpoint"];
                     let ok = b["verified"].as_bool().unwrap_or(false);
@@ -1346,7 +1517,7 @@ fn run(
                     {
                         to.extend(new.clone());
                     }
-                    abilities = capabilities(&caps);
+                    abilities = capabilities(&caps, by_console(&caps));
                     send(Update::Capabilities(abilities));
                     let new = exception_filters(&caps);
                     if new != filters {
@@ -1390,7 +1561,15 @@ fn run(
             }
             In::Reverse(seq, command, args) => {
                 let answer = match command.as_str() {
-                    "runInTerminal" => run_in_terminal(&args),
+                    "runInTerminal" => match &start.adapter.server {
+                        Some(server) => {
+                            there::run_in_terminal(server, &args, &tx).map(|(p, pid)| {
+                                programs.push(p);
+                                json!({"processId": pid})
+                            })
+                        }
+                        None => run_in_terminal(&args),
+                    },
                     "startDebugging" => {
                         let mut adapter = start.adapter.clone();
                         if adapter.tcp.is_some() {
@@ -1414,8 +1593,9 @@ fn run(
             }
             In::Ui(cmd) => {
                 let t = json!({"threadId": thread});
-                let mut go = |command: &str| {
-                    conn.request(command, t.clone()).map(|b| {
+                let one = json!({"threadId": thread, "granularity": "instruction"});
+                let mut go = |command: &str, args: &Value| {
+                    conn.request(command, args.clone()).map(|b| {
                         let all = b["allThreadsContinued"].as_bool() != Some(false);
                         threads.resume(thread, all);
                         raised.retain(|t, _| threads.is_stopped(*t));
@@ -1424,14 +1604,74 @@ fn run(
                     })
                 };
                 let result = match cmd {
-                    Command::Continue => go("continue"),
-                    Command::Next => go("next"),
-                    Command::StepIn => go("stepIn"),
-                    Command::StepOut => go("stepOut"),
+                    Command::Continue => go("continue", &t),
+                    Command::Next => go("next", &t),
+                    Command::StepIn => go("stepIn", &t),
+                    Command::StepOut => go("stepOut", &t),
+                    Command::NextInstruction => go("next", &one),
+                    Command::StepInstruction => go("stepIn", &one),
+                    Command::WatchData(target, access) => {
+                        let console = by_console(&caps);
+                        match data.add(&conn, console, target, access, frame, &stack_shown) {
+                            Ok(()) => send(data.update()),
+                            Err(e) => send(Update::NotWatched(e)),
+                        }
+                        Ok(())
+                    }
+                    Command::UnwatchData(key) => {
+                        if let Err(e) = data.remove(&conn, by_console(&caps), key) {
+                            send(Update::NotWatched(e));
+                        }
+                        send(data.update());
+                        Ok(())
+                    }
+                    Command::Memory {
+                        at,
+                        reference,
+                        offset,
+                        count,
+                    } => {
+                        let read = match reference {
+                            Some(r) => Ok(r),
+                            None => low_level::resolve(&conn, &at, frame),
+                        }
+                        .and_then(|r| low_level::read_memory(&conn, &at, r, offset, count));
+                        send(Update::Memory(read));
+                        Ok(())
+                    }
+                    Command::WriteMemory(address, bytes) => {
+                        match low_level::write_memory(&conn, address, &bytes) {
+                            Ok(()) => refresh(&conn, frame, &watch_list, send),
+                            Err(e) => send(Update::NotSet(e)),
+                        }
+                        data.read_again(&conn, &stack_shown);
+                        Ok(())
+                    }
+                    Command::Disassemble { at, before, after } => {
+                        let read = low_level::resolve(&conn, &at, frame).and_then(|r| {
+                            let a = parse_address(&r).ok_or("no address")?;
+                            low_level::disassemble(&conn, &paths, is_gdb, a, before, after)
+                                .map(|list| (a, list))
+                        });
+                        send(Update::Disassembly(read));
+                        Ok(())
+                    }
+                    Command::InstructionBreakpoints(list) => {
+                        low_level::set_instruction_breakpoints(&conn, &list)
+                            .map(|set| send(Update::InstructionBreakpoints(set)))
+                    }
                     Command::Pause => conn.request("pause", t).map(drop),
                     Command::Breakpoints(path, bps) => {
                         hits.retain(|(p, _), _| *p != path);
-                        let r = set_breakpoints(&conn, &abilities, &path, &bps, &mut placed, send);
+                        let r = set_breakpoints(
+                            &conn,
+                            &paths,
+                            &abilities,
+                            &path,
+                            &bps,
+                            &mut placed,
+                            send,
+                        );
                         if bps.is_empty() {
                             breakpoints.remove(&path);
                         } else {
@@ -1461,6 +1701,7 @@ fn run(
                         // it may have assigned something
                         if threads.is_stopped(thread) {
                             refresh(&conn, frame, &watch_list, send);
+                            data.read_again(&conn, &stack_shown);
                         }
                     }),
                     Command::Thread(id) => {
@@ -1472,9 +1713,11 @@ fn run(
                                 .get(&id)
                                 .cloned()
                                 .unwrap_or_else(|| "paused".into());
-                            stack(&conn, id).map(|frames| {
+                            stack(&conn, &paths, id).map(|frames| {
                                 let e = raised.get(&id).cloned();
-                                frame = show_thread(&conn, id, &reason, frames, e, send);
+                                stack_shown = frames.clone();
+                                frame =
+                                    show_thread(&conn, &paths, id, &reason, frames, e, None, send);
                                 if !watch_list.is_empty() {
                                     send(Update::Watches(watches(&conn, &watch_list, frame)));
                                 }
@@ -1504,14 +1747,20 @@ fn run(
                             None => Err("this debug adapter cannot change it".into()),
                         };
                         match r {
-                            Ok(_) => refresh(&conn, frame, &watch_list, send),
+                            Ok(_) => {
+                                refresh(&conn, frame, &watch_list, send);
+                                data.read_again(&conn, &stack_shown);
+                            }
                             Err(e) => send(Update::NotSet(e)),
                         }
                         Ok(())
                     }
                     Command::SetExpression { expression, value } => {
                         match set_expression(&conn, &abilities, &expression, &value, frame) {
-                            Ok(_) => refresh(&conn, frame, &watch_list, send),
+                            Ok(_) => {
+                                refresh(&conn, frame, &watch_list, send);
+                                data.read_again(&conn, &stack_shown);
+                            }
                             Err(e) => send(Update::NotSet(e)),
                         }
                         Ok(())

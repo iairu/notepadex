@@ -49,7 +49,7 @@ fn threads<'a>(all: &'a [LineComment], path: &str) -> Vec<Thread<'a>> {
     list
 }
 
-/// The local file of a path GitHub gave, when it is one inside the folder.
+/// The local file of a path the server gave, when it is one inside the folder.
 fn local_file(root: &Path, path: &str) -> Option<PathBuf> {
     let rel = Path::new(path);
     rel.components()
@@ -87,7 +87,10 @@ impl GitHub {
         };
         let login = self.login(&key.0.host).map(|l| l.name.clone());
         let signed_in = login.is_some();
-        let own = login.is_some_and(|l| l.eq_ignore_ascii_case(&item.author));
+        // GitHub takes no verdict on one's own pull request; GitLab leaves
+        // that to the project's settings
+        let own = key.0.forge() == Forge::GitHub
+            && login.is_some_and(|l| l.eq_ignore_ascii_case(&item.author));
         let mut acts = Acts::default();
         egui::ScrollArea::vertical()
             .id_salt(("github_files", key.1))
@@ -115,7 +118,8 @@ impl GitHub {
                         .clicked()
                     {
                         let text: String = files.iter().map(File::unified).collect();
-                        acts.diff = Some((format!("{} #{}.diff", key.0.name, key.1), text));
+                        let sign = key.0.forge().sign(true);
+                        acts.diff = Some((format!("{} {sign}{}.diff", key.0.name, key.1), text));
                     }
                     if !d.viewed.is_empty() {
                         ui.label(
@@ -180,7 +184,6 @@ impl GitHub {
                     {
                         acts.submit = Some("COMMENT");
                     }
-                    // GitHub takes no verdict on one's own pull request
                     let tip = if own {
                         "This is your own pull request"
                     } else {
@@ -312,10 +315,15 @@ impl GitHub {
         }
         if f.rows.is_empty() {
             ui.label(
-                RichText::new(if f.additions + f.deletions > 0 {
-                    "GitHub does not send changes this large. Check the pull request out to see them."
+                RichText::new(if f.too_large {
+                    let forge = key.0.forge();
+                    format!(
+                        "{} does not send changes this large. Check the {} out to see them.",
+                        forge.name(),
+                        forge.pull()
+                    )
                 } else {
-                    "No text changes to show."
+                    "No text changes to show.".to_string()
                 })
                 .small()
                 .weak(),
@@ -515,13 +523,15 @@ impl GitHub {
         files: &[File],
         acts: Acts,
     ) {
+        let forge = key.0.forge();
+        let site = forge.name();
         if let Some(new) = acts.compose {
             // a comment half written is not thrown away
             match &self.composer {
                 Some(c) if !c.text.trim().is_empty() => {
                     app.notify(
                         ctx,
-                        "GitHub: finish or cancel the comment you are writing first",
+                        format!("{site}: finish or cancel the comment you are writing first"),
                     );
                 }
                 _ => self.composer = Some(new),
@@ -540,7 +550,7 @@ impl GitHub {
             } else {
                 app.notify(
                     ctx,
-                    "GitHub: a comment covers lines of one side of one change",
+                    format!("{site}: a comment covers lines of one side of one change"),
                 );
             }
         }
@@ -577,7 +587,7 @@ impl GitHub {
             {
                 app.notify(
                     ctx,
-                    "GitHub: finish or cancel the comment you are writing first",
+                    format!("{site}: finish or cancel the comment you are writing first"),
                 );
             } else {
                 self.drafts.of(key).lines.retain(|o| *o != l);
@@ -609,7 +619,10 @@ impl GitHub {
             } else {
                 app.notify(
                     ctx,
-                    "GitHub: the file is not in your folder. Check the pull request out first.",
+                    format!(
+                        "{site}: the file is not in your folder. Check the {} out first.",
+                        forge.pull()
+                    ),
                 );
             }
         }
@@ -740,7 +753,7 @@ fn row_ui(ui: &mut Ui, row: &Row, look: &Look, t: &Theme) -> Did {
         r.on_hover_text("Comment on this line. Shift+click to comment on several.");
     }
     if ui.rect_contains_pointer(rect) {
-        let dx = ui.input(|i| i.smooth_scroll_delta().x);
+        let dx = crate::autoscroll::wheel(ui, [true, false]).x;
         if dx != 0.0 {
             did.scrolled = Some(dx);
         }
@@ -776,6 +789,7 @@ mod tests {
             line: Some(1),
             start: None,
             original_line: None,
+            discussion: String::new(),
         };
         let all = [
             c(1, None, "a"),

@@ -1,5 +1,7 @@
 //! The panel, its connections and what runs on them.
 
+use super::designer::{self, Designer, NewLink, Task};
+use super::diagram::{self, Diagram};
 use super::results::{self, Browse, Tab};
 use super::saved::{self, Saved, Settings};
 use super::windows::{self, Ask, Edit, EditAct, Review, ReviewAct};
@@ -9,7 +11,10 @@ use crate::motion::UiExt as _;
 use crate::panels::Panel;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use egui::{pos2, vec2, Align2, Context, FontId, Rect, RichText, Sense};
-use nex_db::{sql, Config, Connection, Details, Event, Format, Kind, Limit, Namespace, TableKind};
+use nex_db::{
+    sql, ColumnInfo, Columns, Config, Connection, Details, Event, Format, Item, Kind, Limit,
+    Namespace, TableKind,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -42,6 +47,10 @@ enum Job {
         format: Format,
         table: String,
     },
+    /// The plan of a statement.
+    Explain(Statement),
+    /// The SQL of designer `.0`.
+    Design(u64),
 }
 
 /// A connection in use.
@@ -54,6 +63,8 @@ struct Open {
     schema_error: Option<String>,
     /// By schema and table.
     details: HashMap<(String, String), Result<Details, String>>,
+    /// Those of every table, once they are known: for the SQL editor.
+    columns: Option<Columns>,
     asked: HashSet<(String, String)>,
     in_transaction: bool,
     jobs: HashMap<u64, Job>,
@@ -72,6 +83,7 @@ impl Open {
         self.asked.clear();
         self.schema_error = None;
         self.conn.load_schema();
+        self.conn.load_columns();
     }
 }
 
@@ -110,6 +122,8 @@ pub struct Database {
     /// The results tab shown; none: Messages.
     active: Option<u64>,
     next_tab: u64,
+    /// The plans shown so far, for their names.
+    plans: usize,
     log: Vec<Line>,
     edit: Option<Edit>,
     ask: Option<Ask>,
@@ -123,6 +137,13 @@ pub struct Database {
     review: Option<Review>,
     /// The tab whose changes are to be discarded, and whether it closes.
     discarding: Option<(u64, bool)>,
+    /// The windows that make or change a table.
+    designers: Vec<Designer>,
+    next_designer: u64,
+    diagram: Option<Diagram>,
+    /// A new table, or the diagram (true), for a connection whose schemas
+    /// are not known yet.
+    after_schema: Option<(String, bool)>,
 }
 
 /// What was clicked, done after the panel is drawn.
@@ -141,8 +162,12 @@ enum Act {
     Definition(String, String, String),
     NewDocument(String, String),
     Run(bool),
+    /// The plan of the statement at the caret; measured or not.
+    ExplainCaret(bool),
     /// Statements for a connection.
     Execute(String, Vec<Statement>),
+    /// Their plans.
+    Explain(String, Vec<Statement>, bool),
     Stop,
     Go(u64, usize),
     CloseTab(u64),
@@ -151,6 +176,15 @@ enum Act {
     /// Runs what was reviewed.
     Apply,
     Discard(u64),
+    /// A window to make a table in a schema; without one, in the schema
+    /// used first.
+    NewTable(String, Option<String>),
+    /// The same for a table there is, to change or drop it.
+    Design(String, String, String, Task, Option<NewLink>),
+    /// Runs the SQL a designer shows.
+    RunDesign(u64),
+    /// The tables of a schema and their links.
+    Diagram(String, Option<String>),
     Export(u64, Format, Target),
     Rows(usize),
 }
@@ -204,12 +238,15 @@ impl Database {
     fn target(&mut self, tab: Option<u64>) -> Option<String> {
         let picked = tab.and_then(|t| self.picked.get(&t).cloned());
         let wanted = picked.or_else(|| self.current.clone());
+        // when nothing is picked: the only one in use
+        let mut used = self.open.keys();
+        let used = used.next().cloned().filter(|_| used.next().is_none());
         let list = &self.settings().connections;
         match wanted {
             Some(id) if list.iter().any(|c| c.config.id == id) => Some(id),
             _ => match list.as_slice() {
                 [only] => Some(only.config.id.clone()),
-                _ => None,
+                _ => used,
             },
         }
     }
@@ -224,9 +261,10 @@ impl Database {
             return false;
         };
         let typed = self.passwords.get(id).cloned();
-        if s.config.kind != Kind::Sqlite && typed.is_none() && !s.password_saved {
+        if s.config.needs_password() && typed.is_none() && !s.password_saved {
             self.ask = Some(Ask {
                 conn: id.to_string(),
+                ssh: None,
                 title: s.config.title(),
                 password: String::new(),
                 focus: true,
@@ -236,16 +274,18 @@ impl Database {
         }
         self.failed.remove(id);
         let kind = s.config.kind;
+        let none = !s.config.needs_password();
         let account = saved::account(id);
         let password = move || match typed {
             Some(p) => Ok(p),
-            None if kind == Kind::Sqlite => Ok(String::new()),
+            None if none => Ok(String::new()),
             None => secrets::read_password(&account)
                 .ok_or_else(|| "The saved password could not be read. Type it again.".to_string()),
         };
         let repaint = ctx.clone();
         let conn = Connection::open(s.config, password, move || repaint.request_repaint());
         conn.load_schema();
+        conn.load_columns();
         self.open.insert(
             id.to_string(),
             Open {
@@ -255,6 +295,7 @@ impl Database {
                 schema: None,
                 schema_error: None,
                 details: HashMap::new(),
+                columns: None,
                 asked: HashSet::new(),
                 in_transaction: false,
                 jobs: HashMap::new(),
@@ -287,6 +328,14 @@ impl Database {
             t.busy = false;
             t.error = Some(why.to_string());
         }
+        for d in self.designers.iter_mut().filter(|d| d.conn == id) {
+            if d.waits() {
+                d.error = Some(why.to_string());
+            }
+        }
+        if let Some(d) = self.diagram.as_mut().filter(|d| d.conn == id && d.busy) {
+            d.put(Err(why.to_string()));
+        }
         for job in jobs.into_values() {
             match job {
                 Job::Browse(_) => {}
@@ -299,9 +348,17 @@ impl Database {
                         r.error = Some(text);
                     }
                 }
-                Job::Script(_) => {
+                Job::Script(_) | Job::Explain(_) => {
                     self.say(Level::Error, format!("{title}: {why}"), None);
                     self.active = None;
+                }
+                Job::Design(id) => {
+                    if let Some(d) = self.designers.iter_mut().find(|d| d.id == id) {
+                        d.running = false;
+                        d.error = Some(format!(
+                            "{why} It is not known whether the statements were made: look at the table first."
+                        ));
+                    }
                 }
                 Job::Export { path, .. } => self.say(
                     Level::Error,
@@ -400,6 +457,36 @@ impl Database {
                 self.failed.insert(id.to_string(), e.message);
                 self.abandon(id, o.jobs, "Not connected.");
             }
+            Event::SshRefused(said) => {
+                let mut o = self.open.remove(id).expect("open");
+                let server = self.saved(id).and_then(|s| s.config.ssh_server().ok()?);
+                let Some(server) = server else {
+                    return;
+                };
+                self.say(Level::Error, format!("{title}: SSH: {said}"), None);
+                self.failed.insert(id.to_string(), said.clone());
+                // what it was wanted for goes on after the password
+                let again = o.jobs.keys().copied().min().and_then(|run| {
+                    if let Some(Job::Script(list)) = o.jobs.get(&run) {
+                        let list = list.clone();
+                        o.jobs.remove(&run);
+                        Some(Act::Execute(id.to_string(), list))
+                    } else {
+                        None
+                    }
+                });
+                let browsing = self.tabs.iter().find(|t| t.busy && t.conn == id);
+                let again = again.or(browsing.map(|t| Act::Reload(t.id)));
+                self.abandon(id, o.jobs, "Not connected.");
+                self.after_ask = again.map(Box::new);
+                self.ask = Some(Ask {
+                    conn: id.to_string(),
+                    ssh: Some((server, said)),
+                    title,
+                    password: String::new(),
+                    focus: true,
+                });
+            }
             Event::Reconnected => {
                 o.in_transaction = false;
                 self.say(
@@ -418,6 +505,8 @@ impl Database {
                 o.schema = Some(s);
             }
             Event::Schema(Err(e)) => o.schema_error = Some(e.message),
+            // without them the tables are asked about one by one
+            Event::Columns(c) => o.columns = Some(c.unwrap_or_default()),
             Event::Details {
                 schema,
                 table,
@@ -440,6 +529,29 @@ impl Database {
                     .collect();
                 for t in waiting {
                     self.load(t);
+                }
+            }
+            Event::Designs {
+                schema,
+                table,
+                result,
+            } => {
+                let result = result.map_err(|e| e.message);
+                match table {
+                    Some(table) => {
+                        let waiting = self.designers.iter_mut().filter(|d| {
+                            d.waits() && d.conn == id && d.schema == schema && d.table == table
+                        });
+                        for d in waiting {
+                            d.put(result.clone());
+                        }
+                    }
+                    None => {
+                        let shown = self.diagram.as_mut();
+                        if let Some(d) = shown.filter(|d| d.conn == id && d.schema == schema) {
+                            d.put(result);
+                        }
+                    }
                 }
             }
             Event::Statement {
@@ -499,8 +611,8 @@ impl Database {
                         }
                         self.active = None;
                     }
-                    // has an event of its own
-                    Job::Apply(..) => {}
+                    // have an event of their own
+                    Job::Apply(..) | Job::Explain(_) | Job::Design(_) => {}
                     Job::Script(list) => {
                         let Some(s) = list.get(index).cloned() else {
                             return;
@@ -510,17 +622,35 @@ impl Database {
                     }
                 }
             }
-            Event::Applied {
+            Event::Plan {
                 run,
                 seconds,
                 result,
             } => {
-                let Some(Job::Apply(tab, table)) = o.jobs.get(&run) else {
+                let Some(Job::Explain(s)) = o.jobs.get(&run) else {
                     return;
                 };
-                let (tab, table) = (*tab, table.clone());
-                self.applied(tab, table, seconds, result);
+                let (s, kind) = (s.clone(), o.kind);
+                match result {
+                    Ok(plan) => self.show_plan(id, kind, s, seconds, plan),
+                    Err(e) => self.refused(&s, e),
+                }
             }
+            Event::Applied {
+                run,
+                seconds,
+                result,
+            } => match o.jobs.get(&run) {
+                Some(Job::Apply(tab, table)) => {
+                    let (tab, table) = (*tab, table.clone());
+                    self.applied(tab, table, seconds, result);
+                }
+                Some(Job::Design(designer)) => {
+                    let designer = *designer;
+                    self.designed(designer, seconds, result);
+                }
+                _ => {}
+            },
             Event::Done {
                 run,
                 in_transaction,
@@ -597,6 +727,142 @@ impl Database {
                     ..r
                 });
             }
+        }
+    }
+
+    /// The statements of a designer were made, or not.
+    fn designed(&mut self, id: u64, seconds: f32, result: Result<Vec<String>, nex_db::ApplyError>) {
+        let Some(i) = self.designers.iter().position(|d| d.id == id) else {
+            return;
+        };
+        let conn = self.designers[i].conn.clone();
+        let schema = self.designers[i].schema.clone();
+        let ok = result.is_ok();
+        match result {
+            Ok(messages) => {
+                let d = self.designers.remove(i);
+                for m in messages {
+                    self.say(Level::Info, m, None);
+                }
+                let (name, what) = match d.task {
+                    Task::Create => (&d.new.name, "made"),
+                    Task::Change => (&d.table, "changed"),
+                    Task::Drop => (&d.table, "deleted"),
+                };
+                let text = format!("{seconds:.3} s, the table {name} was {what}");
+                self.say(Level::Good, text, None);
+                // its rows, if they are shown
+                let gone =
+                    d.task == Task::Drop || (d.task == Task::Change && d.new.name != d.table);
+                let of = |t: &&Tab| {
+                    let b = t.browse.as_ref();
+                    t.conn == d.conn
+                        && b.is_some_and(|b| b.schema == d.schema && b.table == d.table)
+                };
+                let shown: Vec<u64> = self.tabs.iter().filter(of).map(|t| t.id).collect();
+                for t in shown {
+                    if gone {
+                        self.close_tab(t);
+                    } else {
+                        // a sort or filter may name a column that is gone
+                        if let Some(b) = self
+                            .tabs
+                            .iter_mut()
+                            .find(|x| x.id == t)
+                            .and_then(|x| x.browse.as_mut())
+                        {
+                            b.sort = None;
+                        }
+                    }
+                }
+            }
+            Err(e) => {
+                let d = &mut self.designers[i];
+                d.running = false;
+                let mut text = e.message;
+                if let Some(s) = e.index.and_then(|i| d.sql.as_ref()?.get(i)) {
+                    text = format!("{text}\n    {}", one_line(s, 200));
+                }
+                d.error = Some(text);
+            }
+        }
+        // also after an error: MySQL keeps what was made before it
+        if let Some(o) = self.open.get_mut(&conn) {
+            o.refresh();
+            if let Some(d) = self.diagram.as_mut().filter(|d| d.conn == conn) {
+                d.busy = true;
+                o.conn.load_designs(&d.schema, None);
+            }
+        }
+        if ok {
+            let again: Vec<u64> = self
+                .tabs
+                .iter()
+                .filter(|t| t.conn == conn && t.browse.as_ref().is_some_and(|b| b.schema == schema))
+                .map(|t| t.id)
+                .collect();
+            for t in again {
+                self.load(t);
+            }
+        }
+    }
+
+    /// The schema whose tables need no name of a schema before them.
+    fn first_schema(&self, conn: &str) -> Option<String> {
+        let all = self.open.get(conn)?.schema.as_ref()?;
+        let first = all.iter().find(|n| n.default).or(all.first());
+        first.map(|n| n.name.clone())
+    }
+
+    fn read_only(&mut self, conn: &str) -> bool {
+        self.saved(conn).is_some_and(|s| s.config.read_only)
+    }
+
+    /// Opens a window to make a table, or to change or drop one.
+    fn design(
+        &mut self,
+        conn: String,
+        schema: String,
+        table: Option<(String, Task)>,
+        link: Option<NewLink>,
+    ) {
+        let on = self.title(&conn);
+        let Some(o) = self.open.get(&conn) else {
+            return;
+        };
+        self.next_designer += 1;
+        let mut d = Designer::new(self.next_designer, conn, on, o.kind, schema);
+        if let Some((table, task)) = table {
+            // one window for each table
+            let there = |x: &Designer| {
+                x.conn == d.conn && x.schema == d.schema && x.table == table && x.task == task
+            };
+            if self.designers.iter().any(there) && link.is_none() {
+                return;
+            }
+            if task == Task::Change {
+                o.conn.load_designs(&d.schema, Some(&table));
+            }
+            d = d.of(table, task);
+            d.link = link;
+        }
+        self.designers.push(d);
+    }
+
+    /// Runs the SQL a designer shows.
+    fn run_design(&mut self, id: u64) {
+        let Some(d) = self.designers.iter_mut().find(|d| d.id == id && !d.running) else {
+            return;
+        };
+        let Some(o) = self.open.get_mut(&d.conn) else {
+            d.error = Some("Not connected. Connect in the Database panel first.".into());
+            return;
+        };
+        if let Some(sql) = d.sql.clone() {
+            d.running = true;
+            d.error = None;
+            let run = o.conn.alter(sql);
+            o.jobs.insert(run, Job::Design(id));
         }
     }
 
@@ -681,6 +947,45 @@ impl Database {
         }
     }
 
+    /// The database did not run a statement: why, and the place it is about.
+    fn refused(&mut self, s: &Statement, e: nex_db::Error) {
+        let at = s.at.map(|(tab, start)| {
+            let offset = e.offset.filter(|o| s.text.is_char_boundary(*o));
+            let more = offset.map_or(0, |o| s.text[..o].chars().count());
+            (tab, start + more)
+        });
+        let short = one_line(&s.text, 80);
+        self.say(Level::Error, format!("{}\n    {short}", e.message), at);
+        self.active = None;
+    }
+
+    /// A plan has a tab of its own, which stays: to be compared with the
+    /// next one.
+    fn show_plan(&mut self, id: &str, kind: Kind, s: Statement, seconds: f32, plan: nex_db::Plan) {
+        let plans: Vec<u64> = self
+            .tabs
+            .iter()
+            .filter(|t| t.plan.is_some())
+            .map(|t| t.id)
+            .collect();
+        if plans.len() >= MAX_TABS {
+            self.close_tab(plans[0]);
+        }
+        self.plans += 1;
+        self.next_tab += 1;
+        let mut t = Tab::new(
+            self.next_tab,
+            format!("Plan {}", self.plans),
+            id.to_string(),
+            kind,
+        );
+        t.sql = s.text;
+        t.seconds = seconds;
+        t.plan = Some(plan);
+        self.active = Some(t.id);
+        self.tabs.push(t);
+    }
+
     /// A statement of a script ended.
     fn statement(
         &mut self,
@@ -692,15 +997,7 @@ impl Database {
     ) {
         let short = one_line(&s.text, 80);
         match result {
-            Err(e) => {
-                let at = s.at.map(|(tab, start)| {
-                    let offset = e.offset.filter(|o| s.text.is_char_boundary(*o));
-                    let more = offset.map_or(0, |o| s.text[..o].chars().count());
-                    (tab, start + more)
-                });
-                self.say(Level::Error, format!("{}\n    {short}", e.message), at);
-                self.active = None;
-            }
+            Err(e) => self.refused(&s, e),
             Ok(sets) => {
                 let mut affected = None;
                 for mut set in sets {
@@ -713,7 +1010,7 @@ impl Database {
                     if set.columns.is_empty() {
                         continue;
                     }
-                    let scripts = self.tabs.iter().filter(|t| t.browse.is_none()).count();
+                    let scripts = self.tabs.iter().filter(|t| t.is_result()).count();
                     if scripts >= MAX_TABS {
                         self.say(
                             Level::Info,
@@ -796,9 +1093,26 @@ pub fn run(app: &mut App, ctx: &Context, id: i32) {
     match id {
         CMD_DATABASE => app.panels.toggle(Panel::Database),
         CMD_DB_RUN | CMD_DB_RUN_ALL => act(app, ctx, Act::Run(id == CMD_DB_RUN_ALL)),
+        CMD_DB_EXPLAIN | CMD_DB_MEASURE => act(app, ctx, Act::ExplainCaret(id == CMD_DB_MEASURE)),
         CMD_DB_STOP => act(app, ctx, Act::Stop),
         CMD_DB_NEW => act(app, ctx, Act::New),
         CMD_DB_OPEN_FILE => act(app, ctx, Act::OpenFile),
+        CMD_DB_NEW_TABLE | CMD_DB_DIAGRAM => {
+            let tab = document(app).map(|i| app.tabs[i].id);
+            app.panels.show(Panel::Database);
+            match app.database.target(tab) {
+                Some(conn) if id == CMD_DB_NEW_TABLE => act(app, ctx, Act::NewTable(conn, None)),
+                Some(conn) => act(app, ctx, Act::Diagram(conn, None)),
+                None => {
+                    app.database.active = None;
+                    app.database.say(
+                        Level::Error,
+                        "Choose a connection at the top of the panel, or make one with New.",
+                        None,
+                    );
+                }
+            }
+        }
         _ => {}
     }
 }
@@ -964,7 +1278,30 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
             new_document(app, &text);
             act(app, ctx, Act::Pick(id));
         }
-        Act::Run(all) => run_document(app, ctx, all),
+        Act::Run(all) => {
+            if let Some((id, list)) = document_statements(app, ctx, all) {
+                act(app, ctx, Act::Execute(id, list));
+            }
+        }
+        Act::ExplainCaret(measure) => {
+            if let Some((id, list)) = document_statements(app, ctx, false) {
+                act(app, ctx, Act::Explain(id, list, measure));
+            }
+        }
+        Act::Explain(id, list, measure) => {
+            let db = &mut app.database;
+            let after = Act::Explain(id.clone(), list.clone(), measure);
+            if !db.connect(ctx, &id, Some(after)) {
+                return;
+            }
+            db.active = None;
+            if let Some(o) = db.open.get_mut(&id) {
+                for s in list.into_iter().take(MAX_TABS) {
+                    let run = o.conn.explain(s.text.clone(), measure);
+                    o.jobs.insert(run, Job::Explain(s));
+                }
+            }
+        }
         Act::Execute(id, list) => {
             let db = &mut app.database;
             if !db.connect(ctx, &id, Some(Act::Execute(id.clone(), list.clone()))) {
@@ -972,7 +1309,7 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
             }
             let limit = Limit::rows(db.settings().rows);
             // the results of the script before make room
-            db.tabs.retain(|t| t.browse.is_some());
+            db.tabs.retain(|t| !t.is_result());
             db.active = None;
             if let Some(o) = db.open.get_mut(&id) {
                 let texts = list.iter().map(|s| s.text.clone()).collect();
@@ -1004,16 +1341,151 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
         Act::Review(id) => app.database.start_review(id),
         Act::Apply => app.database.apply(ctx),
         Act::Discard(id) => app.database.discarding = Some((id, false)),
+        Act::NewTable(id, schema) => {
+            let db = &mut app.database;
+            if db.read_only(&id) {
+                app.notify(ctx, "The connection is read-only");
+                return;
+            }
+            let after = Act::NewTable(id.clone(), schema.clone());
+            if !db.connect(ctx, &id, Some(after)) {
+                return;
+            }
+            match schema.or_else(|| db.first_schema(&id)) {
+                Some(s) => db.design(id, s, None, None),
+                // connecting: once its schemas are known
+                None => db.after_schema = Some((id, false)),
+            }
+        }
+        Act::Design(id, schema, table, task, link) => {
+            let db = &mut app.database;
+            if db.read_only(&id) {
+                app.notify(ctx, "The connection is read-only");
+                return;
+            }
+            let after = Act::Design(
+                id.clone(),
+                schema.clone(),
+                table.clone(),
+                task,
+                link.clone(),
+            );
+            if db.connect(ctx, &id, Some(after)) {
+                db.design(id, schema, Some((table, task)), link);
+            }
+        }
+        Act::RunDesign(id) => app.database.run_design(id),
+        Act::Diagram(id, schema) => {
+            let db = &mut app.database;
+            if !db.connect(ctx, &id, Some(Act::Diagram(id.clone(), schema.clone()))) {
+                return;
+            }
+            let Some(schema) = schema.or_else(|| db.first_schema(&id)) else {
+                db.after_schema = Some((id, true));
+                return;
+            };
+            let (on, read_only) = (db.title(&id), db.read_only(&id));
+            if let Some(o) = db.open.get(&id) {
+                o.conn.load_designs(&schema, None);
+                match &mut db.diagram {
+                    // read again: the tables stay where they are
+                    Some(d) if d.conn == id && d.schema == schema => {
+                        d.busy = true;
+                        d.read_only = read_only;
+                    }
+                    d => *d = Some(Diagram::new(id, on, schema, read_only)),
+                }
+            }
+        }
         Act::Export(tab, format, to) => export(app, ctx, tab, format, to),
         Act::Rows(n) => app.database.update(|s| s.rows = n),
     }
 }
 
-/// Run > SQL > Run Statement or Selection, and Run All Statements.
-fn run_document(app: &mut App, ctx: &Context, all: bool) {
-    let Some(i) = document(app) else {
-        return;
+/// The names that can come at the caret of the active SQL document, from
+/// the database it runs on. Nothing connects for it.
+pub fn suggest(app: &mut App) -> Option<Names> {
+    // the text around the caret that is read of a long document
+    const AROUND: usize = 1 << 16;
+    if app.database.open.is_empty() || !is_sql(app) {
+        return None;
+    }
+    let tab = app.tabs[document(app)?].id;
+    let id = app.database.target(Some(tab))?;
+    let doc = &app.tabs[app.active.min(app.tabs.len() - 1)].doc;
+    let o = app.database.open.get_mut(&id)?;
+    let schemas = o.schema.as_deref()?;
+    let caret = doc.sel.caret;
+    let mut from = 0;
+    let text = if doc.len_bytes() < 4 * AROUND {
+        doc.text()
+    } else {
+        from = caret.saturating_sub(AROUND);
+        let mut part = doc.slice(from, (caret + AROUND).min(doc.len_chars()));
+        // it starts in the middle of something: from the next statement on
+        if let Some(i) = part.find(";\n").filter(|_| from > 0) {
+            let skipped = part[..i + 2].chars().count();
+            if from + skipped <= caret {
+                from += skipped;
+                part.drain(..i + 2);
+            }
+        }
+        part
     };
+    let at = text
+        .char_indices()
+        .nth(caret - from)
+        .map_or(text.len(), |(i, _)| i);
+    let missing = std::cell::RefCell::new(Vec::new());
+    let columns = |schema: &str, table: &str| -> Option<&[ColumnInfo]> {
+        let key = (schema.to_string(), table.to_string());
+        let all = o.columns.as_ref()?;
+        if let Some(c) = all.get(&key) {
+            return Some(c);
+        }
+        if let Some(d) = o.details.get(&key) {
+            return d.as_ref().ok().map(|d| d.columns.as_slice());
+        }
+        missing.borrow_mut().push(key);
+        None
+    };
+    let found = nex_db::complete(&text, at, schemas, &columns, o.kind);
+    // of another database of the server: there for the next letter
+    for (schema, table) in missing.into_inner().into_iter().take(8) {
+        o.details(&schema, &table);
+    }
+    let found = found?;
+    Some(Names {
+        start: from + text[..found.start].chars().count(),
+        only: found.only,
+        list: found
+            .list
+            .into_iter()
+            .map(|s| Name {
+                text: s.text,
+                name: s.name,
+                detail: s.detail,
+                // field, class, interface, module, variable
+                kind: match s.item {
+                    Item::Column => 5,
+                    Item::Table => 7,
+                    Item::View => 8,
+                    Item::Schema => 9,
+                    Item::Alias => 6,
+                },
+            })
+            .collect(),
+    })
+}
+
+/// The statements of the document to run, and the connection to run them
+/// on; nothing after it said what is missing.
+fn document_statements(
+    app: &mut App,
+    ctx: &Context,
+    all: bool,
+) -> Option<(String, Vec<Statement>)> {
+    let i = document(app)?;
     app.panels.show(Panel::Database);
     let tab = app.tabs[i].id;
     let Some(id) = app.database.target(Some(tab)) else {
@@ -1028,7 +1500,7 @@ fn run_document(app: &mut App, ctx: &Context, all: bool) {
             },
             None,
         );
-        return;
+        return None;
     };
     let kind = app
         .database
@@ -1049,12 +1521,12 @@ fn run_document(app: &mut App, ctx: &Context, all: bool) {
         .collect();
     if list.is_empty() {
         app.notify(ctx, "There is no SQL statement to run");
-        return;
+        return None;
     }
     // from now on this is the document's connection
     app.database.picked.insert(tab, id.clone());
     app.database.current = Some(id.clone());
-    act(app, ctx, Act::Execute(id, list));
+    Some((id, list))
 }
 
 fn export(app: &mut App, ctx: &Context, tab: u64, format: Format, to: Target) {
@@ -1162,8 +1634,130 @@ pub fn frame(app: &mut App, ctx: &Context) {
             app.database.event(&id, e);
         }
     }
+    if let Some((id, diagram)) = app.database.after_schema.take() {
+        let known = app.database.first_schema(&id).is_some();
+        if known && diagram {
+            act(app, ctx, Act::Diagram(id, None));
+        } else if known {
+            act(app, ctx, Act::NewTable(id, None));
+        } else if app
+            .database
+            .open
+            .get(&id)
+            .is_some_and(|o| o.schema.is_none() && o.schema_error.is_none())
+        {
+            app.database.after_schema = Some((id, diagram));
+        }
+    }
     windows(app, ctx);
     change_windows(app, ctx);
+    design_windows(app, ctx);
+}
+
+/// The diagram, and the windows that make and change tables.
+fn design_windows(app: &mut App, ctx: &Context) {
+    let theme = app.theme;
+    let mut acts = Vec::new();
+    if let Some(mut d) = app.database.diagram.take() {
+        let (conn, schema) = (d.conn.clone(), d.schema.clone());
+        let mut open = true;
+        for a in diagram::show(ctx, &mut d, &theme) {
+            let design =
+                |table, task, link| Act::Design(conn.clone(), schema.clone(), table, task, link);
+            match a {
+                diagram::Act::Close => open = false,
+                diagram::Act::Refresh => {
+                    acts.push(Act::Diagram(conn.clone(), Some(schema.clone())))
+                }
+                diagram::Act::New => acts.push(Act::NewTable(conn.clone(), Some(schema.clone()))),
+                diagram::Act::Design(t) => acts.push(design(t, Task::Change, None)),
+                diagram::Act::Drop(t) => acts.push(design(t, Task::Drop, None)),
+                diagram::Act::Link(t, l) => acts.push(design(t, Task::Change, Some(l))),
+                diagram::Act::Rows(t) => {
+                    app.panels.show(Panel::Database);
+                    acts.push(Act::Browse(conn.clone(), schema.clone(), t));
+                }
+                diagram::Act::Export(svg) => {
+                    let path = rfd::FileDialog::new()
+                        .set_title("Export")
+                        .set_file_name(format!("{schema}.svg"))
+                        .add_filter("SVG", &["svg"])
+                        .save_file();
+                    if let Some(path) = path {
+                        match std::fs::write(&path, svg) {
+                            Ok(()) => app.notify(ctx, format!("Written to {}", path.display())),
+                            Err(e) => app.dialogs.message(
+                                "Export",
+                                format!("Cannot write \"{}\".\n{e}", path.display()),
+                            ),
+                        }
+                    }
+                }
+            }
+        }
+        if open {
+            app.database.diagram = Some(d);
+        }
+    }
+    let mut designers = std::mem::take(&mut app.database.designers);
+    designers.retain_mut(|d| {
+        let missing = std::cell::RefCell::new(Vec::new());
+        let act = {
+            let o = app.database.open.get(&d.conn);
+            let mut tables: Vec<(String, String)> = o
+                .iter()
+                .flat_map(|o| o.schema.iter().flatten())
+                // a link cannot leave a SQLite file
+                .filter(|n| d.kind != Kind::Sqlite || n.name == d.schema)
+                .flat_map(|n| {
+                    let real = n.tables.iter().filter(|t| t.kind == TableKind::Table);
+                    real.map(|t| (n.name.clone(), t.name.clone()))
+                })
+                .collect();
+            tables.sort_by_key(|(s, _)| *s != d.schema);
+            let columns = |schema: &str, table: &str| -> Vec<(String, bool)> {
+                let key = (schema.to_string(), table.to_string());
+                let list =
+                    |c: &[ColumnInfo]| c.iter().map(|c| (c.name.clone(), c.primary)).collect();
+                let Some(o) = o else {
+                    return Vec::new();
+                };
+                if let Some(c) = o.columns.as_ref().and_then(|c| c.get(&key)) {
+                    return list(c);
+                }
+                if let Some(Ok(d)) = o.details.get(&key) {
+                    return list(&d.columns);
+                }
+                missing.borrow_mut().push(key);
+                Vec::new()
+            };
+            let known = designer::Known {
+                tables,
+                columns: &columns,
+            };
+            designer::show(ctx, d, &known, &theme)
+        };
+        // there in the next frame
+        if let Some(o) = app.database.open.get_mut(&d.conn) {
+            for (s, t) in missing.into_inner() {
+                o.details(&s, &t);
+            }
+        }
+        match act {
+            None => {}
+            Some(designer::Act::Close) => return false,
+            Some(designer::Act::Run) => acts.push(Act::RunDesign(d.id)),
+            Some(designer::Act::Document) => {
+                acts.push(Act::NewDocument(d.conn.clone(), d.text()));
+            }
+        }
+        true
+    });
+    // (none is added meanwhile)
+    app.database.designers = designers;
+    for a in acts {
+        act(app, ctx, a);
+    }
 }
 
 /// The windows of a table's changes.
@@ -1240,7 +1834,12 @@ fn windows(app: &mut App, ctx: &Context) {
             None => db.ask = Some(a),
             Some(false) => db.after_ask = None,
             Some(true) => {
-                db.passwords.insert(a.conn.clone(), a.password);
+                match &a.ssh {
+                    Some((server, _)) => nex_core::ssh::set_password(server, &a.password),
+                    None => {
+                        db.passwords.insert(a.conn.clone(), a.password);
+                    }
+                }
                 if db.after_ask.is_none() {
                     db.after_ask = Some(Box::new(Act::Connect(a.conn)));
                 }
@@ -1256,6 +1855,9 @@ fn windows(app: &mut App, ctx: &Context) {
                 db.disconnect(&id);
                 db.passwords.remove(&id);
                 db.failed.remove(&id);
+                db.designers.retain(|d| d.conn != id);
+                db.diagram.take_if(|d| d.conn == id);
+                diagram::forget(&id);
                 if db.saved(&id).is_some_and(|s| s.password_saved) {
                     secrets::delete_password(&saved::account(&id));
                 }
@@ -1287,7 +1889,8 @@ fn save(db: &mut Database, e: &Edit) -> Result<String, String> {
     // a password saved for one server is not sent to another
     let before = db.saved(&id).map(|s| s.config);
     let moved = before.is_some_and(|b| {
-        (b.kind, b.host.as_str(), b.port()) != (config.kind, config.host.as_str(), config.port())
+        let at = |c: &Config| (c.kind, c.host.clone(), c.port(), c.ssh.clone());
+        at(&b) != at(&config)
     });
     if e.had_password && moved && keep && e.password.is_empty() {
         return Err("The server changed: type its password again.".into());
@@ -1454,6 +2057,50 @@ fn bar(db: &mut Database, ui: &mut Ui, doc: Option<u64>, acts: &mut Vec<Act>) {
         {
             acts.push(Act::Run(true));
         }
+        let kind = target.as_deref().and_then(|id| db.saved(id)).map(|s| s.config.kind);
+        ui.add_enabled_ui(ready, |ui| {
+            ui.scroll_menu_button("Explain ⏷", |ui| {
+                if ui
+                    .button("Show Plan")
+                    .on_hover_text("How the database runs the statement at the caret, without running it")
+                    .clicked()
+                {
+                    acts.push(Act::ExplainCaret(false));
+                }
+                if ui
+                    .add_enabled(
+                        kind.is_some_and(nex_db::can_measure),
+                        egui::Button::new("Run and Measure"),
+                    )
+                    .on_hover_text("Runs the query, and shows how long each step took")
+                    .on_disabled_hover_text("SQLite does not measure the steps of a plan.")
+                    .clicked()
+                {
+                    acts.push(Act::ExplainCaret(true));
+                }
+            });
+        });
+        let used = target.clone().filter(|_| kind.is_some());
+        ui.add_enabled_ui(used.is_some(), |ui| {
+            ui.scroll_menu_button("Design ⏷", |ui| {
+                let Some(id) = used else { return };
+                let writable = !db.read_only(&id);
+                if ui
+                    .add_enabled(writable, egui::Button::new("New Table..."))
+                    .on_disabled_hover_text("The connection is read-only.")
+                    .clicked()
+                {
+                    acts.push(Act::NewTable(id.clone(), None));
+                }
+                if ui
+                    .button("Show Diagram")
+                    .on_hover_text("The tables, and how they are linked")
+                    .clicked()
+                {
+                    acts.push(Act::Diagram(id, None));
+                }
+            });
+        });
         if ui.add_enabled(running, egui::Button::new("Stop")).clicked() {
             acts.push(Act::Stop);
         }
@@ -1767,6 +2414,7 @@ fn tree_row(
         }
     }
     let connected = db.open.contains_key(id);
+    let writable = resp.context_menu_opened() && !db.read_only(id);
     let known = is_table
         && db
             .open
@@ -1794,12 +2442,36 @@ fn tree_row(
                     Act::NewDocument(id.clone(), String::new()),
                 );
                 ui.separator();
+                item(
+                    ui,
+                    writable,
+                    "New Table...",
+                    Act::NewTable(id.clone(), None),
+                );
+                item(ui, true, "Show Diagram", Act::Diagram(id.clone(), None));
+                ui.separator();
                 item(ui, true, "Edit Connection...", Act::Edit(id.clone()));
                 item(ui, true, "Remove Connection...", Act::Remove(id.clone()));
+            }
+            What::Schema => {
+                let schema = Some(row.key[1].clone());
+                item(
+                    ui,
+                    writable,
+                    "New Table...",
+                    Act::NewTable(id.clone(), schema.clone()),
+                );
+                item(ui, true, "Show Diagram", Act::Diagram(id.clone(), schema));
+                if ui.button("Copy Name").clicked() {
+                    ui.ctx().copy_text(row.text.clone());
+                }
             }
             What::Table | What::View => {
                 let (schema, table) = (row.key[1].clone(), row.key[2].clone());
                 let kind = kind.unwrap_or_default();
+                let design =
+                    |task| Act::Design(id.clone(), schema.clone(), table.clone(), task, None);
+                let (change, delete) = (design(Task::Change), design(Task::Drop));
                 item(
                     ui,
                     true,
@@ -1822,6 +2494,12 @@ fn tree_row(
                     "Show Definition",
                     Act::Definition(id.clone(), schema, table),
                 );
+                if row.what == What::Table {
+                    ui.separator();
+                    item(ui, writable, "Design Table...", change);
+                    item(ui, writable, "Drop Table...", delete);
+                    ui.separator();
+                }
                 if ui.button("Copy Name").clicked() {
                     ui.ctx().copy_text(row.text.clone());
                 }
@@ -1930,6 +2608,12 @@ fn results_ui(db: &mut Database, ui: &mut Ui, t: &crate::theme::Theme, acts: &mu
         messages(db, ui, t, acts);
         return;
     };
+    if let Some(p) = &tab.plan {
+        if let Some(text) = super::plan::show(ui, tab.id, p, tab.seconds, t) {
+            acts.push(Act::NewDocument(tab.conn.clone(), text));
+        }
+        return;
+    }
     // the SQL in review is of the changes as they are
     let editable = tab.browse.is_some()
         && tab.locked.is_none()

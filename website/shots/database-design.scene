@@ -1,0 +1,11 @@
+sh python3 -c "import sqlite3; c=sqlite3.connect('shop.db'); c.executescript('create table customers(id integer primary key, name text not null, city text, since int); create table products(id integer primary key, title text not null unique, price real not null, supplier int references suppliers(id) on delete set null); create table suppliers(id integer primary key, name text not null, country text); create table orders(id integer primary key, customer int not null references customers(id) on delete cascade, placed text, paid int default 0); create table order_items(order_id int not null references orders(id) on delete cascade, product int not null references products(id), amount int not null default 1, primary key(order_id, product)); create table addresses(customer int primary key references customers(id), street text, city text, zip text); create table settings(name text primary key, value text); create index by_city on customers(city);'); c.executemany('insert into customers values(?,?,?,?)', [(1,'Ada','London',2021),(2,'Bruno','Lisbon',2023)]); c.execute('insert into orders values(1,1,NULL,1)'); c.commit()"
+open dark 1200x760 shop.db
+wait customers
+click "Design*"
+sleep 0.3
+click "Show Diagram"
+sleep 0.8
+shot database-diagram
+double-click orders
+sleep 0.8
+shot database-design

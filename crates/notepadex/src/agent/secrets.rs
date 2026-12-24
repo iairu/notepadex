@@ -2,7 +2,7 @@
 //! credential store: the Windows Credential Manager, the macOS Keychain,
 //! or the Secret Service (GNOME Keyring, KWallet) through `secret-tool`
 //! on Linux. Where there is none, a file only the user can read in the
-//! settings folder. The provider's environment variable
+//! settings folder. (The web app: the browser's storage.) The provider's environment variable
 //! (`ANTHROPIC_API_KEY`…) is used when no key is saved.
 //!
 //! Keys are read once and kept in memory for the session.
@@ -171,20 +171,24 @@ pub fn masked(key: &str) -> String {
 mod file {
     use serde_json::{Map, Value};
 
-    fn path() -> std::path::PathBuf {
-        crate::app::config_dir().join("apiKeys.json")
-    }
+    const NAME: &str = "apiKeys.json";
 
     fn load() -> Map<String, Value> {
-        std::fs::read_to_string(path())
-            .ok()
+        crate::app::read_raw(NAME)
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .and_then(|v| v.as_object().cloned())
             .unwrap_or_default()
     }
 
+    #[cfg(target_arch = "wasm32")]
     fn store(map: &Map<String, Value>) -> Result<(), String> {
-        let p = path();
+        let text = serde_json::to_string_pretty(map).unwrap_or_default();
+        crate::app::write_raw(NAME, &text).map_err(|e| e.to_string())
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn store(map: &Map<String, Value>) -> Result<(), String> {
+        let p = crate::app::config_dir().join(NAME);
         if let Some(dir) = p.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
@@ -227,6 +231,19 @@ mod file {
             store(&map)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+mod imp {
+    pub use super::file::{delete, read};
+
+    pub fn file_only() -> bool {
+        true
+    }
+
+    pub fn write(account: &str, key: &str, _label: &str) -> Result<(), String> {
+        super::file::write(account, key)
     }
 }
 

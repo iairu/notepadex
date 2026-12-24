@@ -2,6 +2,7 @@
 title: Links, tags and the graph
 seo: Wiki links, tags and graph view
 description: Link Markdown notes with [[wiki links]], see what links to a note, find notes by tag, and explore them all as a graph with groups and filters.
+new: 0.6.7
 -->
 <p>Notes can link to each other, as in Obsidian. NotepadEX lists the links to and from a note, and draws all notes and their links as a <b>graph</b>. The files stay plain Markdown.</p>
 <figure><img src="/docs-img/graph-view.webp" alt="The Graph View enlarged, with notes as dots, arrows for their links, two color groups and the options open on the right"><figcaption>The Graph View, enlarged, with two groups and arrows.</figcaption></figure>
@@ -14,6 +15,16 @@ description: Link Markdown notes with [[wiki links]], see what links to a note, 
 <li><code>[[diagram.png]]</code> links to a file that is not a note.</li>
 <li><b>View &gt; Backlinks</b> lists the notes that link to the current one, with the line of each link, and the links going out of it.</li>
 </ul>
+
+<h2 id="rename">Rename or move a note</h2>
+<p>When you rename or move a file or folder in the Explorer, or with <b>File &gt; Rename</b>, NotepadEX looks through the notes of the open folders for links that would no longer lead to it. If there are any, <b>Update Links</b> lists each one, with the line before and after. Nothing is changed yet.</p>
+<ul>
+<li>Clear the box of a link to leave it as it is, then click <b>Update</b>. <b>Leave Links</b> changes none.</li>
+<li><code>[[links]]</code>, Markdown links, pictures and the notes on a <a href="/docs/notes/canvas/">canvas</a> are updated, and so are the relative links of a note you moved. Headings and shown text stay.</li>
+<li>Notes open in a tab are changed there and not saved. Other notes are saved at once.</li>
+<li><b>Undo</b> takes back the links and the rename together. Later, choose <b>Search &gt; Undo Rename and Its Links</b>.</li>
+</ul>
+<p>Links in remote folders are not updated.</p>
 
 <h2 id="tags">Tag notes</h2>
 <p>Write <code>#tag</code> in a note's text, or <code>tags: [a, b]</code> in its front matter. Tags with a slash, such as <code>#work/ideas</code>, are nested. <b>View &gt; Tags</b> lists all tags and properties and how many notes have each. Click one to see its notes, or type a search such as <code>#work status:open</code>.</p>

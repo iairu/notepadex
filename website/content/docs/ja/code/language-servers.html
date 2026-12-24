@@ -83,7 +83,8 @@ description: NotepadEX は言語サーバーを実行し、補完、ホバー、
 <p><code>PATH</code> 上のサーバーが優先して使われます。Dock やアプリケーションメニューから起動したアプリは、ターミナルより短い <code>PATH</code> しか持たないことがあります。<code>~/.cargo/bin</code>、<code>~/go/bin</code>、nvm でインストールしたサーバーが見つからない場合は、<code>lsp.json</code> の <code>command</code> にフルパスを指定するか、ターミナルから NotepadEX を起動してください。</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Web アプリには言語サーバーはありません。ブラウザーはプログラムを起動できないためです。強調表示、構文木による関数リスト、単語補完は引き続き使えます。</p>
+<p>Web アプリには <b>JSON</b>、<b>CSS</b>（SCSS、Less）、<b>HTML</b>、<b>JavaScript</b> と <b>TypeScript</b>、<b>TOML</b>、<b>YAML</b> の言語サーバーがあります。アプリの一部としてブラウザー内で動くため、インストールは不要で、テキストがどこかへ送信されることもありません。サーバーはその言語のファイルを初めて開いたときに取得され、その後はオフラインでも動きます。<code>package.json</code> や <code>Cargo.toml</code> などのファイルでは、サーバーが <code>schemastore.org</code> からファイルのスキーマも取得します。</p>
+<p>プロジェクトのフォルダーをワークスペースとして開くと、サーバーは中のほかのファイルも調べます。定義、参照、名前の変更はファイルをまたいで働き、TypeScript は <code>node_modules</code> にあるパッケージの型を読み込みます。単独で開いたファイルは、そのファイルだけで扱われます。ブラウザーはプログラムを起動できないため、ほかの言語にはデスクトップ版が必要です。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

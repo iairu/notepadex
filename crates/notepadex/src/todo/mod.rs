@@ -22,8 +22,7 @@
 //! something else: commands to run, crate::tasks.)
 //!
 //! A task of an open document is changed in the document, to be saved as
-//! any edit; one of a closed file is changed on disk, and the version
-//! before it is kept in Local History.
+//! any edit; one of a closed file is changed on disk.
 
 pub mod comments;
 pub mod date;
@@ -265,10 +264,20 @@ pub struct Todo {
     edit: Option<edit::EditTask>,
 }
 
+#[cfg(test)]
+pub fn default_text() -> String {
+    Settings::default().to_text()
+}
+
 impl Todo {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.settings = None;
+    }
+
     pub fn settings(&mut self) -> &mut Settings {
         self.settings.get_or_insert_with(|| {
-            let s = crate::app::read_config(SETTINGS_FILE)
+            let s = crate::settings_json::stores::read(SETTINGS_FILE)
                 .map(|t| Settings::parse(&t))
                 .unwrap_or_default();
             STAMP.store(s.stamp, Ordering::Relaxed);
@@ -279,7 +288,7 @@ impl Todo {
     fn store(&mut self) {
         let s = self.settings().clone();
         STAMP.store(s.stamp, Ordering::Relaxed);
-        let _ = crate::app::write_config(SETTINGS_FILE, &s.to_text());
+        let _ = crate::settings_json::stores::write(SETTINGS_FILE, &s.to_text());
     }
 }
 
@@ -601,15 +610,13 @@ fn load(path: &Path) -> Result<nex_core::Document, String> {
     }
 }
 
-/// Writes a note that is not open, keeping its last version in Local
-/// History.
+/// Writes a note that is not open.
 fn save(app: &App, path: &Path, doc: &nex_core::Document) -> Result<(), String> {
     if crate::cmdline::saving_forbidden(app) {
         return Err("NotepadEX was started with -fullReadOnlySavingForbidden".into());
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        crate::local_history::before_change(app, path);
         doc.write_to(path).map_err(|e| e.to_string())
     }
     #[cfg(target_arch = "wasm32")]

@@ -237,6 +237,11 @@ pub struct App {
     pub note_query: crate::note_query::ui::State,
     /// View > Live Markdown Editing (crate::live_markdown).
     pub live_markdown: crate::live_markdown::Live,
+    /// Handwriting in notes (crate::ink).
+    pub ink: crate::ink::Ink,
+    /// Recordings in notes (crate::note_audio).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub note_audio: crate::note_audio::NoteAudio,
     /// View > CSV Table View (crate::csv_view).
     pub table_view: crate::csv_view::TableView,
     /// View > Data Tree (crate::data_view).
@@ -316,8 +321,6 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// What failed, and the Crash Reports window (crate::crash).
     pub crash: crate::crash::State,
-    /// File > Local History (crate::local_history).
-    pub local_history: crate::local_history::LocalHistory,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -333,6 +336,9 @@ pub struct App {
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
+    /// The errors the tasks wrote (crate::build_errors).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub build_errors: crate::build_errors::BuildErrors,
     /// Run > Tests: the Test Explorer (crate::test_explorer).
     pub tests: crate::test_explorer::TestExplorer,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
@@ -431,6 +437,9 @@ pub struct App {
     /// The Python environment of each Python project.
     #[cfg(not(target_arch = "wasm32"))]
     pub python_env: crate::python_env::PythonEnvs,
+    /// The versions of Node.js, Rust, Go and Java (crate::toolchains).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub toolchains: crate::toolchains::Toolchains,
     /// Syntax highlighting (tree-sitter).
     pub syntax: crate::syntax::Syntax,
     tab_drag: Option<TabDrag>,
@@ -453,6 +462,8 @@ pub struct App {
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
     /// NPP Plug-Ins > DSpellCheck.
     pub spell: crate::spell::State,
+    /// Its Check Grammar and Style.
+    pub grammar: crate::grammar::State,
     pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
@@ -462,6 +473,8 @@ pub struct App {
     pub styler: crate::styler::Styler,
     /// Run menu commands saved from the Run dialog: name and command line.
     pub user_commands: Vec<(String, String)>,
+    /// The keys that apply in one place only, such as the terminal.
+    pub place_keys: Vec<crate::shortcuts::places::Binding>,
     /// Scintilla commands given other keys in the Shortcut Mapper.
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
     /// Preferences > MISC. > File Status Auto-Detection.
@@ -878,12 +891,6 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
-        for (label, id) in crate::local_history::palette_entries() {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
         for (label, id) in crate::test_explorer::palette_entries() {
             out.push(Entry {
                 label,
@@ -1008,16 +1015,15 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    if !crate::platform::IS_WEB {
-        for (label, id) in crate::git::palette_entries()
-            .chain(crate::terminal::palette_entries())
-            .chain(crate::agent::palette_entries())
-        {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
+    let programs = crate::git::palette_entries().chain(crate::terminal::palette_entries());
+    for (label, id) in programs
+        .filter(|_| !crate::platform::IS_WEB)
+        .chain(crate::agent::palette_entries())
+    {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
     }
     let menus = [
         ("Editor Context Menu", crate::context_menu::editor_menu()),
@@ -1067,7 +1073,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     out
 }
 
-fn is_plugins_menu(item: &MenuItem) -> bool {
+pub(crate) fn is_plugins_menu(item: &MenuItem) -> bool {
     matches!(item, MenuItem::Popup { text, .. } if text == "&Plugins")
 }
 
@@ -1101,8 +1107,14 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
-        ctx.add_plugin(crate::a11y::FieldNames);
+        ctx.add_plugin(crate::a11y::Outputs::default());
+        #[cfg(target_arch = "wasm32")]
+        crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::motion::Wheel);
+        ctx.add_plugin(crate::autoscroll::Autoscroll::default());
+        // last: it takes the frame as the others leave it
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::repaint::install(cc);
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -1324,6 +1336,8 @@ impl App {
             kanban: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            build_errors: Default::default(),
             tests: Default::default(),
             repl: Default::default(),
             scripts: Default::default(),
@@ -1337,7 +1351,6 @@ impl App {
             structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
-            local_history: Default::default(),
             crash: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
@@ -1371,11 +1384,14 @@ impl App {
             ai_complete: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             dictation: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            note_audio: Default::default(),
             markdown: Default::default(),
             wiki: Default::default(),
             note_props: Default::default(),
             note_query: Default::default(),
             live_markdown: Default::default(),
+            ink: Default::default(),
             data_view: Default::default(),
             table_view: Default::default(),
             database: Default::default(),
@@ -1396,6 +1412,8 @@ impl App {
             lsp: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             python_env: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            toolchains: Default::default(),
             syntax: Default::default(),
             tab_drag: None,
             tab_rects: Vec::new(),
@@ -1410,6 +1428,7 @@ impl App {
             views: Default::default(),
             conversion_panel: Default::default(),
             spell: Default::default(),
+            grammar: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
             clipboard_history: Default::default(),
@@ -1417,6 +1436,7 @@ impl App {
             udl_pending: None,
             styler: Default::default(),
             user_commands: Vec::new(),
+            place_keys: Vec::new(),
             scintilla_keys: Default::default(),
             zoom_wheel: 0.0,
             zoom: 0.0,
@@ -1653,7 +1673,9 @@ impl App {
         if crate::encryption::intercept_bytes(self, name, bytes) {
             return;
         }
-        if crate::repl::intercept_bytes(self, name, bytes) {
+        if crate::repl::intercept_bytes(self, name, bytes)
+            || crate::csv_view::excel::intercept_bytes(self, name, bytes)
+        {
             return;
         }
         let mut doc = Document::from_bytes(bytes);
@@ -2203,6 +2225,10 @@ impl App {
             );
             return false;
         }
+        // a file of somebody else's folder is saved there
+        if !ask && crate::collab::save(self, index) {
+            return true;
+        }
         // a huge file: in the background (crate::huge_view)
         let shown = crate::views::document_index(self, index);
         if crate::huge_view::shows(self, shown) {
@@ -2251,6 +2277,7 @@ impl App {
         // a copy of a remote file goes to its server
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
+        crate::collab::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
@@ -2509,7 +2536,7 @@ impl App {
                             // a whole
                             ui.separator();
                             let id = crate::replace_files::CMD_UNDO;
-                            let mut button = egui::Button::new(crate::replace_files::UNDO_TITLE);
+                            let mut button = egui::Button::new(self.replace_files.undo_title());
                             if let Some(s) = self.shortcut_text.get(&id) {
                                 button = button.shortcut_text(s.as_str());
                             }
@@ -2579,30 +2606,11 @@ impl App {
                             });
                         }
                         if file_menu && !crate::platform::IS_WEB {
-                            // Beyond Notepad++: VS Code's local history
+                            // Beyond Notepad++: earlier versions of files are git's
                             ui.separator();
-                            ui.scroll_menu_button("Local History", |ui| {
-                                for (title, id) in [
-                                    (
-                                        "Show Versions of This File…",
-                                        crate::local_history::CMD_SHOW,
-                                    ),
-                                    (
-                                        "Compare with Previous Version",
-                                        crate::local_history::CMD_COMPARE_PREVIOUS,
-                                    ),
-                                    ("Keep Local History", crate::local_history::CMD_TOGGLE),
-                                ] {
-                                    let title = if self.command_checked(id) {
-                                        format!("✔ {title}")
-                                    } else {
-                                        title.to_string()
-                                    };
-                                    if ui.button(title).clicked() {
-                                        *clicked = Some(id);
-                                    }
-                                }
-                            });
+                            if ui.button("Initialize Git Repository...").clicked() {
+                                *clicked = Some(crate::git::CMD_GIT_INIT);
+                            }
                         }
                         if edit_menu {
                             // Beyond Notepad++: Markdown formatting and
@@ -2637,9 +2645,10 @@ impl App {
                             #[cfg(not(target_arch = "wasm32"))]
                             crate::dictation::edit_menu(self, ui, clicked);
                         }
-                        if edit_menu && !crate::platform::IS_WEB {
-                            // Beyond Notepad++: Zed's inline assistant
+                        if edit_menu {
                             ui.separator();
+                        }
+                        if edit_menu && !crate::platform::IS_WEB {
                             // the text of a screenshot (crate::ocr)
                             let ocr = crate::ocr::CMD_OCR_PASTE;
                             let mut button = egui::Button::new(crate::ocr::PASTE_TITLE);
@@ -2653,6 +2662,9 @@ impl App {
                             {
                                 *clicked = Some(ocr);
                             }
+                        }
+                        if edit_menu {
+                            // Beyond Notepad++: Zed's inline assistant
                             let ia = crate::agent::CMD_INLINE_ASSIST;
                             let mut button = egui::Button::new("Inline Assist...");
                             if let Some(s) = self.shortcut_text.get(&ia) {
@@ -2897,6 +2909,7 @@ impl App {
                                 self.menu_items(ui, std::slice::from_ref(item), &mut clicked);
                                 if is_plugins_menu(item) {
                                     crate::extensions::menu(self, ui, &mut clicked);
+                                    crate::agent::menu(self, ui, &mut clicked);
                                 }
                             }
                         });
@@ -3057,7 +3070,7 @@ impl App {
         let tv = crate::csv_view::CMD_TABLE_VIEW;
         if ui
             .button(check(self.command_checked(tv), crate::csv_view::TITLE))
-            .on_hover_text("Show a CSV or TSV file as a table with sortable columns")
+            .on_hover_text("Edit a CSV or TSV file as a spreadsheet, with formulas")
             .clicked()
         {
             *clicked = Some(tv);
@@ -3189,9 +3202,6 @@ impl App {
                 }
             }
         });
-        if crate::platform::IS_WEB {
-            return;
-        }
         let ai = crate::agent::CMD_AGENT_PANEL;
         let mut button = egui::Button::new(check(self.command_checked(ai), crate::agent::TITLE));
         if let Some(s) = self.shortcut_text.get(&ai) {
@@ -3205,6 +3215,9 @@ impl App {
             .clicked()
         {
             *clicked = Some(ai);
+        }
+        if crate::platform::IS_WEB {
+            return;
         }
         for (name, menu) in [
             ("Git", crate::git::MENU),
@@ -3237,6 +3250,7 @@ impl App {
         let s = &self.settings;
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
+            crate::grammar::ID_AUTO => self.grammar.on,
             id if crate::npp::handles(id) => crate::npp::command_checked(self, id),
             id if crate::nexplugins::handles(id) => {
                 crate::nexplugins::command_state(self, id).is_some_and(|s| s.1)
@@ -3252,12 +3266,16 @@ impl App {
             }
             crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
             crate::help::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Help),
+            crate::collab::CMD_PANEL => self.panels.is_open(crate::panels::Panel::SharedProject),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::data_view::CMD_DATA_TREE => self.panels.is_open(crate::panels::Panel::DataTree),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::live_markdown::handles(id) => crate::live_markdown::checked(self, id),
+            id if crate::ink::handles(id) => self.ink.sheet.is_some(),
+            #[cfg(not(target_arch = "wasm32"))]
+            id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
@@ -3270,7 +3288,6 @@ impl App {
             id if crate::kanban::handles(id) => crate::kanban::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
-            id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
             id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
             id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             id if crate::test_explorer::handles(id) => crate::test_explorer::checked(self, id),
@@ -3683,6 +3700,7 @@ impl App {
                     }
                 }
 
+                crate::autoscroll::taken(&resp);
                 if resp.middle_clicked() || (tb.double_click_close && resp.double_clicked()) {
                     close = Some(tab.id);
                 } else if resp.clicked() {
@@ -3798,9 +3816,14 @@ impl App {
             Some(branch) => format!("{}    {branch}", crate::lsp::status_text(self)),
             None => crate::lsp::status_text(self),
         };
-        // a Python file: its environment, a click away from the picker
+        // a Python file: its environment, a click away from the picker;
+        // a JavaScript, Rust, Go or Java file: the version of its project
         #[cfg(not(target_arch = "wasm32"))]
         let python = crate::python_env::status_text(self);
+        #[cfg(not(target_arch = "wasm32"))]
+        let is_python = python.is_some();
+        #[cfg(not(target_arch = "wasm32"))]
+        let toolchain = python.or_else(|| crate::toolchains::status_text(self));
         let tab_width = crate::lang_prefs::active_tab_width(self);
         let vim_status = crate::vim::status_text(self).or_else(|| crate::helix::status_text(self));
         let overtype = self.tab().view.overtype;
@@ -3987,7 +4010,7 @@ impl App {
                     });
                 }
                 #[cfg(not(target_arch = "wasm32"))]
-                if let Some(text) = python {
+                if let Some(text) = toolchain {
                     let galley = ui.painter().layout_no_wrap(
                         text.clone(),
                         FontId::proportional(12.0),
@@ -4009,13 +4032,21 @@ impl App {
                         galley,
                         self.theme.text,
                     );
-                    let resp = resp.on_hover_text("Select Python Environment");
+                    let resp = resp.on_hover_text(if is_python {
+                        "Select Python Environment"
+                    } else {
+                        "Select Toolchain"
+                    });
                     egui::Popup::menu(&resp).show(|ui| {
-                        crate::python_env::picker(self, ui);
+                        if is_python {
+                            crate::python_env::picker(self, ui);
+                        } else {
+                            crate::toolchains::picker(self, ui);
+                        }
                     });
                 }
                 // who is in the session: a click opens the Collaborate window
-                if let Some((text, short)) = crate::collab::status_text(self) {
+                if let Some((text, short, command)) = crate::collab::status_text(self) {
                     let layout = |t: String| {
                         let font = FontId::proportional(12.0);
                         ui.painter().layout_no_wrap(t, font, self.theme.text)
@@ -4042,7 +4073,7 @@ impl App {
                         self.theme.text,
                     );
                     if resp.clicked() {
-                        self.pending_commands.push(crate::collab::CMD_WINDOW);
+                        self.pending_commands.push(command);
                     }
                 }
                 #[cfg(not(target_arch = "wasm32"))]
@@ -4104,6 +4135,11 @@ impl eframe::App for App {
         crate::bench::input(self, ctx, raw_input);
     }
 
+    #[cfg(target_arch = "wasm32")]
+    fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        crate::a11y_web::input(raw_input);
+    }
+
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -4128,6 +4164,7 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
@@ -4150,7 +4187,8 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
-        // Preferences > MISC. > Disable all animations
+        // Preferences > MISC. > Disable all animations, Disable
+        // smooth-scrolling, Middle-click scrolling
         crate::motion::sync(&self.dialogs, &ctx);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
@@ -4205,6 +4243,10 @@ impl App {
         // Ctrl+Shift+P opens the command palette, as in VS Code (unless
         // Title Bar > Command Palette > Disable: the key is then free for
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
+        if !modal_open && !self.palette.open {
+            // the keys given to a command in one place, such as the terminal
+            commands.extend(crate::shortcuts::places::frame(self, &ctx));
+        }
         let palette_off = self.palette_disabled();
         if palette_off {
             self.close_disabled_palette();
@@ -4242,9 +4284,12 @@ impl App {
         crate::explorer::take_keys(self, &ctx);
         // the Data Tree's own keys, while it has the keyboard
         crate::data_view::take_keys(self, &ctx);
+        // the CSV table's own keys, while it has the keyboard
+        crate::csv_view::take_keys(self, &ctx);
         crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
+            crate::ink::take_keys(self, &ctx);
             crate::compare::take_keys(self, &ctx, &mut commands);
             // Vim or Helix mode takes the keys it uses before the
             // shortcuts do, then the Emacs keymap's Ctrl+X chords
@@ -4329,9 +4374,9 @@ impl App {
         };
         self.panels_ui(ui);
         use crate::crash::part;
-        part("plugin docks", || crate::npp::docks_ui(self, ui));
         if !bare {
             part("terminal", || crate::terminal::ui(self, ui));
+            part("shared terminal", || crate::collab::terminal_ui(self, ui));
             part("agent", || crate::agent::ui(self, ui));
             part("debugger", || crate::debugger::panel_ui(self, ui));
             part("cloud", || crate::cloud::panel_ui(self, ui));
@@ -4379,7 +4424,9 @@ impl App {
         let theme = self.theme;
         self.panels.dock.frame_end(&ctx, &theme);
         self.after_frame(&ctx, commands, bar);
+        part("plugin panels", || crate::npp::frame_end(self, &ctx));
         // config.xml: Preferences and View toggles that changed
+        crate::config::Config::follow_json(self, &ctx);
         crate::config::Config::autosave(self, &ctx, close_requested);
         // a modal dialog's window covers the main window
         if crate::os_window::end_frame(&ctx) {
@@ -4506,10 +4553,12 @@ impl App {
         }
     }
 
-    /// egui's fonts, the localization's script font after them, and the
+    /// egui's fonts, those of the app's symbols and the localization's
+    /// script font after them, and the
     /// dialog font's family (the dialog font first).
     fn font_definitions(&self) -> egui::FontDefinitions {
         let mut defs = egui::FontDefinitions::default();
+        crate::symbol_fonts::add_to(&mut defs);
         if let Some(face) = &self.script_face {
             defs.font_data.insert("script".into(), face.clone());
             for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
@@ -4711,11 +4760,13 @@ impl App {
                     let Some(mut index) = crate::views::shown_in(self, view) else {
                         continue;
                     };
-                    // a click in another view gives it the focus
+                    // a click in another view gives it the focus, but not one
+                    // on what lies over it: File > Save, picked from the open
+                    // menu, would save the document under the menu
                     let pressed = child.input(|i| {
                         i.pointer.primary_pressed()
                             && i.pointer.interact_pos().is_some_and(|p| inner.contains(p))
-                    });
+                    }) && child.rect_contains_pointer(inner);
                     if pressed && index != self.active {
                         self.activate(index);
                         index = self.active;
@@ -4744,6 +4795,35 @@ impl App {
     }
 
     /// [`App::editor_pane`]: when it fails, the other tabs still work.
+    /// Finds the headings and functions of document `doc_index`, which the
+    /// web app's text for screen readers has as headings. AccessKit has none
+    /// in a text field, so elsewhere nobody would read them.
+    fn headings(&mut self, ctx: &egui::Context, index: usize, doc_index: usize) {
+        const MAX: usize = 4 << 20;
+        if !(crate::platform::IS_WEB || cfg!(test)) || !crate::a11y::enabled(ctx) {
+            return;
+        }
+        let language = crate::lsp::language_of(self, doc_index);
+        let (id, doc) = (self.tabs[doc_index].id, &self.tabs[doc_index].doc);
+        if doc.len_bytes() > MAX || self.pace.busy(id, doc) {
+            return;
+        }
+        let ask = crate::syntax::Ask::Soon;
+        let outline = self.syntax.outline(id, language, doc, ask);
+        let found = crate::a11y_text::Found {
+            revision: doc.revision(),
+            language: language.name,
+            outline: outline.map_or(0, |o| std::sync::Arc::as_ptr(&o) as usize),
+        };
+        let known = &self.tabs[index].view.headings;
+        if known.as_ref().is_some_and(|h| h.found == found) {
+            return;
+        }
+        let symbols = crate::panels::document_symbols(self, doc_index);
+        let headings = crate::a11y_text::Headings::of(found, &symbols);
+        self.tabs[index].view.headings = Some(std::sync::Arc::new(headings));
+    }
+
     fn guarded_pane(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let name = format!("editor of tab {}", self.tabs[index].id);
         crate::crash::area(ui, &name, |ui| self.editor_pane(ui, index, commands));
@@ -4849,7 +4929,9 @@ impl App {
         crate::live_markdown::prepare(self, index, doc_tab);
         let live = self.tabs[index].view.live_md.is_some();
         settings.word_wrap |= live && self.live_markdown.wrap;
-        if live && self.live_markdown.bar && !self.modes.bare() {
+        if live && crate::ink::bar(self, ui, index) {
+            // the pens stand in for the formatting bar
+        } else if live && self.live_markdown.bar && !self.modes.bare() {
             crate::md_bar::show(self, ui, index, commands);
         }
         // NPP Plug-Ins > DSpellCheck: the misspelt words around the screen
@@ -4857,6 +4939,10 @@ impl App {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
+            crate::grammar::prepare(self, ui.ctx(), index, doc_index, language, large.is_some());
+            // the errors of the tasks run
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::build_errors::prepare(self, index, doc_index);
             // Preferences > Highlighting > Incorrect Syntax
             crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
         }
@@ -4913,6 +4999,7 @@ impl App {
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
         });
         crate::minimap::prepare(self, index, doc_index, smart);
+        self.headings(ui.ctx(), index, doc_index);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
         let plugin_entries = crate::nexplugins::context_menu(self);
@@ -4996,10 +5083,14 @@ impl App {
         let live_keys = live.then_some(&self.shortcut_text);
         let spell = &mut self.spell;
         let mut spell_action = None;
-        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, word| {
+        let mut grammar_action = None;
+        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, under| {
             // over a misspelt word: its corrections first
-            if let Some(word) = word.filter(|_| spell.active()) {
+            if let Some(word) = under.word.filter(|_| spell.active()) {
                 spell_action = crate::spell::context_items(spell, ui, word);
+            }
+            if let Some(issue) = under.issue {
+                grammar_action = crate::grammar::context_items(ui, issue);
             }
             let enabled = |id: i32| {
                 entries
@@ -5033,10 +5124,19 @@ impl App {
         if let Some(action) = spell_action {
             crate::spell::apply(spell, doc, action);
         }
+        if let Some(action) = grammar_action {
+            crate::grammar::apply(&mut self.grammar, doc, action);
+        }
         if doc_index != index {
             let sel = doc.sel;
             doc.sel = live_sel;
             self.tabs[index].split.saved_sel = Some(sel);
+        }
+        crate::repl::overlay(self, ui, index);
+        if live {
+            crate::ink::overlay(self, ui, index);
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::note_audio::overlay(self, ui, index);
         }
     }
 
@@ -5072,6 +5172,7 @@ impl App {
             crate::bundled_plugins::show(self, &ctx)
         });
         part("spell", || crate::spell::frame(self, &ctx));
+        part("grammar", || crate::grammar::frame(self, &ctx));
         part("breadcrumbs", || crate::breadcrumbs::frame(self));
         part("compare", || crate::compare::frame(self));
         part("folder_compare", || {
@@ -5110,9 +5211,12 @@ impl App {
         part("collab", || crate::collab::frame(self, &ctx));
         part("formatters", || crate::formatters::frame(self, &ctx));
         part("cmdline", || crate::cmdline::frame(self, &ctx));
-        part("local_history", || crate::local_history::show(self, &ctx));
         part("git", || crate::git::dialogs::show(self, &ctx));
         part("wiki", || crate::wiki::frame(self, &ctx));
+        crate::md_images::frame(&ctx);
+        part("ink", || crate::ink::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("note_audio", || crate::note_audio::frame(self, &ctx));
         part("live_images", || crate::live_images::frame(self, &ctx));
         part("ocr", || crate::ocr::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
@@ -5120,6 +5224,8 @@ impl App {
         part("encryption", || crate::encryption::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("python_env", || crate::python_env::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("toolchains", || crate::toolchains::frame(self, &ctx));
         part("lsp", || crate::lsp::frame(self, &ctx));
         part("edit_ops", || crate::edit_ops::frame(self, &ctx));
         part("file_ops", || crate::file_ops::show(self, &ctx));

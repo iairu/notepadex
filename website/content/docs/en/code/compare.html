@@ -3,6 +3,7 @@ title: Compare files and folders
 nav: Compare
 seo: Compare files and folders, merge three ways
 description: Compare files and whole folders side by side in NotepadEX, copy changes either way, and merge three versions with base, both sides and result.
+new: 0.6.7
 -->
 <p><b>View &gt; Compare</b> shows a document beside another text, with the lines aligned and the differences coloured, as Zed's and VS Code's diff views do. No plugin is needed.</p>
 <figure><img src="/docs-img/compare.webp" alt="Two Rust files side by side: removed lines in red on the left, added lines in green on the right, changed words picked out, and a ruler of changes at the right edge"><figcaption>A side-by-side comparison with word-level changes.</figcaption></figure>
@@ -37,7 +38,7 @@ description: Compare files and whole folders side by side in NotepadEX, copy cha
 <ul>
 <li>When the other side is an open document, you edit that document.</li>
 <li>When it is a file that is not open, it opens in a tab behind the comparison with your first change.</li>
-<li>The saved file, the last commit, the clipboard and versions from the local history cannot be changed. You can select and copy text there.</li>
+<li>The saved file, the last commit, and the clipboard cannot be changed. You can select and copy text there.</li>
 </ul>
 
 <h2>Compare folders</h2>
@@ -45,7 +46,7 @@ description: Compare files and whole folders side by side in NotepadEX, copy cha
 <ul>
 <li>Files that differ are blue, files only on the left red, and files only on the right green. The buttons at the top show or hide each kind; identical files are hidden at first.</li>
 <li>Double-click a file (or press <kbd>Enter</kbd>) to compare its two versions, and copy single changes either way there.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) and <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copy the selected files and folders. You are asked first, and the files replaced are kept in the <a href="/docs/files/local-history/">local history</a>. Files that are only on the other side stay.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) and <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copy the selected files and folders. You are asked first, and the files replaced go to the Recycle Bin or trash. Files that are only on the other side stay.</li>
 <li>Right-click for <b>Delete Left</b> and <b>Delete Right</b>, which move files to the Recycle Bin or trash.</li>
 <li><b>Leave out</b> names files and folders to skip, with <code>*</code> and <code>?</code>, separated by <code>;</code>. <b>Ignore Line Endings</b> treats texts that differ only in Windows and Unix line endings as identical.</li>
 </ul>
@@ -65,4 +66,4 @@ description: Compare files and whole folders side by side in NotepadEX, copy cha
 <p><b>View &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> shows the settings it adds to your global git configuration and sets them. Then <code>git mergetool</code> opens each file with conflicts in the merge editor, <code>git difftool</code> compares files, and <code>git difftool --dir-diff</code> compares folders. Each opens in a window of its own; closing it without completing the merge tells git the file is not resolved.</p>
 
 <h2>Compare with an older version</h2>
-<p>The <a href="/docs/files/local-history/">local history</a> keeps earlier saves of each file. <b>File &gt; Local History &gt; Compare with Previous Version</b> compares the document with the save before the last one.</p>
+<p>To compare with earlier versions, keep your files <a href="/docs/files/local-history/">in git</a>.</p>

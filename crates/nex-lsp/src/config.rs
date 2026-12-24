@@ -97,6 +97,9 @@ pub struct Config {
     /// The Python environment chosen for each project folder: Python
     /// servers started there get it (see [`crate::python::apply`]).
     pub python: Vec<(PathBuf, crate::python::PythonEnv)>,
+    /// The version of Node.js, Rust, Go or Java chosen for each project
+    /// folder (see [`crate::toolchain::apply`]).
+    pub toolchains: Vec<(PathBuf, crate::toolchain::Toolchain)>,
     /// Programs of built-in servers that did not start: the next one that
     /// is found is used instead.
     pub broken: HashSet<PathBuf>,
@@ -167,7 +170,13 @@ impl Config {
                         enabled: s.get("enabled").and_then(Value::as_bool),
                         command: s.get("command").and_then(Value::as_str).map(str::to_owned),
                         args: s.get("args").and_then(strings),
-                        languages: s.get("languages").and_then(strings).unwrap_or_default(),
+                        languages: s
+                            .get("languages")
+                            .and_then(strings)
+                            .unwrap_or_default()
+                            .iter()
+                            .map(|l| servers::current_language(l).to_owned())
+                            .collect(),
                         root_markers: s.get("root_markers").and_then(strings),
                         initialization_options: s.get("initialization_options").cloned(),
                         settings: s.get("settings").cloned(),
@@ -190,7 +199,8 @@ impl Config {
             for (lang, ids) in map {
                 let ids = strings(ids).unwrap_or_default();
                 let ids = ids.iter().map(|id| servers::current_id(id).to_owned());
-                c.languages.insert(lang.clone(), ids.collect());
+                c.languages
+                    .insert(servers::current_language(lang).to_owned(), ids.collect());
             }
         }
         Ok(c)

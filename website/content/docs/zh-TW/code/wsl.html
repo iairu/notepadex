@@ -8,7 +8,7 @@ description: 在 Windows 上用 NotepadEX 處理 WSL 中的檔案：從 Linux �
 
 <h2>開啟檔案</h2>
 <ul>
-<li><b>從 WSL 殼層：</b>輸入 <code>notepadex file.txt</code>，或輸入 <code>nex .</code> 將目前資料夾作為專案開啟（<code>nex</code> 是 <code>notepadex</code> 的簡寫）。安裝程式會把 NotepadEX 的 <code>bin</code> 資料夾加入 Windows 的 <code>PATH</code>，而 WSL 會把它加入每個發行版的 <code>PATH</code>；其中的 <code>notepadex</code> 指令碼會把 Linux 路徑轉換成 Windows 路徑，並在不佔住殼層的情況下啟動 NotepadEX。若使用免安裝版 .zip，請自行把其中的 <code>bin</code> 資料夾加入 <code>PATH</code>。</li>
+<li><b>從 WSL 殼層：</b>輸入 <code>notepadex file.txt</code>，或輸入 <code>nex .</code> 將目前資料夾作為專案開啟（<code>nex</code> 是 <code>notepadex</code> 的簡寫）。安裝程式會把 NotepadEX 的 <code>bin</code> 資料夾加入 Windows 的 <code>PATH</code>，而 WSL 會把它加入每個發行版的 <code>PATH</code>；其中的 <code>notepadex</code> 指令碼會把 Linux 路徑轉換成 Windows 路徑，並在不佔住殼層的情況下啟動 NotepadEX。若使用免安裝版 .zip，請自行把其中的 <code>bin</code> 資料夾加入 <code>PATH</code>。請先開啟這些命令；請參閱<a href="/docs/getting-started/command-line/">命令列</a>。</li>
 <li><b>從 Windows：</b>檔案 &gt; 開啟、資料夾工作區和命令列都接受 <code>\\wsl.localhost\&lt;distro&gt;\…</code> 和 <code>\\wsl$\&lt;distro&gt;\…</code> 路徑。這些路徑位於你的電腦上，所以不會顯示網路路徑警告。</li>
 </ul>
 <p>儲存時會直接寫入原檔案，因此它的擁有者和權限（例如指令碼的可執行位元）以及換行格式都會保持原樣。</p>

@@ -254,6 +254,70 @@ pub struct DocExtra {
     pub pointer: usize,
     /// The edits since the plugins were last told (`SCN_MODIFIED`).
     pub watch: Option<Watch>,
+    /// The bytes of the file stand for the text (`NPPM_DECODESCI`), each a
+    /// character of its own; the encoding the document had before.
+    pub raw: Option<nex_core::Encoding>,
+    /// The text and the bytes that took its place without the plugins
+    /// asking, which are still to be told.
+    reread: Option<[Vec<u8>; 2]>,
+    /// A plugin edits bytes here: a view of its own is in place of the
+    /// editor, or the document is its own. Bytes that are no text are kept.
+    pub bytes: bool,
+}
+
+impl DocExtra {
+    /// `NPPM_DECODESCI`: the document as the bytes of its file.
+    pub fn decode(&mut self, doc: &mut Document) {
+        let was = doc.encoding;
+        if self.raw.is_none() && doc.enter_raw() {
+            self.raw = Some(was);
+            self.started_over(doc);
+        }
+    }
+
+    /// `NPPM_ENCODESCI`: the bytes as text again.
+    pub fn encode(&mut self, doc: &mut Document) {
+        if let Some(was) = self.raw.take() {
+            doc.leave_raw(was);
+            self.started_over(doc);
+        }
+    }
+
+    /// The document as the bytes of its file, for a plugin that shows bytes
+    /// but did not ask for these: it is told that the text is another one.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn show_bytes(&mut self, doc: &mut Document) {
+        let text = self.all_bytes(doc);
+        self.decode(doc);
+        let bytes = self.all_bytes(doc);
+        if text != bytes {
+            self.reread = Some([text, bytes]);
+        }
+    }
+
+    /// The document holds another text for the same file: nothing was
+    /// edited, and what is from now on is told of.
+    fn started_over(&mut self, doc: &mut Document) {
+        if self.watch.is_some() {
+            self.watch = Some(Watch::new(doc));
+        }
+        self.text = None;
+    }
+
+    /// The bytes plugins see as the text of `doc`.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn all_bytes(&self, doc: &Document) -> Vec<u8> {
+        if self.is_raw(doc) {
+            return raw_bytes(&doc.text());
+        }
+        doc.text().into_bytes()
+    }
+
+    /// Whether a position is the number of a byte of the file, and the
+    /// bytes at it are the characters there.
+    fn is_raw(&self, doc: &Document) -> bool {
+        self.raw.is_some() && doc.encoding == Document::raw_encoding()
+    }
 }
 
 /// Follows the edits of a document, for `SCN_MODIFIED`.
@@ -262,6 +326,16 @@ pub struct Watch {
     /// The text as the plugins last heard of it, for the deleted text.
     before: nex_core::text::Rope,
     revision: u64,
+}
+
+impl Watch {
+    fn new(doc: &Document) -> Watch {
+        Watch {
+            at: doc.text_state(),
+            before: doc.rope().clone(),
+            revision: doc.revision(),
+        }
+    }
 }
 
 impl std::fmt::Debug for Watch {
@@ -309,16 +383,26 @@ impl DocExtra {
     /// first call only starts following the document. Markers move with
     /// their lines.
     pub fn modifications(&mut self, doc: &mut Document) -> Vec<Modification> {
-        let Some(watch) = &mut self.watch else {
-            self.watch = Some(Watch {
-                at: doc.text_state(),
-                before: doc.rope().clone(),
-                revision: doc.revision(),
+        let mut out = Vec::new();
+        for (inserted, text) in [false, true]
+            .into_iter()
+            .zip(self.reread.take().into_iter().flatten())
+        {
+            let lines = breaks(&text);
+            out.push(Modification {
+                position: 0,
+                inserted,
+                lines_added: if inserted { lines } else { -lines },
+                text,
+                line: 0,
             });
-            return Vec::new();
+        }
+        let Some(watch) = &mut self.watch else {
+            self.watch = Some(Watch::new(doc));
+            return out;
         };
         if watch.revision == doc.revision() {
-            return Vec::new();
+            return out;
         }
         let after = doc.rope().clone();
         let known = doc.edits_since(&watch.at);
@@ -345,9 +429,10 @@ impl DocExtra {
         }
         let before = std::mem::replace(&mut watch.before, after.clone());
         watch.revision = doc.revision();
-        let mut out = Vec::new();
+        let raw = self.is_raw(doc);
         for e in edits {
             let at = e.new.start;
+            let told = out.len();
             let line = after.offset_to_point(at.min(after.len())).row as usize;
             if !e.old.is_empty() {
                 let text = rope_bytes(&before, e.old.clone());
@@ -372,6 +457,15 @@ impl DocExtra {
                     text,
                     line,
                 });
+            }
+            if raw {
+                // the text in the buffer is UTF-8, the document's bytes are
+                // its characters
+                let chars = doc.offset_to_char(at);
+                for m in out.iter_mut().skip(told) {
+                    m.position = chars;
+                    m.text = raw_bytes(&String::from_utf8_lossy(&m.text));
+                }
             }
         }
         out
@@ -489,6 +583,15 @@ pub unsafe fn write_bytes(p: isize, bytes: &[u8], nul: bool) {
 unsafe fn string_result(p: isize, s: &[u8]) -> isize {
     write_bytes(p, s, true);
     s.len() as isize
+}
+
+/// Each byte as a character ([`Document::raw_encoding`]).
+fn raw_text(bytes: &[u8]) -> String {
+    nex_core::decode_code_page(bytes, 1252)
+}
+
+fn raw_bytes(text: &str) -> Vec<u8> {
+    nex_core::encode(text, nex_core::Encoding::CodePage(1252))
 }
 
 fn text_of(bytes: &[u8]) -> String {
@@ -643,7 +746,50 @@ impl Sci<'_> {
     // ----- positions -----------------------------------------------------
 
     fn len(&self) -> usize {
+        if self.raw() {
+            return self.doc.len_chars();
+        }
         self.doc.len_bytes()
+    }
+
+    fn raw(&self) -> bool {
+        self.data.is_raw(self.doc)
+    }
+
+    /// Text of the document from bytes a plugin gave.
+    fn text(&self, bytes: &[u8]) -> String {
+        if self.raw() {
+            return raw_text(bytes);
+        }
+        text_of(bytes)
+    }
+
+    /// The bytes plugins see of text of the document.
+    fn bytes_of(&self, text: String) -> Vec<u8> {
+        if self.raw() {
+            return raw_bytes(&text);
+        }
+        text.into_bytes()
+    }
+
+    /// Before `bytes` replace `start..end`: when the text would be no text
+    /// any more where a plugin edits bytes, the document holds bytes from
+    /// now on.
+    fn keep_bytes(&mut self, start: isize, end: isize, bytes: &[u8]) {
+        if !self.data.bytes || self.raw() {
+            return;
+        }
+        let (a, b) = (self.clamp(start), self.clamp(end.max(start)));
+        let cut = |at| self.byte(self.pos(at as isize)) as usize != at;
+        if !cut(a) && !cut(b) && std::str::from_utf8(bytes).is_ok() {
+            return;
+        }
+        // (a document in UTF-16 or with a byte order mark is decoded by
+        // the plugin first: its bytes are not those of the text)
+        if matches!(self.doc.encoding, nex_core::Encoding::Utf8) {
+            self.data.raw = None;
+            self.data.decode(self.doc);
+        }
     }
 
     /// The picture at `p` of the size `SCI_RGBAIMAGESETWIDTH` and
@@ -668,12 +814,19 @@ impl Sci<'_> {
 
     /// Char index of a Scintilla position.
     pub(super) fn pos(&self, byte: isize) -> usize {
+        if self.raw() {
+            return self.clamp(byte);
+        }
         self.doc.byte_to_pos(byte.max(0) as usize)
     }
 
     /// Scintilla position of a char index.
     pub(super) fn byte(&self, pos: usize) -> isize {
-        self.doc.char_to_offset(pos.min(self.doc.len_chars())) as isize
+        let pos = pos.min(self.doc.len_chars());
+        if self.raw() {
+            return pos as isize;
+        }
+        self.doc.char_to_offset(pos) as isize
     }
 
     fn clamp(&self, byte: isize) -> usize {
@@ -710,7 +863,11 @@ impl Sci<'_> {
     }
 
     fn bytes(&self, start: isize, end: isize) -> Vec<u8> {
-        self.doc.bytes_range(self.clamp(start), self.clamp(end))
+        let (start, end) = (self.clamp(start), self.clamp(end));
+        if self.raw() {
+            return raw_bytes(&self.doc.slice(start, end.max(start)));
+        }
+        self.doc.bytes_range(start, end)
     }
 
     fn select(&mut self, anchor: isize, caret: isize) {
@@ -791,8 +948,10 @@ impl Sci<'_> {
         if self.read_only() {
             return 0;
         }
+        self.keep_bytes(start, end, text);
         let (a, b) = (self.pos(start), self.pos(end.max(start)));
-        let text = text_of(text);
+        let length = text.len();
+        let text = self.text(text);
         let inserted = text.chars().count();
         let sel = self.doc.sel;
         let extra = self.doc.extra.clone();
@@ -817,7 +976,7 @@ impl Sci<'_> {
                 caret: moved(s.caret),
             })
             .collect();
-        text.len() as isize
+        length as isize
     }
 
     /// Inserts at the caret and puts the caret after the insertion
@@ -826,12 +985,14 @@ impl Sci<'_> {
         if self.read_only() {
             return;
         }
-        let (a, b) = if over_selection {
-            (self.doc.sel.start(), self.doc.sel.end())
-        } else {
-            (self.doc.sel.caret, self.doc.sel.caret)
+        let range = |doc: &Document| match over_selection {
+            true => (doc.sel.start(), doc.sel.end()),
+            false => (doc.sel.caret, doc.sel.caret),
         };
-        self.doc.replace_range(a, b, &text_of(text));
+        let (a, b) = range(self.doc);
+        self.keep_bytes(self.byte(a), self.byte(b), text);
+        let (a, b) = range(self.doc);
+        self.doc.replace_range(a, b, &self.text(text));
         self.view.reveal_caret = true;
     }
 
@@ -844,9 +1005,8 @@ impl Sci<'_> {
         let backward = to < from;
         let (lo, hi) = if backward { (to, from) } else { (from, to) };
         let (lo, hi) = (self.clamp(lo), self.clamp(hi));
-        let hay = self.doc.bytes_range(lo, hi);
-        let hay = String::from_utf8_lossy(&hay);
-        let needle = text_of(needle);
+        let hay = self.text(&self.bytes(lo as isize, hi as isize));
+        let needle = self.text(needle);
         let regex = flags & SCFIND_REGEXP != 0;
         let mut pattern = if regex {
             translate_regex(&needle, flags & SCFIND_POSIX != 0)
@@ -868,7 +1028,7 @@ impl Sci<'_> {
         let mut found = None;
         let mut at = 0;
         while at <= hay.len() {
-            let Ok(Some(m)) = re.find_from_pos(&*hay, at) else {
+            let Ok(Some(m)) = re.find_from_pos(&hay, at) else {
                 break;
             };
             found = Some((m.start(), m.end()));
@@ -882,7 +1042,12 @@ impl Sci<'_> {
                 m.end() + hay[m.end()..].chars().next().map_or(1, char::len_utf8)
             };
         }
-        found.map(|(a, b)| ((lo + a) as isize, (lo + b) as isize))
+        // as bytes of the document
+        let at = |i: usize| match self.raw() {
+            true => hay[..i].chars().count(),
+            false => i,
+        };
+        found.map(|(a, b)| ((lo + at(a)) as isize, (lo + at(b)) as isize))
     }
 
     fn search_in_target(&mut self, needle: &[u8]) -> isize {
@@ -902,7 +1067,7 @@ impl Sci<'_> {
     fn substitute(&self, text: &[u8]) -> Vec<u8> {
         let (s, e) = self.extra.target;
         let hay = self.bytes(s as isize, e as isize);
-        let hay = String::from_utf8_lossy(&hay).into_owned();
+        let hay = self.text(&hay);
         let pattern = translate_regex(
             &self.extra.last_pattern(),
             self.extra.search_flags & SCFIND_POSIX != 0,
@@ -919,9 +1084,9 @@ impl Sci<'_> {
             if (c == b'\\' || c == b'$') && i + 1 < text.len() && text[i + 1].is_ascii_digit() {
                 let n = (text[i + 1] - b'0') as usize;
                 if let Some(m) = caps.as_ref().and_then(|c| c.get(n)) {
-                    out.extend_from_slice(m.as_str().as_bytes());
+                    out.extend_from_slice(&self.bytes_of(m.as_str().to_owned()));
                 } else if n == 0 {
-                    out.extend_from_slice(hay.as_bytes());
+                    out.extend(self.bytes_of(hay.clone()));
                 }
                 i += 2;
                 continue;
@@ -1076,7 +1241,8 @@ impl Sci<'_> {
                 if l == 0 || self.read_only() {
                     return 0;
                 }
-                let text = text_of(c_str(l));
+                self.keep_bytes(0, self.len() as isize, c_str(l));
+                let text = self.text(c_str(l));
                 self.doc.begin_undo_group();
                 let len = self.doc.len_chars();
                 self.doc.replace_range(0, len, &text);
@@ -1129,10 +1295,9 @@ impl Sci<'_> {
                 self.caret() - start
             }
             SCI_GETSELTEXT => {
-                let text = self.doc.selections_text();
-                let bytes = text.as_bytes();
+                let bytes = self.bytes_of(self.doc.selections_text());
                 if l != 0 {
-                    write_bytes(l, bytes, true);
+                    write_bytes(l, &bytes, true);
                 }
                 bytes.len() as isize
             }
@@ -1644,6 +1809,7 @@ impl Sci<'_> {
             }
 
             // ----- document settings ----------------------------------------------
+            SCI_GETCODEPAGE if self.raw() => 0,
             SCI_GETCODEPAGE => SC_CP_UTF8 as isize,
             SCI_SETCODEPAGE => 0,
             SCI_GETEOLMODE => match self.doc.eol {
@@ -2182,7 +2348,7 @@ impl Sci<'_> {
                 0
             }
             SCI_COPYRANGE => {
-                effects.push(Effect::Copy(text_of(&self.bytes(wi, l))));
+                effects.push(Effect::Copy(self.text(&self.bytes(wi, l))));
                 0
             }
             SCI_COPYTEXT => {
@@ -2810,5 +2976,66 @@ mod tests {
         let decor = crate::npp::decor_of(&f.extra, Some(&f.data));
         let key = decor.lines[&1].image.unwrap();
         assert_eq!(decor.images[&key].rgba, px);
+    }
+    #[test]
+    fn bytes_that_are_no_text() {
+        let mut f = Fixture::new("h\u{e9}llo\n");
+        let bytes = |f: &mut Fixture| {
+            let mut buf = vec![0u8; f.send(SCI_GETLENGTH, 0, 0) as usize + 1];
+            f.send(SCI_GETTEXT, buf.len(), buf.as_mut_ptr() as isize);
+            buf.pop();
+            buf
+        };
+        f.data.modifications(&mut f.doc);
+        // half of a character: a plugin that writes text gets no bytes in
+        let half = [0x41u8];
+        f.data.bytes = true;
+        f.send(SCI_SETTARGETSTART, 1, 0);
+        f.send(SCI_SETTARGETEND, 2, 0);
+        f.send(SCI_REPLACETARGET, 1, half.as_ptr() as isize);
+        assert_eq!(bytes(&mut f), b"hA\xA9llo\n");
+        assert_eq!(f.doc.to_bytes(), b"hA\xA9llo\n");
+        assert_eq!(f.send(SCI_GETCODEPAGE, 0, 0), 0);
+        assert_eq!(f.send(SCI_GETCHARAT, 2, 0), 0xA9u8 as i8 as isize);
+        // told of by bytes
+        let mods = f.data.modifications(&mut f.doc);
+        assert_eq!(mods.len(), 2);
+        assert_eq!((mods[0].position, &mods[0].text[..]), (1, &b"\xC3"[..]));
+        assert_eq!((mods[1].position, &mods[1].text[..]), (1, &b"A"[..]));
+        // found, inserted and undone by bytes
+        f.send(SCI_SETTARGETSTART, 0, 0);
+        f.send(SCI_SETTARGETEND, 7, 0);
+        assert_eq!(f.send(SCI_SEARCHINTARGET, 2, b"\xA9l".as_ptr() as isize), 2);
+        assert_eq!(f.send(SCI_GETTARGETEND, 0, 0), 4);
+        f.send(SCI_GOTOPOS, 7, 0);
+        f.send(SCI_ADDTEXT, 3, b"\xFF\0\xFE".as_ptr() as isize);
+        assert_eq!(f.doc.to_bytes(), b"hA\xA9llo\n\xFF\0\xFE");
+        assert_eq!(f.send(SCI_GETCURRENTPOS, 0, 0), 10);
+        f.send(SCI_UNDO, 0, 0);
+        f.send(SCI_UNDO, 0, 0);
+        assert_eq!(f.doc.to_bytes(), "h\u{e9}llo\n".as_bytes());
+        f.data.encode(&mut f.doc);
+        assert_eq!(f.doc.text(), "h\u{e9}llo\n");
+        assert_eq!(f.doc.encoding, nex_core::Encoding::Utf8);
+    }
+
+    #[test]
+    fn the_bytes_of_a_code_page() {
+        let mut f = Fixture::new("");
+        let turkish = nex_core::Encoding::CodePage(1254);
+        let mut doc = Document::from_bytes_as(b"\xFE is \xBA\r\n", Some(turkish));
+        let text = doc.text().into_bytes();
+        f.data.modifications(&mut doc);
+        f.data.show_bytes(&mut doc);
+        assert_eq!(f.data.all_bytes(&doc), doc.to_bytes());
+        // the plugins hear that all of it is new, once
+        let mods = f.data.modifications(&mut doc);
+        assert_eq!(mods.len(), 2);
+        assert_eq!((mods[0].inserted, &mods[0].text), (false, &text));
+        assert_eq!((mods[1].inserted, &mods[1].text), (true, &doc.to_bytes()));
+        assert!(f.data.modifications(&mut doc).is_empty());
+        f.data.encode(&mut doc);
+        assert_eq!(doc.encoding, nex_core::Encoding::CodePage(1254));
+        assert_eq!(doc.text().into_bytes(), text);
     }
 }

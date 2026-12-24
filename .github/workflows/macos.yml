@@ -1,0 +1,119 @@
+name: macOS packages of a release
+
+# Builds the macOS universal .dmg and .zip of a release that went out without
+# them, because no macOS runner was free, and adds them to it. Runs only when
+# started by hand (Actions > macOS packages of a release > Run workflow).
+# The Intel Macs are a pool of their own, slower but mostly free;
+# macos-latest is an Apple silicon one, as in release.yml.
+# Files that the release has stay as they are.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release, for example v0.6.7'
+        required: true
+      runner:
+        description: 'The Mac to build on'
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-15-intel
+          - macos-latest
+
+concurrency:
+  group: macos-${{ inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+  RUST_BACKTRACE: 1
+  # The Google Drive and OneDrive apps that Cloud Sync links with, built
+  # into every binary (crates/notepadex/src/cloud.rs reads them with
+  # option_env!). Empty when the secrets are missing: then users register
+  # their own app in Settings > Cloud Sync.
+  NOTEPADEX_GOOGLE_CLIENT_ID: ${{ secrets.NOTEPADEX_GOOGLE_CLIENT_ID }}
+  NOTEPADEX_GOOGLE_CLIENT_SECRET: ${{ secrets.NOTEPADEX_GOOGLE_CLIENT_SECRET }}
+  NOTEPADEX_ONEDRIVE_CLIENT_ID: ${{ secrets.NOTEPADEX_ONEDRIVE_CLIENT_ID }}
+  # The relay that File > Collaborate offers (docs/COLLABORATION.md), such
+  # as wss://relay.example.com: a variable of the repository. Without it,
+  # people enter one themselves.
+  NOTEPADEX_RELAY: ${{ vars.NOTEPADEX_RELAY }}
+
+jobs:
+  macos:
+    name: Package (macOS universal)
+    runs-on: ${{ inputs.runner }}
+    # an Intel Mac takes about two hours
+    timeout-minutes: 180
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: macos
+      - name: Write the release version into Cargo.toml
+        run: .github/scripts/stamp-version.sh "${TAG#v}"
+      - name: Build (Apple silicon)
+        run: cargo build --release --locked -p notepadex --target aarch64-apple-darwin
+      - name: Build (Intel)
+        run: cargo build --release --locked -p notepadex --target x86_64-apple-darwin
+      - name: Package
+        run: .github/scripts/package-macos.sh "${TAG#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-macos-universal
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.sha256
+
+  add:
+    name: Add them to the release
+    needs: macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: notepadex-macos-universal
+          path: packages
+      - name: Upload what is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for f in packages/*; do
+            if grep -qxF "$(basename "$f")" <<<"$have"; then
+              echo "$(basename "$f") is there already."
+            else
+              gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY"
+            fi
+          done
+      # as in release.yml
+      - name: Rebuild notepadex.com with the packages
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::No VERCEL_DEPLOY_HOOK secret, so notepadex.com shows the packages only after the next push to main."
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST "$HOOK" >/dev/null

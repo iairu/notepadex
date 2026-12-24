@@ -920,14 +920,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
         painter.vline(x, top.y_range(), Stroke::new(1.0, t.line));
     }
     if ui.rect_contains_pointer(content) {
-        let dx = ui.input(|i| {
-            let d = i.smooth_scroll_delta;
-            if i.modifiers.shift && d.x == 0.0 {
-                d.y
-            } else {
-                d.x
-            }
-        });
+        let d = crate::autoscroll::wheel(ui, [true, false]);
+        let shift = ui.input(|i| i.modifiers.shift);
+        let dx = if shift && d.x == 0.0 { d.y } else { d.x };
         m.h_off = (m.h_off - dx).max(0.0);
     }
 

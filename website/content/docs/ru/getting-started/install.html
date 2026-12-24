@@ -11,14 +11,14 @@ description: Как скачать и установить NotepadEX: устан
 <div data-os="windows">
 <p>Поддерживаются Windows 10 и Windows 11 на x64. Есть две сборки:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Установщик (.msi)</b></a>: устанавливает программу в <code>C:\Program Files\NotepadEX</code>, добавляет пункт в меню «Пуск», добавляет <code>notepadex</code> в <code>PATH</code> и пункт <b>Edit with NotepadEX</b> в контекстное меню Проводника.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Установщик (.msi)</b></a>: устанавливает программу в <code>C:\Program Files\NotepadEX</code>, добавляет пункт в меню «Пуск» и пункт <b>Edit with NotepadEX</b> в контекстное меню Проводника.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Портативная версия (.zip)</b></a>: распакуйте её куда угодно, например на флешку, и запустите <code>notepadex.exe</code>. В реестр ничего не записывается.</li>
 </ul>
 <ol class="steps" data-howto="Установка NotepadEX в Windows">
-<li>Скачайте <b>NotepadEX-x64.msi</b> со страницы загрузки.</li>
+<li>Скачайте <b>NotepadEX-windows-x64.msi</b> со страницы загрузки.</li>
 <li>Запустите его. У установщика пока нет цифровой подписи, поэтому при первом запуске Microsoft Defender SmartScreen может показать предупреждение: нажмите <b>Подробнее</b>, затем <b>Выполнить в любом случае</b>.</li>
 <li>Пройдите шаги мастера: приветствие, лицензия, папка установки, готовность к установке.</li>
-<li>На последней странице отметьте нужное: <b>Launch NotepadEX</b> (запустить NotepadEX), открывать файлы <b>.md</b> в NotepadEX и открывать файлы <b>.txt</b> в NotepadEX. Нажмите <b>Finish</b>.</li>
+<li>На последней странице отметьте нужное: <b>Launch NotepadEX</b> (запустить NotepadEX), открывать файлы <b>.md</b> в NotepadEX и открывать файлы <b>.txt</b> в NotepadEX. Нажмите <b>Finish</b>. Команды <code>notepadex</code> и <code>nex</code> необязательны: отметьте <b>Install the notepadex and nex commands</b> на последней странице установщика или включите и выключите их позже в настройках на странице <b>MISC.</b></li>
 </ol>
 <figure><img src="/docs-img/installer-wizard.webp" alt="Шесть страниц установщика NotepadEX для Windows: приветствие, лицензия, папка установки, готовность к установке, уведомление об обновлении и последняя страница с тремя флажками"><figcaption>Страницы установщика. Установленная версия заменяется на том же шаге, а ваши настройки сохраняются.</figcaption></figure>
 <p>Windows защищает приложение по умолчанию, которое вы уже выбрали. Если файлы .txt или .md уже открываются в другой программе, установщик откроет <b>Параметры &gt; Приложения по умолчанию</b> на странице NotepadEX, где изменение подтверждается одним щелчком.</p>

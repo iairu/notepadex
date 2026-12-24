@@ -433,6 +433,8 @@ impl Document {
         self.clamp_sel();
         self.mergeable = None;
         self.revision += 1;
+        let kind = if redo { StepKind::Redo } else { StepKind::Undo };
+        self.last_step = (self.revision, kind);
 
         let back = Step::new(step.id, sel, inverse.into_iter(), &before);
         self.settled.bytes += back.cost();
@@ -447,7 +449,7 @@ impl Document {
 
 impl Change {
     /// This change and then `next`, as one.
-    pub(super) fn then(&self, next: &Change) -> Change {
+    pub fn then(&self, next: &Change) -> Change {
         type At = (usize, usize);
         // `from`, further on by what lies between `a` and `b`
         let on = |from: At, a: At, b: At| {

@@ -15,7 +15,8 @@
 //   nav: Find and replace          a shorter label for the sidebar (optional)
 //   seo: Find and replace in ...   the <title> before " | NotepadEX Docs" (optional)
 //   description: ...               the meta description and the lede under the h1
-//   new: 0.2.9                     a "New in 0.2.9" badge (optional)
+//   new: 0.6.7                     a "New in 0.6.7" badge (optional), in the English
+//                                  page only: the translations show it too
 //   -->
 // and is plain HTML after it, with a few extras:
 //   <h2>/<h3> get ids from their text (unless they have one) and fill "On this page".
@@ -143,15 +144,30 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
   // Dates from git: when a page was added and last changed.
   const git = (args) => {
     try {
-      return execSync(`git ${args}`, { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+      return execSync(`git ${args}`, { cwd: root, stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 }).toString().trim();
     } catch {
       return "";
     }
   };
   const today = new Date().toISOString().slice(0, 10);
   const dirty = new Set(git("status --porcelain --untracked-files=all -- content/docs").split("\n").filter(Boolean).map((l) => l.slice(3).replace(/^website\//, "")));
-  const modified = (src) => (dirty.has(src) ? today : git(`log -1 --format=%cs -- ${src}`) || today);
-  const published = (src) => git(`log --diff-filter=A --format=%cs -- ${src}`).split("\n").pop() || today;
+  // One look through the history for all pages: a git process for each of the
+  // two thousand takes minutes.
+  const added = new Map();
+  const changed = new Map();
+  let day = "";
+  for (const line of git("log --no-renames --name-status --relative --format=%cs -- content/docs").split("\n")) {
+    const [kind, src] = line.split("\t");
+    if (!src) {
+      if (kind) day = kind;
+      continue;
+    }
+    // the newest commit comes first
+    if (!changed.has(src)) changed.set(src, day);
+    if (kind === "A") added.set(src, day);
+  }
+  const modified = (src) => (dirty.has(src) ? today : changed.get(src) || today);
+  const published = (src) => added.get(src) || today;
 
   // Content hashes of the stylesheet and the script, so they can be cached for good.
   const assets = {};
@@ -199,6 +215,7 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
       }
       return {
         ...pg,
+        new: en.new,
         key: e.key,
         rel: e.rel,
         path: L.base + e.rel,

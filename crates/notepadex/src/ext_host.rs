@@ -2,6 +2,7 @@
 //! nex-ext-host: language servers, slash commands, context servers and
 //! debug adapters. Desktop only.
 
+use nex_core::ssh::Server;
 use nex_ext_host::{
     ExtensionHost, ExtensionInfo, HostConfig, HostStatus, LocalWorktree, WasmExtension,
     WorktreeDelegate,
@@ -61,20 +62,45 @@ pub fn status_of(id: &str) -> Option<HostStatus> {
 
 pub fn host() -> &'static ExtensionHost {
     static HOST: OnceLock<ExtensionHost> = OnceLock::new();
-    HOST.get_or_init(|| {
-        let (work_dir, install_dir, settings) = dirs();
-        ExtensionHost::new(HostConfig {
-            work_dir,
-            install_dir,
-            settings_file: Some(settings),
-            on_status: Arc::new(|id, status| {
-                if let Ok(mut s) = STATUS.lock() {
-                    s.retain(|(i, _)| i != id);
-                    s.push((id.to_string(), status));
-                }
-            }),
-        })
+    HOST.get_or_init(|| new_host(dirs().0, None))
+}
+
+fn new_host(work_dir: PathBuf, server: Option<Server>) -> ExtensionHost {
+    let (_, install_dir, settings) = dirs();
+    ExtensionHost::new(HostConfig {
+        work_dir,
+        install_dir,
+        settings_file: Some(settings),
+        server,
+        on_status: Arc::new(|id, status| {
+            if let Ok(mut s) = STATUS.lock() {
+                s.retain(|(i, _)| i != id);
+                s.push((id.to_string(), status));
+            }
+        }),
     })
+}
+
+/// The host whose extensions see `server` as their computer. What they
+/// download for it is kept by platform, for every server like it.
+fn host_on(server: &Server) -> Result<Arc<ExtensionHost>, String> {
+    static HOSTS: Mutex<Vec<(Server, Arc<ExtensionHost>)>> = Mutex::new(Vec::new());
+    let known = |hosts: &[(Server, Arc<ExtensionHost>)]| {
+        let found = hosts.iter().find(|(s, _)| s == server);
+        found.map(|(_, h)| h.clone())
+    };
+    if let Some(h) = known(&HOSTS.lock().unwrap_or_else(|e| e.into_inner())) {
+        return Ok(h);
+    }
+    let platform = nex_core::there::platform(server)?;
+    let work = dirs().0.with_file_name("work-elsewhere").join(platform);
+    let host = Arc::new(new_host(work, Some(server.clone())));
+    let mut hosts = HOSTS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(h) = known(&hosts) {
+        return Ok(h);
+    }
+    hosts.push((server.clone(), host.clone()));
+    Ok(host)
 }
 
 /// What the host needs to know about an installed extension.
@@ -100,6 +126,77 @@ pub fn info(ext: &nex_ext::Extension) -> ExtensionInfo {
 /// background thread).
 pub fn load(info: &ExtensionInfo) -> Result<Arc<WasmExtension>, String> {
     host().load(info.clone())
+}
+
+/// [`load`], to run what the extension starts on `server`.
+pub fn load_on(
+    server: Option<&Server>,
+    info: &ExtensionInfo,
+) -> Result<Arc<WasmExtension>, String> {
+    match server {
+        Some(s) => host_on(s)?.load(info.clone()),
+        None => load(info),
+    }
+}
+
+/// Makes what an extension said of its debug adapter fit `server`: a
+/// program it downloaded is copied there, and the paths in `bin` are of
+/// the copy.
+pub fn move_adapter(
+    server: &Server,
+    info: &ExtensionInfo,
+    bin: &mut nex_ext_host::DebugAdapterBinary,
+    configuration: &mut serde_json::Value,
+    tell: &dyn Fn(String),
+) -> Result<(), String> {
+    use nex_ext_host::there::{moved, push};
+    let work = host_on(server)?.work_dir(&info.id);
+    if let Some(c) = &mut bin.command {
+        // relative to its work folder, as zedex takes it
+        let own = work.join(&*c);
+        if !c.starts_with('/') && own.is_file() {
+            *c = own.to_string_lossy().into_owned();
+        }
+    }
+    fn strings(v: &mut serde_json::Value, f: &mut dyn FnMut(&mut String)) {
+        match v {
+            serde_json::Value::String(s) => f(s),
+            serde_json::Value::Array(a) => a.iter_mut().for_each(|v| strings(v, f)),
+            serde_json::Value::Object(o) => o.values_mut().for_each(|v| strings(v, f)),
+            _ => {}
+        }
+    }
+    let mut each = |f: &mut dyn FnMut(&mut String)| {
+        bin.command.iter_mut().for_each(&mut *f);
+        bin.arguments.iter_mut().for_each(&mut *f);
+        bin.envs.iter_mut().for_each(|(_, v)| f(v));
+        bin.cwd.iter_mut().for_each(&mut *f);
+        strings(configuration, f);
+    };
+    const MARK: &str = "\u{1}";
+    let mut used = false;
+    each(&mut |s| used |= moved(s, &work, MARK) != *s);
+    if used {
+        let name = |c: char| {
+            if c.is_ascii_alphanumeric() || "-_.".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        };
+        let id: String = info.id.chars().map(name).collect();
+        let there = push(server, &work, &format!("extensions/{id}"), tell)?;
+        each(&mut |s| *s = moved(s, &work, &there));
+    }
+    Ok(())
+}
+
+/// The worktree of a folder, which may be on a server.
+pub fn worktree_on(server: Option<&Server>, dir: &str) -> Arc<dyn WorktreeDelegate> {
+    match server {
+        Some(s) => Arc::new(nex_ext_host::there::RemoteWorktree::new(s, dir)),
+        None => worktree(Path::new(dir)),
+    }
 }
 
 /// The worktree of a folder.

@@ -222,9 +222,10 @@ fn hint(spec: &AgentSpec, e: &str) -> String {
     format!("{e}.{what}")
 }
 
-/// The folder an agent works in: the first root, else the home folder.
+/// The folder an agent program runs in: the project's first root, else the
+/// home folder. A session works there too, or in its thread's copy of it.
 fn cwd(app: &App) -> PathBuf {
-    super::tools::roots(app)
+    super::tools::project_roots(app)
         .into_iter()
         .next()
         .or_else(|| {
@@ -266,7 +267,8 @@ pub fn send(app: &mut App, ctx: &egui::Context, text: String) {
     // else: once initialized
 }
 
-/// Opens the thread's session, or sends its queued message.
+/// Opens the thread's session, or sends its queued message. `dir` is the
+/// project's folder.
 fn advance(a: &mut Agent, serial: u64, dir: &Path) {
     let servers: Vec<Value> = a
         .settings
@@ -281,6 +283,7 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
     let Some(id) = t.external.clone() else {
         return;
     };
+    let dir = &super::copies::mapped(&t.trees, dir);
     let session = t.session.clone();
     let Some(text) = t.queued.clone() else {
         return;
@@ -391,6 +394,7 @@ pub fn choose(app: &mut App, i: usize, option: &str) {
 /// Signs in with one of the agent's methods: in a terminal for a
 /// `terminal` method (the agent's own command with the method's
 /// arguments), else by asking the agent.
+#[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
 pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
     let Some(id) = app.agent.thread.external.clone() else {
         return;
@@ -399,6 +403,7 @@ pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
     let Some(spec) = find(&app.agent.settings.agents, &id) else {
         return;
     };
+    #[cfg(not(target_arch = "wasm32"))]
     if method["type"].as_str() == Some("terminal") {
         let mut argv = vec![spec.command.clone()];
         argv.extend(spec.args.iter().cloned());
@@ -454,8 +459,17 @@ pub fn retry(app: &mut App, ctx: &egui::Context) {
     });
     app.agent.thread.auth = false;
     if let Some(id) = app.agent.thread.external.clone() {
-        // a fresh start of the program picks up a sign-in made elsewhere
-        app.agent.connections.list.retain(|c| c.spec.id != id);
+        // a fresh start of the program picks up a sign-in made elsewhere;
+        // not while it works on another thread
+        let a = &mut app.agent;
+        let working = a
+            .history
+            .iter()
+            .any(|t| t.external.as_ref() == Some(&id) && t.acp_busy);
+        if !working {
+            a.connections.list.retain(|c| c.spec.id != id);
+            fail_threads(a, &id, "The agent was started again.");
+        }
     }
     if let Some(text) = last {
         send(app, ctx, text);
@@ -542,7 +556,8 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         Ok(v) => {
                             t.session = v["sessionId"].as_str().map(str::to_string);
                             if t.session.is_some() {
-                                t.folder = Some(dir.to_string_lossy().into_owned());
+                                let folder = super::copies::mapped(&t.trees, dir);
+                                t.folder = Some(folder.to_string_lossy().into_owned());
                                 if t.resume.take().is_some() {
                                     t.entries.push(Entry::Note(forgot(&name)));
                                 }
@@ -646,15 +661,34 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     })
                     .collect();
                 let mut refused = false;
+                let mut allowed = None;
                 match app.agent.thread_by_session(&sid) {
                     Some(t) => {
                         let i = tool_call(t, tc, app_roots_none());
+                        // a change in the thread's own copy is reviewed at
+                        // the end
+                        let once = options.iter().find(|o| o.2 == "allow_once");
+                        let once = once.map(|o| o.0.clone());
+                        let own = stays_in_copy(t, i);
                         let c = &mut t.calls[i];
-                        c.options = options;
-                        c.permission = Some(rid.clone());
-                        c.state = CallState::Waiting;
+                        if let Some(once) = once.filter(|_| own) {
+                            c.state = CallState::Running;
+                            allowed = Some(once);
+                        } else {
+                            c.options = options;
+                            c.permission = Some(rid.clone());
+                            c.state = CallState::Waiting;
+                        }
                     }
                     None => refused = true,
+                }
+                if let Some(option) = allowed {
+                    if let Some(p) = app.agent.connections.get(id).and_then(|c| c.peer.as_ref()) {
+                        p.respond(
+                            &rid,
+                            json!({ "outcome": { "outcome": "selected", "optionId": option } }),
+                        );
+                    }
                 }
                 if refused {
                     if let Some(p) = app.agent.connections.get(id).and_then(|c| c.peer.as_ref()) {
@@ -768,12 +802,14 @@ fn request(app: &mut App, _id: &str, method: &str, params: &Value) -> Answer {
         "fs/write_text_file" => Answer::Now(path().and_then(|p| {
             let content = params["content"].as_str().unwrap_or_default();
             let sid = params["sessionId"].as_str().unwrap_or_default().to_string();
+            let mut own = false;
             if let Some(t) = app.agent.thread_by_session(&sid) {
+                own = super::copies::inside(&t.trees, &p);
                 if let Some(m) = t.checkpoints.last_mut() {
                     m.checkpoint.keep_path(&p);
                 }
             }
-            write_file(app, &p, content).map_err(|e| (-32603, e))?;
+            write_file(app, &p, content, own).map_err(|e| (-32603, e))?;
             Ok(Value::Null)
         })),
         _ => Answer::Now(Err((
@@ -784,14 +820,15 @@ fn request(app: &mut App, _id: &str, method: &str, params: &Value) -> Answer {
 }
 
 /// Writes a file for the agent, and shows it: its tab is updated, or it
-/// opens.
-fn write_file(app: &mut App, p: &Path, content: &str) -> Result<(), String> {
+/// opens. One in the thread's `own` copy of the project is only written.
+fn write_file(app: &mut App, p: &Path, content: &str, own: bool) -> Result<(), String> {
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("Cannot make {}: {e}", dir.display()))?;
     }
     nex_core::safe_write::write(p, content)
         .map_err(|e| format!("Cannot write {}: {e}", p.display()))?;
     match super::tools::tab_of(app, p) {
+        _ if own => {}
         Some(i) => {
             app.tabs[i].doc.set_text(content);
             app.tabs[i].doc.mark_clean();
@@ -859,6 +896,26 @@ fn state_of(status: &str, output: &str) -> Option<CallState> {
         }),
         _ => return None,
     })
+}
+
+/// The files a call works on.
+fn paths_of(c: &Call) -> Vec<PathBuf> {
+    c.locations
+        .iter()
+        .cloned()
+        .chain(c.diffs.iter().map(|d| PathBuf::from(&d.0)))
+        .filter(|p| p.is_absolute())
+        .collect()
+}
+
+/// Whether a call edits only files in the thread's copy of the project.
+fn stays_in_copy(t: &Thread, i: usize) -> bool {
+    let c = &t.calls[i];
+    let paths = paths_of(c);
+    matches!(c.name.as_str(), "edit" | "delete" | "move")
+        && !paths.is_empty()
+        && paths.len() == c.locations.len() + c.diffs.len()
+        && paths.iter().all(|p| super::copies::inside(&t.trees, p))
 }
 
 /// Creates or updates the card of a tool call; returns its index.
@@ -951,13 +1008,7 @@ fn update(t: &mut Thread, u: &Value) {
             if matches!(c.name.as_str(), "edit" | "delete" | "move")
                 && matches!(c.state, CallState::Running | CallState::Waiting)
             {
-                let paths: Vec<PathBuf> = c
-                    .locations
-                    .iter()
-                    .cloned()
-                    .chain(c.diffs.iter().map(|d| PathBuf::from(&d.0)))
-                    .filter(|p| p.is_absolute())
-                    .collect();
+                let paths = paths_of(c);
                 if let Some(m) = t.checkpoints.last_mut() {
                     for p in paths {
                         m.checkpoint.keep_path(&p);
@@ -1074,6 +1125,36 @@ mod tests {
         let r = super::super::checkpoints::restore(&[t.checkpoints[0].checkpoint.clone()]);
         assert!(r.errors.is_empty());
         assert_eq!(std::fs::read_to_string(&f).unwrap(), "before");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn edits_in_the_threads_copy_do_not_ask() {
+        let dir = std::env::temp_dir().join(format!("nex-acp-copy-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("copy")).unwrap();
+        let mut t = Thread {
+            trees: vec![super::super::copies::Tree {
+                repo: dir.join("repo"),
+                dir: dir.join("copy"),
+                base: "aa".into(),
+            }],
+            ..Thread::default()
+        };
+        let mut asks = |kind: &str, paths: &[PathBuf]| {
+            let locations: Vec<Value> = paths.iter().map(|p| json!({ "path": p })).collect();
+            let i = tool_call(
+                &mut t,
+                &json!({ "toolCallId": format!("{kind}{paths:?}"), "kind": kind, "locations": locations }),
+                None,
+            );
+            !stays_in_copy(&t, i)
+        };
+        let own = dir.join("copy/a.txt");
+        assert!(!asks("edit", std::slice::from_ref(&own)));
+        assert!(asks("execute", std::slice::from_ref(&own)));
+        assert!(asks("edit", &[]));
+        assert!(asks("edit", &[own.clone(), dir.join("repo/a.txt")]));
+        assert!(asks("edit", &[own, PathBuf::from("a.txt")]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

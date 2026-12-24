@@ -2,7 +2,8 @@ name: Release
 
 # Publishes NotepadEX on the releases page, with the Windows .zip and .msi,
 # the macOS universal .dmg and .zip, the Linux .tar.gz, .AppImage and .deb, the
-# web app .zip, a .sha256 for each and notes generated from the merged pull requests.
+# web app .zip, a .sha256 for each and notes: the merged pull requests, and a
+# thank you to every contributor (.github/scripts/release-notes.sh).
 # The macOS packages are optional: without a macOS runner the release goes
 # out without them.
 #
@@ -28,6 +29,7 @@ name: Release
 # If the release for the tag already exists (made by hand with gh, or by an
 # earlier run whose macOS package was cancelled), the publish step adds the
 # package files it is missing and changes nothing else.
+# macos.yml, started by hand, adds only the macOS ones.
 
 on:
   workflow_run:
@@ -247,7 +249,9 @@ jobs:
             dist/*.sha256
 
   # Optional: when no macOS runner is free (or the build fails) the release
-  # is published without the macOS packages.
+  # is published without the macOS packages; macos.yml adds them later. Not
+  # on an Intel Mac: that takes more than twice as long, and the release
+  # waits for it.
   macos:
     name: Package (macOS universal)
     needs: plan
@@ -343,6 +347,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: actions/download-artifact@v8
         with:
           pattern: notepadex-*
@@ -354,14 +361,24 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
           SHA: ${{ needs.plan.outputs.sha }}
         run: |
+          # NotepadEX 0.6.6 and 0.6.7 update themselves from the names the
+          # Windows packages had then, without "windows". Without these copies
+          # they would never find another update. The text after # is what the
+          # release page shows instead of the file name.
+          files=(packages/*)
+          for ext in msi zip; do
+            old="NotepadEX-${TAG#v}-x64.$ext"
+            cp "packages/NotepadEX-${TAG#v}-windows-x64.$ext" "packages/$old"
+            files+=("packages/$old#Windows x64 .$ext, for the updater of NotepadEX 0.6.7 and older")
+          done
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # A re-run after a package job failed or was cancelled (often the
             # macOS one) adds the packages the release is missing and leaves
             # the ones it has, and the notes, as they are.
             have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
             missing=()
-            for f in packages/*; do
-              grep -qxF "$(basename "$f")" <<<"$have" || missing+=("$f")
+            for f in "${files[@]}"; do
+              grep -qxF "$(basename "${f%%#*}")" <<<"$have" || missing+=("$f")
             done
             if [ ${#missing[@]} -eq 0 ]; then
               echo "The release $TAG already exists with every package; leaving it as it is."
@@ -375,11 +392,12 @@ jobs:
           case "$TAG" in *-*) prerelease=--prerelease ;; esac
           # --target tags the commit when the tag does not exist yet (the
           # automatic releases); a pushed tag is used as it is.
-          gh release create "$TAG" packages/* \
+          .github/scripts/release-notes.sh "$TAG" "$SHA" > notes.md
+          gh release create "$TAG" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" \
             --title "NotepadEX ${TAG#v}" \
-            --generate-notes $prerelease
+            --notes-file notes.md $prerelease
       # notepadex.com reads the releases from GitHub when it is built, so a
       # rebuild puts this release on its download buttons and pages. Vercel
       # builds main on each push, before the release exists; the deploy hook

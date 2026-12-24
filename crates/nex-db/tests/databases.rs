@@ -241,6 +241,7 @@ fn common(config: &Config, password: &str, schema: &str) {
         }
         Kind::Postgres => "select pg_sleep(25)",
         Kind::MySql => "select sleep(25), count(*) from nex_a",
+        Kind::MsSql => "waitfor delay '00:00:25'",
     };
     let started = Instant::now();
     db.conn
@@ -405,6 +406,147 @@ fn edits(config: &Config, password: &str, schema: &str) {
     db.run(&["drop table nex_e"], 1).remove(0).unwrap();
 }
 
+/// The columns the SQL editor suggests, and the plan of a query.
+fn columns_and_plans(config: &Config, password: &str, schema: &str) {
+    let kind = config.kind;
+    let mut db = Db::open(config.clone(), password).unwrap();
+    let script = [
+        "drop table if exists nex_p2",
+        "drop table if exists nex_p1",
+        "create table nex_p1 (id int primary key, city varchar(20) not null)",
+        "create table nex_p2 (id int primary key, p1_id int, total int)",
+        "insert into nex_p1 values (1, 'x'), (2, 'y')",
+        "insert into nex_p2 values (1, 1, 5), (2, 2, 6), (3, 1, 7)",
+    ];
+    for r in db.run(&script, 1) {
+        r.unwrap();
+    }
+    db.conn.load_schema();
+    let Event::Schema(Ok(schemas)) = db.next() else {
+        panic!("no schema")
+    };
+    assert!(schemas.iter().any(|n| n.name == schema && n.default));
+    db.conn.load_columns();
+    let Event::Columns(Ok(columns)) = db.next() else {
+        panic!("no columns")
+    };
+    let of = &columns[&(schema.to_string(), "nex_p1".to_string())];
+    let seen: Vec<_> = of.iter().map(|c| (c.name.as_str(), c.primary)).collect();
+    assert_eq!(seen, [("id", true), ("city", false)]);
+    assert!(of[1].not_null && of[1].ty.contains("20"));
+    let get = |s: &str, t: &str| {
+        let key = (s.to_string(), t.to_string());
+        columns.get(&key).map(Vec::as_slice)
+    };
+    let text = "select b. from nex_p1 a join nex_p2 b on a.id = b.p1_id";
+    let found = complete(text, 9, &schemas, &get, kind).unwrap();
+    let names: Vec<&str> = found.list.iter().map(|s| s.text.as_str()).collect();
+    assert_eq!(names, ["id", "p1_id", "total"]);
+
+    let mut plan = |sql: &str, measure| {
+        db.conn.explain(sql.into(), measure);
+        let Event::Plan { result, .. } = db.next() else {
+            panic!("no plan")
+        };
+        assert!(matches!(db.next(), Event::Done { .. }));
+        result
+    };
+    let query = "select a.city, sum(b.total) from nex_p1 a join nex_p2 b on a.id = b.p1_id where b.total > 5 group by a.city order by 2";
+    let p = plan(query, false).unwrap();
+    assert!(p.steps.len() > 2 && !p.measured, "{p:#?}");
+    assert!(p.steps.iter().any(|s| s.full_scan), "{p:#?}");
+    assert!(p.steps.iter().all(|s| s.actual_rows.is_none()));
+    // nothing runs for it
+    assert!(plan("delete from nex_p2 where id = 1", false).is_ok());
+    let e = plan("select nope from nex_p1", false).unwrap_err();
+    assert!(e.message.contains("nope"), "{e}");
+    if kind != Kind::MySql {
+        assert_eq!(e.offset, Some(7));
+    }
+    assert!(plan("explain select 1", false).is_err());
+    assert!(plan("drop table nex_p1", false).is_err());
+    assert!(plan("delete from nex_p2 where id = 1", true).is_err());
+    match plan(query, true) {
+        Ok(p) => {
+            assert!(p.measured, "{p:#?}");
+            assert!(
+                p.steps.iter().any(|s| s.ms.is_some_and(|m| m > 0.0)),
+                "{p:#?}"
+            );
+            assert!(
+                p.steps
+                    .iter()
+                    .any(|s| s.actual_rows == Some(3.0) || s.actual_rows == Some(2.0)),
+                "{p:#?}"
+            );
+            let shares: f32 = p.steps.iter().filter_map(|s| s.share).sum();
+            assert!((shares - 1.0).abs() < 0.01);
+        }
+        Err(e) => assert!(!can_measure(kind), "{e}"),
+    }
+    assert_eq!(
+        db.one("select count(*) from nex_p2").rows[0][0],
+        Value::Int(3)
+    );
+    db.run(&["drop table nex_p2", "drop table nex_p1"], 1);
+}
+
+/// Through SSH, when `NEX_DB_SSH` names a server that lets this user in
+/// (`user@host:port`) and from which the database is at the same address.
+/// `NEX_DB_SSH_REFUSED`: one that does not.
+fn through_ssh(config: &Config, password: &str) {
+    if let Ok(ssh) = std::env::var("NEX_DB_SSH") {
+        let through = Config {
+            ssh,
+            ..config.clone()
+        };
+        let mut db = Db::open(through.clone(), password).unwrap();
+        // more than a buffer of it
+        let long = db.one("select repeat('x', 3000000)");
+        assert_eq!(long.rows[0][0].to_string().len(), 3_000_000);
+        // Stop has a connection of its own
+        let sleep = match config.kind {
+            Kind::Postgres => "select pg_sleep(20)",
+            _ => "select sleep(20) from (select 1 union select 2) x",
+        };
+        let started = Instant::now();
+        db.conn.run(vec![sleep.into()], Limit::rows(1));
+        std::thread::sleep(Duration::from_millis(500));
+        db.conn.cancel();
+        db.finish();
+        assert!(started.elapsed() < Duration::from_secs(10));
+        assert_eq!(db.one("select 1").rows.len(), 1);
+        // the database's own answer comes through, and at once
+        let started = Instant::now();
+        let e = Db::open(through.clone(), "wrong").err().unwrap();
+        assert!(e.contains("password") || e.contains("denied"), "{e}");
+        assert!(started.elapsed() < Duration::from_secs(5));
+        // nothing listens there
+        let nobody = Config { port: 1, ..through };
+        let e = Db::open(nobody, password).err().unwrap();
+        assert!(e.starts_with("SSH: "), "{e}");
+    }
+    if let Ok(ssh) = std::env::var("NEX_DB_SSH_REFUSED") {
+        let config = Config {
+            ssh,
+            ..config.clone()
+        };
+        let mut conn = Connection::open(config, || Ok(String::new()), || {});
+        let until = Instant::now() + Duration::from_secs(20);
+        let e = loop {
+            if let Some(e) = conn.poll() {
+                break e;
+            }
+            assert!(Instant::now() < until);
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(
+            matches!(&e, Event::SshRefused(m) if m.contains("Permission denied")),
+            "{e:?}"
+        );
+    }
+}
+
 #[test]
 fn sqlite() {
     let path = temp("common");
@@ -416,6 +558,7 @@ fn sqlite() {
         ..Default::default()
     };
     common(&config, "", "main");
+    columns_and_plans(&config, "", "main");
 }
 
 #[test]
@@ -459,6 +602,8 @@ fn postgres() {
         return;
     };
     common(&config, &password, "public");
+    columns_and_plans(&config, &password, "public");
+    through_ssh(&config, &password);
     let mut db = Db::open(config.clone(), &password).unwrap();
     let s = db.one("select true, 1.10::numeric, now()::date, '{\"a\":1}'::jsonb, array[1,2], '\\x01'::bytea, 1.5::float8");
     assert_eq!(s.rows[0][0], Value::Bool(true));
@@ -490,6 +635,8 @@ fn mysql() {
         return;
     };
     common(&config, &password, &config.database);
+    columns_and_plans(&config, &password, &config.database);
+    through_ssh(&config, &password);
     let mut db = Db::open(config.clone(), &password).unwrap();
     let s =
         db.one("select 1.10, date('2024-02-03'), x'01ff', 18446744073709551615, b'101', 1e3, 'é'");

@@ -5,8 +5,7 @@
 //! and the changes run in the background and can be stopped.
 //!
 //! * Open documents are changed in the editor, one undo step each, and not
-//!   saved. Other files are changed on disk, after Local History has kept
-//!   what was in them.
+//!   saved. Other files are changed on disk.
 //! * A file that was changed after the search is left out, and so is one
 //!   that could not be written back byte for byte or whose encoding cannot
 //!   hold the new text.
@@ -14,11 +13,15 @@
 //!   (crate::remote), many at a time, under the same rules.
 //! * Undo (in the window, and Search > Undo Replace in Files) takes back the
 //!   whole replacement, the one before it the next time. It works until
-//!   NotepadEX is closed; after that Local History has the files.
+//!   NotepadEX is closed.
+//!
+//! The same window lists the links of notes that are to follow a renamed or
+//! moved file (crate::note_links). Its undo also takes back the rename.
 
 use crate::app::App;
 use crate::find::{to_chars, Query};
 use crate::motion::UiExt as _;
+use crate::note_links::{Links, Move};
 use egui::{Align2, Color32, FontId, Sense, Ui};
 use fancy_regex::Regex;
 use nex_core::Encoding;
@@ -29,6 +32,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 pub const TITLE: &str = "Replace in Files";
+const LINKS_TITLE: &str = "Update Links";
 pub const CMD_UNDO: i32 = 917_310;
 pub const UNDO_TITLE: &str = "Undo Replace in Files";
 
@@ -36,6 +40,8 @@ pub const UNDO_TITLE: &str = "Undo Replace in Files";
 const MAX_LISTED: usize = 20_000;
 /// Larger files are not searched, as in Find in Files.
 const MAX_BYTES: u64 = 100 * 1024 * 1024;
+/// A file of a server larger than this is changed alone, not in a batch.
+const LARGE: usize = 1024 * 1024;
 /// Lines shown of a match and of what replaces it.
 const MAX_LINES: usize = 12;
 /// Characters shown before a change, of it and after it.
@@ -67,13 +73,36 @@ pub enum Where {
 /// A replacement in the text of a file: bytes, and what comes there.
 type Edit = (Range<usize>, String);
 
-struct Job {
+/// What changes in the files.
+enum Job {
+    Find(Finding),
+    Links(Links),
+}
+
+impl Job {
+    /// Every change in `text`, the file at `path`.
+    fn edits(&self, path: &Path, text: &str) -> Result<Vec<Edit>, String> {
+        match self {
+            Job::Find(f) => f.edits(text),
+            Job::Links(l) => Ok(l.edits(path, text)),
+        }
+    }
+
+    fn links(&self) -> Option<&Links> {
+        match self {
+            Job::Links(l) => Some(l),
+            Job::Find(_) => None,
+        }
+    }
+}
+
+struct Finding {
     query: Query,
     re: Regex,
     with: String,
 }
 
-impl Job {
+impl Finding {
     /// Every replacement in `text`. An expression that gives up on the text
     /// is an error: half of the changes would be worse than none.
     fn edits(&self, text: &str) -> Result<Vec<Edit>, String> {
@@ -112,7 +141,7 @@ impl Job {
 }
 
 /// `text` with `edits` made, and the edits that take them back.
-fn make(text: &str, edits: &[Edit]) -> (String, Vec<Edit>) {
+pub(crate) fn make(text: &str, edits: &[Edit]) -> (String, Vec<Edit>) {
     let mut out = String::with_capacity(text.len());
     let mut back = Vec::with_capacity(edits.len());
     let mut last = 0;
@@ -168,7 +197,7 @@ struct FileChange {
     collapsed: bool,
     /// It is changed in the editor (as it was when it was searched).
     open: bool,
-    /// Too large for Local History.
+    /// Goes to its server alone ([`LARGE`]).
     large: bool,
 }
 
@@ -194,7 +223,7 @@ impl FileChange {
         if stamp(text) != self.stamp {
             return Err("it was changed since the search".into());
         }
-        let mut edits = job.edits(text)?;
+        let mut edits = job.edits(&self.path, text)?;
         let mut i = 0;
         edits.retain(|_| {
             let on = if i < self.items.len() {
@@ -228,8 +257,11 @@ struct Undo {
 
 /// One replacement, to be undone as a whole.
 struct Step {
+    /// What was searched, or which file was renamed.
     needle: String,
     files: Vec<Undo>,
+    /// The renames and moves its links followed: undone with it.
+    moves: Vec<Move>,
 }
 
 /// Why a file was left as it is.
@@ -311,6 +343,10 @@ pub struct ReplaceFiles {
     /// Documents among them, which are not saved.
     in_editor: usize,
     steps: Vec<Step>,
+    /// Renames and moves whose links are still to be looked at.
+    moves: Vec<Move>,
+    /// The window is about links.
+    links: bool,
     /// The button that listed the changes, for the macro being recorded.
     pub step: Option<crate::find_macro::FindStep>,
 }
@@ -318,6 +354,37 @@ pub struct ReplaceFiles {
 impl ReplaceFiles {
     pub fn can_undo(&self) -> bool {
         self.work.is_none() && !self.steps.is_empty()
+    }
+
+    /// Whether something is under way or about to be.
+    #[cfg(test)]
+    pub fn busy(&self) -> bool {
+        self.work.is_some() || !self.moves.is_empty()
+    }
+
+    #[cfg(test)]
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    /// What the Search menu calls the undo.
+    pub fn undo_title(&self) -> &'static str {
+        match self.steps.last() {
+            Some(s) if !s.moves.is_empty() => "Undo Rename and Its Links",
+            _ => UNDO_TITLE,
+        }
+    }
+
+    fn links(&self) -> Option<&Links> {
+        self.job.as_ref().and_then(|j| j.links())
+    }
+
+    /// Whether changes are listed (or being searched) that nobody has made
+    /// or closed.
+    fn unanswered(&self) -> bool {
+        self.job.is_some()
+            && self.done.is_none()
+            && self.work.as_ref().is_none_or(|w| w.kind == Kind::Search)
     }
 
     fn add_rows(&mut self, k: usize) {
@@ -464,7 +531,7 @@ fn write_protected(path: &Path) -> bool {
 
 /// The open documents, by path: their text, or why they cannot be changed.
 struct Opened {
-    docs: HashMap<PathBuf, Result<String, &'static str>>,
+    docs: HashMap<PathBuf, Result<String, (&'static str, String)>>,
     /// Their file names in lower case, to ask the disk for few real paths.
     names: HashSet<String>,
 }
@@ -483,9 +550,9 @@ impl Opened {
             .filter(|t| !t.split.shadow)
             .filter_map(|t| {
                 let text = if t.doc.is_outside() {
-                    Err("it is open as a huge file")
+                    Err(("it is open as a huge file", String::new()))
                 } else if t.view.read_only {
-                    Err("it is read-only in the editor")
+                    Err(("it is read-only in the editor", t.doc.text()))
                 } else {
                     Ok(t.doc.text())
                 };
@@ -509,12 +576,26 @@ struct Search {
 }
 
 impl Search {
+    fn new(app: &App, job: Job) -> Search {
+        Search {
+            job: Arc::new(job),
+            opened: Opened::new(app),
+            listed: 0,
+            seen: HashSet::new(),
+            copies: nex_core::ssh::cache_root(),
+        }
+    }
+
     fn file(
         &mut self,
         path: &Path,
         read: impl FnOnce() -> std::io::Result<Vec<u8>>,
     ) -> Option<Msg> {
+        #[cfg(not(target_arch = "wasm32"))]
+        let name = crate::devcontainer::plain_path(path);
+        #[cfg(target_arch = "wasm32")]
         let name = path.display().to_string();
+        let links = self.job.links().is_some();
         // a project's file: changing the copy here would not reach it
         if path.starts_with(&self.copies) {
             let why = "it is on a server: use Replace in Files in its remote folder";
@@ -528,12 +609,12 @@ impl Search {
             }
         }
         if nex_core::fs::metadata(path).is_ok_and(|m| m.len > MAX_BYTES) {
-            return left_out("it is larger than 100 MB");
+            return left_out("it is larger than 100 MB").filter(|_| !links);
         }
         let Ok(bytes) = read() else {
-            return left_out("it cannot be read");
+            return left_out("it cannot be read").filter(|_| !links);
         };
-        self.content(name, &bytes, |opened| {
+        self.content(path, name, &bytes, |opened| {
             let real = real(path);
             if opened.docs.contains_key(&real) {
                 return Ok((real, true));
@@ -549,13 +630,14 @@ impl Search {
     /// change: its real path and whether it is open, or why it is left out.
     fn content(
         &mut self,
+        path: &Path,
         name: String,
         bytes: &[u8],
         place: impl FnOnce(&Opened) -> Result<(PathBuf, bool), &'static str>,
     ) -> Option<Msg> {
         let left_out = |why: &str| Some(Msg::LeftOut(name.clone(), why.to_string()));
         let (text, encoding) = text_of(bytes)?;
-        let edits = match self.job.edits(&text) {
+        let edits = match self.job.edits(path, &text) {
             Ok(edits) if edits.is_empty() => return None,
             Ok(edits) => edits,
             Err(e) => return left_out(&e),
@@ -568,16 +650,23 @@ impl Search {
         if nex_core::encode(&text, encoding) != bytes {
             return left_out("it has bytes that are no text, which would be lost");
         }
-        let large = bytes.len() > crate::local_history::MAX_BYTES;
+        let large = bytes.len() > LARGE;
         self.found(real, name, &text, &edits, false, large)
     }
 
     fn document(&mut self, real: &Path, name: String) -> Option<Msg> {
         let text = match &self.opened.docs[real] {
             Ok(text) => text.clone(),
-            Err(why) => return Some(Msg::LeftOut(name, why.to_string())),
+            // (only links that would have changed are missed)
+            Err((_, text))
+                if self.job.links().is_some()
+                    && self.job.edits(real, text).is_ok_and(|e| e.is_empty()) =>
+            {
+                return None
+            }
+            Err((why, _)) => return Some(Msg::LeftOut(name, why.to_string())),
         };
-        match self.job.edits(&text) {
+        match self.job.edits(real, &text) {
             Ok(edits) if edits.is_empty() => None,
             Ok(edits) => self.found(real.to_path_buf(), name, &text, &edits, true, false),
             Err(e) => Some(Msg::LeftOut(name, e)),
@@ -638,24 +727,10 @@ fn changed(f: &FileChange, job: &Job, bytes: &[u8]) -> Result<(Vec<u8>, Undo), S
     Ok((out, undo))
 }
 
-/// Puts what is in a file in Local History.
-fn keep(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    crate::local_history::keep_bytes(path, bytes, "replace")
-        .map_err(|e| format!("Local History could not keep it: {e}"))
-}
-
 /// Changes a file that is not open.
-fn change_file(
-    f: &FileChange,
-    job: &Job,
-    bytes: std::io::Result<Vec<u8>>,
-    history: bool,
-) -> Result<Undo, String> {
+fn change_file(f: &FileChange, job: &Job, bytes: std::io::Result<Vec<u8>>) -> Result<Undo, String> {
     let bytes = bytes.map_err(|e| e.to_string())?;
     let (new, undo) = changed(f, job, &bytes)?;
-    if history {
-        keep(&f.path, &bytes)?;
-    }
     nex_core::safe_write::write_quick(&f.path, new).map_err(|e| e.to_string())?;
     Ok(undo)
 }
@@ -713,7 +788,7 @@ fn change_tab(tab: &mut crate::app::Tab, f: &FileChange, job: &Job) -> Result<Un
         edits: make(&text, &edits).1,
         before: f.stamp,
         after: stamp(&tab.doc.text()),
-        large: text.len() > crate::local_history::MAX_BYTES,
+        large: text.len() > LARGE,
     })
 }
 
@@ -823,6 +898,7 @@ mod there {
 
     pub fn search(
         mut s: Search,
+        query: &Query,
         tree: Tree,
         stop: &AtomicBool,
         progress: &Progress,
@@ -836,7 +912,7 @@ mod there {
         let failed = |e: String| {
             send(Msg::LeftOut(crate::remote::shown(&tree.dir), e));
         };
-        let (files, mut fetched) = match tree.fetch_bytes(&s.job.query) {
+        let (files, mut fetched) = match tree.fetch_bytes(query) {
             Ok(found) => found,
             Err(e) => return failed(e),
         };
@@ -853,7 +929,7 @@ mod there {
             } else {
                 fetched
                     .remove(&path)
-                    .and_then(|bytes| s.content(name, &bytes, |_| Ok((path, false))))
+                    .and_then(|bytes| s.content(&path.clone(), name, &bytes, |_| Ok((path, false))))
             };
             found.extend(msg);
             progress.done.fetch_add(1, Ordering::Relaxed);
@@ -907,7 +983,6 @@ mod there {
     pub struct Replacing {
         pub file: FileChange,
         pub job: Arc<Job>,
-        pub history: bool,
     }
 
     impl Task for Replacing {
@@ -923,9 +998,6 @@ mod there {
             let f = self.file;
             let made = bytes.map_err(|e| e.to_string()).and_then(|old| {
                 let (new, undo) = changed(&f, &self.job, &old)?;
-                if self.history {
-                    keep(&f.path, &old)?;
-                }
                 Ok((old, new, undo))
             });
             let (old, new, undo) = match made {
@@ -1160,16 +1232,13 @@ pub fn start(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
         return;
     };
     stop(app);
-    let job = Arc::new(Job { query, re, with });
-    let mut search = Search {
-        job: job.clone(),
-        opened: Opened::new(app),
-        listed: 0,
-        seen: HashSet::new(),
-        copies: nex_core::ssh::cache_root(),
-    };
+    // links nobody has answered for are listed again after this
+    keep_moves(&mut app.replace_files);
+    let mut search = Search::new(app, Job::Find(Finding { query, re, with }));
+    let job = search.job.clone();
     let s = &mut app.replace_files;
     s.forget_list();
+    s.links = false;
     s.open = true;
     s.job = Some(job);
     s.place = match &files {
@@ -1198,8 +1267,9 @@ pub fn start(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
                 recursive: *recursive,
                 hidden: *hidden,
             };
+            let query = Query::from_dialog(&app.dialogs.find);
             launch(app, ctx, Kind::Search, move |stop, progress, send| {
-                there::search(search, tree, stop, progress, send);
+                there::search(search, &query, tree, stop, progress, send);
             });
             return;
         }
@@ -1218,6 +1288,86 @@ pub fn start(app: &mut App, ctx: &egui::Context, with: String, files: Where) {
         ctx,
         Kind::Search,
         list,
+        |p: &PathBuf| p.as_path(),
+        move |path, read| search.file(&path, read),
+        |_| None,
+    );
+}
+
+/// Paths of replacements that can be undone follow a file or folder moved
+/// from `from` to `to`.
+pub fn follow(app: &mut App, from: &Path, to: &Path) {
+    let follow = |p: &mut PathBuf| {
+        if let Some(moved) = crate::note_links::moved_path(p, from, to) {
+            *p = moved;
+        }
+    };
+    for step in &mut app.replace_files.steps {
+        step.files.iter_mut().for_each(|u| follow(&mut u.path));
+        step.moves.iter_mut().for_each(|(_, now)| follow(now));
+    }
+}
+
+/// `from` was renamed or moved to `to`: looks for links that are to follow
+/// it, and lists them if there are any.
+pub fn update_links(app: &mut App, from: &Path, to: &Path) {
+    crate::wiki::rescan_soon(app);
+    // the notes of a server are not read
+    if from == to
+        || [from, to]
+            .iter()
+            .any(|p| nex_core::ssh::locate(p).is_some())
+    {
+        return;
+    }
+    let moved = (crate::note_links::before(from), crate::wiki::tab_path(to));
+    app.replace_files.moves.push(moved);
+}
+
+/// The moves of links that are listed and not answered yet go back to those
+/// to be looked at.
+fn keep_moves(s: &mut ReplaceFiles) {
+    if !s.unanswered() {
+        return;
+    }
+    if let Some(l) = s.links() {
+        let moves = l.moves.clone();
+        s.moves.splice(0..0, moves);
+        s.job = None;
+    }
+}
+
+/// Looks for the links that follow the moves there are, unless something
+/// else is listed or changed.
+fn start_links(app: &mut App, ctx: &egui::Context) {
+    let s = &app.replace_files;
+    if s.moves.is_empty() {
+        return;
+    }
+    let busy = s.work.as_ref().is_some_and(|w| w.kind != Kind::Search);
+    if busy || (s.open && s.unanswered() && s.links().is_none()) {
+        return;
+    }
+    // one more file moved: all of it is looked at again
+    keep_moves(&mut app.replace_files);
+    stop(app);
+    let moves = std::mem::take(&mut app.replace_files.moves);
+    let links = Links::new(moves, &app.panels.folders);
+    let mut search = Search::new(app, Job::Links(links));
+    let job = search.job.clone();
+    let open: Vec<PathBuf> = search.opened.docs.keys().cloned().collect();
+    let s = &mut app.replace_files;
+    s.forget_list();
+    s.links = true;
+    s.job = Some(job.clone());
+    s.step = None;
+    // it opens when there are links to change
+    s.open = false;
+    work(
+        app,
+        ctx,
+        Kind::Search,
+        move || job.links().map(|l| l.list(&open)).unwrap_or_default(),
         |p: &PathBuf| p.as_path(),
         move |path, read| search.file(&path, read),
         |_| None,
@@ -1279,9 +1429,17 @@ fn replace(app: &mut App, ctx: &egui::Context) {
     s.forget_list();
     s.changed = (0, 0);
     s.in_editor = 0;
-    s.steps.push(Step {
-        needle: job.query.text.clone(),
-        files: Vec::new(),
+    s.steps.push(match &*job {
+        Job::Find(f) => Step {
+            needle: f.query.text.clone(),
+            files: Vec::new(),
+            moves: Vec::new(),
+        },
+        Job::Links(l) => Step {
+            needle: l.title(),
+            files: Vec::new(),
+            moves: l.moves.clone(),
+        },
     });
     let mut on_disk = Vec::new();
     for f in files.into_iter().filter(|f| f.ticked() > 0) {
@@ -1296,14 +1454,12 @@ fn replace(app: &mut App, ctx: &egui::Context) {
             None => on_disk.push(f),
         }
     }
-    let history = !app.local_history.disabled && !crate::platform::IS_WEB;
     // they are all of the one folder that was searched
     #[cfg(not(target_arch = "wasm32"))]
     if on_disk.iter().any(|f: &FileChange| there::is(&f.path)) {
         let task = |file| there::Replacing {
             file,
             job: job.clone(),
-            history,
         };
         let tasks = on_disk.into_iter().map(task).collect();
         launch(app, ctx, Kind::Replace, move |stop, progress, send| {
@@ -1318,7 +1474,7 @@ fn replace(app: &mut App, ctx: &egui::Context) {
         move || on_disk,
         |f: &FileChange| f.path.as_path(),
         move |f: FileChange, read| {
-            Some(match change_file(&f, &job, read(), history) {
+            Some(match change_file(&f, &job, read()) {
                 Ok(undo) => Msg::Changed(undo),
                 Err(e) => Msg::LeftOut(f.name, e),
             })
@@ -1338,6 +1494,18 @@ fn undo(app: &mut App, ctx: &egui::Context) {
         app.notify(ctx, "There is no Replace in Files to undo");
         return;
     };
+    let taken = |(from, _): &&Move| {
+        nex_core::fs::exists(from) && !step.moves.iter().any(|(_, to)| same_but_case(from, to))
+    };
+    if let Some((from, _)) = step.moves.iter().find(taken) {
+        let text = format!("Cannot undo the rename: there is a new {}", from.display());
+        s.steps.push(step);
+        app.notify(ctx, text);
+        return;
+    }
+    // what is listed and not answered yet comes after it
+    keep_moves(s);
+    s.links = !step.moves.is_empty();
     s.open = true;
     s.forget_list();
     s.changed = (0, 0);
@@ -1346,6 +1514,7 @@ fn undo(app: &mut App, ctx: &egui::Context) {
     s.steps.push(Step {
         needle: step.needle,
         files: Vec::new(),
+        moves: step.moves,
     });
     let mut on_disk = Vec::new();
     for u in step.files {
@@ -1421,7 +1590,18 @@ fn handle(s: &mut ReplaceFiles, msg: Msg) {
 fn finish(app: &mut App, ctx: &egui::Context) {
     let s = &mut app.replace_files;
     let Some(work) = s.work.take() else { return };
+    // the links are as they were: so are the names
+    let back = match s.steps.last_mut() {
+        Some(t) if work.kind == Kind::Undo && t.files.is_empty() => std::mem::take(&mut t.moves),
+        _ => Vec::new(),
+    };
+    let renamed = !back.is_empty();
+    if renamed {
+        move_back(app, back);
+    }
+    let s = &mut app.replace_files;
     let (matches, files) = s.changed;
+    let links = renamed || s.steps.last().is_some_and(|t| !t.moves.is_empty());
     let needle = head(s.steps.last().map_or("", |t| &t.needle), 40);
     if work.kind != Kind::Search {
         if s.steps.last().is_some_and(|t| t.files.is_empty()) {
@@ -1434,8 +1614,24 @@ fn finish(app: &mut App, ctx: &egui::Context) {
     let mut text = match work.kind {
         Kind::Search => {
             s.searched = work.progress.done.load(Ordering::Relaxed);
+            if s.links().is_some() {
+                s.open = !s.files.is_empty() || !s.left_out.is_empty();
+                if !s.open {
+                    s.job = None;
+                }
+            }
             return;
         }
+        Kind::Replace if links => {
+            format!("Updated {} in {}", links_text(matches), files_text(files))
+        }
+        Kind::Undo if renamed => {
+            format!("Undid the rename and its links in {}", files_text(files))
+        }
+        Kind::Undo if links => format!(
+            "Undid the links in {}. The new name stays until the rest is undone",
+            files_text(files)
+        ),
         Kind::Replace => format!(
             "Replaced {} in {}",
             matches_text(matches),
@@ -1452,13 +1648,41 @@ fn finish(app: &mut App, ctx: &egui::Context) {
         1 => ". 1 of them is open and not saved yet".into(),
         n => format!(". {n} of them are open and not saved yet"),
     };
+    let title = if links { LINKS_TITLE } else { TITLE };
     s.done = Some(text.clone());
     if !s.left_out.is_empty() {
         text += ". Some files were left out";
         // that is not to be missed
         s.open = true;
     }
-    app.notify(ctx, format!("{TITLE}: {text}"));
+    app.notify(ctx, format!("{title}: {text}"));
+}
+
+/// Whether they are one file where case does not count.
+fn same_but_case(a: &Path, b: &Path) -> bool {
+    a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+}
+
+/// Gives moved files their earlier names. Links that could not be undone
+/// (their note was changed since) are then listed.
+fn move_back(app: &mut App, moves: Vec<Move>) {
+    crate::saving::wait_all(app);
+    let missed = !app.replace_files.left_out.is_empty();
+    for (i, (from, to)) in moves.iter().enumerate().rev() {
+        match nex_core::fs::rename(to, from) {
+            Ok(()) if missed => crate::folder_ops::moved(app, to, from),
+            Ok(()) => crate::folder_ops::follow(app, to, from),
+            Err(e) => {
+                let s = &mut app.replace_files;
+                s.left_out.push((to.display().to_string(), e.to_string()));
+                // its links are those of the old name now
+                s.moves.extend_from_slice(&moves[..=i]);
+                break;
+            }
+        }
+    }
+    app.panels.watch.invalidate();
+    crate::wiki::rescan_soon(app);
 }
 
 const STOPPED: &str = "you stopped before";
@@ -1477,6 +1701,10 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 
 fn matches_text(n: usize) -> String {
     plural(n, "match", "matches")
+}
+
+fn links_text(n: usize) -> String {
+    plural(n, "link", "links")
 }
 
 fn files_text(n: usize) -> String {
@@ -1563,6 +1791,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     receive(app, ctx);
+    start_links(app, ctx);
     if !app.replace_files.open {
         return;
     }
@@ -1575,7 +1804,6 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         dim: app.theme.dim_text,
         text: app.theme.text,
     };
-    let history = !app.local_history.disabled && !crate::platform::IS_WEB;
     let mut s = std::mem::take(&mut app.replace_files);
     let mut open = true;
     let mut act = None;
@@ -1587,10 +1815,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     } else {
         egui::Frame::window(&style)
     };
-    let mut spec = crate::os_window::Spec::new("replace-files", TITLE, egui::vec2(760.0, 520.0));
+    let title = if s.links { LINKS_TITLE } else { TITLE };
+    let mut spec = crate::os_window::Spec::new("replace-files", title, egui::vec2(760.0, 520.0));
     spec.resizable = true;
     let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
-        window(ui, &mut s, history, &look, &mut act)
+        window(ui, &mut s, &look, &mut act)
     });
     app.replace_files = s;
     if shown.escape || matches!(act, Some(Act::Close)) {
@@ -1621,24 +1850,29 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-fn window(ui: &mut Ui, s: &mut ReplaceFiles, history: bool, look: &Look, act: &mut Option<Act>) {
+fn window(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
     let kind = s.work.as_ref().map(|w| w.kind);
     let listing = kind == Some(Kind::Search) || (kind.is_none() && s.done.is_none());
     if let Some(job) = s.job.as_ref().filter(|_| listing) {
         let quoted = |t: &str| format!("\"{}\"", head(t, 60));
-        let what = match job.with.is_empty() {
-            true => format!("Delete {} in {}", quoted(&job.query.text), s.place),
-            false => format!(
+        let what = match &**job {
+            Job::Links(l) => format!("Update the links to {}", l.title()),
+            Job::Find(f) if f.with.is_empty() => {
+                format!("Delete {} in {}", quoted(&f.query.text), s.place)
+            }
+            Job::Find(f) => format!(
                 "Replace {} with {} in {}",
-                quoted(&job.query.text),
-                quoted(&job.with),
+                quoted(&f.query.text),
+                quoted(&f.with),
                 s.place
             ),
         };
         ui.add(egui::Label::new(egui::RichText::new(what).strong()).truncate());
     }
     let total: usize = s.files.iter().map(|f| f.count).sum();
-    let found = format!("{} in {}", matches_text(total), files_text(s.files.len()));
+    let links = s.links().is_some();
+    let count = if links { links_text } else { matches_text };
+    let found = format!("{} in {}", count(total), files_text(s.files.len()));
     ui.horizontal(|ui| {
         if let Some(w) = &s.work {
             ui.busy();
@@ -1668,9 +1902,10 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, history: bool, look: &Look, act: &m
     let (n, files) = s.ticked();
     ui.horizontal(|ui| {
         if s.done.is_none() && kind.is_none_or(|k| k == Kind::Search) {
+            let verb = if links { "Update" } else { "Replace" };
             let text = match n {
-                0 => "Replace".to_string(),
-                n => format!("Replace {} in {}", matches_text(n), files_text(files)),
+                0 => verb.to_string(),
+                n => format!("{verb} {} in {}", count(n), files_text(files)),
             };
             let ready = n > 0 && kind.is_none();
             if ui
@@ -1682,13 +1917,18 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, history: bool, look: &Look, act: &m
             }
         }
         if s.done.is_some() && s.can_undo() {
-            let needle = s.steps.last().map_or("", |t| &t.needle);
+            let what = match s.steps.last() {
+                Some(t) if !t.moves.is_empty() => {
+                    "Take back the links and the new name or place of the file".to_string()
+                }
+                t => format!(
+                    "Take back the replacement of \"{}\" in all its files",
+                    head(t.map_or("", |t| &t.needle), 40)
+                ),
+            };
             if ui
                 .button("Undo")
-                .on_hover_text(format!(
-                    "Take back the replacement of \"{}\" in all its files. Also: Search > {UNDO_TITLE}",
-                    head(needle, 40)
-                ))
+                .on_hover_text(format!("{what}. Also: Search > {}", s.undo_title()))
                 .clicked()
             {
                 *act = Some(Act::Undo);
@@ -1697,40 +1937,21 @@ fn window(ui: &mut Ui, s: &mut ReplaceFiles, history: bool, look: &Look, act: &m
         if kind.is_some() && ui.button("Stop").clicked() {
             *act = Some(Act::Stop);
         }
-        if ui.button("Close").clicked() {
+        let leave = links && listing;
+        let close = if leave { "Leave Links" } else { "Close" };
+        if ui.button(close).clicked() {
             *act = Some(Act::Close);
         }
     });
     if s.done.is_none() && !s.files.is_empty() {
-        let large = s.files.iter().filter(|f| f.large).count();
         let mut note = String::new();
         if s.files.iter().any(|f| !f.open) {
-            note += match history {
-                true => "Files that are not open are saved at once. Local History keeps what was in them.",
-                false => "Files that are not open are saved at once.",
-            };
+            note += "Files that are not open are saved at once. You can undo this until NotepadEX is closed.";
         }
         if s.files.iter().any(|f| f.open) {
             note += " Open documents are changed in the editor and not saved.";
         }
         ui.add(egui::Label::new(egui::RichText::new(note.trim()).weak()).wrap());
-        let warning = if !history && s.files.iter().any(|f| !f.open) {
-            Some(
-                "Local History is off: you can undo this only until NotepadEX is closed."
-                    .to_string(),
-            )
-        } else if large > 0 {
-            Some(format!(
-                "Too large for Local History (over 1 MB): {}. You can undo them only until NotepadEX is closed.",
-                files_text(large)
-            ))
-        } else {
-            None
-        };
-        if let Some(w) = warning {
-            let color = ui.visuals().warn_fg_color;
-            ui.add(egui::Label::new(egui::RichText::new(w).color(color)).wrap());
-        }
     }
     if !s.left_out.is_empty() {
         let title = format!("Left out ({})", s.left_out.len());
@@ -1776,6 +1997,9 @@ fn list(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
         };
         Color32::from_rgba_unmultiplied(r, g, b, if strong { a * 2 } else { a })
     };
+    let links = s.links().is_some();
+    let count = if links { links_text } else { matches_text };
+    let verb = if links { "Update" } else { "Replace" };
     let ReplaceFiles { files, rows, .. } = s;
     egui::ScrollArea::both()
         .id_salt("replace-files-list")
@@ -1785,7 +2009,7 @@ fn list(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
             for row in &rows[range] {
                 let (file, item, line, after) = match *row {
                     Row::File(k) => {
-                        file_row(ui, &mut files[k], height, act);
+                        file_row(ui, &mut files[k], height, count, act);
                         continue;
                     }
                     Row::Rest(k) => {
@@ -1861,7 +2085,7 @@ fn list(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
                         egui::vec2(20.0, height),
                     );
                     let r = ui.place(place, egui::Checkbox::without_text(&mut on));
-                    crate::a11y::rename(&r, &format!("Replace in line {number}"));
+                    crate::a11y::rename(&r, &format!("{verb} in line {number}"));
                     on_box = r.hovered();
                     if r.changed() {
                         if on {
@@ -1878,7 +2102,13 @@ fn list(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
         });
 }
 
-fn file_row(ui: &mut Ui, f: &mut FileChange, height: f32, act: &mut Option<Act>) {
+fn file_row(
+    ui: &mut Ui,
+    f: &mut FileChange,
+    height: f32,
+    count: fn(usize) -> String,
+    act: &mut Option<Act>,
+) {
     ui.horizontal(|ui| {
         ui.set_height(height);
         let arrow = if f.collapsed { "▶" } else { "▼" };
@@ -1897,7 +2127,7 @@ fn file_row(ui: &mut Ui, f: &mut FileChange, height: f32, act: &mut Option<Act>)
             f.tick_all(all);
         }
         let open = if f.open { ", open" } else { "" };
-        let text = format!("{} ({}{open})", f.name, matches_text(f.count));
+        let text = format!("{} ({}{open})", f.name, count(f.count));
         ui.add(egui::Label::new(egui::RichText::new(text).strong()).extend());
     });
 }
@@ -1914,11 +2144,11 @@ mod tests {
             match_case: true,
             ..Default::default()
         };
-        Arc::new(Job {
+        Arc::new(Job::Find(Finding {
             re: query.regex().unwrap(),
             query,
             with: with.into(),
-        })
+        }))
     }
 
     fn search(job: &Arc<Job>) -> Search {
@@ -1963,7 +2193,7 @@ mod tests {
             ("^", "> ", Mode::Regex, "a\r\nb", "> a\r\n> b"),
             (r"\n", "", Mode::Extended, "a\nb\n", "ab"),
         ] {
-            let edits = job(find, with, mode).edits(text).unwrap();
+            let edits = job(find, with, mode).edits(Path::new(""), text).unwrap();
             let (out, back) = make(text, &edits);
             assert_eq!(out, new);
             assert_eq!(make(&out, &back).0, text);
@@ -1973,14 +2203,14 @@ mod tests {
     #[test]
     fn an_expression_that_gives_up_is_an_error() {
         let j = job(r"(a+)+(?=b)\1c", "", Mode::Regex);
-        assert!(j.edits(&"a".repeat(60)).is_err());
+        assert!(j.edits(Path::new(""), &"a".repeat(60)).is_err());
     }
 
     #[test]
     fn lists_the_lines_that_change() {
         let j = job(r"b\r?\nc", "X\\nY", Mode::Regex);
         let text = "one\n\ta b\r\nc d\nb\nc";
-        let list = items(text, &j.edits(text).unwrap(), 10);
+        let list = items(text, &j.edits(Path::new(""), text).unwrap(), 10);
         let show = |p: &[Piece]| -> Vec<String> {
             p.iter()
                 .map(|p| {
@@ -1995,7 +2225,7 @@ mod tests {
         assert_eq!(show(&list[0].after), ["    a [X]", "[Y] d"]);
         // a long line is cut around the match
         let long = format!("{}b\nc{}", "é".repeat(500), "x".repeat(500));
-        let list = items(&long, &j.edits(&long).unwrap(), 10);
+        let list = items(&long, &j.edits(Path::new(""), &long).unwrap(), 10);
         assert_eq!(list[0].before[0].text.chars().count(), SHOWN.0 + 2);
         assert_eq!(list[0].before[1].text.chars().count(), SHOWN.2 + 2);
     }
@@ -2020,7 +2250,7 @@ mod tests {
             assert_eq!(f.ticked(), 3);
             f.unticked.insert(1);
             assert_eq!(f.ticked(), 2);
-            let undo = change_file(&f, &j, std::fs::read(&path), false).unwrap();
+            let undo = change_file(&f, &j, std::fs::read(&path)).unwrap();
             assert_eq!(std::fs::read(&path).unwrap(), new, "{name}");
             assert!(undo_file(&undo, std::fs::read(&path)).is_ok());
             assert_eq!(std::fs::read(&path).unwrap(), old, "{name}");
@@ -2039,10 +2269,10 @@ mod tests {
         let j = job("cat", "dog", Mode::Normal);
         let f = find(&mut search(&j), &path).unwrap();
         std::fs::write(&path, "cat, mine").unwrap();
-        assert!(change_file(&f, &j, std::fs::read(&path), false).is_err());
+        assert!(change_file(&f, &j, std::fs::read(&path)).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"cat, mine");
         std::fs::write(&path, "cat").unwrap();
-        let undo = change_file(&f, &j, std::fs::read(&path), false).unwrap();
+        let undo = change_file(&f, &j, std::fs::read(&path)).unwrap();
         std::fs::write(&path, "dog, mine").unwrap();
         let e = undo_file(&undo, std::fs::read(&path)).unwrap_err();
         assert!(!e.again);
@@ -2069,9 +2299,7 @@ mod tests {
         // a cat that ANSI cannot write
         let ansi = write("ansi.txt", b"caf\xE9 cat");
         let f = find(&mut s, &ansi).unwrap();
-        let e = change_file(&f, &j, std::fs::read(&ansi), false)
-            .err()
-            .unwrap();
+        let e = change_file(&f, &j, std::fs::read(&ansi)).err().unwrap();
         assert!(e.contains("encoding"), "{e}");
         assert_eq!(std::fs::read(&ansi).unwrap(), b"caf\xE9 cat");
         // passed over without a word

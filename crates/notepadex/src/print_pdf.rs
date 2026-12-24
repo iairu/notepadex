@@ -51,25 +51,21 @@ impl FontFile {
     }
 
     /// NotepadEX's built-in fonts, as egui has them: the monospace font
-    /// first, then the proportional one and the emoji fonts.
+    /// first, then the proportional one and those of the symbols.
     pub fn builtin() -> Vec<FontFile> {
-        let defs = egui::FontDefinitions::default();
-        [
-            "Hack",
-            "Ubuntu-Light",
-            "NotoEmoji-Regular",
-            "emoji-icon-font",
-        ]
-        .iter()
-        .filter_map(|name| defs.font_data.get(*name))
-        .map(|d| FontFile {
-            data: d.font.clone(),
-            index: d.index,
-            coords: Vec::new(),
-            bold: false,
-            italic: false,
-        })
-        .collect()
+        let mut defs = egui::FontDefinitions::default();
+        crate::symbol_fonts::add_to(&mut defs);
+        ["Hack", "Ubuntu-Light", "symbols", "icons"]
+            .iter()
+            .filter_map(|name| defs.font_data.get(*name))
+            .map(|d| FontFile {
+                data: d.font.clone(),
+                index: d.index,
+                coords: Vec::new(),
+                bold: false,
+                italic: false,
+            })
+            .collect()
     }
 }
 
@@ -139,7 +135,7 @@ fn load(file: FontFile) -> Option<Loaded> {
     })
 }
 
-fn face(file: &FontFile) -> Option<rustybuzz::ttf_parser::Face<'_>> {
+pub(crate) fn face(file: &FontFile) -> Option<rustybuzz::ttf_parser::Face<'_>> {
     let mut face = rustybuzz::ttf_parser::Face::parse((*file.data).as_ref(), file.index).ok()?;
     for (tag, value) in &file.coords {
         face.set_variation(rustybuzz::ttf_parser::Tag::from_bytes(tag), *value);

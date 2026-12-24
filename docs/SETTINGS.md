@@ -1,8 +1,9 @@
 # settings.json and per-language overrides
 
 Settings > Preferences holds Notepad++'s settings, exactly as Notepad++ lays them out.
-On top of it, NotepadEX reads a `settings.json` in Zed's form, for settings that
-Preferences has no page for, and for overrides that apply to one language only.
+On top of it, NotepadEX reads a `settings.json` in Zed's form. It can set everything
+Preferences, the View menu and the windows with settings of their own can, settings that
+none of them has, and overrides that apply to one language only.
 
 Open it with **Edit settings.json...** at the bottom of the Preferences window. The first
 time, it is made from a commented template. A project can have its own
@@ -29,6 +30,7 @@ file shared with Zed works as is.
 | --- | --- |
 | `tab_size` | Tab width and indent size, in columns (1 to 64) |
 | `hard_tabs` | `true` indents with tab characters, `false` with spaces |
+| `backspace_unindents` | `true` makes Backspace in the indent remove a whole level |
 | `auto_indent` | `false` turns auto-indent off; `true` turns it on (Advanced) when Preferences has it off |
 | `soft_wrap` | `"none"`, `"editor_width"`, `"preferred_line_length"` or `"bounded"` (the last two wrap at `preferred_line_length`, never past the window edge) |
 | `preferred_line_length` | The column soft wrap breaks lines at, with a ruler there (default 80) |
@@ -47,11 +49,57 @@ file shared with Zed works as is.
 
 A [profile](PROFILES.md) with its own Preferences has a global `settings.json` of its own.
 
+## Every other setting
+
+The global file has a section for each page of Preferences, for the View menu and for each
+window with settings of its own:
+
+```jsonc
+{
+  "tab_bar": { "vertical": true, "multi_line": false },
+  "dark_mode": { "mode": "system", "tone": "blue" },
+  "editing": { "caret_width": "block", "caret_blink_rate": 600 },
+  "view": { "minimap": true, "word_wrap": false, "zoom": 2 },
+  "spell_check": { "languages": ["en_US", "sk_SK"] }
+}
+```
+
+**All settings** at the bottom of the Preferences window (also in the command palette)
+lists them all in a new tab: what each one does, what it can be set to and its value now.
+The list is a valid `settings.json`, so parts of it can be copied over.
+
+| Section | Where else it is set |
+| --- | --- |
+| `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `misc` | The pages of Preferences |
+| `view`, `search_results` | The View menu and the Search results window's menu |
+| `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer` | Their windows |
+
+- What is in `settings.json` wins. When you change such a setting in Preferences, in a menu
+  or in its window, the new value is written into `settings.json`, and comments and layout
+  stay as they are. A setting that is not in `settings.json` is kept where it always was.
+- When you take a setting out of the file, the value from before applies again.
+- A project's `.zed/settings.json` can't set any of these, so that a folder you open
+  can't change the program.
+- Passwords, tokens and keys are not in the file: the GitHub token and the webhook URL of
+  Preferences > Integrations, the web clipper's pairing key and the API keys stay where they
+  are. Neither is the settings folder of Preferences > Cloud & Link, where `settings.json`
+  itself is found.
+- An exported profile leaves out `agent`, `ai_completion`, `web_clipper`, `collaboration`,
+  `mcp_server`, `integrations` and folders of this computer, and so does an import.
+- The web app does not read `settings.json`.
+
+### Adding a setting to the program
+
+A new control of a Preferences page, and a new row of `VIEW` in `config.rs`, is in
+`settings.json` without more work, under a name made of its id. Give it a better one in
+`settings_json/prefs.rs`. A window with a file of its own goes in `settings_json/stores.rs`.
+
 ## Which setting wins
 
 From the weakest to the strongest:
 
-1. Preferences (Indentation is already per language there).
+1. Preferences (Indentation is already per language there), with the sections of the global
+   `settings.json` in place of what they set.
 2. The global `settings.json`, top level.
 3. The project's `.zed/settings.json`, top level.
 4. The global file's block for the document's language.
@@ -63,7 +111,7 @@ A `"languages"` block is matched to a document by Zed's name of its language
 (`"cpp"`), ignoring case.
 
 Changes apply as soon as the file is saved. If the file isn't valid, the status bar says
-what's wrong, and that file is ignored until it is saved again without errors.
+what's wrong, and what the file said before stays until it is saved without errors.
 
 ## Searching settings
 

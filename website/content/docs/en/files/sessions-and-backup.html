@@ -3,6 +3,7 @@ title: Sessions, snapshots and backups
 nav: Sessions and backup
 seo: Sessions, session snapshots and backups
 description: How NotepadEX reopens your files and keeps unsaved changes between launches, saves session files, and makes .bak copies of files before they are overwritten.
+new: 0.6.8
 -->
 <p>Close NotepadEX with a dozen tabs open, some never saved, and it opens them all again next time, with the caret where you left it. This page explains the settings behind that, in <b>Settings &gt; Preferences &gt; Backup</b>, and the session files you can save and load yourself.</p>
 
@@ -12,6 +13,10 @@ description: How NotepadEX reopens your files and keeps unsaved changes between 
 <p><b>Remember current session for next launch</b> (on by default) reopens the files that were open when you closed NotepadEX, in the same order, with their encoding, line endings and caret position.</p>
 <p><b>Remember inaccessible files from past session</b> keeps a tab for a file that is missing at startup, for example on a drive that is not plugged in, instead of dropping it.</p>
 <p>To start once without the last session, run <code>notepadex -nosession</code>.</p>
+
+<h2 id="layout-and-views" data-en>Split layout and document views</h2>
+<p>Split views come back where they were, side by side or one above the other and as large as you left them, each with its own tabs. If all the files of a view are gone, its neighbour takes the space.</p>
+<p>Each document also comes back the way you saw it last: a log in the <a href="/docs/files/log-viewer/">log viewer</a> or as text, a note with <a href="/docs/notes/live-markdown/">Live Markdown Editing</a> on or off, a file in hex, and a drawing, board, picture or PDF as itself or as its text.</p>
 
 <h2 id="snapshot">Session snapshot and periodic backup</h2>
 <p>With <b>Enable session snapshot and periodic backup</b> on (the default), NotepadEX also keeps your unsaved changes, and documents that were never saved at all, every few seconds (7 by default, set next to the tick box). Quitting then does not ask whether to save: everything comes back as it was, still unsaved, even after a crash or a power cut.</p>
@@ -40,7 +45,7 @@ description: How NotepadEX reopens your files and keeps unsaved changes between 
 <tr><td>Verbose backup</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> next to the file, a new one for each save</td></tr>
 </tbody>
 </table>
-<p>Tick <b>Custom Backup Directory</b> and pick a folder to keep the copies there instead. For a history of saves that you can browse and compare, <a href="/docs/files/local-history/">local history</a> is usually more convenient.</p>
+<p>Tick <b>Custom Backup Directory</b> and pick a folder to keep the copies there instead. For a history that you can browse and compare, keep your files <a href="/docs/files/local-history/">in git</a>.</p>
 
 <h2 id="network-paths">Network paths</h2>
 <p>On Windows, opening a file on a network share (<code>\\server\share\...</code>) makes Windows sign in to that server with your account, which could give your credentials away to a server you do not trust. So, like Notepad++, NotepadEX asks with a <b>Network Path Warning</b> before it opens such a file on its own: from the last session at startup, from <b>File &gt; Load Session</b>, from a Project Panel workspace or from a <code>file://</code> link. Files you open yourself with <b>File &gt; Open</b> or on the command line open without asking.</p>

@@ -164,6 +164,16 @@ fn of_tab(app: &mut App, index: usize) -> Option<(PathBuf, Option<PythonEnv>)> {
 /// The environment a task for the file at `path` runs with.
 pub fn for_file(app: &mut App, path: &Path) -> Option<PythonEnv> {
     let root = project_of(app, path)?;
+    used_by(app, root)
+}
+
+/// The environment programs started in `dir` run with.
+pub fn for_dir(app: &mut App, dir: &Path) -> Option<PythonEnv> {
+    // the project of any file in it
+    for_file(app, &dir.join("_.py"))
+}
+
+fn used_by(app: &mut App, root: PathBuf) -> Option<PythonEnv> {
     // only projects a Python file was opened from
     if !app.python_env.detected.contains_key(&root) {
         return None;

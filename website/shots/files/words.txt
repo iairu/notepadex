@@ -1,0 +1,9 @@
+Word wrap in NotepadEX
+
+A sheet of paper has two sides, and most people only ever look at one of them. The other side holds the drafts, the sums that did not work out and the lists of things to buy, and it is often the more interesting one, because nobody wrote it to be read.
+
+    An indented paragraph keeps its indentation on every row it is wrapped to, so that quotes, lists and code stay easy to read in a narrow window, whichever width it has.
+
+describe("A4 sheet", rectangle(210.0, 297.0), paint("white"), weight(80), folded(false), corners(4), sides(2), printed(true), pages(1))
+
+The end.

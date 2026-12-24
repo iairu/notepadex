@@ -247,12 +247,10 @@ fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
         if t.projects.is_empty() && t.searching.is_none() {
             ui.label("No tests were found.");
             ui.add_space(4.0);
-            ui.label(if t.elsewhere {
-                "Tests of folders in WSL cannot be run here yet."
-            } else {
+            ui.label(
                 "Open a folder with a Rust, Python, JavaScript, TypeScript or Go project: \
-                 the tests of cargo test, pytest, Jest, Vitest and go test are listed here."
-            });
+                 the tests of cargo test, pytest, Jest, Vitest and go test are listed here.",
+            );
         } else if !t.projects.is_empty() {
             ui.label("No test matches.");
         }
@@ -326,10 +324,7 @@ fn tree_ui(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
                 let mut right = r.right() - 2.0;
                 let mut on_button = false;
                 if hot && t.running.is_none() {
-                    // the debugger does not run on servers
-                    let debugs = n.test
-                        && p.remote.is_none()
-                        && n.id.as_ref().is_some_and(|i| i.container != "doc");
+                    let debugs = n.test && n.id.as_ref().is_some_and(|i| i.container != "doc");
                     let buttons = [
                         ("▶", "Run", Mode::Run, true),
                         ("🐞", "Debug", Mode::Debug, debugs),
@@ -426,7 +421,7 @@ fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
         (
             "Debug Test".to_string(),
             Mode::Debug,
-            free && n.test && !doc && app.tests.projects[n.project].remote.is_none(),
+            free && n.test && !doc,
         ),
     ];
     for (label, mode, on) in entries {

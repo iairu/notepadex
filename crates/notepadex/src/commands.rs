@@ -189,6 +189,9 @@ impl App {
     /// on ([`crate::crash`]).
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
         crate::crash::command(id);
+        if crate::npp::intercept(self, id) {
+            return;
+        }
         crate::crash::part("command", || self.run_command_unguarded(ctx, id));
     }
 
@@ -201,6 +204,7 @@ impl App {
             crate::crash::open_window(self);
             return;
         }
+        crate::ink::before_command(self, ctx, id);
         crate::saving::before_command(self, id);
         if id == crate::toolbar::CMD_CUSTOMIZE {
             self.bar.window.open = true;
@@ -208,6 +212,10 @@ impl App {
         }
         // Undo, Copy, Save... on the other side of a comparison
         if crate::compare::run_beside(self, ctx, id) {
+            return;
+        }
+        // Copy, Paste... in the CSV table
+        if crate::csv_view::command(self, ctx, id) {
             return;
         }
         // Find, Go To, Undo... in a file too large to load, and the
@@ -253,10 +261,6 @@ impl App {
         }
         if crate::encryption::handles(id) {
             crate::encryption::run(self, ctx, id);
-            return;
-        }
-        if crate::local_history::handles(id) {
-            crate::local_history::run(self, ctx, id);
             return;
         }
         if crate::replace_files::handles(id) {
@@ -354,6 +358,7 @@ impl App {
             crate::hex_view::run(self, ctx, h);
             return;
         }
+        crate::pdf_view::typed(self, ctx);
         if crate::pdf_view::handles(id) {
             crate::pdf_view::run(self, ctx, id);
             return;
@@ -485,6 +490,15 @@ impl App {
             crate::data_view::run(self, ctx, id);
             return;
         }
+        if crate::ink::handles(id) {
+            crate::ink::run(self, ctx);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::note_audio::handles(id) {
+            crate::note_audio::run(self, ctx, id);
+            return;
+        }
         if crate::md_format::handles(id) {
             self.macros.record_command(id, &self.dialogs.find);
             crate::md_format::run(self, ctx, id);
@@ -500,7 +514,12 @@ impl App {
             (tab.view.read_only && id != IDM_FILE_RELOAD)
                 .then(|| (tab.id, tab.doc.revision(), tab.doc.clone()))
         };
+        // the text behind the pages of a PDF is not to be edited unseen
+        let pdf = crate::pdf_view::guard(self, id);
         self.run_command_inner(ctx, id);
+        if let Some(before) = pdf {
+            crate::pdf_view::keep(self, ctx, before);
+        }
         if let Some((tab_id, revision, doc)) = guard {
             if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == tab_id) {
                 if tab.doc.revision() != revision {

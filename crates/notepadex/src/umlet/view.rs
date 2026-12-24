@@ -200,6 +200,7 @@ fn draw(
     }
 
     // --- pointer: drags -------------------------------------------------
+    crate::autoscroll::taken(&resp);
     if resp.drag_started_by(egui::PointerButton::Middle)
         || resp.drag_started_by(egui::PointerButton::Secondary)
     {

@@ -1,16 +1,20 @@
-//! The way through a relay (relay.rs) in the web app: the browser's
-//! WebSocket, without threads.
+//! The way through a relay (relay.rs) in the web app, to join and to share:
+//! the browser's WebSocket, without threads.
 
-use crate::secure::{Greeting, Opener, Sealer};
+use crate::hub::Core;
+use crate::secure::{self, Greeting, Opener, Sealer};
 use crate::session::Net;
-use crate::wire::{self, ToHub};
-use crate::{Invite, Wake};
+use crate::wire::{self, ToHub, ToPeer};
+pub use crate::Relay;
+use crate::{Invite, Through, Wake};
 use futures_channel::mpsc as queue;
 use futures_util::future::{select, Either};
 use futures_util::{pin_mut, StreamExt};
 use gloo_timers::future::sleep;
+use serde::Serialize;
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::marker::PhantomData;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
@@ -19,13 +23,21 @@ use web_sys::{BinaryType, CloseEvent, MessageEvent, WebSocket};
 
 /// How long connecting, and each step of the greeting, may take.
 const PATIENCE: Duration = Duration::from_secs(12);
-/// A connection that says nothing for this long is gone (link.rs).
-const SILENCE: Duration = Duration::from_secs(20);
+/// A connection that says nothing for this long is gone (link.rs), in
+/// milliseconds.
+const SILENCE: f64 = 20_000.0;
+/// The same for a page in the background: its timers, and those of a page
+/// on the other side, may run only once a minute.
+const SILENCE_BEHIND: f64 = 150_000.0;
+/// A quiet connection says this often that it is there.
+const PING: Duration = Duration::from_secs(5);
 /// At least this long after the last message, the next one that arrives
-/// is answered with a ping, in milliseconds. The hub is never quiet for
-/// longer than it takes to miss us, and a page in the background has no
-/// timers it could rely on.
+/// is answered with a ping, in milliseconds: a page in the background has
+/// no timers it could rely on, but what arrives wakes it.
 const ANSWER: f64 = 4000.0;
+/// The hub's own connection says this often that it is there: the relay
+/// gives up on one that is quiet for a minute.
+const HERE: Duration = Duration::from_secs(15);
 /// The relay's reasons to close a connection (nex_relay).
 const NOT_THERE: u16 = 4404;
 const FULL: u16 = 4429;
@@ -33,6 +45,8 @@ const FULL: u16 = 4429;
 enum Arrived {
     Open,
     Message(Vec<u8>),
+    /// The relay itself says something.
+    Text(String),
     Closed(u16),
 }
 
@@ -58,6 +72,8 @@ impl Socket {
             if let Ok(b) = e.data().dyn_into::<js_sys::ArrayBuffer>() {
                 let bytes = js_sys::Uint8Array::new(&b).to_vec();
                 let _ = arrived.unbounded_send(Arrived::Message(bytes));
+            } else if let Some(text) = e.data().as_string() {
+                let _ = arrived.unbounded_send(Arrived::Text(text));
             }
         });
         let closed = Closure::<dyn FnMut(CloseEvent)>::new(move |e: CloseEvent| {
@@ -92,7 +108,7 @@ struct Way {
 }
 
 impl Way {
-    fn send(&self, m: &ToHub) -> std::io::Result<()> {
+    fn send<M: Serialize>(&self, m: &M) -> std::io::Result<()> {
         self.sent.set(js_sys::Date::now());
         self.sealer.borrow_mut().seal(&wire::encode(m), |frame| {
             self.ws
@@ -102,17 +118,17 @@ impl Way {
     }
 }
 
-/// What the session sends with. Dropping it ends the connection; what was
+/// What one side sends with. Dropping it ends the connection; what was
 /// sent still arrives.
-pub struct Out(Rc<Way>);
+pub struct Out<M = ToHub>(Rc<Way>, PhantomData<fn(M)>);
 
-impl Out {
-    pub fn send(&self, m: ToHub) -> std::io::Result<()> {
+impl<M: Serialize> Out<M> {
+    pub fn send(&self, m: M) -> std::io::Result<()> {
         self.0.send(&m)
     }
 }
 
-impl Drop for Out {
+impl<M> Drop for Out<M> {
     fn drop(&mut self) {
         let _ = self.0.ws.close();
     }
@@ -137,6 +153,57 @@ fn reason(code: u16, otherwise: &str) -> String {
         _ => otherwise,
     }
     .into()
+}
+
+/// Hands the messages that arrive to `take` until the connection ends, or
+/// `take` returns false.
+async fn listen<In, M>(
+    rx: &mut queue::UnboundedReceiver<Arrived>,
+    mut opener: Opener,
+    way: &Way,
+    ping: M,
+    mut take: impl FnMut(In) -> bool,
+) where
+    In: for<'a> serde::Deserialize<'a>,
+    M: Serialize,
+{
+    let mut heard = js_sys::Date::now();
+    loop {
+        match next(rx, PING).await {
+            Some(Arrived::Message(frame)) => {
+                heard = js_sys::Date::now();
+                if heard - way.sent.get() > ANSWER {
+                    let _ = way.send(&ping);
+                }
+                let message = match opener.open(&frame) {
+                    Ok(Some(bytes)) => wire::decode(&bytes),
+                    Ok(None) => continue,
+                    Err(_) => None,
+                };
+                let Some(message) = message else {
+                    return;
+                };
+                if !take(message) {
+                    return;
+                }
+            }
+            Some(Arrived::Closed(_)) => return,
+            Some(_) => {}
+            None => {
+                let behind = web_sys::window()
+                    .and_then(|w| w.document())
+                    .is_some_and(|d| d.hidden());
+                let most = if behind { SILENCE_BEHIND } else { SILENCE };
+                let now = js_sys::Date::now();
+                if now - heard > most {
+                    return;
+                }
+                if now - way.sent.get() > ANSWER {
+                    let _ = way.send(&ping);
+                }
+            }
+        }
+    }
 }
 
 type Connection = (Socket, queue::UnboundedReceiver<Arrived>, Sealer, Opener);
@@ -177,6 +244,7 @@ pub(crate) fn connect(
     invite: Invite,
     patience: Duration,
     cancel: Arc<AtomicBool>,
+    _: crate::session::VoiceLine,
     wake: Wake,
 ) -> mpsc::Receiver<Net> {
     let (tx, net) = mpsc::channel();
@@ -204,35 +272,174 @@ pub(crate) fn connect(
         if cancel.load(Ordering::Relaxed) {
             return;
         }
-        let (socket, mut rx, sealer, mut opener) = connection;
+        let (socket, mut rx, sealer, opener) = connection;
         let way = Rc::new(Way {
             ws: socket.ws.clone(),
             sealer: RefCell::new(sealer),
             sent: Cell::new(js_sys::Date::now()),
         });
-        if tx.send(Net::Up(Out(way.clone()), true)).is_err() {
+        if tx
+            .send(Net::Up(Out(way.clone(), PhantomData), true))
+            .is_err()
+        {
             return;
         }
         wake();
-        while let Some(Arrived::Message(frame)) = next(&mut rx, SILENCE).await {
-            if js_sys::Date::now() - way.sent.get() > ANSWER {
-                let _ = way.send(&ToHub::Ping);
-            }
-            let message = match opener.open(&frame) {
-                Ok(Some(bytes)) => wire::decode(&bytes),
-                Ok(None) => continue,
-                Err(_) => None,
-            };
-            let Some(message) = message else {
-                break;
-            };
-            if tx.send(Net::Message(message)).is_err() {
-                return;
-            }
+        listen(&mut rx, opener, &way, ToHub::Ping, |message| {
+            let on = tx.send(Net::Message(message)).is_ok();
             wake();
-        }
+            on
+        })
+        .await;
         let _ = tx.send(Net::Down);
         wake();
     });
     net
+}
+
+/// The hub's place at a relay; dropping it gives it up.
+pub struct Registration {
+    stop: Rc<Cell<bool>>,
+    /// The connection to the relay that is there now.
+    ws: Rc<RefCell<Option<WebSocket>>>,
+}
+
+impl Drop for Registration {
+    fn drop(&mut self) {
+        self.stop.set(true);
+        if let Some(ws) = self.ws.borrow_mut().take() {
+            let _ = ws.close();
+        }
+    }
+}
+
+/// Only the hub of a channel gives way to another one, and the web app has
+/// no channels.
+pub enum Yields {}
+
+/// Waits at the relay for people who want in, connecting again whenever
+/// the connection is lost.
+pub fn host(
+    relay: &Relay,
+    key: [u8; 32],
+    tell: impl Fn(Through) + 'static,
+    core: Weak<Core>,
+) -> Registration {
+    let registration = Registration {
+        stop: Rc::default(),
+        ws: Rc::default(),
+    };
+    let (stop, ws, relay) = (
+        registration.stop.clone(),
+        registration.ws.clone(),
+        relay.clone(),
+    );
+    wasm_bindgen_futures::spawn_local(async move {
+        let mut pause = Duration::from_secs(1);
+        while !stop.get() {
+            let start = js_sys::Date::now();
+            let why = attend(&relay, &key, &tell, &core, &ws).await;
+            ws.borrow_mut().take();
+            if stop.get() {
+                return;
+            }
+            tell(Through::Closed(why));
+            if js_sys::Date::now() - start > 60_000.0 {
+                pause = Duration::from_secs(1);
+            }
+            sleep(pause).await;
+            pause = (pause * 2).min(Duration::from_secs(30));
+        }
+    });
+    registration
+}
+
+/// One connection of the hub to the relay; returns why it ended.
+async fn attend(
+    relay: &Relay,
+    key: &[u8; 32],
+    tell: &impl Fn(Through),
+    core: &Weak<Core>,
+    place: &RefCell<Option<WebSocket>>,
+) -> String {
+    let lost = || "the connection was lost".to_string();
+    let Ok((socket, mut rx)) = Socket::open(&relay.at("host")) else {
+        return "the browser needs an address with HTTPS".into();
+    };
+    *place.borrow_mut() = Some(socket.ws.clone());
+    match next(&mut rx, PATIENCE).await {
+        Some(Arrived::Open) => {}
+        Some(Arrived::Closed(_)) => return "it cannot be reached".into(),
+        _ => return "it does not answer".into(),
+    }
+    if socket.ws.send_with_u8_array(key).is_err() {
+        return lost();
+    }
+    loop {
+        match next(&mut rx, HERE).await {
+            Some(Arrived::Text(text)) if text == "ready" => tell(Through::Open),
+            Some(Arrived::Text(text)) => {
+                let Some(ticket) = text.strip_prefix("guest ") else {
+                    continue;
+                };
+                if ticket.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    let address = relay.at(&format!("accept/{ticket}"));
+                    wasm_bindgen_futures::spawn_local(welcome(address, core.clone()));
+                }
+            }
+            Some(Arrived::Closed(FULL)) => return "it has too many sessions".into(),
+            Some(Arrived::Closed(_)) => return lost(),
+            Some(_) => {}
+            None => {
+                if socket.ws.send_with_str("here").is_err() {
+                    return lost();
+                }
+            }
+        }
+    }
+}
+
+/// Takes a guest at the relay, and passes on what they send until they
+/// leave.
+async fn welcome(address: String, core: Weak<Core>) {
+    let Ok((socket, mut rx)) = Socket::open(&address) else {
+        return;
+    };
+    let Some(Arrived::Open) = next(&mut rx, PATIENCE).await else {
+        return;
+    };
+    let Some(Arrived::Message(greeting)) = next(&mut rx, PATIENCE).await else {
+        return;
+    };
+    let Some(secrets) = core.upgrade().map(|c| c.secrets()) else {
+        return;
+    };
+    let Ok((which, reply, (sealer, opener))) = secure::answer(&secrets, &greeting) else {
+        return;
+    };
+    if socket.ws.send_with_u8_array(&reply).is_err() {
+        return;
+    }
+    let way = Rc::new(Way {
+        ws: socket.ws.clone(),
+        sealer: RefCell::new(sealer),
+        sent: Cell::new(js_sys::Date::now()),
+    });
+    let Some(id) = core
+        .upgrade()
+        .map(|c| c.connected(Out(way.clone(), PhantomData), which == 0))
+    else {
+        return;
+    };
+    listen(&mut rx, opener, &way, ToPeer::Ping, |message| {
+        let there = core.upgrade();
+        if let Some(c) = &there {
+            c.message(id, message);
+        }
+        there.is_some()
+    })
+    .await;
+    if let Some(c) = core.upgrade() {
+        c.gone(id);
+    }
 }

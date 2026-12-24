@@ -83,7 +83,8 @@ description: NotepadEX installiert und startet Language Server für Vervollstän
 <p>Ein Server auf Ihrem <code>PATH</code> wird zuerst verwendet. Programme, die aus dem Dock oder dem Anwendungsmenü gestartet werden, bekommen unter Umständen einen kürzeren <code>PATH</code> als Ihr Terminal; wird ein Server nicht gefunden, den Sie in <code>~/.cargo/bin</code>, <code>~/go/bin</code> oder mit nvm installiert haben, geben Sie seinen vollständigen Pfad als <code>command</code> in <code>lsp.json</code> an oder starten Sie NotepadEX aus einem Terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Die Web-App hat keine Language Server: Ein Browser kann keine Programme starten. Hervorhebung, die Funktionsliste aus dem Syntaxbaum und die Wortvervollständigung funktionieren trotzdem.</p>
+<p>Die Web-App hat Language Server für <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> und <b>TypeScript</b>, <b>TOML</b> und <b>YAML</b>. Sie gehören zur App und laufen im Browser, es ist also nichts zu installieren und Ihr Text wird nirgendwohin gesendet. Ein Server wird geladen, wenn Sie zum ersten Mal eine Datei seiner Sprache öffnen, und funktioniert danach auch offline. Für Dateien wie <code>package.json</code> und <code>Cargo.toml</code> lädt der Server außerdem das Schema der Datei von <code>schemastore.org</code>.</p>
+<p>Wenn Sie den Projektordner als Arbeitsbereich öffnen, suchen die Server auch in seinen anderen Dateien: Definitionen, Referenzen und Umbenennen funktionieren über Dateien hinweg, und TypeScript liest die Typen der Pakete in <code>node_modules</code>. Eine einzeln geöffnete Datei steht für sich allein. Andere Sprachen benötigen das Desktop-Programm, weil ein Browser keine Programme starten kann.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

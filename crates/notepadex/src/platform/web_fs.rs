@@ -498,6 +498,8 @@ fn compare_with_file(app: &mut App, id: u64) {
     };
     // a notebook's document is only its cells
     crate::repl::restored(&mut app.tabs[i].doc);
+    let part = crate::csv_view::excel::part(&app.tabs[i].doc);
+    crate::csv_view::excel::restored(&mut app.tabs[i].doc, part.as_deref());
     if !app.tabs[i].doc.is_dirty() {
         if app.tabs[i].doc.file_bytes().ok() != Some(bytes) {
             crate::file_watch::reload(app, i, false);
@@ -518,7 +520,10 @@ fn compare_with_file(app: &mut App, id: u64) {
 /// after this returns; [`answered`] hears when it fails.
 fn write_tab(app: &mut App, index: usize, path: &Path) -> bool {
     crate::editorconfig::before_save(app, index, path);
-    let result = app.tabs[index].doc.save_as(path);
+    let result = crate::csv_view::excel::saved_to(app, index, path, |doc| doc.save_as(path));
+    if result.is_ok() {
+        crate::csv_view::excel::became(app, index);
+    }
     if let Err(e) = result {
         let name = app.tabs[index].full_name();
         app.dialogs
@@ -682,7 +687,7 @@ fn answered(app: &mut App, ctx: &egui::Context, e: Event) {
         Op::MakeDir(p) => ("create", p),
         Op::Remove(p) => ("delete", p),
         Op::Rename(p, to) => {
-            crate::folder_ops::follow(app, to, p);
+            crate::folder_ops::moved(app, to, p);
             ("move", p)
         }
         Op::Copy(p, _) => ("copy", p),

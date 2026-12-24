@@ -28,4 +28,4 @@ description: Форматируйте код в NotepadEX через Prettier, �
 }</code></pre>
 <p><code>"formatter"</code> может быть <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, внешней командой (она получает текст на стандартный ввод, а <code>{buffer_path}</code> в её аргументах — это путь к файлу) или списком из них, которые запускаются один за другим.</p>
 <p>Форматирование — это один шаг отмены: <kbd>Ctrl+Z</kbd> отменяет его.</p>
-<div class="callout"><p>Для форматирования нужна настольная программа; в веб-приложении форматировщиков нет.</p></div>
+<div class="callout"><p>Веб-приложение форматирует с помощью встроенных <a href="/docs/code/language-servers/">языковых серверов</a>: JSON, CSS, HTML, JavaScript, TypeScript и YAML. Для Prettier и других программ форматирования нужна настольная программа.</p></div>

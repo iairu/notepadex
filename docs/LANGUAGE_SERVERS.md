@@ -15,13 +15,14 @@ Everything else the server offers is under **NPP Plug-Ins > Language Server**, w
 | Hierarchy Panel | Shows or hides that panel |
 | Rename Symbol... | Renames across the project; files that are not open are opened, unsaved, so the change can be reviewed and undone |
 | Code Actions... | Quick fixes, refactors and the line's code lenses |
-| Organize Imports, Format Document, Format Selection | Applied as one undo step |
+| Organize Imports | Applied as one undo step |
+| Format Document, Format Selection, Format on Save | The same as in Edit > Format: Prettier, else the language server, else a formatter program, or what `"formatter"` in settings.json says |
 | Show Parameter Info | Signature help with the current parameter in bold blue; it also opens on `(` and `,` (Edit > Auto-Completion > Function Parameters Hint shows the same tip) |
 | Expand Selection, Shrink Selection | Grows the selection by syntax node |
 | Open Link at Caret | The server's document links |
 | Edit Color at Caret... | A color picker, and the ways the server knows to write the color |
 | Show Problems | Every error and warning the servers report for the project, in the Search results panel; the status bar counts them |
-| Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save, Linked Editing, Document Colors | Switches (hints and lenses are drawn after the end of their line) |
+| Inlay Hints, Semantic Highlighting, Code Lenses, Linked Editing, Document Colors | Switches (hints and lenses are drawn after the end of their line) |
 
 Without any command: the Function List panel shows the server's outline, folding follows the server's folding ranges, the other occurrences of the symbol under the caret are marked in the Smart Highlighting style, and formatting on type runs where the server asks for it, also after Enter (not in C, C++ and Verilog, as in zedex). With linked editing the two names of an HTML or JSX element change together. Colors in the text are underlined with themselves. When a file or folder is renamed or moved in the Explorer or with File > Rename, the server updates the imports of it: the files it changes are opened, unsaved, like those of Rename Symbol.
 
@@ -34,6 +35,8 @@ When a file needs a server that is not installed, NotepadEX installs it the way 
 - "downloaded": the latest release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS and terraform-ls, from their own sites) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed. Eclipse JDT LS and the Kotlin server run on Java: when the machine has none that is recent enough, NotepadEX downloads one (Eclipse Temurin) to `lsp-servers/java`.
 - "npm": `npm install` into `lsp-servers/<server>`. Without Node.js 22.22 or newer on the machine, NotepadEX first downloads its own copy of the current Node.js LTS from nodejs.org to `lsp-servers/node`, and starts npm servers with it.
 - "go", "cargo", "dotnet", "pip", "gem": that toolchain installs the server, when it is on the machine. These go to `lsp-servers/<server>` too (pip into a Python environment of the server's own), so your own packages stay as they are.
+
+For a Python file the status bar has a list of the project's environments, and for JavaScript, TypeScript, Rust, Go and Java files one of the versions installed on the machine. rust-analyzer and gopls run with the version picked, and Eclipse JDT LS gets the JDK as the default of `java.configuration.runtimes`. The JavaScript servers run on NotepadEX's own Node.js. The choice is kept per project in `python-envs.json` and `toolchains.json` in the settings folder.
 
 `"auto_install": false` in `lsp.json` turns this off; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` wins over a downloaded one, unless it does not start: then the next one found is used, and a downloaded one if there is none (rustup, for example, puts a `rust-analyzer` on `PATH` that only prints an error until the component is installed). Linters that run beside the main server are fetched as well, ESLint, Tailwind CSS and Biome only in projects that have their configuration file.
 
@@ -173,35 +176,46 @@ Typing never waits for a server. Servers run with a lower priority than the edit
 | XML | `lemminx` | downloaded |
 | YAML | `yaml-language-server` | npm |
 | HTTP | none known (add one in `lsp.json`) | |
-
-Languages that zedex extensions add (enabled in Zed Extensions > Zed Extensions Manager):
-
-| Language | Servers, best first | Installed by NotepadEX |
-|---|---|---|
+| Astro | `astro-ls` | npm |
+| Bicep | `bicep-langserver` | no: Install the Bicep language server (https://github.com/Azure/bicep). |
 | Clojure | `clojure-lsp` | downloaded |
 | Dart | `dart` | no: The Dart language server comes with the Dart SDK (https://dart.dev/get-dart). |
 | Dockerfile | `dockerfile-language-server` | npm |
 | Elixir | `elixir-ls` | downloaded |
 | Elm | `elm-language-server` | npm |
+| F# | `fsautocomplete` | dotnet |
+| Fish | `fish-lsp` | npm |
 | Gleam | `gleam` | downloaded |
-| Graphql | `graphql` | npm |
+| GLSL | `glsl_analyzer` | no: Install glsl_analyzer (https://github.com/nolanderc/glsl_analyzer). |
+| GraphQL | `graphql` | npm |
+| Groovy | `groovy-language-server` | no: Install groovy-language-server (https://github.com/GroovyLanguageServer/groovy-language-server). |
+| Julia | `julia-language-server` | no: In Julia run `using Pkg; Pkg.add("LanguageServer")`. |
 | Kotlin | `kotlin-language-server` | downloaded |
+| Less | `vscode-css-language-server` | npm |
 | Markdown | `marksman` | downloaded |
 | Nix | `nil` | nix |
+| Odin | `ols` | no: Install ols (https://github.com/DanielGavin/ols). |
 | Prisma | `prisma-language-server` | npm |
+| Protocol Buffers | `protols` | cargo |
+| reStructuredText | `esbonio` | pip |
+| Scala | `metals` | no: Run `cs install metals` (https://scalameta.org/metals/). |
+| SCSS | `vscode-css-language-server` | npm |
+| Solidity | `solidity-language-server` | npm |
+| Starlark | `starpls` | no: Install starpls (https://github.com/withered-magic/starpls). |
 | Svelte | `svelte-language-server` | npm |
 | Terraform | `terraform-ls` | downloaded |
 | Typst | `tinymist` | downloaded |
-| Vue.js | `vue-language-server` | npm |
+| Vue | `vue-language-server` | npm |
+| WGSL | `wgsl-analyzer` | no: Install wgsl-analyzer (https://github.com/wgsl-analyzer/wgsl-analyzer). |
 | Zig | `zls` | downloaded |
 
-72 servers; 109 languages have one, 97 of them installed by NotepadEX.
+86 servers; 125 languages have one, 105 of them installed by NotepadEX.
 
 On Windows, `elp` (Erlang) loads a project only when `rebar3` is on `PATH`.
 
 ## The built-in engine
 
-38 languages have no language server anywhere, or none that can be installed: Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, Structured Text, SAS, PostScript, FreeBASIC, INI and registry files, patches, Intel HEX and more. `built-in` serves them. It is part of NotepadEX and works offline, on a thread of its own (in the web app, which has no threads and no folders, within the app and for the open files). It speaks the protocol of the other servers, so the same commands apply: completion, hover, parameter hints, go to definition, references, rename, the outline, project symbols and quick fixes.
+38 languages have no language server anywhere, or none that can be installed: Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, Structured Text, SAS, PostScript, FreeBASIC, INI and registry files, patches, Intel HEX and more. `built-in` serves them. It is part of NotepadEX and works offline, on a thread of its own (in the web app, which has no threads, within the app). It speaks the protocol of the other servers, so the same commands apply: completion, hover, parameter hints, go to definition, references, rename, the outline, project symbols and quick fixes.
 
 It reads the text, not the meaning: tables say how a language writes comments, strings, definitions and blocks, and lists hold its built-in names with a line of documentation. What that can tell:
 
@@ -210,6 +224,18 @@ It reads the text, not the meaning: tables say how a language writes comments, s
 - In data files: checksums of Intel HEX, S-Record and Tektronix HEX (a quick fix corrects them), line counts of a patch, values of a `.reg` file, times of a cron table, and the keys and values of `.editorconfig` and git's own files. In compiler output, Go to Definition opens the file and line of an error.
 
 It does not know types and does not check expressions. A server for one of these languages, from an extension or `lsp.json`, takes its place; `"built-in": { "enabled": false }` under `servers` turns it off. The code is in `crates/nex-lsp/src/builtin`, the names in its `data` folder.
+
+## The web app
+
+A browser cannot start programs, so the web app brings its servers along: web workers built from `crates/nex-lsp/web`, for JSON, CSS (with SCSS and Less), HTML, JavaScript and TypeScript, TOML and YAML. Each is fetched when a document of its language is first opened. The built-in engine is part of the app.
+
+The servers see the folder opened as workspace, not only the open files. A worker cannot read files, so it asks the app for them (`crates/nex-lsp/src/web_project.rs` answers, `web/src/project.mjs` asks and keeps them) and hears when files change:
+
+- CSS and HTML share an index of names (`web/src/names.mjs`): custom properties, SCSS and Less variables, mixins, placeholders, animations, classes and ids. Go to Definition, references, hover and completion use it across files, and so does renaming, except for classes and ids. Imports, links and paths lead to the files.
+- JavaScript and TypeScript run on the TypeScript compiler's language service, one for each `tsconfig.json` or `jsconfig.json` in use. Types of packages come from `node_modules`, read as they are needed. Without `node_modules`, problems that only say a package is missing are not shown.
+- JSON, TOML and YAML also take schemas that are files of the folder (`"$schema": "./schema.json"`).
+
+Folders that searches leave out (`node_modules`, `dist`, `target`...) are not looked through, and files over 2 MB are skipped.
 
 ## Checking the servers
 

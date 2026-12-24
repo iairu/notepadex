@@ -35,6 +35,8 @@ pub struct Outcome {
     pub close: bool,
     /// "Edit settings.json" (the footer button or a key in the results).
     pub open_settings_json: bool,
+    /// "All settings".
+    pub list_settings: bool,
 }
 
 /// A setting that matches the search: its page, its control's key and
@@ -100,6 +102,7 @@ pub fn show(
     let mut out = Outcome {
         close: false,
         open_settings_json: false,
+        list_settings: false,
     };
     let page = state.selected.get(LIST).copied().unwrap_or(0);
     let now = ctx.input(|i| i.time);
@@ -354,11 +357,22 @@ pub fn show(
                     egui::Button::new(crate::native_lang::title("Edit settings.json...")),
                 )
                 .on_hover_text(
-                    "Settings Preferences has no page for, and per-language overrides, \
-                     in Zed's settings.json form",
+                    "Every setting as text, also the ones Preferences has no page for \
+                     and per-language ones, in Zed's settings.json form",
                 );
             if resp.clicked() {
                 out.open_settings_json = true;
+            }
+            let list = json.translate(vec2(json.width() + 8.0, 0.0));
+            let list = Rect::from_min_size(list.min, vec2(110.0, json.height()));
+            let resp = ui
+                .put(
+                    list,
+                    egui::Button::new(crate::native_lang::title("All settings")),
+                )
+                .on_hover_text("Lists what settings.json can set, with each value now, in a tab");
+            if resp.clicked() {
+                out.list_settings = true;
             }
         }
     });

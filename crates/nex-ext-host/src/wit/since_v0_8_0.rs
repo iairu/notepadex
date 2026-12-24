@@ -251,6 +251,15 @@ impl http_client::HostHttpResponseStream for WasmState {
 impl nodejs::Host for WasmState {
     fn node_binary_path(&mut self) -> wasmtime::Result<Result<String, String>> {
         self.report(HostStatus::Busy("Looking for Node.js".into()));
+        if let Some(server) = &self.host.server {
+            let found = nex_core::ssh::which(server, "node").ok_or_else(|| {
+                format!(
+                    "Node.js is not installed on {}",
+                    nex_core::there::label(server)
+                )
+            });
+            return Ok(found);
+        }
         let result = crate::node::node_binary(&self.host.install_dir)
             .map(|p| p.to_string_lossy().into_owned());
         Ok(result)
@@ -281,11 +290,17 @@ impl nodejs::Host for WasmState {
         self.report(HostStatus::Busy(format!(
             "Installing {package_name}@{version}"
         )));
+        let platform = match self.host.server.as_ref().map(nex_core::there::platform) {
+            Some(Err(e)) => return Ok(Err(e)),
+            Some(Ok(p)) => Some(p),
+            None => None,
+        };
         Ok(crate::node::npm_install(
             &self.host.install_dir,
             &self.work_dir(),
             &package_name,
             &version,
+            platform,
         ))
     }
 }
@@ -313,14 +328,22 @@ impl github::Host for WasmState {
 
 impl platform::Host for WasmState {
     fn current_platform(&mut self) -> wasmtime::Result<(platform::Os, platform::Architecture)> {
+        let (os, arch) = match &self.host.server {
+            Some(server) => {
+                let p = nex_core::there::platform(server).map_err(wasmtime::Error::msg)?;
+                let (os, arch) = p.split_once('-').unwrap_or((p, ""));
+                (os, if arch == "arm64" { "aarch64" } else { "x86_64" })
+            }
+            None => (env::consts::OS, env::consts::ARCH),
+        };
         Ok((
-            match env::consts::OS {
+            match os {
                 "macos" => platform::Os::Mac,
                 "linux" => platform::Os::Linux,
                 "windows" => platform::Os::Windows,
                 _ => return Err(wasmtime::Error::msg("unsupported os")),
             },
-            match env::consts::ARCH {
+            match arch {
                 "aarch64" => platform::Architecture::Aarch64,
                 "x86_64" => platform::Architecture::X8664,
                 _ => return Err(wasmtime::Error::msg("unsupported architecture")),
@@ -336,9 +359,20 @@ impl process::Host for WasmState {
     ) -> wasmtime::Result<Result<process::Output, String>> {
         (|| -> Result<process::Output> {
             self.grant_exec(&command.command, &command.args)?;
-            let mut cmd = std::process::Command::new(&command.command);
-            cmd.args(&command.args).envs(command.env);
-            crate::hide_console(&mut cmd);
+            let mut cmd = match &self.host.server {
+                Some(server) => crate::there::command_line(
+                    server,
+                    &command.command,
+                    &command.args,
+                    &command.env,
+                ),
+                None => {
+                    let mut cmd = std::process::Command::new(&command.command);
+                    cmd.args(&command.args).envs(command.env);
+                    crate::hide_console(&mut cmd);
+                    cmd
+                }
+            };
             let output = cmd
                 .output()
                 .with_context(|| format!("running {}", command.command))?;
@@ -368,7 +402,12 @@ impl dap::Host for WasmState {
                 .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
             let port = match template.port {
                 Some(port) => port,
-                None => std::net::TcpListener::bind((host, 0))?.local_addr()?.port(),
+                None => match &self.host.server {
+                    Some(server) => {
+                        nex_core::there::free_port(server).map_err(anyhow::Error::msg)?
+                    }
+                    None => std::net::TcpListener::bind((host, 0))?.local_addr()?.port(),
+                },
             };
             Ok(dap::TcpArguments {
                 port,

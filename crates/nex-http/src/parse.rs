@@ -30,6 +30,30 @@ pub enum BodyPart {
 
 pub type Body = Vec<BodyPart>;
 
+/// JavaScript before a request (`< {% … %}`) or on its response
+/// (`> {% … %}`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Script {
+    Inline {
+        text: String,
+        /// The line of its `{%`.
+        line: usize,
+    },
+    /// `> ./check.js`
+    File(String),
+}
+
+/// The version of HTTP a request asks for, after its address.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Version {
+    /// HTTP/2 where an `https` server has it, HTTP/1.1 otherwise.
+    #[default]
+    Any,
+    Http1,
+    /// HTTP/2 or nothing, without encryption too.
+    Http2,
+}
+
 /// A request as written: its texts may hold `{{variables}}`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Request {
@@ -39,6 +63,7 @@ pub struct Request {
     pub title: String,
     pub method: String,
     pub url: String,
+    pub version: Version,
     pub headers: Vec<(String, String)>,
     pub body: Body,
     /// `# @no-redirect`.
@@ -52,7 +77,15 @@ pub struct Request {
     /// The lines from its `###` up to the next one.
     pub start: usize,
     pub end: usize,
-    /// Parts of it that are left out: scripts are not run.
+    /// `# @proto ./api.proto`: where a gRPC service is described.
+    pub protos: Vec<String>,
+    /// `# @import-path ./protos`: where their imports are looked for.
+    pub import_paths: Vec<String>,
+    /// The scripts that run before it is sent.
+    pub before: Vec<Script>,
+    /// The scripts that get the response.
+    pub after: Vec<Script>,
+    /// Parts of it that are left out.
     pub ignored: Vec<String>,
     /// Lines that make no sense.
     pub errors: Vec<(usize, String)>,
@@ -124,6 +157,8 @@ pub const METHODS: &[&str] = &[
     "PURGE",
     "QUERY",
     "GRAPHQL",
+    "WEBSOCKET",
+    "GRPC",
 ];
 
 /// A `#` or `//` comment's text.
@@ -158,13 +193,25 @@ pub fn request_line(line: &str) -> (String, String) {
     (method, without_version(rest).to_string())
 }
 
-fn without_version(s: &str) -> &str {
-    match s.rsplit_once(char::is_whitespace) {
+/// The address, and the `HTTP/2` after it.
+fn split_version(s: &str) -> (&str, Option<&str>) {
+    // as the JetBrains client writes it
+    let t = s.trim_end();
+    let known = " (prior knowledge)";
+    let t = match t.len().checked_sub(known.len()) {
+        Some(i) if t.is_char_boundary(i) && t[i..].eq_ignore_ascii_case(known) => &t[..i],
+        _ => t,
+    };
+    match t.rsplit_once(char::is_whitespace) {
         Some((url, v)) if v.len() > 5 && v.as_bytes()[..5].eq_ignore_ascii_case(b"HTTP/") => {
-            url.trim_end()
+            (url.trim_end(), Some(&v[5..]))
         }
-        _ => s,
+        _ => (s, None),
     }
+}
+
+fn without_version(s: &str) -> &str {
+    split_version(s).0
 }
 
 fn is_header_name(n: &str) -> bool {
@@ -193,15 +240,25 @@ pub fn parse(text: &str) -> HttpFile {
     file
 }
 
-/// Skips a `{% … %}` script that starts on line `i`: the line after it.
-fn skip_script(lines: &[&str], mut i: usize, end: usize) -> usize {
-    while i < end {
-        i += 1;
-        if lines[i - 1].contains("%}") {
+/// The `{% … %}` script that starts on line `i`, and the line after it.
+fn inline_script(lines: &[&str], i: usize, end: usize) -> (Script, usize) {
+    let mut text = String::new();
+    let mut at = i;
+    let mut rest = lines[i].split_once("{%").map_or("", |(_, r)| r);
+    loop {
+        at += 1;
+        if let Some((code, _)) = rest.split_once("%}") {
+            text.push_str(code);
             break;
         }
+        text.push_str(rest);
+        text.push('\n');
+        if at >= end {
+            break;
+        }
+        rest = lines[at];
     }
-    i
+    (Script::Inline { text, line: i }, at)
 }
 
 fn block(lines: &[&str], start: usize, end: usize, file: &mut HttpFile) {
@@ -231,17 +288,34 @@ fn block(lines: &[&str], start: usize, end: usize, file: &mut HttpFile) {
             file.variables.push((n.to_string(), v.to_string()));
             i += 1;
         } else if t.starts_with("< ") || t.starts_with("<{") {
-            r.ignored.push("the script before the request".into());
-            i = if t.contains("{%") {
-                skip_script(lines, i, end)
+            if t.contains("{%") {
+                let (script, next) = inline_script(lines, i, end);
+                r.before.push(script);
+                i = next;
             } else {
-                i + 1
-            };
+                r.before.push(Script::File(t[1..].trim_start().to_string()));
+                i += 1;
+            }
         } else {
             break;
         }
     }
     r.line = i;
+    // the scripts and files that take the response are at the end
+    let mut last = end;
+    if let Some((h, handlers)) = (i + 1..end).find_map(|l| Some((l, handlers(lines, l, end)?))) {
+        last = h;
+        for h in handlers {
+            match h {
+                Handler::Run(s) => r.after.push(s),
+                Handler::Save => r
+                    .ignored
+                    .push("writing the response to a file (use Save…)".into()),
+                Handler::Compare => r.ignored.push("the response to compare with".into()),
+            }
+        }
+    }
+    let end = last;
     if lines[i].trim_start().starts_with("curl ") {
         curl_block(lines, i, end, r, file);
         return;
@@ -260,6 +334,18 @@ fn block(lines: &[&str], start: usize, end: usize, file: &mut HttpFile) {
         }
     }
     (r.method, r.url) = request_line(&target);
+    r.version = match split_version(&target).1 {
+        Some("2" | "2.0") => Version::Http2,
+        Some("1.0" | "1.1" | "1") => Version::Http1,
+        Some(v) => {
+            r.errors.push((
+                r.line,
+                format!("HTTP/{v} is not known here: write HTTP/1.1 or HTTP/2, or nothing."),
+            ));
+            Version::Any
+        }
+        None => Version::Any,
+    };
     if r.url.is_empty() {
         r.errors
             .push((r.line, "The request has no address.".into()));
@@ -285,12 +371,6 @@ fn block(lines: &[&str], start: usize, end: usize, file: &mut HttpFile) {
         }
         i += 1;
     }
-    let mut last = end;
-    // the scripts and files that take the response are at the end
-    if let Some(h) = (i..end).find(|&l| is_handler(lines, l, end)) {
-        last = h;
-        r.ignored.push("what is done with the response".into());
-    }
     while last > i && lines[last - 1].trim().is_empty() {
         last -= 1;
     }
@@ -313,6 +393,8 @@ fn directive(c: &str, line: usize, r: &mut Request) {
         "name" if !value.is_empty() => r.name = Some(value.to_string()),
         "no-redirect" => r.no_redirect = true,
         "no-cookie-jar" => r.no_cookies = true,
+        "proto" if !value.is_empty() => r.protos.push(value.to_string()),
+        "import-path" if !value.is_empty() => r.import_paths.push(value.to_string()),
         "timeout" | "connection-timeout" => {
             let number = value.split_whitespace().next().unwrap_or("");
             let (number, scale) = match number.strip_suffix("ms") {
@@ -331,37 +413,37 @@ fn directive(c: &str, line: usize, r: &mut Request) {
     }
 }
 
-/// Whether what takes the response (`> {% … %}`, `> file.js`, `>> file`,
-/// `<> file`) starts on line `i`, with nothing else after it.
-fn is_handler(lines: &[&str], i: usize, end: usize) -> bool {
-    let one = |i: usize| -> Option<usize> {
-        let t = lines[i];
-        if t.starts_with("> {%") {
-            Some(skip_script(lines, i, end))
-        } else if (t.starts_with("> ") && t.trim_end().ends_with(".js"))
-            || t.starts_with(">> ")
-            || t.starts_with(">>! ")
-            || t.starts_with("<> ")
-        {
-            Some(i + 1)
-        } else {
-            None
-        }
-    };
-    let Some(mut i) = one(i) else {
-        return false;
-    };
+/// What is done with a response.
+enum Handler {
+    Run(Script),
+    /// `>> file`
+    Save,
+    /// `<> file`
+    Compare,
+}
+
+/// What takes the response (`> {% … %}`, `> file.js`, `>> file`,
+/// `<> file`), when it starts on line `i` and nothing else follows.
+fn handlers(lines: &[&str], mut i: usize, end: usize) -> Option<Vec<Handler>> {
+    let mut out = Vec::new();
     while i < end {
-        if lines[i].trim().is_empty() {
-            i += 1;
-        } else {
-            match one(i) {
-                Some(next) => i = next,
-                None => return false,
-            }
+        let t = lines[i];
+        i += 1;
+        if t.starts_with("> {%") {
+            let (script, next) = inline_script(lines, i - 1, end);
+            out.push(Handler::Run(script));
+            i = next;
+        } else if t.starts_with("> ") && t.trim_end().ends_with(".js") {
+            out.push(Handler::Run(Script::File(t[2..].trim().to_string())));
+        } else if t.starts_with(">> ") || t.starts_with(">>! ") {
+            out.push(Handler::Save);
+        } else if t.starts_with("<> ") {
+            out.push(Handler::Compare);
+        } else if out.is_empty() || !t.trim().is_empty() {
+            return None;
         }
     }
-    true
+    (!out.is_empty()).then_some(out)
 }
 
 fn body(lines: &[&str]) -> Body {
@@ -414,6 +496,7 @@ fn curl_block(lines: &[&str], i: usize, end: usize, mut r: Request, file: &mut H
             r.headers = c.headers;
             r.body = c.body;
             r.timeout = r.timeout.or(c.timeout);
+            r.version = c.version;
             r.ignored.extend(c.ignored);
         }
         Err(e) => {
@@ -490,6 +573,13 @@ mod tests {
             ]
         );
         assert_eq!(r.ignored.len(), 1);
+        assert_eq!(
+            r.after,
+            [Script::Inline {
+                text: "\n  client.test()\n".into(),
+                line: 8
+            }]
+        );
         // a quoted line is a body, not a handler
         let f = parse("POST http://a/\n\n>> quoted\nmore\n");
         assert_eq!(

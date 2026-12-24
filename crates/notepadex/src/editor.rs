@@ -76,6 +76,8 @@ pub struct ViewState {
     pub rect: Option<RectSel>,
     /// What the mouse drag that is going on does.
     pub drag: Option<DragMode>,
+    /// The last press of the mouse button on the text.
+    pub press: Option<Press>,
     /// Edit > Begin/End Select (in Column Mode): where the first use of
     /// the command left the caret, and whether it was the column one.
     pub begin_select: Option<(usize, bool)>,
@@ -97,6 +99,8 @@ pub struct ViewState {
     /// NPP Plug-Ins > DSpellCheck: the misspelt words on screen (set before
     /// each frame by crate::spell) and the one right-clicked.
     pub spell: crate::spell::SpellView,
+    /// The same of its grammar and style checker (crate::grammar).
+    pub grammar: crate::grammar::GrammarView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -104,6 +108,9 @@ pub struct ViewState {
     pub virtual_space: Option<(usize, usize)>,
     /// Where dragged selected text would be dropped.
     pub drop_at: Option<usize>,
+    /// The headings and functions of the document, for the screen reader's
+    /// text of the web app (crate::a11y_web, set before each frame).
+    pub headings: Option<std::sync::Arc<crate::a11y_text::Headings>>,
     /// What Notepad++ plugins drew on the view (crate::npp, set before
     /// each frame): indicator looks and line markers.
     pub plugin: Option<std::sync::Arc<PluginDecor>>,
@@ -115,6 +122,10 @@ pub struct ViewState {
     /// The click-to-expand row under this line was clicked (crate::repl
     /// shows the rest of the output, or cuts it again).
     pub note_clicked: Option<usize>,
+    /// Where the pictures with a [`AnnotationPicture::slot`] are on screen,
+    /// and what is seen of the text area (set every frame): crate::repl
+    /// draws tables and widgets there.
+    pub note_spots: Vec<NoteSpot>,
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
@@ -163,6 +174,15 @@ pub struct ViewState {
     /// An AI completion offered at the caret (crate::ai_complete), shown
     /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
     pub ghost: Option<Ghost>,
+    /// Some of it was just taken with a key.
+    pub ghost_taken: bool,
+    /// The edit predicted to come next, maybe elsewhere in the document
+    /// (crate::ai_complete): Tab goes there, Tab again makes it, Esc drops
+    /// it.
+    pub next_edit: Option<NextEdit>,
+    /// A predicted edit was made, or a completion dropped with Esc: now is
+    /// the time to ask for the next edit.
+    pub ask_next_edit: bool,
     /// Vim mode's Normal and Visual modes: a block caret on the
     /// character (crate::vim, set every frame).
     pub vim_block: bool,
@@ -203,6 +223,9 @@ pub struct Ghost {
     /// The document revision it was made for: any other edit drops it.
     pub revision: u64,
     pub text: String,
+    /// How many characters after the caret go when all of it is taken:
+    /// closing brackets that `text` has in its middle.
+    pub over: usize,
 }
 
 impl Ghost {
@@ -243,16 +266,24 @@ impl Ghost {
 }
 
 /// Puts the first `n` characters of the ghost text into the document as
-/// one undo step; the rest stays offered.
+/// one undo step; the rest stays offered. With the last of it go the
+/// characters it takes the place of.
 pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
     let Some(g) = view.ghost.take() else {
         return;
     };
     let part: String = g.text.chars().take(n).collect();
     let rest: String = g.text.chars().skip(n).collect();
+    let part = part.replace('\n', doc.eol.as_str());
     doc.begin_undo_group();
+    if rest.is_empty() && g.over > 0 {
+        let end = (g.at + g.over).min(doc.line_end(doc.line_of(g.at)));
+        doc.replace_range(g.at, end, "");
+        doc.set_caret(g.at, false);
+    }
     doc.insert(&part);
     doc.end_undo_group();
+    view.ghost_taken = true;
     view.desired_col = None;
     view.reveal_caret = true;
     if !rest.is_empty() {
@@ -260,8 +291,87 @@ pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
             at: doc.sel.caret,
             revision: doc.revision(),
             text: rest,
+            over: g.over,
         });
     }
+}
+
+/// A change of a stretch of the text, in characters; `text` has "\n" line
+/// breaks.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextEdit {
+    pub start: usize,
+    pub end: usize,
+    pub text: String,
+}
+
+/// A predicted edit, not yet in the document.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NextEdit {
+    pub edit: TextEdit,
+    /// Those to offer after it, further on in the document.
+    pub more: Vec<TextEdit>,
+    /// The document revision and the caret it was made for: any other edit
+    /// or move drops it.
+    pub revision: u64,
+    pub caret: usize,
+}
+
+impl NextEdit {
+    pub fn live(&self, doc: &Document, view: &ViewState) -> bool {
+        self.revision == doc.revision()
+            && doc.sel.is_empty()
+            && doc.sel.caret == self.caret
+            && !doc.has_multiple()
+            && !view.read_only
+            && view.rect.is_none()
+            && view.preedit.is_empty()
+            && view.lsp.completion.is_none()
+            && view.popups.list.is_none()
+    }
+
+    /// The caret is on one of the lines it changes: Tab makes it.
+    pub fn at_caret(&self, doc: &Document) -> bool {
+        let line = doc.line_of(self.caret);
+        (doc.line_of(self.edit.start)..=doc.line_of(self.edit.end)).contains(&line)
+    }
+}
+
+/// Tab on a predicted edit: goes to it, or makes it as one undo step when
+/// the caret is there, and offers the one after it.
+pub fn take_next_edit(doc: &mut Document, view: &mut ViewState) {
+    let Some(mut n) = view.next_edit.take() else {
+        return;
+    };
+    view.desired_col = None;
+    view.reveal_caret = true;
+    if !n.at_caret(doc) {
+        doc.set_caret(n.edit.start, false);
+        n.caret = doc.sel.caret;
+        view.next_edit = Some(n);
+        return;
+    }
+    let (start, end) = (n.edit.start, n.edit.end);
+    let text = n.edit.text.replace('\n', doc.eol.as_str());
+    let before = doc.len_chars();
+    doc.begin_undo_group();
+    doc.replace_range(start, end, &text);
+    doc.end_undo_group();
+    let after = doc.len_chars();
+    if n.more.is_empty() {
+        view.ask_next_edit = true;
+        return;
+    }
+    for e in &mut n.more {
+        if e.start >= end {
+            e.start = e.start + after - before;
+            e.end = e.end + after - before;
+        }
+    }
+    n.edit = n.more.remove(0);
+    n.revision = doc.revision();
+    n.caret = doc.sel.caret;
+    view.next_edit = Some(n);
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -350,6 +460,19 @@ pub struct AnnotationPicture {
     pub texture: Option<egui::TextureId>,
     /// Drawn on white: a see-through picture made for a light page.
     pub on_white: bool,
+    /// Nothing to draw here: its owner puts something of this height, and
+    /// as wide as the text area, in its place once the editor is drawn
+    /// ([`NoteSpot`]).
+    pub slot: Option<usize>,
+}
+
+/// The place of an [`AnnotationPicture::slot`] on screen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NoteSpot {
+    pub line: usize,
+    pub slot: usize,
+    pub rect: egui::Rect,
+    pub clip: egui::Rect,
 }
 
 /// The height of a row and the width of the text area, in points.
@@ -364,6 +487,9 @@ impl AnnotationPicture {
     const GAP: f32 = 4.0;
 
     fn fitted(&self, room: NoteRoom) -> egui::Vec2 {
+        if self.slot.is_some() {
+            return vec2(room.width.max(32.0), self.size.y);
+        }
         crate::live_images::fit(self.size, room.width)
     }
 
@@ -503,8 +629,39 @@ pub enum DragMode {
     Column,
     /// Ctrl+drag (Multi-Editing): extends the selection it added.
     Add,
+    /// A drag from a double click: extends the selection by words.
+    Word,
+    /// A drag from a triple click: extends the selection by lines.
+    Line,
     /// A drag that starts in the selection moves it (Ctrl: copies it).
     Move,
+}
+
+/// A press of the mouse button on the text. The caret moves as the button
+/// goes down, not when it comes back up a tenth of a second later.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Press {
+    pub time: f64,
+    pub at: egui::Pos2,
+    /// 2 is a double click, 3 a triple one.
+    pub count: u8,
+    /// The button is still down.
+    pub down: bool,
+    /// Nothing happened yet: a drag from here means something else than a
+    /// click does, so the release tells.
+    pub waits: bool,
+    /// The word or line it selected, which a drag extends.
+    pub unit: (usize, usize),
+}
+
+impl Press {
+    /// Which click of a row a press at `at` is, after the press `last`.
+    fn count(last: Option<Press>, at: egui::Pos2, time: f64, delay: f64, dist: f32) -> u8 {
+        match last {
+            Some(l) if time - l.time < delay && l.at.distance(at) < dist => (l.count + 1).min(3),
+            _ => 1,
+        }
+    }
 }
 
 /// What a layout was made from: document revision, fold revision, fold
@@ -2006,7 +2163,7 @@ pub fn show(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
+    context_menu: impl FnOnce(&mut Ui, crate::grammar::Under),
 ) {
     let p = s.prefs;
     view.screen_rect = Some(ui.available_rect_before_wrap());
@@ -2045,7 +2202,7 @@ fn show_editor(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
+    context_menu: impl FnOnce(&mut Ui, crate::grammar::Under),
 ) {
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
@@ -2387,6 +2544,17 @@ fn show_editor(
                             continue;
                         } else if key == Key::Escape && view.lsp.calltip.is_none() {
                             view.ghost = None;
+                            view.ask_next_edit = true;
+                            dismissed = true;
+                            continue;
+                        }
+                    } else if view.next_edit.as_ref().is_some_and(|n| n.live(doc, view)) {
+                        // a predicted edit
+                        if key == Key::Tab && plain && !modifiers.shift {
+                            take_next_edit(doc, view);
+                            continue;
+                        } else if key == Key::Escape && view.lsp.calltip.is_none() {
+                            view.next_edit = None;
                             dismissed = true;
                             continue;
                         }
@@ -2712,6 +2880,18 @@ fn show_editor(
         if resp.is_pointer_button_down_on() && ui.input(|i| i.pointer.any_pressed()) {
             view.popups.cancel();
         }
+        // the button went down on the text, in a quick click also up again
+        // (a finger may be about to scroll: a tap counts when it ends)
+        let pressed = !view.touch
+            && (resp.is_pointer_button_down_on() || resp.clicked())
+            && ui.input(|i| i.pointer.primary_pressed());
+        let ended = resp.clicked() || resp.drag_stopped();
+        if let Some(press) = &mut view.press {
+            press.down &= !pressed && (resp.is_pointer_button_down_on() || ended);
+        }
+        // a press that moved the caret is about the text until it ends,
+        // whatever is under the pointer by then
+        let held = view.press.filter(|p| p.down);
         // View > Live Markdown Editing: the lines drawn rendered last frame
         let live_hits = view.live_md.as_ref().map(|l| l.hits.clone());
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
@@ -2753,7 +2933,11 @@ fn show_editor(
             let at = lay.row_of_line(line) + lay.row_count(line) + a.row_at(a.toggle?, note_room);
             (at == row).then_some(line)
         };
-        let note_toggle = resp.interact_pointer_pos().map(flip).and_then(toggle_at);
+        let note_toggle = resp
+            .interact_pointer_pos()
+            .filter(|_| held.is_none())
+            .map(flip)
+            .and_then(toggle_at);
         if hover.is_some_and(|p| !in_margin(p)) {
             let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
             let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
@@ -2771,7 +2955,7 @@ fn show_editor(
         let live_click = resp
             .interact_pointer_pos()
             .map(flip)
-            .filter(|p| !in_margin(*p))
+            .filter(|p| held.is_none() && !in_margin(*p))
             .zip(live_hits.as_ref())
             .and_then(|(p, h)| {
                 let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
@@ -2780,7 +2964,7 @@ fn show_editor(
         let margin_click = resp
             .interact_pointer_pos()
             .map(flip)
-            .filter(|p| in_margin(*p));
+            .filter(|p| held.is_none() && in_margin(*p));
         if note_toggle.is_some() {
             // the caret stays where it is
             if resp.clicked() {
@@ -2788,6 +2972,13 @@ fn show_editor(
             }
         } else if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
             match *click {
+                crate::live_markdown::Click::Link(ref url)
+                    if crate::live_markdown::is_time(url) =>
+                {
+                    if let Some(l) = view.live_md.as_mut() {
+                        l.play = Some(url.clone());
+                    }
+                }
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
                 }
@@ -2850,82 +3041,126 @@ fn show_editor(
             let ctrl = m.command || m.ctrl;
             // Ctrl+click and Ctrl+drag add selections (Multi-Editing)
             let multi = s.multi_editing && ctrl && !m.alt && !view.touch;
+            // which click of a row this one is, by its release
+            let clicks = match () {
+                _ if resp.triple_clicked() => 3,
+                _ if resp.double_clicked() => 2,
+                _ => u8::from(resp.clicked()),
+            };
+            let link = |doc: &Document, view: &ViewState, pos: usize| {
+                (view.wiki_links && crate::wiki::link_at(doc, pos).is_some())
+                    || link_at(doc, pos, pf.links).is_some()
+            };
+            // where to act in this frame, and as which click
+            let mut act = None;
+            if pressed {
+                let at = ui
+                    .input(|i| i.pointer.press_origin())
+                    .map(flip)
+                    .unwrap_or(p);
+                let time = ui.input(|i| i.time);
+                let (delay, dist) = ui.ctx().options(|o| {
+                    let o = &o.input_options;
+                    (o.max_double_click_delay, o.max_click_dist)
+                });
+                let count = Press::count(view.press, at, time, delay, dist).max(clicks);
+                let pos = hit(at, doc);
+                // a press in the selection may drag its text (unless
+                // Preferences > Editing 1 disables it), one on a caret may
+                // take it away and a double click on a link opens it
+                let waits = match count {
+                    1 if multi => doc
+                        .selections()
+                        .iter()
+                        .any(|s| s.is_empty() && s.caret == pos),
+                    1 => drags_text(doc, view, pos, m.alt || m.shift, pf.no_drag_drop),
+                    2 => !multi && link(doc, view, pos),
+                    _ => false,
+                };
+                view.press = Some(Press {
+                    time,
+                    at,
+                    count,
+                    down: true,
+                    waits,
+                    unit: (pos, pos),
+                });
+                if !waits || !resp.is_pointer_button_down_on() {
+                    act = Some((at, count));
+                }
+            } else if clicks > 0 {
+                act = match held {
+                    Some(h) if h.waits || clicks > h.count => Some((h.at, clicks.max(h.count))),
+                    Some(_) => None,
+                    None => Some((p, clicks)),
+                };
+            } else if resp.drag_started() && held.is_none_or(|h| h.waits) {
+                // a drag starts where the button went down
+                let at = ui.input(|i| i.pointer.press_origin()).map(flip);
+                act = Some((held.map(|h| h.at).or(at).unwrap_or(p), 1));
+            }
             if view.touch && resp.long_touched() {
                 let (a, b) = doc.word_at(hit(p, doc));
                 doc.select(a, b);
                 view.rect = None;
-            } else if resp.triple_clicked() {
-                let line = doc.line_of(hit(p, doc));
-                let end = if line + 1 < doc.len_lines() {
-                    doc.line_start(line + 1)
-                } else {
-                    doc.len_chars()
-                };
-                doc.select(doc.line_start(line), end);
-                view.rect = None;
-            } else if resp.double_clicked()
-                && ctrl
-                && !m.alt
-                && !m.shift
-                && delimited_select(doc, view, hit(p, doc), s)
-            {
-                // Ctrl+double click: between the delimiters of Preferences
-                // > Delimiter
-            } else if resp.double_clicked()
-                && !multi
-                && view.wiki_links
-                && crate::wiki::link_at(doc, hit(p, doc)).is_some()
-            {
-                // a double-click on a [[link]] opens the note
-                view.wiki_clicked = Some(hit(p, doc));
-            } else if resp.double_clicked()
-                && !multi
-                && link_at(doc, hit(p, doc), pf.links).is_some()
-            {
-                // a double-click on a link opens it
-                if let Some(url) = link_at(doc, hit(p, doc), pf.links) {
-                    crate::netpath::open_link(ui.ctx(), &url);
-                }
-            } else if resp.double_clicked() {
-                let (a, b) = doc.word_at(hit(p, doc));
-                if multi {
-                    // the word takes the place of the caret the first
-                    // click added
-                    let others = doc.extra.clone();
-                    doc.set_selections(
-                        Selection {
-                            anchor: a,
-                            caret: b,
-                        },
-                        others,
-                    );
-                } else {
-                    doc.select(a, b);
-                    view.rect = None;
-                }
-            } else if resp.drag_started() || resp.clicked() {
-                // a drag starts where the button went down
-                let at = if resp.drag_started() {
-                    ui.input(|i| i.pointer.press_origin())
-                        .map(flip)
-                        .unwrap_or(p)
-                } else {
-                    p
-                };
+            } else if let Some((at, count)) = act {
                 let pos = hit(at, doc);
                 view.desired_col = None;
                 view.lsp.completion = None;
-                // a drag that starts in the selection drags its text
-                // (unless Preferences > Editing 1 disables it)
-                let drags_text = resp.drag_started()
-                    && !pf.no_drag_drop
-                    && !(m.alt || m.shift || multi || view.touch)
-                    && view.rect.is_none()
-                    && !doc.has_multiple()
-                    && !doc.sel.is_empty()
-                    && doc.sel.start() < pos
-                    && pos < doc.sel.end();
-                if drags_text {
+                let mut unit = (pos, pos);
+                if count == 3 {
+                    unit = line_with_end(doc, pos);
+                    doc.select(unit.0, unit.1);
+                    view.rect = None;
+                    view.drag = Some(DragMode::Line);
+                } else if count == 2
+                    && ctrl
+                    && !m.alt
+                    && !m.shift
+                    && delimited_select(doc, view, pos, s)
+                {
+                    // Ctrl+double click: between the delimiters of
+                    // Preferences > Delimiter
+                    unit = (doc.sel.start(), doc.sel.end());
+                    view.drag = Some(DragMode::Word);
+                } else if count == 2
+                    && !multi
+                    && view.wiki_links
+                    && crate::wiki::link_at(doc, pos).is_some()
+                {
+                    // a double-click on a [[link]] opens the note
+                    view.wiki_clicked = Some(pos);
+                } else if let Some(url) = (count == 2 && !multi)
+                    .then(|| link_at(doc, pos, pf.links))
+                    .flatten()
+                {
+                    // a double-click on a link opens it
+                    crate::netpath::open_link(ui.ctx(), &url);
+                } else if count == 2 {
+                    let (a, b) = doc.word_at(pos);
+                    unit = (a, b);
+                    if multi {
+                        // the word takes the place of the caret the first
+                        // click added
+                        let others = doc.extra.clone();
+                        doc.set_selections(
+                            Selection {
+                                anchor: a,
+                                caret: b,
+                            },
+                            others,
+                        );
+                        view.drag = Some(DragMode::Add);
+                    } else {
+                        doc.select(a, b);
+                        view.rect = None;
+                        view.drag = Some(DragMode::Word);
+                    }
+                } else if resp.drag_started()
+                    && !multi
+                    && drags_text(doc, view, pos, m.alt || m.shift, pf.no_drag_drop)
+                {
+                    // a drag that starts in the selection drags its text
                     view.drag = Some(DragMode::Move);
                     view.drop_at = Some(pos);
                 } else if m.alt && !view.touch {
@@ -2948,16 +3183,13 @@ fn show_editor(
                     view.drag = Some(DragMode::Column);
                 } else if multi {
                     view.rect = None;
-                    let caret = Selection {
-                        anchor: pos,
-                        caret: pos,
-                    };
-                    if resp.drag_started() {
-                        doc.add_selection(caret);
+                    // a Ctrl+click on a caret takes it away
+                    if resp.drag_started() || !doc.drop_selection_at(pos) {
+                        doc.add_selection(Selection {
+                            anchor: pos,
+                            caret: pos,
+                        });
                         view.drag = Some(DragMode::Add);
-                    } else if !doc.drop_selection_at(pos) {
-                        // a Ctrl+click on a caret takes it away
-                        doc.add_selection(caret);
                     }
                 } else {
                     view.rect = None;
@@ -2971,14 +3203,21 @@ fn show_editor(
                         let at_end = pos == doc.line_end(doc.line_of(pos));
                         view.virtual_space = (at_end && col > end).then(|| (pos, col - end));
                     }
-                    // Ctrl+click goes to the definition, as in zedex, when
-                    // it does not add a caret
-                    if resp.clicked() && ctrl && !s.multi_editing {
-                        view.lsp.definition_at = Some(pos);
-                    }
                 }
-            } else if resp.dragged() {
+                if let Some(press) = &mut view.press {
+                    press.waits = false;
+                    press.unit = unit;
+                }
+            }
+            // Ctrl+click goes to the definition, as in zedex, when it does
+            // not add a caret
+            if clicks == 1 && ctrl && !m.alt && !s.multi_editing {
+                view.lsp.definition_at = Some(doc.sel.caret);
+            }
+            // a button held down without moving selects nothing
+            if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
                 let pos = hit(p, doc);
+                let unit = view.press.map_or((pos, pos), |h| h.unit);
                 match (view.drag, view.rect) {
                     (Some(DragMode::Column), Some(mut r)) => {
                         r.caret = cell(p, doc);
@@ -2994,6 +3233,19 @@ fn show_editor(
                         let others = doc.extra.clone();
                         doc.set_selections(main, others);
                     }
+                    (Some(mode @ (DragMode::Word | DragMode::Line)), _) => {
+                        let (a, b) = match mode {
+                            DragMode::Word => doc.word_at(pos),
+                            _ => line_with_end(doc, pos),
+                        };
+                        if pos < unit.0 {
+                            doc.select(unit.1, a);
+                        } else if pos > unit.1 {
+                            doc.select(unit.0, b);
+                        } else {
+                            doc.select(unit.0, unit.1);
+                        }
+                    }
                     _ => doc.set_caret(pos, true),
                 }
                 view.desired_col = None;
@@ -3002,14 +3254,17 @@ fn show_editor(
                 }
             }
         }
-        if resp.drag_stopped() {
-            if view.drag == Some(DragMode::Move) {
-                if let Some(to) = view.drop_at.take() {
-                    let m = ui.input(|i| i.modifiers);
-                    drop_selection(doc, to, m.ctrl || m.command);
-                }
+        if resp.drag_stopped() && view.drag == Some(DragMode::Move) {
+            if let Some(to) = view.drop_at.take() {
+                let m = ui.input(|i| i.modifiers);
+                drop_selection(doc, to, m.ctrl || m.command);
             }
+        }
+        if ended && !resp.is_pointer_button_down_on() {
             view.drag = None;
+            if let Some(press) = &mut view.press {
+                press.down = false;
+            }
         }
         // a right click outside the selection moves the caret there,
         // unless Preferences > Editing 1 keeps the selection
@@ -3032,20 +3287,29 @@ fn show_editor(
         }
         // the misspelt word right-clicked: its suggestions head the menu
         if resp.secondary_clicked() || resp.long_touched() {
-            view.spell.context = resp
+            let at = resp
                 .interact_pointer_pos()
                 .map(flip)
                 .filter(|p| !in_margin(*p))
-                .and_then(|p| view.spell.word_at(doc, hit(p, doc)));
+                .map(|p| hit(p, doc));
+            view.spell.context = at.and_then(|p| view.spell.word_at(doc, p));
+            view.grammar.context = at.and_then(|p| view.grammar.issue_at(doc, p));
         }
         let word = view.spell.context.clone();
-        resp.scroll_context_menu(|ui| context_menu(ui, word.as_ref()));
-        if resp.clicked() || resp.drag_started() || resp.long_touched() {
+        let issue = view.grammar.context.clone();
+        resp.scroll_context_menu(|ui| {
+            let under = crate::grammar::Under {
+                word: word.as_ref(),
+                issue: issue.as_ref(),
+            };
+            context_menu(ui, under)
+        });
+        if pressed || resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
         // screen readers: what they ask (moving the caret, typing), then
-        // the lines on screen and the selection
-        for request in crate::a11y::editor_requests(ui.ctx(), id, doc, view.visible_lines) {
+        // the text and the selection
+        for request in crate::a11y::editor_requests(ui.ctx(), id, doc) {
             match request {
                 crate::a11y::EditorRequest::Select { anchor, caret } => {
                     view.rect = None;
@@ -3057,6 +3321,13 @@ fn show_editor(
                     doc.type_text(&text);
                 }
                 crate::a11y::EditorRequest::Replace(_) => {}
+                crate::a11y::EditorRequest::Show { line } => {
+                    let (a, b) = view.visible_lines;
+                    if !(a..b).contains(&line) {
+                        view.scroll_to_line = Some(line.saturating_sub((b - a) / 2));
+                        ui.ctx().request_repaint();
+                    }
+                }
             }
         }
         let focused = ui.memory(|m| m.has_focus(id));
@@ -3065,8 +3336,14 @@ fn show_editor(
             &resp,
             doc,
             view.visible_lines,
-            pos2(origin.x + text_left, origin.y + first as f32 * row_h),
-            &font,
+            &crate::a11y_text::Place {
+                lay: &lay,
+                origin: pos2(origin.x + text_left, origin.y),
+                row_h,
+                col_w: char_w,
+                tab,
+            },
+            view.headings.as_deref(),
             view.read_only,
         );
         // the clicks above may have moved the carets
@@ -3924,6 +4201,7 @@ fn show_editor(
             row = line_row + segs + lay.note_rows(line);
         }
         // ---- a plugin's annotations: under lines, and after their ends ----
+        let mut spots_under = Vec::new();
         if let Some(p) = plugin
             .as_ref()
             .filter(|p| !rtl && !(p.annotations.is_empty() && p.eol_annotations.is_empty()))
@@ -3979,6 +4257,18 @@ fn show_editor(
                         pos2(x0, y0 + at as f32 * row_h + AnnotationPicture::GAP),
                         pic.fitted(note_room),
                     );
+                    if let Some(slot) = pic.slot {
+                        spots_under.push(NoteSpot {
+                            line,
+                            slot,
+                            rect: r,
+                            clip: Rect::from_min_max(
+                                pos2(clip.left() + gutter_w, clip.top()),
+                                clip.max,
+                            ),
+                        });
+                        continue;
+                    }
                     if pic.on_white {
                         painter.rect_filled(r, 0.0, Color32::WHITE);
                     }
@@ -4068,7 +4358,9 @@ fn show_editor(
                 }
             }
         }
+        view.note_spots = spots_under;
         // ---- Live Markdown Editing: pictures under their lines ----
+        let mut spots = Vec::new();
         if let Some(pics) = view.live_md.as_ref().map(|l| l.pics.clone()) {
             let lo = lay.line_of_row(first).0;
             let hi = lay.line_of_row(last.saturating_sub(1).max(first)).0;
@@ -4086,6 +4378,10 @@ fn show_editor(
                 }
                 let at = pos2(origin.x + text_left, origin.y + top as f32 * row_h);
                 crate::live_images::paint(&painter, at, p, &font, k.fg);
+                spots.extend(p.placed.iter().map(|p| crate::live_images::Spot {
+                    src: p.src.clone(),
+                    rect: p.rect.translate(at.to_vec2()),
+                }));
             }
         }
         // ---- and formulas and diagrams, in place of theirs ----
@@ -4138,6 +4434,9 @@ fn show_editor(
         }
         if let Some(l) = view.live_md.as_mut() {
             l.hits = std::sync::Arc::new(live_drawn);
+            l.spots = spots;
+            l.origin = origin;
+            l.clip = Some(clip.with_min_x(clip.left() + gutter_w));
         }
 
         if !guides.is_empty() {
@@ -4216,6 +4515,23 @@ fn show_editor(
                 doc,
                 &lay,
                 &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + (row + 1) as f32 * row_h,
+                live_spans,
+            );
+        }
+        for (style, colour) in crate::grammar::colours() {
+            if view.grammar.issues.is_empty() {
+                break;
+            }
+            crate::lsp_ui::paint_waves(
+                &painter,
+                doc,
+                &lay,
+                view.grammar.marks(style),
+                colour,
                 tab,
                 first..last,
                 |col| origin.x + text_left + col as f32 * char_w,
@@ -4337,7 +4653,10 @@ fn show_editor(
                     view.lsp.hover_sent = Some(pos);
                     view.lsp.hover_at = Some(pos);
                 }
-                if let Some(text) = crate::lsp_ui::tooltip_text(&view.lsp, pos) {
+                let remarks = view.grammar.tooltip(pos);
+                let texts = [crate::lsp_ui::tooltip_text(&view.lsp, pos), remarks];
+                let text = texts.into_iter().flatten().collect::<Vec<_>>().join("\n\n");
+                if !text.is_empty() {
                     resp.clone().on_hover_ui_at_pointer(|ui| {
                         ui.set_max_width(560.0);
                         ui.label(egui::RichText::new(text).monospace());
@@ -4655,6 +4974,19 @@ fn show_editor(
                 let mut lines = g.text.split('\n');
                 let first_line = lines.next().unwrap_or_default();
                 let shown = expand_tabs(&before, first_line, tab);
+                if g.over > 0 {
+                    // what it takes the place of is not shown twice
+                    let over = doc.slice(caret, caret + g.over);
+                    let cols = expand_tabs(&before, &over, tab).chars().count();
+                    let x = caret_x + shown.chars().count() as f32 * char_w;
+                    let r =
+                        Rect::from_min_size(pos2(x, caret_y), vec2(cols as f32 * char_w, caret_h))
+                            .intersect(clip);
+                    painter.rect_filled(r, 0.0, k.bg);
+                    if pf.current_line == LineIndicator::Highlight {
+                        painter.rect_filled(r, 0.0, k.current_line);
+                    }
+                }
                 if !shown.is_empty() {
                     painter.text(
                         pos2(caret_x, caret_y),
@@ -4691,6 +5023,148 @@ fn show_editor(
                             grey,
                         );
                     }
+                }
+            }
+        }
+
+        // ---- the predicted next edit (crate::ai_complete) ----------------
+        // what goes away on red, the lines as they become in a green box
+        // beside or under it, and the key that takes it
+        let next = view
+            .next_edit
+            .clone()
+            .filter(|n| ghost.is_none() && focused && !rtl && n.live(doc, view));
+        if let Some(n) = &next {
+            let (from, to) = (n.edit.start, n.edit.end);
+            let (from_line, to_line) = (doc.line_of(from), doc.line_of(to));
+            let red = Color32::from_rgba_unmultiplied(225, 60, 60, 70);
+            let green = Color32::from_rgb(46, 160, 87);
+            let small = FontId::proportional((row_h * 0.6).clamp(9.0, 13.0));
+            let chip = |at: egui::Pos2, text: String| {
+                let ink = painter.layout_no_wrap(text, small.clone(), Color32::WHITE);
+                let r = Rect::from_min_size(at, ink.size() + vec2(10.0, 4.0));
+                // inside the text area, also when the line is long
+                let r = r.translate(vec2((clip.right() - 4.0 - r.right()).min(0.0), 0.0));
+                painter.rect_filled(r, 3.0, Color32::from_rgb(36, 125, 68));
+                painter.galley(r.min + vec2(5.0, 2.0), ink, Color32::WHITE);
+            };
+            let (first_row, _) = screen_locate(&lay, doc, from, tab, rtl, false);
+            let (last_row, _) = screen_locate(&lay, doc, to, tab, rtl, false);
+            // on screen whole, the partly shown rows at the edges aside
+            let above = origin.y + (first_row as f32 + 0.5) * row_h < clip.top();
+            let below = origin.y + (first_row as f32 + 0.5) * row_h > clip.bottom();
+            if above || below {
+                let text = format!(
+                    "{} Tab: next edit in line {}",
+                    if above { '\u{25B2}' } else { '\u{25BC}' },
+                    from_line + 1
+                );
+                let y = match above {
+                    true => clip.top() + 6.0,
+                    false => clip.bottom() - small.size - 14.0,
+                };
+                chip(pos2(clip.center().x - 60.0, y), text);
+            } else {
+                for line in from_line..=to_line {
+                    let a = from.max(doc.line_start(line));
+                    let b = to.min(doc.line_end(line));
+                    if a >= b {
+                        continue;
+                    }
+                    let (r0, c0) = screen_locate(&lay, doc, a, tab, rtl, false);
+                    let (r1, c1) = screen_locate(&lay, doc, b, tab, rtl, false);
+                    for row in (r0..=r1).filter(|r| (first..last).contains(r)) {
+                        let (p, _, tall) = place_of(row, if row == r0 { c0 } else { 0 });
+                        let right = match row == r1 {
+                            true => place_of(row, c1).0.x,
+                            false => clip.right(),
+                        };
+                        let r = Rect::from_min_max(p, pos2(right, p.y + tall));
+                        painter.rect_filled(r, 2.0, red);
+                    }
+                }
+                // the lines as they become
+                let head = doc.slice(doc.line_start(from_line), from);
+                let tail = doc.slice(to, doc.line_end(to_line));
+                let whole = format!("{head}{}{tail}", n.edit.text);
+                let mut lines: Vec<String> =
+                    whole.split('\n').map(|l| expand_tabs("", l, tab)).collect();
+                // whole lines put in or taken out: not the line after them
+                if n.edit.text.ends_with('\n') || (n.edit.text.is_empty() && to_line > from_line) {
+                    lines.pop();
+                }
+                let hint = if n.at_caret(doc) {
+                    "Tab"
+                } else {
+                    "Tab: go there"
+                };
+                let (end_row, end_col) =
+                    screen_locate(&lay, doc, doc.line_end(to_line), tab, rtl, false);
+                let (end_at, _, _) = place_of(end_row, end_col);
+                if lines.is_empty() {
+                    chip(end_at + vec2(char_w, 1.0), format!("{hint} (delete)"));
+                } else {
+                    let single = lines.len() == 1;
+                    let indent = |l: &str| l.chars().take_while(|c| *c == ' ').count();
+                    let shared = lines
+                        .iter()
+                        .filter(|l| !l.trim().is_empty())
+                        .map(|l| indent(l))
+                        .min()
+                        .unwrap_or(0);
+                    let texts: Vec<String> = lines
+                        .iter()
+                        .map(|l| l.chars().skip(shared).collect())
+                        .collect();
+                    let galleys: Vec<_> = texts
+                        .iter()
+                        .map(|l| painter.layout_no_wrap(l.clone(), font.clone(), k.fg))
+                        .collect();
+                    let wide = galleys.iter().map(|g| g.size().x).fold(char_w, f32::max);
+                    let size = vec2(wide + 8.0, texts.len() as f32 * row_h);
+                    // a single line stands beside the old one if there is room
+                    let beside = pos2(end_at.x + 2.0 * char_w, end_at.y);
+                    let chip_w = 90.0;
+                    let at = if single && beside.x + size.x + chip_w < clip.right() {
+                        beside
+                    } else {
+                        let left = origin.x + text_left + shared as f32 * char_w - 4.0;
+                        // lines put in before a line stand over it
+                        let row = match from == to && n.edit.text.ends_with('\n') {
+                            true => first_row,
+                            false => last_row.max(end_row) + 1,
+                        };
+                        let y = origin.y + row as f32 * row_h;
+                        // no room under the last line on screen: above
+                        if y + size.y > clip.bottom()
+                            && first_row as f32 * row_h + origin.y - size.y > clip.top()
+                        {
+                            pos2(left, origin.y + first_row as f32 * row_h - size.y)
+                        } else {
+                            pos2(left, y)
+                        }
+                    };
+                    let r = Rect::from_min_size(at, size);
+                    painter.rect_filled(r, 3.0, k.bg);
+                    painter.rect_filled(r, 3.0, green.gamma_multiply(0.18));
+                    // what is new in a single line
+                    if single && !n.edit.text.is_empty() {
+                        let head = expand_tabs("", &head, tab);
+                        let c0 = head.chars().count().saturating_sub(shared);
+                        let c1 = c0 + expand_tabs(&head, &n.edit.text, tab).chars().count();
+                        let g = &galleys[0];
+                        let x = |c: usize| {
+                            let c = egui::text::CCursor::new(c);
+                            r.left() + 4.0 + g.pos_from_cursor(c).left()
+                        };
+                        let part = Rect::from_x_y_ranges(x(c0)..=x(c1), r.y_range());
+                        painter.rect_filled(part, 2.0, green.gamma_multiply(0.35));
+                    }
+                    painter.rect_stroke(r, 3.0, Stroke::new(1.0, green), egui::StrokeKind::Inside);
+                    for (i, g) in galleys.into_iter().enumerate() {
+                        painter.galley(at + vec2(4.0, i as f32 * row_h), g, k.fg);
+                    }
+                    chip(pos2(r.right() + 4.0, r.top() + 1.0), hint.to_string());
                 }
             }
         }
@@ -5862,6 +6336,28 @@ pub fn request_paste(ctx: &egui::Context) {
     ctx.send_viewport_cmd(ViewportCommand::RequestPaste);
 }
 
+/// The line of `pos` with its line end.
+fn line_with_end(doc: &Document, pos: usize) -> (usize, usize) {
+    let line = doc.line_of(pos);
+    let end = if line + 1 < doc.len_lines() {
+        doc.line_start(line + 1)
+    } else {
+        doc.len_chars()
+    };
+    (doc.line_start(line), end)
+}
+
+/// Whether a drag from `pos` drags the selected text; `modified` is with
+/// Alt or Shift, `off` a preference.
+fn drags_text(doc: &Document, view: &ViewState, pos: usize, modified: bool, off: bool) -> bool {
+    !(off || modified || view.touch)
+        && view.rect.is_none()
+        && !doc.has_multiple()
+        && !doc.sel.is_empty()
+        && doc.sel.start() < pos
+        && pos < doc.sel.end()
+}
+
 /// Whether the caret is on at `now` (in seconds), and the milliseconds until
 /// that changes. It is on for `half` ms and off for as long, 0 is always on.
 /// `caret` is the document's revision and the caret in it: one that types or
@@ -5954,14 +6450,61 @@ mod tests {
     }
 
     #[test]
+    fn a_predicted_edit_is_gone_to_and_then_made() {
+        let mut doc = Document::from_bytes(b"total\r\na\r\ncount\r\nb\r\ncount");
+        doc.set_caret(5, false);
+        let edit = |start: usize, text: &str| TextEdit {
+            start,
+            end: start + 5,
+            text: text.into(),
+        };
+        let mut view = ViewState {
+            next_edit: Some(NextEdit {
+                edit: edit(10, "x\ntotal"),
+                more: vec![edit(20, "total")],
+                revision: doc.revision(),
+                caret: 5,
+            }),
+            ..Default::default()
+        };
+        assert!(view.next_edit.as_ref().unwrap().live(&doc, &view));
+        // Tab: there
+        take_next_edit(&mut doc, &mut view);
+        assert_eq!(doc.sel.caret, 10);
+        let n = view.next_edit.clone().unwrap();
+        assert!(n.live(&doc, &view) && n.at_caret(&doc));
+        // Tab: made, with the document's line breaks, and the next offered
+        take_next_edit(&mut doc, &mut view);
+        assert_eq!(doc.text(), "total\r\na\r\nx\r\ntotal\r\nb\r\ncount");
+        let n = view.next_edit.clone().unwrap();
+        assert!(n.live(&doc, &view) && !n.at_caret(&doc) && !view.ask_next_edit);
+        take_next_edit(&mut doc, &mut view);
+        take_next_edit(&mut doc, &mut view);
+        assert_eq!(doc.text(), "total\r\na\r\nx\r\ntotal\r\nb\r\ntotal");
+        assert!(view.next_edit.is_none() && view.ask_next_edit);
+        doc.undo();
+        assert!(doc.text().ends_with("count"));
+        // a moved caret drops it
+        let n = NextEdit {
+            edit: edit(0, "count"),
+            more: Vec::new(),
+            revision: doc.revision(),
+            caret: 1,
+        };
+        assert!(!n.live(&doc, &view));
+    }
+
+    #[test]
     fn ghost_text_is_taken_in_parts() {
         let mut doc = Document::from_bytes(b"let x = ");
+        doc.eol = nex_core::Eol::Unix;
         doc.set_caret(8, false);
         let mut view = ViewState {
             ghost: Some(Ghost {
                 at: 8,
                 revision: doc.revision(),
                 text: "foo_bar(1);\nnext".into(),
+                over: 0,
             }),
             ..Default::default()
         };
@@ -5983,8 +6526,24 @@ mod tests {
             at: 3,
             revision: doc.revision(),
             text: "x".into(),
+            over: 0,
         };
         assert!(!g.live(&doc, &view));
+        // brackets after the caret that the completion has in its middle
+        let mut doc = Document::from_bytes(b"if ()\nend");
+        doc.set_caret(4, false);
+        view.ghost = Some(Ghost {
+            at: 4,
+            revision: doc.revision(),
+            text: "x) {".into(),
+            over: 1,
+        });
+        take_ghost(&mut doc, &mut view, 1);
+        assert_eq!(doc.text(), "if (x)\nend");
+        take_ghost(&mut doc, &mut view, 3);
+        assert_eq!(doc.text(), "if (x) {\nend");
+        doc.undo();
+        assert_eq!(doc.text(), "if (x)\nend");
     }
 
     #[test]
@@ -6838,5 +7397,180 @@ mod tests {
         }
         assert!(view.visible_lines.0 > 50, "{:?}", view.visible_lines);
         assert_eq!(doc.sel.caret, 0);
+    }
+
+    /// Presses, moves and releases the mouse, one frame each.
+    struct Mouse {
+        ctx: egui::Context,
+        doc: Document,
+        view: ViewState,
+        s: EditorSettings,
+        time: f64,
+    }
+
+    impl Mouse {
+        fn new(text: &str) -> Self {
+            let mut doc = Document::new();
+            doc.insert(text);
+            doc.set_caret(0, false);
+            let mut m = Mouse {
+                ctx: egui::Context::default(),
+                doc,
+                view: ViewState::default(),
+                s: settings(),
+                time: 0.0,
+            };
+            m.frame(0.0, Vec::new());
+            m.frame(0.05, Vec::new());
+            m
+        }
+
+        fn frame(&mut self, after: f64, events: Vec<Event>) {
+            self.time += after;
+            let Mouse {
+                ctx,
+                doc,
+                view,
+                s,
+                time,
+            } = self;
+            draw(ctx, doc, view, s, *time, events);
+        }
+
+        /// The middle of a row at a column (a little right of its edge).
+        fn at(&self, row: usize, col: usize) -> egui::Pos2 {
+            let caret = self.view.caret_rect.expect("the caret is on screen");
+            let text = self.view.text_rect.unwrap();
+            let w = self
+                .ctx
+                .fonts_mut(|f| f.glyph_width(&FontId::monospace(self.s.font_size), 'a'));
+            let (line, c) = line_col(&self.doc, self.doc.sel.caret, 4);
+            pos2(
+                caret.left() + (col as f32 - c as f32) * w + 1.0,
+                (caret.center().y + (row as f32 - line as f32) * caret.height())
+                    .max(text.top() + 1.0),
+            )
+        }
+
+        fn button(&mut self, after: f64, at: egui::Pos2, pressed: bool, modifiers: Modifiers) {
+            let e = Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers,
+            };
+            let keys = Event::ModifiersChanged(modifiers);
+            self.frame(after, vec![keys, Event::PointerMoved(at), e]);
+        }
+    }
+
+    const NONE: Modifiers = Modifiers::NONE;
+
+    #[test]
+    fn the_caret_moves_as_the_button_goes_down() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\nzeta\n");
+        // within a word, further on in the line, on other lines
+        for (row, col, pos) in [(0, 2, 2), (0, 4, 4), (0, 12, 12), (2, 1, 32), (1, 6, 23)] {
+            let at = m.at(row, col);
+            m.frame(1.0, vec![Event::PointerMoved(at)]);
+            m.button(0.05, at, true, NONE);
+            assert_eq!((m.doc.sel.anchor, m.doc.sel.caret), (pos, pos));
+            // it shows there in that very frame
+            let shown = m.view.caret_rect.unwrap();
+            assert!((shown.left() - at.x).abs() < 2.5, "{shown:?} {at:?}");
+            assert!(shown.y_range().contains(at.y));
+            m.button(0.1, at, false, NONE);
+            assert_eq!((m.doc.sel.anchor, m.doc.sel.caret), (pos, pos));
+        }
+    }
+
+    #[test]
+    fn a_second_press_selects_the_word_and_a_third_the_line() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\n");
+        let sel = |m: &Mouse| (m.doc.sel.anchor, m.doc.sel.caret);
+        let at = m.at(0, 7);
+        m.button(1.0, at, true, NONE);
+        m.button(0.05, at, false, NONE);
+        m.button(0.1, at, true, NONE);
+        assert_eq!(sel(&m), (6, 10));
+        m.button(0.05, at, false, NONE);
+        assert_eq!(sel(&m), (6, 10));
+        m.button(0.1, at, true, NONE);
+        assert_eq!(sel(&m), (0, 17));
+        m.button(0.05, at, false, NONE);
+        assert_eq!(sel(&m), (0, 17));
+        // a drag from the second press goes on by words, both ways
+        let at = pos2(at.x, at.y);
+        m.button(1.0, at, true, NONE);
+        m.button(0.05, at, false, NONE);
+        m.button(0.1, at, true, NONE);
+        let to = pos2(at.x + 60.0, at.y);
+        m.frame(0.05, vec![Event::PointerMoved(to)]);
+        assert_eq!(sel(&m).0, 6);
+        assert_eq!(sel(&m).1, 16);
+        let to = pos2(at.x - 40.0, at.y);
+        m.frame(0.05, vec![Event::PointerMoved(to)]);
+        assert_eq!(sel(&m), (10, 0));
+        m.button(0.05, to, false, NONE);
+        assert_eq!(sel(&m), (10, 0));
+    }
+
+    #[test]
+    fn a_press_in_the_selection_waits_for_a_drag() {
+        let mut m = Mouse::new("alpha beta gamma\n");
+        let inside = m.at(0, 8);
+        let after = m.at(0, 16);
+        let sel = |m: &Mouse| (m.doc.sel.anchor, m.doc.sel.caret);
+        m.doc.select(6, 10);
+        m.button(1.0, inside, true, NONE);
+        assert_eq!(sel(&m), (6, 10));
+        m.button(0.1, inside, false, NONE);
+        assert_eq!(sel(&m), (8, 8));
+        m.doc.select(6, 10);
+        m.button(1.0, inside, true, NONE);
+        m.frame(0.05, vec![Event::PointerMoved(after)]);
+        m.button(0.05, after, false, NONE);
+        assert_eq!(m.doc.text(), "alpha  gammabeta\n");
+    }
+
+    #[test]
+    fn drags_and_modified_presses() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\n");
+        let sel = |m: &Mouse| (m.doc.sel.anchor, m.doc.sel.caret);
+        let (a, b, c) = (m.at(0, 2), m.at(0, 12), m.at(1, 3));
+        m.button(1.0, a, true, NONE);
+        // held without moving, it selects nothing
+        m.frame(1.0, Vec::new());
+        assert_eq!(sel(&m), (2, 2));
+        m.frame(0.05, vec![Event::PointerMoved(b)]);
+        assert_eq!(sel(&m), (2, 12));
+        m.button(0.05, b, false, NONE);
+        assert_eq!(sel(&m), (2, 12));
+        // Shift extends on the press
+        m.button(1.0, c, true, Modifiers::SHIFT);
+        assert_eq!(sel(&m), (2, 20));
+        m.button(0.1, c, false, Modifiers::SHIFT);
+        assert_eq!(sel(&m), (2, 20));
+    }
+
+    #[test]
+    fn ctrl_presses_add_and_take_away_carets() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\n");
+        m.s.multi_editing = true;
+        let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+        let at = m.at(1, 3);
+        let ctrl_frame = |m: &mut Mouse, after, down| {
+            m.frame(0.0, vec![Event::PointerMoved(at)]);
+            m.button(after, at, down, ctrl);
+        };
+        ctrl_frame(&mut m, 1.0, true);
+        assert_eq!(m.doc.selections().len(), 2);
+        ctrl_frame(&mut m, 0.1, false);
+        assert_eq!(m.doc.selections().len(), 2);
+        ctrl_frame(&mut m, 1.0, true);
+        assert_eq!(m.doc.selections().len(), 2);
+        ctrl_frame(&mut m, 0.1, false);
+        assert_eq!(m.doc.selections().len(), 1);
+        assert_eq!(m.doc.sel.caret, 0);
     }
 }

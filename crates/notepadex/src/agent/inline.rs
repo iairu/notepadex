@@ -206,11 +206,13 @@ fn generate(app: &mut App, ctx: &egui::Context) {
     );
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
-    let c = cancel.clone();
     let wake = ctx.clone();
-    std::thread::spawn(move || {
-        super::providers::stream_chat(req, &c, &tx, &|| wake.request_repaint());
-    });
+    super::providers::start(
+        move || req,
+        cancel.clone(),
+        tx,
+        move || wake.request_repaint(),
+    );
     let il = app.agent.inline.as_mut().expect("open");
     il.raw.clear();
     il.rx = Some(rx);

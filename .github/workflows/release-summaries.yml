@@ -1,0 +1,71 @@
+name: Release summaries
+
+# Replaces the notes of published releases with the summaries in
+# .github/release-notes/v<version>.md (see the README.md there), then rebuilds
+# notepadex.com, which shows them. It changes only the text of a release: not
+# its tag, title or packages, and it publishes no release.
+#
+# Runs for the summaries that a push to develop adds or changes, or by hand
+# for one release.
+
+on:
+  push:
+    branches: [develop]
+    paths: ['.github/release-notes/v*.md']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release whose summary to publish, for example v0.6.7'
+        required: true
+
+concurrency:
+  group: release-summaries
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Publish summaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit before too, to see which summaries changed. Pull
+          # requests are squashed, so a push is one commit.
+          fetch-depth: 2
+      - name: Replace the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$TAG" ]; then
+            files=".github/release-notes/$TAG.md"
+          else
+            files=$(git diff --name-only --diff-filter=AMR HEAD^ HEAD -- '.github/release-notes/v*.md')
+          fi
+          failed=0
+          for file in $files; do
+            tag=$(basename "$file" .md)
+            if [ ! -s "$file" ] || ! id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .id); then
+              echo "::error::$tag has no summary or no release."
+              failed=1
+              continue
+            fi
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F body=@"$file" --silent
+            echo "Replaced the notes of $tag."
+          done
+          exit $failed
+      - name: Rebuild notepadex.com
+        if: always()
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::No VERCEL_DEPLOY_HOOK secret, so notepadex.com shows the summaries after the next push to main."
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST "$HOOK" >/dev/null
+          echo "Asked Vercel to rebuild notepadex.com."

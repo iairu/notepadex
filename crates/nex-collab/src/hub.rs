@@ -1,17 +1,34 @@
 //! The hub: a thread in the NotepadEX of the person who shares. It gives
 //! the participants their numbers, keeps the edits of each document in one
-//! order and passes everything on.
+//! order and passes everything on. In the web app, which has no threads, it
+//! works whenever something arrives ([`web`]).
 
-use crate::link;
-use crate::relay::{self, Registration, Relay};
-use crate::secure::{self, Secret, Wire};
+#[cfg(not(target_arch = "wasm32"))]
+mod native;
+#[cfg(target_arch = "wasm32")]
+mod web;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use native::{Hub, Line};
+#[cfg(target_arch = "wasm32")]
+pub use web::{Core, Hub};
+
+use crate::secure::{self, Secret};
+use crate::session::Ear;
 use crate::wire::*;
-use crate::{Through, Wake};
+use crate::Wake;
 use std::collections::BTreeMap;
-use std::net::{Ipv4Addr, Ipv6Addr, TcpListener};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::net::IpAddr;
+use std::sync::mpsc;
+use std::time::Duration;
+use web_time::Instant;
+
+/// The way to a participant. Dropping it closes the connection once
+/// everything is sent.
+#[cfg(not(target_arch = "wasm32"))]
+type Peer = mpsc::Sender<ToPeer>;
+#[cfg(target_arch = "wasm32")]
+type Peer = web::Peer;
 
 /// The port tried first, so that a router can be set up for it by hand.
 pub const PORT: u16 = 47831;
@@ -19,249 +36,115 @@ pub const PORT: u16 = 47831;
 const AWAY: Duration = Duration::from_secs(180);
 /// The most people in a session, and connections not greeted yet.
 const MAX_PEOPLE: usize = 32;
-const MAX_WAITING: usize = 16;
 type Conn = u64;
 
 /// What the person who shares asks of the hub.
 pub enum Control {
-    Share(DocState),
+    /// With its path in the shared folder, if it is one of its files.
+    Share(DocState, Option<String>),
+    Locate(DocId, String),
+    Project(Option<ProjectInfo>),
+    Answer(PersonId, u32, Answer),
+    /// A terminal is shared, changed its size or who may type in it, or is
+    /// no longer shared.
+    Terminal(Option<TerminalInfo>),
+    /// What is on terminal so-and-so, for somebody who watches it now, or
+    /// for all who do.
+    Screen(u32, Option<PersonId>, Vec<u8>),
+    /// What it writes.
+    Output(u32, Vec<u8>),
     Unshare(DocId),
     Remove(PersonId),
     Message(ToHub),
+    /// Tells everybody that they have this version of a document.
+    Mark(DocId),
+    /// Ends the session, with this for the others.
+    End(&'static str),
+}
+
+/// What the others read when the session was ended.
+pub const OVER: &str = "The session was ended by the person who shared.";
+/// The same, when the members of a channel find each other elsewhere.
+pub const MOVED: &str = "The channel moved.";
+pub const REMOVED: &str = "The person who shares removed you from the session.";
+
+/// How a hub is started.
+pub struct Setup<'a> {
+    /// The person who shares.
+    pub name: &'a str,
+    pub can_edit: bool,
+    pub secret: Secret,
+    /// The port tried first.
+    pub port: u16,
+    /// The hub of a channel, and the channel's seal.
+    pub channel: Option<[u8; 16]>,
 }
 
 enum Event {
-    Connected(Conn, mpsc::Sender<ToPeer>, bool),
+    Connected(Conn, Peer, bool),
     Message(Conn, ToHub),
     Gone(Conn),
     Control(Control),
-}
-
-/// The person who shares holds this; dropping it ends the session.
-pub struct Hub {
-    events: mpsc::Sender<Event>,
-    door: Arc<Door>,
-    ids: Arc<AtomicUsize>,
-    port: u16,
-}
-
-/// What the listening threads share with the hub.
-struct Door {
-    /// The invitations taken, the newest first. The others only let
-    /// people in who were here before.
-    secrets: Mutex<Vec<Secret>>,
-    closed: AtomicBool,
-    waiting: AtomicUsize,
-}
-
-impl Hub {
-    /// Starts the hub, and the person who shares as its first participant:
-    /// what the others send arrives in `out`.
-    pub fn start(
-        name: &str,
-        can_edit: bool,
-        out: mpsc::Sender<ToPeer>,
-        wake: Wake,
-    ) -> std::io::Result<Hub> {
-        let (listeners, port) = listen()?;
-        let door = Arc::new(Door {
-            secrets: Mutex::new(vec![secure::random()]),
-            closed: AtomicBool::new(false),
-            waiting: AtomicUsize::new(0),
-        });
-        let (events, inbox) = mpsc::channel();
-        let ids = Arc::new(AtomicUsize::new(1));
-        for l in listeners {
-            let (door, events, ids) = (door.clone(), events.clone(), ids.clone());
-            std::thread::Builder::new()
-                .name("collab-listen".into())
-                .spawn(move || accept(l, door, events, ids))?;
-        }
-        let host = Member {
-            info: PersonInfo {
-                id: HOST,
-                name: clean_name(name, "Host"),
-                host: true,
-                away: false,
-            },
-            token: secure::random(),
-            conn: Some((0, out)),
-            left_at: None,
-            cursor: (None, Vec::new()),
-        };
-        let state = State {
-            can_edit,
-            members: BTreeMap::from([(HOST, host)]),
-            next: HOST + 1,
-            docs: BTreeMap::new(),
-            waiting: BTreeMap::new(),
-            wake,
-        };
-        let shut = door.clone();
-        std::thread::Builder::new()
-            .name("collab-hub".into())
-            .spawn(move || {
-                state.run(inbox);
-                shut.closed.store(true, Ordering::Relaxed);
-            })?;
-        Ok(Hub {
-            events,
-            door,
-            ids,
-            port,
-        })
-    }
-
-    /// Where it listens.
-    pub fn port(&self) -> u16 {
-        self.port
-    }
-
-    /// Lets people in through a relay too, until what this returns is
-    /// dropped. `tell` gets what comes of it.
-    pub fn register(
-        &self,
-        relay: &Relay,
-        key: [u8; 32],
-        tell: impl Fn(Through) + Send + Sync + 'static,
-    ) -> Registration {
-        let (door, events, ids) = (self.door.clone(), self.events.clone(), self.ids.clone());
-        relay::host(relay, key, tell, move |pipe| {
-            welcome(Wire::Relay(pipe), &door, &events, &ids);
-        })
-    }
-
-    pub fn secret(&self) -> Secret {
-        self.door.secrets.lock().unwrap()[0]
-    }
-
-    /// Makes the invitation worthless to anybody new. Those who are here
-    /// stay, and can come back.
-    pub fn new_secret(&self) {
-        let mut s = self.door.secrets.lock().unwrap();
-        s.insert(0, secure::random());
-        s.truncate(8);
-    }
-
-    pub fn control(&self, c: Control) {
-        let _ = self.events.send(Event::Control(c));
-    }
-}
-
-impl Drop for Hub {
-    fn drop(&mut self) {
-        self.door.closed.store(true, Ordering::Relaxed);
-        self.control(Control::Message(ToHub::Bye));
-    }
-}
-
-fn listen() -> std::io::Result<(Vec<TcpListener>, u16)> {
-    let mut last = None;
-    for port in [PORT, 0] {
-        // On Linux and macOS the IPv6 listener takes IPv4 too, and the
-        // second one finds the port taken; Windows needs both.
-        let six = TcpListener::bind((Ipv6Addr::UNSPECIFIED, port));
-        let port = six
-            .as_ref()
-            .ok()
-            .and_then(|l| l.local_addr().ok())
-            .map_or(port, |a| a.port());
-        let four = TcpListener::bind((Ipv4Addr::UNSPECIFIED, port));
-        if cfg!(windows) && port == PORT && four.is_err() {
-            // another program has it
-            last = four.err();
-            continue;
-        }
-        match (six, four) {
-            (Err(_), Err(e)) => last = Some(e),
-            (six, four) => {
-                let all: Vec<TcpListener> = [six, four].into_iter().flatten().collect();
-                let port = all[0].local_addr()?.port();
-                for l in &all {
-                    l.set_nonblocking(true)?;
-                }
-                return Ok((all, port));
-            }
-        }
-    }
-    Err(last.unwrap_or_else(|| std::io::Error::other("no free port")))
-}
-
-fn accept(
-    listener: TcpListener,
-    door: Arc<Door>,
-    events: mpsc::Sender<Event>,
-    ids: Arc<AtomicUsize>,
-) {
-    while !door.closed.load(Ordering::Relaxed) {
-        match listener.accept() {
-            Ok((stream, _)) => {
-                if stream.set_nonblocking(false).is_ok() {
-                    welcome(Wire::Tcp(stream), &door, &events, &ids);
-                }
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(Duration::from_millis(50));
-            }
-            Err(_) => std::thread::sleep(Duration::from_millis(200)),
-        }
-    }
-}
-
-/// Greets somebody on a thread of their own.
-fn welcome(wire: Wire, door: &Arc<Door>, events: &mpsc::Sender<Event>, ids: &AtomicUsize) {
-    if door.waiting.fetch_add(1, Ordering::Relaxed) >= MAX_WAITING {
-        door.waiting.fetch_sub(1, Ordering::Relaxed);
-        return;
-    }
-    let (theirs, events) = (door.clone(), events.clone());
-    let id = ids.fetch_add(1, Ordering::Relaxed) as Conn;
-    let started = std::thread::Builder::new()
-        .name("collab-greet".into())
-        .spawn(move || {
-            let _ = greet(wire, id, &theirs, events);
-            theirs.waiting.fetch_sub(1, Ordering::Relaxed);
-        });
-    if started.is_err() {
-        door.waiting.fetch_sub(1, Ordering::Relaxed);
-    }
-}
-
-fn greet(wire: Wire, id: Conn, door: &Door, events: mpsc::Sender<Event>) -> std::io::Result<()> {
-    let secrets = door.secrets.lock().unwrap().clone();
-    let (which, halves) = secure::accept(wire, &secrets)?;
-    // the hub hears of the connection before its first message
-    let (ready, go) = mpsc::channel::<()>();
-    let go = Mutex::new(Some(go));
-    let to_hub = events.clone();
-    let tx = link::start(
-        halves,
-        || ToPeer::Ping,
-        move |m| {
-            if let Some(go) = go.lock().unwrap().take() {
-                let _ = go.recv();
-            }
-            let _ = to_hub.send(match m {
-                Some(m) => Event::Message(id, m),
-                None => Event::Gone(id),
-            });
-        },
-    )?;
-    let _ = events.send(Event::Connected(id, tx, which == 0));
-    drop(ready);
-    Ok(())
+    /// Time passed.
+    Tick,
 }
 
 struct Member {
     info: PersonInfo,
     token: [u8; 16],
-    conn: Option<(Conn, mpsc::Sender<ToPeer>)>,
+    conn: Option<(Conn, Peer)>,
     left_at: Option<Instant>,
     cursor: (Option<DocId>, Vec<Sel>),
+    protocol: u16,
+    call: Option<CallInfo>,
+    posting: Option<Posting>,
+    voice: Allowance,
+    /// Gets what the shared terminal writes.
+    watches: bool,
 }
+
+/// How many pieces of a voice a member may still send: 50 a second are
+/// usual, and some more at once when they begin to speak.
+struct Allowance {
+    left: f32,
+    since: Instant,
+}
+
+impl Allowance {
+    const RATE: f32 = 70.0;
+    const MOST: f32 = 150.0;
+
+    fn new() -> Allowance {
+        Allowance {
+            left: Self::MOST,
+            since: Instant::now(),
+        }
+    }
+
+    fn take(&mut self) -> bool {
+        let now = Instant::now();
+        let more = (now - self.since).as_secs_f32() * Self::RATE;
+        (self.left, self.since) = ((self.left + more).min(Self::MOST), now);
+        let ok = self.left >= 1.0;
+        if ok {
+            self.left -= 1.0;
+        }
+        ok
+    }
+}
+
+/// The largest piece of a voice, the notes a member may bring, and the
+/// addresses of members that are kept.
+const MAX_VOICE: usize = 1400;
+const MAX_NOTES: usize = 8 << 20;
+pub const MAX_REACH: usize = 48;
 
 struct Doc {
     info: DocInfo,
+    /// Where it is in the shared folder.
+    path: Option<String>,
+    /// It opens only for those who ask for it, not for everybody.
+    quiet: bool,
     base: String,
     ops: Vec<Op>,
     version: BTreeMap<PersonId, u32>,
@@ -285,41 +168,92 @@ impl Doc {
 
 struct State {
     can_edit: bool,
+    /// The seal of the channel this is the hub of.
+    channel: Option<[u8; 16]>,
+    reach: Vec<IpAddr>,
+    /// Where the voices for the person who shares go.
+    ear: Ear,
+    project: Option<ProjectInfo>,
+    terminal: Option<TerminalInfo>,
     members: BTreeMap<PersonId, Member>,
     next: PersonId,
     docs: BTreeMap<DocId, Doc>,
     /// Connected, but has not said Hello; whether the invitation is the
     /// one in force.
-    waiting: BTreeMap<Conn, (mpsc::Sender<ToPeer>, bool, Instant)>,
+    waiting: BTreeMap<Conn, (Peer, bool, Instant)>,
     wake: Wake,
 }
 
 impl State {
-    fn run(mut self, inbox: mpsc::Receiver<Event>) {
-        loop {
-            match inbox.recv_timeout(Duration::from_secs(1)) {
-                Ok(Event::Connected(id, tx, current)) => {
-                    self.waiting.insert(id, (tx, current, Instant::now()));
-                }
-                Ok(Event::Message(conn, m)) => self.message(conn, m),
-                Ok(Event::Gone(conn)) => {
-                    self.waiting.remove(&conn);
-                    if let Some(id) = self.member_of(conn) {
+    /// The person who shares is its first participant: what the others send
+    /// arrives in `out`.
+    fn new(setup: &Setup, out: mpsc::Sender<ToPeer>, ear: Ear, wake: Wake) -> State {
+        let host = Member {
+            info: PersonInfo {
+                id: HOST,
+                name: clean_name(setup.name, "Host"),
+                host: true,
+                away: false,
+            },
+            token: secure::random(),
+            // (another type in the web app)
+            #[allow(clippy::useless_conversion)]
+            conn: Some((0, out.into())),
+            left_at: None,
+            cursor: (None, Vec::new()),
+            protocol: PROTOCOL,
+            call: None,
+            posting: None,
+            voice: Allowance::new(),
+            watches: false,
+        };
+        State {
+            can_edit: setup.can_edit,
+            channel: setup.channel,
+            reach: Vec::new(),
+            ear,
+            project: None,
+            terminal: None,
+            members: BTreeMap::from([(HOST, host)]),
+            next: HOST + 1,
+            docs: BTreeMap::new(),
+            waiting: BTreeMap::new(),
+            wake,
+        }
+    }
+
+    /// Takes in what happened. False when the session is over: then the
+    /// state is to be dropped.
+    fn event(&mut self, e: Event) -> bool {
+        match e {
+            Event::Connected(id, tx, current) => {
+                self.waiting.insert(id, (tx, current, Instant::now()));
+            }
+            Event::Message(conn, m) => self.message(conn, m),
+            Event::Gone(conn) => {
+                self.waiting.remove(&conn);
+                if let Some(id) = self.member_of(conn) {
+                    if self.channel.is_some() {
+                        // they come back as somebody new
+                        self.leave(id);
+                    } else {
                         self.away(id);
                     }
                 }
-                Ok(Event::Control(Control::Message(ToHub::Bye))) => {
-                    let over = "The session was ended by the person who shared.";
-                    self.others(HOST, &ToPeer::Ended(over.into()));
-                    // the connections close when everything is sent
-                    return;
-                }
-                Ok(Event::Control(c)) => self.control(c),
-                Err(mpsc::RecvTimeoutError::Timeout) => {}
-                Err(mpsc::RecvTimeoutError::Disconnected) => return,
             }
-            self.forget_the_lost();
+            Event::Control(Control::Message(ToHub::Bye)) => {
+                self.others(HOST, &ToPeer::Ended(OVER.into()));
+                return false;
+            }
+            Event::Control(Control::End(why)) => {
+                self.others(HOST, &ToPeer::Ended(why.into()));
+                return false;
+            }
+            Event::Control(c) => self.control(c),
+            Event::Tick => {}
         }
+        self.forget_the_lost();
+        true
     }
 
     fn member_of(&self, conn: Conn) -> Option<PersonId> {
@@ -344,6 +278,54 @@ impl State {
         }
     }
 
+    /// The guests whose NotepadEX knows shared folders.
+    fn with_folders(&self) -> impl Iterator<Item = PersonId> + '_ {
+        self.members
+            .iter()
+            .filter(|(id, m)| **id != HOST && m.protocol >= WITH_FOLDERS)
+            .map(|(id, _)| *id)
+    }
+
+    /// The guests whose NotepadEX knows shared terminals.
+    fn with_terminal(&self) -> impl Iterator<Item = PersonId> + '_ {
+        self.members
+            .iter()
+            .filter(|(id, m)| **id != HOST && m.protocol >= WITH_TERMINAL)
+            .map(|(id, _)| *id)
+    }
+
+    /// Tells somebody of the shared folder.
+    fn tell_project(&self, to: PersonId) {
+        self.send(to, ToPeer::Project(self.project.clone()));
+        let knows = self
+            .members
+            .get(&to)
+            .is_some_and(|m| m.protocol >= WITH_TERMINAL);
+        if let Some(p) = self.project.as_ref().filter(|_| knows) {
+            self.send(to, ToPeer::Folders(p.empty.clone()));
+        }
+    }
+
+    /// Whether terminal `id` is the one that is shared.
+    fn shares_terminal(&self, id: u32) -> bool {
+        self.terminal.as_ref().is_some_and(|t| t.id == id)
+    }
+
+    /// Sends a document, and before it where it is in the shared folder.
+    /// An older NotepadEX would open every quiet one: it gets none.
+    fn open(&self, to: PersonId, id: DocId, doc: &Doc, seen: Option<&Version>) {
+        let knows = self
+            .members
+            .get(&to)
+            .is_some_and(|m| m.protocol >= WITH_FOLDERS);
+        match &doc.path {
+            Some(path) if knows => self.send(to, ToPeer::Located(id, path.clone(), doc.quiet)),
+            _ if doc.quiet => return,
+            _ => {}
+        }
+        self.send(to, ToPeer::Opened(doc.state(id, seen)));
+    }
+
     fn away(&mut self, id: PersonId) {
         let Some(m) = self.members.get_mut(&id) else {
             return;
@@ -351,10 +333,103 @@ impl State {
         m.conn = None;
         m.left_at = Some(Instant::now());
         m.info.away = true;
+        m.watches = false;
+        let called = m.call.take().is_some();
         m.cursor = (None, Vec::new());
         let info = m.info.clone();
         self.others(id, &ToPeer::Person(info));
         self.others(id, &ToPeer::Cursor(id, None, Vec::new()));
+        if called {
+            self.to_callers(id, &ToPeer::Call(id, None));
+        }
+    }
+
+    /// Sends to everybody else whose NotepadEX knows calls.
+    fn to_callers(&self, but: PersonId, m: &ToPeer) {
+        for (id, member) in &self.members {
+            if *id != but && member.protocol >= WITH_CALLS {
+                self.send(*id, m.clone());
+            }
+        }
+    }
+
+    /// Passes a piece of a voice on to those in the call.
+    fn voice(&mut self, from: PersonId, piece: Vec<u8>) {
+        let Some(m) = self.members.get_mut(&from) else {
+            return;
+        };
+        if m.call.is_none() || piece.len() > MAX_VOICE || !m.voice.take() {
+            return;
+        }
+        for (id, m) in &self.members {
+            let hears = m.call.is_some_and(|c| !c.deafened);
+            if *id == from || !hears {
+                continue;
+            }
+            if *id == HOST {
+                self.ear.hear(from, piece.clone());
+            } else if let Some((_, tx)) = &m.conn {
+                let _ = tx.send(ToPeer::Voice(from, piece.clone()));
+            }
+        }
+    }
+
+    /// What only the members of a channel send. False when it is wrong.
+    fn channel(&mut self, id: PersonId, m: ToHub) -> bool {
+        let Some(seal) = self.channel else {
+            return true;
+        };
+        match m {
+            ToHub::Post(p) => {
+                let p = p.filter(|p| p.invitation.len() <= 4096).map(|p| Posting {
+                    about: clean_name(&p.about, "Shared documents"),
+                    ..p
+                });
+                if let Some(m) = self.members.get_mut(&id) {
+                    m.posting = p.clone();
+                }
+                self.to_callers(id, &ToPeer::Posted(id, p));
+            }
+            ToHub::Bring(notes) => {
+                let texts = notes.marks.iter().filter_map(|m| m.text.as_ref());
+                let size = notes.text.len() + texts.map(String::len).sum::<usize>();
+                if size + notes.marks.len() * 16 > MAX_NOTES {
+                    return false;
+                }
+                self.send(HOST, ToPeer::Brought(id, notes));
+            }
+            ToHub::Reach(new) => {
+                // the newest first
+                let old = std::mem::take(&mut self.reach);
+                for ip in new.into_iter().take(8).chain(old) {
+                    if !self.reach.contains(&ip) {
+                        self.reach.push(ip);
+                    }
+                }
+                self.reach.truncate(MAX_REACH);
+                let reach = ToPeer::Reach(self.reach.clone());
+                self.others(0, &reach);
+            }
+            ToHub::Rekey(token, who, keys) => {
+                if secure::seal(&token) != seal {
+                    return false;
+                }
+                if who != HOST {
+                    self.send(who, ToPeer::Ended(REMOVED.into()));
+                    self.leave(who);
+                }
+                // the one who is the hub and sent away is told last: the
+                // others are gone by then
+                for to in self.members.keys().filter(|to| **to != who) {
+                    self.send(*to, ToPeer::Rekeyed(keys.clone()));
+                }
+                if who == HOST {
+                    self.send(HOST, ToPeer::Ended(REMOVED.into()));
+                }
+            }
+            _ => {}
+        }
+        true
     }
 
     fn leave(&mut self, id: PersonId) {
@@ -379,27 +454,76 @@ impl State {
 
     fn control(&mut self, c: Control) {
         match c {
-            Control::Share(d) => {
+            Control::Share(d, path) => {
                 let doc = Doc {
                     info: d.info,
+                    quiet: path.is_some(),
+                    path,
                     base: d.base.unwrap_or_default(),
                     ops: d.ops,
                     version: BTreeMap::new(),
                 };
-                let state = doc.state(d.id, None);
+                for to in self.members.keys().filter(|to| **to != HOST) {
+                    self.open(*to, d.id, &doc, None);
+                }
                 self.docs.insert(d.id, doc);
-                self.others(HOST, &ToPeer::Opened(state));
             }
+            Control::Locate(id, path) => {
+                let Some(doc) = self.docs.get_mut(&id) else {
+                    return;
+                };
+                doc.path = Some(path.clone());
+                let quiet = doc.quiet;
+                for to in self.with_folders() {
+                    self.send(to, ToPeer::Located(id, path.clone(), quiet));
+                }
+            }
+            Control::Project(p) => {
+                self.project = p;
+                for to in self.with_folders() {
+                    self.tell_project(to);
+                }
+            }
+            Control::Terminal(t) => {
+                if t.as_ref().map(|t| t.id) != self.terminal.as_ref().map(|t| t.id) {
+                    self.members.values_mut().for_each(|m| m.watches = false);
+                }
+                self.terminal = t;
+                for to in self.with_terminal() {
+                    self.send(to, ToPeer::Terminal(self.terminal.clone()));
+                }
+            }
+            // (what is said of a terminal that was taken back meanwhile
+            // goes to nobody)
+            Control::Screen(id, ..) | Control::Output(id, _) if !self.shares_terminal(id) => {}
+            Control::Screen(_, Some(to), screen) => {
+                if let Some(m) = self.members.get_mut(&to) {
+                    m.watches = true;
+                    self.send(to, ToPeer::Output(screen));
+                }
+            }
+            Control::Screen(_, None, bytes) | Control::Output(_, bytes) => {
+                for (id, _) in self.members.iter().filter(|(_, m)| m.watches) {
+                    self.send(*id, ToPeer::Output(bytes.clone()));
+                }
+            }
+            Control::Answer(to, n, answer) => self.send(to, ToPeer::Answer(n, answer)),
             Control::Unshare(id) => {
                 self.docs.remove(&id);
                 self.others(HOST, &ToPeer::Closed(id));
             }
             Control::Remove(id) if id != HOST => {
-                let over = "The person who shares removed you from the session.";
-                self.send(id, ToPeer::Ended(over.into()));
+                self.send(id, ToPeer::Ended(REMOVED.into()));
                 self.leave(id);
             }
             Control::Remove(_) => {}
+            Control::Mark(id) => {
+                if let Some(d) = self.docs.get(&id) {
+                    let version = d.version.iter().map(|(a, b)| (*a, *b)).collect();
+                    self.to_callers(0, &ToPeer::Marked(id, version));
+                }
+            }
+            Control::End(_) => {}
             Control::Message(m) => self.message(0, m),
         }
     }
@@ -433,7 +557,46 @@ impl State {
                 }
             }
             ToHub::Bye => self.leave(id),
+            ToHub::Ask(n, ask) => {
+                let why = match &ask {
+                    _ if id == HOST => return,
+                    Ask::Close(_) | Ask::StopSearch => None,
+                    _ if self.project.is_none() => Some("No folder is shared any more."),
+                    ask if ask.changes() && !self.can_edit => Some("You can only watch."),
+                    _ => None,
+                };
+                match why {
+                    Some(why) => self.send(id, ToPeer::Answer(n, Answer::Failed(why.into()))),
+                    None => self.send(HOST, ToPeer::Asked(id, n, ask)),
+                }
+            }
+            ToHub::Call(call) => {
+                if let Some(m) = self.members.get_mut(&id) {
+                    m.call = call;
+                }
+                self.to_callers(id, &ToPeer::Call(id, call));
+            }
+            ToHub::Voice(piece) => self.voice(id, piece),
+            ToHub::Watch => {
+                if self.terminal.is_some() && id != HOST {
+                    self.send(HOST, ToPeer::Watches(id));
+                }
+            }
+            ToHub::Type(keys) => {
+                let open = self.can_edit && self.terminal.as_ref().is_some_and(|t| t.typing);
+                let sees = self.members.get(&id).is_some_and(|m| m.watches);
+                if open && sees && id != HOST && keys.len() <= MAX_TYPED {
+                    self.send(HOST, ToPeer::Typed(id, keys));
+                }
+            }
             ToHub::Ping | ToHub::Hello { .. } => {}
+            m => {
+                if !self.channel(id, m) {
+                    let over = "NotepadEX could not make sense of what it was sent.";
+                    self.send(id, ToPeer::Ended(over.into()));
+                    self.leave(id);
+                }
+            }
         }
     }
 
@@ -473,7 +636,7 @@ impl State {
         let refuse = |why: &str| {
             let _ = tx.send(ToPeer::Ended(why.into()));
         };
-        if protocol != PROTOCOL {
+        if !(OLDEST..=PROTOCOL).contains(&protocol) {
             return refuse(
                 "The other NotepadEX is another version: update both to the latest one.",
             );
@@ -514,6 +677,11 @@ impl State {
             conn: Some((conn, tx)),
             left_at: None,
             cursor: (None, Vec::new()),
+            protocol,
+            call: None,
+            posting: None,
+            voice: Allowance::new(),
+            watches: false,
         };
         self.members.insert(id, member);
         self.send(
@@ -528,19 +696,40 @@ impl State {
                     .filter(|m| m.info.id != id)
                     .map(|m| m.info.clone())
                     .collect(),
-                docs: self.docs.keys().copied().collect(),
+                docs: self
+                    .docs
+                    .iter()
+                    .filter(|(_, d)| !d.quiet || protocol >= WITH_FOLDERS)
+                    .map(|(id, _)| *id)
+                    .collect(),
             },
         );
+        if protocol >= WITH_FOLDERS {
+            self.tell_project(id);
+        }
+        if protocol >= WITH_TERMINAL {
+            self.send(id, ToPeer::Terminal(self.terminal.clone()));
+        }
         for (doc, d) in &self.docs {
             let seen = resume
                 .as_ref()
                 .and_then(|r| r.docs.iter().find(|(i, _)| i == doc))
                 .map(|(_, v)| v);
-            self.send(id, ToPeer::Opened(d.state(*doc, seen)));
+            self.open(id, *doc, d, seen);
         }
         for (other, m) in &self.members {
             if *other != id && m.cursor.0.is_some() {
                 self.send(id, ToPeer::Cursor(*other, m.cursor.0, m.cursor.1.clone()));
+            }
+        }
+        if protocol >= WITH_CALLS {
+            for (other, m) in self.members.iter().filter(|(other, _)| **other != id) {
+                if m.call.is_some() {
+                    self.send(id, ToPeer::Call(*other, m.call));
+                }
+                if m.posting.is_some() {
+                    self.send(id, ToPeer::Posted(*other, m.posting.clone()));
+                }
             }
         }
         self.others(id, &ToPeer::Person(info));
