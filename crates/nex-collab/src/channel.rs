@@ -20,7 +20,7 @@
 
 use crate::hub::{MOVED, OVER, REMOVED};
 use crate::relay::Yields;
-use crate::secure::{random, Secret};
+use crate::secure::{self, random, Secret};
 use crate::session::{answers, Event, Options, Session, VoiceLine};
 use crate::shared::Edits;
 use crate::wire::{
@@ -67,19 +67,6 @@ pub struct Channel {
 /// The invitation's content.
 type Card = ([u8; 16], String, Keys, Option<Relay>, Vec<IpAddr>);
 
-/// The hash of the token that proves who made a channel.
-pub fn seal(token: &[u8; 16]) -> [u8; 16] {
-    derive(b"NotepadEX channel seal\0", token)
-}
-
-fn derive<const N: usize>(what: &[u8], from: &[u8; 16]) -> [u8; N] {
-    let mut h = Sha256::new();
-    h.update(what);
-    h.update(from);
-    let hash = h.finalize();
-    std::array::from_fn(|i| hash[i])
-}
-
 impl Channel {
     pub fn new(name: &str, relay: Option<Relay>) -> Channel {
         let owner = random();
@@ -88,7 +75,7 @@ impl Channel {
             name: clean_name(name, "Channel"),
             keys: Keys {
                 secret: random(),
-                seal: seal(&owner),
+                seal: secure::seal(&owner),
             },
             relay,
             reach: Vec::new(),
@@ -180,14 +167,14 @@ impl Channel {
 
     /// The port that a hub of this channel tries first.
     fn port(&self) -> u16 {
-        let [a, b] = derive(b"NotepadEX channel port\0", &self.keys.secret);
+        let [a, b] = secure::derive(b"NotepadEX channel port\0", &self.keys.secret);
         // below the ports that systems hand out
         20_000 + u16::from_be_bytes([a, b]) % 12_000
     }
 
     /// What the hub shows the relay to get its room.
     fn room(&self) -> [u8; 32] {
-        derive(b"NotepadEX channel room\0", &self.keys.secret)
+        secure::derive(b"NotepadEX channel room\0", &self.keys.secret)
     }
 
     fn meeting(&self) -> Option<Meeting> {
@@ -487,7 +474,7 @@ impl Live {
         let owner = random();
         let keys = Keys {
             secret: random(),
-            seal: seal(&owner),
+            seal: secure::seal(&owner),
         };
         self.next_owner = Some(owner);
         self.tell(ToHub::Rekey(token, who, keys));
@@ -685,7 +672,15 @@ impl Live {
                     self.ended(&why, was_in, me, &others, &mut news);
                     return news;
                 }
-                Event::Project | Event::Answered(..) | Event::Asked(..) => {}
+                // of sessions with a folder or a terminal
+                Event::Project
+                | Event::Answered(..)
+                | Event::Asked(..)
+                | Event::Renamed(_)
+                | Event::Terminal
+                | Event::Output(_)
+                | Event::Watches(_)
+                | Event::Typed(..) => {}
             }
         }
         if self.is_hub() {
@@ -711,7 +706,7 @@ impl Live {
     fn rekeyed(&mut self, keys: Keys, news: &mut Vec<News>) {
         self.keep_text();
         let next = self.next_owner.take();
-        self.channel.owner = next.filter(|o| seal(o) == keys.seal);
+        self.channel.owner = next.filter(|o| secure::seal(o) == keys.seal);
         self.channel.keys = keys;
         news.push(News::Keep);
         let first = self.is_hub();

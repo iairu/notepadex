@@ -50,6 +50,9 @@ pub struct Terminal {
     /// Run Selection starts it.
     last: Option<Shell>,
     pub(super) store: super::saved::Store,
+    /// The shell that others see (crate::collab), and what the caption says
+    /// of it.
+    pub shared: Option<(u64, String)>,
 }
 
 /// Choose a shell: the shells of the machine (crate::shells), one picked
@@ -100,6 +103,12 @@ impl Terminal {
         }
         let id = self.tabs.get(self.tab)?.active;
         self.panes.get_mut(&id)
+    }
+
+    /// Shell `id`, while it runs.
+    pub fn running(&mut self, id: u64) -> Option<&mut Pane> {
+        let pane = self.panes.get_mut(&id)?;
+        (!pane.session.exited()).then_some(pane)
     }
 
     /// There is a terminal, or a task's output, to close.
@@ -441,6 +450,20 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 pub fn open_in(app: &mut App, ctx: &egui::Context, dir: PathBuf) {
     super::saved::bring_back(app, ctx);
     open_picker(app, Some(dir));
+}
+
+/// Starts a shell to share with others (crate::collab), in `dir` or where
+/// new ones start, and shows it. Returns its id.
+pub fn open_shared(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>) -> Option<u64> {
+    super::saved::bring_back(app, ctx);
+    let before = app.terminal.next_id;
+    start(app, ctx, dir, Place::Tab);
+    if app.terminal.next_id == before {
+        return None;
+    }
+    app.terminal.open = true;
+    app.terminal.focus = true;
+    Some(app.terminal.next_id)
 }
 
 /// The folder a new shell starts in: the active document's, else the first
@@ -962,6 +985,16 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             );
             resp.on_hover_text(tip).clicked()
         };
+        if let Some((_, label)) = &app.terminal.shared {
+            if button(
+                ui,
+                "Shared",
+                label,
+                "The others in the session see a terminal of yours. Click to stop sharing it",
+            ) {
+                command = Some(crate::collab::CMD_STOP_TERMINAL);
+            }
+        }
         if button(
             ui,
             "New",
@@ -1038,6 +1071,10 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 if n > 1 {
                     label.push_str(&format!(" ({n})"));
                 }
+                let shared = term.shared.as_ref().map(|s| s.0);
+                if shared.is_some_and(|id| tab.tree.panes().contains(&id)) {
+                    label.push_str(" - shared");
+                }
                 if term.showing.is_none() && term.picker.is_none() && term.tab == i {
                     label = format!("[{label}]");
                 }
@@ -1078,7 +1115,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         app.tab().view.focus = true;
     }
     if let Some(id) = command {
-        run(app, &ctx, id);
+        if crate::collab::handles(id) {
+            crate::collab::run(app, &ctx, id);
+        } else {
+            run(app, &ctx, id);
+        }
     }
 }
 
