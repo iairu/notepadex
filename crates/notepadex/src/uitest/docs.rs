@@ -396,9 +396,12 @@ impl Scene {
                 let dir = std::env::current_dir().unwrap();
                 rfd::script::answer_paths(args.iter().map(|a| dir.join(a)));
             }
-            // Cloud Sync, linked and with this many documents
+            // linked 1 notes shapes: Cloud Sync, linked and with this many
+            // documents and these synced folders
             "linked" => {
-                crate::cloud::pose_linked(self.ui().app(), number(&args[0]) as usize);
+                let dir = std::env::current_dir().unwrap();
+                let folders: Vec<PathBuf> = args[1..].iter().map(|a| dir.join(a)).collect();
+                crate::cloud::pose_linked(self.ui().app(), number(&args[0]) as usize, &folders);
                 self.ui().settle();
             }
             // debug Debugpy 5678 {"program": ...}: with the debug adapter

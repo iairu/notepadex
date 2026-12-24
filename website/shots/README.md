@@ -51,7 +51,7 @@ folder, and the working folder is the scene's own home, empty at the start.
 | `wait "Ready*"`, `gone "Loading*"` | Waits until something shows, or is gone |
 | `sleep 0.5`, `frames 5` | Lets time or frames pass |
 | `answer out.pdf` | Answers the next file dialog |
-| `linked 3` | Shows Cloud Sync as linked with that many documents |
+| `linked 1 notes shapes` | Shows Cloud Sync as linked, with that many documents and these synced folders, of which the first is on this device |
 | `debug Debugpy 18093 {…}` | Starts a debug session at a running adapter; `$PWD` in it is the scene's home |
 | `sessions` | Shows the sessions of other devices |
 | `swap` | Goes to a second NotepadEX, for two people who work together, and back |

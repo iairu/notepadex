@@ -1283,8 +1283,9 @@ pub fn demo_sessions(app: &mut App) {
 
 /// The window as it is when linked, for the pictures of the documentation.
 #[cfg(test)]
-pub fn pose_linked(app: &mut App, documents: usize) {
+pub fn pose_linked(app: &mut App, documents: usize, folders: &[std::path::PathBuf]) {
     let cloud = &mut app.cloud;
+    folders::pose(cloud, folders);
     cloud.status.linked = true;
     cloud.status.documents = documents;
     cloud.ready = true;
@@ -1297,6 +1298,7 @@ pub fn pose_linked(app: &mut App, documents: usize) {
                 sent: key(&tab.doc),
                 name: tab.untitled.clone(),
                 changed: None,
+                from_cloud: None,
             },
         );
     }

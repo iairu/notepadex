@@ -333,6 +333,31 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
     }
 }
 
+/// Folders in the window without a service, for the pictures of the
+/// documentation: the first is on this device, the others are not.
+#[cfg(test)]
+pub(super) fn pose(cloud: &mut Cloud, roots: &[PathBuf]) {
+    let info = |(i, root): (usize, &PathBuf)| {
+        let files = std::fs::read_dir(root).unwrap().flatten();
+        let sizes: Vec<u64> = files
+            .filter_map(|f| Some(f.metadata().ok()?.len()))
+            .collect();
+        FolderInfo {
+            id: i.to_string(),
+            name: root.file_name().unwrap().to_string_lossy().into_owned(),
+            device: "Laptop".into(),
+            files: sizes.len(),
+            bytes: sizes.iter().sum(),
+            here: (i == 0).then(|| nex_sync::FolderHere {
+                root: root.to_string_lossy().into_owned(),
+                state: FolderState::UpToDate,
+                problems: Vec::new(),
+            }),
+        }
+    };
+    cloud.folders.infos = roots.iter().enumerate().map(info).collect();
+}
+
 fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Option<Intent> {
     let mut intent = None;
     let id = || info.id.clone();
