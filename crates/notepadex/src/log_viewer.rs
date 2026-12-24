@@ -687,6 +687,8 @@ pub struct Logs {
     loaded: bool,
     /// Tabs already checked against "Open .log files in the log viewer".
     seen: HashSet<u64>,
+    /// Tabs of a session that are shown as logs from the next frame on.
+    restore: HashSet<u64>,
     /// The Highlight Rules window: the settings being edited.
     dialog: Option<Settings>,
 }
@@ -695,6 +697,21 @@ impl Logs {
     /// Whether the document of tab `id` is shown as a log.
     pub fn is_on(&self, id: u64) -> bool {
         self.views.contains_key(&id)
+    }
+
+    /// Whether tab `id` is shown as a log, or will be once the session is
+    /// back.
+    pub fn is_log(&self, id: u64) -> bool {
+        self.is_on(id) || self.restore.contains(&id)
+    }
+
+    /// Tab `id` is of a session, which had it as a log or not: "Open .log
+    /// files in the log viewer" does not decide again.
+    pub fn restore(&mut self, id: u64, log: bool) {
+        self.seen.insert(id);
+        if log && !self.is_on(id) {
+            self.restore.insert(id);
+        }
     }
 
     /// Whether a document shown as a log is read-only by itself, not only
@@ -1119,6 +1136,21 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             if name.is_some_and(|n| is_log_name(&n)) && !app.logs.is_on(id) {
                 open(app, ctx, i);
             }
+        }
+    }
+    for id in std::mem::take(&mut app.logs.restore) {
+        match app.tabs.iter().position(|t| t.id == id) {
+            // the text is in its clone: a log once it is used
+            Some(i) if app.tabs[i].split.shadow => {
+                app.logs.restore.insert(id);
+            }
+            Some(i) if !app.logs.is_on(id) => {
+                // (that is no reason for it to take the keyboard)
+                let focus = app.tabs[i].view.focus;
+                open(app, ctx, i);
+                app.tabs[i].view.focus = focus;
+            }
+            _ => {}
         }
     }
     if app.logs.views.is_empty() {
