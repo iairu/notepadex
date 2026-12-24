@@ -104,8 +104,7 @@ fn contents(ui: &mut Ui, v: &mut View, t: &Theme, tab_id: u64) -> Option<Picked>
     let here = rows
         .iter()
         .copied()
-        .filter(|i| matches!(&doc.outline[*i].goal, Some(Goal::Place(p)) if p.page <= v.current))
-        .next_back();
+        .rfind(|i| matches!(&doc.outline[*i].goal, Some(Goal::Place(p)) if p.page <= v.current));
     let mut picked = None;
     let mut toggled = None;
     egui::ScrollArea::vertical()

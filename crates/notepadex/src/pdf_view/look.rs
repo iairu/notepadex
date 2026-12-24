@@ -568,9 +568,9 @@ impl Widget {
             }
             let below = y - size * LEADING;
             if *chosen {
-                let _ = write!(
+                let _ = writeln!(
                     s,
-                    "q 0.6 0.757 0.855 rg {} {} {} {} re f Q\n",
+                    "q 0.6 0.757 0.855 rg {} {} {} {} re f Q",
                     num(pad / 2.0),
                     num(below),
                     num(w - pad),
