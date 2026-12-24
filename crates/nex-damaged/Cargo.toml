@@ -1,0 +1,29 @@
+[package]
+name = "nex-damaged"
+description = "Damages files on purpose, to test that NotepadEX's file readers fail with an error and not with a crash"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+nex-convert = { path = "../nex-convert" }
+nex-core = { path = "../nex-core" }
+nex-data = { path = "../nex-data" }
+nex-diagram = { path = "../nex-diagram" }
+nex-ext = { path = "../nex-ext", features = ["net"] }
+nex-http = { path = "../nex-http" }
+nex-kernel = { path = "../nex-kernel" }
+nex-log = { path = "../nex-log" }
+nex-redraw = { path = "../nex-redraw" }
+nex-session = { path = "../nex-session" }
+nex-spell = { path = "../nex-spell" }
+nex-syntax = { path = "../nex-syntax" }
+nex-umlet = { path = "../nex-umlet" }
+nex-xlsx = { path = "../nex-xlsx" }
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
+
+# Its own main: each reader runs in a process of its own (src/run.rs).
+[[test]]
+name = "readers"
+harness = false

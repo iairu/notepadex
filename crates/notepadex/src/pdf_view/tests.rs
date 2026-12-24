@@ -482,3 +482,17 @@ fn no_other_command_has_the_same_number() {
         assert!(handles(id) && !crate::scripts::handles(id));
     }
 }
+
+/// Reads a damaged file as the viewer does (src/damaged.rs); whether it
+/// could be opened.
+pub fn read_damaged(bytes: &[u8]) -> bool {
+    let Ok(d) = open(bytes.to_vec()) else {
+        return false;
+    };
+    for page in 0..d.sizes.len().min(3) {
+        page_text(&d.pdf, page);
+        content::extras(&d.pdf, &d.places, page);
+        render_page(&d.pdf, page, 0.2);
+    }
+    true
+}

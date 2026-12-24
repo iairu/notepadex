@@ -58,6 +58,30 @@ its own. Changed Excel workbooks that are in no file yet (`workbooks`) and the l
 - Texts in `recovered` and `saves`, which are there to be opened by hand or for a moment only, are not
   encrypted, nor are file names.
 
+## Settings
+
+NotepadEX keeps good copies of `config.xml` (Preferences and the View menu), `shortcuts.xml` (shortcuts,
+macros and Run commands), the Style Configurator's changes, `settings.json` and the same files of each
+[profile](PROFILES.md). They are in `good-copies` in the settings folder of this computer, also when
+Preferences > Cloud & Link keeps the settings elsewhere. There is one copy for each day a file changed
+on, and the last five are kept.
+
+- **A damaged file** is replaced with its newest copy at the next start, or when NotepadEX next reads or
+  writes it. A message says so. What was in the damaged file is kept beside the copies as
+  `damaged-....xml`. Without a copy, the defaults apply.
+- **A mistake made while editing `config.xml` or `shortcuts.xml` by hand** counts as damage if the file
+  is no longer valid XML. The message names your version, so you can correct it and put it back.
+- **A mistake in `settings.json`** does not. NotepadEX says what is wrong and leaves the file to you. It
+  restores the file only if it has bytes that are not text.
+- **A file that can't be read for a moment**, because another program holds it or a network drive is
+  away, is never overwritten. The newest copy applies until then, and changed preferences are written as
+  soon as the file can be read again.
+- **Deleting a file** resets those settings, as before. No copy is restored.
+
+To go back to an earlier day yourself, close NotepadEX and copy that day's file over the one in the
+settings folder. The copies of `config.xml` leave out the GitHub token and the webhook address of
+Preferences > Integrations. The web app keeps no copies.
+
 ## When a part of NotepadEX fails
 
 An error in a panel, a dialog, a command or the editor of one tab stops only that part. After

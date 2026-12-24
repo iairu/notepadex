@@ -362,7 +362,8 @@ async fn children<P: Platform>(
 }
 
 /// Lists the whole folder: documents one level down, session manifests
-/// and settings files two levels down, synced folders all the way.
+/// and settings files two levels down, synced folders and encrypted files
+/// all the way.
 async fn walk<P: Platform>(
     platform: &P,
     token: &str,
@@ -380,9 +381,11 @@ async fn walk<P: Platform>(
             if item.get("folder").is_some() {
                 let deeper = folder.eq_ignore_ascii_case("/sessions")
                     || folder.eq_ignore_ascii_case("/settings");
-                let synced = path
-                    .get(..9)
-                    .is_some_and(|p| p.eq_ignore_ascii_case("/folders/"));
+                let below = |top: &str| {
+                    path.get(..top.len())
+                        .is_some_and(|p| p.eq_ignore_ascii_case(top))
+                };
+                let synced = below("/folders/") || below("/encrypted/");
                 if depth == 0 || (depth == 1 && deeper) || (synced && depth < MAX_DEPTH) {
                     folders.push((path, depth + 1));
                 }
@@ -510,17 +513,41 @@ pub(crate) async fn delete<P: Platform>(
     token: &str,
     path: &str,
 ) -> Result<(), SyncError> {
+    delete_if(platform, token, path, None).await
+}
+
+/// Deletes a file if it still has this revision.
+pub(crate) async fn delete_revision<P: Platform>(
+    platform: &P,
+    token: &str,
+    path: &str,
+    etag: &str,
+) -> Result<(), SyncError> {
+    delete_if(platform, token, path, Some(etag)).await
+}
+
+async fn delete_if<P: Platform>(
+    platform: &P,
+    token: &str,
+    path: &str,
+    etag: Option<&str>,
+) -> Result<(), SyncError> {
+    let mut headers = vec![("Authorization".into(), format!("Bearer {token}"))];
+    if let Some(etag) = etag {
+        headers.push(("If-Match".into(), etag.to_owned()));
+    }
     let response = platform
         .http(HttpRequest {
             method: "DELETE",
             url: item_url(path),
-            headers: vec![("Authorization".into(), format!("Bearer {token}"))],
+            headers,
             body: Vec::new(),
         })
         .await
         .map_err(SyncError::Network)?;
     match response.status {
         200 | 204 | 404 => Ok(()),
+        412 => Err(conflict()),
         _ => Err(fail(&response)),
     }
 }

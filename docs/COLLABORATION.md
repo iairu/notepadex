@@ -7,8 +7,24 @@ It is in the desktop app for Windows, macOS and Linux, under **File > Collaborat
 ## Sharing
 
 1. Open the document and choose **File > Collaborate > Share This Document…**.
-2. Check the name the others will see, whether they can edit or only watch, and whether people on the internet may join, then press **Share**.
+2. Check the name the others will see, whether they can edit or only watch, whether people on the internet may join, and how long invitations last, then press **Share**.
 3. Press **Copy Invitation** and send the line that starts with `notepadex-share:` to the others, by chat or mail.
+4. When somebody comes with it, NotepadEX asks you. Press **Let In** or **Decline**.
+
+### Letting people in
+
+Nobody gets into a session before you let them in. Until then they see that they are waiting, and get nothing: no text, no names of files or people.
+
+- The name in the question is what the other person typed. If you do not expect them, ask them another way, or decline.
+- Somebody who loses the connection for less than three minutes comes back without a question. After that, or after leaving, you are asked again.
+- A question that nobody answers ends after ten minutes. Up to eight people can wait at once.
+- An older version of NotepadEX says "Joining the session…" while it waits.
+
+An invitation expires: after one hour, or after the 15 minutes, 8 hours or 1 day chosen under **Invitations expire after**. The time starts anew whenever you press **Copy Invitation**, and the Collaborate window says how much is left. Once it has expired, **Copy Invitation** makes a new one. **New Invitation** makes one at once, and those sent before let nobody in any more, for example when somebody you declined keeps asking. Those who are in the session stay in all these cases.
+
+A session that is shown to a [channel](#channels) asks you as well, and the channel always has an invitation that works.
+
+### In the session
 
 **Share This Document…** on another document adds it to the same session. The Collaborate window (also a click on the names in the status bar) lists the people and the documents, stops sharing a document, removes somebody and ends the session. After somebody is removed, invitations sent before no longer work for anybody new; copy a new one.
 
@@ -69,7 +85,7 @@ The session lives in the page: it ends when you close or reload it, so keep it o
 
 ## Joining
 
-Choose **File > Collaborate > Join Session…**, paste the invitation and press **Join**. The shared documents open in tabs. They are in no file on your computer: save one to keep a copy. A shared document you close can be opened again from the Collaborate window while the session lasts, and when the session ends the open ones stay as your own unsaved documents.
+Choose **File > Collaborate > Join Session…**, paste the invitation and press **Join**. The person who shares is asked whether to let you in; then the shared documents open in tabs. They are in no file on your computer: save one to keep a copy. A shared document you close can be opened again from the Collaborate window while the session lasts, and when the session ends the open ones stay as your own unsaved documents.
 
 ## Together
 
@@ -153,11 +169,11 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 
 ## Security
 
-- An invitation holds the addresses of the computer that shares and a random 128-bit secret made for the session. Whoever has it can join, so send it only to people you trust.
-- Connections use the Noise protocol (`Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s`) with that secret: nobody without the invitation can connect, read along or change anything.
+- An invitation holds the addresses of the computer that shares and a random 128-bit secret made for the session. Whoever has it can ask to join until it expires, so send it only to people you trust. The computer that shares checks both, that the invitation has not expired and that somebody was let in, and sends nothing of the session before.
+- Connections use the Noise protocol (`Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s`) with that secret: nobody without the invitation can connect, read along or change anything, or even ask to be let in.
 - That holds for a relay, too: the encryption is between the participants, and the secret never goes to the relay. It sees the internet addresses of those who connect, when, and how much they send. It could cut a connection, but not read or change what is sent. It keeps no log.
 - Voices are encrypted like everything else. The computer of the person who shares passes them on and could listen in, as it takes part in the session anyway; a relay cannot. Nothing is recorded.
-- The invitation of a channel is the key to it for good, not only for one session. Everybody who has it can come in at any time. The keys and your copy of the notes are in `channels.sealed` in the configuration folder, encrypted with a key in the system's credential store. Without a credential store, with a folder chosen with `-settingsDir`, and with the settings in a cloud folder (Preferences > Cloud & Link), which other computers read too, they are in `channels.json`, not encrypted.
+- The invitation of a channel is the key to it for good, not only for one session. Everybody who has it can come in at any time, and nobody is asked. The keys and your copy of the notes are in `channels.sealed` in the configuration folder, encrypted with a key in the system's credential store. Without a credential store, with a folder chosen with `-settingsDir`, and with the settings in a cloud folder (Preferences > Cloud & Link), which other computers read too, they are in `channels.json`, not encrypted.
 - "Only watch" is enforced by the computer that shares.
 - So is what a shared folder gives away: every file that somebody asks for is looked up in the list made there, and links are checked again when it is opened. Whoever can edit can change the files of the folder, also those that you run later, such as build scripts: share it only with people you trust, or let them only watch.
 - Creating, renaming and deleting go by the same list, and names that lead out of the folder are refused.
@@ -168,4 +184,4 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 
 Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`, with `hub/native.rs` and `hub/web.rs` for the desktop and the web app), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app) and the messages (`wire.rs`), and the channels (`channel.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, `collab/panel.rs` is the Shared Project panel, and `collab/terminal.rs` the shared terminal.
 
-`NOTEPADEX_COLLAB_SHARE=file` shares the document opened at the start and writes the invitation to `file`, and with `NOTEPADEX_COLLAB_FOLDER=folder` shares that folder instead; `NOTEPADEX_COLLAB_JOIN=file` joins with it. Together with `NOTEPADEX_CONFIG_DIR` they run several people on one computer, for tests.
+`NOTEPADEX_COLLAB_SHARE=file` shares the document opened at the start and writes the invitation to `file`, and with `NOTEPADEX_COLLAB_FOLDER=folder` shares that folder instead; `NOTEPADEX_COLLAB_JOIN=file` joins with it, once it is let in in the window of the one who shares. Together with `NOTEPADEX_CONFIG_DIR` they run several people on one computer, for tests.

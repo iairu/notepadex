@@ -30,6 +30,8 @@ pub struct AgentSpec {
     pub command: String,
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
+    /// The keys among these that are kept apart (see [`super::keep`]).
+    pub saved: super::keep::Saved,
 }
 
 impl AgentSpec {
@@ -39,22 +41,26 @@ impl AgentSpec {
         if name.is_empty() || command.is_empty() {
             return None;
         }
+        let mut saved = Vec::new();
+        let args = super::keep::read_args(&v["args"], &mut saved);
+        let env = super::keep::read_env(&v["env"], &mut saved);
         Some(AgentSpec {
             id: format!("custom:{name}"),
             name,
             command,
-            args: super::context_servers::strings(&v["args"]),
-            env: super::context_servers::env_of(&v["env"]),
+            args,
+            env,
+            saved,
         })
     }
 
     pub fn to_json(&self) -> Value {
-        let env: serde_json::Map<String, Value> = self
-            .env
-            .iter()
-            .map(|(k, v)| (k.clone(), json!(v)))
-            .collect();
-        json!({ "name": self.name, "command": self.command, "args": self.args, "env": env })
+        json!({
+            "name": self.name,
+            "command": self.command,
+            "args": super::keep::args_json(&self.args, &self.saved),
+            "env": super::keep::env_json(&self.env, &self.saved),
+        })
     }
 
     /// What its command line and variables say, for the files they name.
@@ -64,7 +70,10 @@ impl AgentSpec {
     }
 
     pub fn command_line(&self) -> String {
-        super::rpc::join_command(&self.command, &self.args)
+        super::rpc::join_command(
+            &self.command,
+            &super::keep::shown_args(&self.args, &self.saved),
+        )
     }
 }
 
@@ -79,6 +88,7 @@ pub fn presets() -> Vec<AgentSpec> {
             command: s("npx"),
             args: vec![s("-y"), s("@zed-industries/claude-agent-acp")],
             env: Vec::new(),
+            saved: Vec::new(),
         },
         AgentSpec {
             id: s("gemini"),
@@ -86,6 +96,7 @@ pub fn presets() -> Vec<AgentSpec> {
             command: s("gemini"),
             args: vec![s("--acp")],
             env: Vec::new(),
+            saved: Vec::new(),
         },
         AgentSpec {
             id: s("codex"),
@@ -93,6 +104,7 @@ pub fn presets() -> Vec<AgentSpec> {
             command: s("npx"),
             args: vec![s("-y"), s("@zed-industries/codex-acp")],
             env: Vec::new(),
+            saved: Vec::new(),
         },
     ]
 }
@@ -1270,6 +1282,7 @@ mod tests {
             command: "goose".into(),
             args: vec!["acp".into()],
             env: vec![],
+            saved: vec![],
         };
         assert_eq!(AgentSpec::from_json(&a.to_json()), Some(a.clone()));
         assert_eq!(find(std::slice::from_ref(&a), "custom:Goose"), Some(a));

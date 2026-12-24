@@ -34,6 +34,7 @@ pub mod context_servers;
 mod copies;
 pub mod inline;
 mod jobs;
+mod keep;
 pub mod ollama;
 pub mod providers;
 pub mod reach;
@@ -325,7 +326,30 @@ impl Settings {
         crate::settings_json::stores::read(FILE)
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .map(|v| Settings::from_json(&v))
+            .map(Settings::secured)
             .unwrap_or_default()
+    }
+
+    /// Moves the keys that are still in `agent.json` out of it. What the
+    /// user wrote into `settings.json` stays as it is written there.
+    fn secured(mut self) -> Settings {
+        let root = crate::settings_json::root();
+        let by_hand = |key: &str| root["agent"].get(key).is_some_and(|v| !v.is_null());
+        let mut moved = false;
+        if !by_hand("external_agents") {
+            for a in &mut self.agents {
+                moved |= keep::secure(&a.args, &a.env, &mut a.saved);
+            }
+        }
+        if !by_hand("context_servers") {
+            for s in &mut self.servers {
+                moved |= keep::secure(&s.args, &s.env, &mut s.saved);
+            }
+        }
+        if moved {
+            self.save();
+        }
+        self
     }
 
     fn save(&self) {
@@ -2968,6 +2992,20 @@ fn rules_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     );
 }
 
+/// The keys of a program that could not be read.
+fn missing_ui(ui: &mut Ui, missing: &[String]) {
+    if missing.is_empty() {
+        return;
+    }
+    let text = format!(
+        "{}: could not be read from {}. If it stays so, remove this and add it again with the key.",
+        missing.join(", "),
+        crate::passwords::store_name()
+    );
+    let colour = ui.visuals().error_fg_color;
+    ui.add(egui::Label::new(RichText::new(text).small().color(colour)).wrap());
+}
+
 /// Agent Settings > External agents.
 fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     let tr = |s: &str| crate::native_lang::ui(s).into_owned();
@@ -2997,6 +3035,7 @@ fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 remove = Some(i - presets);
             }
         });
+        missing_ui(ui, &keep::missing(&spec.args, &spec.env, &spec.saved));
         if let Some(acp::ConnState::Failed(e)) = a.connections.get(&spec.id).map(|c| &c.state) {
             ui.add(
                 egui::Label::new(
@@ -3010,7 +3049,7 @@ fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     }
     if let Some(i) = remove {
         let id = a.settings.agents[i].id.clone();
-        a.settings.agents.remove(i);
+        keep::forget(&a.settings.agents.remove(i).saved);
         if a.settings.external == id {
             a.settings.external.clear();
         }
@@ -3037,13 +3076,16 @@ fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         if ui.add_enabled(ok, egui::Button::new(tr("Add"))).clicked() {
             let name = std::mem::take(name).trim().to_string();
             line.clear();
-            a.settings.agents.push(acp::AgentSpec {
+            let mut spec = acp::AgentSpec {
                 id: format!("custom:{name}"),
                 name,
                 command: argv[0].clone(),
                 args: argv[1..].to_vec(),
                 env: Vec::new(),
-            });
+                saved: Vec::new(),
+            };
+            keep::secure(&spec.args, &spec.env, &mut spec.saved);
+            a.settings.agents.push(spec);
             actions.push(Action::SaveSettings);
         }
     });
@@ -3070,7 +3112,10 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         ui.horizontal_wrapped(|ui| {
             changed |= ui
                 .checkbox(&mut cfg.enabled, &cfg.name)
-                .on_hover_text(rpc::join_command(&cfg.command, &cfg.args))
+                .on_hover_text(rpc::join_command(
+                    &cfg.command,
+                    &keep::shown_args(&cfg.args, &cfg.saved),
+                ))
                 .changed();
             match running.map(|s| (&s.status, &s.tools)) {
                 Some((context_servers::Status::Ready, tools)) => {
@@ -3097,6 +3142,7 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 remove = Some(i);
             }
         });
+        missing_ui(ui, &keep::missing(&cfg.args, &cfg.env, &cfg.saved));
         if let Some(context_servers::Status::Failed(e)) = running.map(|s| &s.status) {
             ui.add(
                 egui::Label::new(
@@ -3109,7 +3155,7 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         }
     }
     if let Some(i) = remove {
-        a.settings.servers.remove(i);
+        keep::forget(&a.settings.servers.remove(i).saved);
         changed = true;
     }
     let (name, line, env) = &mut a.new_server;
@@ -3144,13 +3190,16 @@ fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 .iter()
                 .any(|s| s.name.eq_ignore_ascii_case(name.trim()));
         if ui.add_enabled(ok, egui::Button::new(tr("Add"))).clicked() {
-            a.settings.servers.push(context_servers::ServerConfig {
+            let mut server = context_servers::ServerConfig {
                 name: std::mem::take(name).trim().to_string(),
                 command: argv[0].clone(),
                 args: argv[1..].to_vec(),
                 env: rpc::parse_env(env),
+                saved: Vec::new(),
                 enabled: true,
-            });
+            };
+            keep::secure(&server.args, &server.env, &mut server.saved);
+            a.settings.servers.push(server);
             line.clear();
             env.clear();
             changed = true;
@@ -3896,12 +3945,14 @@ mod tests {
                 command: "goose".into(),
                 args: vec!["acp".into()],
                 env: vec![],
+                saved: vec![],
             }],
             servers: vec![context_servers::ServerConfig {
                 name: "github".into(),
                 command: "npx".into(),
                 args: vec!["-y".into(), "@modelcontextprotocol/server-github".into()],
                 env: vec![("GITHUB_TOKEN".into(), "t".into())],
+                saved: vec![],
                 enabled: true,
             }],
             rules: false,
