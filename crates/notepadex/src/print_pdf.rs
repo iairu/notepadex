@@ -139,7 +139,7 @@ fn load(file: FontFile) -> Option<Loaded> {
     })
 }
 
-fn face(file: &FontFile) -> Option<rustybuzz::ttf_parser::Face<'_>> {
+pub(crate) fn face(file: &FontFile) -> Option<rustybuzz::ttf_parser::Face<'_>> {
     let mut face = rustybuzz::ttf_parser::Face::parse((*file.data).as_ref(), file.index).ok()?;
     for (tag, value) in &file.coords {
         face.set_variation(rustybuzz::ttf_parser::Tag::from_bytes(tag), *value);

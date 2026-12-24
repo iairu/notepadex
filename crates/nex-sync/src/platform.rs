@@ -50,6 +50,11 @@ pub trait Platform {
     }
     /// Forgets the content kept for one document, or for all of them.
     fn drop_base(&self, _id: Option<&str>) {}
+    /// The files of synced folders, where the host has any (the browser
+    /// has not).
+    fn folders(&self) -> Option<&dyn crate::FolderHost> {
+        None
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

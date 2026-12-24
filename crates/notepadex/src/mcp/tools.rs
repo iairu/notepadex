@@ -602,7 +602,7 @@ fn as_in_document(doc_text: &str, text: &str) -> String {
     }
 }
 
-fn replace_text(doc: &mut Document, args: &Value) -> Result<String, String> {
+pub fn replace_text(doc: &mut Document, args: &Value) -> Result<String, String> {
     let old = string(args, "old_text")?;
     let new = string(args, "new_text")?;
     let all = args

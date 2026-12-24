@@ -26,6 +26,8 @@ mod bidi;
 mod boost_regex;
 mod brackets;
 mod breadcrumbs;
+#[cfg(not(target_arch = "wasm32"))]
+mod build_errors;
 mod bundled_plugins;
 mod canvas;
 mod chrome;
