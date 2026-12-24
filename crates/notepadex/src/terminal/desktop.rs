@@ -2,6 +2,7 @@
 //! tasks, and the commands of View > Terminal.
 
 use super::layout::{neighbour, Node, BAR};
+use super::screen::Screen;
 use super::session::{Session, Size};
 use super::view::{Act, Pane};
 use super::*;
@@ -10,6 +11,7 @@ use crate::shells::{Kind, Shell};
 use egui::{pos2, Align2, FontId, Rect, Sense, Stroke, Ui};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 /// The terminal's name in the docking manager.
 const DOCK_KEY: &str = "terminal";
@@ -39,6 +41,7 @@ pub struct Terminal {
     /// Tasks run in terminals of their own (crate::tasks), the latest
     /// last.
     tasks: Vec<TaskTerminal>,
+    next_task: u64,
     /// The task terminal shown, else the shells.
     showing: Option<usize>,
     /// The list of shells a new terminal offers, while it is shown.
@@ -67,6 +70,7 @@ impl Picker {
 
 /// A task running, or run, in a terminal of its own.
 struct TaskTerminal {
+    id: u64,
     label: String,
     /// The command line, shown in the caption's tooltip.
     command: String,
@@ -174,7 +178,8 @@ impl Terminal {
 
 /// Starts a task in a terminal of its own: `argv` in `cwd` with `env`.
 /// A finished terminal of the same label is reused unless `new_terminal`;
-/// one still running is shown again unless `concurrent`.
+/// one still running is shown again unless `concurrent`. Returns its id,
+/// and whether it was started now.
 #[allow(clippy::too_many_arguments)]
 pub fn spawn_task(
     app: &mut App,
@@ -188,7 +193,7 @@ pub fn spawn_task(
     hide: crate::tasks::Hide,
     new_terminal: bool,
     concurrent: bool,
-) -> Result<(), String> {
+) -> Result<(u64, bool), String> {
     use crate::tasks::Reveal;
     let t = &mut app.terminal;
     if !concurrent {
@@ -202,11 +207,14 @@ pub fn spawn_task(
                 t.open = true;
                 t.focus = reveal == Reveal::Always;
             }
-            return Ok(());
+            return Ok((t.tasks[i].id, false));
         }
     }
     let session = Session::program(ctx, cwd, t.size, &argv, &env)?;
+    t.next_task += 1;
+    let id = t.next_task;
     let task = TaskTerminal {
+        id,
         label: label.to_string(),
         command: command.to_string(),
         pane: Pane::new(session, None),
@@ -244,12 +252,18 @@ pub fn spawn_task(
         t.open = true;
         t.focus = reveal == Reveal::Always;
     }
-    Ok(())
+    Ok((id, true))
+}
+
+/// The screen of task terminal `id`, for what reads its output.
+pub fn task_screen(app: &App, id: u64) -> Option<Arc<Mutex<Screen>>> {
+    let k = app.terminal.tasks.iter().find(|k| k.id == id)?;
+    Some(k.pane.session.shared())
 }
 
 /// Notes the tasks that ended, and closes those that hide when they do.
-/// Returns the labels and exit codes of those that ended this frame.
-pub fn poll_tasks(app: &mut App) -> Vec<(String, i32)> {
+/// Returns the ids, labels and exit codes of those that ended this frame.
+pub fn poll_tasks(app: &mut App) -> Vec<(u64, String, i32)> {
     use crate::tasks::Hide;
     let mut ended = Vec::new();
     let t = &mut app.terminal;
@@ -257,21 +271,18 @@ pub fn poll_tasks(app: &mut App) -> Vec<(String, i32)> {
         if k.exit.is_none() {
             if let Some(code) = k.pane.session.exit_code() {
                 k.exit = Some(code);
-                ended.push((k.label.clone(), code));
+                ended.push((k.id, k.label.clone(), code));
             }
         }
     }
-    let shown = t
-        .showing
-        .and_then(|i| t.tasks.get(i))
-        .map(|k| k.label.clone());
+    let shown = t.showing.and_then(|i| t.tasks.get(i)).map(|k| k.id);
     t.tasks.retain(|k| {
         !matches!(
             (k.exit, k.hide),
             (Some(_), Hide::Always) | (Some(0), Hide::OnSuccess)
         )
     });
-    t.showing = shown.and_then(|l| t.tasks.iter().position(|k| k.label == l));
+    t.showing = shown.and_then(|id| t.tasks.iter().position(|k| k.id == id));
     ended
 }
 

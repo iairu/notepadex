@@ -203,6 +203,7 @@ pub(crate) async fn upload<P: Platform>(
     bytes: &[u8],
 ) -> Result<FileMeta, SyncError> {
     let mode = match mode {
+        WriteMode::Create => json!("add"),
         WriteMode::Overwrite => json!("overwrite"),
         WriteMode::Update(rev) => json!({ ".tag": "update", "update": rev }),
     };

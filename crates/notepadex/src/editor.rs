@@ -104,6 +104,9 @@ pub struct ViewState {
     pub virtual_space: Option<(usize, usize)>,
     /// Where dragged selected text would be dropped.
     pub drop_at: Option<usize>,
+    /// The headings and functions of the document, for the screen reader's
+    /// text of the web app (crate::a11y_web, set before each frame).
+    pub headings: Option<std::sync::Arc<crate::a11y_text::Headings>>,
     /// What Notepad++ plugins drew on the view (crate::npp, set before
     /// each frame): indicator looks and line markers.
     pub plugin: Option<std::sync::Arc<PluginDecor>>,
@@ -163,6 +166,13 @@ pub struct ViewState {
     /// An AI completion offered at the caret (crate::ai_complete), shown
     /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
     pub ghost: Option<Ghost>,
+    /// The edit predicted to come next, maybe elsewhere in the document
+    /// (crate::ai_complete): Tab goes there, Tab again makes it, Esc drops
+    /// it.
+    pub next_edit: Option<NextEdit>,
+    /// A predicted edit was made, or a completion dropped with Esc: now is
+    /// the time to ask for the next edit.
+    pub ask_next_edit: bool,
     /// Vim mode's Normal and Visual modes: a block caret on the
     /// character (crate::vim, set every frame).
     pub vim_block: bool,
@@ -250,6 +260,7 @@ pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
     };
     let part: String = g.text.chars().take(n).collect();
     let rest: String = g.text.chars().skip(n).collect();
+    let part = part.replace('\n', doc.eol.as_str());
     doc.begin_undo_group();
     doc.insert(&part);
     doc.end_undo_group();
@@ -262,6 +273,84 @@ pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
             text: rest,
         });
     }
+}
+
+/// A change of a stretch of the text, in characters; `text` has "\n" line
+/// breaks.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextEdit {
+    pub start: usize,
+    pub end: usize,
+    pub text: String,
+}
+
+/// A predicted edit, not yet in the document.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NextEdit {
+    pub edit: TextEdit,
+    /// Those to offer after it, further on in the document.
+    pub more: Vec<TextEdit>,
+    /// The document revision and the caret it was made for: any other edit
+    /// or move drops it.
+    pub revision: u64,
+    pub caret: usize,
+}
+
+impl NextEdit {
+    pub fn live(&self, doc: &Document, view: &ViewState) -> bool {
+        self.revision == doc.revision()
+            && doc.sel.is_empty()
+            && doc.sel.caret == self.caret
+            && !doc.has_multiple()
+            && !view.read_only
+            && view.rect.is_none()
+            && view.preedit.is_empty()
+            && view.lsp.completion.is_none()
+            && view.popups.list.is_none()
+    }
+
+    /// The caret is on one of the lines it changes: Tab makes it.
+    pub fn at_caret(&self, doc: &Document) -> bool {
+        let line = doc.line_of(self.caret);
+        (doc.line_of(self.edit.start)..=doc.line_of(self.edit.end)).contains(&line)
+    }
+}
+
+/// Tab on a predicted edit: goes to it, or makes it as one undo step when
+/// the caret is there, and offers the one after it.
+pub fn take_next_edit(doc: &mut Document, view: &mut ViewState) {
+    let Some(mut n) = view.next_edit.take() else {
+        return;
+    };
+    view.desired_col = None;
+    view.reveal_caret = true;
+    if !n.at_caret(doc) {
+        doc.set_caret(n.edit.start, false);
+        n.caret = doc.sel.caret;
+        view.next_edit = Some(n);
+        return;
+    }
+    let (start, end) = (n.edit.start, n.edit.end);
+    let text = n.edit.text.replace('\n', doc.eol.as_str());
+    let before = doc.len_chars();
+    doc.begin_undo_group();
+    doc.replace_range(start, end, &text);
+    doc.end_undo_group();
+    let after = doc.len_chars();
+    if n.more.is_empty() {
+        view.ask_next_edit = true;
+        return;
+    }
+    for e in &mut n.more {
+        if e.start >= end {
+            e.start = e.start + after - before;
+            e.end = e.end + after - before;
+        }
+    }
+    n.edit = n.more.remove(0);
+    n.revision = doc.revision();
+    n.caret = doc.sel.caret;
+    view.next_edit = Some(n);
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -2387,6 +2476,17 @@ fn show_editor(
                             continue;
                         } else if key == Key::Escape && view.lsp.calltip.is_none() {
                             view.ghost = None;
+                            view.ask_next_edit = true;
+                            dismissed = true;
+                            continue;
+                        }
+                    } else if view.next_edit.as_ref().is_some_and(|n| n.live(doc, view)) {
+                        // a predicted edit
+                        if key == Key::Tab && plain && !modifiers.shift {
+                            take_next_edit(doc, view);
+                            continue;
+                        } else if key == Key::Escape && view.lsp.calltip.is_none() {
+                            view.next_edit = None;
                             dismissed = true;
                             continue;
                         }
@@ -3044,8 +3144,8 @@ fn show_editor(
             ui.memory_mut(|m| m.request_focus(id));
         }
         // screen readers: what they ask (moving the caret, typing), then
-        // the lines on screen and the selection
-        for request in crate::a11y::editor_requests(ui.ctx(), id, doc, view.visible_lines) {
+        // the text and the selection
+        for request in crate::a11y::editor_requests(ui.ctx(), id, doc) {
             match request {
                 crate::a11y::EditorRequest::Select { anchor, caret } => {
                     view.rect = None;
@@ -3057,6 +3157,13 @@ fn show_editor(
                     doc.type_text(&text);
                 }
                 crate::a11y::EditorRequest::Replace(_) => {}
+                crate::a11y::EditorRequest::Show { line } => {
+                    let (a, b) = view.visible_lines;
+                    if !(a..b).contains(&line) {
+                        view.scroll_to_line = Some(line.saturating_sub((b - a) / 2));
+                        ui.ctx().request_repaint();
+                    }
+                }
             }
         }
         let focused = ui.memory(|m| m.has_focus(id));
@@ -3065,8 +3172,14 @@ fn show_editor(
             &resp,
             doc,
             view.visible_lines,
-            pos2(origin.x + text_left, origin.y + first as f32 * row_h),
-            &font,
+            &crate::a11y_text::Place {
+                lay: &lay,
+                origin: pos2(origin.x + text_left, origin.y),
+                row_h,
+                col_w: char_w,
+                tab,
+            },
+            view.headings.as_deref(),
             view.read_only,
         );
         // the clicks above may have moved the carets
@@ -4695,6 +4808,148 @@ fn show_editor(
             }
         }
 
+        // ---- the predicted next edit (crate::ai_complete) ----------------
+        // what goes away on red, the lines as they become in a green box
+        // beside or under it, and the key that takes it
+        let next = view
+            .next_edit
+            .clone()
+            .filter(|n| ghost.is_none() && focused && !rtl && n.live(doc, view));
+        if let Some(n) = &next {
+            let (from, to) = (n.edit.start, n.edit.end);
+            let (from_line, to_line) = (doc.line_of(from), doc.line_of(to));
+            let red = Color32::from_rgba_unmultiplied(225, 60, 60, 70);
+            let green = Color32::from_rgb(46, 160, 87);
+            let small = FontId::proportional((row_h * 0.6).clamp(9.0, 13.0));
+            let chip = |at: egui::Pos2, text: String| {
+                let ink = painter.layout_no_wrap(text, small.clone(), Color32::WHITE);
+                let r = Rect::from_min_size(at, ink.size() + vec2(10.0, 4.0));
+                // inside the text area, also when the line is long
+                let r = r.translate(vec2((clip.right() - 4.0 - r.right()).min(0.0), 0.0));
+                painter.rect_filled(r, 3.0, Color32::from_rgb(36, 125, 68));
+                painter.galley(r.min + vec2(5.0, 2.0), ink, Color32::WHITE);
+            };
+            let (first_row, _) = screen_locate(&lay, doc, from, tab, rtl, false);
+            let (last_row, _) = screen_locate(&lay, doc, to, tab, rtl, false);
+            // on screen whole, the partly shown rows at the edges aside
+            let above = origin.y + (first_row as f32 + 0.5) * row_h < clip.top();
+            let below = origin.y + (first_row as f32 + 0.5) * row_h > clip.bottom();
+            if above || below {
+                let text = format!(
+                    "{} Tab: next edit in line {}",
+                    if above { '\u{25B2}' } else { '\u{25BC}' },
+                    from_line + 1
+                );
+                let y = match above {
+                    true => clip.top() + 6.0,
+                    false => clip.bottom() - small.size - 14.0,
+                };
+                chip(pos2(clip.center().x - 60.0, y), text);
+            } else {
+                for line in from_line..=to_line {
+                    let a = from.max(doc.line_start(line));
+                    let b = to.min(doc.line_end(line));
+                    if a >= b {
+                        continue;
+                    }
+                    let (r0, c0) = screen_locate(&lay, doc, a, tab, rtl, false);
+                    let (r1, c1) = screen_locate(&lay, doc, b, tab, rtl, false);
+                    for row in (r0..=r1).filter(|r| (first..last).contains(r)) {
+                        let (p, _, tall) = place_of(row, if row == r0 { c0 } else { 0 });
+                        let right = match row == r1 {
+                            true => place_of(row, c1).0.x,
+                            false => clip.right(),
+                        };
+                        let r = Rect::from_min_max(p, pos2(right, p.y + tall));
+                        painter.rect_filled(r, 2.0, red);
+                    }
+                }
+                // the lines as they become
+                let head = doc.slice(doc.line_start(from_line), from);
+                let tail = doc.slice(to, doc.line_end(to_line));
+                let whole = format!("{head}{}{tail}", n.edit.text);
+                let mut lines: Vec<String> =
+                    whole.split('\n').map(|l| expand_tabs("", l, tab)).collect();
+                // whole lines put in or taken out: not the line after them
+                if n.edit.text.ends_with('\n') || (n.edit.text.is_empty() && to_line > from_line) {
+                    lines.pop();
+                }
+                let hint = if n.at_caret(doc) {
+                    "Tab"
+                } else {
+                    "Tab: go there"
+                };
+                let (end_row, end_col) =
+                    screen_locate(&lay, doc, doc.line_end(to_line), tab, rtl, false);
+                let (end_at, _, _) = place_of(end_row, end_col);
+                if lines.is_empty() {
+                    chip(end_at + vec2(char_w, 1.0), format!("{hint} (delete)"));
+                } else {
+                    let single = lines.len() == 1;
+                    let indent = |l: &str| l.chars().take_while(|c| *c == ' ').count();
+                    let shared = lines
+                        .iter()
+                        .filter(|l| !l.trim().is_empty())
+                        .map(|l| indent(l))
+                        .min()
+                        .unwrap_or(0);
+                    let texts: Vec<String> = lines
+                        .iter()
+                        .map(|l| l.chars().skip(shared).collect())
+                        .collect();
+                    let galleys: Vec<_> = texts
+                        .iter()
+                        .map(|l| painter.layout_no_wrap(l.clone(), font.clone(), k.fg))
+                        .collect();
+                    let wide = galleys.iter().map(|g| g.size().x).fold(char_w, f32::max);
+                    let size = vec2(wide + 8.0, texts.len() as f32 * row_h);
+                    // a single line stands beside the old one if there is room
+                    let beside = pos2(end_at.x + 2.0 * char_w, end_at.y);
+                    let chip_w = 90.0;
+                    let at = if single && beside.x + size.x + chip_w < clip.right() {
+                        beside
+                    } else {
+                        let left = origin.x + text_left + shared as f32 * char_w - 4.0;
+                        // lines put in before a line stand over it
+                        let row = match from == to && n.edit.text.ends_with('\n') {
+                            true => first_row,
+                            false => last_row.max(end_row) + 1,
+                        };
+                        let y = origin.y + row as f32 * row_h;
+                        // no room under the last line on screen: above
+                        if y + size.y > clip.bottom()
+                            && first_row as f32 * row_h + origin.y - size.y > clip.top()
+                        {
+                            pos2(left, origin.y + first_row as f32 * row_h - size.y)
+                        } else {
+                            pos2(left, y)
+                        }
+                    };
+                    let r = Rect::from_min_size(at, size);
+                    painter.rect_filled(r, 3.0, k.bg);
+                    painter.rect_filled(r, 3.0, green.gamma_multiply(0.18));
+                    // what is new in a single line
+                    if single && !n.edit.text.is_empty() {
+                        let head = expand_tabs("", &head, tab);
+                        let c0 = head.chars().count().saturating_sub(shared);
+                        let c1 = c0 + expand_tabs(&head, &n.edit.text, tab).chars().count();
+                        let g = &galleys[0];
+                        let x = |c: usize| {
+                            let c = egui::text::CCursor::new(c);
+                            r.left() + 4.0 + g.pos_from_cursor(c).left()
+                        };
+                        let part = Rect::from_x_y_ranges(x(c0)..=x(c1), r.y_range());
+                        painter.rect_filled(part, 2.0, green.gamma_multiply(0.35));
+                    }
+                    painter.rect_stroke(r, 3.0, Stroke::new(1.0, green), egui::StrokeKind::Inside);
+                    for (i, g) in galleys.into_iter().enumerate() {
+                        painter.galley(at + vec2(4.0, i as f32 * row_h), g, k.fg);
+                    }
+                    chip(pos2(r.right() + 4.0, r.top() + 1.0), hint.to_string());
+                }
+            }
+        }
+
         // ---- completion list (language server) ---------------------------
         if let Some(list) = view.lsp.completion.as_ref() {
             let (row, col) = screen_locate(&lay, doc, list.word_start.min(caret), tab, rtl, false);
@@ -5951,6 +6206,51 @@ mod tests {
                 assert_eq!(col_of(line, back, 4), col, "{offset} in {line:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_predicted_edit_is_gone_to_and_then_made() {
+        let mut doc = Document::from_bytes(b"total\r\na\r\ncount\r\nb\r\ncount");
+        doc.set_caret(5, false);
+        let edit = |start: usize, text: &str| TextEdit {
+            start,
+            end: start + 5,
+            text: text.into(),
+        };
+        let mut view = ViewState {
+            next_edit: Some(NextEdit {
+                edit: edit(10, "x\ntotal"),
+                more: vec![edit(20, "total")],
+                revision: doc.revision(),
+                caret: 5,
+            }),
+            ..Default::default()
+        };
+        assert!(view.next_edit.as_ref().unwrap().live(&doc, &view));
+        // Tab: there
+        take_next_edit(&mut doc, &mut view);
+        assert_eq!(doc.sel.caret, 10);
+        let n = view.next_edit.clone().unwrap();
+        assert!(n.live(&doc, &view) && n.at_caret(&doc));
+        // Tab: made, with the document's line breaks, and the next offered
+        take_next_edit(&mut doc, &mut view);
+        assert_eq!(doc.text(), "total\r\na\r\nx\r\ntotal\r\nb\r\ncount");
+        let n = view.next_edit.clone().unwrap();
+        assert!(n.live(&doc, &view) && !n.at_caret(&doc) && !view.ask_next_edit);
+        take_next_edit(&mut doc, &mut view);
+        take_next_edit(&mut doc, &mut view);
+        assert_eq!(doc.text(), "total\r\na\r\nx\r\ntotal\r\nb\r\ntotal");
+        assert!(view.next_edit.is_none() && view.ask_next_edit);
+        doc.undo();
+        assert!(doc.text().ends_with("count"));
+        // a moved caret drops it
+        let n = NextEdit {
+            edit: edit(0, "count"),
+            more: Vec::new(),
+            revision: doc.revision(),
+            caret: 1,
+        };
+        assert!(!n.live(&doc, &view));
     }
 
     #[test]

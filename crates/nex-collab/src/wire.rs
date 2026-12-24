@@ -6,7 +6,12 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// Goes up when the messages change: both sides must speak the same.
-pub const PROTOCOL: u16 = 1;
+pub const PROTOCOL: u16 = 2;
+/// The oldest one a hub still takes: it lacks shared folders, whose
+/// messages come last in the enums below and are not sent to such a guest.
+pub const OLDEST: u16 = 1;
+/// The first one with shared folders.
+pub const WITH_FOLDERS: u16 = 2;
 
 /// A participant: also the replica id of their edits.
 pub type PersonId = u16;
@@ -145,6 +150,64 @@ pub struct Resume {
     pub docs: Vec<(DocId, Version)>,
 }
 
+/// A shared folder as the others see it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProjectInfo {
+    pub name: String,
+    /// The paths of its files from the folder on, with `/`, sorted.
+    pub files: Vec<String>,
+    /// It has more files than are listed.
+    pub cut: bool,
+}
+
+/// A search in the files of the shared folder.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Query {
+    pub text: String,
+    pub case: bool,
+    pub word: bool,
+    pub regex: bool,
+}
+
+/// A line that a search found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Found {
+    pub path: String,
+    /// Counted from 0.
+    pub line: u32,
+    /// The line, or the part of a long one around the hit.
+    pub text: String,
+    /// The bytes of `text` that were looked for.
+    pub hit: (u32, u32),
+}
+
+/// What somebody wants of the shared folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Ask {
+    /// To have this file among the documents.
+    Open(String),
+    /// Closed a file again.
+    Close(DocId),
+    /// To have it written to the disk of the one who shares.
+    Save(DocId),
+    /// Takes the place of the search before.
+    Search(Query),
+    StopSearch,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Answer {
+    /// The file is this document; its state came before.
+    Opened(DocId),
+    Saved(DocId),
+    /// Some more of what a search finds.
+    Found(Vec<Found>),
+    /// The search is over; whether it stopped at its limit.
+    Searched(bool),
+    /// It could not be done, and why.
+    Failed(String),
+}
+
 /// From a participant to the hub.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ToHub {
@@ -161,6 +224,8 @@ pub enum ToHub {
     Bye,
     /// Still there.
     Ping,
+    /// Something about the shared folder; the number is in the answer.
+    Ask(u32, Ask),
 }
 
 /// From the hub to a participant.
@@ -183,6 +248,14 @@ pub enum ToPeer {
     /// The session is over for the participant, and why.
     Ended(String),
     Ping,
+    /// The folder that is shared, or that it no longer is.
+    Project(Option<ProjectInfo>),
+    /// The document is this file of the shared folder. When true, it opens
+    /// only for those who ask for it; this comes before the document then.
+    Located(DocId, String, bool),
+    Answer(u32, Answer),
+    /// To the one who shares only: what somebody asks for.
+    Asked(PersonId, u32, Ask),
 }
 
 pub fn encode<T: Serialize>(message: &T) -> Vec<u8> {
@@ -223,4 +296,16 @@ pub fn clean_file_name(name: &str) -> String {
     } else {
         clean
     }
+}
+
+/// The most files of a shared folder that are listed.
+pub const MAX_FILES: usize = 20_000;
+
+/// The files of somebody else's folder, fit to be shown.
+pub fn clean_project(mut p: ProjectInfo) -> ProjectInfo {
+    p.name = clean_file_name(&p.name);
+    p.files.truncate(MAX_FILES);
+    p.files
+        .retain(|f| f.len() <= 1024 && !f.is_empty() && !f.chars().any(char::is_control));
+    p
 }

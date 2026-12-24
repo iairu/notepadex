@@ -426,9 +426,9 @@ pub fn git_colour(mark: LineMark) -> Color32 {
 }
 
 /// The diagnostics marks are of: how often the server's were made and how
-/// many there are, those of the syntax and how many are hidden, and the
-/// text's revision.
-type DiagnosticsOf = (u64, usize, usize, usize, u64);
+/// many there are, those of the syntax and how many are hidden, the same of
+/// the tasks', and the text's revision.
+type DiagnosticsOf = (u64, usize, usize, usize, usize, usize, u64);
 
 /// The marks of the lines with a diagnostic, found again only when those
 /// changed, or the text did and it rests: a file can have thousands.
@@ -443,11 +443,11 @@ fn diagnostic_marks<'a>(
         lsp.squiggles.len(),
         std::sync::Arc::as_ptr(&lsp.syntax.all) as usize,
         lsp.syntax.hidden.len(),
+        std::sync::Arc::as_ptr(&lsp.build.all) as usize,
+        lsp.build.hidden.len(),
         doc.revision(),
     );
-    let still = |k: &DiagnosticsOf| {
-        (k.0, k.1) == (key.0, key.1) && (busy || (k.2, k.3, k.4) == (key.2, key.3, key.4))
-    };
+    let still = |k: &DiagnosticsOf| (k.0, k.1) == (key.0, key.1) && (busy || k == &key);
     if !kept.as_ref().is_some_and(|(k, _)| still(k)) {
         let last = doc.len_chars();
         let mut out: Vec<Mark> = Vec::new();

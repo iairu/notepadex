@@ -3,6 +3,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
+mod a11y_text;
+#[cfg(any(test, target_arch = "wasm32"))]
+mod a11y_web;
 // Zed's agent panel and inline assistant with Ollama (the desktop app;
 // the web app has the same commands, which do nothing).
 #[cfg(not(target_arch = "wasm32"))]
@@ -23,6 +26,8 @@ mod bidi;
 mod boost_regex;
 mod brackets;
 mod breadcrumbs;
+#[cfg(not(target_arch = "wasm32"))]
+mod build_errors;
 mod bundled_plugins;
 mod canvas;
 mod chrome;
@@ -30,6 +35,7 @@ mod clipper;
 mod cloud;
 mod cmdline;
 mod collab;
+mod command_line_tools;
 mod commands;
 mod compare;
 mod config;
@@ -242,6 +248,10 @@ fn main() -> eframe::Result {
     }
     // `-action=convert`: UMLet diagrams to other formats, as UMLet does
     if let Some(code) = umlet::cli::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
+    }
+    // the installer's tick for the notepadex and nex commands
+    if let Some(code) = command_line_tools::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
         std::process::exit(code);
     }
     // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)

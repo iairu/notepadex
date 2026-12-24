@@ -81,6 +81,9 @@ Principles:
   next to it does only the scrolling.
 - Middle-click scrolling, as in web browsers, in the text, lists and panels; Preferences >
   MISC. > Middle-click scrolling turns it off.
+- On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's
+  last page (`NEX_CLI=1` for msiexec), or Preferences > MISC. > Install the notepadex and
+  nex commands. Both change the user's `PATH`; an update keeps what is set.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
@@ -138,11 +141,13 @@ Principles:
   other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - File > Collaborate: several people edit the same documents at once, with everybody's
   carets and selections, connected directly with an invitation, or through a relay
-  (`nex-relay`), which the web app joins with, too. See
+  (`nex-relay`), which the web app joins with, too. A whole project folder can be shared:
+  the others browse, open, search and save its files in the Shared Project panel. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a
-  document removes it from the cloud. See [SYNC.md](SYNC.md).
+  document removes it from the cloud. Synced folders keep whole folders the same on every
+  desktop, with merging and older versions. See [SYNC.md](SYNC.md).
 
 ### Web app (done)
 
@@ -233,7 +238,7 @@ interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
 history, WSL support, settings profiles, an MCP server (Preferences > MCP Server), the Integrations page, the
-Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions, UMLet diagrams
+Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files, checkpoints and several jobs at once, each in a git worktree of its own), Dropbox sync with synced sessions, UMLet diagrams
 (crate `nex-umlet`: `.uxf` files read, drawn, edited and exported by our own code), and
 Excalidraw and draw.io editors (crate `nex-diagram` for both formats, `crates/notepadex/src/diagram` for the canvas), and conversion between those
 formats, UMLet and canvases (crate `nex-redraw`).

@@ -9,14 +9,15 @@ the distro.
 
 * **From a WSL shell:** `nex .` opens the current folder as the project
   and `nex file.txt` a file, any options of Notepad++'s command line
-  included (`nex` is short for `notepadex`; both are installed). The
-  installer adds `<install folder>\bin` to the Windows `PATH`, which WSL
+  included (`nex` is short for `notepadex`; both are optional, a
+  tick in the installer or in Preferences > MISC.). It adds
+  `<install folder>\bin` to the user's Windows `PATH`, which WSL
   appends to every distro's `PATH`; the `bin\nex` script there turns
   Linux paths into Windows ones (`wslpath -w`) and starts NotepadEX without
   holding the shell. In cmd and PowerShell `nex` runs
   `bin\nex.cmd`; cmd has no current folder on `\\wsl.localhost`, so from
-  there name the folder instead of `.`. With the portable `.zip`, add its `bin` folder to
-  `PATH` yourself.
+  there name the folder instead of `.`. With the portable `.zip`, turn the
+  commands on in Preferences.
 * **From Windows:** File > Open, Folder as Workspace and the command line
   take `\\wsl.localhost\<distro>\...` and `\\wsl$\<distro>\...` paths.
   These are on this computer, so the Network Path Warning is not shown for

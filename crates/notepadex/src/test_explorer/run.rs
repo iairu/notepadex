@@ -1323,7 +1323,6 @@ pub fn debug(
                 cwd: cwd.clone(),
                 env: tools.env.clone(),
                 tcp: local(port),
-                ..Default::default()
             };
             let chosen = by_container(std::slice::from_ref(id));
             let run = go_pattern(&chosen).unwrap_or_default();
@@ -1374,7 +1373,6 @@ pub fn debug(
                 cwd: cwd.clone(),
                 env: tools.env.clone(),
                 tcp: local(port),
-                ..Default::default()
             };
             Ok(start("codelldb", adapter, config))
         }
@@ -1405,7 +1403,6 @@ pub fn debug(
                 cwd: cwd.clone(),
                 env: tools.env.clone(),
                 tcp: local(port),
-                ..Default::default()
             };
             Ok(start(
                 "pwa-node",

@@ -22,6 +22,14 @@
 //!   puts the selected task's command in the input to change it;
 //!   Shift+Delete forgets a recent one. Run > Rerun Last Task runs the
 //!   last one again.
+//! * The errors a task writes are underlined in their files and listed by
+//!   Show Problems (crate::build_errors). `"problem_matcher"`, VS Code's
+//!   `problemMatcher`, describes a form not known there, or `[]` turns it
+//!   off for the task.
+//! * `"depends_on"` names tasks that run first ([`runs`]), one after the
+//!   other, or all at once with `"depends_order": "parallel"`; in
+//!   `.vscode/tasks.json` they are `dependsOn` and `dependsOrder`, all at
+//!   once unless it says `"sequence"`, as in VS Code.
 //! * The web app runs tasks too, as JavaScript in a worker of the
 //!   browser (the `web` module): a one-off command is JavaScript, and a task
 //!   running `node` (or `deno`, `bun`) on an open file runs that file's
@@ -31,6 +39,8 @@
 //! Commands and arguments can use Zed's variables (`$ZED_FILE`,
 //! `${ZED_ROW}`, `${ZED_SELECTED_TEXT:default}`, see [`Context`]); a task
 //! whose variables have no value here is not offered.
+
+mod runs;
 
 use crate::app::App;
 use serde_json::Value;
@@ -43,9 +53,10 @@ pub const CMD_TASK_RUNNABLE: i32 = 900_902;
 pub const CMD_TASK_EDIT: i32 = 900_903;
 pub const CMD_TASK_EDIT_GLOBAL: i32 = 900_904;
 pub const CMD_TASK_STOP: i32 = 900_905;
+pub const CMD_TASK_CLEAR_ERRORS: i32 = 900_906;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_TASK_SPAWN..=CMD_TASK_STOP).contains(&id)
+    (CMD_TASK_SPAWN..=CMD_TASK_CLEAR_ERRORS).contains(&id)
 }
 
 /// Run menu: title and command; 0 is a separator.
@@ -54,6 +65,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Rerun Last Task", CMD_TASK_RERUN),
     ("Run Runnable at Caret", CMD_TASK_RUNNABLE),
     ("Stop Task", CMD_TASK_STOP),
+    ("Clear Build Errors", CMD_TASK_CLEAR_ERRORS),
     ("", 0),
     ("Edit Project Tasks (tasks.json)", CMD_TASK_EDIT),
     ("Edit Global Tasks (tasks.json)", CMD_TASK_EDIT_GLOBAL),
@@ -97,6 +109,15 @@ pub struct TaskDef {
     pub hide: Hide,
     /// Run through this shell program instead of the system's.
     pub shell: Option<Vec<String>>,
+    /// The labels of the tasks that run first, and whether one after the
+    /// other rather than all at once.
+    pub depends_on: Vec<String>,
+    pub in_sequence: bool,
+    /// It goes on running (a server, a watcher): what depends on it does
+    /// not wait for its end.
+    pub background: bool,
+    /// How its errors are written ([`crate::build_errors::Rules`]).
+    pub problem_matcher: Value,
     pub tags: Vec<String>,
     /// Where it comes from: a file, an extension, or the language.
     pub source: String,
@@ -115,6 +136,15 @@ pub struct Resolved {
     pub reveal: Reveal,
     pub hide: Hide,
     pub shell: Option<Vec<String>>,
+    /// The labels of the tasks that run first, and whether one after the
+    /// other rather than all at once.
+    pub depends_on: Vec<String>,
+    pub in_sequence: bool,
+    /// It goes on running (a server, a watcher): what depends on it does
+    /// not wait for its end.
+    pub background: bool,
+    /// How its errors are written ([`crate::build_errors::Rules`]).
+    pub problem_matcher: Value,
     /// The command as typed, for a one-off task (Zed's oneshot).
     pub one_off: Option<String>,
 }
@@ -212,6 +242,44 @@ fn shell_of(v: Option<&Value>) -> Option<Vec<String>> {
     Some(out)
 }
 
+/// The command of a task; one that runs others needs none.
+fn command_of(t: &Value, depends_on: &[String]) -> Option<String> {
+    match t.get("command") {
+        Some(c) => c.as_str().map(str::to_string),
+        None => (!depends_on.is_empty()).then(String::new),
+    }
+}
+
+/// A list of texts, or a single one.
+fn one_or_more(v: Option<&Value>) -> Vec<String> {
+    match v {
+        Some(Value::String(s)) => vec![s.clone()],
+        v => strings(v),
+    }
+}
+
+/// The first of `keys` that `t` has: ours, and VS Code's.
+fn either<'a>(t: &'a Value, keys: [&str; 2]) -> Option<&'a Value> {
+    keys.iter().find_map(|k| t.get(*k))
+}
+
+/// Changes the folders in a problem matcher, the only texts of it that
+/// can have variables: a pattern is full of `$`.
+fn matcher_folders(v: &mut Value, change: &dyn Fn(&str) -> Option<String>) {
+    match v {
+        Value::Array(list) => list.iter_mut().for_each(|v| matcher_folders(v, change)),
+        Value::Object(o) => {
+            let place = o.get_mut("fileLocation").and_then(Value::as_array_mut);
+            for dir in place.into_iter().flatten() {
+                if let Some(new) = dir.as_str().and_then(change) {
+                    *dir = Value::String(new);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 /// The tasks of a Zed `tasks.json`: an array of task objects.
 pub fn parse_tasks_json(text: &str, source: &str) -> Result<Vec<TaskDef>, String> {
     let v: Value = serde_json::from_str(&strip_jsonc(text)).map_err(|e| e.to_string())?;
@@ -220,9 +288,19 @@ pub fn parse_tasks_json(text: &str, source: &str) -> Result<Vec<TaskDef>, String
         .iter()
         .filter_map(|t| {
             let label = t.get("label")?.as_str()?.to_string();
-            let command = t.get("command")?.as_str()?.to_string();
+            let depends_on = one_or_more(either(t, ["depends_on", "dependsOn"]));
+            let command = command_of(t, &depends_on)?;
+            let order = either(t, ["depends_order", "dependsOrder"]).and_then(Value::as_str);
             Some(TaskDef {
                 label,
+                depends_on,
+                in_sequence: order != Some("parallel"),
+                background: either(t, ["background", "isBackground"])
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                problem_matcher: either(t, ["problem_matcher", "problemMatcher"])
+                    .cloned()
+                    .unwrap_or_default(),
                 command,
                 args: strings(t.get("args")),
                 env: env_of(t.get("env")),
@@ -295,16 +373,23 @@ pub fn parse_vscode_tasks(text: &str, source: &str) -> Result<Vec<TaskDef>, Stri
     Ok(list
         .iter()
         .filter_map(|t| {
-            let command = t.get("command")?.as_str()?;
-            let label = t
-                .get("label")
-                .and_then(Value::as_str)
-                .unwrap_or(command)
-                .to_string();
+            let depends_on = one_or_more(t.get("dependsOn"));
+            let command = command_of(t, &depends_on)?;
+            let label = t.get("label").and_then(Value::as_str);
+            let label = label.unwrap_or(&command).to_string();
+            if label.is_empty() {
+                return None;
+            }
+            let mut problem_matcher = t.get("problemMatcher").cloned().unwrap_or_default();
+            matcher_folders(&mut problem_matcher, &|d| Some(from_vscode_vars(d)));
             let opts = t.get("options");
             Some(TaskDef {
                 label,
-                command: from_vscode_vars(command),
+                command: from_vscode_vars(&command),
+                depends_on,
+                in_sequence: t["dependsOrder"] == "sequence",
+                background: t["isBackground"] == true,
+                problem_matcher,
                 args: strings(t.get("args"))
                     .iter()
                     .map(|a| from_vscode_vars(a))
@@ -408,6 +493,8 @@ pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
             .or_else(|| vars.get("ZED_DIRNAME"))
             .map(PathBuf::from),
     };
+    let mut problem_matcher = def.problem_matcher.clone();
+    matcher_folders(&mut problem_matcher, &|d| substitute(d, vars));
     Some(Resolved {
         label: substitute(&def.label, vars)?,
         command: substitute(&def.command, vars)?,
@@ -427,6 +514,14 @@ pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
         reveal: def.reveal,
         hide: def.hide,
         shell: def.shell.clone(),
+        depends_on: def
+            .depends_on
+            .iter()
+            .map(|d| substitute(d, vars).unwrap_or_else(|| d.clone()))
+            .collect(),
+        in_sequence: def.in_sequence,
+        background: def.background,
+        problem_matcher,
         one_off: None,
     })
 }
@@ -1243,7 +1338,7 @@ fn script_of(
 
 /// Whether the web app can run a task.
 fn web_runnable(app: &App, task: &Resolved) -> bool {
-    web_script(app, task).is_some()
+    task.command.is_empty() || web_script(app, task).is_some()
 }
 
 /// Tasks in the web app: JavaScript in a worker of the browser, its
@@ -1251,7 +1346,7 @@ fn web_runnable(app: &App, task: &Resolved) -> bool {
 /// time.
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use super::{Resolved, Reveal};
+    use super::{Ended, Resolved, Reveal};
     use crate::app::App;
     use std::cell::RefCell;
 
@@ -1296,7 +1391,12 @@ mod web {
         })
     }
 
-    pub fn run(app: &mut App, ctx: &egui::Context, task: &Resolved) -> Result<(), String> {
+    /// Whether run `id` is the last one: there is one at a time.
+    pub fn is_current(id: u64) -> bool {
+        RUN.with(|r| r.borrow().as_ref().is_some_and(|r| r.id as u64 == id))
+    }
+
+    pub fn run(app: &mut App, ctx: &egui::Context, task: &Resolved) -> Result<u64, String> {
         let (code, name, echo) = super::web_script(app, task).ok_or(
             "the web app runs JavaScript only: a one-off command, or node with an open document",
         )?;
@@ -1349,11 +1449,13 @@ mod web {
                 app.activate(active);
             }
         }
-        Ok(())
+        Ok(id as u64)
     }
 
-    /// Once a frame: the worker's output into its tab.
-    pub fn poll(app: &mut App, ctx: &egui::Context) {
+    /// Once a frame: the worker's output into its tab. Returns the tasks
+    /// that ended.
+    pub fn poll(app: &mut App) -> Vec<Ended> {
+        let mut ended = Vec::new();
         let events = EVENTS.with(|e| std::mem::take(&mut *e.borrow_mut()));
         for (id, kind, text) in events {
             let Some((tab, label)) = RUN.with(|r| {
@@ -1377,14 +1479,16 @@ mod web {
                 t.doc.mark_clean();
                 t.view.reveal_caret = true;
             }
-            match kind {
-                1 => app.notify(ctx, format!("Task \"{label}\" finished")),
-                2 => app.notify(ctx, format!("Task \"{label}\" failed")),
-                _ => {}
+            if kind != 0 {
+                ended.push((id as u64, label, (kind != 1) as i32));
             }
         }
+        ended
     }
 }
+
+/// A task that ended: the id it was started with, its label and exit code.
+type Ended = (u64, String, i32);
 
 // ---- the session's tasks ------------------------------------------------------
 
@@ -1393,6 +1497,8 @@ mod web {
 pub struct Tasks {
     /// The last task run, for Rerun Last Task.
     pub last: Option<Resolved>,
+    /// The tasks running, with those they wait for.
+    runs: runs::Runs,
     /// Labels run, the latest first (they come first in the list).
     pub recent: Vec<String>,
     /// The one-off commands run, the latest first: offered again with
@@ -1536,57 +1642,90 @@ fn remember(app: &mut App, task: &Resolved, history: bool) {
     app.tasks.offered_for = None;
 }
 
-/// Runs a resolved task in a terminal of its own (in the web app, in a
-/// worker of the browser), kept with the recent ones when `history`.
+/// Runs a resolved task, after those it depends on, kept with the recent
+/// ones when `history`.
 pub fn run_task_with(app: &mut App, ctx: &egui::Context, task: Resolved, history: bool) {
+    let others = if task.depends_on.is_empty() {
+        Vec::new()
+    } else {
+        with_labels(app, app.active.min(app.tabs.len().saturating_sub(1)))
+    };
+    let jobs = match runs::plan(&task, &others, crate::platform::IS_WEB) {
+        Ok(jobs) => jobs,
+        Err(e) => {
+            app.notify(ctx, e);
+            return;
+        }
+    };
+    if runs::begin(app, ctx, jobs) {
+        remember(app, &task, history);
+    }
+}
+
+/// The tasks others can depend on: the project's files' (and those for
+/// every project), the extensions' and the language's.
+fn with_labels(app: &mut App, index: usize) -> Vec<Resolved> {
+    let vars = context(app, index);
+    let root = vars.get("ZED_WORKTREE_ROOT").map(PathBuf::from);
+    let lang = language_tasks(grammar_of(app, index).unwrap_or(""));
+    let (files, _) = file_tasks(app, root.as_deref());
+    let (extensions, _) = extension_tasks(app, index);
+    let defs = files.into_iter().chain(extensions).chain(lang);
+    defs.filter_map(|d| resolve(&d, &vars)).collect()
+}
+
+/// The variables of the active file's Python environment and toolchains,
+/// for the tasks started from it.
+#[cfg(not(target_arch = "wasm32"))]
+fn project_vars(app: &mut App) -> Vec<(String, String)> {
+    let path = app.tab().doc.path.clone();
+    crate::toolchains::activated_for(app, path.as_deref())
+}
+
+/// Starts a task in a terminal of its own (in the web app, in a worker of
+/// the browser), as a part of `run`. Returns the id it ends with.
+#[cfg(not(target_arch = "wasm32"))]
+fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Result<u64, String> {
     crate::saving::wait_all(app);
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let windows = cfg!(windows);
-        let line = command_line(&task, windows);
-        // the active file's Python environment and toolchains, activated
-        let mut env = task.env.clone();
-        let path = app.tab().doc.path.clone();
-        for (k, v) in crate::toolchains::activated_for(app, path.as_deref()) {
-            if !env.iter().any(|(e, _)| *e == k) {
-                env.push((k, v));
-            }
+    let windows = cfg!(windows);
+    let line = command_line(task, windows);
+    let mut env = task.env.clone();
+    // a task of a remote folder runs on its server
+    let mut program = argv(task, windows);
+    let mut cwd = task.cwd.clone();
+    if let Some((server, dir)) = cwd.as_deref().and_then(nex_core::ssh::locate) {
+        if crate::terminal::container_starting(cwd.as_deref()) {
+            return Err(crate::terminal::CONTAINER_STARTING.into());
         }
-        // a task of a remote folder runs on its server
-        let mut program = argv(&task, windows);
-        let mut cwd = task.cwd.clone();
-        if let Some((server, dir)) = cwd.as_deref().and_then(nex_core::ssh::locate) {
-            if crate::terminal::container_starting(cwd.as_deref()) {
-                app.notify(ctx, crate::terminal::CONTAINER_STARTING);
-                return;
-            }
-            let script = remote_script(&server, &dir, &task, &env);
-            program = crate::terminal::remote_argv(&server, &script);
-            (cwd, env) = (None, Vec::new());
-        }
-        let result = crate::terminal::spawn_task(
-            app,
-            ctx,
-            &task.label,
-            &line,
-            program,
-            cwd,
-            env,
-            task.reveal,
-            task.hide,
-            task.use_new_terminal,
-            task.allow_concurrent_runs,
-        );
-        match result {
-            Ok(()) => remember(app, &task, history),
-            Err(e) => app.notify(ctx, format!("The task could not start: {e}")),
+        let script = remote_script(&server, &dir, task, &env);
+        program = crate::terminal::remote_argv(&server, &script);
+        (cwd, env) = (None, Vec::new());
+    }
+    let (id, new) = crate::terminal::spawn_task(
+        app,
+        ctx,
+        &task.label,
+        &line,
+        program,
+        cwd,
+        env,
+        task.reveal,
+        task.hide,
+        task.use_new_terminal,
+        task.allow_concurrent_runs,
+    )
+    .map_err(|e| format!("The task could not start: {e}"))?;
+    if new {
+        if let Err(e) = crate::build_errors::started(app, run, id, task) {
+            app.notify(ctx, format!("Task \"{}\": {e}", task.label));
         }
     }
-    #[cfg(target_arch = "wasm32")]
-    match web::run(app, ctx, &task) {
-        Ok(()) => remember(app, &task, history),
-        Err(e) => app.notify(ctx, format!("The task could not start: {e}")),
-    }
+    Ok(id)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn start(app: &mut App, ctx: &egui::Context, _run: u64, task: &Resolved) -> Result<u64, String> {
+    web::run(app, ctx, task).map_err(|e| format!("The task could not start: {e}"))
 }
 
 /// Runs a resolved task, kept with the recent ones.
@@ -1614,6 +1753,9 @@ pub fn run_one_off(app: &mut App, ctx: &egui::Context, command: &str, history: b
 /// The command line of the task modal's row `i` (Zed's Tab).
 pub fn offered_command(app: &App, i: usize) -> Option<String> {
     let t = app.tasks.offered.get(i)?;
+    if t.command.is_empty() {
+        return None;
+    }
     Some(match &t.one_off {
         Some(c) => c.clone(),
         None => command_line(t, cfg!(windows)),
@@ -1640,6 +1782,10 @@ pub fn enabled(app: &App, id: i32) -> bool {
         CMD_TASK_STOP => !crate::terminal::running_tasks(app).is_empty(),
         #[cfg(target_arch = "wasm32")]
         CMD_TASK_STOP => web::running(),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_TASK_CLEAR_ERRORS => crate::build_errors::any(app),
+        #[cfg(target_arch = "wasm32")]
+        CMD_TASK_CLEAR_ERRORS => false,
         // the web app has no runnables (it runs no tests)
         CMD_TASK_RUNNABLE => !crate::platform::IS_WEB,
         _ => {
@@ -1671,7 +1817,7 @@ fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
 // Variables: $ZED_FILE, $ZED_FILENAME, $ZED_DIRNAME, $ZED_STEM, $ZED_RELATIVE_FILE,\n\
 // $ZED_WORKTREE_ROOT, $ZED_ROW, $ZED_COLUMN, $ZED_SYMBOL, $ZED_SELECTED_TEXT,\n\
 // with a default: ${ZED_SELECTED_TEXT:nothing}\n\
-[\n  {\n    \"label\": \"Example task\",\n    \"command\": \"echo\",\n    \"args\": [\"$ZED_FILENAME\", \"line\", \"$ZED_ROW\"],\n    // \"cwd\": \"$ZED_WORKTREE_ROOT\",\n    // \"env\": { \"NAME\": \"value\" },\n    // \"use_new_terminal\": false,\n    // \"allow_concurrent_runs\": false,\n    // \"reveal\": \"always\",       // or \"no_focus\", \"never\"\n    // \"hide\": \"never\",          // or \"always\", \"on_success\"\n    // \"tags\": [\"rust-test\"]     // run from these runnables' ▶ too\n  }\n]\n";
+[\n  {\n    \"label\": \"Example task\",\n    \"command\": \"echo\",\n    \"args\": [\"$ZED_FILENAME\", \"line\", \"$ZED_ROW\"],\n    // \"cwd\": \"$ZED_WORKTREE_ROOT\",\n    // \"env\": { \"NAME\": \"value\" },\n    // \"use_new_terminal\": false,\n    // \"allow_concurrent_runs\": false,\n    // \"reveal\": \"always\",       // or \"no_focus\", \"never\"\n    // \"hide\": \"never\",          // or \"always\", \"on_success\"\n    // \"depends_on\": [\"Build\"],  // tasks that run first\n    // \"problem_matcher\": [],    // do not underline its errors\n    // \"tags\": [\"rust-test\"]     // run from these runnables' ▶ too\n  }\n]\n";
         if let Err(e) = std::fs::write(&path, example) {
             app.notify(ctx, format!("{}: {e}", path.display()));
             return;
@@ -1720,6 +1866,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.notify(ctx, "No task is running");
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_TASK_CLEAR_ERRORS => crate::build_errors::clear(app),
         CMD_TASK_EDIT | CMD_TASK_EDIT_GLOBAL if crate::platform::IS_WEB => {
             // no folders: a document named tasks.json holds them
             match app.tabs.iter().position(|t| t.name() == "tasks.json") {
@@ -1762,18 +1910,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     }
     #[cfg(target_arch = "wasm32")]
-    web::poll(app, ctx);
+    let ended = web::poll(app);
     #[cfg(not(target_arch = "wasm32"))]
-    for (label, code) in crate::terminal::poll_tasks(app) {
-        if code == 0 {
-            app.notify(ctx, format!("Task \"{label}\" finished"));
-        } else {
-            app.notify(
-                ctx,
-                format!("Task \"{label}\" failed with exit code {code}"),
-            );
-        }
-    }
+    let ended = {
+        crate::build_errors::poll(app, ctx);
+        crate::terminal::poll_tasks(app)
+    };
+    runs::advance(app, ctx, ended);
     let ids: std::collections::HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.tasks.runnables.retain(|id, _| ids.contains(id));
     // the ▶ of the tabs on screen
@@ -1822,7 +1965,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 list.iter()
                     .map(|t| crate::palette::SymbolEntry {
                         label: t.label.clone(),
-                        detail: command_line(t, cfg!(windows)),
+                        detail: match t.command.is_empty() {
+                            true => t.depends_on.join(", "),
+                            false => command_line(t, cfg!(windows)),
+                        },
                     })
                     .chain(errors.into_iter().map(|e| crate::palette::SymbolEntry {
                         label: "tasks.json could not be read".into(),
@@ -1902,6 +2048,36 @@ mod tests {
         assert_eq!(list[0].args[1], "${ZED_WORKTREE_ROOT}");
         assert_eq!(list[0].cwd.as_deref(), Some("${ZED_DIRNAME}"));
         assert_eq!(list[0].env["HOME2"], "${HOME}");
+    }
+
+    #[test]
+    fn tasks_that_run_others() {
+        let t = r#"[{"label": "All", "depends_on": ["Lint", "Build $ZED_STEM"]},
+            {"label": "One", "command": "x", "depends_on": "Lint", "depends_order": "parallel",
+             "background": true, "problem_matcher": {"fileLocation": ["relative", "$ZED_DIRNAME"],
+             "pattern": {"regexp": "^$ZED_STEM$"}}}]"#;
+        let list = parse_tasks_json(t, "x").unwrap();
+        assert!(list[0].command.is_empty() && list[0].in_sequence);
+        assert!(list[1].background && !list[1].in_sequence);
+        let v = vars(&[("ZED_STEM", "a"), ("ZED_DIRNAME", "/p")]);
+        let r = resolve(&list[0], &v).unwrap();
+        assert_eq!(r.depends_on, ["Lint", "Build a"]);
+        let m = resolve(&list[1], &v).unwrap().problem_matcher;
+        assert_eq!(m["fileLocation"][1], "/p");
+        assert_eq!(m["pattern"]["regexp"], "^$ZED_STEM$");
+        // VS Code's: all at once unless it says otherwise
+        let t = r#"{"tasks": [{"label": "all", "dependsOn": ["a", "b"]},
+            {"label": "b", "command": "b", "dependsOn": "a", "dependsOrder": "sequence",
+             "problemMatcher": {"fileLocation": ["relative", "${workspaceFolder}/x"]}},
+            {"type": "npm"}]}"#;
+        let list = parse_vscode_tasks(t, "x").unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].depends_on, ["a", "b"]);
+        assert!(!list[0].in_sequence && list[1].in_sequence);
+        assert_eq!(
+            list[1].problem_matcher["fileLocation"][1],
+            "${ZED_WORKTREE_ROOT}/x"
+        );
     }
 
     #[test]
