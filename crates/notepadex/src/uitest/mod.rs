@@ -9,6 +9,7 @@
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
 //! - `autoscroll` scrolls with a middle click.
+//! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
 //! - `database` changes the rows of a table in the Database panel.
@@ -52,6 +53,7 @@
 
 mod agent;
 mod autoscroll;
+mod build_errors;
 mod cases;
 mod cells;
 mod clones;
