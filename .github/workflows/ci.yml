@@ -15,8 +15,14 @@ name: NotepadEX
 #   GitHub does not merge, until its last commit is there; "Ready for review"
 #   confirms that commit and starts the checks on it, once. If another commit
 #   follows, convert it back to a draft and mark it ready again.
-# - Pushes to `main` (the merge of such a pull request) run the same suite,
-#   because release.yml publishes a release only after CI passes on main.
+# - Pushes to `main` (the merge of such a pull request) look up whether the
+#   pull request passed with exactly the same files. Then nothing is built
+#   again, and release.yml publishes the packages that the pull request built.
+#   Otherwise they run the same suite, because release.yml publishes a release
+#   only after CI passes on main. The Windows jobs also run when main has no
+#   build cache: pull requests can use the caches of main, but main and later
+#   pull requests cannot use those of a pull request. That is once for each
+#   new Rust version.
 # - Feature pull requests, other pull requests and pushes to `develop` or any
 #   other branch run nothing.
 # - It can be started by hand (Actions > NotepadEX > Run workflow) on
@@ -47,6 +53,8 @@ concurrency:
 
 permissions:
   contents: read
+  # for tested-run.sh and has-cache.sh
+  actions: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -79,8 +87,13 @@ jobs:
     outputs:
       rust: ${{ steps.find.outputs.rust }}
       lockfile: ${{ steps.find.outputs.lockfile }}
+      rust_date: ${{ steps.caches.outputs.rust_date }}
+      # what still has to run: "true" or "false"
+      check: ${{ steps.tested.outputs.run == '' }}
+      test: ${{ steps.tested.outputs.run == '' || steps.caches.outputs.test == 'false' }}
+      build: ${{ steps.tested.outputs.run == '' || steps.caches.outputs.build == 'false' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: find
         run: |
           if [ -f Cargo.toml ]; then echo "rust=true" >> "$GITHUB_OUTPUT"; else
@@ -91,17 +104,40 @@ jobs:
           if [ -f Cargo.lock ]; then echo "lockfile=--locked" >> "$GITHUB_OUTPUT"; else
             echo "lockfile=" >> "$GITHUB_OUTPUT"
           fi
+      - name: Look for a run that checked the same files
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r run _ <<<"$(.github/scripts/tested-run.sh "$(git rev-parse 'HEAD^{tree}')")" || true
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ -n "$run" ]; then
+            echo "::notice::Run $run already checked exactly these files: https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
+          fi
+      - name: Look for the build caches of main
+        id: caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          date=$(.github/scripts/rust-date.sh)
+          {
+            echo "rust_date=$date"
+            echo "test=$(.github/scripts/has-cache.sh main "v0-rust-$date-test-")"
+            echo "build=$(.github/scripts/has-cache.sh main "v0-rust-x86_64-pc-windows-msvc-$date-build-")"
+          } >> "$GITHUB_OUTPUT"
 
   fmt:
     name: Formatting
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           components: rustfmt
       - name: cargo fmt
         run: cargo fmt --all -- --check
@@ -109,22 +145,30 @@ jobs:
   test:
     name: Tests and Clippy (Windows)
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.test == 'true'
     runs-on: windows-latest
     # with a cold cache (after a new Rust version) the tests alone take 37
     # minutes; a job over its limit is cancelled and loses its log
     timeout-minutes: 90
+    env:
+      # Without debug information the tests compile and link faster and their
+      # cache is smaller. A failed test still says its file and line.
+      CARGO_PROFILE_DEV_DEBUG: 0
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           components: clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
+          key: ${{ needs.detect.outputs.rust_date }}
+          # only main: see the top of this file
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Everything that fails, in one run.
       - name: Unit and UI tests
         run: cargo test --workspace --all-targets --no-fail-fast ${{ needs.detect.outputs.lockfile }}
@@ -139,19 +183,18 @@ jobs:
   web:
     name: Web app (WebAssembly)
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # No build cache: it saves only five minutes here, and the caches of the
+    # slower builds need the space.
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
           components: clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
-          key: web
       - name: Clippy
         # the C headers of the tree-sitter grammars (crates/nex-syntax/wasm)
         env:
@@ -160,19 +203,30 @@ jobs:
       - name: Test the web app's language servers
         working-directory: crates/nex-lsp/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+      # As for the Windows build below.
+      - name: Give the build the version of the next release
+        run: |
+          version=$(.github/scripts/next-version.sh)
+          .github/scripts/stamp-version.sh "$version"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
+          echo "version=$name" >> "$GITHUB_ENV"
       - name: Build the website and the web app
         working-directory: website
         run: node build.mjs && bash build-app.sh
-      - uses: actions/upload-artifact@v7
+      - name: Zip the web app
+        run: .github/scripts/package-web.sh "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: notepadex-web-app
+          name: notepadex-web
           if-no-files-found: error
-          path: website/dist/app
+          path: |
+            dist/*.zip
+            dist/*.sha256
 
   build:
     name: Release build (${{ matrix.name }})
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.build == 'true'
     runs-on: windows-latest
     # a build with a cold cache (after a new Rust version) takes about 43
     # minutes before the installer is built and tested
@@ -193,26 +247,35 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
-          key: ${{ matrix.target }}
+          key: ${{ matrix.target }}-${{ needs.detect.outputs.rust_date }}
+          # only main: see the top of this file
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # With the version in Cargo.toml the auto-updater would replace this
-      # build by the newest release, which is older.
+      # build by the newest release, which is older. The packages are named
+      # after it too, because release.yml publishes them as they are. Those of
+      # a run started by hand are never published: they are named "dev".
       - name: Give the build the version of the next release
-        run: .github/scripts/stamp-version.sh "$(.github/scripts/next-version.sh)"
+        run: |
+          version=$(.github/scripts/next-version.sh)
+          .github/scripts/stamp-version.sh "$version"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
+          echo "version=$name" >> "$GITHUB_ENV"
       - name: Build
         run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
       - name: Collect the program files
-        run: .github/scripts/package.sh "${{ matrix.target }}" dev
+        run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer
         timeout-minutes: 5
         run: |
-          installer/build.sh "${{ matrix.target }}" dev
+          installer/build.sh "${{ matrix.target }}" "$version"
           # An older package, for the upgrade tests.
           mkdir -p target/installer
           NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
@@ -234,19 +297,21 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         run: installer/test/wizard.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName dist/wizard
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-${{ matrix.target }}
           if-no-files-found: error
-          path: dist/*.zip
-      - uses: actions/upload-artifact@v7
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-installer-${{ matrix.target }}
           if-no-files-found: error
           path: |
             dist/*.msi
             dist/*.msi.sha256
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: installer-test-${{ matrix.target }}
@@ -254,3 +319,29 @@ jobs:
           path: |
             dist/wizard
             dist/installer-logs
+
+  # Notes that every job above passed on these files, and the version of the
+  # packages. .github/scripts/tested-run.sh looks for it.
+  tested:
+    name: Remember what was checked
+    needs: [detect, fmt, test, web, build]
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notepadex-web
+          path: web
+      - id: note
+        run: |
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          zip=$(basename web/NotepadEX-*-web.zip -web.zip)
+          echo "${zip#NotepadEX-}" > version
+          cat version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ steps.note.outputs.tree }}
+          if-no-files-found: error
+          path: version

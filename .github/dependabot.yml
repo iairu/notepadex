@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+  # The workflows name each action by commit, with its version in a comment;
+  # this updates both. A version is proposed a week after it came out, because
+  # a hijacked one is usually found within days.
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

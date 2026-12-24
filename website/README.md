@@ -98,7 +98,7 @@ node build.mjs && bash build-app.sh
 python3 -m http.server -d dist    # then open http://localhost:8000/app/
 ```
 
-You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`). If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
+You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`) and compares it with the checksum in the script. When the script has no checksum for that version yet, Cargo builds the tool instead. If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
 
 The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
 

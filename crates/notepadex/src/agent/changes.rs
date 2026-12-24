@@ -4,9 +4,11 @@
 //! What was there before is kept as in a [`Checkpoint`]. Once the user
 //! edits the document, the change is theirs: the bar goes, and Undo and
 //! "Restore Checkpoint" are what take it back. So Reject never loses what
-//! the user typed.
+//! the user typed, unless they allowed that ([`Risk::Overwrite`]): then the
+//! bar stays, and Reject takes back everything since the agent began.
 
 use super::checkpoints::Checkpoint;
+use super::unsafe_options::{allowed, Risk};
 use super::{diff_lines, diff_ui, tools, DiffLine};
 use crate::app::App;
 use egui::{Color32, RichText, Ui};
@@ -41,6 +43,27 @@ struct Change {
     lines: Arc<Vec<usize>>,
     diff: Vec<DiffLine>,
     show_diff: bool,
+}
+
+impl Change {
+    /// Finds what differs between `old` and `new`.
+    fn compare(&mut self) {
+        let (mut added, mut removed, mut lines) = (0, 0, Vec::new());
+        let (old, new) = (self.old.as_str(), self.new.as_str());
+        for c in similar::TextDiff::from_lines(old, new).iter_all_changes() {
+            match c.tag() {
+                similar::ChangeTag::Insert => {
+                    added += 1;
+                    lines.extend(c.new_index());
+                }
+                similar::ChangeTag::Delete => removed += 1,
+                similar::ChangeTag::Equal => {}
+            }
+        }
+        self.diff = diff_lines(old, new, 3);
+        (self.added, self.removed) = (added, removed);
+        self.lines = Arc::new(lines);
+    }
 }
 
 #[derive(Default)]
@@ -150,30 +173,21 @@ pub(super) fn after(app: &mut App, b: Before) {
     if old == new {
         return;
     }
-    let (mut added, mut removed, mut lines) = (0, 0, Vec::new());
-    for c in similar::TextDiff::from_lines(old.as_str(), new.as_str()).iter_all_changes() {
-        match c.tag() {
-            similar::ChangeTag::Insert => {
-                added += 1;
-                lines.extend(c.new_index());
-            }
-            similar::ChangeTag::Delete => removed += 1,
-            similar::ChangeTag::Equal => {}
-        }
-    }
-    list.push(Change {
+    let mut change = Change {
         tab: id,
         path,
         kept,
-        diff: diff_lines(&old, &new, 3),
+        diff: Vec::new(),
         old,
         new,
         seen: None,
-        added,
-        removed,
-        lines: Arc::new(lines),
+        added: 0,
+        removed: 0,
+        lines: Arc::default(),
         show_diff,
-    });
+    };
+    change.compare();
+    list.push(change);
     if list.len() > MAX_CHANGES {
         list.remove(0);
     }
@@ -187,6 +201,7 @@ pub(super) fn frame(app: &mut App) {
         return;
     }
     let tabs = &app.tabs;
+    let overwrite = allowed(Risk::Overwrite);
     changes.list.retain_mut(|c| {
         let tab = tabs.iter().find(|t| c.tab == Some(t.id)).or_else(|| {
             tabs.iter()
@@ -203,7 +218,16 @@ pub(super) fn frame(app: &mut App) {
             return true;
         }
         c.seen = now;
-        plain(&tab.doc.text()) == c.new
+        let text = plain(&tab.doc.text());
+        if text == c.new {
+            return true;
+        }
+        if !overwrite || text == c.old || text.len() > MAX_TEXT {
+            return false;
+        }
+        c.new = text;
+        c.compare();
+        true
     });
     changes.marked = !changes.list.is_empty();
     for t in &mut app.tabs {
@@ -294,7 +318,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, bar: egui::Rect, index: usize) {
     // (typed in this very frame: see [`frame`])
     let mine = plain(&app.tabs[index].doc.text()) == c.new;
     let c = app.agent.changes.list.remove(n);
-    if reject && mine {
+    if reject && (mine || allowed(Risk::Overwrite)) {
         let r = super::put_back(app, std::slice::from_ref(&c.kept));
         if !r.errors.is_empty() {
             let why = r.errors.join("; ");
