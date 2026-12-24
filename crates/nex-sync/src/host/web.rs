@@ -1,6 +1,6 @@
 //! Browser host: `fetch`, `crypto.getRandomValues`, `localStorage`.
 
-use super::{handle, parse_redirect, Command, Event, WEB_REDIRECT_URI};
+use super::{handle, parse_redirect, Command, Event, KeyKeeper, KEY_NAME, WEB_REDIRECT_URI};
 use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -80,6 +80,7 @@ fn storage() -> Option<web_sys::Storage> {
 
 struct Shared {
     engine: RefCell<Option<SyncEngine>>,
+    keeper: RefCell<KeyKeeper>,
     inbox: RefCell<Vec<Command>>,
     outbox: RefCell<VecDeque<Event>>,
     running: Cell<bool>,
@@ -157,10 +158,13 @@ impl Host {
 
     /// A host for any service; `wake` as in [`new`](Self::new).
     pub fn with_client(client: Client, wake: impl Fn() + 'static) -> Host {
-        let engine = SyncEngine::with_client(client, Self::load("sync").as_deref());
+        let mut engine = SyncEngine::with_client(client, Self::load("sync").as_deref());
+        let mut keeper = KeyKeeper::default();
+        keeper.start(&mut engine, Self::load(KEY_NAME));
         let host = Host {
             shared: Rc::new(Shared {
                 engine: RefCell::new(Some(engine)),
+                keeper: RefCell::new(keeper),
                 inbox: RefCell::new(Vec::new()),
                 outbox: RefCell::new(VecDeque::new()),
                 running: Cell::new(false),
@@ -210,7 +214,16 @@ impl Host {
                 let Some(mut engine) = shared.engine.borrow_mut().take() else {
                     break;
                 };
+                let mut keeper = shared.keeper.take();
+                keeper.before(&mut engine, &Web, || Host::load(KEY_NAME));
                 let (events, state) = handle(&mut engine, &Web, batch).await;
+                if let Some(key) = keeper.after(&engine) {
+                    match key {
+                        Some(key) => Host::save(KEY_NAME, &key),
+                        None => Host::remove(KEY_NAME),
+                    }
+                }
+                shared.keeper.replace(keeper);
                 *shared.engine.borrow_mut() = Some(engine);
                 if let Some(state) = state {
                     Host::save("sync", &state);
@@ -254,6 +267,12 @@ impl Host {
     pub fn save(name: &str, value: &str) {
         if let Some(storage) = storage() {
             let _ = storage.set_item(&format!("notepadex.{name}.v1"), value);
+        }
+    }
+
+    fn remove(name: &str) {
+        if let Some(storage) = storage() {
+            let _ = storage.remove_item(&format!("notepadex.{name}.v1"));
         }
     }
 }

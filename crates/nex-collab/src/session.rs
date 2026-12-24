@@ -72,6 +72,8 @@ pub struct Options {
     pub internet: bool,
     /// Lets those in who cannot connect directly, and the web app.
     pub relay: Option<Relay>,
+    /// How long an invitation lets people in.
+    pub lifetime: Duration,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,6 +131,11 @@ pub enum Event {
     Watches(PersonId),
     /// The same: somebody types in it.
     Typed(PersonId, Vec<u8>),
+    /// The same: somebody with this name wants to be let in
+    /// ([`Session::knocks`]).
+    Knocked(String),
+    /// The one who shares is being asked whether to let one in.
+    Waiting,
     // of channels, for crate::channel
     Marked(DocId, Version),
     Brought(Notes),
@@ -183,6 +190,11 @@ pub struct Session {
     others_edit: bool,
     pub people: BTreeMap<PersonId, Person>,
     pub docs: BTreeMap<DocId, Shared>,
+    /// Who waits to be let in, for the one who shares: the first one
+    /// first, with the names they gave.
+    knocks: Vec<(KnockId, String)>,
+    /// Waits for the one who shares to let one in.
+    waiting: bool,
     /// The shared folder, for a guest.
     pub project: Option<Arc<ProjectInfo>>,
     /// The documents that are files of the shared folder, and whether they
@@ -213,6 +225,7 @@ impl Session {
             name: &options.name,
             can_edit: options.can_edit,
             secret: crate::secure::random(),
+            lifetime: Some(options.lifetime),
             port: crate::hub::PORT,
             channel: None,
         };
@@ -276,6 +289,8 @@ impl Session {
             others_edit: options.can_edit,
             people: BTreeMap::new(),
             docs: BTreeMap::new(),
+            knocks: Vec::new(),
+            waiting: false,
             project: None,
             located: BTreeMap::new(),
             next_ask: 0,
@@ -331,6 +346,8 @@ impl Session {
             others_edit: false,
             people: BTreeMap::new(),
             docs: BTreeMap::new(),
+            knocks: Vec::new(),
+            waiting: false,
             project: None,
             located: BTreeMap::new(),
             next_ask: 0,
@@ -380,6 +397,57 @@ impl Session {
             addresses,
             meeting: meeting.clone(),
         })
+    }
+
+    /// Has the invitation let people in for its whole time from now on: it
+    /// is about to be sent to somebody. One that has expired stays so, and
+    /// a new one takes its place.
+    pub fn extend_invitation(&self) {
+        if let Side::Host { hub, .. } = &self.side {
+            match self.invitation_expired() {
+                true => hub.new_secret(),
+                false => hub.extend_invitation(),
+            }
+        }
+    }
+
+    /// Makes a new invitation: those sent so far let nobody in any more.
+    pub fn new_invitation(&self) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.new_secret();
+        }
+    }
+
+    /// How long the invitation still lets people in; None: for good, or
+    /// there is none here.
+    pub fn invitation_left(&self) -> Option<Duration> {
+        match &self.side {
+            Side::Host { hub, .. } => hub.invitation_left(),
+            _ => None,
+        }
+    }
+
+    pub fn invitation_expired(&self) -> bool {
+        self.invitation_left().is_some_and(|l| l.is_zero())
+    }
+
+    /// Who waits to be let in ([`Session::admit`]), with the names they
+    /// gave: the first one first.
+    pub fn knocks(&self) -> &[(KnockId, String)] {
+        &self.knocks
+    }
+
+    /// Lets in somebody who waits for it, or sends them away.
+    pub fn admit(&mut self, id: KnockId, yes: bool) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.control(Control::Admit(id, yes));
+            self.knocks.retain(|k| k.0 != id);
+        }
+    }
+
+    /// Whether the one who shares is being asked to let one in.
+    pub fn is_waiting(&self) -> bool {
+        self.waiting && self.state == State::Connecting
     }
 
     /// Whether people can join through the relay.
@@ -758,6 +826,7 @@ impl Session {
             }
         }
         self.people.clear();
+        self.knocks.clear();
         if !self.is_over() {
             self.state = State::Ended(String::new());
         }
@@ -1023,6 +1092,18 @@ impl Session {
             ToPeer::Watches(who) => {
                 if self.is_host() {
                     events.push(Event::Watches(who));
+                }
+            }
+            ToPeer::Waiting => {
+                self.waiting = true;
+                events.push(Event::Waiting);
+            }
+            ToPeer::Knocks(all) => {
+                if self.is_host() {
+                    for (_, name) in all.iter().filter(|k| !self.knocks.contains(k)) {
+                        events.push(Event::Knocked(name.clone()));
+                    }
+                    self.knocks = all;
                 }
             }
             ToPeer::Typed(who, keys) => {

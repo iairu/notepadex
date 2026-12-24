@@ -79,9 +79,18 @@ pub fn save_copy(app: &mut App) {
         let written =
             crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.write_to(&path));
         if let Err(e) = written {
+            if nex_core::Lost::is_reason(&e) {
+                crate::lossy_save::ask(app, index, crate::lossy_save::Then::Copy(path));
+                return;
+            }
             app.dialogs.message("Save failed", e.to_string());
         }
     }
+}
+
+/// Writes a copy whose place was asked for already.
+pub fn write_copy(path: &std::path::Path, bytes: Vec<u8>) -> std::io::Result<()> {
+    nex_core::safe_write::write(path, bytes)
 }
 
 /// Seconds since 1970-01-01 in local time.

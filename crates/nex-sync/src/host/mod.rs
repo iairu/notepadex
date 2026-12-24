@@ -142,11 +142,41 @@ pub enum Command {
         id: String,
         delete: bool,
     },
+    /// [`SyncEngine::encrypt`]; like the four that follow, answered by
+    /// [`Event::Encryption`].
+    Encrypt {
+        password: Password,
+    },
+    /// [`SyncEngine::unlock`].
+    Unlock {
+        password: Password,
+    },
+    /// [`SyncEngine::change_password`].
+    ChangePassword {
+        password: Password,
+    },
+    /// [`SyncEngine::decrypt`].
+    Decrypt,
+    /// [`SyncEngine::restore_key`].
+    RestoreKey,
+    /// [`SyncEngine::stop_encryption`].
+    StopEncryption,
+    /// [`SyncEngine::encrypt_rest`].
+    EncryptRest,
     /// The beginning of these documents: answered by [`Event::Previews`].
     Preview {
         docs: Vec<DocId>,
     },
     Sync,
+}
+
+/// A password on its way to the engine, which no log shows.
+pub struct Password(pub String);
+
+impl std::fmt::Debug for Password {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Password(..)")
+    }
 }
 
 #[derive(Debug)]
@@ -164,6 +194,8 @@ pub enum Event {
     Sessions(Vec<SessionInfo>),
     /// After a sync: the synced folders ([`SyncEngine::folders`]).
     Folders(Vec<FolderInfo>),
+    /// Whether a change of the encryption was accepted.
+    Encryption(Result<(), String>),
     /// The beginning of documents a [`Command::Preview`] asked for.
     Previews(Vec<(DocId, String)>),
     /// Sent after every batch of commands.
@@ -175,6 +207,68 @@ pub enum Event {
 
 /// How much of a document a session preview shows.
 const PREVIEW_BYTES: usize = 2048;
+
+/// Where the key of the encryption is kept between runs, apart from the
+/// link: every window of a device writes the link, and one that does not
+/// have the key yet must not take it from the others.
+const KEY_NAME: &str = "sync-key";
+
+/// The key as it was last loaded or saved.
+#[derive(Default)]
+pub(crate) struct KeyKeeper {
+    known: Option<String>,
+}
+
+impl KeyKeeper {
+    /// Before a batch: takes the key another window of this device was
+    /// given, if the engine waits for one. `load` reads what is kept.
+    pub fn before<P: Platform>(
+        &mut self,
+        engine: &mut SyncEngine,
+        platform: &P,
+        load: impl FnOnce() -> Option<String>,
+    ) {
+        let gone = matches!(engine.encryption(), crate::Encryption::KeyGone { .. });
+        if !engine.wants_key() && !gone {
+            return;
+        }
+        let kept = load();
+        if gone {
+            if kept.is_none() && self.known.is_some() {
+                // Turned off in another window of this device, or the user
+                // agreed to it there.
+                engine.stop_encryption(platform);
+                self.known = None;
+            }
+            return;
+        }
+        if kept.is_some() && kept != self.known {
+            if let Some(text) = &kept {
+                engine.load_key(text);
+            }
+            self.known = kept;
+        }
+    }
+
+    /// At the start.
+    pub fn start(&mut self, engine: &mut SyncEngine, kept: Option<String>) {
+        if let Some(text) = &kept {
+            engine.load_key(text);
+        }
+        self.known = kept;
+    }
+
+    /// After a batch: what is to be kept from now on (`Some(None)`:
+    /// nothing), if that changed.
+    pub fn after(&mut self, engine: &SyncEngine) -> Option<Option<String>> {
+        let now = engine.key_json();
+        if now == self.known {
+            return None;
+        }
+        self.known.clone_from(&now);
+        Some(now)
+    }
+}
 
 /// Runs a batch of commands. Returns the events and, when the link to the
 /// account changed, the state to save.
@@ -253,6 +347,38 @@ pub(crate) async fn handle<P: Platform>(
             Command::SetFolders { folders, device } => engine.set_folders(folders, &device),
             Command::RemoveFolder { id } => engine.remove_folder(&id),
             Command::AnswerFolder { id, delete } => engine.answer_folder(&id, delete),
+            Command::Encrypt { password } => {
+                let result = engine.encrypt(platform, &password.0).await;
+                sync |= result.is_ok();
+                events.push(Event::Encryption(result));
+            }
+            Command::Unlock { password } => {
+                let result = engine.unlock(platform, &password.0).await;
+                sync |= result.is_ok();
+                events.push(Event::Encryption(result));
+            }
+            Command::ChangePassword { password } => {
+                let result = engine.change_password(platform, &password.0).await;
+                events.push(Event::Encryption(result));
+            }
+            Command::Decrypt => {
+                let result = engine.decrypt(platform).await;
+                sync |= result.is_ok();
+                events.push(Event::Encryption(result));
+            }
+            Command::RestoreKey => {
+                let result = engine.restore_key(platform).await;
+                sync |= result.is_ok();
+                events.push(Event::Encryption(result));
+            }
+            Command::StopEncryption => {
+                engine.stop_encryption(platform);
+                sync = true;
+            }
+            Command::EncryptRest => {
+                engine.encrypt_rest();
+                sync = true;
+            }
             Command::Preview { docs } => {
                 let previews = engine.preview(platform, &docs, PREVIEW_BYTES).await;
                 events.push(Event::Previews(previews));
@@ -265,11 +391,14 @@ pub(crate) async fn handle<P: Platform>(
         if !report.actions.is_empty() {
             events.push(Event::Actions(report.actions));
         }
-        events.push(Event::Agreed(engine.agreed()));
-        if report.error.is_none() && engine.documents() {
-            events.push(Event::Sessions(engine.sessions()));
+        // (While nothing is synced, what is known of the cloud is old.)
+        if engine.encryption().syncs() {
+            events.push(Event::Agreed(engine.agreed()));
+            if report.error.is_none() && engine.documents() {
+                events.push(Event::Sessions(engine.sessions()));
+            }
+            events.push(Event::Folders(engine.folders()));
         }
-        events.push(Event::Folders(engine.folders()));
     }
     events.push(Event::Status(engine.status()));
     let after = engine.state_json();

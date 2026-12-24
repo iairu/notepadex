@@ -751,6 +751,7 @@ pub struct Formatters {
     pub on_save: bool,
     jobs: Vec<Job>,
     /// The user was asked whether to install Prettier, and agreed.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     prettier_asked: bool,
     prettier_allowed: bool,
 }
