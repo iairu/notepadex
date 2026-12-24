@@ -112,7 +112,6 @@ mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
-mod local_history;
 mod log_viewer;
 mod lsp;
 mod lsp_features;

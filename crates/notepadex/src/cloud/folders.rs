@@ -689,7 +689,7 @@ fn version_ui(ui: &mut egui::Ui, v: &Version, there: bool) -> Option<Do> {
         icons::show(ui, icon, 18.0, weak);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
-            ui.label(crate::local_history::when(v.at_ms as i64));
+            ui.label(crate::file_prefs::when(v.at_ms as i64));
             ui.weak(match v.content {
                 Some(_) => format!("{}, {from}", size_text(v.size)),
                 None => format!("Deleted on {from}"),
@@ -739,7 +739,7 @@ fn act(
         return;
     };
     let file = file_of(folder, &version.path);
-    let when = crate::local_history::when(version.at_ms as i64);
+    let when = crate::file_prefs::when(version.at_ms as i64);
     let name = version.path.rsplit('/').next().unwrap_or_default();
     match what {
         Do::Open => {
@@ -756,11 +756,16 @@ fn act(
             });
         }
         Do::Restore => {
-            // What is there now may not have been synced yet.
-            crate::local_history::keep_before_change(&file);
             // (not through a link that leads out of the folder)
             if nex_sync::bad_name(&version.path).is_some() {
                 return;
+            }
+            // What is there now may not have been synced yet.
+            if file.is_file() {
+                if let Err(e) = crate::folder_ops::to_trash(&file) {
+                    app.notify(ctx, format!("Not restored: {e}"));
+                    return;
+                }
             }
             let written = file
                 .parent()

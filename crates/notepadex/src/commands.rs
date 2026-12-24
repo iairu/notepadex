@@ -263,10 +263,6 @@ impl App {
             crate::encryption::run(self, ctx, id);
             return;
         }
-        if crate::local_history::handles(id) {
-            crate::local_history::run(self, ctx, id);
-            return;
-        }
         if crate::replace_files::handles(id) {
             crate::replace_files::run(self, ctx, id);
             return;

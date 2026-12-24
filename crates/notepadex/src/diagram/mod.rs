@@ -15,7 +15,7 @@
 //! - The wheel moves around, Ctrl+wheel zooms, the space bar held drags.
 //!
 //! Every change is written back into the document, only where it differs,
-//! so saving, undo, Local History and the dirty marker work as for any
+//! so saving, undo and the dirty marker work as for any
 //! file. "Open as Text" shows the JSON or XML.
 
 mod draw;
