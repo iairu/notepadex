@@ -327,8 +327,19 @@ pub fn restored(doc: &mut Document, part: Option<&str>) {
         .unwrap_or_default();
     let name = part["sheet"].as_str().map(str::to_owned);
     let kept = part["book"].as_str().map(PathBuf::from);
-    let from_kept = kept.and_then(|k| Some((std::fs::read(&k).ok()?, Some(k))));
-    let found = from_kept.or_else(|| Some((nex_core::fs::read(&path).ok()?, None)));
+    let mut locked = false;
+    let from_kept = kept.and_then(|k| match unsealed(std::fs::read(&k).ok()?) {
+        Some(bytes) => Some((bytes, Some(k))),
+        // the file itself lacks the changes
+        None => {
+            locked = true;
+            None
+        }
+    });
+    let found = match locked {
+        true => None,
+        false => from_kept.or_else(|| Some((nex_core::fs::read(&path).ok()?, None))),
+    };
     let file = found.and_then(|(bytes, kept)| {
         let book = Book::open(bytes).ok()?;
         let sheet = match &name {
@@ -346,6 +357,21 @@ pub fn restored(doc: &mut Document, part: Option<&str>) {
 }
 
 // ----- the sheets -------------------------------------------------------
+
+/// The content of a kept workbook; none when it is encrypted and cannot be
+/// opened.
+#[cfg(not(target_arch = "wasm32"))]
+fn unsealed(bytes: Vec<u8>) -> Option<Vec<u8>> {
+    match crate::vault::open(bytes) {
+        crate::vault::Opened::Content(bytes) => Some(bytes),
+        _ => None,
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn unsealed(bytes: Vec<u8>) -> Option<Vec<u8>> {
+    Some(bytes)
+}
 
 /// How long a workbook with unsaved sheets is kept for a session that is
 /// not opened again.
@@ -366,7 +392,12 @@ fn keep(bytes: &[u8]) -> Result<PathBuf, String> {
             let _ = std::fs::remove_file(e.path());
         }
     }
-    let path = dir.join(format!("{}.xlsx", crate::session::new_id()));
+    let id = crate::session::new_id();
+    let (path, sealed) = match crate::vault::seal(bytes) {
+        Some(sealed) => (dir.join(format!("{id}.sealed")), Some(sealed)),
+        None => (dir.join(format!("{id}.xlsx")), None),
+    };
+    let bytes = sealed.as_deref().unwrap_or(bytes);
     nex_core::safe_write::write(&path, bytes).map_err(failed)?;
     Ok(path)
 }

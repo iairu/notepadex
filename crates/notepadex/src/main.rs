@@ -224,6 +224,8 @@ mod udl;
 mod uitest;
 mod umlet;
 mod update;
+#[cfg(not(target_arch = "wasm32"))]
+mod vault;
 mod view_ops;
 mod views;
 mod vim;
@@ -279,6 +281,7 @@ fn main() -> eframe::Result {
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
     crash::install();
+    vault::install();
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {

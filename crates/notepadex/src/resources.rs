@@ -155,6 +155,7 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_MCP_CLAUDEDESKTOP_STATIC 27010\n",
     "#define IDC_MCP_COPY_CODE_BUTTON 27011\n",
     "#define IDC_MCP_COPY_DESKTOP_BUTTON 27012\n",
+    "#define IDC_MCP_NEW_KEY_BUTTON 27013\n",
     // Preferences > Title Bar (see window_prefs.rs)
     "#define IDD_PREFERENCE_SUB_TITLEBAR 27100\n",
     "#define IDC_TITLEBAR_GB_STATIC 27101\n",
@@ -211,8 +212,9 @@ BEGIN
     LTEXT           "Claude Code: run this command in a terminal",IDC_MCP_CLAUDECODE_STATIC,90,112,270,8
     EDITTEXT        IDC_MCP_CLAUDECODE_EDIT,90,123,270,12,ES_AUTOHSCROLL | ES_READONLY
     LTEXT           "Claude Desktop: Settings > Developer > Edit Config, then add the copied server to ""mcpServers"" in claude_desktop_config.json and restart Claude.",IDC_MCP_CLAUDEDESKTOP_STATIC,90,142,270,26
-    PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,130,14
-    PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,230,175,130,14
+    PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,105,14
+    PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,200,175,105,14
+    PUSHBUTTON      "New Key",IDC_MCP_NEW_KEY_BUTTON,310,175,50,14
 END
 
 IDD_PREFERENCE_SUB_INTEGRATIONS DIALOGEX 115, 10, 460, 205
