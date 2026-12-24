@@ -1,0 +1,18 @@
+# The windows in other languages
+sh cp $SHOTS_DIR/files/mixed.txt .
+open dark 1100x700 -Lfr
+run IDM_SETTING_PREFERENCE
+sleep 0.3
+shot localized-prefs-french
+open dark 1100x700 -Lja
+run IDM_SETTING_PREFERENCE
+sleep 0.3
+shot localized-prefs-japanese
+open dark 1100x700 -Lde
+run IDM_SEARCH_FIND
+sleep 0.3
+shot localized-find-german
+open dark 1100x500 -Len mixed.txt
+select "world" "line"
+sleep 0.2
+shot cjk-selection

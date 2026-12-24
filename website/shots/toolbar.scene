@@ -1,0 +1,6 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1200x760 shapes/src/geometry.rs
+run 970000
+sleep 0.4
+shot customize-toolbar
+run IDM_FILE_CLOSEALL

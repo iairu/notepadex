@@ -1,0 +1,6 @@
+Ada Lovelace, 1815
+Grace Hopper, 1906
+Alan Turing, 1912
+Katherine Johnson, 1918
+Margaret Hamilton, 1936
+Barbara Liskov, 1939

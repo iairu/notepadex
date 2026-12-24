@@ -13,6 +13,8 @@ pub enum Control {
     Unshare(DocId),
     Remove(PersonId),
     Message(ToHub),
+    Mark(DocId),
+    End(&'static str),
 }
 
 pub enum Hub {}

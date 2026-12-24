@@ -1,0 +1,4 @@
+open dark 1360x860
+run 948000
+sleep 2
+shot help-book

@@ -1,0 +1,4 @@
+sh cp -r $SHOTS_DIR/files/shapes .
+open dark 1100x700 -n15 "-titleAdd= - Build 7" shapes/src/main.rs
+sleep 0.5
+shot cmdline-switches

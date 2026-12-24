@@ -1,9 +1,11 @@
 <!--
 title: Edit together
 seo: Edit a document together in real time
-description: Share open documents from NotepadEX and edit them with others at the same time, end-to-end encrypted, without an account or a server in between.
+description: Share open documents from NotepadEX, edit them with others at the same time and talk, end-to-end encrypted, without an account or a server in between.
+new: 0.6.8
 -->
 <p>Several people can edit the same documents at once and see each other's carets. One person shares, and the others connect straight to that person's NotepadEX. There is no account. It is in the desktop program, under <b>File &gt; Collaborate</b>. The web app can join a session that uses a <a href="#who-can-connect">relay</a>.</p>
+<figure><img src="/docs-img/collab-share.webp" alt="The Collaborate window after a document was shared, with the button Copy Invitation, the people in the session and the shared documents"><figcaption>A shared document. Send the invitation to the people you want to work with.</figcaption></figure>
 
 <h2>Share a document</h2>
 <ol class="steps">
@@ -37,6 +39,30 @@ description: Share open documents from NotepadEX and edit them with others at th
 <li>Undo and Redo take back your own changes only.</li>
 <li>When a connection drops, both sides can go on editing. NotepadEX tries to reconnect for about three minutes, and then both get what they missed.</li>
 </ul>
+
+<h2 id="calls">Talk to each other</h2>
+<p>Press <b>Start Call</b> in the Collaborate window, or choose <b>File &gt; Collaborate &gt; Join or Leave Voice Call</b>. The others see that a call is on and press <b>Join Call</b>.</p>
+<ul>
+<li><b>Mute</b> closes your microphone, <b>Sound Off</b> silences everybody for you, and <b>Silence</b> one person.</li>
+<li><b>Microphone and loudspeakers</b> chooses the devices.</li>
+<li>Echo and steady noise are taken out before anything is sent.</li>
+</ul>
+<p>Voices are encrypted like the edits. Calls are in the desktop program only, without video.</p>
+
+<h2 id="channels">Meet again in a channel</h2>
+<p>A session ends when the person who shares it stops. A channel stays, for the people you work with often. It needs no server: whoever comes first opens it, and it goes on until the last one leaves.</p>
+<ol class="steps">
+<li>Choose <b>File &gt; Collaborate &gt; Channels…</b>, enter a name and press <b>Create Channel</b>. Enter a <a href="#who-can-connect">relay</a> if the members are not all in one network or VPN.</li>
+<li>Press <b>Copy Invitation</b> and send the line that starts with <code>notepadex-channel:</code> to the members.</li>
+<li>They paste it under <b>Add a channel you were invited to</b>. After that, <b>Enter</b> is enough.</li>
+</ol>
+<ul>
+<li><b>Open Notes</b> opens a document that everybody in the channel can write in. Every member keeps a copy, and what was written apart is merged when you meet.</li>
+<li><b>Share "…" Here</b> shares the current document and shows it to the channel.</li>
+<li><b>More &gt; Enter When NotepadEX Starts</b> goes in by itself.</li>
+<li>Who made the channel can <b>Remove</b> a member. Members who are away at that moment need a new invitation.</li>
+</ul>
+<div class="callout"><p>The invitation of a channel does not expire. Send it only to people who may come in at any time.</p></div>
 
 <h2>Who can connect</h2>
 <ul>

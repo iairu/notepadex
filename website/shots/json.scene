@@ -1,0 +1,7 @@
+open dark 1100x700
+run IDM_SETTING_PREFERENCE
+sleep 0.2
+click "Edit settings.json..."
+sleep 1
+key Escape
+shot settings-json

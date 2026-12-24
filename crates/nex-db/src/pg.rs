@@ -60,7 +60,7 @@ fn error(e: tokio_postgres::Error, sql: &str) -> Error {
 }
 
 impl Pg {
-    pub fn connect(config: &Config, password: &str) -> Result<Pg> {
+    pub fn connect(config: &Config, password: &str, via: Option<u16>) -> Result<Pg> {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -68,7 +68,7 @@ impl Pg {
         let mut c = tokio_postgres::Config::new();
         let host = config.host.trim();
         c.host(if host.is_empty() { "localhost" } else { host })
-            .port(config.port())
+            .port(via.unwrap_or(config.port()))
             .application_name("NotepadEX")
             .connect_timeout(Duration::from_secs(10))
             .ssl_mode(if config.tls() == Tls::Off {
@@ -76,6 +76,10 @@ impl Pg {
             } else {
                 SslMode::Require
             });
+        // the certificate is still checked for the host's own name
+        if via.is_some() {
+            c.hostaddr(std::net::Ipv4Addr::LOCALHOST.into());
+        }
         if !config.user.is_empty() {
             c.user(&config.user);
         }

@@ -1,0 +1,13 @@
+# rust-analyzer has to be on the PATH
+sh cp -r $SHOTS_DIR/files/point .
+open dark 1100x700 point/src/main.rs
+folder point
+run 900124
+caret "write!"
+run IDM_VIEW_FUNC_LIST
+sleep 30
+shot function-list-lsp
+run IDM_VIEW_FUNC_LIST
+find @
+sleep 2
+shot lsp-symbols-inlay

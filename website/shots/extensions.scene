@@ -1,0 +1,43 @@
+# From the registry of Zed: this scene needs the internet
+sh cp $SHOTS_DIR/files/Main.kt $SHOTS_DIR/files/greeter.rb .
+open dark 1200x760 greeter.rb
+run 910000
+click Browse
+sleep 3
+click "TextInput:*" 1
+type catppuccin
+click Search
+sleep 1
+click Install 1
+sleep 5
+click "TextInput:*" 1
+key Ctrl+A
+type dracula
+click Search
+sleep 1
+click Install 1
+sleep 4
+click "TextInput:*" 1
+key Ctrl+A
+type kotlin
+click Search
+sleep 1
+click Install 1
+sleep 5
+click "TextInput:*" 1
+key Ctrl+A
+type ruby
+click Search
+sleep 1
+click Install 1
+sleep 6
+click "TextInput:*" 1
+key Ctrl+A
+key Delete
+click Search
+click Installed 1
+sleep 1
+shot extensions-manager
+open dark 1100x620 Main.kt
+sleep 2
+shot highlight-kotlin-extension

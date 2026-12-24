@@ -635,6 +635,7 @@ pub static SERVERS: &[ServerSpec] = &[
 /// The servers that the web app runs, and the script of each: a web worker,
 /// `lsp/<script>.js` beside the app, built from `web/src/<script>.mjs`.
 pub static WEB_WORKERS: &[(&str, &str)] = &[
+    ("typescript-language-server", "typescript"),
     ("vscode-json-language-server", "json"),
     ("vscode-css-language-server", "css"),
     ("vscode-html-language-server", "html"),

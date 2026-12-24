@@ -182,6 +182,14 @@ function main() {
     libc.push(obj);
   }
 
+  // the same C library as a module, for the grammars of extensions, which
+  // run apart from the app (src/sandbox.js): tree-sitter ships it in a header
+  const header = fs.readFileSync(path.join(stdlib, "external_scanner_stdlib.h"), "utf8");
+  const hex = header.slice(header.indexOf("STDLIB_WASM[]")).split("}")[0].match(/0x[0-9a-f]{2}/g);
+  const library = Uint8Array.from(hex, Number);
+  if (!WebAssembly.validate(library)) throw new Error("external_scanner_stdlib.h holds no WebAssembly module");
+  fs.writeFileSync(path.join(out, "stdlib.wasm"), library);
+
   let total = 0;
   for (const [name, crate, srcDir, query, injections] of GRAMMARS) {
     const dir = dirs.get(crate);
