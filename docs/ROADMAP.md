@@ -114,6 +114,8 @@ Principles:
   Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
   transaction in which each statement must be about exactly one row (`nex-db`'s `edit` and
   `Connection::apply`). Changing and deleting need a primary key.
+  Before a document's `DROP`, `TRUNCATE`, or `DELETE` and `UPDATE` without `WHERE` runs, a
+  window asks (`nex-db`'s `dangers`); on a connection marked as production, before every change.
   Auto-completion in a SQL document offers the tables and columns of the connected database
   (`nex-db`'s `complete`: it reads the words of an unfinished statement, not its grammar).
   Tables are made, changed and dropped in a window: the difference between the table and
