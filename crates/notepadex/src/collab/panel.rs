@@ -1,6 +1,7 @@
 //! The Shared Project panel: the folder of the person who shares, for the
 //! others. Its files as a tree, and a search in them; a click opens a file
-//! in a tab.
+//! in a tab, and those who can edit make, rename and delete files and
+//! folders.
 
 use super::{colour, open_doc};
 use crate::app::App;
@@ -65,6 +66,62 @@ pub struct Guest {
     /// The user was told of the folder.
     pub told: bool,
     saving: BTreeSet<u32>,
+    edit: Option<Edit>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum What {
+    /// In this folder ("" is the shared one).
+    NewFile(String),
+    NewFolder(String),
+    Rename(String),
+    /// And whether it is a folder.
+    Delete(String, bool),
+}
+
+/// A file or folder that is made, renamed or deleted: the dialog for it.
+struct Edit {
+    what: What,
+    /// The name typed.
+    name: String,
+    focus: bool,
+    error: String,
+    /// It was asked for, with this number and this path.
+    asked: Option<(u32, String)>,
+}
+
+impl Edit {
+    fn new(what: What) -> Edit {
+        let name = match &what {
+            What::Rename(path) => last(path).to_string(),
+            _ => String::new(),
+        };
+        Edit {
+            what,
+            name,
+            focus: true,
+            error: String::new(),
+            asked: None,
+        }
+    }
+}
+
+/// The name at the end of a path, and the folder it is in ("" is the
+/// shared one).
+fn last(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+fn parent(path: &str) -> &str {
+    path.rsplit_once('/').map_or("", |(up, _)| up)
+}
+
+fn join(dir: &str, name: &str) -> String {
+    if dir.is_empty() {
+        name.to_string()
+    } else {
+        format!("{dir}/{name}")
+    }
 }
 
 impl Guest {
@@ -72,6 +129,11 @@ impl Guest {
     pub fn lost(&mut self) {
         self.opening.clear();
         self.saving.clear();
+        if let Some(e) = &mut self.edit {
+            if e.asked.take().is_some() {
+                e.error = "The connection was lost. Look whether it was done.".into();
+            }
+        }
         if std::mem::take(&mut self.searching) {
             self.note = "The connection was lost. Search again.".into();
         }
@@ -154,6 +216,36 @@ pub fn answered(app: &mut App, ctx: &egui::Context, n: u32, answer: Answer) {
         }
         return;
     }
+    let changed = |e: &mut Edit| e.asked.as_ref().is_some_and(|a| a.0 == n);
+    if let Some(mut e) = g.edit.take_if(changed) {
+        let path = e.asked.take().map(|a| a.1).unwrap_or_default();
+        if let Answer::Failed(why) = answer {
+            // type it again
+            (e.error, e.focus) = (why, true);
+            g.edit = Some(e);
+            return;
+        }
+        // where it is now is in sight
+        let mut up = parent(&path);
+        while !up.is_empty() {
+            g.expanded.insert(up.to_string());
+            up = parent(up);
+        }
+        if let What::Rename(from) = &e.what {
+            // a folder stays as it was unfolded
+            let inside = |p: &String| {
+                let rest = p.strip_prefix(from.as_str())?;
+                (rest.is_empty() || rest.starts_with('/')).then(|| format!("{path}{rest}"))
+            };
+            let moved: Vec<String> = g.expanded.iter().filter_map(inside).collect();
+            g.expanded.extend(moved);
+        }
+        g.turn += 1;
+        if let What::NewFile(_) = e.what {
+            open(app, ctx, &path, None);
+        }
+        return;
+    }
     if let Some((path, at)) = g.opening.remove(&n) {
         match answer {
             Answer::Opened(id) => show(app, id, at),
@@ -200,7 +292,7 @@ fn push_rows(
     expanded: Option<&BTreeSet<String>>,
     out: &mut Vec<Row>,
 ) {
-    // folders first
+    // folders first (an empty one is in the list as "path/")
     let mut rest = files;
     while let Some(first) = rest.first() {
         let Some(end) = first[prefix..].find('/').map(|i| prefix + i) else {
@@ -223,7 +315,8 @@ fn push_rows(
         }
         rest = &rest[n..];
     }
-    for f in files.iter().filter(|f| !f[prefix..].contains('/')) {
+    let own = |f: &&String| f.len() > prefix && !f[prefix..].contains('/');
+    for f in files.iter().filter(own) {
         out.push(Row {
             path: f.clone(),
             depth,
@@ -243,11 +336,14 @@ fn rows(g: &mut Guest, project: &Arc<ProjectInfo>) -> Arc<Vec<Row>> {
         && r.turn == g.turn;
     if !same {
         let mut out = Vec::new();
+        let mut files = project.files.clone();
+        files.extend(project.empty.iter().map(|d| format!("{d}/")));
+        files.sort();
         if filter.is_empty() {
-            push_rows(&project.files, 0, 0, Some(&g.expanded), &mut out);
+            push_rows(&files, 0, 0, Some(&g.expanded), &mut out);
         } else {
             let holds = |f: &&String| f.to_lowercase().contains(&filter);
-            let files: Vec<String> = project.files.iter().filter(holds).cloned().collect();
+            files.retain(|f| holds(&f));
             push_rows(&files, 0, 0, None, &mut out);
         }
         *r = Rows {
@@ -287,6 +383,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                 return;
             };
             let live = session.is_some_and(|s| s.state == Link::Live);
+            let edits = live && session.is_some_and(|s| s.can_edit);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&project.name).strong());
                 let n = project.files.len();
@@ -303,20 +400,173 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             ui.horizontal(|ui| {
                 ui.selectable_value(&mut g.view, View::Files, "Files");
                 ui.selectable_value(&mut g.view, View::Search, "Search");
+                if edits && g.view == View::Files {
+                    ui.separator();
+                    let new = [
+                        ("New File", What::NewFile(String::new())),
+                        ("New Folder", What::NewFolder(String::new())),
+                    ];
+                    for (label, what) in new {
+                        if ui.button(label).clicked() {
+                            g.edit = Some(Edit::new(what));
+                        }
+                    }
+                }
             });
             ui.add_space(2.0);
             wanted = match app.collab.guest.view {
-                View::Files => files_ui(app, ui, &project, &t).map(|p| (p, None)),
+                View::Files => files_ui(app, ui, &project, edits, &t).map(|p| (p, None)),
                 View::Search => search_ui(app, ui, &t).map(|f| (f.path.clone(), Some(f))),
             };
         });
     if let Some((path, at)) = wanted {
         open(app, &ctx, &path, at);
     }
+    edit_ui(app, &ctx);
+}
+
+/// What can be done with a row of the tree.
+fn row_menu(ui: &mut Ui, row: &Row, edit: &mut Option<What>) {
+    let dir = if row.dir {
+        row.path.clone()
+    } else {
+        parent(&row.path).to_string()
+    };
+    let entries = [
+        ("New File…", What::NewFile(dir.clone())),
+        ("New Folder…", What::NewFolder(dir)),
+        ("Rename…", What::Rename(row.path.clone())),
+        ("Delete…", What::Delete(row.path.clone(), row.dir)),
+    ];
+    for (i, (label, what)) in entries.into_iter().enumerate() {
+        if i == 2 {
+            ui.separator();
+        }
+        if ui.button(label).clicked() {
+            *edit = Some(what);
+            ui.close();
+        }
+    }
+}
+
+/// The dialog that asks for a name, or whether to delete.
+fn edit_ui(app: &mut App, ctx: &egui::Context) {
+    let Some(mut e) = app.collab.guest.edit.take() else {
+        return;
+    };
+    let Some(session) = &app.collab.session else {
+        return;
+    };
+    let host = session.people.values().find(|p| p.info.host);
+    let host = host.map_or("the person who shares", |p| p.info.name.as_str());
+    let place = |dir: &str| match dir {
+        "" => "the shared folder".to_string(),
+        dir => format!("\"{dir}\""),
+    };
+    let (title, prompt, ok) = match &e.what {
+        What::NewFile(dir) => (
+            "New File",
+            format!("Name of the new file in {}:", place(dir)),
+            "Create",
+        ),
+        What::NewFolder(dir) => (
+            "New Folder",
+            format!("Name of the new folder in {}:", place(dir)),
+            "Create",
+        ),
+        What::Rename(path) => ("Rename", format!("New name of \"{path}\":"), "Rename"),
+        What::Delete(path, dir) => {
+            let all = if *dir { " and everything in it" } else { "" };
+            let inside = |p: &str| {
+                let rest = p.strip_prefix(path.as_str());
+                rest.is_some_and(|r| r.is_empty() || r.starts_with('/'))
+            };
+            let there: Vec<&str> = session
+                .people
+                .values()
+                .filter(|p| p.doc.and_then(|d| session.path(d)).is_some_and(inside))
+                .map(|p| p.info.name.as_str())
+                .collect();
+            let mut prompt =
+                format!("Move \"{path}\"{all} to the trash on the computer of {host}?");
+            if !there.is_empty() {
+                prompt += &format!("\n\nIn it now: {}.", there.join(", "));
+            }
+            ("Delete", prompt, "Delete")
+        }
+    };
+    let asks_name = !matches!(e.what, What::Delete(..));
+    let waits = e.asked.is_some();
+    let (mut done, mut cancel) = (false, false);
+    egui::Modal::new(egui::Id::unique("shared_folder_op")).show(ctx, |ui| {
+        ui.set_min_width(360.0);
+        ui.heading(title);
+        ui.add_space(8.0);
+        let l = ui.label(prompt);
+        if asks_name {
+            let field = egui::TextEdit::singleline(&mut e.name).desired_width(f32::INFINITY);
+            let r = ui.add_enabled(!waits, field).labelled_by(l.id);
+            if std::mem::take(&mut e.focus) {
+                r.request_focus();
+            }
+            done = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        }
+        if !e.error.is_empty() {
+            ui.colored_label(ui.visuals().error_fg_color, &e.error);
+        }
+        ui.add_space(12.0);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let size = [75.0, 22.0];
+            cancel = ui.add_sized(size, egui::Button::new("Cancel")).clicked();
+            ui.add_enabled_ui(!waits, |ui| {
+                done |= ui.add_sized(size, egui::Button::new(ok)).clicked();
+            });
+            if waits {
+                ui.busy();
+            }
+        });
+        cancel |= ui.input(|i| i.key_pressed(egui::Key::Escape));
+    });
+    if cancel {
+        return;
+    }
+    if done && !waits {
+        let name = e.name.trim().trim_matches('/').replace('\\', "/");
+        let (ask, path) = match &e.what {
+            What::NewFile(dir) => {
+                let path = join(dir, &name);
+                (Ask::NewFile(path.clone()), path)
+            }
+            What::NewFolder(dir) => {
+                let path = join(dir, &name);
+                (Ask::NewFolder(path.clone()), path)
+            }
+            What::Rename(from) => {
+                let to = join(parent(from), &name);
+                (Ask::Rename(from.clone(), to.clone()), to)
+            }
+            What::Delete(path, _) => (Ask::Delete(path.clone()), path.clone()),
+        };
+        if asks_name && name.is_empty() {
+            (e.error, e.focus) = ("Type a name.".into(), true);
+        } else if let Some(n) = app.collab.session.as_mut().and_then(|s| s.ask(ask)) {
+            e.error.clear();
+            e.asked = Some((n, path));
+        } else {
+            e.error = "There is no connection at the moment.".into();
+        }
+    }
+    app.collab.guest.edit = Some(e);
 }
 
 /// The tree; returns the file that was clicked.
-fn files_ui(app: &mut App, ui: &mut Ui, project: &Arc<ProjectInfo>, t: &Theme) -> Option<String> {
+fn files_ui(
+    app: &mut App,
+    ui: &mut Ui,
+    project: &Arc<ProjectInfo>,
+    edits: bool,
+    t: &Theme,
+) -> Option<String> {
     ui.add(
         egui::TextEdit::singleline(&mut app.collab.guest.filter)
             .hint_text("Filter files")
@@ -341,6 +591,7 @@ fn files_ui(app: &mut App, ui: &mut Ui, project: &Arc<ProjectInfo>, t: &Theme) -
     let front = super::shared_id(app, app.active).and_then(|id| session.path(id));
     let icons = app.extensions.store.icon_theme();
     let mut clicked = None;
+    let mut edit = None;
     ui.spacing_mut().item_spacing.y = 0.0;
     egui::ScrollArea::vertical()
         .id_salt("shared_files")
@@ -392,11 +643,25 @@ fn files_ui(app: &mut App, ui: &mut Ui, project: &Arc<ProjectInfo>, t: &Theme) -
                 for (_, who) in here.into_iter().flatten() {
                     tip += &format!("\n{who} is here");
                 }
+                if edits {
+                    resp.context_menu(|ui| row_menu(ui, row, &mut edit));
+                    if resp.has_focus() {
+                        let key = |k| ui.input(|i| i.key_pressed(k));
+                        if key(egui::Key::F2) {
+                            edit = Some(What::Rename(row.path.clone()));
+                        } else if key(egui::Key::Delete) {
+                            edit = Some(What::Delete(row.path.clone(), row.dir));
+                        }
+                    }
+                }
                 if resp.on_hover_text(tip).clicked() {
                     clicked = Some(row.clone());
                 }
             }
         });
+    if let Some(what) = edit {
+        app.collab.guest.edit = Some(Edit::new(what));
+    }
     let row = clicked?;
     if !row.dir {
         return Some(row.path);
@@ -563,6 +828,20 @@ mod tests {
         assert_eq!(show(Some(&BTreeSet::new())), ["b", "a.txt", "z.txt"]);
         let b = BTreeSet::from(["b".to_string()]);
         assert_eq!(show(Some(&b)), ["b", " b/c", " b/e.rs", "a.txt", "z.txt"]);
+        let empty = ["b/c/d.rs", "b/e/", "f/"].map(String::from);
+        let mut out = Vec::new();
+        push_rows(&empty, 0, 0, None, &mut out);
+        let paths: Vec<_> = out.iter().map(|r| (r.path.as_str(), r.dir)).collect();
+        assert_eq!(
+            paths,
+            [
+                ("b", true),
+                ("b/c", true),
+                ("b/c/d.rs", false),
+                ("b/e", true),
+                ("f", true)
+            ]
+        );
         assert_eq!(
             show(None),
             ["b", " b/c", "  b/c/d.rs", " b/e.rs", "a.txt", "z.txt"]

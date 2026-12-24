@@ -4,7 +4,7 @@ seo: Edit a document together in real time
 description: Share open documents from NotepadEX, edit them with others at the same time and talk, end-to-end encrypted, without an account or a server in between.
 new: 0.6.8
 -->
-<p>Several people can edit the same documents at once and see each other's carets. One person shares, and the others connect straight to that person's NotepadEX. There is no account. It is in the desktop program, under <b>File &gt; Collaborate</b>. The web app can join a session that uses a <a href="#who-can-connect">relay</a>.</p>
+<p>Several people can edit the same documents at once and see each other's carets. One person shares, and the others connect straight to that person's NotepadEX. There is no account. It is in the desktop program, under <b>File &gt; Collaborate</b>. The web app can join a session that uses a <a href="#who-can-connect">relay</a>, and <a href="#web">share documents</a> through one.</p>
 <figure><img src="/docs-img/collab-share.webp" alt="The Collaborate window after a document was shared, with the button Copy Invitation, the people in the session and the shared documents"><figcaption>A shared document. Send the invitation to the people you want to work with.</figcaption></figure>
 
 <h2>Share a document</h2>
@@ -22,12 +22,26 @@ new: 0.6.8
 <li>browse the files, filter them by name and see who is in which file,</li>
 <li>open a file with a click and edit it with everybody who has it open,</li>
 <li>search the text of all files, unsaved changes included,</li>
-<li>save with <kbd>Ctrl+S</kbd>, which writes the file in your folder.</li>
+<li>save with <kbd>Ctrl+S</kbd>, which writes the file in your folder,</li>
+<li>create, rename and delete files and folders, with the buttons above the files or a right click.</li>
 </ul>
-<p>The files they open appear in tabs behind yours, and close again when nobody uses them. The others cannot create, rename or delete files.</p>
+<p>The files they open appear in tabs behind yours, and close again when nobody uses them. What the others delete goes to the trash of your computer, and you are told who changed what. Those who only watch cannot change anything.</p>
 <p>Hidden files, files named in <code>.gitignore</code> and files that usually hold keys, such as <code>.env</code> or <code>id_rsa</code>, are left out: the others cannot see, open or search them.</p>
 <div class="callout"><p>Passwords written into ordinary files are visible, and whoever can edit can change files that you run later. Share a folder only with people you trust, or let them only watch.</p></div>
 <p>Both sides need a version of NotepadEX with this feature.</p>
+
+<h2 id="terminal" data-en>Share a terminal</h2>
+<p>You can show the others a terminal, and let them type in it. It is off until you turn it on, in each session anew.</p>
+<ol class="steps">
+<li>Choose <b>File &gt; Collaborate &gt; Share Terminal…</b>.</li>
+<li>Tick <b>The others can type in it</b> if they should do more than watch.</li>
+<li>Press <b>Share Terminal</b>. A new shell starts in your Terminal panel, and the others see it in the <b>Shared Terminal</b> panel. Your other terminals stay private.</li>
+</ol>
+<div class="callout"><p>Whoever can type can run any command on your computer, as you, and reach all your files, not only the shared folder. Allow it only to people you would let sit at your keyboard.</p></div>
+<p><b>Stop Sharing</b> above the terminal takes it back at once. The shell stays open for you, and programs that were started in it keep running until you end them.</p>
+
+<h2 id="web" data-en>Share from the web app</h2>
+<p>In the web app, <b>File &gt; Collaborate &gt; Share This Document…</b> starts a session through your own <a href="#who-can-connect">relay</a>. Keep the page open: the session ends when you close or reload it. Folders and terminals can be shared from the desktop program only.</p>
 
 <h2>Join a session</h2>
 <p>Choose <b>File &gt; Collaborate &gt; Join Session…</b>, paste the invitation and press <b>Join</b>. The shared documents open in tabs. They are in no file on your computer, so save one to keep a copy.</p>

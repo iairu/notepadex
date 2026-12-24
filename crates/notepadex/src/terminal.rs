@@ -2,7 +2,8 @@
 //! Zed and VS Code, in tabs and in split panes. Each runs in a
 //! pseudo-terminal (ConPTY on Windows), and vt100 keeps the screen its
 //! output draws, colours, full-screen programs and scrollback included.
-//! The web app has none.
+//! The web app has none of its own, but shows the one that somebody shares
+//! with File > Collaborate (crate::collab).
 //!
 //! * [`desktop`]: the panel, its tabs, panes and commands
 //! * [`view`]: one terminal: its text, keys, mouse, search and links
@@ -17,34 +18,34 @@ mod desktop;
 mod integration;
 #[cfg(not(target_arch = "wasm32"))]
 mod layout;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod links;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod pictures;
 #[cfg(not(target_arch = "wasm32"))]
 mod saved;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod screen;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod session;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod stream;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod view;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{
-    container_starting, on_exit, open_in, poll_tasks, remote_argv, run, running_tasks, spawn_task,
-    stop_task, task_screen, ui, Terminal, CONTAINER_STARTING,
+    container_starting, on_exit, open_in, open_shared, poll_tasks, remote_argv, run, running_tasks,
+    spawn_task, stop_task, task_screen, ui, Terminal, CONTAINER_STARTING,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use links::resolve as resolve_path;
 #[cfg(not(target_arch = "wasm32"))]
-pub use screen::Screen;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-pub use session::Session;
+pub use screen::{snapshot, Screen};
+pub use session::{Session, Size};
+pub use view::{Act, Pane};
 #[cfg(target_arch = "wasm32")]
 pub use web::{open_in, run, ui, Terminal};
 
@@ -113,6 +114,11 @@ fn focus_id() -> egui::Id {
     egui::Id::unique("nex_terminal")
 }
 
+/// The same of the terminal somebody else shares.
+pub fn shared_focus_id() -> egui::Id {
+    egui::Id::unique("nex_shared_terminal")
+}
+
 /// The search field's.
 fn find_id() -> egui::Id {
     egui::Id::unique("nex_terminal_find")
@@ -121,5 +127,9 @@ fn find_id() -> egui::Id {
 /// Whether the terminal has the keyboard: the editor's shortcuts then
 /// leave the keys to the shell.
 pub fn has_focus(ctx: &egui::Context) -> bool {
-    ctx.memory(|m| m.has_focus(focus_id()) || m.has_focus(find_id()))
+    ctx.memory(|m| {
+        [focus_id(), find_id(), shared_focus_id()]
+            .iter()
+            .any(|id| m.has_focus(*id))
+    })
 }

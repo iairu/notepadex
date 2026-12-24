@@ -14,7 +14,8 @@
 //!   drop, and the active file revealed as it changes.
 //! * **Outline**: the symbols of the active document (as the Function
 //!   List finds them), the one at the caret highlighted.
-//! * **Timeline**: the versions of the active file kept by Local History.
+//! * **Timeline**: the history of the active file in git, or the way to
+//!   start one.
 //!
 //! What is open, collapsed or hidden, and the workspace folders, are kept
 //! in config.xml (crate::config).
@@ -112,8 +113,6 @@ pub struct Explorer {
     clip: Option<(PathBuf, bool)>,
     /// Select for Compare: the first of two files or folders.
     compare: Option<PathBuf>,
-    /// Timeline: the versions of a file, and when they were read.
-    timeline: Option<(PathBuf, f64, Vec<crate::local_history::Entry>)>,
     /// Expand Workspace to Parent Folder and Narrow Workspace to This
     /// Folder, to undo: the last one at the end.
     steps: Vec<Step>,
@@ -148,7 +147,6 @@ impl Default for Explorer {
             inline: None,
             clip: None,
             compare: None,
-            timeline: None,
             steps: Vec::new(),
         }
     }
@@ -580,7 +578,6 @@ enum Glyph {
     Close,
     SaveAll,
     CloseAll,
-    History,
 }
 
 fn glyph(p: &Painter, g: Glyph, r: Rect, c: Color32) {
@@ -707,11 +704,6 @@ fn glyph(p: &Painter, g: Glyph, r: Rect, c: Color32) {
                 vec![at(-6.0, 4.0), at(-6.0, -6.0), at(4.0, -6.0)],
                 s,
             ));
-        }
-        Glyph::History => {
-            p.circle_stroke(at(0.0, 0.0), 5.5, s);
-            p.line_segment([at(0.0, -3.5), at(0.0, 0.0)], s);
-            p.line_segment([at(0.0, 0.0), at(2.5, 2.0)], s);
         }
     }
 }
@@ -842,7 +834,6 @@ enum Act {
     Activate(usize),
     Close(Vec<u64>),
     Goto(usize, usize),
-    History(PathBuf, crate::local_history::Entry),
     Command(i32),
     Refresh,
     CollapseAll,
@@ -1018,7 +1009,6 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
                 crate::folder_compare::open_pair(app, ctx, &first, &p);
             }
         }
-        Act::History(file, e) => crate::local_history::compare(app, &file, &e),
         Act::Command(id) => app.pending_commands.push(id),
         Act::Refresh => {
             app.panels.watch.invalidate();
@@ -1387,10 +1377,6 @@ impl App {
                             handled = true;
                         }
                     }
-                }
-                Section::Timeline if button(ui, Glyph::History, "Local History of This File") => {
-                    acts.push(Act::Command(crate::local_history::CMD_SHOW));
-                    handled = true;
                 }
                 _ => {}
             }
@@ -1882,7 +1868,6 @@ impl App {
     }
 
     fn timeline_ui(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let t = self.theme;
         let file = self.tabs.get(self.active).and_then(|t| t.doc.path.clone());
         let Some(file) = file.filter(|_| !crate::platform::IS_WEB) else {
             ui.add_space(6.0);
@@ -1892,80 +1877,25 @@ impl App {
             });
             return;
         };
-        // the versions, read again every few seconds
-        let now = ui.input(|i| i.time);
-        let ex = &mut self.panels.explorer;
-        let stale = !matches!(&ex.timeline, Some((p, at, _)) if *p == file && now - at < 3.0);
-        if stale {
-            let mut list = crate::local_history::entries(&crate::local_history::root(), &file);
-            list.reverse();
-            ex.timeline = Some((file.clone(), now, list));
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_secs(3));
-        }
-        let list = ex
-            .timeline
-            .as_ref()
-            .map(|(_, _, l)| l.clone())
-            .unwrap_or_default();
+        let known = self.git.root_known(&file);
+        let in_git = self.git.root_of(&file).is_some();
         egui::ScrollArea::vertical()
             .id_salt("explorer_timeline")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                if list.is_empty() {
-                    ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        ui.add_space(14.0);
-                        ui.weak(if self.local_history.disabled {
-                            "Local History is off (File > Local History)."
-                        } else {
-                            "No versions yet: each save of the file is kept."
-                        });
+                egui::Frame::new()
+                    .inner_margin(egui::Margin::symmetric(14, 6))
+                    .show(ui, |ui| {
+                        if in_git {
+                            ui.add(egui::Label::new("Git keeps the history of this file.").wrap());
+                            ui.add_space(4.0);
+                            if ui.button("History of Current File").clicked() {
+                                acts.push(Act::Command(crate::git::CMD_GIT_LOG_FILE));
+                            }
+                        } else if known && crate::git::init_button(ui) {
+                            acts.push(Act::Command(crate::git::CMD_GIT_INIT));
+                        }
                     });
-                    return;
-                }
-                for e in &list {
-                    let (r, resp) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
-                    if resp.hovered() {
-                        ui.painter().rect_filled(r, 0.0, t.hot_bg);
-                    }
-                    let c = pos2(r.left() + 20.0, r.center().y);
-                    ui.painter()
-                        .vline(c.x, r.y_range(), Stroke::new(1.0, t.line));
-                    ui.painter().circle_filled(c, 3.5, t.text);
-                    let label = match e.source.as_str() {
-                        "restore" => "Before Restore",
-                        "replace" => "Before Replace in Files",
-                        _ => "File Saved",
-                    };
-                    crate::a11y::item(
-                        &resp,
-                        &format!("{label}, {}", crate::local_history::when(e.timestamp)),
-                        false,
-                    );
-                    let mut job = LayoutJob::default();
-                    job.append(
-                        label,
-                        0.0,
-                        egui::TextFormat::simple(FontId::proportional(13.0), t.text),
-                    );
-                    job.append(
-                        &crate::local_history::when(e.timestamp),
-                        8.0,
-                        egui::TextFormat::simple(FontId::proportional(11.5), t.dim_text),
-                    );
-                    let g = ui.painter().layout_job(job);
-                    ui.painter().with_clip_rect(r).galley(
-                        pos2(r.left() + 32.0, r.center().y - g.size().y / 2.0),
-                        g,
-                        t.text,
-                    );
-                    if resp.on_hover_text("Compare with the document").clicked() {
-                        acts.push(Act::History(file.clone(), e.clone()));
-                    }
-                }
             });
     }
 }

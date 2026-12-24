@@ -98,9 +98,6 @@ fn typing_goes_on() {
             ui.frame();
         }
         assert!(!shows(&ui, "modified by another program"));
-        let path = ui.app().doc().path.clone().unwrap();
-        let kept = crate::local_history::entries(&crate::local_history::root(), &path);
-        assert_eq!(kept.len(), 1, "saves within 10 seconds are one version");
 
         // callers that need the file wait for it
         ui.type_text("5 ");

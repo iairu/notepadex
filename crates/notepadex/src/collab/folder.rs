@@ -1,6 +1,6 @@
 //! The folder that is shared, in the app of the person who shares: files
-//! the others ask for are opened here in tabs behind the current one, and
-//! saved here when they save them.
+//! the others ask for are opened here in tabs behind the current one, saved
+//! here when they save them, and made, renamed and deleted for them.
 
 use super::{share_doc, shared_id, stop_sharing, unshareable, Open};
 use crate::app::App;
@@ -97,7 +97,7 @@ fn fail(app: &App, who: PersonId, ask: u32, why: &str) {
 }
 
 /// Somebody asks for something in the folder.
-pub fn asked(app: &mut App, who: PersonId, n: u32, ask: Ask) {
+pub fn asked(app: &mut App, ctx: &egui::Context, who: PersonId, n: u32, ask: Ask) {
     let Some(session) = &mut app.collab.session else {
         return;
     };
@@ -111,6 +111,125 @@ pub fn asked(app: &mut App, who: PersonId, n: u32, ask: Ask) {
         Ask::Save(doc) => app.collab.host.to_save.push(Saving { who, ask: n, doc }),
         Ask::Search(q) => app.collab.host.to_search.push((who, n, q)),
         Ask::StopSearch => session.stop_search(who),
+        Ask::NewFile(_) | Ask::NewFolder(_) | Ask::Rename(..) | Ask::Delete(_) => {
+            change(app, ctx, who, n, ask);
+        }
+    }
+}
+
+/// What came of a change on the disk.
+enum Changed {
+    Made,
+    Moved(PathBuf, PathBuf),
+    Gone,
+}
+
+/// Whether `rel` is `path`, or in that folder.
+fn within(rel: &str, path: &str) -> bool {
+    rel.strip_prefix(path)
+        .is_some_and(|r| r.is_empty() || r.starts_with('/'))
+}
+
+/// Makes, renames or deletes a file or folder for somebody.
+fn change(app: &mut App, ctx: &egui::Context, who: PersonId, n: u32, ask: Ask) {
+    if crate::cmdline::saving_forbidden(app) {
+        return fail(app, who, n, "Saving is turned off there.");
+    }
+    let Some((session, folder)) = app
+        .collab
+        .session
+        .as_ref()
+        .and_then(|s| Some((s, s.folder()?)))
+    else {
+        return fail(app, who, n, "No folder is shared any more.");
+    };
+    let name = session.people.get(&who).map(|p| p.info.name.clone());
+    let name = name.unwrap_or_else(|| "Somebody".into());
+    let (files, root) = (folder.files(), folder.root.clone());
+    if let Ask::Delete(rel) = &ask {
+        // nobody's work goes with it
+        let path = root.join(rel);
+        let unsaved = app.tabs.iter().any(|t| {
+            let p = t.doc.path.as_ref();
+            t.doc.is_dirty() && p.is_some_and(|p| p.starts_with(&path))
+        });
+        if unsaved {
+            let why = "There are changes that are not saved. Save them first.";
+            return fail(app, who, n, why);
+        }
+    }
+    // what is being saved is there before it moves
+    crate::saving::wait_all(app);
+    let (job, ctx) = (ask.clone(), ctx.clone());
+    opening::aside(
+        app,
+        move || match &job {
+            Ask::NewFile(rel) => files.create(rel, false).map(|_| Changed::Made),
+            Ask::NewFolder(rel) => files.create(rel, true).map(|_| Changed::Made),
+            Ask::Rename(from, to) => files.rename(from, to).map(|(a, b)| Changed::Moved(a, b)),
+            Ask::Delete(rel) => files
+                .delete(rel, |p| trash::delete(p).map_err(|e| e.to_string()))
+                .map(|_| Changed::Gone),
+            _ => Err("This cannot be done.".into()),
+        },
+        move |app, done| {
+            match done {
+                Err(why) => return fail(app, who, n, &why),
+                Ok(Changed::Moved(from, to)) => follow(app, &ask, &from, &to),
+                Ok(Changed::Gone) => forget(app, &ask),
+                Ok(Changed::Made) => {}
+            }
+            app.panels.watch.invalidate();
+            answer(app, who, n, Answer::Done);
+            let what = match &ask {
+                Ask::Rename(from, to) => format!("{name} renamed \"{from}\" to \"{to}\""),
+                Ask::Delete(rel) => format!("{name} deleted \"{rel}\""),
+                Ask::NewFolder(rel) => format!("{name} made the folder \"{rel}\""),
+                Ask::NewFile(rel) => format!("{name} made the file \"{rel}\""),
+                _ => return,
+            };
+            app.notify(&ctx, what);
+        },
+    );
+}
+
+/// The shared documents in the folder at `path`.
+fn docs_in(app: &App, path: &str) -> Vec<(DocId, String)> {
+    let Some(s) = &app.collab.session else {
+        return Vec::new();
+    };
+    s.located()
+        .filter(|(_, rel)| within(rel, path))
+        .map(|(id, rel)| (id, rel.to_string()))
+        .collect()
+}
+
+/// Files were renamed for somebody: those that are open go along, here and
+/// at the others'.
+fn follow(app: &mut App, ask: &Ask, old: &Path, new: &Path) {
+    let Ask::Rename(from, to) = ask else {
+        return;
+    };
+    crate::folder_ops::follow(app, old, new);
+    for (id, rel) in docs_in(app, from) {
+        if let Some(s) = &mut app.collab.session {
+            s.relocate(id, format!("{to}{}", &rel[from.len()..]));
+        }
+    }
+}
+
+/// Files were deleted for somebody: they are no longer shared, and tabs
+/// that were opened for others only close.
+fn forget(app: &mut App, ask: &Ask) {
+    let Ask::Delete(path) = ask else {
+        return;
+    };
+    for (id, _) in docs_in(app, path) {
+        app.collab.host.holders.remove(&id);
+        if app.collab.host.behind.contains(&id) {
+            close_one(app, id);
+        }
+        stop_sharing(app, id);
     }
 }
 

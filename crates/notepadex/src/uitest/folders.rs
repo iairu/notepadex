@@ -126,7 +126,17 @@ fn a_folder_on_two_devices() {
         rfd::script::answer_paths([config.clone()]);
         press(&mut ui, "Add Folder...");
         assert!(shows(&ui, "must not be synced"), "{:#?}", labels(&ui));
-        rfd::script::answer_paths([here.clone()]);
+        // Tabs do not write its path the way it was picked: on Windows they
+        // never do, elsewhere when there is a link in it.
+        #[cfg(unix)]
+        let picked = {
+            let link = work_dir().join("Link");
+            std::os::unix::fs::symlink(work_dir(), &link).unwrap();
+            link.join("Notes")
+        };
+        #[cfg(not(unix))]
+        let picked = here.clone();
+        rfd::script::answer_paths([picked]);
         press(&mut ui, "Add Folder...");
         wait(&mut ui, "sent", |ui| shows(ui, "Up to date: 2 files"));
         ui.shot("synced-folder");

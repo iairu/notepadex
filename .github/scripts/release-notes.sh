@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints the notes of a release: the list GitHub makes of the merged pull
-# requests, then a thank you that names every contributor.
+# requests, then a thank you that names every contributor. A summary replaces
+# the list later (.github/release-notes/README.md).
 #
 #   .github/scripts/release-notes.sh <tag> <commit>
 #
@@ -28,5 +29,5 @@ fi
 names=$(awk '{ n[NR] = $0 }
   END { for (i = 1; i <= NR; i++) printf "%s%s", n[i], i == NR ? "" : i == NR - 1 ? " and " : ", " }' <<<"$names")
 
-# website/releases.mjs finds the line by its first words.
+# The summary keeps this line.
 printf '%s\n\n## Thank you\n\nThank you to everyone who contributed to NotepadEX: %s.\n' "$changes" "$names"

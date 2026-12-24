@@ -1,5 +1,6 @@
 //! The folder that is shared, on the computer of the person who shares:
-//! which of its files the others see, and the search in them.
+//! which of its files the others see, the search in them, and the files and
+//! folders they make, rename and delete.
 //!
 //! What the others name is only ever looked up in the list made here. So
 //! hidden files, those that `.gitignore` names and those that hold keys
@@ -10,7 +11,7 @@ use crate::hub::{Control, Line};
 use crate::wire::{clean_name, Answer, Found, PersonId, ProjectInfo, Query, MAX_FILES};
 use crate::{Wake, MAX_TEXT};
 use nex_core::Document;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
@@ -41,6 +42,11 @@ const KEY_NAMES: &[&str] = &[
     "secrets.yaml",
     "secrets.yml",
 ];
+/// Files that systems and git put into folders: a folder with nothing else
+/// is empty.
+const NOTHING: &[&str] = &[".DS_Store", ".gitkeep", "Thumbs.db", "desktop.ini"];
+/// The longest path of a file somebody makes.
+const MAX_PATH: usize = 1024;
 /// The folder is listed again this long after the last time.
 const AGAIN: Duration = Duration::from_secs(5);
 /// Larger files are not searched.
@@ -57,9 +63,102 @@ fn holds_keys(name: &str) -> bool {
     KEY_EXTS.contains(&ext) || KEY_NAMES.contains(&name.as_str())
 }
 
-/// The files the others see, and whether there are more than fit.
-fn list(root: &Path) -> (Vec<String>, bool) {
-    let mut out = Vec::new();
+/// Whether others may give this name to a file or folder: it has to be one
+/// that they see then, and that every system can have.
+fn nameable(name: &str) -> Result<(), String> {
+    let stem = name.split('.').next().unwrap_or(name).to_ascii_uppercase();
+    let device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.ends_with(|c: char| c.is_ascii_digit()));
+    if name.is_empty() {
+        return Err("Type a name.".into());
+    }
+    if name.starts_with('.') {
+        return Err("Names that start with a dot are hidden, and not shared.".into());
+    }
+    if holds_keys(name) || SKIPPED.contains(&name) {
+        return Err(format!("\"{name}\" is a name that is not shared."));
+    }
+    let odd = |c: char| c.is_control() || "<>:\"/\\|?*".contains(c);
+    if name.contains(odd) || name.ends_with(['.', ' ']) || name.starts_with(' ') || device {
+        return Err(format!("\"{name}\" cannot be the name of a file."));
+    }
+    Ok(())
+}
+
+/// The same for each part of a path in the folder.
+fn nameable_path(rel: &str) -> Result<(), String> {
+    if rel.len() > MAX_PATH {
+        return Err("The name is too long.".into());
+    }
+    rel.split('/').try_for_each(nameable)
+}
+
+/// What the others see of the folder.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Listing {
+    /// Sorted.
+    files: Vec<String>,
+    /// All folders in it that were looked into.
+    dirs: BTreeSet<String>,
+    /// There are more files than fit.
+    cut: bool,
+}
+
+impl Listing {
+    fn has(&self, rel: &str) -> bool {
+        self.files.binary_search_by(|f| f.as_str().cmp(rel)).is_ok()
+    }
+
+    /// The folders without any file. One whose files are not shown is left
+    /// out: its name is not shown either.
+    fn empty(&self, root: &Path) -> Vec<String> {
+        let mut full = BTreeSet::new();
+        for f in &self.files {
+            let mut dir = f.as_str();
+            while let Some((up, _)) = dir.rsplit_once('/') {
+                if !full.insert(up) {
+                    break;
+                }
+                dir = up;
+            }
+        }
+        self.dirs
+            .iter()
+            .filter(|d| !full.contains(d.as_str()) && bare(&root.join(d)))
+            .take(MAX_FILES)
+            .cloned()
+            .collect()
+    }
+}
+
+/// Whether there are only folders in this one.
+fn bare(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|all| {
+        all.into_iter().all(|e| {
+            e.is_ok_and(|e| {
+                NOTHING.iter().any(|n| e.file_name() == *n)
+                    || e.file_type().is_ok_and(|t| t.is_dir()) && bare(&e.path())
+            })
+        })
+    })
+}
+
+/// A path from the folder on, as the others have it.
+fn shown(rel: &Path) -> Option<String> {
+    // (a name that is not text could not be asked for)
+    let rel = rel.to_str().filter(|r| !r.chars().any(char::is_control))?;
+    Some(if cfg!(windows) {
+        rel.replace('\\', "/")
+    } else {
+        rel.to_string()
+    })
+}
+
+/// The files and folders the others see.
+fn list(root: &Path) -> Listing {
+    let mut out = Listing::default();
     let walk = ignore::WalkBuilder::new(root)
         .require_git(false)
         .follow_links(false)
@@ -69,30 +168,25 @@ fn list(root: &Path) -> (Vec<String>, bool) {
                 || !SKIPPED.iter().any(|s| e.file_name() == *s)
         })
         .build();
-    let mut cut = false;
     for e in walk.flatten() {
-        if !e.file_type().is_some_and(|t| t.is_file()) {
-            continue;
-        }
-        // (a name that is not text could not be asked for)
-        let Some(rel) = e.path().strip_prefix(root).ok().and_then(Path::to_str) else {
+        let Some(kind) = e.file_type().filter(|_| e.depth() > 0) else {
             continue;
         };
-        if holds_keys(&e.file_name().to_string_lossy()) || rel.chars().any(char::is_control) {
+        let Some(rel) = e.path().strip_prefix(root).ok().and_then(shown) else {
             continue;
+        };
+        if kind.is_dir() {
+            out.dirs.insert(rel);
+        } else if kind.is_file() && !holds_keys(&e.file_name().to_string_lossy()) {
+            if out.files.len() == MAX_FILES {
+                out.cut = true;
+                break;
+            }
+            out.files.push(rel);
         }
-        if out.len() == MAX_FILES {
-            cut = true;
-            break;
-        }
-        out.push(if cfg!(windows) {
-            rel.replace('\\', "/")
-        } else {
-            rel.to_string()
-        });
     }
-    out.sort();
-    (out, cut)
+    out.files.sort();
+    out
 }
 
 /// The bytes of a file that is text.
@@ -114,27 +208,252 @@ fn text_bytes(path: &Path, most: u64) -> Result<Vec<u8>, &'static str> {
     Ok(bytes)
 }
 
+/// Tells the hub of the files.
+#[derive(Clone)]
+struct Tell {
+    name: String,
+    line: Line,
+    wake: Wake,
+}
+
 /// The files as they were listed last.
 #[derive(Clone)]
 pub struct Files {
     root: PathBuf,
-    listed: Arc<Mutex<Option<Arc<Vec<String>>>>>,
+    listed: Arc<Mutex<Option<Arc<Listing>>>>,
+    /// Held while the folder is listed: what was listed first is not told
+    /// last.
+    turn: Arc<Mutex<()>>,
+    /// The folder is no longer shared.
+    over: Arc<AtomicBool>,
+    /// None in the tests.
+    tell: Option<Tell>,
 }
 
+const GONE: &str = "This is not in the shared folder.";
+
 impl Files {
-    fn all(&self) -> Arc<Vec<String>> {
+    fn all(&self) -> Arc<Listing> {
         self.listed.lock().unwrap().clone().unwrap_or_default()
+    }
+
+    /// Lists the folder again, and tells the others when it changed.
+    fn refresh(&self) {
+        let _turn = self.turn.lock().unwrap();
+        let new = list(&self.root);
+        if self.over.load(Ordering::Relaxed) {
+            return;
+        }
+        let new = Arc::new(new);
+        let old = self.listed.lock().unwrap().replace(new.clone());
+        if old.as_ref() == Some(&new) {
+            return;
+        }
+        if let Some(t) = &self.tell {
+            t.line.control(Control::Project(Some(ProjectInfo {
+                name: t.name.clone(),
+                files: new.files.clone(),
+                cut: new.cut,
+                empty: new.empty(&self.root),
+            })));
+            (t.wake)();
+        }
+    }
+
+    /// Whether `rel` is where it says: not behind a link.
+    fn is_there(&self, rel: &str) -> bool {
+        let real = |p: &Path| p.canonicalize().ok();
+        let Some(root) = real(&self.root) else {
+            return false;
+        };
+        real(&self.root.join(rel)).is_some_and(|p| p == root.join(rel))
+    }
+
+    /// Where a folder is that they see; the shared one itself is "".
+    fn find_dir(&self, rel: &str) -> Option<PathBuf> {
+        if rel.is_empty() {
+            return self.root.is_dir().then(|| self.root.clone());
+        }
+        let path = self.root.join(rel);
+        let known = self.all().dirs.contains(rel) && self.is_there(rel);
+        (known && path.is_dir()).then_some(path)
+    }
+
+    /// Whether they see all that is in this folder: then nothing is lost
+    /// or shown by accident when they delete or rename it.
+    fn sees_all(&self, rel: &str) -> bool {
+        fn all(dir: &Path, rel: &str, l: &Listing) -> bool {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return false;
+            };
+            entries.into_iter().all(|e| {
+                let Ok(e) = e else {
+                    return false;
+                };
+                let name = e.file_name();
+                if NOTHING.iter().any(|n| name == *n) {
+                    return true;
+                }
+                let (Some(name), Ok(kind)) = (name.to_str(), e.file_type()) else {
+                    return false;
+                };
+                let rel = format!("{rel}/{name}");
+                if kind.is_dir() {
+                    l.dirs.contains(&rel) && all(&e.path(), &rel, l)
+                } else {
+                    kind.is_file() && l.has(&rel)
+                }
+            })
+        }
+        all(&self.root.join(rel), rel, &self.all())
+    }
+
+    /// The file or folder that somebody wants to rename or delete.
+    fn changeable(&self, rel: &str) -> Result<PathBuf, String> {
+        if self.over.load(Ordering::Relaxed) {
+            return Err("No folder is shared any more.".into());
+        }
+        if let Some(file) = self.find(rel) {
+            return Ok(file);
+        }
+        // what came into it a moment ago counts
+        self.refresh();
+        let dir = self.find_dir(rel).filter(|_| !rel.is_empty()).ok_or(GONE)?;
+        if !self.sees_all(rel) {
+            return Err(
+                "There are files in this folder that are not shared, so only the person who \
+                 shares can do this."
+                    .into(),
+            );
+        }
+        Ok(dir)
+    }
+
+    /// Makes an empty file or a folder, and the folders on the way to it.
+    /// Nothing that is there is touched. Returns where it is.
+    pub fn create(&self, rel: &str, folder: bool) -> Result<PathBuf, String> {
+        if self.over.load(Ordering::Relaxed) {
+            return Err("No folder is shared any more.".into());
+        }
+        nameable_path(rel)?;
+        self.refresh();
+        let path = self.root.join(rel);
+        if path.symlink_metadata().is_ok() {
+            return Err(format!("\"{rel}\" already exists."));
+        }
+        // the folders to make, the outermost first
+        let mut missing = Vec::new();
+        let mut dir = rel;
+        loop {
+            dir = dir.rsplit_once('/').map_or("", |(up, _)| up);
+            if self.find_dir(dir).is_some() {
+                break;
+            }
+            if dir.is_empty() || self.root.join(dir).symlink_metadata().is_ok() {
+                return Err(format!("Nothing can be made in \"{dir}\"."));
+            }
+            missing.insert(0, self.root.join(dir));
+        }
+        if folder {
+            missing.push(path.clone());
+        }
+        let mut made: Vec<&PathBuf> = Vec::new();
+        let mut make = || -> std::io::Result<()> {
+            for d in &missing {
+                std::fs::create_dir(d)?;
+                made.push(d);
+            }
+            if !folder {
+                std::fs::File::create_new(&path)?;
+            }
+            Ok(())
+        };
+        let done = make();
+        self.refresh();
+        let l = self.all();
+        let seen = if folder {
+            l.dirs.contains(rel)
+        } else {
+            l.has(rel)
+        };
+        let why = match done {
+            Ok(()) if seen => return Ok(path),
+            Ok(()) => {
+                if !folder {
+                    let _ = std::fs::remove_file(&path);
+                }
+                format!("\"{rel}\" is not shared: a .gitignore names it.")
+            }
+            Err(e) => e.to_string(),
+        };
+        // only what is empty goes
+        for d in made.iter().rev() {
+            let _ = std::fs::remove_dir(d);
+        }
+        self.refresh();
+        Err(why)
+    }
+
+    /// Gives a file or a folder another path; nothing is written over.
+    /// Returns where it was and where it is.
+    pub fn rename(&self, from: &str, to: &str) -> Result<(PathBuf, PathBuf), String> {
+        let old = self.changeable(from)?;
+        nameable_path(to)?;
+        if from == to {
+            return Ok((old.clone(), old));
+        }
+        if to.strip_prefix(from).is_some_and(|r| r.starts_with('/')) {
+            return Err("A folder cannot be moved into itself.".into());
+        }
+        let folder = old.is_dir();
+        let up = to.rsplit_once('/').map_or("", |(up, _)| up);
+        if self.find_dir(up).is_none() {
+            return Err(format!("There is no folder \"{up}\"."));
+        }
+        let new = self.root.join(to);
+        // another case of the same name is the same file on some systems
+        let same = from.to_lowercase() == to.to_lowercase()
+            && new.canonicalize().ok() == old.canonicalize().ok();
+        if new.symlink_metadata().is_ok() && !same {
+            return Err(format!("\"{to}\" already exists."));
+        }
+        std::fs::rename(&old, &new).map_err(|e| e.to_string())?;
+        self.refresh();
+        let l = self.all();
+        let seen = if folder {
+            l.dirs.contains(to) && self.sees_all(to)
+        } else {
+            l.has(to)
+        };
+        if seen {
+            return Ok((old, new));
+        }
+        let back = std::fs::rename(&new, &old);
+        self.refresh();
+        back.map_err(|e| e.to_string())?;
+        Err(format!(
+            "\"{to}\" would not be shared: a .gitignore names it."
+        ))
+    }
+
+    /// Has `delete` take a file or a folder away.
+    pub fn delete(
+        &self,
+        rel: &str,
+        delete: impl FnOnce(&Path) -> Result<(), String>,
+    ) -> Result<PathBuf, String> {
+        let path = self.changeable(rel)?;
+        let done = delete(&path);
+        self.refresh();
+        done.map(|()| path)
     }
 
     /// Where a file is that somebody names; None when it is not among
     /// those they see.
     pub fn find(&self, rel: &str) -> Option<PathBuf> {
-        let all = self.all();
-        all.binary_search_by(|f| f.as_str().cmp(rel)).ok()?;
         let path = self.root.join(rel);
         // a link may have taken its place, or that of a folder above it
-        let real = path.canonicalize().ok()?;
-        (real == self.root.canonicalize().ok()?.join(rel) && real.is_file()).then_some(path)
+        (self.all().has(rel) && self.is_there(rel) && path.is_file()).then_some(path)
     }
 
     /// The same for a file that is to be opened: it has to be text.
@@ -155,7 +474,6 @@ pub struct Folder {
     line: Line,
     /// Dropped with the folder.
     again: mpsc::Sender<()>,
-    stop: Arc<AtomicBool>,
     watched: Arc<AtomicBool>,
     /// The search of each person.
     searches: BTreeMap<PersonId, Arc<AtomicBool>>,
@@ -172,32 +490,24 @@ impl Folder {
         let files = Files {
             root: root.to_path_buf(),
             listed: Arc::default(),
+            turn: Arc::default(),
+            over: Arc::default(),
+            tell: Some(Tell {
+                name: name.clone(),
+                line: line.clone(),
+                wake,
+            }),
         };
-        let stop = Arc::new(AtomicBool::new(false));
         let watched = Arc::new(AtomicBool::new(false));
         let (again, look) = mpsc::channel();
-        let (theirs, over, on) = (files.clone(), stop.clone(), watched.clone());
-        let (to_hub, called) = (line.clone(), name.clone());
+        let (theirs, on) = (files.clone(), watched.clone());
         std::thread::Builder::new()
             .name("collab-folder".into())
             .spawn(move || loop {
                 let start = Instant::now();
-                let (list, cut) = list(&theirs.root);
-                if over.load(Ordering::Relaxed) {
+                theirs.refresh();
+                if theirs.over.load(Ordering::Relaxed) {
                     return;
-                }
-                let mut had = theirs.listed.lock().unwrap();
-                if had.as_deref() != Some(&list) {
-                    *had = Some(Arc::new(list.clone()));
-                    drop(had);
-                    to_hub.control(Control::Project(Some(ProjectInfo {
-                        name: called.clone(),
-                        files: list,
-                        cut,
-                    })));
-                    wake();
-                } else {
-                    drop(had);
                 }
                 // a slow disk is not kept busy with it, and nothing is
                 // listed while nobody looks
@@ -217,7 +527,6 @@ impl Folder {
             files,
             line,
             again,
-            stop,
             watched,
             searches: BTreeMap::new(),
         })
@@ -233,7 +542,8 @@ impl Folder {
 
     /// How many files the others see; None while they are first listed.
     pub fn len(&self) -> Option<usize> {
-        self.files.listed.lock().unwrap().as_ref().map(|l| l.len())
+        let listed = self.files.listed.lock().unwrap();
+        listed.as_ref().map(|l| l.files.len())
     }
 
     pub fn is_empty(&self) -> bool {
@@ -246,14 +556,8 @@ impl Folder {
 
     /// What the others call the file at `path`, if they see it.
     pub fn name_of(&self, path: &Path) -> Option<String> {
-        let rel = path.strip_prefix(&self.root).ok()?.to_str()?;
-        let rel = if cfg!(windows) {
-            rel.replace('\\', "/")
-        } else {
-            rel.to_string()
-        };
-        let all = self.files.all();
-        all.binary_search(&rel).ok().map(|_| rel)
+        let rel = shown(path.strip_prefix(&self.root).ok()?)?;
+        self.files.all().has(&rel).then_some(rel)
     }
 
     pub fn stop_search(&mut self, person: PersonId) {
@@ -298,7 +602,7 @@ impl Folder {
 
 impl Drop for Folder {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
+        self.files.over.store(true, Ordering::Relaxed);
         for stop in self.searches.values() {
             stop.store(true, Ordering::Relaxed);
         }
@@ -348,7 +652,7 @@ fn search(
     let mut some = Vec::new();
     let mut total = 0;
     let mut told = Instant::now();
-    for rel in files.all().iter() {
+    for rel in &files.all().files {
         if stop.load(Ordering::Relaxed) {
             return None;
         }
@@ -432,7 +736,10 @@ mod tests {
     fn files(dir: &Path) -> Files {
         Files {
             root: dir.to_path_buf(),
-            listed: Arc::new(Mutex::new(Some(Arc::new(list(dir).0)))),
+            listed: Arc::new(Mutex::new(Some(Arc::new(list(dir))))),
+            turn: Arc::default(),
+            over: Arc::default(),
+            tell: None,
         }
     }
 
@@ -455,7 +762,7 @@ mod tests {
         }
         write(&dir, ".gitignore", "build/\n");
         let f = files(&dir);
-        assert_eq!(*f.all(), ["README.md", "src/main.rs"]);
+        assert_eq!(f.all().files, ["README.md", "src/main.rs"]);
         assert_eq!(f.find("src/main.rs"), Some(dir.join("src/main.rs")));
         let outside = dir.with_extension("outside");
         std::fs::write(&outside, "x").unwrap();
@@ -485,7 +792,7 @@ mod tests {
         write(&dir, "b.txt", "public");
         std::os::unix::fs::symlink(&away, dir.join("linked")).unwrap();
         let f = files(&dir);
-        assert_eq!(*f.all(), ["b.txt", "sub/a.txt"]);
+        assert_eq!(f.all().files, ["b.txt", "sub/a.txt"]);
         // they become links after they were listed
         std::fs::remove_dir_all(dir.join("sub")).unwrap();
         std::os::unix::fs::symlink(&away, dir.join("sub")).unwrap();
@@ -537,6 +844,70 @@ mod tests {
             ..Default::default()
         };
         assert!(pattern(&bad).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn others_change_only_what_they_see() {
+        let dir = folder("change");
+        for f in ["src/main.rs", "keys/a.txt", "keys/server.pem", "log/.keep"] {
+            write(&dir, f, "x");
+        }
+        write(&dir, ".gitignore", "*.log\n");
+        std::fs::create_dir(dir.join("empty")).unwrap();
+        let f = files(&dir);
+        assert_eq!(f.all().empty(&dir), ["empty"]);
+
+        assert_eq!(f.create("a/b/c.txt", false), Ok(dir.join("a/b/c.txt")));
+        assert!(f.all().has("a/b/c.txt"));
+        assert!(f.create("a/b/c.txt", false).is_err(), "it is there");
+        assert_eq!(f.create("a/d", true), Ok(dir.join("a/d")));
+        for bad in [
+            "",
+            "../x",
+            "a/../x",
+            "/x",
+            "a//x",
+            ".env",
+            "a/.git/x",
+            "x.pem",
+            "a\\b",
+            "c:x",
+            "nul.txt",
+            "node_modules/x",
+            "x.",
+            "src/main.rs/x",
+            "keys/server.pem",
+        ] {
+            assert!(f.create(bad, false).is_err(), "{bad}");
+        }
+        // what a .gitignore names would not be seen: nothing is left of it
+        assert!(f.create("new/x.log", false).is_err());
+        assert!(!dir.join("new").exists());
+
+        let (_, to) = f.rename("src/main.rs", "src/lib.rs").unwrap();
+        assert_eq!(std::fs::read_to_string(to).unwrap(), "x");
+        assert!(f.rename("src/lib.rs", "a/b/c.txt").is_err(), "it is there");
+        assert!(f.rename("src/lib.rs", "src/x.log").is_err());
+        assert!(dir.join("src/lib.rs").exists());
+        assert!(f.rename("src", "src/in").is_err());
+        assert!(f.rename("src", "source").is_ok());
+        assert!(f.all().has("source/lib.rs"));
+
+        let gone = |p: &Path| {
+            if p.is_dir() {
+                std::fs::remove_dir_all(p)
+            } else {
+                std::fs::remove_file(p)
+            }
+            .map_err(|e| e.to_string())
+        };
+        // it has a key in it, which they do not know of
+        assert!(f.delete("keys", gone).is_err() && f.rename("keys", "k").is_err());
+        assert!(f.delete("keys/server.pem", gone).is_err());
+        assert!(f.delete("", gone).is_err() && f.delete("..", gone).is_err());
+        assert!(f.delete("source", gone).is_ok() && f.delete("empty", gone).is_ok());
+        assert!(!dir.join("source").exists() && dir.join("keys/server.pem").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

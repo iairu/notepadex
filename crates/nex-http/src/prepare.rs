@@ -1,6 +1,6 @@
 //! A request with its variables filled in, ready to be sent.
 
-use crate::parse::{BodyPart, Request};
+use crate::parse::{BodyPart, Request, Version};
 use crate::vars::{authorization, Scope};
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -13,6 +13,40 @@ pub struct Prepared {
     pub no_cookies: bool,
     /// Seconds.
     pub timeout: Option<f32>,
+    pub version: Version,
+    pub kind: Kind,
+    /// What a WebSocket or gRPC request sends, in order; the body has the
+    /// same as it is shown.
+    pub steps: Vec<Step>,
+    /// A WebSocket is closed after them (Send All); it stays open for more
+    /// otherwise.
+    pub hang_up: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub enum Kind {
+    #[default]
+    Http,
+    WebSocket,
+    Grpc(Grpc),
+}
+
+/// Which method of which service a gRPC request calls.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Grpc {
+    /// `package.Service`
+    pub service: String,
+    pub method: String,
+    /// The `.proto` files as a `FileDescriptorSet`; without them the
+    /// server is asked (server reflection).
+    pub descriptors: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Step {
+    Send(Vec<u8>),
+    /// `=== wait-for-server`: until the server has said something.
+    Wait,
 }
 
 /// Fills in `r`'s variables and reads the files its body names.
@@ -37,7 +71,38 @@ pub fn prepare(r: &Request, scope: &Scope) -> Result<Prepared, String> {
         }
         headers.push((name.clone(), value));
     }
-    let url = address(&scope.resolve(&r.url)?, crate::header(&headers, "host"))?;
+    let url = scope.resolve(&r.url)?;
+    let scheme = url
+        .trim()
+        .split_once("://")
+        .map(|(s, _)| s.to_ascii_lowercase());
+    let scheme = scheme.as_deref().unwrap_or("");
+    let grpc = r.method == "GRPC" || matches!(scheme, "grpc" | "grpcs");
+    let socket = r.method == "WEBSOCKET" || matches!(scheme, "ws" | "wss");
+    let mut url = address(&url, crate::header(&headers, "host"))?;
+    if grpc || socket {
+        let steps = steps(r, scope)?;
+        let kind = if grpc {
+            url = with_scheme(&url, "http", "https");
+            Kind::Grpc(service(r, &url, scope)?)
+        } else {
+            url = with_scheme(&url, "ws", "wss");
+            Kind::WebSocket
+        };
+        return Ok(Prepared {
+            method: if grpc { "GRPC" } else { "WEBSOCKET" }.into(),
+            url,
+            headers,
+            body: shown(&steps),
+            no_redirect: r.no_redirect,
+            no_cookies: r.no_cookies,
+            timeout: r.timeout,
+            version: r.version,
+            kind,
+            steps,
+            hang_up: false,
+        });
+    }
     let content_type = crate::header(&headers, "content-type")
         .unwrap_or("")
         .to_ascii_lowercase();
@@ -73,7 +138,147 @@ pub fn prepare(r: &Request, scope: &Scope) -> Result<Prepared, String> {
         no_redirect: r.no_redirect,
         no_cookies: r.no_cookies,
         timeout: r.timeout,
+        version: r.version,
+        ..Default::default()
     })
+}
+
+/// An address with the plain scheme or the encrypted one, as it had.
+fn with_scheme(url: &str, plain: &str, encrypted: &str) -> String {
+    let (scheme, rest) = url.split_once("://").unwrap_or(("", url));
+    let secure = ["https", "wss", "grpcs"]
+        .iter()
+        .any(|s| s.eq_ignore_ascii_case(scheme));
+    format!("{}://{rest}", if secure { encrypted } else { plain })
+}
+
+/// The messages of a body: `===` stands between them, and
+/// `=== wait-for-server` waits for an answer before the next one.
+fn steps(r: &Request, scope: &Scope) -> Result<Vec<Step>, String> {
+    let mut out = Vec::new();
+    let mut message: Vec<BodyPart> = Vec::new();
+    let finish = |message: &mut Vec<BodyPart>, out: &mut Vec<Step>| -> Result<(), String> {
+        let parts = std::mem::take(message);
+        let file = parts.iter().any(|p| matches!(p, BodyPart::File { .. }));
+        let mut bytes = Vec::new();
+        for p in &parts {
+            // the line ends around a file belong to the lines
+            match p {
+                BodyPart::Text(t) if file && t.trim().is_empty() => {}
+                p => bytes.extend(part(p, scope)?),
+            }
+        }
+        if !file {
+            let text = String::from_utf8_lossy(&bytes);
+            bytes = text.trim_matches(['\r', '\n']).as_bytes().to_vec();
+        }
+        if !bytes.is_empty() {
+            out.push(Step::Send(bytes));
+        }
+        Ok(())
+    };
+    for p in &r.body {
+        let BodyPart::Text(t) = p else {
+            message.push(p.clone());
+            continue;
+        };
+        let mut text = String::new();
+        for line in t.split_inclusive('\n') {
+            let words = match line.strip_prefix("===") {
+                Some(rest) if !rest.starts_with('=') => rest.trim(),
+                _ => {
+                    text.push_str(line);
+                    continue;
+                }
+            };
+            message.push(BodyPart::Text(std::mem::take(&mut text)));
+            finish(&mut message, &mut out)?;
+            match words {
+                "" => {}
+                "wait-for-server" => out.push(Step::Wait),
+                w => {
+                    return Err(format!(
+                        "\"=== {w}\" is not known: write === or === wait-for-server."
+                    ))
+                }
+            }
+        }
+        if !text.is_empty() {
+            message.push(BodyPart::Text(text));
+        }
+    }
+    finish(&mut message, &mut out)?;
+    Ok(out)
+}
+
+fn shown(steps: &[Step]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut between = false;
+    for s in steps {
+        match s {
+            Step::Send(b) => {
+                if between {
+                    out.extend(b"===\n");
+                }
+                out.extend(b);
+                out.push(b'\n');
+                between = true;
+            }
+            Step::Wait => {
+                out.extend(b"=== wait-for-server\n");
+                between = false;
+            }
+        }
+    }
+    out.pop();
+    out
+}
+
+/// The service and method an address ends with, and the `.proto` files.
+fn service(r: &Request, url: &str, scope: &Scope) -> Result<Grpc, String> {
+    let path = url.split(['?', '#']).next().unwrap_or("");
+    let path = path
+        .split_once("://")
+        .and_then(|(_, p)| p.split_once('/'))
+        .map_or("", |(_, p)| p);
+    let mut words = path.rsplit('/');
+    let (method, service) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
+    if method.is_empty() || service.is_empty() {
+        return Err(
+            "The address of a gRPC request ends with the service and the method: host:port/package.Service/Method."
+                .into(),
+        );
+    }
+    let mut protos = Vec::new();
+    for p in &r.protos {
+        protos.push(scope.resolve(p)?);
+    }
+    let mut imports = Vec::new();
+    for p in &r.import_paths {
+        imports.push(scope.resolve(p)?);
+    }
+    Ok(Grpc {
+        service: service.to_string(),
+        method: method.to_string(),
+        descriptors: descriptors(&protos, &imports, scope)?,
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn descriptors(
+    protos: &[String],
+    imports: &[String],
+    scope: &Scope,
+) -> Result<Option<Vec<u8>>, String> {
+    if protos.is_empty() {
+        return Ok(None);
+    }
+    crate::grpc::compile(protos, imports, &|p| scope.host.read(p)).map(Some)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn descriptors(_: &[String], _: &[String], _: &Scope) -> Result<Option<Vec<u8>>, String> {
+    Ok(None)
 }
 
 fn part(p: &BodyPart, scope: &Scope) -> Result<Vec<u8>, String> {
@@ -149,8 +354,11 @@ fn address(url: &str, host: Option<&str>) -> Result<String, String> {
     let url = url.trim();
     let full = match url.split_once("://") {
         Some((scheme, _)) if !scheme.contains(['/', '?', '#']) => {
-            if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
-                return Err(format!("{scheme}:// cannot be sent: only http and https."));
+            const KNOWN: [&str; 6] = ["http", "https", "ws", "wss", "grpc", "grpcs"];
+            if !KNOWN.iter().any(|k| k.eq_ignore_ascii_case(scheme)) {
+                return Err(format!(
+                    "{scheme}:// cannot be sent: only http, https, ws, wss, grpc and grpcs."
+                ));
             }
             url.to_string()
         }

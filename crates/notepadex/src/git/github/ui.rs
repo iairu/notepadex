@@ -1,4 +1,4 @@
-//! The GitHub panel: the lists, a pull request or issue, and the forms.
+//! The pull request panel: the lists, a pull request or issue, and the forms.
 
 use super::model::{Item, Label};
 use super::*;
@@ -21,7 +21,7 @@ fn state_colour(s: State, t: &Theme) -> Color32 {
     }
 }
 
-/// "3 days ago" of a time as GitHub writes it.
+/// "3 days ago" of a time as the server writes it.
 pub fn ago(iso: &str) -> String {
     model::seconds(iso)
         .map(|s| relative_time(s, now()))
@@ -52,7 +52,7 @@ impl GitHub {
         };
         if remotes.is_empty() {
             ui.add_space(6.0);
-            ui.label("None of the repository's remotes is on GitHub.");
+            ui.label("None of the repository's remotes is on GitHub or GitLab.");
             if ui.button("Look Again").clicked() {
                 self.remotes.remove(root);
             }
@@ -88,7 +88,7 @@ impl GitHub {
         }
         match self.view.clone() {
             View::List => self.list_ui(app, ui, &repo),
-            View::Item(n) => self.item_ui(app, ui, root, &(repo, n)),
+            View::Item(kind, n) => self.item_ui(app, ui, root, &(repo, n, kind)),
             View::NewPull => self.new_pull_ui(app, ui, root, &repo, &remotes),
             View::NewIssue => self.new_issue_ui(app, ui, &repo),
         }
@@ -115,12 +115,15 @@ impl GitHub {
                 };
                 self.wish = None;
                 if status.branch == "(detached)" {
-                    app.notify(ctx, "GitHub: no branch is checked out");
+                    app.notify(
+                        ctx,
+                        format!("{}: no branch is checked out", repo.forge().name()),
+                    );
                     return;
                 }
                 let branch = status.branch.clone();
-                let owner = push_remote(app, root, remotes).repo.owner;
-                self.find_of_branch(ctx, repo, &owner, &branch);
+                let from = push_remote(app, root, remotes).repo;
+                self.find_of_branch(ctx, repo, &from, &branch);
             }
         }
     }
@@ -167,8 +170,10 @@ impl GitHub {
                 let (name, from) = (
                     l.name.clone(),
                     match l.source {
-                        api::Source::Saved => "Signed in with your token",
-                        api::Source::Cli => "Signed in through the GitHub CLI",
+                        api::Source::Saved => "Signed in with your token".to_string(),
+                        api::Source::Cli => {
+                            format!("Signed in through the {} CLI", repo.forge().name())
+                        }
                     },
                 );
                 let host = repo.host.clone();
@@ -212,14 +217,19 @@ impl GitHub {
                 });
                 return;
             }
+            let forge = Forge::of(host);
             ui.strong(format!("Sign in to {host}"));
             let busy = self.running(&format!("sign in {host}"));
             ui.add_enabled_ui(!busy, |ui| {
                 if ui
-                    .button("Use the GitHub CLI's Sign-In")
-                    .on_hover_text(
-                        "Uses the account the gh program is signed in with. Its token is asked for each time and not copied.",
-                    )
+                    .button(format!("Use the {} CLI's Sign-In", forge.name()))
+                    .on_hover_text(format!(
+                        "Uses the account the {} program is signed in with. Its token is asked for each time and not copied.",
+                        match forge {
+                            Forge::GitHub => "gh",
+                            Forge::GitLab => "glab",
+                        }
+                    ))
                     .clicked()
                 {
                     self.sign_in(&ctx, host, None);
@@ -241,15 +251,17 @@ impl GitHub {
                     }
                     if ui
                         .button("Create Token...")
-                        .on_hover_text(
-                            "Opens GitHub in the browser with the \"repo\" scope ticked. A fine-grained token works too: it needs Pull requests and Issues (read and write), and Contents, Checks and Commit statuses (read).",
-                        )
+                        .on_hover_text(match forge {
+                            Forge::GitHub => "Opens GitHub in the browser with the \"repo\" scope ticked. A fine-grained token works too: it needs Pull requests, Issues and Contents (read and write), and Checks and Commit statuses (read).",
+                            Forge::GitLab => "Opens GitLab in the browser with the \"api\" scope ticked.",
+                        })
                         .clicked()
                     {
-                        self.browse(
-                            &ctx,
-                            &format!("https://{host}/settings/tokens/new?scopes=repo&description=NotepadEX"),
-                        );
+                        let page = match forge {
+                            Forge::GitHub => "settings/tokens/new?scopes=repo&description=NotepadEX",
+                            Forge::GitLab => "-/user_settings/personal_access_tokens?name=NotepadEX&scopes=api",
+                        };
+                        self.browse(&ctx, &format!("https://{host}/{page}"));
                     }
                     if ui.button("Cancel").clicked() {
                         self.token.clear();
@@ -266,7 +278,7 @@ impl GitHub {
         });
     }
 
-    /// Opens a page of GitHub in the browser.
+    /// Opens a page of the site in the browser.
     pub(super) fn browse(&mut self, ctx: &egui::Context, url: &str) {
         // addresses come from the server: nothing but web pages is opened
         if !(url.starts_with("https://") || url.starts_with("http://")) {
@@ -282,8 +294,10 @@ impl GitHub {
         let t = app.theme;
         let ctx = ui.ctx().clone();
         let signed_in = self.login(&repo.host).is_some();
+        let forge = repo.forge();
+        let pulls = format!("{}s", forge.pull_title());
         ui.horizontal_wrapped(|ui| {
-            for (kind, label) in [(Kind::Pulls, "Pull Requests"), (Kind::Issues, "Issues")] {
+            for (kind, label) in [(Kind::Pulls, pulls.as_str()), (Kind::Issues, "Issues")] {
                 if ui
                     .selectable_label(self.filter.kind == kind, label)
                     .clicked()
@@ -292,11 +306,14 @@ impl GitHub {
                     if kind == Kind::Issues && self.filter.whose == Whose::ReviewRequested {
                         self.filter.whose = Whose::Everyone;
                     }
+                    if kind == Kind::Issues && self.filter.which == Which::Merged {
+                        self.filter.which = Which::Closed;
+                    }
                 }
             }
             let (label, view) = match self.filter.kind {
-                Kind::Pulls => ("New Pull Request", View::NewPull),
-                Kind::Issues => ("New Issue", View::NewIssue),
+                Kind::Pulls => (format!("New {}", forge.pull_title()), View::NewPull),
+                Kind::Issues => ("New Issue".to_string(), View::NewIssue),
             };
             if ui.button(label).clicked() {
                 self.view = view;
@@ -313,6 +330,9 @@ impl GitHub {
                 )
                 .show_ui(ui, |ui| {
                     for (w, label) in Which::ALL {
+                        if w == Which::Merged && self.filter.kind == Kind::Issues {
+                            continue;
+                        }
                         ui.selectable_value(&mut self.filter.which, w, label);
                     }
                 });
@@ -351,7 +371,10 @@ impl GitHub {
             self.ask_list(&ctx, repo, &filter);
         }
         let page = self.lists.get(&key).map_or(0, |l| l.pages) + 1;
-        let loading = self.running(&format!("list {}", filter.path(repo, page).0));
+        let loading = self.running(&format!(
+            "list {}",
+            filter.path(repo, &self.me(&repo.host), page).0
+        ));
         let mut open = None;
         let mut more = false;
         egui::ScrollArea::vertical()
@@ -362,7 +385,7 @@ impl GitHub {
                     return;
                 };
                 for i in &list.items {
-                    if item_row(ui, i, &t).clicked() {
+                    if item_row(ui, i, forge, &t).clicked() {
                         open = Some(i.number);
                     }
                 }
@@ -375,8 +398,8 @@ impl GitHub {
                     more = ui.button("Load More").clicked();
                 } else if list.items.is_empty() {
                     ui.label(match filter.kind {
-                        Kind::Pulls => "No pull requests.",
-                        Kind::Issues => "No issues.",
+                        Kind::Pulls => format!("No {}s.", forge.pull()),
+                        Kind::Issues => "No issues.".to_string(),
                     });
                 }
             });
@@ -384,7 +407,7 @@ impl GitHub {
             self.ask_list(&ctx, repo, &filter);
         }
         if let Some(n) = open {
-            self.view = View::Item(n);
+            self.view = View::Item(filter.kind, n);
             self.error = None;
         }
     }
@@ -397,6 +420,7 @@ impl GitHub {
         self.ask_detail(&ctx, key);
         let d = self.detail(key.clone());
         let tab = d.tab;
+        let forge = key.0.forge();
         let main = match &d.main.value {
             Some(Ok(m)) => m.clone(),
             other => {
@@ -427,9 +451,10 @@ impl GitHub {
                 let busy = self.running(&format!("check out {}", root.display()));
                 if ui
                     .add_enabled(!busy, egui::Button::new("Check Out"))
-                    .on_hover_text(
-                        "Fetch the pull request's changes and switch to them. Uncommitted changes that would be overwritten stop it.",
-                    )
+                    .on_hover_text(format!(
+                        "Fetch the {}'s changes and switch to them. Uncommitted changes that would be overwritten stop it.",
+                        forge.pull()
+                    ))
                     .clicked()
                 {
                     self.error = None;
@@ -440,7 +465,7 @@ impl GitHub {
                 }
             }
             if ui
-                .button("Open on GitHub")
+                .button(format!("Open on {}", forge.name()))
                 .on_hover_text(&item.web)
                 .clicked()
             {
@@ -449,9 +474,14 @@ impl GitHub {
         });
         ui.add(
             egui::Label::new(
-                RichText::new(format!("{} #{}", item.title, item.number))
-                    .strong()
-                    .size(15.0),
+                RichText::new(format!(
+                    "{} {}{}",
+                    item.title,
+                    forge.sign(item.pull),
+                    item.number
+                ))
+                .strong()
+                .size(15.0),
             )
             .wrap(),
         );
@@ -462,6 +492,7 @@ impl GitHub {
                 label_badge(ui, l);
             }
         });
+        self.finish_ui(app, ui, key, &item, pull.as_ref());
         let Some(pull) = pull else {
             self.conversation_ui(app, ui, key, &item);
             return;
@@ -469,26 +500,31 @@ impl GitHub {
         ui.horizontal_wrapped(|ui| {
             let from = match &pull.head_repo {
                 Some(r) if r.eq_ignore_ascii_case(&key.0.full_name()) => pull.head_ref.clone(),
-                Some(r) => format!("{}:{}", r.split('/').next().unwrap_or(r), pull.head_ref),
-                None => format!("{} (deleted repository)", pull.head_ref),
+                Some(r) => format!(
+                    "{}:{}",
+                    r.rsplit_once('/').map_or(r.as_str(), |(owner, _)| owner),
+                    pull.head_ref
+                ),
+                None => format!("{} (deleted or private repository)", pull.head_ref),
+            };
+            let commits = match pull.commits {
+                Some(1) => ", 1 commit".to_string(),
+                Some(n) => format!(", {n} commits"),
+                None => String::new(),
             };
             ui.label(
-                RichText::new(format!(
-                    "{from} into {}, {} commit{}",
-                    pull.base_ref,
-                    pull.commits,
-                    if pull.commits == 1 { "" } else { "s" }
-                ))
-                .small()
-                .weak(),
+                RichText::new(format!("{from} into {}{commits}", pull.base_ref))
+                    .small()
+                    .weak(),
             );
             if matches!(item.state, State::Open | State::Draft) {
-                let note = match pull.mergeable.as_str() {
-                    "dirty" => Some(("Conflicts with the base branch", RED)),
-                    "behind" => Some(("Behind the base branch", AMBER)),
-                    "blocked" => Some(("Merging is blocked", AMBER)),
-                    "clean" => Some(("Ready to merge", GREEN)),
-                    _ => None,
+                let note = match pull.ready {
+                    Ready::Conflicts => Some(("Conflicts with the base branch", RED)),
+                    Ready::Behind => Some(("Behind the base branch", AMBER)),
+                    Ready::Blocked(why) => Some((why, AMBER)),
+                    Ready::Unstable => Some(("Some checks failed or are not done", AMBER)),
+                    Ready::Yes => Some(("Ready to merge", GREEN)),
+                    Ready::Checking | Ready::Unknown => None,
                 };
                 if let Some((text, colour)) = note {
                     ui.label(RichText::new(text).small().color(colour));
@@ -506,8 +542,19 @@ impl GitHub {
                     self.detail(key.clone()).tab = which;
                 }
             }
-            ui.label(RichText::new(format!("+{}", pull.additions)).color(GREEN));
-            ui.label(RichText::new(format!("−{}", pull.deletions)).color(RED));
+            // GitLab's are counted once the files are there
+            let lines = pull.lines.or_else(|| {
+                let f = self.details.get(key)?.files.ok()?;
+                Some(
+                    f.files
+                        .iter()
+                        .fold((0, 0), |(a, d), f| (a + f.additions, d + f.deletions)),
+                )
+            });
+            if let Some((added, deleted)) = lines {
+                ui.label(RichText::new(format!("+{added}")).color(GREEN));
+                ui.label(RichText::new(format!("−{deleted}")).color(RED));
+            }
         });
         ui.separator();
         match tab {
@@ -524,7 +571,7 @@ impl GitHub {
         let sending = self.running(&sending(key));
         let mut send = false;
         egui::ScrollArea::vertical()
-            .id_salt(("github_conversation", key.1))
+            .id_salt(("github_conversation", key.1, key.2))
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 if item.body.trim().is_empty() {
@@ -656,13 +703,17 @@ impl GitHub {
         remotes: &[local::Remote],
     ) {
         let ctx = ui.ctx().clone();
-        self.form_head(ui, "New Pull Request");
+        let forge = repo.forge();
+        self.form_head(ui, &format!("New {}", forge.pull_title()));
         let Some(status) = app.git.repos.get(root).cloned() else {
             ui.busy();
             return;
         };
         if status.branch == "(detached)" {
-            ui.label("No branch is checked out. Switch to the branch the pull request is for.");
+            ui.label(format!(
+                "No branch is checked out. Switch to the branch the {} is for.",
+                forge.pull()
+            ));
             return;
         }
         let Some(info) = self.infos.get(repo).and_then(Slot::ok).cloned() else {
@@ -736,14 +787,15 @@ impl GitHub {
                     );
                 }
                 if !signed_in {
-                    ui.label("Sign in to create a pull request.");
+                    ui.label(format!("Sign in to create a {}.", forge.pull()));
                 }
                 let ok = signed_in && !busy && !same && !form.title.trim().is_empty();
                 create = ui
-                    .add_enabled(ok, egui::Button::new("Push and Create Pull Request"))
+                    .add_enabled(ok, egui::Button::new(format!("Push and Create {}", forge.pull_title())))
                     .on_hover_text(format!(
-                        "Pushes {branch} to {} if it is not there yet, then opens the pull request",
-                        new.remote.name
+                        "Pushes {branch} to {} if it is not there yet, then opens the {}",
+                        new.remote.name,
+                        forge.pull()
                     ))
                     .clicked();
             });
@@ -812,7 +864,8 @@ fn form_fields(ui: &mut Ui, form: &mut Form) {
 
 /// A row of the lists: the state's dot, the title, and under it the
 /// number, author, age and labels.
-fn item_row(ui: &mut Ui, i: &Item, t: &Theme) -> egui::Response {
+fn item_row(ui: &mut Ui, i: &Item, forge: Forge, t: &Theme) -> egui::Response {
+    let sign = forge.sign(i.pull);
     let font = egui::TextStyle::Body.resolve(ui.style());
     let small = egui::TextStyle::Small.resolve(ui.style());
     let h = font.size + small.size + 16.0;
@@ -820,7 +873,7 @@ fn item_row(ui: &mut Ui, i: &Item, t: &Theme) -> egui::Response {
         ui.allocate_exact_size(egui::vec2(ui.available_width(), h), egui::Sense::click());
     crate::a11y::item(
         &resp,
-        &format!("{} #{}, {}", i.title, i.number, i.state.name()),
+        &format!("{} {sign}{}, {}", i.title, i.number, i.state.name()),
         false,
     );
     if !ui.is_rect_visible(rect) {
@@ -843,7 +896,7 @@ fn item_row(ui: &mut Ui, i: &Item, t: &Theme) -> egui::Response {
     };
     let title = line(i.title.clone(), font.clone(), t.text);
     p.galley(egui::pos2(left, rect.top() + 3.0), title, t.text);
-    let mut about = format!("#{} {}, {}", i.number, i.author, ago(&i.created));
+    let mut about = format!("{sign}{} {}, {}", i.number, i.author, ago(&i.created));
     if i.state == State::Draft {
         about.push_str(" · draft");
     }
