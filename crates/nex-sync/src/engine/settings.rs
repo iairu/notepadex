@@ -61,7 +61,7 @@ fn encode(name: &str) -> String {
     name.replace('%', "%25").replace('/', "%2F")
 }
 
-fn decode(file: &str) -> String {
+pub(super) fn decode(file: &str) -> String {
     file.replace("%2F", "/")
         .replace("%2f", "/")
         .replace("%25", "%")
@@ -187,6 +187,31 @@ impl SyncEngine {
         self.settings.clone()
     }
 
+    /// Has this device's version of a settings file sent over the old one
+    /// in the cloud. False when it has none.
+    pub(super) fn keep_setting(&mut self, path: &str) -> bool {
+        let found = self
+            .settings
+            .keys()
+            .find(|name| crypt::fold(&path_of(name)) == path);
+        let Some(k) = found.map(|name| key(name)) else {
+            return false;
+        };
+        if let Some(remote) = self.remote_settings.get(&k) {
+            let base = SettingBase {
+                rev: remote.rev.clone(),
+                hash: remote.hash.clone(),
+            };
+            self.settings_base.insert(k, base);
+        }
+        true
+    }
+
+    pub(super) fn has_setting(&self, path: &str) -> bool {
+        let mut names = self.settings.keys();
+        names.any(|name| crypt::fold(&path_of(name)) == path)
+    }
+
     /// Stops syncing a settings file. Its copy in the cloud stays.
     pub fn forget_setting(&mut self, name: &str) {
         self.settings.remove(name);
@@ -224,6 +249,7 @@ impl SyncEngine {
                         .settings_base
                         .get(&key(name))
                         .is_none_or(|b| b.hash != local.hash)
+                    && !self.store.newest.holds(&path_of(name))
             })
             .count()
     }
@@ -244,6 +270,12 @@ impl SyncEngine {
         let mut first = None;
         let names: Vec<String> = self.settings.keys().cloned().collect();
         for name in names {
+            // (One that is missing is sent again, below.)
+            if self.store.newest.holds(&path_of(&name))
+                && self.remote_settings.contains_key(&key(&name))
+            {
+                continue;
+            }
             match self.sync_setting(platform, token, &name, actions).await {
                 Ok(()) => {}
                 Err(e) if e.is_local_to_document() => {
@@ -259,6 +291,7 @@ impl SyncEngine {
             .remote_settings
             .iter()
             .filter(|(k, r)| !have.contains(*k) && self.in_scope(&r.name))
+            .filter(|(_, r)| !self.store.newest.holds(&path_of(&r.name)))
             .map(|(k, r)| (k.clone(), r.clone()))
             .collect();
         for (k, remote) in missing {

@@ -64,6 +64,9 @@ const MAX_REFUSALS: usize = 3;
 /// folder was scanned: the next round looks again.
 pub(crate) const CHANGED: &str = "it is being changed";
 
+/// Said of files that the engine leaves alone (`newest.rs`).
+const HELD: &str = "the cloud does not have its newest version";
+
 /// A folder of this device that is synced.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LocalFolder {
@@ -516,6 +519,65 @@ impl SyncEngine {
             })
     }
 
+    /// Has this device's state of a file sent, in place of the old one in
+    /// the cloud: its version or, if it has none, that it is deleted. False
+    /// when this device never had the file and the cloud has none.
+    pub(super) fn keep_folder_file<P: Platform>(
+        &mut self,
+        platform: &P,
+        id: &str,
+        k: &str,
+    ) -> bool {
+        let remote = self.folders.remote.get(id);
+        let remote = remote.and_then(|r| r.files.get(k)).cloned();
+        let Some(sync) = self.folders.sync.get_mut(id) else {
+            return false;
+        };
+        let Some(index) = &mut sync.index else {
+            return false;
+        };
+        let known = index.files.remove(k);
+        // Without a file there, one that is here is as good as new.
+        let done = known.is_some() || remote.is_some();
+        if let Some(remote) = remote {
+            // As if they agreed on the old one, and it was changed or
+            // deleted here since.
+            let agreed = Agreed {
+                path: known.map_or_else(|| remote.name.clone(), |a| a.path),
+                rev: remote.rev,
+                hash: remote.hash,
+                size: 0,
+                modified_ns: 0,
+                at: platform.now_ms(),
+                content: None,
+            };
+            index.files.insert(k.to_owned(), agreed);
+        }
+        sync.dirty |= done;
+        done
+    }
+
+    pub(super) fn has_folder_file(&self, id: &str, k: &str) -> bool {
+        let index = self.folders.sync.get(id).and_then(|s| s.index.as_ref());
+        index.is_some_and(|i| i.files.contains_key(k))
+    }
+
+    pub(super) fn folder_name(&self, id: &str) -> String {
+        let local = self.folders.local.iter().find(|f| f.id == id);
+        local.map_or_else(|| id.to_owned(), |f| f.name.clone())
+    }
+
+    /// The folders this window syncs.
+    pub(super) fn folders_at_work<P: Platform>(&self, platform: &P) -> BTreeSet<String> {
+        match platform.folders() {
+            Some(host) if !self.folders.local.is_empty() && host.acquire() => {
+                let ids = self.folders.local.iter().map(|f| f.id.to_lowercase());
+                ids.collect()
+            }
+            _ => BTreeSet::new(),
+        }
+    }
+
     /// Encryption was turned on or off since the index was written: finds
     /// the hashes of the same contents as they are now. A file that is not
     /// in the cloud, or whose agreed content is not known, is forgotten: it
@@ -680,6 +742,10 @@ impl SyncEngine {
             .get(id)
             .is_some_and(|r| r.manifest.is_some());
         match index.created {
+            Some(_) if self.store.newest.holds(&manifest_path(id)) => {
+                sync.state = FolderState::Failed(HELD.into());
+                return Ok(());
+            }
             Some(at) if !there => {
                 if self.provider() == Provider::GoogleDrive && now < at + SETTLE_MS {
                     return Ok(());
@@ -817,6 +883,13 @@ impl SyncEngine {
                 continue;
             }
             if file.is_none() && is_blocked(&k) {
+                continue;
+            }
+            if self.store.newest.holds(&file_path(id, &k)) {
+                let known = file.map(|f| &f.path).or(remote.as_ref().map(|r| &r.name));
+                let known = known.or(agreed.as_ref().map(|a| &a.path));
+                sync.problems
+                    .push((known.unwrap_or(&k).clone(), HELD.into()));
                 continue;
             }
             if let Some(remote) = remote.as_ref().filter(|_| !same_there) {

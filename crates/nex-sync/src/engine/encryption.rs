@@ -39,6 +39,7 @@
 use super::settings::SettingBase;
 use super::{folders, sessions, settings, SyncEngine};
 use crate::crypt::{self, KeyFile, KeyState, Keys};
+use crate::newest::LOG_PATH;
 use crate::platform::{Platform, SyncError};
 use crate::provider::Provider;
 use crate::store::{FileMeta, WriteMode};
@@ -551,6 +552,9 @@ impl SyncEngine {
         let was_plain = self.store.key_id().is_none();
         let before = self.local_settings();
         let moved = std::mem::take(&mut self.crypt.moved);
+        if keys.is_none() {
+            platform.drop_newest();
+        }
         self.show(keys);
 
         let mut docs = std::mem::take(&mut self.docs);
@@ -624,7 +628,7 @@ impl SyncEngine {
                 return Ok(Next::Wait);
             }
             let mut all = self.store.all().keys();
-            let files_left = all.any(|at| crypt::is_encrypted_path(at));
+            let files_left = all.any(|at| crypt::is_encrypted_path(at) && at != LOG_PATH);
             self.crypt.phase = Encryption::KeyGone { files_left };
             return Ok(Next::Wait);
         };
@@ -1077,7 +1081,7 @@ impl SyncEngine {
             .store
             .all()
             .keys()
-            .any(|at| crypt::is_encrypted_path(at) && at != crypt::KEY_PATH);
+            .any(|at| crypt::is_encrypted_path(at) && at != crypt::KEY_PATH && at != LOG_PATH);
         let target = if only_key {
             "/encrypted"
         } else {

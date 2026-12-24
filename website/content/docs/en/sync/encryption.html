@@ -32,7 +32,16 @@ new: 0.6.8
 <li>How many documents, sessions and folders there are, how large the files are, whether two of them are the same, and when they change.</li>
 <li>Files you put into NotepadEX's folder in the cloud yourself, in folders below others.</li>
 </ul>
-<p>It can also delete files or bring back older ones, but not change what is in them. Files on your own devices are not encrypted by this. For single files, use <b>File &gt; Password Protection</b>.</p>
+<p>It can delete files or bring back older ones, but not change what is in them, and NotepadEX <a href="#old-files">notices that</a>. Files on your own devices are not encrypted by this. For single files, use <b>File &gt; Password Protection</b>.</p>
+
+<h2 id="old-files">When the cloud returns old files</h2>
+<p>Each device remembers the newest version of every file it saw, and your devices keep an encrypted record of their changes in the cloud. If a file is missing there, or has an old version, and none of your devices recorded such a change, NotepadEX leaves your files as they are: no tab closes, and nothing is deleted or replaced. After two minutes it tells you, and lists the files in <b>Settings &gt; Cloud Sync...</b>:</p>
+<ul>
+<li><b>Keep This Device's Files</b> sends what this device has to the cloud again. Use it if you do not know why the files changed.</li>
+<li><b>Use What Is in the Cloud</b> takes the change over on all your devices. Use it if you restored or deleted the files yourself, for example on the website of the service.</li>
+</ul>
+<p>A device with a version of NotepadEX that does not keep this record causes the same warning when it closes or deletes something: update it. If you find no reason, change the password of your account at the service and check who has access to it.</p>
+<p>NotepadEX cannot notice a change that the service hides from a device completely, together with the record of it. New files in a synced folder are recorded only once they change, so one that never arrives on a second device is not reported there.</p>
 
 <h2 id="turn-off">Turn it off</h2>
 <p>Click <b>Turn Off...</b>. Everything in the cloud is decrypted. Your other devices stop and ask before they sync without encryption. If you did not turn it off yourself, do not agree: someone may have deleted the key to make your files readable.</p>

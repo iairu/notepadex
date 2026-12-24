@@ -7,6 +7,7 @@
 //! the rest of the engine works with plain paths and contents.
 
 use crate::crypt::{self, Keys};
+use crate::newest::{Newest, LOG_PATH};
 use crate::platform::{Platform, SyncError};
 use crate::provider::Provider;
 use crate::{dropbox, gdrive, onedrive};
@@ -92,6 +93,8 @@ pub(crate) struct Store {
     /// are left behind by devices that create "a" and "A" at once; all
     /// devices take the first.
     sealed: BTreeMap<String, BTreeSet<String>>,
+    /// With keys: what this device knows of the newest state.
+    pub newest: Newest,
 }
 
 /// Google Drive: with more files than this, a round first asks whether
@@ -114,6 +117,7 @@ impl Store {
             all: BTreeMap::new(),
             keys: None,
             sealed: BTreeMap::new(),
+            newest: Newest::default(),
         }
     }
 
@@ -389,8 +393,14 @@ impl Store {
     /// Shows the encrypted folder (`Some`) or the readable files from now
     /// on. What was listed is forgotten.
     pub fn set_keys(&mut self, keys: Option<Keys>) {
+        let mut newest = match keys.as_ref().map(Keys::id) == self.key_id() {
+            true => std::mem::take(&mut self.newest),
+            false => Newest::new(keys.as_ref().map(Keys::id)),
+        };
+        newest.relist();
         *self = Store::new(self.provider);
         self.keys = keys;
+        self.newest = newest;
     }
 
     /// Forgets what was listed.
@@ -452,6 +462,8 @@ impl Store {
         };
         let sealed = keys.seal(&crypt::context(path), bytes);
         let meta = self.put(platform, token, &at, mode, &sealed).await?;
+        self.newest
+            .wrote(path, &self.provider.content_hash(&sealed));
         let path = keys
             .open_path(&meta.path_display)
             .unwrap_or_else(|| path.to_owned());
@@ -468,7 +480,18 @@ impl Store {
             return self.get(platform, token, path).await;
         };
         let at = self.place(path).unwrap_or_else(|| keys.seal_path(path));
-        let (meta, sealed) = self.get(platform, token, &at).await?;
+        let (meta, sealed) = self.raw_download(platform, token, &at).await?;
+        // The listing may show the newest version and the service still
+        // send an old one. (Checked before the answer is taken in: a copy
+        // of the service that lags behind does the same for a moment.)
+        let hash = self.provider.content_hash(&sealed);
+        if self.newest.is_old(path, &hash) {
+            return Err(SyncError::Api {
+                status: 410,
+                summary: "an old version of a file came instead of the newest one".into(),
+            });
+        }
+        self.note(meta.clone());
         let bytes = keys
             .open(&crypt::context(path), &sealed)
             .ok_or_else(crypt::damaged)?;
@@ -491,12 +514,15 @@ impl Store {
         let Some(places) = self.sealed.get(&crypt::fold(path)).cloned() else {
             // A folder, whose name is not secret.
             let at = format!("{}{path}", crypt::ROOT);
-            return self.remove(platform, token, &at).await;
+            self.remove(platform, token, &at).await?;
+            self.newest.deleted(path);
+            return Ok(());
         };
         for at in places {
             let at = self.all.get(&at).map_or(at, |m| m.path_display.clone());
             self.remove(platform, token, &at).await?;
         }
+        self.newest.deleted(path);
         Ok(())
     }
 
@@ -511,7 +537,10 @@ impl Store {
         let Some(keys) = self.keys.clone() else {
             return self.move_to(platform, token, from, to).await;
         };
+        let old_name = from;
         let from = self.place(from).unwrap_or_else(|| keys.seal_path(from));
+        let known = self.all.get(&from.to_lowercase());
+        let hash = known.map(|m| m.content_hash.clone()).unwrap_or_default();
         let at = keys.seal_path(to);
         let meta = if parent(&from).eq_ignore_ascii_case(parent(&at)) {
             self.move_to(platform, token, &from, &at).await?
@@ -524,7 +553,31 @@ impl Store {
             self.remove(platform, token, &from).await?;
             meta
         };
+        if crypt::fold(old_name) != crypt::fold(to) {
+            self.newest.deleted(old_name);
+        }
+        self.newest.wrote(to, &hash);
         Ok(opened(&meta, to.to_owned()))
+    }
+
+    /// Compares the listing with what is known of the newest state.
+    /// `relevant`: [`Newest::check`].
+    pub fn check_newest(&mut self, relevant: impl Fn(&str) -> bool, now: u64) {
+        let Some(keys) = &self.keys else { return };
+        let all = &self.all;
+        let listing = self.sealed.iter().filter_map(|(k, places)| {
+            let meta = all.get(places.first()?)?;
+            let path = move || {
+                let path = keys.open_path(&meta.path_display);
+                path.unwrap_or_else(|| k.clone())
+            };
+            Some((k.as_str(), path, meta.content_hash.as_str()))
+        });
+        self.newest.check(listing, relevant, now);
+    }
+
+    pub fn keys(&self) -> Option<&Keys> {
+        self.keys.as_ref()
     }
 
     /// Whether there is a file at this path.
@@ -545,11 +598,12 @@ impl Store {
     /// sees of it.
     fn note(&mut self, meta: FileMeta) -> Option<FileMeta> {
         let at = lower(&meta);
+        self.newest.look = true;
         self.all.insert(at.clone(), meta.clone());
         let Some(keys) = &self.keys else {
             return (!crypt::is_encrypted_path(&at)).then_some(meta);
         };
-        if !crypt::is_encrypted_path(&at) || at == crypt::KEY_PATH {
+        if !crypt::is_encrypted_path(&at) || at == crypt::KEY_PATH || at == LOG_PATH {
             return None;
         }
         let path = keys.open_path(&meta.path_display)?;
@@ -568,6 +622,7 @@ impl Store {
 
     /// Takes in that a file or folder of the cloud is gone.
     fn forget(&mut self, path: &str, entries: &mut Vec<Entry>) {
+        self.newest.look = true;
         let inside = format!("{path}/");
         let mut gone: Vec<String> = self
             .all

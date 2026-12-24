@@ -2,7 +2,7 @@
 
 use super::{
     handle, parse_redirect, Command, DiskFolders, Event, KeyKeeper, DESKTOP_REDIRECT_PORT,
-    DESKTOP_REDIRECT_URI, KEY_NAME,
+    DESKTOP_REDIRECT_URI, KEY_NAME, NEWEST_NAME,
 };
 use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use serde_json::Value;
@@ -104,6 +104,18 @@ impl Platform for Native {
                 }
             }
         }
+    }
+
+    fn store_newest(&self, text: &str) {
+        Host::save(NEWEST_NAME, text);
+    }
+
+    fn load_newest(&self) -> Option<String> {
+        Host::load(NEWEST_NAME)
+    }
+
+    fn drop_newest(&self) {
+        Host::remove(NEWEST_NAME);
     }
 }
 

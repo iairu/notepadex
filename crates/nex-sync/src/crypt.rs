@@ -15,7 +15,7 @@
 //!
 //! The service still sees how many files there are, how large they are and
 //! when they change, and the random ids of documents, sessions and folders.
-//! It can also withhold files or bring back old ones, as it always could.
+//! That it withholds files or brings back old ones is noticed: `newest.rs`.
 
 use crate::platform::SyncError;
 use base64::engine::general_purpose::STANDARD;
