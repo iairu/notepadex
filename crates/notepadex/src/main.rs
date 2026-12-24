@@ -178,6 +178,8 @@ mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
+#[cfg(not(target_arch = "wasm32"))]
+mod safe_start;
 mod saving;
 mod script_fonts;
 mod scripts;
@@ -274,7 +276,7 @@ fn main() -> eframe::Result {
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
-    let launch = platform::Launch::parse(args);
+    let mut launch = platform::Launch::parse(args);
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
         let dir = nex_session::instance::absolute(dir);
@@ -290,6 +292,10 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // the last start failed: how to start this time
+    if safe_start::begin(&mut launch) {
+        return Ok(());
+    }
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
     #[cfg(windows)]
@@ -361,6 +367,9 @@ fn main() -> eframe::Result {
             Ok(app)
         }),
     );
+    if result.is_ok() {
+        safe_start::over();
+    }
     // `--wait --merge`: git asks whether the merge was completed
     let code = merge::exit_code();
     if result.is_ok() && code != 0 {

@@ -301,6 +301,10 @@ pub fn saves_dir() -> PathBuf {
 /// opened as unsaved documents, and the reports of the last run are shown.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn startup(app: &mut App) {
+    // they wait for the next normal start, with the session
+    if crate::safe_start::on() {
+        return;
+    }
     for u in nex_core::safe_write::unfinished(&saves_dir()) {
         let index = match app
             .tabs

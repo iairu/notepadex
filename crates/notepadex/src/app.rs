@@ -321,6 +321,9 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// What failed, and the Crash Reports window (crate::crash).
     pub crash: crate::crash::State,
+    /// The window of a safe start (crate::safe_start).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub safe_start: crate::safe_start::State,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -1360,6 +1363,8 @@ impl App {
             formatters: Default::default(),
             cmdline: Default::default(),
             crash: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            safe_start: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
@@ -1485,6 +1490,8 @@ impl App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::startup(&mut app);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::safe_start::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
@@ -4192,6 +4199,8 @@ impl eframe::App for App {
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::safe_start::frame(ctx);
         crate::npp::ui_begin();
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
         crate::npp::ui_end();
@@ -4230,6 +4239,7 @@ impl eframe::App for App {
         // Preferences > MISC. > Auto-updater: installs the update that is
         // ready once this process is gone
         crate::update::on_exit(self);
+        crate::safe_start::on_exit(self);
     }
 }
 
@@ -5294,6 +5304,8 @@ impl App {
         self.pump_close_queue(&ctx);
         part("toolbar", || crate::toolbar::show_window(self, &ctx));
         part("crash reports", || crate::crash::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("safe start", || crate::safe_start::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {

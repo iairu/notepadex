@@ -139,6 +139,7 @@ impl Extensions {
         let (available, store) = (true, web_store());
         #[cfg(not(target_arch = "wasm32"))]
         let (available, store) = match Store::default_root() {
+            _ if crate::safe_start::on() => (false, Store::builtin_only()),
             Some(root) => (true, open_store(root)),
             None => (false, Store::builtin_only()),
         };
@@ -826,7 +827,11 @@ fn chips(ui: &mut Ui, provides: &[Provides]) {
 fn installed_page(app: &mut App, ui: &mut Ui) {
     let ext = &mut app.extensions;
     if !ext.available {
-        ui.label("Zed extensions are available in the desktop app.");
+        ui.label(if crate::platform::IS_WEB {
+            "Zed extensions are available in the desktop app."
+        } else {
+            "NotepadEX started without its extensions."
+        });
         return;
     }
     let needle = ext.search.to_lowercase();

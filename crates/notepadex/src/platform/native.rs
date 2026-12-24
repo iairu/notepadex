@@ -106,6 +106,9 @@ pub struct Launch {
     pub multi_inst: bool,
     /// `-nosession`: do not read or write the session.
     pub no_session: bool,
+    /// `-safeStart`: without plugins, extensions and the last session
+    /// (crate::safe_start).
+    pub safe_start: bool,
     /// `-L<langCode>`: the localization of this launch.
     pub localization: Option<String>,
     /// `-systemtray`: start in the system tray.
@@ -157,6 +160,10 @@ impl Launch {
             match arg.to_str() {
                 Some("-multiInst") => launch.multi_inst = true,
                 Some("-nosession") => launch.no_session = true,
+                Some("-safeStart") => {
+                    launch.safe_start = true;
+                    launch.no_session = true;
+                }
                 Some("-systemtray") => launch.system_tray = true,
                 Some("-openFoldersAsWorkspace") => launch.folders_as_workspace = true,
                 // Notepad++'s plugin DLLs are not loaded
@@ -249,6 +256,7 @@ impl Launch {
     pub fn hand_over(&self) -> bool {
         if self.multi_inst
             || self.new_window
+            || self.safe_start
             || self.session.is_some()
             || self.diff.is_some()
             || self.merge.is_some()
