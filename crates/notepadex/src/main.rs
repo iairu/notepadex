@@ -3,6 +3,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
+mod a11y_text;
+#[cfg(any(test, target_arch = "wasm32"))]
+mod a11y_web;
 // Zed's agent panel and inline assistant with Ollama (the desktop app;
 // the web app has the same commands, which do nothing).
 #[cfg(not(target_arch = "wasm32"))]
@@ -32,6 +35,7 @@ mod clipper;
 mod cloud;
 mod cmdline;
 mod collab;
+mod command_line_tools;
 mod commands;
 mod compare;
 mod config;
@@ -244,6 +248,10 @@ fn main() -> eframe::Result {
     if let Some(code) = umlet::cli::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
         std::process::exit(code);
     }
+    // the installer's tick for the notepadex and nex commands
+    if let Some(code) = command_line_tools::run(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+        std::process::exit(code);
+    }
     // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
     if let Some(code) = sftp::askpass() {
         std::process::exit(code);
@@ -368,6 +376,7 @@ fn main() {
             .expect("the page has no <canvas id=\"notepadex\">");
         // the documents of the last visit
         platform::web_store::load().await;
+        platform::web_extensions::load().await;
         let runner = eframe::WebRunner::new();
         let result = runner
             .start(

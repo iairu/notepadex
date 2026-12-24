@@ -27,9 +27,12 @@ fn error(e: mysql::Error) -> Error {
 }
 
 impl My {
-    pub fn connect(config: &Config, password: &str) -> Result<My> {
+    pub fn connect(config: &Config, password: &str, via: Option<u16>) -> Result<My> {
         crate::tls::install_provider();
-        let host = config.host.trim();
+        let host = match via {
+            Some(_) => "127.0.0.1",
+            None => config.host.trim(),
+        };
         let ssl = match config.tls() {
             Tls::Off => None,
             Tls::Insecure => Some(
@@ -54,7 +57,7 @@ impl My {
         // files
         let opts: Opts = OptsBuilder::new()
             .ip_or_hostname(Some(if host.is_empty() { "localhost" } else { host }))
-            .tcp_port(config.port())
+            .tcp_port(via.unwrap_or(config.port()))
             .user(text(&config.user))
             .pass(text(password))
             .db_name(text(&config.database))

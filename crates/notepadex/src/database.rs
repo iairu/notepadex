@@ -6,6 +6,10 @@
 //!   statement at the caret; Run > SQL > Run All Statements the whole
 //!   document. Each statement that gives rows has a tab in the panel, and
 //!   Messages lists what every statement did.
+//! * Edit > Auto-Completion offers the tables and columns of the connected
+//!   database in a SQL document ([`suggest`], `nex_db::complete`).
+//! * Run > SQL > Explain Statement shows how the database runs a statement,
+//!   Explain and Measure how long each step takes.
 //! * A double click on a table shows its rows, page by page, sorted and
 //!   filtered by the database.
 //! * Cells of a table are typed in, rows added and deleted. Commit Changes
@@ -17,6 +21,8 @@
 //!   without their passwords: a password is saved only when asked to, and
 //!   only in the system's credential store (`agent::secrets`); without one
 //!   it is asked for in each run.
+//! * A server can be reached through another one with SSH (`ssh -W`): its
+//!   password is asked for when the server wants one.
 //!
 //! The web app has none of it: a browser opens no database connections.
 
@@ -25,6 +31,8 @@ use egui::Ui;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop;
+#[cfg(not(target_arch = "wasm32"))]
+mod plan;
 #[cfg(not(target_arch = "wasm32"))]
 mod results;
 #[cfg(not(target_arch = "wasm32"))]
@@ -40,6 +48,8 @@ pub const CMD_DB_RUN_ALL: i32 = 927_302;
 pub const CMD_DB_STOP: i32 = 927_303;
 pub const CMD_DB_NEW: i32 = 927_304;
 pub const CMD_DB_OPEN_FILE: i32 = 927_305;
+pub const CMD_DB_EXPLAIN: i32 = 927_306;
+pub const CMD_DB_MEASURE: i32 = 927_307;
 
 /// Run > SQL.
 pub const MENU: &[(&str, i32)] = &[
@@ -47,12 +57,15 @@ pub const MENU: &[(&str, i32)] = &[
     ("Run All Statements", CMD_DB_RUN_ALL),
     ("Stop", CMD_DB_STOP),
     ("", 0),
+    ("Explain Statement", CMD_DB_EXPLAIN),
+    ("Explain and Measure Statement", CMD_DB_MEASURE),
+    ("", 0),
     ("New Connection...", CMD_DB_NEW),
     ("Open SQLite File...", CMD_DB_OPEN_FILE),
 ];
 
 pub fn handles(id: i32) -> bool {
-    (CMD_DATABASE..=CMD_DB_OPEN_FILE).contains(&id)
+    (CMD_DATABASE..=CMD_DB_MEASURE).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -86,8 +99,59 @@ pub fn translate(app: &App, id: i32) -> Option<i32> {
     is_sql(app).then_some(to)
 }
 
+/// Names of the connected database that can come at the caret.
+pub struct Names {
+    /// Where the name being typed starts, in characters.
+    pub start: usize,
+    /// Nothing else can come there.
+    pub only: bool,
+    pub list: Vec<Name>,
+}
+
+pub struct Name {
+    /// What is inserted; in quotes when it needs them.
+    pub text: String,
+    /// The name alone.
+    pub name: String,
+    pub detail: String,
+    /// LSP `CompletionItemKind`.
+    pub kind: u32,
+}
+
+impl Names {
+    /// For the list of Edit > Auto-Completion.
+    pub fn entries(&self) -> Vec<(String, Option<u32>, Option<String>)> {
+        self.list
+            .iter()
+            .map(|n| {
+                let detail = Some(n.detail.clone()).filter(|d| !d.is_empty());
+                (n.text.clone(), Some(n.kind), detail)
+            })
+            .collect()
+    }
+}
+
+/// Adds the names to what a language server offers for the word at `start`.
+pub fn add_names(app: &mut App, start: usize, items: &mut Vec<nex_lsp::CompletionItem>) {
+    let Some(names) = suggest(app).filter(|n| n.start == start) else {
+        return;
+    };
+    items.retain(|i| !names.list.iter().any(|n| n.text == i.label));
+    let list = names.list.into_iter().enumerate();
+    items.extend(list.map(|(i, n)| nex_lsp::CompletionItem {
+        label: n.text.clone(),
+        detail: Some(n.detail).filter(|d| !d.is_empty()),
+        kind: Some(n.kind),
+        insert_text: n.text,
+        filter_text: n.name,
+        // before the server's own
+        sort_text: format!("\u{1}{i:04}"),
+        ..Default::default()
+    }));
+}
+
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::{frame, is_database, open_file, panel_ui, run, Database};
+pub use desktop::{frame, is_database, open_file, panel_ui, run, suggest, Database};
 
 #[cfg(target_arch = "wasm32")]
 #[derive(Default)]
@@ -111,6 +175,11 @@ pub fn run(app: &mut App, _: &egui::Context, _: i32) {
 #[cfg(target_arch = "wasm32")]
 pub fn frame(app: &mut App, _: &egui::Context) {
     let Database = app.database;
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn suggest(_: &mut App) -> Option<Names> {
+    None
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -3,6 +3,7 @@
 
 use crate::sql::{quote_name, quote_table, quote_text};
 use crate::{Backend, Kind, Limit, Result, Value};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TableKind {
@@ -21,7 +22,12 @@ pub struct Table {
 pub struct Namespace {
     pub name: String,
     pub tables: Vec<Table>,
+    /// Its tables need no `schema.` before their names.
+    pub default: bool,
 }
+
+/// The columns of tables, by schema and table.
+pub type Columns = HashMap<(String, String), Vec<ColumnInfo>>;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ColumnInfo {
@@ -79,7 +85,8 @@ fn yes(row: &[Option<String>], i: usize) -> bool {
     matches!(text(row, i).as_str(), "1" | "t" | "true" | "YES")
 }
 
-/// Rows of (schema, table, "view" or not), in order, as namespaces.
+/// Rows of (schema, table, "view" or not, default or not), in order, as
+/// namespaces.
 fn group(list: Vec<Vec<Option<String>>>) -> Vec<Namespace> {
     let mut out: Vec<Namespace> = Vec::new();
     for r in list {
@@ -88,6 +95,7 @@ fn group(list: Vec<Vec<Option<String>>>) -> Vec<Namespace> {
             out.push(Namespace {
                 name: schema,
                 tables: Vec::new(),
+                default: yes(&r, 3),
             });
         }
         // a schema without tables has a row without a table
@@ -115,7 +123,7 @@ pub(crate) fn namespaces(db: &mut dyn Backend, kind: Kind) -> Result<Vec<Namespa
                 let list = rows(
                     db,
                     &format!(
-                        "SELECT {}, name, type FROM {}.sqlite_schema \
+                        "SELECT {}, name, type, 1 FROM {}.sqlite_schema \
                          WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' \
                          ORDER BY type, name COLLATE NOCASE",
                         quote_text(&name, kind),
@@ -127,6 +135,7 @@ pub(crate) fn namespaces(db: &mut dyn Backend, kind: Kind) -> Result<Vec<Namespa
                     found.push(Namespace {
                         name,
                         tables: Vec::new(),
+                        default: true,
                     });
                 }
                 all.append(&mut found);
@@ -135,7 +144,8 @@ pub(crate) fn namespaces(db: &mut dyn Backend, kind: Kind) -> Result<Vec<Namespa
         }
         Kind::Postgres => Ok(group(rows(
             db,
-            "SELECT n.nspname, c.relname, CASE WHEN c.relkind IN ('v', 'm') THEN 'view' ELSE 'table' END \
+            "SELECT n.nspname, c.relname, CASE WHEN c.relkind IN ('v', 'm') THEN 'view' ELSE 'table' END, \
+             n.nspname = ANY (current_schemas(false)) \
              FROM pg_catalog.pg_namespace n \
              LEFT JOIN pg_catalog.pg_class c ON c.relnamespace = n.oid AND c.relkind IN ('r', 'p', 'v', 'm', 'f') \
              WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') \
@@ -144,13 +154,80 @@ pub(crate) fn namespaces(db: &mut dyn Backend, kind: Kind) -> Result<Vec<Namespa
         )?)),
         Kind::MySql => Ok(group(rows(
             db,
-            "SELECT s.schema_name, t.table_name, CASE WHEN t.table_type LIKE '%VIEW' THEN 'view' ELSE 'table' END \
+            "SELECT s.schema_name, t.table_name, CASE WHEN t.table_type LIKE '%VIEW' THEN 'view' ELSE 'table' END, \
+             COALESCE(s.schema_name = DATABASE(), 0) \
              FROM information_schema.schemata s \
              LEFT JOIN information_schema.tables t ON t.table_schema = s.schema_name \
              WHERE s.schema_name NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys') \
              ORDER BY COALESCE(s.schema_name = DATABASE(), 0) DESC, s.schema_name, 3, t.table_name",
         )?)),
     }
+}
+
+/// The columns of every table at once: what the SQL editor suggests. In
+/// MySQL those of the database in use, as a server can have thousands of
+/// others.
+pub(crate) fn columns(db: &mut dyn Backend, kind: Kind) -> Result<Columns> {
+    // (schema, table, name, type, not null, primary)
+    let queries = match kind {
+        Kind::Sqlite => rows(db, "PRAGMA database_list")?
+            .iter()
+            .map(|r| {
+                let name = text(r, 1);
+                let s = quote_text(&name, kind);
+                format!(
+                    "SELECT {s}, m.name, c.name, c.type, c.\"notnull\", c.pk > 0 \
+                     FROM {}.sqlite_schema m, pragma_table_xinfo(m.name, {s}) c \
+                     WHERE m.type IN ('table', 'view') AND c.hidden <> 1 ORDER BY m.name, c.cid",
+                    quote_name(&name, kind)
+                )
+            })
+            .collect(),
+        Kind::Postgres => vec![
+            "SELECT n.nspname, c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, \
+             EXISTS (SELECT 1 FROM pg_catalog.pg_index i WHERE i.indrelid = a.attrelid AND i.indisprimary AND a.attnum = ANY (i.indkey)) \
+             FROM pg_catalog.pg_attribute a \
+             JOIN pg_catalog.pg_class c ON c.oid = a.attrelid AND c.relkind IN ('r', 'p', 'v', 'm', 'f') \
+             JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace \
+             WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') \
+             AND n.nspname NOT LIKE 'pg\\_toast%' AND n.nspname NOT LIKE 'pg\\_temp%' \
+             AND a.attnum > 0 AND NOT a.attisdropped \
+             ORDER BY n.nspname <> 'public', n.nspname, c.relname, a.attnum"
+                .to_string(),
+        ],
+        Kind::MySql => vec![
+            "SELECT table_schema, table_name, column_name, column_type, is_nullable = 'NO', column_key = 'PRI' \
+             FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY table_name, ordinal_position"
+                .to_string(),
+        ],
+    };
+    let mut out = Columns::new();
+    let mut read = 0;
+    for q in queries {
+        // a view that is broken does not hide the other files' tables
+        let Ok(list) = rows(db, &q) else { continue };
+        read += list.len();
+        let mut last = None;
+        for r in list {
+            let key = (text(&r, 0), text(&r, 1));
+            out.entry(key.clone()).or_default().push(ColumnInfo {
+                name: text(&r, 2),
+                ty: text(&r, 3),
+                not_null: yes(&r, 4),
+                primary: yes(&r, 5),
+                ..Default::default()
+            });
+            last = Some(key);
+        }
+        if read >= ALL {
+            // the last table may lack some: it is asked about by itself
+            if let Some(k) = last {
+                out.remove(&k);
+            }
+            break;
+        }
+    }
+    Ok(out)
 }
 
 /// Rows of (index, unique, primary, column), a row for each column.

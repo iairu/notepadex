@@ -66,23 +66,27 @@ enum Page {
     Browse,
 }
 
-#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
 enum Done {
     Search(Result<Vec<nex_ext::registry::Entry>, String>),
+    #[cfg(not(target_arch = "wasm32"))]
     Install(String, Result<String, String>),
+    /// The archives of extensions, by name (the web app).
+    #[cfg(target_arch = "wasm32")]
+    Download(String, Vec<(String, Result<Vec<u8>, String>)>),
 }
 
 pub struct Extensions {
     pub store: Store,
-    /// There is a folder for extensions (not in the web app).
+    /// There is a place for extensions.
     pub available: bool,
     pub window_open: bool,
     page: Page,
     search: String,
     filter: Option<Provides>,
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     results: Option<Vec<nex_ext::registry::Entry>>,
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     job: Option<std::sync::mpsc::Receiver<Done>>,
     /// What is running, shown in the window.
     busy: Option<String>,
@@ -95,16 +99,11 @@ pub struct Extensions {
     kept: nex_ext::State,
 }
 
-/// The built-in extensions, with the choices of the last visit in the web app.
-fn stored_choices() -> Store {
-    #[cfg(target_arch = "wasm32")]
-    {
-        Store::builtin_with(crate::profiles::extension_choices(
-            &crate::profiles::active(),
-        ))
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    Store::builtin_only()
+/// The extensions of the web app, with the choices of the profile in use.
+#[cfg(target_arch = "wasm32")]
+fn web_store() -> Store {
+    let state = crate::profiles::extension_choices(&crate::profiles::active());
+    Store::in_browser(state)
 }
 
 /// The installed extensions, with the choices of the profile in use.
@@ -119,11 +118,6 @@ fn open_store(root: std::path::PathBuf) -> Store {
     store
 }
 
-#[cfg(target_arch = "wasm32")]
-fn open_store(root: std::path::PathBuf) -> Store {
-    Store::open(root)
-}
-
 /// Another settings profile: its switched off extensions and themes.
 pub fn reload_choices(app: &mut App, ctx: &egui::Context) {
     crate::file_icons::clear(ctx);
@@ -134,21 +128,22 @@ pub fn reload_choices(app: &mut App, ctx: &egui::Context) {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        app.extensions.store = stored_choices();
+        app.extensions.store = web_store();
         app.extensions.kept = app.extensions.store.state.clone();
     }
 }
 
 impl Extensions {
     pub fn new() -> Extensions {
-        let root = if crate::platform::IS_WEB {
-            None
-        } else {
-            Store::default_root()
+        #[cfg(target_arch = "wasm32")]
+        let (available, store) = (true, web_store());
+        #[cfg(not(target_arch = "wasm32"))]
+        let (available, store) = match Store::default_root() {
+            Some(root) => (true, open_store(root)),
+            None => (false, Store::builtin_only()),
         };
-        let store = root.clone().map(open_store).unwrap_or_else(stored_choices);
         Extensions {
-            available: root.is_some(),
+            available,
             #[cfg(target_arch = "wasm32")]
             kept: store.state.clone(),
             store,
@@ -156,9 +151,9 @@ impl Extensions {
             page: Page::Installed,
             search: String::new(),
             filter: None,
-            #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+            #[cfg(any(target_arch = "wasm32", feature = "registry"))]
             results: None,
-            #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+            #[cfg(any(target_arch = "wasm32", feature = "registry"))]
             job: None,
             busy: None,
             message: None,
@@ -251,7 +246,8 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_MANAGER, MANAGER_TITLE, true);
         ui.separator();
         let desktop = ext.available && !crate::platform::IS_WEB;
-        item(ui, CMD_EXT_INSTALL_DEV, "Install Dev Extension...", desktop);
+        let folders = ext.available && has_folders();
+        item(ui, CMD_EXT_INSTALL_DEV, "Install Dev Extension...", folders);
         item(ui, CMD_EXT_OPEN_FOLDER, "Open Extensions Folder", desktop);
         item(ui, CMD_EXT_RELOAD, "Reload Extensions", ext.available);
         item(ui, CMD_EXT_SETTINGS, "Extension Settings", desktop);
@@ -366,11 +362,19 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
     });
 }
 
+/// A folder can be chosen (not in every browser).
+fn has_folders() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return crate::platform::has_folders();
+    #[cfg(not(target_arch = "wasm32"))]
+    true
+}
+
 /// Runs a Zed Extensions menu command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_EXT_MANAGER => app.extensions.window_open = true,
-        CMD_EXT_INSTALL_DEV => install_dev(app),
+        CMD_EXT_INSTALL_DEV => install_dev(app, ctx),
         CMD_EXT_OPEN_FOLDER => open_folder(app),
         CMD_EXT_RELOAD => {
             app.extensions.store.reload();
@@ -443,7 +447,7 @@ fn set_theme(app: &mut App, name: Option<&str>) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn install_dev(app: &mut App) {
+pub fn install_dev(app: &mut App, _ctx: &egui::Context) {
     let Some(dir) = rfd::FileDialog::new()
         .set_title("Install Dev Extension: choose the folder with extension.toml")
         .pick_folder()
@@ -465,8 +469,51 @@ fn install_dev(app: &mut App) {
     }
 }
 
+/// The browser asks for the folder; its files are packed as a downloaded
+/// extension is.
 #[cfg(target_arch = "wasm32")]
-fn install_dev(_app: &mut App) {}
+pub fn install_dev(app: &mut App, ctx: &egui::Context) {
+    use nex_core::fs;
+    crate::platform::pick_folder_then(app, ctx, |_, _, dir| {
+        let root = dir.clone();
+        crate::platform::web_fs::when_listed(&dir, move |app| {
+            let mut paths = Vec::new();
+            let mut folders = vec![root.clone()];
+            while let Some(d) = folders.pop() {
+                for item in fs::list(&d).unwrap_or_default() {
+                    match item.dir {
+                        true if fs::SKIPPED.contains(&item.name.as_str()) => {}
+                        true => folders.push(item.path),
+                        false => paths.push(item.path),
+                    }
+                }
+            }
+            let wanted = paths.clone();
+            crate::platform::with_files(app, paths, move |app| {
+                let files: Vec<_> = wanted
+                    .iter()
+                    .filter_map(|p| {
+                        let inside = p.strip_prefix(&root).ok()?.to_path_buf();
+                        Some((inside, fs::read(p).ok()?))
+                    })
+                    .collect();
+                let store = &mut app.extensions.store;
+                let done = nex_ext::archive::pack(&files).and_then(|a| install_archive(store, &a));
+                match done {
+                    Ok(id) => {
+                        store.state.dev.insert(id.clone());
+                        store.reload();
+                        let name = store.get(&id).map_or(id, |e| e.manifest.name.clone());
+                        let text = format!("Installed {name} from {}", root.display());
+                        app.extensions.set_message(text, false);
+                        app.extensions.window_open = true;
+                    }
+                    Err(e) => app.dialogs.message("Install Dev Extension", e),
+                }
+            });
+        });
+    });
+}
 
 /// Opens `extension-settings.json`, made from a template the first time.
 #[cfg(not(target_arch = "wasm32"))]
@@ -575,16 +622,151 @@ pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, Stri
     });
 }
 
-#[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+/// Asks the registry for the extensions that match `query`, off the UI
+/// thread.
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+pub fn find(
+    query: &'static str,
+    filter: Option<Provides>,
+    done: impl FnOnce(Result<Vec<nex_ext::registry::Entry>, String>) + Send + 'static,
+) {
+    std::thread::spawn(move || done(nex_ext::registry::search(query, filter)));
+}
+
+#[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
 pub fn install_all(_app: &mut App, _ctx: &egui::Context, _wanted: Vec<(String, String)>) {}
+
+// The web app sends the requests with the browser's fetch: the registry
+// answers pages of any origin.
+
+#[cfg(target_arch = "wasm32")]
+fn get(url: &str, done: impl FnOnce(Result<Vec<u8>, String>) + 'static) {
+    let answered = move |status: u16, reason: String, _, _, body: Vec<u8>| {
+        done(match status {
+            200..=299 => Ok(body),
+            0 => Err(reason),
+            code => Err(format!("it answered {code} {reason}")),
+        })
+    };
+    crate::platform::http_send("GET", url, "[]", None, true, 120_000.0, answered);
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn find(
+    query: &str,
+    filter: Option<Provides>,
+    done: impl FnOnce(Result<Vec<nex_ext::registry::Entry>, String>) + 'static,
+) {
+    get(&nex_ext::registry::search_url(query, filter), move |r| {
+        done(r.and_then(|b| nex_ext::registry::parse_search(&String::from_utf8_lossy(&b))));
+    });
+}
+
+#[cfg(target_arch = "wasm32")]
+fn search(ext: &mut Extensions, ctx: &egui::Context) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let wake = ctx.clone();
+    find(&ext.search, ext.filter, move |list| {
+        let _ = tx.send(Done::Search(list));
+        wake.request_repaint();
+    });
+    ext.job = Some(rx);
+    ext.busy = Some("Searching...".into());
+    ext.message = None;
+}
+
+#[cfg(target_arch = "wasm32")]
+fn install(ext: &mut Extensions, ctx: &egui::Context, id: String, name: String) {
+    download(ext, ctx, vec![(id, name)]);
+}
+
+/// Installs the extensions an imported profile was used with.
+#[cfg(target_arch = "wasm32")]
+pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, String)>) {
+    if !wanted.is_empty() && app.extensions.job.is_none() {
+        download(&mut app.extensions, ctx, wanted);
+    }
+}
+
+/// Downloads extensions (id, name) at the same time, and installs them
+/// once all have arrived.
+#[cfg(target_arch = "wasm32")]
+fn download(ext: &mut Extensions, ctx: &egui::Context, wanted: Vec<(String, String)>) {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    let names: Vec<&str> = wanted.iter().map(|(_, n)| n.as_str()).collect();
+    let names = names.join(", ");
+    let (tx, rx) = std::sync::mpsc::channel();
+    let arrived = Rc::new(RefCell::new(Vec::new()));
+    let count = wanted.len();
+    ext.busy = Some(format!("Installing {names}..."));
+    ext.message = None;
+    ext.job = Some(rx);
+    for (id, name) in wanted {
+        let (arrived, tx, names, wake) = (arrived.clone(), tx.clone(), names.clone(), ctx.clone());
+        let got = move |r| {
+            arrived.borrow_mut().push((name, r));
+            if arrived.borrow().len() == count {
+                let _ = tx.send(Done::Download(names, arrived.take()));
+                wake.request_repaint();
+            }
+        };
+        match nex_ext::registry::download_url(&id) {
+            Ok(url) => get(&url, got),
+            Err(e) => got(Err(e)),
+        }
+    }
+}
+
+/// Installs an extension from its archive, and keeps that for the next
+/// visits. Returns its id.
+#[cfg(target_arch = "wasm32")]
+fn install_archive(store: &mut Store, archive: &[u8]) -> Result<String, String> {
+    let id = store.put_archive(archive)?;
+    crate::platform::web_extensions::keep(&id, archive, |why| {
+        web_sys::console::warn_1(&format!("NotepadEX: the extension is not stored: {why}").into());
+        STORE_FAILED.with(|f| *f.borrow_mut() = Some(why));
+    });
+    Ok(id)
+}
+
+#[cfg(target_arch = "wasm32")]
+thread_local! {
+    /// Why the browser did not store an extension.
+    static STORE_FAILED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Uninstalls an extension.
+pub fn uninstall(store: &mut Store, id: &str) -> Result<(), String> {
+    #[cfg(target_arch = "wasm32")]
+    crate::platform::web_extensions::forget(id);
+    store.uninstall(id)
+}
+
+/// What came of the installs under way, once they are done.
+#[cfg(target_arch = "wasm32")]
+pub fn finished(app: &mut App) -> Option<String> {
+    poll(&mut app.extensions);
+    match app.extensions.job {
+        Some(_) => None,
+        None => Some(app.extensions.message.clone().unwrap_or_default().0),
+    }
+}
 
 /// Extensions can be downloaded here.
 pub fn can_install() -> bool {
-    cfg!(all(not(target_arch = "wasm32"), feature = "registry"))
+    cfg!(any(target_arch = "wasm32", feature = "registry"))
 }
 
-#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
 fn poll(ext: &mut Extensions) {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(why) = STORE_FAILED.with(|f| f.borrow_mut().take()) {
+        ext.set_message(
+            format!("The browser did not store the extension: it is gone when you close this page ({why})."),
+            true,
+        );
+    }
     let Some(rx) = &ext.job else { return };
     let Ok(done) = rx.try_recv() else { return };
     ext.job = None;
@@ -592,13 +774,30 @@ fn poll(ext: &mut Extensions) {
     match done {
         Done::Search(Ok(list)) => ext.results = Some(list),
         Done::Search(Err(e)) => ext.set_message(format!("The registry did not answer: {e}"), true),
+        #[cfg(not(target_arch = "wasm32"))]
         Done::Install(name, Ok(_)) => {
             ext.store.reload();
             ext.set_message(format!("Installed {name}."), false);
         }
+        #[cfg(not(target_arch = "wasm32"))]
         Done::Install(name, Err(e)) => {
             ext.store.reload();
             ext.set_message(format!("{name} was not installed: {e}"), true)
+        }
+        #[cfg(target_arch = "wasm32")]
+        Done::Download(names, archives) => {
+            let mut failed = Vec::new();
+            for (name, archive) in archives {
+                if let Err(e) = archive.and_then(|a| install_archive(&mut ext.store, &a)) {
+                    failed.push(format!("{name} was not installed: {e}"));
+                }
+            }
+            ext.store.reload();
+            if failed.is_empty() {
+                ext.set_message(format!("Installed {names}."), false);
+            } else {
+                ext.set_message(failed.join("\n"), true);
+            }
         }
     }
 }
@@ -757,6 +956,17 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                         ui.label(RichText::new(format!("{} snippet(s)", e.snippets.len())).small());
                     }
                 }
+                // a browser starts no programs
+                #[cfg(target_arch = "wasm32")]
+                if m.has_wasm && !e.builtin {
+                    ui.label(
+                        RichText::new(
+                            "Its language servers, commands and debuggers need the desktop app.",
+                        )
+                        .small()
+                        .italics(),
+                    );
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 match crate::ext_host::status_of(&m.id) {
                     Some(nex_ext_host::HostStatus::Busy(s)) => {
@@ -789,7 +999,7 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
             .store
             .get(&id)
             .map_or(id.clone(), |e| e.manifest.name.clone());
-        match ext.store.uninstall(&id) {
+        match uninstall(&mut ext.store, &id) {
             Ok(()) => ext.set_message(format!("Uninstalled {name}."), false),
             Err(e) => ext.set_message(e, true),
         }
@@ -805,7 +1015,7 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
     }
 }
 
-#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
 fn browse_page(app: &mut App, ui: &mut Ui, ctx: &egui::Context) {
     let ext = &mut app.extensions;
     if ext.results.is_none() && ext.job.is_none() && ext.message.is_none() {
@@ -868,14 +1078,14 @@ fn browse_page(app: &mut App, ui: &mut Ui, ctx: &egui::Context) {
     }
 }
 
-#[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+#[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
 fn browse_page(_app: &mut App, ui: &mut Ui, _ctx: &egui::Context) {
     ui.label("Browsing the Zed extension registry is available in the desktop app.");
 }
 
 /// The Zed Extensions Manager window.
 pub fn show(app: &mut App, ctx: &egui::Context) {
-    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     poll(&mut app.extensions);
     if !app.extensions.window_open {
         return;
@@ -914,7 +1124,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                             ui.selectable_value(&mut ext.filter, Some(p), p.to_string());
                         }
                     });
-                #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+                #[cfg(any(target_arch = "wasm32", feature = "registry"))]
                 if ext.page == Page::Browse {
                     let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     let go = ui.button("Search").clicked();
@@ -949,7 +1159,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ui.horizontal(|ui| {
                 let desktop = ext.available && !crate::platform::IS_WEB;
                 if ui
-                    .add_enabled(desktop, egui::Button::new("Install Dev Extension..."))
+                    .add_enabled(
+                        ext.available && has_folders(),
+                        egui::Button::new("Install Dev Extension..."),
+                    )
                     .clicked()
                 {
                     command = Some(CMD_EXT_INSTALL_DEV);

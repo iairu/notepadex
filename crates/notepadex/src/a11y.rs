@@ -265,16 +265,17 @@ pub fn read_only_text(
 }
 
 /// The editor: a multi-line text field named after its document, with the
-/// lines on screen (and the caret's) as its text and the selection in
-/// them, so a screen reader reads the line, word or character the caret
-/// moves over. `origin` is the top left of the first of `lines` on screen.
+/// whole document as its text ([`crate::a11y_text`]) and the selection in
+/// it. A screen reader reads the line, word or character the caret moves
+/// over, and reads on from there. `lines` are the ones on screen, `place`
+/// is where.
 pub fn editor(
     ui: &egui::Ui,
     resp: &Response,
     doc: &Document,
     lines: (usize, usize),
-    origin: Pos2,
-    font: &egui::FontId,
+    place: &crate::a11y_text::Place,
+    headings: Option<&crate::a11y_text::Headings>,
     read_only: bool,
 ) {
     let name = document_name(doc);
@@ -291,45 +292,22 @@ pub fn editor(
             node.add_action(egui::accesskit::Action::ReplaceSelectedText);
         }
     });
-    let (text, anchor, caret) = editor_text(doc, lines);
-    let galley = ui
-        .painter()
-        .layout_no_wrap(text, font.clone(), egui::Color32::WHITE);
-    let selection = match (anchor, caret) {
-        (Some(a), Some(c)) => Some(egui::text_selection::CCursorRange::two(
-            egui::text::CCursor::new(a),
-            egui::text::CCursor::new(c),
-        )),
-        _ => None,
-    };
-    egui::text_selection::accesskit_text::update_accesskit_for_text_widget(
-        ui.ctx(),
-        resp.id,
-        selection,
-        egui::emath::TSTransform::from_translation(origin.to_vec2()),
-        &galley,
-    );
+    crate::a11y_text::describe(ui.ctx(), resp.id, doc, lines, place, headings);
 }
 
 /// What a screen reader asks of the editor: to move the caret or the
 /// selection (a screen reader's own caret navigation, VoiceOver's text
 /// selection), or to type over the selection (dictation, a braille
-/// keyboard).
+/// keyboard), or to show the line it reads.
 #[derive(Debug, PartialEq)]
 pub enum EditorRequest {
     Select { anchor: usize, caret: usize },
     Replace(String),
+    Show { line: usize },
 }
 
 /// The requests of this frame for the editor `id`, in document positions.
-/// `lines` are the ones given to the screen reader last frame (the text
-/// positions it sends name a line of those and a character in it).
-pub fn editor_requests(
-    ctx: &Context,
-    id: Id,
-    doc: &Document,
-    lines: (usize, usize),
-) -> Vec<EditorRequest> {
+pub fn editor_requests(ctx: &Context, id: Id, doc: &Document) -> Vec<EditorRequest> {
     use egui::accesskit::{Action, ActionData, ActionRequest, TreeId};
     let target = id.accesskit_id();
     let events = ctx.input(|i| {
@@ -343,12 +321,23 @@ pub fn editor_requests(
     });
     let mut out = Vec::new();
     for r in events {
-        if r.target_node != target || r.target_tree != TreeId::ROOT {
+        if r.target_tree != TreeId::ROOT {
+            continue;
+        }
+        if r.action == Action::ScrollIntoView {
+            // of the text: the run that is read
+            if let Some((line, _)) = crate::a11y_text::line_of(ctx, id, r.target_node) {
+                out.push(EditorRequest::Show { line });
+            }
+            continue;
+        }
+        if r.target_node != target {
             continue;
         }
         match (r.action, r.data) {
             (Action::SetTextSelection, Some(ActionData::SetTextSelection(sel))) => {
-                let at = |p: &egui::accesskit::TextPosition| text_position(id, doc, lines, p);
+                let at =
+                    |p: &egui::accesskit::TextPosition| crate::a11y_text::resolve(ctx, id, doc, p);
                 if let (Some(anchor), Some(caret)) = (at(&sel.anchor), at(&sel.focus)) {
                     out.push(EditorRequest::Select { anchor, caret });
                 }
@@ -362,84 +351,12 @@ pub fn editor_requests(
     out
 }
 
-/// The document position of a screen reader's text position: the text runs
-/// are the lines of [`editor_text`] (one row each, as it lays them out
-/// without wrapping), cut into runs of at most 255 characters.
-fn text_position(
-    id: Id,
-    doc: &Document,
-    lines: (usize, usize),
-    p: &egui::accesskit::TextPosition,
-) -> Option<usize> {
-    const RUN: usize = 255;
-    let (first, end) = text_lines(doc, lines);
-    for (row, line) in (first..end).enumerate() {
-        let len = doc.line_text(line).chars().count();
-        let row_chars = len + usize::from(line + 1 < doc.len_lines());
-        let runs = row_chars.div_ceil(RUN).max(1);
-        for run in 0..runs {
-            if id.with(row).with(run).accesskit_id() == p.node {
-                let col = (run * RUN + p.character_index).min(len);
-                return Some(doc.line_start(line) + col);
-            }
-        }
-    }
-    None
-}
-
 fn document_name(doc: &Document) -> String {
     doc.path
         .as_ref()
         .and_then(|p| p.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Editor".to_string())
-}
-
-/// Lines given to a screen reader at most: the lines on screen and the
-/// caret's, not a whole large file every frame.
-const MAX_LINES: usize = 400;
-
-/// The lines (first, end) given to a screen reader: `lines` widened to the
-/// caret's line, [`MAX_LINES`] at most.
-fn text_lines(doc: &Document, lines: (usize, usize)) -> (usize, usize) {
-    let count = doc.len_lines();
-    let caret_line = doc.line_of(doc.sel.caret);
-    let mut first = lines.0.min(caret_line).min(count - 1);
-    let mut end = lines.1.max(caret_line + 1).min(count).max(first + 1);
-    if end - first > MAX_LINES {
-        first = caret_line.saturating_sub(MAX_LINES / 2);
-        end = (first + MAX_LINES).min(count);
-    }
-    (first, end)
-}
-
-/// The text of `lines` (first, end), widened to the caret's line, and where
-/// the selection's anchor and caret are in it (in chars).
-fn editor_text(doc: &Document, lines: (usize, usize)) -> (String, Option<usize>, Option<usize>) {
-    let count = doc.len_lines();
-    let (first, end) = text_lines(doc, lines);
-    let mut text = String::new();
-    let mut chars = 0;
-    let (mut anchor, mut caret) = (None, None);
-    for line in first..end {
-        let start = doc.line_start(line);
-        let line_text = doc.line_text(line);
-        let len = line_text.chars().count();
-        let at = |pos: usize| (pos >= start && pos <= start + len).then(|| chars + pos - start);
-        anchor = anchor.or_else(|| at(doc.sel.anchor));
-        caret = caret.or_else(|| at(doc.sel.caret));
-        text.push_str(&line_text);
-        chars += len;
-        if line + 1 < count {
-            text.push('\n');
-            chars += 1;
-        }
-    }
-    // an anchor off the lines given reads as no selection, just the caret
-    if anchor.is_none() {
-        anchor = caret;
-    }
-    (text, anchor, caret)
 }
 
 #[cfg(test)]
@@ -452,29 +369,34 @@ mod tests {
         d
     }
 
-    #[test]
-    fn the_editor_gives_the_lines_on_screen_and_the_selection() {
-        let mut doc = doc("one\ntwo\nthree\nfour");
-        let start = doc.line_start(2);
-        doc.sel = nex_core::Selection {
-            anchor: start,
-            caret: start + 3,
+    /// The tree of one frame drawn by `draw`, with `events` as its input.
+    fn frame(
+        ctx: &Context,
+        events: Vec<egui::Event>,
+        draw: impl FnMut(&mut egui::Ui),
+    ) -> egui::accesskit::TreeUpdate {
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
         };
-        let (text, anchor, caret) = editor_text(&doc, (1, 3));
-        assert_eq!(text, "two\nthree\n");
-        assert_eq!((anchor, caret), (Some(4), Some(7)));
+        ctx.add_plugin(Outputs::default());
+        let mut out = ctx.run_ui(input, draw);
+        out.textures_delta.clear();
+        out.platform_output.accesskit_update.expect("a tree")
     }
 
-    #[test]
-    fn the_caret_line_is_given_when_it_is_off_screen() {
-        let mut doc = doc("a\nb\nc\nd");
-        doc.sel = nex_core::Selection {
-            anchor: 0,
-            caret: 0,
+    fn editor_frame(ui: &mut egui::Ui, d: &Document, id: Id) {
+        let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(200.0, 80.0));
+        let resp = ui.interact(rect, id, egui::Sense::click());
+        let lay = crate::wrap::Layout::new(d, None, 4);
+        let place = crate::a11y_text::Place {
+            lay: &lay,
+            origin: Pos2::ZERO,
+            row_h: 16.0,
+            col_w: 8.0,
+            tab: 4,
         };
-        let (text, _, caret) = editor_text(&doc, (2, 4));
-        assert_eq!(text, "a\nb\nc\nd");
-        assert_eq!(caret, Some(0));
+        editor(ui, &resp, d, (0, d.len_lines()), &place, None, false);
     }
 
     #[test]
@@ -486,18 +408,8 @@ mod tests {
             anchor: 6,
             caret: 8,
         };
-        let out = ctx.run_ui(Default::default(), |ui| {
-            let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(200.0, 40.0));
-            let resp = ui.interact(rect, Id::unique("editor"), egui::Sense::click());
-            editor(
-                ui,
-                &resp,
-                &d,
-                (0, 2),
-                Pos2::ZERO,
-                &egui::FontId::monospace(12.0),
-                false,
-            );
+        let update = frame(&ctx, vec![], |ui| {
+            editor_frame(ui, &d, Id::unique("editor"));
             let close = ui.interact(
                 Rect::from_min_size(egui::pos2(0.0, 50.0), egui::vec2(20.0, 20.0)),
                 Id::unique("close"),
@@ -505,9 +417,6 @@ mod tests {
             );
             button(&close, "Close");
         });
-        let mut out = out;
-        out.textures_delta.clear();
-        let update = out.platform_output.accesskit_update.expect("a tree");
         let node = |role: Role| {
             update
                 .nodes
@@ -522,35 +431,6 @@ mod tests {
         runs.sort();
         assert_eq!(runs, ["first\n", "second"]);
         assert!(node(Role::Button).any(|n| n.label() == Some("Close")));
-    }
-
-    /// The tree of one frame drawn by `draw`, with `events` as its input.
-    fn frame(
-        ctx: &Context,
-        events: Vec<egui::Event>,
-        draw: impl FnMut(&mut egui::Ui),
-    ) -> egui::accesskit::TreeUpdate {
-        let input = egui::RawInput {
-            events,
-            ..Default::default()
-        };
-        let mut out = ctx.run_ui(input, draw);
-        out.textures_delta.clear();
-        out.platform_output.accesskit_update.expect("a tree")
-    }
-
-    fn editor_frame(ui: &mut egui::Ui, d: &Document, id: Id) {
-        let rect = Rect::from_min_size(Pos2::ZERO, egui::vec2(200.0, 80.0));
-        let resp = ui.interact(rect, id, egui::Sense::click());
-        editor(
-            ui,
-            &resp,
-            d,
-            (0, d.len_lines()),
-            Pos2::ZERO,
-            &egui::FontId::monospace(12.0),
-            false,
-        );
     }
 
     #[test]
@@ -574,6 +454,12 @@ mod tests {
         };
         let events = vec![
             egui::Event::AccessKitActionRequest(ActionRequest {
+                action: Action::ScrollIntoView,
+                target_node: run,
+                target_tree: egui::accesskit::TreeId::ROOT,
+                data: None,
+            }),
+            egui::Event::AccessKitActionRequest(ActionRequest {
                 action: Action::SetTextSelection,
                 target_node: id.accesskit_id(),
                 target_tree: egui::accesskit::TreeId::ROOT,
@@ -591,11 +477,12 @@ mod tests {
         ];
         let mut requests = Vec::new();
         frame(&ctx, events, |ui| {
-            requests = editor_requests(ui.ctx(), id, &d, (0, d.len_lines()));
+            requests = editor_requests(ui.ctx(), id, &d);
         });
         assert_eq!(
             requests,
             [
+                EditorRequest::Show { line: 1 },
                 EditorRequest::Select {
                     anchor: 6,
                     caret: 12
@@ -721,26 +608,42 @@ mod tests {
     }
 }
 
-/// Names the fields of dialogs for screen readers. The text beside a field
-/// ("Server:") is a label of its own to egui, so a reader said "edit" and
-/// nothing else. As a person does, this takes the text to the left of the
-/// field, else the one above it, else the title of the dialog.
-pub struct FieldNames;
+/// What is put into egui's description of a window once it is drawn: the
+/// names of its fields ([`name_fields`]) and the text of its editors
+/// ([`crate::a11y_text`]).
+#[derive(Default)]
+pub struct Outputs {
+    /// The window drawn last: a pass ends before its output is made.
+    viewport: egui::ViewportId,
+}
 
-impl egui::Plugin for FieldNames {
+impl egui::Plugin for Outputs {
     fn debug_name(&self) -> &'static str {
-        "notepadex field names"
+        "notepadex screen reader output"
     }
 
-    fn output_hook(&mut self, _ctx: &Context, output: &mut egui::FullOutput) {
+    fn on_end_pass(&mut self, ui: &mut egui::Ui) {
+        self.viewport = ui.ctx().viewport_id();
+    }
+
+    fn output_hook(&mut self, ctx: &Context, output: &mut egui::FullOutput) {
         if let Some(update) = &mut output.platform_output.accesskit_update {
             name_fields(&mut update.nodes);
+        }
+        let _given = crate::a11y_text::deliver(ctx, self.viewport, output);
+        #[cfg(target_arch = "wasm32")]
+        if let (true, Some(update)) = (_given, &output.platform_output.accesskit_update) {
+            crate::a11y_web::output(ctx, update);
         }
     }
 }
 
 type Nodes = [(egui::accesskit::NodeId, egui::accesskit::Node)];
 
+/// Names the fields of dialogs for screen readers. The text beside a field
+/// ("Server:") is a label of its own to egui, so a reader said "edit" and
+/// nothing else. As a person does, this takes the text to the left of the
+/// field, else the one above it, else the title of the dialog.
 fn name_fields(nodes: &mut Nodes) {
     use egui::accesskit::{NodeId, Rect, Role};
     use std::collections::HashMap;

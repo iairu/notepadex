@@ -87,6 +87,8 @@ pub struct Tab {
     /// The statement, for the tooltip.
     pub sql: String,
     pub browse: Option<Browse>,
+    /// How the database runs [`Tab::sql`]; there are no rows then.
+    pub plan: Option<nex_db::Plan>,
     pub set: ResultSet,
     pub seconds: f32,
     /// Its rows are on their way.
@@ -130,6 +132,7 @@ impl Tab {
             kind,
             sql: String::new(),
             browse: None,
+            plan: None,
             set: ResultSet::default(),
             seconds: 0.0,
             busy: false,
@@ -158,6 +161,11 @@ impl Tab {
         self.selected = None;
         self.discard();
         self.generation += 1;
+    }
+
+    /// Whether it has the rows of a statement: neither a table nor a plan.
+    pub fn is_result(&self) -> bool {
+        self.browse.is_none() && self.plan.is_none()
     }
 
     /// Whether rows can be changed and deleted; without a primary key only
