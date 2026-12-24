@@ -567,7 +567,15 @@ impl Drop for Connection {
 }
 
 fn wait(rx: Receiver<Result<Value, String>>, command: &str) -> Result<Value, String> {
-    match rx.recv_timeout(TIMEOUT) {
+    wait_within(rx, command, TIMEOUT)
+}
+
+fn wait_within(
+    rx: Receiver<Result<Value, String>>,
+    command: &str,
+    limit: Duration,
+) -> Result<Value, String> {
+    match rx.recv_timeout(limit) {
         Ok(r) => r.map_err(|e| format!("{command}: {e}")),
         Err(RecvTimeoutError::Timeout) => Err(format!("{command}: no answer")),
         Err(RecvTimeoutError::Disconnected) => Err(format!("{command}: the adapter quit")),
@@ -670,7 +678,16 @@ impl Session {
 }
 
 fn variables(conn: &Connection, reference: i64) -> Result<Vec<Variable>, String> {
-    let body = conn.request("variables", json!({"variablesReference": reference}))?;
+    variables_within(conn, reference, TIMEOUT)
+}
+
+fn variables_within(
+    conn: &Connection,
+    reference: i64,
+    limit: Duration,
+) -> Result<Vec<Variable>, String> {
+    let rx = conn.start_request("variables", json!({"variablesReference": reference}))?;
+    let body = wait_within(rx, "variables", limit)?;
     Ok(body
         .get("variables")
         .and_then(Value::as_array)
@@ -683,6 +700,15 @@ fn variables(conn: &Connection, reference: i64) -> Result<Vec<Variable>, String>
 }
 
 fn scopes(conn: &Connection, frame: i64) -> Result<Vec<(Variable, Vec<Variable>)>, String> {
+    scopes_within(conn, frame, TIMEOUT)
+}
+
+/// `limit`: how long the variables of a scope may take.
+fn scopes_within(
+    conn: &Connection,
+    frame: i64,
+    limit: Duration,
+) -> Result<Vec<(Variable, Vec<Variable>)>, String> {
     let body = conn.request("scopes", json!({"frameId": frame}))?;
     let mut out = Vec::new();
     for s in body
@@ -696,7 +722,7 @@ fn scopes(conn: &Connection, frame: i64) -> Result<Vec<(Variable, Vec<Variable>)
         let vars = if expensive || scope.reference == 0 {
             Vec::new()
         } else {
-            variables(conn, scope.reference)?
+            variables_within(conn, scope.reference, limit)?
         };
         out.push((scope, vars));
     }
@@ -975,7 +1001,17 @@ fn show_thread(
         .first_with_source(&frames)
         .or(frames.first())
         .map(|f| f.id);
-    let scopes = frame.and_then(|f| scopes(conn, f).ok()).unwrap_or_default();
+    // where it stopped is shown without them when they take long: CodeLLDB
+    // crashes on some classes of C++ and never answers
+    let limit = Duration::from_secs(5);
+    let scopes = match frame.map(|f| scopes_within(conn, f, limit)) {
+        Some(Err(e)) => {
+            send(Update::Output("console".into(), format!("{e}\n")));
+            Vec::new()
+        }
+        Some(Ok(s)) => s,
+        None => Vec::new(),
+    };
     send(Update::Stopped {
         reason: reason.to_string(),
         thread,
@@ -1324,7 +1360,10 @@ fn run(
             Err(_) => break,
         }
     }
-    if ready {
+    // Ruby's knows only from the attach request that its files are ours, and
+    // refuses breakpoints before it; its program waits for the end of this
+    let early = ready && start.adapter_id != "rdbg";
+    if early {
         configure(&filters, &mut placed);
     }
     // launch or attach, answered by many adapters only after
@@ -1335,8 +1374,9 @@ fn run(
         "launch"
     };
     let launched = conn.start_request(request, start.configuration.clone())?;
+    // some answer it before they are ready
+    let mut answered = false;
     let deadline = Instant::now() + TIMEOUT;
-    let early = ready;
     while !ready {
         match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
             Ok(In::Event(e, _)) if e == "initialized" => ready = true,
@@ -1350,8 +1390,10 @@ fn run(
                 return Err("the debug adapter did not get ready".into());
             }
         }
-        if let Ok(Err(e)) = launched.try_recv() {
-            return Err(format!("{request}: {e}"));
+        match launched.try_recv() {
+            Ok(Err(e)) => return Err(format!("{request}: {e}")),
+            Ok(Ok(_)) => answered = true,
+            Err(_) => {}
         }
     }
     if !early {
@@ -1364,7 +1406,9 @@ fn run(
             r => drop(r?),
         }
     }
-    wait(launched, request)?;
+    if !answered {
+        wait(launched, request)?;
+    }
     send(Update::Running);
     let mut data = low_level::DataBreakpoints::default();
     // the call stack last shown

@@ -13,6 +13,17 @@ pub enum Framework {
     Jest,
     Vitest,
     Go,
+    /// JUnit and TestNG.
+    Maven,
+    Gradle,
+    /// xUnit, NUnit and MSTest.
+    Dotnet,
+    /// GoogleTest, Catch2 and doctest, built with CMake.
+    CMake,
+    PhpUnit,
+    Pest,
+    RSpec,
+    Minitest,
 }
 
 impl Framework {
@@ -23,6 +34,37 @@ impl Framework {
             Framework::Jest => "Jest",
             Framework::Vitest => "Vitest",
             Framework::Go => "go test",
+            Framework::Maven => "Maven",
+            Framework::Gradle => "Gradle",
+            Framework::Dotnet => "dotnet test",
+            Framework::CMake => "CMake",
+            Framework::PhpUnit => "PHPUnit",
+            Framework::Pest => "Pest",
+            Framework::RSpec => "RSpec",
+            Framework::Minitest => "Minitest",
+        }
+    }
+
+    /// Whether single tests of it can be debugged: NotepadEX has no
+    /// debugger for Java.
+    pub fn debugs(self) -> bool {
+        !matches!(self, Framework::Maven | Framework::Gradle)
+    }
+
+    /// Whether its projects are looked for with `kind` (see [`kind`]).
+    pub fn is_of(self, kind: &str) -> bool {
+        match self {
+            Framework::Cargo => kind == "rust",
+            Framework::Pytest => kind == "python",
+            Framework::Go => kind == "go",
+            Framework::Jest | Framework::Vitest => kind == "javascript",
+            Framework::Maven | Framework::Gradle => kind == "java",
+            Framework::Dotnet => kind == "csharp",
+            Framework::CMake => kind == "cpp",
+            Framework::PhpUnit | Framework::Pest => kind == "php",
+            Framework::RSpec => kind == "spec",
+            // its files may be named as RSpec's
+            Framework::Minitest => kind == "minitest" || kind == "spec",
         }
     }
 
@@ -36,6 +78,9 @@ impl Framework {
             Framework::Cargo => path.join("::"),
             Framework::Go => path.join("/"),
             Framework::Pytest => path.join("::").replace("::[", "["),
+            Framework::Maven | Framework::Gradle | Framework::Dotnet => path.join("."),
+            Framework::PhpUnit => path.join("::"),
+            Framework::CMake => path.join(" / "),
             _ => path.join(" "),
         }
     }
@@ -61,6 +106,8 @@ pub struct Case {
     pub ignored: bool,
     /// Makes several tests when it runs.
     pub many: bool,
+    /// The package or namespace it is in.
+    pub scope: String,
     /// Found in the source; the others only showed up in a run (a
     /// parameter set, a subtest).
     pub found: bool,
@@ -89,6 +136,9 @@ pub struct Project {
     pub remote: Option<Remote>,
     pub name: String,
     /// Cargo: what `--lib` and `--bins` have to run. Go: the module.
+    /// Maven: the project's path from the topmost one, when that is not
+    /// itself. Gradle: the task that runs the tests. dotnet: the project
+    /// file.
     pub lib: bool,
     pub bins: bool,
     pub module: String,
@@ -109,6 +159,7 @@ pub const SKIPPED: &[&str] = &[
     "site-packages",
     "coverage",
     "testdata",
+    "_deps",
 ];
 
 /// Files looked at in one search, so that a folder such as the home
@@ -123,7 +174,22 @@ pub fn grammar(path: &Path) -> Option<&'static str> {
         "js" | "jsx" | "mjs" | "cjs" => "javascript",
         "ts" | "mts" | "cts" => "typescript",
         "tsx" => "tsx",
+        "java" => "java",
+        "cs" => "csharp",
+        "cpp" | "cc" | "cxx" | "c++" => "cpp",
+        "php" => "php",
+        "rb" => "ruby",
         _ => return None,
+    })
+}
+
+/// What decides which tools a file's tests can be of.
+pub fn kind(path: &Path) -> Option<&'static str> {
+    Some(match grammar(path)? {
+        "javascript" | "typescript" | "tsx" => "javascript",
+        "ruby" if path.to_str().is_some_and(|p| p.ends_with("_spec.rb")) => "spec",
+        "ruby" => "minitest",
+        g => g,
     })
 }
 
@@ -138,6 +204,26 @@ pub fn candidate(path: &Path) -> bool {
             name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py"
         }
         Some("go") => name.ends_with("_test.go"),
+        // by what they hold: any file of a test project may have tests
+        Some("csharp") => !name.ends_with(".g.cs") && !name.ends_with(".Designer.cs"),
+        Some("cpp") => true,
+        Some("java") => {
+            let stem = name.trim_end_matches(".java");
+            stem.starts_with("Test")
+                || ["Test", "Tests", "TestCase", "IT", "Spec"]
+                    .iter()
+                    .any(|e| stem.ends_with(e))
+                || path.components().any(|c| c.as_os_str() == "test")
+        }
+        Some("php") => {
+            name.ends_with("Test.php")
+                || path
+                    .components()
+                    .any(|c| c.as_os_str() == "tests" || c.as_os_str() == "Tests")
+        }
+        Some("ruby") => {
+            name.ends_with("_spec.rb") || name.ends_with("_test.rb") || name.starts_with("test_")
+        }
         Some(_) => {
             name.contains(".test.")
                 || name.contains(".spec.")
@@ -145,6 +231,40 @@ pub fn candidate(path: &Path) -> bool {
         }
         None => false,
     }
+}
+
+/// Whether a text may declare tests.
+fn may_hold_tests(kind: &str, text: &str) -> bool {
+    let has = |words: &[&str]| words.iter().any(|w| text.contains(w));
+    match kind {
+        "cpp" => has(&["TEST", "SCENARIO"]),
+        "csharp" => has(&["Test", "Fact", "Theory"]),
+        "java" => has(&["Test", "@Property", "@Example"]),
+        "spec" | "minitest" => has(&["it ", "it(", "test", "Test", "specify", "scenario"]),
+        _ => has(&["test", "Test", "it("]),
+    }
+}
+
+/// C++ of others that is built with a project has tests of its own.
+fn vendored(kind: &str, dir: &Path, root: &Path) -> bool {
+    kind == "cpp"
+        && dir.strip_prefix(root).is_ok_and(|rel| {
+            rel.components().any(|c| {
+                let c = c.as_os_str().to_string_lossy();
+                matches!(
+                    c.as_ref(),
+                    "third_party"
+                        | "third-party"
+                        | "3rdparty"
+                        | "extern"
+                        | "external"
+                        | "_deps"
+                        | "out"
+                        | "vcpkg_installed"
+                ) || c.starts_with("build")
+                    || c.starts_with("cmake-build")
+            })
+        })
 }
 
 /// `/` between the parts of a relative path, on every system.
@@ -236,6 +356,7 @@ pub fn cases_of(project: &Project, file: &Path, text: &str) -> Vec<Case> {
             end: t.end,
             ignored: t.ignored,
             many: t.many,
+            scope: t.scope,
             found: true,
             reported: None,
         })
@@ -362,8 +483,8 @@ impl Files for There {
     }
 }
 
-/// The project folder `dir` is the top of, for files of `grammar`.
-fn project_at(files: &dyn Files, dir: &Path, grammar: &str) -> Option<Project> {
+/// The project folder `dir` is the top of, for files of `kind`.
+fn project_at(files: &dyn Files, dir: &Path, kind: &str) -> Option<Project> {
     let new = |framework, name: String| Project {
         framework,
         dir: dir.to_path_buf(),
@@ -375,7 +496,14 @@ fn project_at(files: &dyn Files, dir: &Path, grammar: &str) -> Option<Project> {
         cases: Vec::new(),
         results: HashMap::new(),
     };
-    match grammar {
+    let any = |names: &[&str]| names.iter().any(|f| files.is_file(&dir.join(f)));
+    // the files in `dir` with one of these endings
+    let ending = |ends: &[&str]| -> Option<String> {
+        let names = files.entries(dir).into_iter().filter(|(_, d)| !d);
+        let mut names = names.filter_map(|(p, _)| Some(p.file_name()?.to_str()?.to_string()));
+        names.find(|n| ends.iter().any(|e| n.ends_with(e)))
+    };
+    match kind {
         "rust" => {
             let toml = files.read(&dir.join("Cargo.toml"))?;
             let mut p = new(Framework::Cargo, crate::tasks::cargo_package(&toml)?);
@@ -409,6 +537,80 @@ fn project_at(files: &dyn Files, dir: &Path, grammar: &str) -> Option<Project> {
         .iter()
         .any(|f| files.is_file(&dir.join(f)))
         .then(|| new(Framework::Pytest, dir_name(dir))),
+        "java" => {
+            if files.is_file(&dir.join("pom.xml")) {
+                let mut p = new(Framework::Maven, dir_name(dir));
+                // the topmost project that builds this one as a module
+                let top = dir
+                    .ancestors()
+                    .skip(1)
+                    .take_while(|d| {
+                        files
+                            .read(&d.join("pom.xml"))
+                            .is_some_and(|t| t.contains("<module>"))
+                    })
+                    .last();
+                p.module = top
+                    .and_then(|t| dir.strip_prefix(t).ok())
+                    .map(slashes)
+                    .unwrap_or_default();
+                return Some(p);
+            }
+            let text = ["build.gradle.kts", "build.gradle"]
+                .iter()
+                .find_map(|f| files.read(&dir.join(f)))?;
+            let mut p = new(Framework::Gradle, dir_name(dir));
+            // Android has a task for each kind of build
+            p.module = if text.contains("com.android.") || text.contains("libs.plugins.android") {
+                "testDebugUnitTest".into()
+            } else {
+                "test".into()
+            };
+            Some(p)
+        }
+        "csharp" => {
+            let file = ending(&[".csproj"])?;
+            let mut p = new(
+                Framework::Dotnet,
+                file.trim_end_matches(".csproj").to_string(),
+            );
+            p.module = file;
+            Some(p)
+        }
+        "cpp" => {
+            // the topmost CMakeLists.txt is the project's
+            let own = |d: &Path| files.is_file(&d.join("CMakeLists.txt"));
+            let above = dir.ancestors().skip(1).any(own);
+            (own(dir) && !above).then(|| new(Framework::CMake, dir_name(dir)))
+        }
+        "php" => {
+            let composer = files.read(&dir.join("composer.json"));
+            if composer.is_none() && !any(&["phpunit.xml", "phpunit.xml.dist"]) {
+                return None;
+            }
+            let pest = composer.is_some_and(|t| t.contains("\"pestphp/pest\""));
+            let framework = if pest {
+                Framework::Pest
+            } else {
+                Framework::PhpUnit
+            };
+            Some(new(framework, dir_name(dir)))
+        }
+        "spec" | "minitest" => {
+            let top = any(&["Gemfile", "Rakefile", ".rspec"]) || ending(&[".gemspec"]).is_some();
+            if !top {
+                return None;
+            }
+            let gems = files.read(&dir.join("Gemfile")).unwrap_or_default();
+            let spec = kind == "spec"
+                && (any(&[".rspec"]) || gems.contains("rspec") || !gems.contains("minitest"));
+            let framework = if spec {
+                Framework::RSpec
+            } else {
+                Framework::Minitest
+            };
+            Some(new(framework, dir_name(dir)))
+        }
         _ => {
             let text = files.read(&dir.join("package.json"))?;
             let config = |stem: &str| {
@@ -467,19 +669,23 @@ fn scan_files(files: &dyn Files, roots: &[PathBuf]) -> Vec<Project> {
                 if !candidate(&path) {
                     continue;
                 }
-                let kind = match grammar(&path) {
-                    Some(g @ ("rust" | "python" | "go")) => g,
-                    Some(_) => "javascript",
-                    None => continue,
+                let Some(kind) = kind(&path).filter(|k| !vendored(k, &dir, root)) else {
+                    continue;
                 };
                 let owner = *owners.entry((dir.clone(), kind)).or_insert_with(|| {
                     let found = dir
                         .ancestors()
                         .find_map(|d| project_at(files, d, kind))
                         .or_else(|| {
-                            // pytest needs no settings file: the open folder
-                            (kind == "python").then(|| Project {
-                                framework: Framework::Pytest,
+                            // these need no settings file: the open folder
+                            let framework = match kind {
+                                "python" => Framework::Pytest,
+                                "spec" => Framework::RSpec,
+                                "minitest" => Framework::Minitest,
+                                _ => return None,
+                            };
+                            Some(Project {
+                                framework,
                                 dir: root.clone(),
                                 remote: files.remote(root),
                                 name: dir_name(root),
@@ -502,7 +708,7 @@ fn scan_files(files: &dyn Files, roots: &[PathBuf]) -> Vec<Project> {
                 let Some(text) = files.read(&path) else {
                     continue;
                 };
-                if !text.contains("test") && !text.contains("Test") && !text.contains("it(") {
+                if !may_hold_tests(kind, &text) {
                     continue;
                 }
                 let cases = cases_of(&projects[owner], &path, &text);
@@ -579,6 +785,15 @@ impl Project {
             self.cases
                 .iter()
                 .find(|c| c.id.container == id.container && c.id.path == id.path[..n])
+        })
+    }
+
+    /// The test or group of the source that `id` is, or was made by.
+    pub fn source_of(&self, id: &CaseId) -> Option<&Case> {
+        (1..=id.path.len()).rev().find_map(|n| {
+            self.cases
+                .iter()
+                .find(|c| c.found && c.id.container == id.container && c.id.path == id.path[..n])
         })
     }
 
@@ -675,12 +890,12 @@ impl Project {
                 id.path.push(shown);
             }
         }
-        if self.framework.javascript()
+        if (self.framework.javascript() || self.framework == Framework::CMake)
             && outcome.status == Status::Skipped
             && !id.path.is_empty()
             && !self.running(&id)
         {
-            // Jest and Vitest list the tests they were not asked for as
+            // Jest, Vitest and doctest list the tests they were not asked for as
             // skipped: what is known of them stays
             return;
         }
@@ -697,6 +912,7 @@ impl Project {
                 end,
                 ignored: false,
                 many: false,
+                scope: String::new(),
                 found: false,
                 reported,
             });
@@ -751,6 +967,14 @@ impl Project {
         }
         let file = match self.framework {
             Framework::Go | Framework::Cargo => PathBuf::new(),
+            // a class or a program that no file is known of
+            _ if !self
+                .cases
+                .iter()
+                .any(|c| c.found && c.id.container == id.container) =>
+            {
+                PathBuf::new()
+            }
             _ => self.dir.join(&id.container),
         };
         (file, 0, 0)
@@ -920,13 +1144,19 @@ pub fn tree(projects: &[Project], filter: &str, failed: bool) -> Tree {
                 } else if n == 0 {
                     let file = match p.framework {
                         Framework::Go => PathBuf::new(),
+                        _ if c.file.as_os_str().is_empty() => PathBuf::new(),
                         _ if id.container == "src" || id.container == "doc" => PathBuf::new(),
                         _ => p.dir.join(&id.container),
                     };
                     Some((file, 0))
                 } else {
                     let of = p.cases.iter().find(|g| g.id == id);
-                    Some(of.map_or((c.file.clone(), 0), |g| (g.file.clone(), g.line)))
+                    match of {
+                        Some(g) => Some((g.file.clone(), g.line)),
+                        // the suite of a TEST(suite, name) stands nowhere
+                        None if p.framework == Framework::CMake => None,
+                        None => Some((c.file.clone(), 0)),
+                    }
                 };
                 let i = t.nodes.len();
                 t.nodes.push(Node {

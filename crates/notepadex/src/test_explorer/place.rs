@@ -45,7 +45,7 @@ fn under<'a>(dir: &str, path: &'a str) -> Option<&'a str> {
 }
 
 /// `path` from folder `dir`, without `.` and `..`.
-fn absolute(dir: &str, path: &str) -> String {
+pub fn absolute(dir: &str, path: &str) -> String {
     let whole = if path.starts_with('/') {
         path.to_string()
     } else {
@@ -65,7 +65,7 @@ fn absolute(dir: &str, path: &str) -> String {
 }
 
 /// The folders from `dir` up to `/`.
-fn ancestors(dir: &str) -> Vec<String> {
+pub fn ancestors(dir: &str) -> Vec<String> {
     let mut out = vec![absolute("/", dir)];
     while out.last().is_some_and(|d| d != "/") {
         let up = crate::sftp::proto::parent(&out[out.len() - 1]);
@@ -260,7 +260,7 @@ fn fetch(
         &sh(
             "t=$(mktemp) || exit 1; trap 'rm -f \"$t\"' EXIT; cat > \"$t\"; cd / || exit 1; \
          { sed -n 's/^W//p' \"$t\"; sed -n 's/^N//p' \"$t\" | tr '\\n' '\\000' | \
-         xargs -0 grep -l -F -e test -e Test -e 'it(' -- /dev/null 2>/dev/null; } | \
+         xargs -0 grep -l -F -e test -e Test -e TEST -e 'it(' -e 'it ' -e Fact -e Theory -e SCENARIO -- /dev/null 2>/dev/null; } | \
          tar -cf - -T - 2>/dev/null; true",
         ),
         Some(input.as_bytes()),
@@ -301,9 +301,50 @@ const MARKERS: &[&str] = &[
     "setup.py",
     "vitest.config.*",
     "jest.config.*",
+    "pom.xml",
+    "mvnw",
+    "build.gradle",
+    "build.gradle.kts",
+    "gradlew",
+    "*.csproj",
+    "CMakeLists.txt",
+    "composer.json",
+    "phpunit.xml",
+    "phpunit.xml.dist",
+    "Gemfile",
+    "Rakefile",
+    ".rspec",
+    "*.gemspec",
 ];
 
-const SOURCES: &[&str] = &["*.rs", "*.py", "*.go", "*.[cm][jt]s", "*.[jt]s", "*.[jt]sx"];
+const SOURCES: &[&str] = &[
+    "*.rs",
+    "*.py",
+    "*.go",
+    "*.[cm][jt]s",
+    "*.[jt]s",
+    "*.[jt]sx",
+    "*.java",
+    "*.cs",
+    "*.cpp",
+    "*.cc",
+    "*.cxx",
+    "*.c++",
+    "*.php",
+    "*.rb",
+];
+
+/// The marker files that are read.
+const READ: &[&str] = &[
+    "Cargo.toml",
+    "go.mod",
+    "package.json",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "composer.json",
+    "Gemfile",
+];
 
 /// The command that lists them: the paths of all files under `root` with
 /// such names, and of the marker files in the folders above it.
@@ -347,7 +388,7 @@ pub fn list(server: &Server, root: &str) -> Result<Listing, String> {
     let (mut whole, mut narrowed) = (Vec::new(), Vec::new());
     for f in &files {
         let name = f.rsplit('/').next().unwrap_or("");
-        if ["Cargo.toml", "go.mod", "package.json"].contains(&name) {
+        if READ.contains(&name) {
             whole.push(f.clone());
         } else if super::model::candidate(Path::new(f)) {
             narrowed.push(f.clone());
@@ -361,6 +402,11 @@ pub fn list(server: &Server, root: &str) -> Result<Listing, String> {
         files: Arc::new(files),
         texts,
     })
+}
+
+/// The text of files on a server, by path.
+pub fn texts(server: &Server, files: &[String]) -> Result<HashMap<String, String>, String> {
+    fetch(server, files, &[])
 }
 
 #[cfg(test)]

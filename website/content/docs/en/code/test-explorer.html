@@ -1,7 +1,7 @@
 <!--
 title: Test Explorer
 seo: Run, debug and measure tests
-description: List, run and debug the tests of a project in NotepadEX with cargo test, pytest, Jest, Vitest or go test, and see which lines they cover.
+description: List, run and debug the tests of a project in NotepadEX in Rust, Python, JavaScript, Go, Java, C#, C++, PHP or Ruby, on every save too.
 -->
 <p><b>Run &gt; Tests &gt; Test Explorer</b> lists the tests of the open project and runs them with the project's own tool. Nothing has to be set up.</p>
 <figure><img src="/docs-img/test-explorer.webp" alt="The Test Explorer on the left with three tests of a Rust project, all passed, and green check marks beside the tests in the code"><figcaption>The Test Explorer, and the results beside the code.</figcaption></figure>
@@ -13,24 +13,35 @@ description: List, run and debug the tests of a project in NotepadEX with cargo 
 <tr><td>Jest</td><td><code>jest</code> in <code>package.json</code></td><td>Nothing</td><td>Nothing: js-debug is downloaded on first use</td></tr>
 <tr><td>Vitest</td><td><code>vitest</code> in <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>The same as Jest</td></tr>
 <tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Nothing</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Nothing: JaCoCo is run by Maven</td><td>Not available</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> or <code>build.gradle.kts</code></td><td>Nothing: JaCoCo is run by Gradle</td><td>Not available</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>A test project's <code>.csproj</code></td><td><code>dotnet add package coverlet.collector</code>, which new test projects have</td><td>Nothing: netcoredbg is downloaded on first use. On macOS, build it and put it on the <code>PATH</code></td></tr>
+<tr><td>GoogleTest, Catch2 and doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, and GCC or Clang</td><td>Nothing: CodeLLDB is downloaded on first use</td></tr>
+<tr><td>PHPUnit and Pest</td><td><code>composer.json</code> or <code>phpunit.xml</code></td><td>The PHP extension PCOV or Xdebug</td><td>Xdebug: its debug adapter is downloaded on first use, and needs Node.js</td></tr>
+<tr><td>RSpec and Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> and <code>test_*.rb</code></td><td>Nothing</td><td><code>gem install debug</code></td></tr>
 </tbody>
 </table>
 <p>When something is missing, the panel says so and has a button that runs the command in the terminal. For Python, the project's <code>.venv</code> is used when there is one.</p>
+<p>Java, C# and C++ are compiled first; the <b>Log</b> tab shows what the compiler says. A C++ project is built in the folder of its last build, or in <code>build</code>, and for coverage in <code>notepadex-coverage</code> inside it. When that build has no debug information, debugging makes one in <code>notepadex-debug</code>. Tests that only CTest knows are listed under CTest after the first run.</p>
 
 <h2>Run tests</h2>
 <ul>
 <li><b>Run All</b> runs everything, <b>Failed</b> only the tests that failed, and ▶ one test, a group or a file.</li>
 <li>The ▶ beside a test in the editor does the same, and turns into its result: ✓, ✖ or – for skipped.</li>
 <li>Select a test for its message, its output and a link to the line that failed. That line shows the message in the editor too.</li>
-<li>Tests made while running, such as the parameter sets of pytest, <code>test.each</code> and Go subtests, appear under their test after the first run.</li>
+<li>Tests made while running, such as parameter sets, <code>test.each</code>, data sets and Go subtests, appear under their test after the first run.</li>
 </ul>
 
+<h2 id="on-save" data-en>Tests on every save</h2>
+<p>Turn on <b>Run &gt; Tests &gt; Run Affected Tests on Save</b>, or the <b>On Save</b> button of the Test Explorer. Each time you save a file, the tests in it run, and so do the tests in files that use it, directly or by way of other files. The results appear in the margin and in the panel. A message appears only when tests begin to fail or pass again.</p>
+<p>What uses a file is read from the code: imports in Rust, Python, Go, JavaScript and TypeScript, <code>#include</code> in C++, and the names of classes in Java, C#, PHP and Ruby. A test that reaches a file in another way, such as by reading it or by its name in a string, is not found: use <b>Run All</b> for those. Saving again while the tests run starts them again with the new code. Tests you started yourself are finished first.</p>
+
 <h2>Debug a test</h2>
-<p>The bug button, or <b>Debug Test</b> in the context menu, starts the test in the <a href="/docs/code/debugger/">debugger</a> with your breakpoints.</p>
+<p>The bug button, or <b>Debug Test</b> in the context menu, starts the test in the <a href="/docs/code/debugger/">debugger</a> with your breakpoints. Java has no debugger in NotepadEX yet. CodeLLDB crashes on some classes of GoogleTest; when LLVM's <code>lldb-dap</code> is on the <code>PATH</code>, that is used instead.</p>
 
 <h2>Coverage</h2>
 <p>The <b>Coverage</b> button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, and yellow ones left a branch out. The <b>Coverage</b> tab lists the files. <b>Run &gt; Tests &gt; Show Coverage in Margin</b> hides the strip.</p>
 
 <h2>Remote folders, containers and WSL</h2>
-<p>In a folder opened over SSH, in a <a href="/docs/code/dev-containers/">dev container</a> and in a folder of <a href="/docs/code/wsl/">WSL</a>, the tests run there, with the tools installed there, and can be <a href="/docs/code/debugger/#elsewhere">debugged there</a> too. CodeLLDB and js-debug are copied to the server on first use; debugpy and Delve have to be installed on it.</p>
+<p>In a folder opened over SSH, in a <a href="/docs/code/dev-containers/">dev container</a> and in a folder of <a href="/docs/code/wsl/">WSL</a>, the tests run there, with the tools installed there, and can be <a href="/docs/code/debugger/#elsewhere">debugged there</a> too. CodeLLDB, js-debug, netcoredbg and the adapter for PHP are copied to the server on first use; debugpy, Delve, Xdebug and Ruby's debug gem have to be installed on it.</p>
 <p>The web app has no Test Explorer because it cannot start programs.</p>

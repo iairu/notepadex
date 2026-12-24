@@ -2282,6 +2282,7 @@ impl App {
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
         crate::collab::saved(self, index);
+        crate::test_explorer::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
