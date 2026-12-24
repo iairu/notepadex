@@ -51,7 +51,7 @@ What a tool reads goes to the model, so these wait for **Allow** too, in every p
 
 Not every secret can be recognised, and now and then something harmless is hidden. **Hide passwords and keys in the text that models get** in the panel's Settings turns it off (`hideSecrets` in `agent.json`). The rules are in `crates/nex-core/src/leaks.rs`.
 
-External agents and MCP servers are programs of their own: what they read is up to them, and nothing is hidden from external agents.
+External agents and MCP servers are programs of their own and do not ask; on Linux and macOS [what they may open](#what-programs-may-open) is limited in another way. Nothing is hidden from external agents.
 
 The profile next to the model chooses the tools, as in Zed:
 
@@ -112,6 +112,35 @@ The panel shows the agent's answers, its thought process, its plan (with what is
 **Settings > MCP servers** adds Model Context Protocol servers (Zed's context servers) by a name, a command line and, if needed, environment variables, for example `github` with `npx -y @modelcontextprotocol/server-github` and `GITHUB_PERSONAL_ACCESS_TOKEN=…`. The variables, and arguments that look like a key (`--api-key …`, `TOKEN=…`), are [stored encrypted](SETTINGS.md#passwords-and-keys), not in `agent.json`. Each server runs while it is checked; the list shows how many tools it offers (hover for their names), and **Restart** starts a failed one again.
 
 Their tools join the built-in agent's own, named `mcp__server__tool`. A tool the server marks read-only runs at once; any other asks for **Allow** first, and the Ask profile leaves it out. The servers are also handed to external agents when their sessions start.
+
+## What programs may open
+
+External agents, MCP servers and [language servers](LANGUAGE_SERVERS.md) run on Linux and macOS in a fence that the operating system keeps, for them and for everything they start. They open:
+
+- the project: its folders, the repository around them (read only, except `.git` for agents) and the agent's copies of it
+- their own files, such as `~/.claude` for Claude Code, and for other programs the folders named like them (`~/.goose`, `~/.config/goose`)
+- the system, and the tools and caches in the home folder (`~/.cargo/registry`, `~/.npm`, `~/.nvm` and so on; the list is in `crates/nex-fence/src/places.rs`)
+- files and folders named in the command line or the variables of an agent or MCP server you added, so `npx -y @modelcontextprotocol/server-filesystem ~/notes` still works with the full path
+- temporary files
+
+The rest of the home folder is closed: documents, other projects, `~/.ssh`, passwords of other tools, browsers. Other users' folders and other drives are closed too.
+
+**File > Program Access** changes this. It turns the fence off for a kind of program or for one program, and opens more folders to all of them, for reading or for changing too. A project that uses a library in a folder beside it needs that folder there. Programs start again when something changes. The choices are in `fence.json` in this computer's settings folder and are not synced.
+
+How the system keeps the fence:
+
+- **Linux:** Landlock, from Linux 5.13 on. Without it programs run as before, and the window says so.
+- **macOS:** a sandbox profile for `sandbox-exec`.
+- **Windows:** not yet. The programs open everything your account can, and the window says so. A restricted token was tried and kept the files closed, but Node.js, on which most agents and servers run, cannot start other programs under one.
+
+What it does not do:
+
+- It is about files. The programs still use the network, and what a program sends there is not checked.
+- What a program writes into the project can run later, outside the fence: a script, a git hook, a task.
+- An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
+- Codex has a sandbox of its own for the commands it runs, which may not start inside another one. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
+- An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
+- Terminals, tasks, tests, the debugger, notebooks and formatters are not fenced in, nor are programs on servers, in WSL and in dev containers.
 
 ## Rules
 

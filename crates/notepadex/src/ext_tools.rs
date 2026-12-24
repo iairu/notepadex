@@ -399,6 +399,7 @@ mod desktop {
             state.tx.clone(),
             ctx.clone(),
         );
+        let project = cwd.clone();
         std::thread::spawn(move || {
             let result = (|| -> Result<Running, String> {
                 let (program, args, env, dir) = match &source {
@@ -424,7 +425,19 @@ mod desktop {
                         cwd,
                     ),
                 };
-                let mut client = McpClient::start(&program, &args, &env, dir.as_deref())?;
+                let mut named = Vec::new();
+                if matches!(source, Source::Settings { .. }) {
+                    named.extend(args.iter().cloned());
+                    named.extend(env.iter().map(|(_, v)| v.clone()));
+                }
+                let needs = nex_fence::Needs {
+                    write: project.into_iter().chain(dir.clone()).collect(),
+                    named,
+                    ..Default::default()
+                };
+                let cmd = nex_fence::command(nex_fence::Kind::Mcp, &id, &id, &program, &needs)?;
+                let mut client = McpClient::start_with(cmd, &program, &args, &env, dir.as_deref())
+                    .map_err(|e| e + crate::fence::hint(nex_fence::Kind::Mcp, &id))?;
                 client.watch(&id, dir.as_deref());
                 let tools = client.tools().unwrap_or_default();
                 let prompts = client.prompts().unwrap_or_default();

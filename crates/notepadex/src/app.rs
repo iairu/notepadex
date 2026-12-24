@@ -368,6 +368,7 @@ pub struct App {
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub devcontainers: crate::devcontainer::DevContainers,
     pub trust: crate::trust::Trust,
+    pub fence: crate::fence::Access,
     /// File > Helper Programs (crate::helpers).
     #[cfg(not(target_arch = "wasm32"))]
     pub helpers: crate::helpers::Helpers,
@@ -955,6 +956,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::fence::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::trust::palette_entries() {
         out.push(Entry {
             label,
@@ -1378,6 +1385,7 @@ impl App {
             sftp: Default::default(),
             devcontainers: Default::default(),
             trust: Default::default(),
+            fence: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             helpers: Default::default(),
             leaks: Default::default(),
@@ -2487,6 +2495,10 @@ impl App {
                             && ui.button(crate::trust::MANAGE_TITLE).clicked()
                         {
                             *clicked = Some(crate::trust::CMD_MANAGE);
+                        }
+                        // and what the programs NotepadEX starts may open
+                        if !crate::platform::IS_WEB && ui.button(crate::fence::TITLE).clicked() {
+                            *clicked = Some(crate::fence::CMD_ACCESS);
                         }
                         #[cfg(not(target_arch = "wasm32"))]
                         if ui.button(crate::helpers::TITLE).clicked() {
@@ -5307,6 +5319,7 @@ impl App {
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
+        part("fence", || crate::fence::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("helpers", || crate::helpers::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

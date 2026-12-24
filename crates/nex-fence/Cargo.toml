@@ -1,0 +1,10 @@
+[package]
+name = "nex-fence"
+description = "Keeps the programs NotepadEX starts (agents, MCP servers, language servers) inside the project's folder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The system calls of Landlock.
+libc = "0.2"
