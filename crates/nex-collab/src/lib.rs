@@ -9,8 +9,7 @@
 //!
 //! Those who cannot connect directly meet the hub at a relay
 //! ([`relay`], crate nex-relay), which passes on what it cannot read. It
-//! is the only way for the web app, which joins sessions but does not
-//! share.
+//! is the only way for the web app, both to join and to share.
 //!
 //! Texts converge because every participant holds each document as a CRDT,
 //! the `text::Buffer` of the zedex editing core ([`shared`]). The document
@@ -21,8 +20,12 @@
 //!
 //! A whole folder can be shared too ([`project`]): the others see the
 //! names of its files and ask the one who shares to open, search and save
-//! them. Nothing but that computer ever touches the folder, and it checks
-//! what it is asked for.
+//! them, and to make, rename and delete files and folders. Nothing but that
+//! computer ever touches the folder, and it checks what it is asked for.
+//!
+//! The one who shares can share a terminal, too: what it writes goes to
+//! those who watch it, and what they type comes back while the one who
+//! shares lets them. The hub drops what is typed otherwise.
 //!
 //! Those in a session can talk to each other: the hub passes voices on,
 //! which go past the interface ([`VoiceLine`]) to be on time.
@@ -36,10 +39,6 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod channel;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod hub;
-#[cfg(target_arch = "wasm32")]
-#[path = "hub_web.rs"]
 pub mod hub;
 pub mod invite;
 #[cfg(not(target_arch = "wasm32"))]
