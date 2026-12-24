@@ -95,6 +95,8 @@ mod front_matter;
 mod function_list;
 mod git;
 mod grammar;
+#[cfg(not(target_arch = "wasm32"))]
+mod graphics;
 mod hash;
 mod helix;
 mod help;
@@ -341,11 +343,12 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     startup::mark("window icon");
-    let result = eframe::run_native(
-        "NotepadEX",
+    let wanted_graphics = launch.cmdline.graphics.clone();
+    let result = graphics::run(
         options,
+        wanted_graphics.as_deref(),
         Box::new(move |cc| {
-            startup::mark("window and GL context created");
+            startup::mark("window and graphics created");
             let mut app = app::App::new(cc, launch);
             if let Some(tab) = window
                 .tab_file

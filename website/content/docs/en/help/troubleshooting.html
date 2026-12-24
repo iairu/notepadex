@@ -15,7 +15,9 @@ description: Fixes for common NotepadEX problems: the first start, a window that
 
 <h2 id="window">The window does not appear or looks wrong</h2>
 <ul>
-<li>NotepadEX draws with OpenGL. On a computer or virtual machine without working graphics drivers, update the drivers first.</li>
+<li id="graphics">NotepadEX draws with OpenGL. On Windows without a working OpenGL driver, for example on a remote desktop, in a virtual machine or with an old driver, it uses DirectX 12 instead, if need be without a graphics card. <b>? &gt; Debug Info</b> shows which one it uses, after <b>Graphics</b>.</li>
+<li>If the window opens on Windows but looks wrong, close NotepadEX and start it with <code>notepadex -graphics=directx</code>, or with <code>notepadex -graphics=software</code> to draw without the graphics card, which is slower.</li>
+<li>If a message says that the window cannot be drawn, update the driver of the graphics card or of the virtual machine. The message lists what was tried.</li>
 <li>If NotepadEX opens off-screen after you changed monitors, start it with <code>notepadex -x0 -y0</code> to place it at the top left.</li>
 <li>If the title bar does not suit your desktop, tick <b>Use the system's title bar</b> in <a href="/docs/customize/title-bar-and-palette/">Preferences &gt; Title Bar</a>.</li>
 </ul>
