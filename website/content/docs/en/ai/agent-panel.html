@@ -66,6 +66,16 @@ new: 0.6.8
 <h2>Settings</h2>
 <p><b>Settings &gt; Preferences &gt; AI Agent</b> has the provider, its key and the model, and how the panel looks: <b>Group with panels</b> makes it a tab among the other panels. The provider <b>OpenAI-compatible</b> is for a server of your own, such as LM Studio.</p>
 
+<h2 id="unsafe-options" data-en>Unsafe options</h2>
+<p><b>Unsafe Options...</b> on the same page has four options that are off. Each says what can go wrong, and is turned on only by typing its sentence by hand:</p>
+<ul>
+<li><b>Allow every request of external agents</b>: they run commands and change files without asking.</li>
+<li><b>Keep API keys as plain text</b>: in <code>apiKeys.json</code> in the settings folder, instead of the system's credential store.</li>
+<li><b>Let agents overwrite my edits</b>: a file that an agent changes replaces the open document, unsaved edits included, and <b>Reject</b> also takes back what you typed after the agent.</li>
+<li><b>Let @ attach files with passwords</b>: they go to the model as they are, and so do files outside the project.</li>
+</ul>
+<p>The panel shows how many are on. They are for this computer only, are kept where the API keys are and not in <code>settings.json</code> or <code>agent.json</code>, and <b>Turn Off</b> needs no typing.</p>
+
 <h2>Rules</h2>
 <p>The agent follows the first rules file it finds at the top of a project folder, such as <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> or <code>CLAUDE.md</code>. <b>Settings &gt; Rules &gt; Edit My Rules</b> has your own rules for every project.</p>
 

@@ -48,7 +48,7 @@ impl Agent {
         is(path) || nex_core::fs::canonicalize(path).is_ok_and(|p| is(&p))
     }
 
-    fn show(&mut self, text: &str) {
+    pub(super) fn show(&mut self, text: &str) {
         self.thread.shown.extend(leaks::secrets(text));
     }
 }

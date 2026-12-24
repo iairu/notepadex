@@ -51,6 +51,7 @@ pub mod rules;
 pub mod secrets;
 mod store;
 pub mod tools;
+pub mod unsafe_options;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
@@ -889,6 +890,8 @@ pub struct Agent {
     changes: changes::Changes,
     /// The settings Preferences > AI Agent shows, while it is open.
     page: Option<Settings>,
+    /// Preferences > AI Agent > Unsafe Options, while it is open.
+    unsafe_window: Option<unsafe_options::Window>,
     /// The user chose the provider: its models are waited for.
     provider_picked: bool,
     /// Ctrl and the wheel over the panel, short of a step.
@@ -1979,6 +1982,7 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
 
 /// Every frame: the models found, and the streamed answers.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    unsafe_options::frame(app, ctx);
     let a = &mut app.agent;
     a.keep_threads(Some(ctx), false);
     if let Some(rx) = &a.models_rx {
@@ -2896,6 +2900,8 @@ fn keys_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         crate::native_lang::ui("Keys are kept in this browser's storage and are sent only to their provider. Do not save one on a shared computer.")
     } else if secrets::file_only() {
         crate::native_lang::ui("No system keychain was found: keys are kept in apiKeys.json in the settings folder, readable only by you.")
+    } else if unsafe_options::allowed(unsafe_options::Risk::PlainKeys) {
+        crate::native_lang::ui("Keys are kept as plain text in apiKeys.json in the settings folder, as you allowed in Unsafe Options.")
     } else if cfg!(windows) {
         crate::native_lang::ui("Keys are kept in the Windows Credential Manager.")
     } else if cfg!(target_os = "macos") {
@@ -3654,6 +3660,19 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                     a.show_settings = !a.show_settings;
                 }
             });
+            let risks = unsafe_options::on();
+            if !risks.is_empty() {
+                let text = format!("⚠ {}: {}", crate::native_lang::ui(unsafe_options::TITLE), risks.len());
+                let color = ui.visuals().error_fg_color;
+                let names: Vec<_> = risks.iter().map(|r| crate::native_lang::ui(r.title())).collect();
+                if ui
+                    .link(RichText::new(text).small().color(color))
+                    .on_hover_text(names.join("\n"))
+                    .clicked()
+                {
+                    unsafe_options::open(&mut a);
+                }
+            }
             jobs::jobs_ui(ui, &a, &t, &mut actions);
             if a.thread.external.is_none() && a.settings.external.is_empty() && !a.thread.rules_found.is_empty() {
                 ui.horizontal_wrapped(|ui| {
