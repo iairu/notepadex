@@ -424,11 +424,13 @@ impl Docking {
     }
 
     /// The pane being dragged by its caption, and where it is.
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn dragged(&self) -> Option<(&str, Rect)> {
         let drag = self.drag.as_ref().filter(|d| d.moving)?;
         Some((&drag.key, *self.floats.get(&drag.key)?))
     }
 
+    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn shade(&self) -> Option<Rect> {
         self.shade
     }

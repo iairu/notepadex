@@ -64,6 +64,7 @@ pub enum Panel {
     /// (crate::nexplugins).
     Plugin(u16),
     /// A panel of a Notepad++ plugin, by number (crate::npp::panels).
+    #[cfg_attr(not(windows), allow(dead_code))]
     Npp(u16),
 }
 
