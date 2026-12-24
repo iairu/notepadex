@@ -78,6 +78,9 @@ pub(crate) fn explain(
             ));
         }
     }
+    if kind == Kind::MsSql {
+        return showplan(db, statement, measure);
+    }
     let maria = db.server().contains("MariaDB");
     let mut ask = |before: &str| -> Result<String> {
         let sets = db
@@ -101,6 +104,8 @@ pub(crate) fn explain(
         Kind::Sqlite => ask("EXPLAIN QUERY PLAN")?,
         Kind::Postgres if measure => ask("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)")?,
         Kind::Postgres => ask("EXPLAIN (FORMAT JSON)")?,
+        // see above
+        Kind::MsSql => String::new(),
         Kind::MySql => {
             match (maria, measure) {
                 (true, true) => ask("ANALYZE FORMAT=JSON")?,
@@ -165,6 +170,11 @@ fn read(text: &str, kind: Kind) -> Plan {
     let mut own = false;
     match kind {
         Kind::Sqlite => sqlite(text, &mut steps),
+        Kind::MsSql => {
+            if let Ok(doc) = roxmltree::Document::parse(text) {
+                operators(doc.root_element(), 0, &mut steps);
+            }
+        }
         Kind::MySql if text.trim_start().starts_with("->") => tree(text, &mut steps),
         _ => {
             let v: Json = serde_json::from_str(text).unwrap_or_default();
@@ -181,6 +191,111 @@ fn read(text: &str, kind: Kind) -> Plan {
         steps,
         ..Default::default()
     }
+}
+
+/// SQL Server gives its plans as XML, once a SET option asks for them.
+fn showplan(db: &mut dyn Backend, statement: &str, measure: bool) -> Result<Plan> {
+    let option = if measure {
+        "STATISTICS XML"
+    } else {
+        "SHOWPLAN_XML"
+    };
+    let none = Limit::rows(1);
+    db.query(&format!("SET {option} ON"), none)?;
+    let answer = db.query(statement, none);
+    // (else every statement after it gives a plan)
+    let off = db.query(&format!("SET {option} OFF"), none);
+    let sets = answer?;
+    off?;
+    // measured, it comes after the statement's own rows
+    let text = sets.iter().rev().find_map(|s| {
+        let cell = cell(s.rows.first()?.first()?);
+        cell.contains("<ShowPlanXML").then_some(cell)
+    });
+    let text = text.ok_or_else(|| Error::new("The database gave no plan."))?;
+    let mut plan = read(&text, Kind::MsSql);
+    if plan.steps.is_empty() {
+        return Err(Error::new("This statement has no plan."));
+    }
+    plan.measured = measure;
+    plan.text = text;
+    Ok(plan)
+}
+
+/// The `RelOp` elements in `node`, each with those in it one deeper.
+fn operators(node: roxmltree::Node, depth: usize, out: &mut Vec<Step>) {
+    for n in node.children().filter(roxmltree::Node::is_element) {
+        if n.tag_name().name() == "RelOp" {
+            out.push(operator(n));
+            if let Some(s) = out.last_mut() {
+                s.depth = depth;
+            }
+            operators(n, depth + 1, out);
+        } else {
+            operators(n, depth, out);
+        }
+    }
+}
+
+fn operator(n: roxmltree::Node) -> Step {
+    let number = |n: roxmltree::Node, k: &str| n.attribute(k).and_then(|v| v.parse::<f64>().ok());
+    let name = n.attribute("PhysicalOp").unwrap_or("Step");
+    let logical = n.attribute("LogicalOp").unwrap_or(name);
+    let mut title = name.to_string();
+    if logical != name {
+        title.push_str(&format!(" ({logical})"));
+    }
+    let mut step = Step {
+        rows: number(n, "EstimateRows"),
+        cost: number(n, "EstimatedTotalSubtreeCost"),
+        full_scan: matches!(name, "Table Scan" | "Clustered Index Scan"),
+        ..Default::default()
+    };
+    let is = |n: &roxmltree::Node, name: &str| n.tag_name().name() == name;
+    // what belongs to this step, not to the ones in it
+    for part in n.children().filter(roxmltree::Node::is_element) {
+        if is(&part, "RunTimeInformation") {
+            let sum = |k: &str| {
+                let all: Vec<f64> = part.children().filter_map(|t| number(t, k)).collect();
+                (!all.is_empty()).then(|| all.iter().sum::<f64>())
+            };
+            step.actual_rows = sum("ActualRows");
+            step.loops = sum("ActualExecutions");
+            // the threads run side by side
+            step.ms = part
+                .children()
+                .filter_map(|t| number(t, "ActualElapsedms"))
+                .reduce(f64::max);
+            continue;
+        }
+        for child in part.children().filter(roxmltree::Node::is_element) {
+            if is(&child, "Object") {
+                let names: Vec<&str> = ["Table", "Index"]
+                    .iter()
+                    .filter_map(|k| child.attribute(*k))
+                    .collect();
+                if !names.is_empty() && !title.contains(" on ") {
+                    title.push_str(&format!(" on {}", names.join(" ")));
+                }
+            }
+            if is(&child, "Predicate") || is(&child, "SeekPredicates") {
+                let label = if is(&child, "Predicate") {
+                    "Filter"
+                } else {
+                    "Seek"
+                };
+                let texts: Vec<&str> = child
+                    .descendants()
+                    .filter_map(|d| d.attribute("ScalarString"))
+                    .collect();
+                if let Some(first) = texts.first() {
+                    step.details.push(format!("{label}: {first}"));
+                }
+            }
+        }
+    }
+    step.title = title;
+    step
 }
 
 /// Works out each step's own part of the time, or else of the cost.

@@ -181,6 +181,13 @@ fn takes(ty: &str, kind: Kind) -> Takes {
             "boolean" => Takes::Bool,
             _ => Takes::Text,
         },
+        Kind::MsSql => match word {
+            "tinyint" | "smallint" | "int" | "bigint" | "decimal" | "numeric" | "money"
+            | "smallmoney" | "float" | "real" => Takes::Number,
+            "bit" => Takes::Bool,
+            "binary" | "varbinary" | "image" | "timestamp" | "rowversion" => Takes::Bytes,
+            _ => Takes::Text,
+        },
         Kind::MySql => match word {
             "tinyint" | "smallint" | "mediumint" | "int" | "bigint" | "decimal" | "float"
             | "double" | "year" | "bit" => Takes::Number,

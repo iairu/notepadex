@@ -1,5 +1,5 @@
-//! Beyond Notepad++: View > Database. SQLite files, PostgreSQL and MySQL
-//! servers: their tables in a tree, the rows of a table in a grid, and the
+//! Beyond Notepad++: View > Database. SQLite files, PostgreSQL, MySQL and
+//! SQL Server: their tables in a tree, the rows of a table in a grid, and the
 //! SQL of the document run on them (crate `nex-db`).
 //!
 //! * Ctrl+Shift+Enter in a SQL document runs the selection, or the
@@ -14,6 +14,9 @@
 //!   filtered by the database.
 //! * Cells of a table are typed in, rows added and deleted. Commit Changes
 //!   shows the SQL first, and runs it as a whole or not at all.
+//! * Tables are made and changed in a window, without SQL ([`designer`],
+//!   `nex_db::design`), and shown with their links in a diagram
+//!   ([`diagram`]).
 //! * Export writes the rows as CSV, TSV, JSON, Markdown or INSERT
 //!   statements, to a file, the clipboard or a new document.
 //! * File > Open of a SQLite file opens it here.
@@ -30,7 +33,11 @@ use crate::app::App;
 use egui::Ui;
 
 #[cfg(not(target_arch = "wasm32"))]
+mod designer;
+#[cfg(not(target_arch = "wasm32"))]
 mod desktop;
+#[cfg(not(target_arch = "wasm32"))]
+mod diagram;
 #[cfg(not(target_arch = "wasm32"))]
 mod plan;
 #[cfg(not(target_arch = "wasm32"))]
@@ -50,6 +57,8 @@ pub const CMD_DB_NEW: i32 = 927_304;
 pub const CMD_DB_OPEN_FILE: i32 = 927_305;
 pub const CMD_DB_EXPLAIN: i32 = 927_306;
 pub const CMD_DB_MEASURE: i32 = 927_307;
+pub const CMD_DB_NEW_TABLE: i32 = 927_308;
+pub const CMD_DB_DIAGRAM: i32 = 927_309;
 
 /// Run > SQL.
 pub const MENU: &[(&str, i32)] = &[
@@ -60,12 +69,15 @@ pub const MENU: &[(&str, i32)] = &[
     ("Explain Statement", CMD_DB_EXPLAIN),
     ("Explain and Measure Statement", CMD_DB_MEASURE),
     ("", 0),
+    ("New Table...", CMD_DB_NEW_TABLE),
+    ("Show Database Diagram", CMD_DB_DIAGRAM),
+    ("", 0),
     ("New Connection...", CMD_DB_NEW),
     ("Open SQLite File...", CMD_DB_OPEN_FILE),
 ];
 
 pub fn handles(id: i32) -> bool {
-    (CMD_DATABASE..=CMD_DB_MEASURE).contains(&id)
+    (CMD_DATABASE..=CMD_DB_DIAGRAM).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
