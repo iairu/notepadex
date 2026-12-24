@@ -73,7 +73,8 @@ export async function fetchReleases() {
   }
 }
 
-// The notes of a release: a summary with headings,
+// The notes of a release: a summary with headings
+// (.github/release-notes/README.md),
 // or, until it is written, GitHub's "* Title by @user in https://.../pull/12"
 // lines. Both end with the thank you to the contributors
 // (.github/scripts/release-notes.sh) and "**Full Changelog**: https://...".
