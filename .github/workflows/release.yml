@@ -32,6 +32,10 @@ name: Release
 # here on purpose: whoever controls this repository must not be able to.
 # tools/sign-release.ps1 adds it afterwards, on the developer's computer.
 #
+# The actions of others are fixed to a commit, here and in every other
+# workflow: whoever takes over an action can move its tags, but cannot change
+# a commit. Dependabot (.github/dependabot.yml) proposes the newer ones.
+#
 # If the release for the tag already exists (made by hand with gh, or by an
 # earlier run whose macOS package was cancelled), the publish step adds the
 # package files it is missing and changes nothing else.
@@ -92,7 +96,7 @@ jobs:
       publish: ${{ steps.plan.outputs.publish }}
       tag: ${{ steps.plan.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - id: plan
@@ -129,9 +133,9 @@ jobs:
           echo "::notice::NotepadEX $version from ${sha:0:7} (publish: $publish)"
 
   # Looks for known vulnerabilities in the packages of the release. It takes
-  # about a minute. No other job waits for it: when it finds something, this
-  # run is marked as failed (and GitHub writes an email), but the release
-  # goes out, because the newest version is rarely worse than the one before.
+  # about a minute, while the packages are built. When it finds something, or
+  # cannot run, nothing is signed or published: docs/RELEASING.md says what
+  # to do then.
   packages:
     needs: plan
     if: needs.plan.outputs.publish == 'true'
@@ -150,11 +154,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
       - name: Check the tag matches the version in Cargo.toml
@@ -186,13 +192,14 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
           key: ${{ matrix.target }}
@@ -219,7 +226,7 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
           name: notepadex-${{ matrix.target }}
@@ -237,7 +244,7 @@ jobs:
   # failed jobs again.
   sign-windows:
     name: Sign the Windows packages
-    needs: [plan, package]
+    needs: [plan, packages, package]
     if: needs.plan.outputs.publish == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
     runs-on: windows-latest
     timeout-minutes: 350
@@ -245,7 +252,7 @@ jobs:
       actions: read
       contents: read
     steps:
-      - uses: signpath/github-action-submit-signing-request@v3
+      - uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -274,7 +281,7 @@ jobs:
             $hash = (Get-FileHash "dist/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
             [IO.File]::WriteAllText("$PWD/dist/$file.sha256", "$hash *$file`n")
           }
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-x86_64-pc-windows-msvc
           overwrite: true
@@ -290,11 +297,13 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
           key: linux
@@ -313,7 +322,7 @@ jobs:
         run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
       - name: Package
         run: .github/scripts/package-linux.sh "$version"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-linux-x64
           if-no-files-found: error
@@ -334,13 +343,14 @@ jobs:
     timeout-minutes: 80
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
           key: macos
@@ -357,7 +367,7 @@ jobs:
         run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
       - name: Package
         run: .github/scripts/package-macos.sh "$version"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-macos-universal
           if-no-files-found: error
@@ -372,13 +382,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
           key: web
@@ -398,7 +409,7 @@ jobs:
           mkdir -p dist
           cp -r website/dist/app "dist/$name"
           (cd dist && zip -qr "$name.zip" "$name" && sha256sum "$name.zip" > "$name.zip.sha256" && rm -rf "$name")
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-web
           if-no-files-found: error
@@ -413,20 +424,21 @@ jobs:
     # its packages are left out when its job fails or never gets a runner.
     if: >-
       always() && needs.plan.outputs.publish == 'true' &&
+      needs.packages.result == 'success' &&
       needs.package.result == 'success' && needs.linux.result == 'success' &&
       needs.web.result == 'success' &&
       (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') &&
       (needs.test.result == 'success' || needs.test.result == 'skipped')
-    needs: [plan, test, package, sign-windows, linux, macos, web]
+    needs: [plan, packages, test, package, sign-windows, linux, macos, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.plan.outputs.sha }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: notepadex-*
           merge-multiple: true
