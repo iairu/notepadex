@@ -374,8 +374,10 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
     match bytes {
         Ok(bytes) => save_file(&name, &bytes),
         Err(e) => {
-            app.dialogs
-                .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+            if !crate::lossy_save::ask_again(app, index, &e) {
+                app.dialogs
+                    .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+            }
             return false;
         }
     }
@@ -391,6 +393,12 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
 
 /// File > Save a Copy As.
 pub fn save_copy(app: &mut App) {
+    let index = app.active.min(app.tabs.len() - 1);
+    if app.tabs[index].doc.lost_characters().is_some() {
+        let name = PathBuf::from(app.tabs[index].name());
+        crate::lossy_save::ask(app, index, crate::lossy_save::Then::Copy(name));
+        return;
+    }
     let tab = app.tab();
     if web_fs::in_place() {
         if let Ok(bytes) = tab.doc.file_bytes() {
@@ -411,6 +419,20 @@ pub fn save_copy(app: &mut App) {
             }
         }
     }
+}
+
+/// Saves `bytes` as a copy, asking where; `path` is the name to suggest.
+pub fn write_copy(path: &std::path::Path, bytes: Vec<u8>) -> std::io::Result<()> {
+    let name = path.display().to_string();
+    if web_fs::in_place() {
+        web_fs::save_copy(&name, bytes);
+    } else if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &name) {
+        let name = clean_name(&name);
+        if !name.is_empty() {
+            save_file(&name, &bytes);
+        }
+    }
+    Ok(())
 }
 
 /// Seconds since 1970-01-01 in the user's local time.

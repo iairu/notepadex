@@ -525,6 +525,9 @@ fn write_tab(app: &mut App, index: usize, path: &Path) -> bool {
         crate::csv_view::excel::became(app, index);
     }
     if let Err(e) = result {
+        if crate::lossy_save::ask_again(app, index, &e) {
+            return false;
+        }
         let name = app.tabs[index].full_name();
         app.dialogs
             .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
