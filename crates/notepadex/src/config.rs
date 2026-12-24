@@ -280,6 +280,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| a.npp.docking.floats_value(),
         set: |a, v| a.npp.docking.set_floats(v),
     },
+    // the panels of Notepad++ plugins that are open (Notepad++'s PluginDlg)
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "openPluginPanels",
+        get: |a| a.npp.open_panels_value(),
+        set: |a, v| a.npp.docking.reopen = Some(v.to_string()).filter(|v| !v.is_empty()),
+    },
     // where the panels are docked, or float (crate::dock)
     Setting {
         gui_config: "NotepadEXView",

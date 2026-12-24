@@ -794,6 +794,7 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::Http
         | Panel::Help
         | Panel::Plugin(_)
+        | Panel::Npp(_)
         | Panel::Todo => "IDC_CHECK_PLUGINPANEL",
     }
 }
@@ -803,8 +804,11 @@ pub fn panels_value(app: &App) -> String {
     app.panels
         .open
         .iter()
-        // crate::nexplugins opens these, with their plugin
-        .filter(|p| !matches!(p, crate::panels::Panel::Plugin(_)))
+        // their plugins open these (crate::nexplugins, crate::npp)
+        .filter(|p| {
+            use crate::panels::Panel;
+            !matches!(p, Panel::Plugin(_) | Panel::Npp(_))
+        })
         .map(|p| p.command().to_string())
         .collect::<Vec<_>>()
         .join(" ")
@@ -819,6 +823,20 @@ pub fn panels_restore(app: &mut App, value: &str) {
     );
 }
 
+/// Without a session or in multi-instance mode, a panel comes back only if
+/// it is checked under "Panel State and [-nosession]".
+fn panels_restricted(app: &App) -> bool {
+    let page = app.dialogs.preference_page("Multi-Instance & Date");
+    !app.session.persist || page.radio("IDC_MONOINST_RADIO") != "IDC_MONOINST_RADIO"
+}
+
+/// Whether the panels of Notepad++ plugins open at the last exit come back.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn plugin_panels_kept(app: &App) -> bool {
+    let page = app.dialogs.preference_page("Multi-Instance & Date");
+    !panels_restricted(app) || page.checked("IDC_CHECK_PLUGINPANEL")
+}
+
 /// The first frame: the panels open at the last exit come back. Without a
 /// session (-nosession) or in multi-instance mode, only those checked under
 /// "Panel State and [-nosession]" do, as in Notepad++.
@@ -827,8 +845,7 @@ fn restore_panels(app: &mut App) {
         return;
     };
     let page = app.dialogs.preference_page("Multi-Instance & Date");
-    let restricted =
-        !app.session.persist || page.radio("IDC_MONOINST_RADIO") != "IDC_MONOINST_RADIO";
+    let restricted = panels_restricted(app);
     let wanted: Vec<crate::panels::Panel> = ids
         .into_iter()
         .filter_map(crate::panels::Panel::from_command)
@@ -844,7 +861,10 @@ fn restore_panels(app: &mut App) {
 /// Another profile was picked: its panels take the place of the open ones.
 pub fn replace_panels(app: &mut App) {
     for p in app.panels.open.clone() {
-        app.panels.close(p);
+        // the profile does not say which of the plugins' were open
+        if !matches!(p, crate::panels::Panel::Npp(_)) {
+            app.panels.close(p);
+        }
     }
     restore_panels(app);
 }

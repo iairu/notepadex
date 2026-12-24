@@ -189,6 +189,9 @@ impl App {
     /// on ([`crate::crash`]).
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
         crate::crash::command(id);
+        if crate::npp::intercept(self, id) {
+            return;
+        }
         crate::crash::part("command", || self.run_command_unguarded(ctx, id));
     }
 
