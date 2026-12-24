@@ -280,7 +280,11 @@ fn an_adapter_of_an_extension_on_a_server() {
         let file = nex_core::ssh::local_of(&server, &there.display().to_string());
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::copy(&there, &file).unwrap();
-        let mut ui = Ui::sized(false, &[file.clone()], egui::vec2(1300.0, 1000.0));
+        let mut ui = Ui::sized(
+            false,
+            std::slice::from_ref(&file),
+            egui::vec2(1300.0, 1000.0),
+        );
         let ctx = ui.h.ctx.clone();
         let app = ui.app();
         app.extensions.store.install_dir(&extension, true).unwrap();

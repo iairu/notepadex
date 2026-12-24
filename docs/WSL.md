@@ -43,9 +43,18 @@ translated both ways: the server sees `file:///home/...` and
 `file:///mnt/c/...`, the editor `\\wsl.localhost\<distro>\...` and `C:\...`.
 When a server is missing, the status bar says which one to install in the
 distro (NotepadEX's own downloads are Windows programs, so they are not
-used there). Servers of Zed extensions run on Windows and are not started
-for WSL files. A `command` in `lsp.json` that is a Linux path
+used there). Language servers of Zed extensions run on Windows and are not
+started for WSL files. A `command` in `lsp.json` that is a Linux path
 (`/usr/local/bin/clangd`) is used as it is.
+
+## Debugging and tests
+
+The debugger runs inside the distro for a project there: the debug adapters
+of Zed extensions, the build task of a scenario and your program all start
+in the distro, and breakpoints and stack frames are translated between its
+paths and `\\wsl.localhost\<distro>\...`. The [Test Explorer](TESTS.md)
+finds, runs, measures and debugs the project's tests with the tools
+installed in the distro.
 
 ## Terminal
 

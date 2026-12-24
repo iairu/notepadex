@@ -30,5 +30,6 @@ description: List, run and debug the tests of a project in NotepadEX with cargo 
 <h2>Coverage</h2>
 <p>The <b>Coverage</b> button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, and yellow ones left a branch out. The <b>Coverage</b> tab lists the files. <b>Run &gt; Tests &gt; Show Coverage in Margin</b> hides the strip.</p>
 
-<h2>Remote folders</h2>
-<p>In a folder opened over SSH, and in a <a href="/docs/code/dev-containers/">dev container</a>, the tests run on the server with the tools installed there. They cannot be debugged there. Tests of folders in WSL cannot be run yet, and the web app has no Test Explorer because it cannot start programs.</p>
+<h2>Remote folders, containers and WSL</h2>
+<p>In a folder opened over SSH, in a <a href="/docs/code/dev-containers/">dev container</a> and in a folder of <a href="/docs/code/wsl/">WSL</a>, the tests run there, with the tools installed there, and can be <a href="/docs/code/debugger/#elsewhere">debugged there</a> too. CodeLLDB and js-debug are copied to the server on first use; debugpy and Delve have to be installed on it.</p>
+<p>The web app has no Test Explorer because it cannot start programs.</p>

@@ -30,6 +30,9 @@ description: Open a folder in the Docker or Podman container its devcontainer.js
 <li><b>Ports</b> in <code>forwardPorts</code> can be reached at <code>localhost</code> on your computer. <b>Show Log and Ports</b> lists them, as links. If a number is taken here, the next free one is used.</li>
 </ul>
 
+<h2 data-en>Debug and test in it</h2>
+<p>The <a href="/docs/code/debugger/#elsewhere">debugger</a> and the <a href="/docs/code/test-explorer/">Test Explorer</a> run your program and its tests in the container. Add what they need, such as <code>debugpy</code> for the tests of Python, to <code>postCreateCommand</code>.</p>
+
 <h2>Stop, start and rebuild</h2>
 <ul>
 <li><b>Reopen Folder Locally</b> opens the folder of your computer again and stops the container.</li>
