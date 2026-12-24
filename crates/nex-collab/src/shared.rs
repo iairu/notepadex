@@ -1,7 +1,7 @@
 //! A shared document: the CRDT every participant has of it, and its way
 //! into and out of the document in the editor.
 
-use crate::wire::{version_of, DocId, DocInfo, Op, PersonId, Place, Sel, Version};
+use crate::wire::{lamport, version_of, DocId, DocInfo, Op, PersonId, Place, Sel, Version};
 use nex_core::clock::Lamport;
 use nex_core::panics::quietly;
 use nex_core::text::{Anchor, Bias, Buffer, BufferId, LineEnding, ReplicaId, Rope};
@@ -66,6 +66,31 @@ impl Shared {
             }
         }
         v
+    }
+
+    /// The text as it was at `version`; None while edits of it are not in.
+    pub fn text_at(&self, version: &Version) -> Option<String> {
+        let mut version: nex_core::clock::Global =
+            version.iter().map(|&(by, t)| lamport(by, t)).collect();
+        // the text it began with, unless there was none
+        let (now, base) = (self.buffer.version(), lamport(0, 1));
+        if now.observed(base) {
+            version.observe(base);
+        }
+        now.observed_all(&version)
+            .then(|| self.buffer.rope_for_version(&version).to_string())
+    }
+
+    /// Makes `edits` in a document that is not open here, and has no news;
+    /// returns them, to send.
+    pub fn rewrite(&mut self, edits: &Edits) -> Option<Op> {
+        if edits.is_empty() {
+            return None;
+        }
+        let op = self
+            .buffer
+            .edit(edits.iter().map(|(r, t)| (r.clone(), t.as_str())));
+        Op::from_text(&op)
     }
 
     /// Puts an edit of somebody else in line for the next sync.

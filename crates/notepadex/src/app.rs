@@ -4030,7 +4030,7 @@ impl App {
                     });
                 }
                 // who is in the session: a click opens the Collaborate window
-                if let Some((text, short)) = crate::collab::status_text(self) {
+                if let Some((text, short, command)) = crate::collab::status_text(self) {
                     let layout = |t: String| {
                         let font = FontId::proportional(12.0);
                         ui.painter().layout_no_wrap(t, font, self.theme.text)
@@ -4057,7 +4057,7 @@ impl App {
                         self.theme.text,
                     );
                     if resp.clicked() {
-                        self.pending_commands.push(crate::collab::CMD_WINDOW);
+                        self.pending_commands.push(command);
                     }
                 }
                 #[cfg(not(target_arch = "wasm32"))]
@@ -4734,11 +4734,13 @@ impl App {
                     let Some(mut index) = crate::views::shown_in(self, view) else {
                         continue;
                     };
-                    // a click in another view gives it the focus
+                    // a click in another view gives it the focus, but not one
+                    // on what lies over it: File > Save, picked from the open
+                    // menu, would save the document under the menu
                     let pressed = child.input(|i| {
                         i.pointer.primary_pressed()
                             && i.pointer.interact_pos().is_some_and(|p| inner.contains(p))
-                    });
+                    }) && child.rect_contains_pointer(inner);
                     if pressed && index != self.active {
                         self.activate(index);
                         index = self.active;

@@ -1,5 +1,6 @@
-//! Sound of any sample rate to the 16 kHz the models hear: a windowed sinc
-//! filter, fed in pieces (from the microphone) or at once (from a file).
+//! Sound of any sample rate to the 16 kHz the models hear (and back, for a
+//! voice call): a windowed sinc filter, fed in pieces (from the microphone)
+//! or at once (from a file).
 
 use crate::SAMPLE_RATE;
 
@@ -30,10 +31,15 @@ fn gcd(a: u64, b: u64) -> u64 {
 }
 
 impl Resampler {
+    /// From `rate` to 16 kHz.
     pub fn new(rate: u32) -> Resampler {
-        let rate = rate.max(1);
-        let d = gcd(rate as u64, SAMPLE_RATE as u64);
-        let (up, down) = (SAMPLE_RATE as u64 / d, rate as u64 / d);
+        Resampler::between(rate, SAMPLE_RATE)
+    }
+
+    pub fn between(from: u32, to: u32) -> Resampler {
+        let (from, to) = (from.max(1), to.max(1));
+        let d = gcd(from as u64, to as u64);
+        let (up, down) = (to as u64 / d, from as u64 / d);
         // the lower of the two rates limits what can be kept
         let cut = (up as f64 / down as f64).min(1.0) * 0.95;
         let reach = (WIDTH / cut).ceil() as usize;
@@ -153,6 +159,19 @@ mod tests {
         }
         r.finish(&mut out);
         assert_eq!(out, all(44100, &input));
+    }
+
+    #[test]
+    fn goes_back_up() {
+        for rate in [44100, 48000] {
+            let mut out = Vec::new();
+            let mut r = Resampler::between(16000, rate);
+            r.push(&tone(16000, 440.0), &mut out);
+            r.finish(&mut out);
+            assert!(out.len().abs_diff(rate as usize) <= 3, "{}", out.len());
+            let want = tone(rate, 440.0);
+            assert!((500..rate as usize - 500).all(|i| (out[i] - want[i]).abs() < 0.01));
+        }
     }
 
     #[test]
