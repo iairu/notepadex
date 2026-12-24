@@ -16,7 +16,7 @@ updated: 2026-12-08
 
 <h2 class="heading sub">릴리스 검증</h2>
 <p>설치 프로그램과 zip 등 각 릴리스 파일 옆에는 <code>.sha256</code> 파일이 있습니다. 둘 다 내려받은 뒤 PowerShell에서 다이제스트를 비교하세요.</p>
-<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
 <p>출력이 <code>.sha256</code> 파일의 내용과 같아야 합니다. 릴리스는 아직 코드 서명이 되어 있지 않으며, GPG 릴리스 키도 아직 없습니다.</p>
 
 <h2 class="heading sub">바이너리 번역</h2>

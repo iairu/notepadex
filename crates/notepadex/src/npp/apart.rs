@@ -67,6 +67,8 @@ struct Plugin {
     sci: Vec<HWND>,
     texts: HashMap<usize, Text>,
     pictures: HashMap<usize, Picture>,
+    /// Its panels as it registered them.
+    docked: Vec<DockData>,
 }
 
 thread_local! {
@@ -300,8 +302,12 @@ fn execute(kind: usize, r: &mut Reader) -> Option<Vec<u8>> {
             // SAFETY: the plugin's command.
             unsafe { f() };
         }
-        // SAFETY: a panel of the plugin.
-        kind::CLOSED => unsafe { win::tell_closed(r.number()? as HWND) },
+        kind::DOCKED => {
+            let (client, code) = (r.number()? as HWND, r.number()? as u32);
+            let npp = plugin(|p| p.npp);
+            // SAFETY: a panel of the plugin.
+            unsafe { super::place::tell_here(npp, client, code) };
+        }
         _ => {}
     }
     Some(Vec::new())
@@ -375,19 +381,16 @@ unsafe fn nppm(msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return 0;
             };
             win::dialog_keys_for(d.client, true);
-            let q = Writer::default()
-                .number(ask::DOCK)
-                .number(d.client as isize)
-                .number(d.dlg_id as isize)
-                .number(d.mask as isize)
-                .text(&from_wide(d.name))
-                .text(&from_wide(d.module_name))
-                .text(&if d.mask & win::DWS_ADDINFO != 0 {
-                    from_wide(d.add_info)
-                } else {
-                    String::new()
-                });
-            ask(q).0
+            plugin(|p| {
+                p.docked.retain(|x| x.client != d.client);
+                p.docked.push(*d);
+            });
+            dock(d)
+        }
+        // what the caption says is read again where the plugin keeps it
+        NPPM_DMMUPDATEDISPINFO => {
+            let known = plugin(|p| p.docked.iter().find(|d| d.client == l as HWND).copied());
+            known.map_or(0, |d| dock(&d))
         }
         NPPM_ADDTOOLBARICON_DEPRECATED | NPPM_ADDTOOLBARICON_FORDARKMODE => {
             let icons = l as *const *mut std::ffi::c_void;
@@ -497,6 +500,26 @@ unsafe fn nppm(msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             r
         }
     }
+}
+
+/// Tells NotepadEX of a panel, or what its caption says now.
+///
+/// # Safety
+/// What the panel was registered with is still there, as Notepad++ expects.
+unsafe fn dock(d: &DockData) -> LRESULT {
+    let q = Writer::default()
+        .number(ask::DOCK)
+        .number(d.client as isize)
+        .number(d.dlg_id as isize)
+        .number(d.mask as isize)
+        .text(&from_wide(d.name))
+        .text(&from_wide(d.module_name))
+        .text(&if d.mask & win::DWS_ADDINFO != 0 {
+            from_wide(d.add_info)
+        } else {
+            String::new()
+        });
+    ask(q).0
 }
 
 /// The window procedure of a Scintilla window.

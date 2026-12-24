@@ -30,7 +30,7 @@ pub use asleep::{Bed, Bedding, Packer};
 pub use clock;
 pub use document::{
     set_undo_limit, undo_limit, Change, Document, Edit, Encryption, FileContent, FileFormat,
-    FrozenText, LineMark, Places, SaveMark, Selection, TextState, DEFAULT_UNDO_LIMIT,
+    FrozenText, LineMark, Places, SaveMark, Selection, StepKind, TextState, DEFAULT_UNDO_LIMIT,
 };
 pub use encoding::{
     ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, detect_charset,

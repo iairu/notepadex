@@ -97,6 +97,13 @@ pub struct Docking {
     /// Where each side dock of the panels was drawn this frame: dropped
     /// on one, a pane joins it.
     pub bodies: [Option<Rect>; 4],
+    /// The same of the last frame.
+    drawn: [Option<Rect>; 4],
+    /// Where a pane in a window outside of NotepadEX's (a plugin's panel)
+    /// would dock, while the user moves that window.
+    over: Option<Target>,
+    /// What is lit up as the place a pane goes to.
+    shade: Option<Rect>,
 }
 
 /// Where a dragged pane would go if dropped now.
@@ -416,9 +423,77 @@ impl Docking {
         out.flatten()
     }
 
+    /// The pane being dragged by its caption, and where it is.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn dragged(&self) -> Option<(&str, Rect)> {
+        let drag = self.drag.as_ref().filter(|d| d.moving)?;
+        Some((&drag.key, *self.floats.get(&drag.key)?))
+    }
+
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn shade(&self) -> Option<Rect> {
+        self.shade
+    }
+
+    fn target(&self, key: &str, screen: Rect, p: egui::Pos2) -> Option<Target> {
+        drop_target(screen, p).map(Target::Edge).or_else(|| {
+            self.halves
+                .contains(key)
+                .then(|| half_target(&self.drawn, p))
+                .flatten()
+        })
+    }
+
+    /// The window of pane `key`, one outside of NotepadEX's own, is moved
+    /// with the pointer at `p`: lights up where it would dock.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn window_over(&mut self, key: &str, screen: Rect, p: egui::Pos2) {
+        // it may never have been docked
+        self.halves.insert(key.to_string());
+        self.over = Some(p)
+            .filter(|p| screen.contains(*p))
+            .and_then(|p| self.target(key, screen, p));
+    }
+
+    /// The user let go of that window: docks it if it was over a place.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn window_dropped(&mut self, key: &str) {
+        match self.over.take() {
+            Some(Target::Edge(side)) => self.set_place(key, side),
+            Some(Target::Half(side, second)) => self.set_half(key, side, second),
+            None => {}
+        }
+    }
+
+    fn shade_of(&self, target: Target, screen: Rect) -> Rect {
+        match target {
+            Target::Edge(side) => edge_rect(screen, side),
+            Target::Half(side, second) => {
+                let body = self.drawn[side.index()].unwrap_or(Rect::NOTHING);
+                half_rect(body, side, second)
+            }
+        }
+    }
+
+    fn light_up(&mut self, ctx: &egui::Context, r: Rect, t: &crate::theme::Theme) {
+        self.shade = Some(r);
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Tooltip,
+            egui::Id::unique("dock_target"),
+        ));
+        painter.rect_filled(r, 0.0, t.accent.gamma_multiply(0.25));
+        painter.rect_stroke(r, 0.0, Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
+    }
+
     /// After the panes are drawn: moves the pane being dragged and docks
     /// it where it is dropped.
     pub fn frame_end(&mut self, ctx: &egui::Context, t: &crate::theme::Theme) {
+        self.drawn = std::mem::take(&mut self.bodies);
+        self.shade = None;
+        if let Some(target) = self.over {
+            let r = self.shade_of(target, ctx.content_rect());
+            self.light_up(ctx, r, t);
+        }
         let Some(drag) = self.drag.as_mut() else {
             return;
         };
@@ -447,30 +522,12 @@ impl Docking {
             self.places.insert(key.clone(), Place::Float);
         }
         let screen = ctx.content_rect();
-        let target = drop_target(screen, p).map(Target::Edge).or_else(|| {
-            self.halves
-                .contains(&key)
-                .then(|| half_target(&self.bodies, p))
-                .flatten()
-        });
-        let shade = target.map(|target| match target {
-            Target::Edge(side) => edge_rect(screen, side),
-            Target::Half(side, second) => {
-                let body = self.bodies[side.index()].unwrap_or(Rect::NOTHING);
-                half_rect(body, side, second)
-            }
-        });
-        // drawn again next frame, without the pane being dragged
-        self.bodies = [None; 4];
+        let target = self.target(&key, screen, p);
         if down {
             // where it would dock
-            if let Some(r) = shade {
-                let painter = ctx.layer_painter(egui::LayerId::new(
-                    egui::Order::Tooltip,
-                    egui::Id::unique("dock_target"),
-                ));
-                painter.rect_filled(r, 0.0, t.accent.gamma_multiply(0.25));
-                painter.rect_stroke(r, 0.0, Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
+            if let Some(target) = target {
+                let r = self.shade_of(target, screen);
+                self.light_up(ctx, r, t);
             }
             ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
             ctx.request_repaint();
@@ -690,6 +747,25 @@ mod tests {
         let (a, b) = split_rect(bodies[3].unwrap(), Place::Bottom, 0.25);
         assert_eq!(a.width(), 187.5);
         assert_eq!(b.left(), a.right());
+    }
+
+    #[test]
+    fn a_window_from_outside_docks() {
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), vec2(1000.0, 800.0));
+        let mut d = Docking::default();
+        d.drawn[0] = Some(Rect::from_min_size(pos2(0.0, 100.0), vec2(250.0, 600.0)));
+        d.window_over("npp", screen, pos2(500.0, 400.0));
+        d.window_dropped("npp");
+        assert_eq!(d.place("npp", Place::Float), Place::Float);
+        d.window_over("npp", screen, pos2(150.0, 600.0));
+        d.window_dropped("npp");
+        assert_eq!(d.place("npp", Place::Float), Place::Left);
+        assert!(d.is_second("npp"));
+        // outside of NotepadEX it floats
+        d.set_place("npp", Place::Float);
+        d.window_over("npp", screen, pos2(-20.0, 400.0));
+        d.window_dropped("npp");
+        assert_eq!(d.place("npp", Place::Left), Place::Float);
     }
 
     #[test]

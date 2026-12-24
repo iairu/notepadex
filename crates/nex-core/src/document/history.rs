@@ -433,6 +433,8 @@ impl Document {
         self.clamp_sel();
         self.mergeable = None;
         self.revision += 1;
+        let kind = if redo { StepKind::Redo } else { StepKind::Undo };
+        self.last_step = (self.revision, kind);
 
         let back = Step::new(step.id, sel, inverse.into_iter(), &before);
         self.settled.bytes += back.cost();

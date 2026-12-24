@@ -35,6 +35,9 @@ pub const STATUSBAR_EOF_FORMAT: u32 = 3;
 pub const STATUSBAR_UNICODE_TYPE: u32 = 4;
 pub const STATUSBAR_TYPING_MODE: u32 = 5;
 pub const NPPM_GETMENUHANDLE: u32 = 2049;
+/// Notepad++'s own way to its menu, which some plugins use too
+/// (`NOTEPADPLUS_USER_INTERNAL + 14`).
+pub const NPPM_INTERNAL_GETMENU: u32 = 1038;
 pub const NPPPLUGINMENU: u32 = 0;
 pub const NPPMAINMENU: u32 = 1;
 pub const NPPM_ENCODESCI: u32 = 2050;
