@@ -76,6 +76,8 @@ pub struct ViewState {
     pub rect: Option<RectSel>,
     /// What the mouse drag that is going on does.
     pub drag: Option<DragMode>,
+    /// The last press of the mouse button on the text.
+    pub press: Option<Press>,
     /// Edit > Begin/End Select (in Column Mode): where the first use of
     /// the command left the caret, and whether it was the column one.
     pub begin_select: Option<(usize, bool)>,
@@ -503,8 +505,39 @@ pub enum DragMode {
     Column,
     /// Ctrl+drag (Multi-Editing): extends the selection it added.
     Add,
+    /// A drag from a double click: extends the selection by words.
+    Word,
+    /// A drag from a triple click: extends the selection by lines.
+    Line,
     /// A drag that starts in the selection moves it (Ctrl: copies it).
     Move,
+}
+
+/// A press of the mouse button on the text. The caret moves as the button
+/// goes down, not when it comes back up a tenth of a second later.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Press {
+    pub time: f64,
+    pub at: egui::Pos2,
+    /// 2 is a double click, 3 a triple one.
+    pub count: u8,
+    /// The button is still down.
+    pub down: bool,
+    /// Nothing happened yet: a drag from here means something else than a
+    /// click does, so the release tells.
+    pub waits: bool,
+    /// The word or line it selected, which a drag extends.
+    pub unit: (usize, usize),
+}
+
+impl Press {
+    /// Which click of a row a press at `at` is, after the press `last`.
+    fn count(last: Option<Press>, at: egui::Pos2, time: f64, delay: f64, dist: f32) -> u8 {
+        match last {
+            Some(l) if time - l.time < delay && l.at.distance(at) < dist => (l.count + 1).min(3),
+            _ => 1,
+        }
+    }
 }
 
 /// What a layout was made from: document revision, fold revision, fold
@@ -2712,6 +2745,18 @@ fn show_editor(
         if resp.is_pointer_button_down_on() && ui.input(|i| i.pointer.any_pressed()) {
             view.popups.cancel();
         }
+        // the button went down on the text, in a quick click also up again
+        // (a finger may be about to scroll: a tap counts when it ends)
+        let pressed = !view.touch
+            && (resp.is_pointer_button_down_on() || resp.clicked())
+            && ui.input(|i| i.pointer.primary_pressed());
+        let ended = resp.clicked() || resp.drag_stopped();
+        if let Some(press) = &mut view.press {
+            press.down &= !pressed && (resp.is_pointer_button_down_on() || ended);
+        }
+        // a press that moved the caret is about the text until it ends,
+        // whatever is under the pointer by then
+        let held = view.press.filter(|p| p.down);
         // View > Live Markdown Editing: the lines drawn rendered last frame
         let live_hits = view.live_md.as_ref().map(|l| l.hits.clone());
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
@@ -2753,7 +2798,11 @@ fn show_editor(
             let at = lay.row_of_line(line) + lay.row_count(line) + a.row_at(a.toggle?, note_room);
             (at == row).then_some(line)
         };
-        let note_toggle = resp.interact_pointer_pos().map(flip).and_then(toggle_at);
+        let note_toggle = resp
+            .interact_pointer_pos()
+            .filter(|_| held.is_none())
+            .map(flip)
+            .and_then(toggle_at);
         if hover.is_some_and(|p| !in_margin(p)) {
             let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
             let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
@@ -2771,7 +2820,7 @@ fn show_editor(
         let live_click = resp
             .interact_pointer_pos()
             .map(flip)
-            .filter(|p| !in_margin(*p))
+            .filter(|p| held.is_none() && !in_margin(*p))
             .zip(live_hits.as_ref())
             .and_then(|(p, h)| {
                 let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
@@ -2780,7 +2829,7 @@ fn show_editor(
         let margin_click = resp
             .interact_pointer_pos()
             .map(flip)
-            .filter(|p| in_margin(*p));
+            .filter(|p| held.is_none() && in_margin(*p));
         if note_toggle.is_some() {
             // the caret stays where it is
             if resp.clicked() {
@@ -2850,82 +2899,126 @@ fn show_editor(
             let ctrl = m.command || m.ctrl;
             // Ctrl+click and Ctrl+drag add selections (Multi-Editing)
             let multi = s.multi_editing && ctrl && !m.alt && !view.touch;
+            // which click of a row this one is, by its release
+            let clicks = match () {
+                _ if resp.triple_clicked() => 3,
+                _ if resp.double_clicked() => 2,
+                _ => u8::from(resp.clicked()),
+            };
+            let link = |doc: &Document, view: &ViewState, pos: usize| {
+                (view.wiki_links && crate::wiki::link_at(doc, pos).is_some())
+                    || link_at(doc, pos, pf.links).is_some()
+            };
+            // where to act in this frame, and as which click
+            let mut act = None;
+            if pressed {
+                let at = ui
+                    .input(|i| i.pointer.press_origin())
+                    .map(flip)
+                    .unwrap_or(p);
+                let time = ui.input(|i| i.time);
+                let (delay, dist) = ui.ctx().options(|o| {
+                    let o = &o.input_options;
+                    (o.max_double_click_delay, o.max_click_dist)
+                });
+                let count = Press::count(view.press, at, time, delay, dist).max(clicks);
+                let pos = hit(at, doc);
+                // a press in the selection may drag its text (unless
+                // Preferences > Editing 1 disables it), one on a caret may
+                // take it away and a double click on a link opens it
+                let waits = match count {
+                    1 if multi => doc
+                        .selections()
+                        .iter()
+                        .any(|s| s.is_empty() && s.caret == pos),
+                    1 => drags_text(doc, view, pos, m.alt || m.shift, pf.no_drag_drop),
+                    2 => !multi && link(doc, view, pos),
+                    _ => false,
+                };
+                view.press = Some(Press {
+                    time,
+                    at,
+                    count,
+                    down: true,
+                    waits,
+                    unit: (pos, pos),
+                });
+                if !waits || !resp.is_pointer_button_down_on() {
+                    act = Some((at, count));
+                }
+            } else if clicks > 0 {
+                act = match held {
+                    Some(h) if h.waits || clicks > h.count => Some((h.at, clicks.max(h.count))),
+                    Some(_) => None,
+                    None => Some((p, clicks)),
+                };
+            } else if resp.drag_started() && held.is_none_or(|h| h.waits) {
+                // a drag starts where the button went down
+                let at = ui.input(|i| i.pointer.press_origin()).map(flip);
+                act = Some((held.map(|h| h.at).or(at).unwrap_or(p), 1));
+            }
             if view.touch && resp.long_touched() {
                 let (a, b) = doc.word_at(hit(p, doc));
                 doc.select(a, b);
                 view.rect = None;
-            } else if resp.triple_clicked() {
-                let line = doc.line_of(hit(p, doc));
-                let end = if line + 1 < doc.len_lines() {
-                    doc.line_start(line + 1)
-                } else {
-                    doc.len_chars()
-                };
-                doc.select(doc.line_start(line), end);
-                view.rect = None;
-            } else if resp.double_clicked()
-                && ctrl
-                && !m.alt
-                && !m.shift
-                && delimited_select(doc, view, hit(p, doc), s)
-            {
-                // Ctrl+double click: between the delimiters of Preferences
-                // > Delimiter
-            } else if resp.double_clicked()
-                && !multi
-                && view.wiki_links
-                && crate::wiki::link_at(doc, hit(p, doc)).is_some()
-            {
-                // a double-click on a [[link]] opens the note
-                view.wiki_clicked = Some(hit(p, doc));
-            } else if resp.double_clicked()
-                && !multi
-                && link_at(doc, hit(p, doc), pf.links).is_some()
-            {
-                // a double-click on a link opens it
-                if let Some(url) = link_at(doc, hit(p, doc), pf.links) {
-                    crate::netpath::open_link(ui.ctx(), &url);
-                }
-            } else if resp.double_clicked() {
-                let (a, b) = doc.word_at(hit(p, doc));
-                if multi {
-                    // the word takes the place of the caret the first
-                    // click added
-                    let others = doc.extra.clone();
-                    doc.set_selections(
-                        Selection {
-                            anchor: a,
-                            caret: b,
-                        },
-                        others,
-                    );
-                } else {
-                    doc.select(a, b);
-                    view.rect = None;
-                }
-            } else if resp.drag_started() || resp.clicked() {
-                // a drag starts where the button went down
-                let at = if resp.drag_started() {
-                    ui.input(|i| i.pointer.press_origin())
-                        .map(flip)
-                        .unwrap_or(p)
-                } else {
-                    p
-                };
+            } else if let Some((at, count)) = act {
                 let pos = hit(at, doc);
                 view.desired_col = None;
                 view.lsp.completion = None;
-                // a drag that starts in the selection drags its text
-                // (unless Preferences > Editing 1 disables it)
-                let drags_text = resp.drag_started()
-                    && !pf.no_drag_drop
-                    && !(m.alt || m.shift || multi || view.touch)
-                    && view.rect.is_none()
-                    && !doc.has_multiple()
-                    && !doc.sel.is_empty()
-                    && doc.sel.start() < pos
-                    && pos < doc.sel.end();
-                if drags_text {
+                let mut unit = (pos, pos);
+                if count == 3 {
+                    unit = line_with_end(doc, pos);
+                    doc.select(unit.0, unit.1);
+                    view.rect = None;
+                    view.drag = Some(DragMode::Line);
+                } else if count == 2
+                    && ctrl
+                    && !m.alt
+                    && !m.shift
+                    && delimited_select(doc, view, pos, s)
+                {
+                    // Ctrl+double click: between the delimiters of
+                    // Preferences > Delimiter
+                    unit = (doc.sel.start(), doc.sel.end());
+                    view.drag = Some(DragMode::Word);
+                } else if count == 2
+                    && !multi
+                    && view.wiki_links
+                    && crate::wiki::link_at(doc, pos).is_some()
+                {
+                    // a double-click on a [[link]] opens the note
+                    view.wiki_clicked = Some(pos);
+                } else if let Some(url) = (count == 2 && !multi)
+                    .then(|| link_at(doc, pos, pf.links))
+                    .flatten()
+                {
+                    // a double-click on a link opens it
+                    crate::netpath::open_link(ui.ctx(), &url);
+                } else if count == 2 {
+                    let (a, b) = doc.word_at(pos);
+                    unit = (a, b);
+                    if multi {
+                        // the word takes the place of the caret the first
+                        // click added
+                        let others = doc.extra.clone();
+                        doc.set_selections(
+                            Selection {
+                                anchor: a,
+                                caret: b,
+                            },
+                            others,
+                        );
+                        view.drag = Some(DragMode::Add);
+                    } else {
+                        doc.select(a, b);
+                        view.rect = None;
+                        view.drag = Some(DragMode::Word);
+                    }
+                } else if resp.drag_started()
+                    && !multi
+                    && drags_text(doc, view, pos, m.alt || m.shift, pf.no_drag_drop)
+                {
+                    // a drag that starts in the selection drags its text
                     view.drag = Some(DragMode::Move);
                     view.drop_at = Some(pos);
                 } else if m.alt && !view.touch {
@@ -2948,16 +3041,13 @@ fn show_editor(
                     view.drag = Some(DragMode::Column);
                 } else if multi {
                     view.rect = None;
-                    let caret = Selection {
-                        anchor: pos,
-                        caret: pos,
-                    };
-                    if resp.drag_started() {
-                        doc.add_selection(caret);
+                    // a Ctrl+click on a caret takes it away
+                    if resp.drag_started() || !doc.drop_selection_at(pos) {
+                        doc.add_selection(Selection {
+                            anchor: pos,
+                            caret: pos,
+                        });
                         view.drag = Some(DragMode::Add);
-                    } else if !doc.drop_selection_at(pos) {
-                        // a Ctrl+click on a caret takes it away
-                        doc.add_selection(caret);
                     }
                 } else {
                     view.rect = None;
@@ -2971,14 +3061,21 @@ fn show_editor(
                         let at_end = pos == doc.line_end(doc.line_of(pos));
                         view.virtual_space = (at_end && col > end).then(|| (pos, col - end));
                     }
-                    // Ctrl+click goes to the definition, as in zedex, when
-                    // it does not add a caret
-                    if resp.clicked() && ctrl && !s.multi_editing {
-                        view.lsp.definition_at = Some(pos);
-                    }
                 }
-            } else if resp.dragged() {
+                if let Some(press) = &mut view.press {
+                    press.waits = false;
+                    press.unit = unit;
+                }
+            }
+            // Ctrl+click goes to the definition, as in zedex, when it does
+            // not add a caret
+            if clicks == 1 && ctrl && !m.alt && !s.multi_editing {
+                view.lsp.definition_at = Some(doc.sel.caret);
+            }
+            // a button held down without moving selects nothing
+            if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
                 let pos = hit(p, doc);
+                let unit = view.press.map_or((pos, pos), |h| h.unit);
                 match (view.drag, view.rect) {
                     (Some(DragMode::Column), Some(mut r)) => {
                         r.caret = cell(p, doc);
@@ -2993,6 +3090,19 @@ fn show_editor(
                         };
                         let others = doc.extra.clone();
                         doc.set_selections(main, others);
+                    }
+                    (Some(mode @ (DragMode::Word | DragMode::Line)), _) => {
+                        let (a, b) = match mode {
+                            DragMode::Word => doc.word_at(pos),
+                            _ => line_with_end(doc, pos),
+                        };
+                        if pos < unit.0 {
+                            doc.select(unit.1, a);
+                        } else if pos > unit.1 {
+                            doc.select(unit.0, b);
+                        } else {
+                            doc.select(unit.0, unit.1);
+                        }
                     }
                     _ => doc.set_caret(pos, true),
                 }
@@ -3009,7 +3119,12 @@ fn show_editor(
                     drop_selection(doc, to, m.ctrl || m.command);
                 }
             }
+        }
+        if ended && !resp.is_pointer_button_down_on() {
             view.drag = None;
+            if let Some(press) = &mut view.press {
+                press.down = false;
+            }
         }
         // a right click outside the selection moves the caret there,
         // unless Preferences > Editing 1 keeps the selection
@@ -3040,7 +3155,7 @@ fn show_editor(
         }
         let word = view.spell.context.clone();
         resp.scroll_context_menu(|ui| context_menu(ui, word.as_ref()));
-        if resp.clicked() || resp.drag_started() || resp.long_touched() {
+        if pressed || resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
         // screen readers: what they ask (moving the caret, typing), then
@@ -5862,6 +5977,28 @@ pub fn request_paste(ctx: &egui::Context) {
     ctx.send_viewport_cmd(ViewportCommand::RequestPaste);
 }
 
+/// The line of `pos` with its line end.
+fn line_with_end(doc: &Document, pos: usize) -> (usize, usize) {
+    let line = doc.line_of(pos);
+    let end = if line + 1 < doc.len_lines() {
+        doc.line_start(line + 1)
+    } else {
+        doc.len_chars()
+    };
+    (doc.line_start(line), end)
+}
+
+/// Whether a drag from `pos` drags the selected text; `modified` is with
+/// Alt or Shift, `off` a preference.
+fn drags_text(doc: &Document, view: &ViewState, pos: usize, modified: bool, off: bool) -> bool {
+    !(off || modified || view.touch)
+        && view.rect.is_none()
+        && !doc.has_multiple()
+        && !doc.sel.is_empty()
+        && doc.sel.start() < pos
+        && pos < doc.sel.end()
+}
+
 /// Whether the caret is on at `now` (in seconds), and the milliseconds until
 /// that changes. It is on for `half` ms and off for as long, 0 is always on.
 /// `caret` is the document's revision and the caret in it: one that types or
@@ -6838,5 +6975,180 @@ mod tests {
         }
         assert!(view.visible_lines.0 > 50, "{:?}", view.visible_lines);
         assert_eq!(doc.sel.caret, 0);
+    }
+
+    /// Presses, moves and releases the mouse, one frame each.
+    struct Mouse {
+        ctx: egui::Context,
+        doc: Document,
+        view: ViewState,
+        s: EditorSettings,
+        time: f64,
+    }
+
+    impl Mouse {
+        fn new(text: &str) -> Self {
+            let mut doc = Document::new();
+            doc.insert(text);
+            doc.set_caret(0, false);
+            let mut m = Mouse {
+                ctx: egui::Context::default(),
+                doc,
+                view: ViewState::default(),
+                s: settings(),
+                time: 0.0,
+            };
+            m.frame(0.0, Vec::new());
+            m.frame(0.05, Vec::new());
+            m
+        }
+
+        fn frame(&mut self, after: f64, events: Vec<Event>) {
+            self.time += after;
+            let Mouse {
+                ctx,
+                doc,
+                view,
+                s,
+                time,
+            } = self;
+            draw(ctx, doc, view, s, *time, events);
+        }
+
+        /// The middle of a row at a column (a little right of its edge).
+        fn at(&self, row: usize, col: usize) -> egui::Pos2 {
+            let caret = self.view.caret_rect.expect("the caret is on screen");
+            let text = self.view.text_rect.unwrap();
+            let w = self
+                .ctx
+                .fonts_mut(|f| f.glyph_width(&FontId::monospace(self.s.font_size), 'a'));
+            let (line, c) = line_col(&self.doc, self.doc.sel.caret, 4);
+            pos2(
+                caret.left() + (col as f32 - c as f32) * w + 1.0,
+                (caret.center().y + (row as f32 - line as f32) * caret.height())
+                    .max(text.top() + 1.0),
+            )
+        }
+
+        fn button(&mut self, after: f64, at: egui::Pos2, pressed: bool, modifiers: Modifiers) {
+            let e = Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers,
+            };
+            let keys = Event::ModifiersChanged(modifiers);
+            self.frame(after, vec![keys, Event::PointerMoved(at), e]);
+        }
+    }
+
+    const NONE: Modifiers = Modifiers::NONE;
+
+    #[test]
+    fn the_caret_moves_as_the_button_goes_down() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\nzeta\n");
+        // within a word, further on in the line, on other lines
+        for (row, col, pos) in [(0, 2, 2), (0, 4, 4), (0, 12, 12), (2, 1, 32), (1, 6, 23)] {
+            let at = m.at(row, col);
+            m.frame(1.0, vec![Event::PointerMoved(at)]);
+            m.button(0.05, at, true, NONE);
+            assert_eq!((m.doc.sel.anchor, m.doc.sel.caret), (pos, pos));
+            // it shows there in that very frame
+            let shown = m.view.caret_rect.unwrap();
+            assert!((shown.left() - at.x).abs() < 2.5, "{shown:?} {at:?}");
+            assert!(shown.y_range().contains(at.y));
+            m.button(0.1, at, false, NONE);
+            assert_eq!((m.doc.sel.anchor, m.doc.sel.caret), (pos, pos));
+        }
+    }
+
+    #[test]
+    fn a_second_press_selects_the_word_and_a_third_the_line() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\n");
+        let sel = |m: &Mouse| (m.doc.sel.anchor, m.doc.sel.caret);
+        let at = m.at(0, 7);
+        m.button(1.0, at, true, NONE);
+        m.button(0.05, at, false, NONE);
+        m.button(0.1, at, true, NONE);
+        assert_eq!(sel(&m), (6, 10));
+        m.button(0.05, at, false, NONE);
+        assert_eq!(sel(&m), (6, 10));
+        m.button(0.1, at, true, NONE);
+        assert_eq!(sel(&m), (0, 17));
+        m.button(0.05, at, false, NONE);
+        assert_eq!(sel(&m), (0, 17));
+        // a drag from the second press goes on by words, both ways
+        let at = pos2(at.x, at.y);
+        m.button(1.0, at, true, NONE);
+        m.button(0.05, at, false, NONE);
+        m.button(0.1, at, true, NONE);
+        let to = pos2(at.x + 60.0, at.y);
+        m.frame(0.05, vec![Event::PointerMoved(to)]);
+        assert_eq!(sel(&m).0, 6);
+        assert_eq!(sel(&m).1, 16);
+        let to = pos2(at.x - 40.0, at.y);
+        m.frame(0.05, vec![Event::PointerMoved(to)]);
+        assert_eq!(sel(&m), (10, 0));
+        m.button(0.05, to, false, NONE);
+        assert_eq!(sel(&m), (10, 0));
+    }
+
+    #[test]
+    fn a_press_in_the_selection_waits_for_a_drag() {
+        let mut m = Mouse::new("alpha beta gamma\n");
+        let inside = m.at(0, 8);
+        let after = m.at(0, 16);
+        let sel = |m: &Mouse| (m.doc.sel.anchor, m.doc.sel.caret);
+        m.doc.select(6, 10);
+        m.button(1.0, inside, true, NONE);
+        assert_eq!(sel(&m), (6, 10));
+        m.button(0.1, inside, false, NONE);
+        assert_eq!(sel(&m), (8, 8));
+        m.doc.select(6, 10);
+        m.button(1.0, inside, true, NONE);
+        m.frame(0.05, vec![Event::PointerMoved(after)]);
+        m.button(0.05, after, false, NONE);
+        assert_eq!(m.doc.text(), "alpha  gammabeta\n");
+    }
+
+    #[test]
+    fn drags_and_modified_presses() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\n");
+        let sel = |m: &Mouse| (m.doc.sel.anchor, m.doc.sel.caret);
+        let (a, b, c) = (m.at(0, 2), m.at(0, 12), m.at(1, 3));
+        m.button(1.0, a, true, NONE);
+        // held without moving, it selects nothing
+        m.frame(1.0, Vec::new());
+        assert_eq!(sel(&m), (2, 2));
+        m.frame(0.05, vec![Event::PointerMoved(b)]);
+        assert_eq!(sel(&m), (2, 12));
+        m.button(0.05, b, false, NONE);
+        assert_eq!(sel(&m), (2, 12));
+        // Shift extends on the press
+        m.button(1.0, c, true, Modifiers::SHIFT);
+        assert_eq!(sel(&m), (2, 20));
+        m.button(0.1, c, false, Modifiers::SHIFT);
+        assert_eq!(sel(&m), (2, 20));
+    }
+
+    #[test]
+    fn ctrl_presses_add_and_take_away_carets() {
+        let mut m = Mouse::new("alpha beta gamma\ndelta epsilon\n");
+        m.s.multi_editing = true;
+        let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+        let at = m.at(1, 3);
+        let ctrl_frame = |m: &mut Mouse, after, down| {
+            m.frame(0.0, vec![Event::PointerMoved(at)]);
+            m.button(after, at, down, ctrl);
+        };
+        ctrl_frame(&mut m, 1.0, true);
+        assert_eq!(m.doc.selections().len(), 2);
+        ctrl_frame(&mut m, 0.1, false);
+        assert_eq!(m.doc.selections().len(), 2);
+        ctrl_frame(&mut m, 1.0, true);
+        assert_eq!(m.doc.selections().len(), 2);
+        ctrl_frame(&mut m, 0.1, false);
+        assert_eq!(m.doc.selections().len(), 1);
+        assert_eq!(m.doc.sel.caret, 0);
     }
 }
