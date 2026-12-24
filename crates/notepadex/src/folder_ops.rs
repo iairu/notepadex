@@ -243,7 +243,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
             app.panels.watch.invalidate();
             // open documents follow their file
             if let Action::Rename(from) = &edit.action {
-                follow(app, from, &from.with_file_name(edit.text.trim()));
+                moved(app, from, &from.with_file_name(edit.text.trim()));
             }
             if let Some(p) = open {
                 app.open_path(&p);
@@ -261,17 +261,25 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
 pub fn follow(app: &mut App, from: &Path, to: &Path) {
     // the servers know what else has to change (imports of the file)
     crate::lsp_features::file_renamed(app, from, to);
+    // the paths of tabs can be spelled another way than those of the folder
+    let (real_from, real_to) = (crate::note_links::before(from), crate::wiki::tab_path(to));
     for tab in &mut app.tabs {
         if let Some(p) = &tab.doc.path {
-            if let Ok(rest) = p.strip_prefix(from) {
-                tab.doc.path = Some(if rest.as_os_str().is_empty() {
-                    to.to_path_buf()
-                } else {
-                    to.join(rest)
-                });
+            let moved = crate::note_links::moved_path(p, &real_from, &real_to)
+                .or_else(|| crate::note_links::moved_path(p, from, to));
+            if let Some(moved) = moved {
+                tab.doc.path = Some(moved);
             }
         }
     }
+    crate::replace_files::follow(app, &real_from, &real_to);
+}
+
+/// The user renamed or moved `from` to `to`: open documents follow it, and
+/// so do the links of the notes, once the user has seen which.
+pub fn moved(app: &mut App, from: &Path, to: &Path) {
+    follow(app, from, to);
+    crate::replace_files::update_links(app, from, to);
 }
 
 /// Moves `from` into the folder `to_dir` (copies it, with `copy`), as a
@@ -383,7 +391,7 @@ pub fn drop(app: &mut App, ctx: &egui::Context, d: Drop) {
     match result {
         Ok(Some(to)) => {
             if !d.copy {
-                follow(app, &d.from, &to);
+                moved(app, &d.from, &to);
             }
             app.panels.watch.invalidate();
             let verb = if d.copy { "Copied" } else { "Moved" };

@@ -745,7 +745,7 @@ fn is_url(text: &str) -> bool {
 #[derive(Default)]
 pub struct Boards {
     /// Tabs shown as JSON (by tab id).
-    as_text: HashSet<u64>,
+    pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
 }
 
