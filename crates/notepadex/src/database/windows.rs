@@ -143,12 +143,18 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                         ui.end_row();
                     } else {
                         let hint = match c.ssh.trim() {
+                            "" if c.kind == Kind::MsSql => "localhost, or server\\instance",
                             "" => "localhost",
                             _ => "localhost (as the SSH server sees it)",
                         };
                         text(ui, "Host:", &mut c.host, hint);
                         text(ui, "Port:", &mut e.port, &c.kind.default_port().to_string());
-                        text(ui, "User:", &mut c.user, "");
+                        let hint = if c.kind == Kind::MsSql && cfg!(windows) {
+                            "empty: your Windows account"
+                        } else {
+                            ""
+                        };
+                        text(ui, "User:", &mut c.user, hint);
                         let l = ui.label("Password:");
                         ui.vertical(|ui| {
                             ui.add(

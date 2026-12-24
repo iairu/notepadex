@@ -1,5 +1,5 @@
-//! The databases of NotepadEX's Database panel: SQLite files, PostgreSQL
-//! and MySQL (or MariaDB) servers.
+//! The databases of NotepadEX's Database panel: SQLite files, PostgreSQL,
+//! MySQL (or MariaDB) and SQL Server.
 //!
 //! [`Connection::open`] starts a thread that connects and then does what it
 //! is asked, one thing after the other; the answers come as [`Event`]s, so
@@ -7,8 +7,10 @@
 //! statement that runs.
 
 mod complete;
+pub mod design;
 mod edit;
 mod export;
+mod mssql;
 mod mysql;
 mod pg;
 mod plan;
@@ -36,16 +38,18 @@ pub enum Kind {
     Sqlite,
     Postgres,
     MySql,
+    MsSql,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 3] = [Kind::Sqlite, Kind::Postgres, Kind::MySql];
+    pub const ALL: [Kind; 4] = [Kind::Sqlite, Kind::Postgres, Kind::MySql, Kind::MsSql];
 
     pub fn label(self) -> &'static str {
         match self {
             Kind::Sqlite => "SQLite",
             Kind::Postgres => "PostgreSQL",
             Kind::MySql => "MySQL / MariaDB",
+            Kind::MsSql => "SQL Server",
         }
     }
 
@@ -54,6 +58,7 @@ impl Kind {
             Kind::Sqlite => 0,
             Kind::Postgres => 5432,
             Kind::MySql => 3306,
+            Kind::MsSql => 1433,
         }
     }
 }
@@ -110,12 +115,61 @@ pub struct Config {
     pub ssh: String,
 }
 
+/// The parts of a host as it was typed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct Address<'a> {
+    pub host: &'a str,
+    /// SQL Server's `host\instance`.
+    pub instance: Option<&'a str>,
+    /// SQL Server's `host,port`.
+    pub port: Option<u16>,
+}
+
 impl Config {
     pub fn port(&self) -> u16 {
         if self.port == 0 {
-            self.kind.default_port()
+            let typed = self.address().port;
+            typed.unwrap_or(self.kind.default_port())
         } else {
             self.port
+        }
+    }
+
+    pub(crate) fn address(&self) -> Address<'_> {
+        let host = self.host.trim();
+        if self.kind != Kind::MsSql {
+            return Address {
+                host,
+                ..Default::default()
+            };
+        }
+        let host = host.strip_prefix("tcp:").unwrap_or(host);
+        let (host, port) = match host.rsplit_once(',') {
+            Some((h, p)) => (h.trim(), p.trim().parse().ok()),
+            None => (host, None),
+        };
+        let (host, instance) = match host.split_once('\\') {
+            Some((h, i)) => (h, Some(i)),
+            None => (host, None),
+        };
+        Address {
+            host: match host {
+                "." | "(local)" => "localhost",
+                h => h,
+            },
+            // the instance without a name
+            instance: instance.filter(|i| !i.eq_ignore_ascii_case("MSSQLSERVER")),
+            port,
+        }
+    }
+
+    /// Whether a password is needed: not for a file, nor for the Windows
+    /// account in use.
+    pub fn needs_password(&self) -> bool {
+        match self.kind {
+            Kind::Sqlite => false,
+            Kind::MsSql => !self.user.trim().is_empty(),
+            _ => true,
         }
     }
 
@@ -147,7 +201,7 @@ impl Config {
 
     /// Whether the server is this computer, or the SSH server itself.
     pub fn is_local(&self) -> bool {
-        let h = self.host.trim();
+        let h = self.address().host;
         h.is_empty()
             || h.eq_ignore_ascii_case("localhost")
             || h.starts_with('/')
@@ -370,6 +424,10 @@ trait Backend {
     fn interrupt(&self) -> Interrupt;
     /// Whether the server still answers.
     fn alive(&mut self) -> bool;
+    /// Whether the connection is known to be of no more use.
+    fn broken(&self) -> bool {
+        false
+    }
     /// Whether a transaction is open, where the database says so.
     fn in_transaction(&self) -> Option<bool>;
 }
@@ -380,6 +438,7 @@ fn connect(config: &Config, password: &str, via: Option<u16>) -> Result<Box<dyn 
         Kind::Sqlite => Box::new(sqlite::Sqlite::open(config)?),
         Kind::Postgres => Box::new(pg::Pg::connect(config, password, via)?),
         Kind::MySql => Box::new(mysql::My::connect(config, password, via)?),
+        Kind::MsSql => Box::new(mssql::Ms::connect(config, password, via)?),
     })
 }
 

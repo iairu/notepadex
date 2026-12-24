@@ -180,6 +180,7 @@ pub fn literal(v: &Value, kind: Kind) -> String {
         }
         Value::Number(n) if n.parse::<f64>().is_ok_and(f64::is_finite) => n.clone(),
         Value::Blob(b) if kind == Kind::Postgres => format!("'\\x{}'", hex(b)),
+        Value::Blob(b) if kind == Kind::MsSql => format!("0x{}", hex(b)),
         Value::Blob(b) => format!("X'{}'", hex(b)),
         v => sql::quote_text(&v.to_string(), kind),
     }

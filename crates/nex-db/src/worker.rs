@@ -1,5 +1,6 @@
 //! The thread of a connection.
 
+use crate::design::{self, TableDesign};
 use crate::tunnel::Tunnel;
 use crate::{
     connect, plan, schema, sql, Backend, Columns, Config, Details, Error, Interrupt, Kind, Limit,
@@ -33,6 +34,12 @@ pub enum Event {
         index: usize,
         seconds: f32,
         result: Result<Vec<ResultSet>>,
+    },
+    /// See [`Connection::load_designs`].
+    Designs {
+        schema: String,
+        table: Option<String>,
+        result: Result<Vec<TableDesign>>,
     },
     /// The changes of run `run` were made, or none of them. With them the
     /// server's warnings.
@@ -69,6 +76,11 @@ enum Request {
     Schema,
     Columns,
     Details(String, String),
+    Designs(String, Option<String>),
+    Alter {
+        run: u64,
+        statements: Vec<String>,
+    },
     Run {
         run: u64,
         statements: Vec<String>,
@@ -177,6 +189,12 @@ impl Connection {
             .send(Request::Details(schema.into(), table.into()));
     }
 
+    /// Asks how a table is made, or all those of a schema.
+    pub fn load_designs(&self, schema: &str, table: Option<&str>) {
+        let table = table.map(str::to_string);
+        let _ = self.requests.send(Request::Designs(schema.into(), table));
+    }
+
     /// Runs statements one after the other, up to the first that fails.
     /// Returns the number of the run, which its events carry.
     pub fn run(&mut self, statements: Vec<String>, limit: Limit) -> u64 {
@@ -198,6 +216,19 @@ impl Connection {
         self.last_run += 1;
         self.running = Some(self.last_run);
         let _ = self.requests.send(Request::Apply {
+            run: self.last_run,
+            statements,
+        });
+        self.last_run
+    }
+
+    /// Makes, changes or drops tables ([`crate::design`]): all of it or
+    /// nothing, but in MySQL. Not while a transaction is open. Gives
+    /// [`Event::Applied`], then [`Event::Done`].
+    pub fn alter(&mut self, statements: Vec<String>) -> u64 {
+        self.last_run += 1;
+        self.running = Some(self.last_run);
+        let _ = self.requests.send(Request::Alter {
             run: self.last_run,
             statements,
         });
@@ -294,7 +325,7 @@ impl Worker {
         let mut used = Instant::now();
         while let Ok(request) = requests.recv() {
             // a server closes connections that idle, and a laptop sleeps
-            if used.elapsed() > IDLE && !db.alive() {
+            if (db.broken() || used.elapsed() > IDLE) && !db.alive() {
                 match self.connect() {
                     Ok(new) => {
                         db = new.0;
@@ -320,6 +351,31 @@ impl Worker {
                         schema,
                         table,
                         result,
+                    });
+                }
+                Request::Designs(schema, table) => {
+                    let result = design::load(db.as_mut(), kind, &schema, table.as_deref());
+                    self.send(Event::Designs {
+                        schema,
+                        table,
+                        result,
+                    });
+                }
+                Request::Alter { run, statements } => {
+                    let started = Instant::now();
+                    let open = in_transaction;
+                    let result = alter(db.as_mut(), kind, open, &statements, || {
+                        self.cancelled.load(Ordering::SeqCst) >= run
+                    });
+                    self.send(Event::Applied {
+                        run,
+                        seconds: started.elapsed().as_secs_f32(),
+                        result,
+                    });
+                    in_transaction = db.in_transaction().unwrap_or(in_transaction);
+                    self.send(Event::Done {
+                        run,
+                        in_transaction,
                     });
                 }
                 Request::Apply { run, statements } => {
@@ -418,6 +474,126 @@ impl Worker {
     }
 }
 
+/// The statement that starts a transaction.
+fn begin(kind: Kind) -> &'static str {
+    match kind {
+        // waits for other writers now, not in the middle
+        Kind::Sqlite => "BEGIN IMMEDIATE",
+        Kind::MsSql => "BEGIN TRANSACTION",
+        _ => "BEGIN",
+    }
+}
+
+/// Changes the tables themselves: all the statements are made or none, but
+/// in MySQL, which keeps each of them.
+fn alter(
+    db: &mut dyn Backend,
+    kind: Kind,
+    in_transaction: bool,
+    statements: &[String],
+    stopped: impl Fn() -> bool,
+) -> std::result::Result<Vec<String>, ApplyError> {
+    let none = Limit::rows(1);
+    let plain = |message: &str| ApplyError {
+        index: None,
+        message: message.into(),
+    };
+    if in_transaction {
+        return Err(plain(
+            "A transaction is open. Commit it or roll it back first.",
+        ));
+    }
+    let whole = kind != Kind::MySql;
+    // a table that is made anew is dropped in between: what refers to it
+    // must not notice, and is looked at in the end
+    let lite = kind == Kind::Sqlite;
+    let mut enforced = false;
+    let mut loose = None;
+    if lite {
+        let on = db.query("PRAGMA foreign_keys", none);
+        enforced = on.is_ok_and(|s| {
+            let v = s.first().and_then(|s| s.rows.first());
+            v.is_some_and(|r| r[0] == crate::Value::Int(1))
+        });
+        loose = loose_links(db);
+        db.query("PRAGMA foreign_keys = OFF", none)
+            .map_err(|e| plain(&e.message))?;
+    }
+    let mut messages = Vec::new();
+    let mut run = || {
+        if whole {
+            db.query(begin(kind), none).map_err(|e| plain(&e.message))?;
+        }
+        for (i, text) in statements.iter().enumerate() {
+            let r = if stopped() {
+                Err(Error::new("Stopped."))
+            } else {
+                db.query(text, none)
+            };
+            let sets = r.map_err(|e| {
+                let mut message = if stopped() {
+                    "Stopped.".to_string()
+                } else {
+                    e.message
+                };
+                if !whole && i > 0 {
+                    message.push_str(&format!(
+                        "\nThe statements before it were made ({i}): MySQL cannot undo them."
+                    ));
+                }
+                ApplyError {
+                    index: Some(i),
+                    message,
+                }
+            })?;
+            messages.extend(sets.into_iter().flat_map(|s| s.messages));
+        }
+        if let Some(before) = loose {
+            // (asked of SQLite only: an error would undo everything elsewhere)
+            let after = loose_links(db).unwrap_or(before);
+            if after > before {
+                return Err(plain(&format!(
+                    "{} rows would refer to rows that do not exist.",
+                    after - before
+                )));
+            }
+        }
+        if whole {
+            db.query("COMMIT", none).map_err(|e| plain(&e.message))?;
+        }
+        Ok(())
+    };
+    let mut result = run();
+    if let Err(e) = &mut result {
+        if whole && db.query("ROLLBACK", none).is_err() && db.in_transaction() != Some(false) {
+            // Stop may have hit it
+            if let Err(u) = db.query("ROLLBACK", none) {
+                e.message
+                    .push_str(&format!("\nUndoing the changes failed too: {}", u.message));
+            }
+        }
+    }
+    if lite {
+        let _ = db.query("PRAGMA legacy_alter_table = OFF", none);
+        if enforced {
+            let _ = db.query("PRAGMA foreign_keys = ON", none);
+        }
+    }
+    result.map(|()| messages)
+}
+
+/// The rows of a SQLite file that refer to none.
+fn loose_links(db: &mut dyn Backend) -> Option<i64> {
+    let sets = db.query(
+        "SELECT count(*) FROM pragma_foreign_key_check",
+        Limit::rows(1),
+    );
+    match sets.ok()?.first()?.rows.first()?.first()? {
+        crate::Value::Int(n) => Some(*n),
+        _ => None,
+    }
+}
+
 /// Makes changes to single rows, all of them or none.
 fn apply(
     db: &mut dyn Backend,
@@ -426,7 +602,14 @@ fn apply(
     statements: &[String],
     stopped: impl Fn() -> bool,
 ) -> std::result::Result<Vec<String>, ApplyError> {
-    let (begin, commit, undo) = if in_transaction {
+    let (begin, commit, undo) = if in_transaction && kind == Kind::MsSql {
+        // its savepoints are not released
+        (
+            "SAVE TRANSACTION nex_edit",
+            "",
+            "ROLLBACK TRANSACTION nex_edit",
+        )
+    } else if in_transaction {
         (
             "SAVEPOINT nex_edit",
             "RELEASE SAVEPOINT nex_edit",
@@ -436,7 +619,7 @@ fn apply(
         // waits for other writers now, not in the middle
         ("BEGIN IMMEDIATE", "COMMIT", "ROLLBACK")
     } else {
-        ("BEGIN", "COMMIT", "ROLLBACK")
+        (begin(kind), "COMMIT", "ROLLBACK")
     };
     let none = Limit::rows(1);
     let error = |index, e: Error| ApplyError {
@@ -471,7 +654,9 @@ fn apply(
                 });
             }
         }
-        db.query(commit, none).map_err(|e| error(None, e))?;
+        if !commit.is_empty() {
+            db.query(commit, none).map_err(|e| error(None, e))?;
+        }
         Ok(())
     };
     let Err(mut e) = run() else {
@@ -490,7 +675,7 @@ fn apply(
             for m in sets.into_iter().flat_map(|s| s.messages) {
                 e.message.push_str(&format!("\n{m}"));
             }
-            if in_transaction {
+            if in_transaction && !commit.is_empty() {
                 let _ = db.query(commit, none);
             }
         }
