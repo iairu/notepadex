@@ -518,7 +518,7 @@ pub fn trust(name: &str) -> Trust {
         | "swift" | "toml" | "tsx" | "typescript" | "xml" | "yaml" | "zig" => Trust::Full,
         // text, or checked by the engine that nex-lsp has built in
         "asm" | "batch" | "diff" | "ini" | "jsdoc" | "make" | "markdown" | "markdown-inline"
-        | "regex" | "sas" => Trust::No,
+        | "regex" | "rst" | "sas" | "typst" => Trust::No,
         // too far from the dialects that are written (FORTRAN 77, the
         // directives of Lisp's `format`)
         "commonlisp" | "fortran" => Trust::No,

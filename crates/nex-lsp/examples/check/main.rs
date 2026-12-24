@@ -56,21 +56,9 @@ fn kind(s: &ServerSpec) -> &'static str {
     }
 }
 
-/// The `Language` of a case; those of zedex extensions are made as the
-/// editor makes them.
+/// The `Language` of a case.
 fn language(name: &'static str) -> &'static nex_core::Language {
-    let Some(ext) = name.strip_prefix("ext:") else {
-        return nex_core::lang::by_name(name).expect("a language");
-    };
-    Box::leak(Box::new(nex_core::Language {
-        name,
-        short_name: ext,
-        long_name: ext,
-        lang_type: nex_core::LangType::EXTERNAL,
-        menu_id: None,
-        extensions: &[],
-        lsp_id: ext,
-    }))
+    nex_core::lang::by_name(name).expect("a language")
 }
 
 fn position(text: &str, at: usize) -> Position {
