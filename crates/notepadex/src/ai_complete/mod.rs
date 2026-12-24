@@ -12,6 +12,12 @@
 //! before and after the caret as `prompt` and `suffix`; any other model
 //! gets both in a prompt that asks for the missing text alone.
 //!
+//! "Predict the Next Edit" also looks elsewhere: the edits just made are
+//! kept as diffs ([`history`]), and where they leave something to change
+//! ([`predict`]), the change is offered in its place (`NextEdit` in
+//! editor.rs): Tab goes there, Tab again makes it. Parts of other files
+//! that belong to the text ([`related`]) go with both requests.
+//!
 //! The settings are kept in `aiCompletion.json` in the settings folder
 //! (the browser's storage in the web app). Empty server and model fields
 //! use the Agent Panel's on the desktop. There, a hosted model of the
@@ -19,23 +25,31 @@
 //! chat prompt, like the Ollama models that cannot fill in the middle. The web app talks to Ollama from
 //! the page, so Ollama has to allow the page's origin (`OLLAMA_ORIGINS`).
 
+mod history;
 mod net;
+mod predict;
+mod related;
 
 use crate::app::App;
+use crate::editor::{NextEdit, TextEdit};
 use crate::scroll_menu::UiExt as _;
 use egui::RichText;
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 pub const CMD_TOGGLE: i32 = 904_400;
 pub const CMD_SUGGEST: i32 = 904_401;
 pub const CMD_SETTINGS: i32 = 904_402;
+pub const CMD_PREDICT: i32 = 904_403;
+pub const CMD_NEXT_EDIT: i32 = 904_404;
 
 /// Edit > AI Completion: title, id.
 pub const MENU: &[(&str, i32)] = &[
     ("Completions as You Type", CMD_TOGGLE),
+    ("Predict the Next Edit", CMD_PREDICT),
     ("Suggest Completion", CMD_SUGGEST),
+    ("Suggest Next Edit", CMD_NEXT_EDIT),
     ("AI Completion Settings...", CMD_SETTINGS),
 ];
 
@@ -46,6 +60,14 @@ const PREFIX_CHARS: usize = 6_000;
 const SUFFIX_CHARS: usize = 2_000;
 /// A first request may wait for the model to load.
 const TIMEOUT_MS: u32 = 60_000;
+/// The context window asked of Ollama: its own default can be too small
+/// for the related text, and one size for all requests keeps the model
+/// loaded.
+const NUM_CTX: u32 = 8_192;
+/// The most the diffs of the recent edits take in a prompt.
+const DIFF_CHARS: usize = 3_000;
+/// Larger documents get no predicted edits.
+const PREDICT_MAX_BYTES: usize = 20_000_000;
 
 /// The settings (aiCompletion.json).
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +84,15 @@ pub struct Settings {
     pub delay_ms: u32,
     /// The most lines one completion offers (1: the rest of the line).
     pub max_lines: u32,
+    /// Offer the next edit too, also away from the caret.
+    pub predict: bool,
+    /// The model for that; empty: the one for completions.
+    pub edit_model: String,
+    pub edit_provider: String,
+    /// Send parts of other open files, and edits made in them.
+    pub related: bool,
+    /// Also to a hosted model.
+    pub related_hosted: bool,
 }
 
 impl Default for Settings {
@@ -73,6 +104,11 @@ impl Default for Settings {
             provider: String::new(),
             delay_ms: 400,
             max_lines: 8,
+            predict: true,
+            edit_model: String::new(),
+            edit_provider: String::new(),
+            related: true,
+            related_hosted: false,
         }
     }
 }
@@ -81,17 +117,23 @@ impl Settings {
     pub fn from_json(v: &Value) -> Settings {
         let d = Settings::default();
         let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
+        let b = |k: &str, d: bool| v[k].as_bool().unwrap_or(d);
         let n = |k: &str, d: u32, lo: u32, hi: u32| {
             v[k].as_u64()
                 .map_or(d, |x| x.clamp(lo as u64, hi as u64) as u32)
         };
         Settings {
-            enabled: v["enabled"].as_bool().unwrap_or(d.enabled),
+            enabled: b("enabled", d.enabled),
             url: s("ollamaUrl"),
             model: s("model"),
             provider: s("provider"),
             delay_ms: n("delayMs", d.delay_ms, 100, 3000),
             max_lines: n("maxLines", d.max_lines, 1, 40),
+            predict: b("predictEdits", d.predict),
+            edit_model: s("editModel"),
+            edit_provider: s("editProvider"),
+            related: b("relatedFiles", d.related),
+            related_hosted: b("relatedFilesHosted", d.related_hosted),
         }
     }
 
@@ -103,7 +145,25 @@ impl Settings {
             "provider": self.provider,
             "delayMs": self.delay_ms,
             "maxLines": self.max_lines,
+            "predictEdits": self.predict,
+            "editModel": self.edit_model,
+            "editProvider": self.edit_provider,
+            "relatedFiles": self.related,
+            "relatedFilesHosted": self.related_hosted,
         })
+    }
+
+    /// Whether other files may be sent to a model of `provider`.
+    fn related_to(&self, provider: &str) -> bool {
+        self.related && (provider.is_empty() || self.related_hosted)
+    }
+}
+
+/// `text` with "\n" line breaks.
+fn lf(text: &str) -> String {
+    match text.contains('\r') {
+        true => text.replace("\r\n", "\n").replace('\r', "\n"),
+        false => text.to_string(),
     }
 }
 
@@ -161,6 +221,10 @@ pub struct Around {
     pub suffix: String,
     pub language: String,
     pub file_name: String,
+    /// Parts of other files, and the language's name in `langs.xml` to
+    /// write them as a comment.
+    pub related: Vec<related::Snippet>,
+    pub lang_name: String,
 }
 
 impl Around {
@@ -183,14 +247,18 @@ Match the file's language, style and indentation. If nothing fits, reply with no
 /// The `/api/generate` request for a completion.
 pub fn request_body(model: &str, caps: Caps, around: &Around, max_lines: u32) -> Value {
     let num_predict = (max_lines.max(1) * 40).min(400);
-    let mut options = json!({ "temperature": 0.2, "num_predict": num_predict });
+    let mut options = json!({
+        "temperature": 0.2,
+        "num_predict": num_predict,
+        "num_ctx": NUM_CTX,
+    });
     if max_lines <= 1 {
         options["stop"] = json!(["\n"]);
     }
     let mut body = if caps.insert {
         json!({
             "model": model,
-            "prompt": around.prefix,
+            "prompt": related::as_comment(&around.related, &around.lang_name) + &around.prefix,
             "suffix": around.suffix,
         })
     } else {
@@ -213,8 +281,13 @@ pub fn chat_prompt(around: &Around) -> String {
     } else {
         around.language.clone()
     };
+    let related: String = around
+        .related
+        .iter()
+        .map(|s| format!("From {}, for reference:\n{}\n\n", s.file, s.text))
+        .collect();
     format!(
-        "File: {}\nLanguage: {lang}\n\n{}<CURSOR>{}\n\nThe text to insert at <CURSOR>:",
+        "{related}File: {}\nLanguage: {lang}\n\n{}<CURSOR>{}\n\nThe text to insert at <CURSOR>:",
         if around.file_name.is_empty() {
             "untitled"
         } else {
@@ -251,7 +324,7 @@ fn unwrap_answer(raw: &str) -> String {
 /// caret on its line, and without the line before the caret when a chat
 /// model wrote it again. Empty: nothing to offer.
 pub fn clean(raw: &str, chat: bool, around: &Around, max_lines: u32) -> String {
-    let mut text = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let mut text = lf(raw);
     if chat {
         text = unwrap_answer(&text).replace("<CURSOR>", "");
         let before = around.line_before().trim_start();
@@ -264,6 +337,13 @@ pub fn clean(raw: &str, chat: bool, around: &Around, max_lines: u32) -> String {
     }
     let mut lines: Vec<&str> = text.split('\n').collect();
     lines.truncate(max_lines.max(1) as usize);
+    // up to where it writes again what comes after the caret's line
+    let next = (around.suffix.lines().skip(1).map(str::trim)).find(|l| !l.is_empty());
+    if let Some(next) = next.filter(|l| l.chars().count() > 3) {
+        if let Some(n) = lines.iter().skip(1).position(|l| l.trim() == next) {
+            lines.truncate(n + 1);
+        }
+    }
     let mut out = lines.join("\n").trim_end().to_string();
     let after = around.line_after().trim();
     if !after.is_empty() {
@@ -295,6 +375,26 @@ struct Pending {
     caret: usize,
     chat: bool,
     around: Around,
+    /// A request for the next edit, not for a completion.
+    edit: Option<EditAsk>,
+}
+
+/// What a request for the next edit was made of.
+#[derive(Debug, Clone)]
+struct EditAsk {
+    /// The document's line the excerpt begins with.
+    line: usize,
+    excerpt: String,
+    last: history::Event,
+}
+
+/// What to ask for after a pause, one after the other until one brings
+/// something.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Stage {
+    Complete,
+    /// The next edit, in the n-th excerpt worth trying.
+    Edit(usize),
 }
 
 enum Reply {
@@ -312,9 +412,19 @@ pub struct AiComplete {
     last: Option<(u64, u64, usize)>,
     /// When the last edit was made, while a request waits for the pause.
     edited_at: Option<f64>,
+    /// The caret moved away since then.
+    moved: bool,
     /// Edit > AI Completion > Suggest Completion: ask now.
     forced: bool,
+    /// Suggest Next Edit, likewise.
+    forced_edit: bool,
+    /// What is still to be asked for at the caret.
+    plan: VecDeque<Stage>,
     pending: Option<Pending>,
+    history: history::History,
+    /// The edit elsewhere that a document was last looked through for, by
+    /// tab: once for each.
+    looked: HashMap<u64, String>,
     next_id: u64,
     /// What each model can do, by "server model" (None: being asked).
     caps: HashMap<String, Option<Caps>>,
@@ -338,8 +448,13 @@ impl Default for AiComplete {
             rx,
             last: None,
             edited_at: None,
+            moved: false,
             forced: false,
+            forced_edit: false,
+            plan: VecDeque::new(),
             pending: None,
+            history: Default::default(),
+            looked: HashMap::new(),
             next_id: 1,
             caps: HashMap::new(),
             models: Vec::new(),
@@ -384,6 +499,21 @@ fn server_and_model(app: &mut App, ctx: &egui::Context) -> (String, String) {
     (url, model)
 }
 
+/// The server, provider and model for next edits: its own, else the one
+/// for completions.
+fn edit_model(app: &mut App, ctx: &egui::Context) -> (String, String, String) {
+    let (url, provider, model) = server_provider_model(app, ctx);
+    let s = &app.ai_complete.settings;
+    if s.edit_model.is_empty() {
+        return (url, provider, model);
+    }
+    let own = match crate::platform::IS_WEB || s.edit_provider == "ollama" {
+        true => String::new(),
+        false => s.edit_provider.clone(),
+    };
+    (url, own, s.edit_model.clone())
+}
+
 /// The server, the provider ("" for Ollama) and the model in use.
 fn server_provider_model(app: &mut App, ctx: &egui::Context) -> (String, String, String) {
     let s = &app.ai_complete.settings;
@@ -419,16 +549,26 @@ fn server_provider_model(app: &mut App, ctx: &egui::Context) -> (String, String,
 }
 
 pub fn handles(id: i32) -> bool {
-    (CMD_TOGGLE..=CMD_SETTINGS).contains(&id)
+    (CMD_TOGGLE..=CMD_NEXT_EDIT).contains(&id)
 }
 
 pub fn checked(app: &App, id: i32) -> bool {
-    id == CMD_TOGGLE && app.ai_complete.settings.enabled
+    let s = &app.ai_complete.settings;
+    match id {
+        CMD_TOGGLE => s.enabled,
+        CMD_PREDICT => s.enabled && s.predict,
+        _ => false,
+    }
 }
 
 pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
     use egui::{Key, KeyboardShortcut, Modifiers};
-    (id == CMD_SUGGEST).then(|| KeyboardShortcut::new(Modifiers::ALT, Key::Backslash))
+    let key = match id {
+        CMD_SUGGEST => Key::Backslash,
+        CMD_NEXT_EDIT => Key::F9,
+        _ => return None,
+    };
+    Some(KeyboardShortcut::new(Modifiers::ALT, key))
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -464,9 +604,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             app.ai_complete.settings.enabled = on;
             app.ai_complete.save();
             if !on {
-                for t in &mut app.tabs {
-                    t.view.ghost = None;
-                }
+                drop_offers(app);
             }
             let (_, model) = server_and_model(app, ctx);
             if on && model.is_empty() {
@@ -481,8 +619,35 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 },
             );
         }
-        CMD_SUGGEST => {
-            app.ai_complete.forced = true;
+        CMD_PREDICT => {
+            // it is part of the completions as you type
+            let s = &mut app.ai_complete.settings;
+            let on = !(s.enabled && s.predict);
+            s.predict = on;
+            s.enabled |= on;
+            app.ai_complete.save();
+            if !on {
+                for t in &mut app.tabs {
+                    t.view.next_edit = None;
+                }
+            }
+            let (_, _, model) = edit_model(app, ctx);
+            if on && model.is_empty() {
+                open_window(app, ctx);
+            }
+            app.notify(
+                ctx,
+                if on {
+                    "Next edits are predicted: on"
+                } else {
+                    "Next edits are predicted: off"
+                },
+            );
+        }
+        CMD_SUGGEST | CMD_NEXT_EDIT => {
+            let a = &mut app.ai_complete;
+            a.forced |= id == CMD_SUGGEST;
+            a.forced_edit |= id == CMD_NEXT_EDIT;
             let i = app.active.min(app.tabs.len().saturating_sub(1));
             if let Some(t) = app.tabs.get_mut(i) {
                 t.view.focus = true;
@@ -491,6 +656,17 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_SETTINGS => open_window(app, ctx),
         _ => {}
     }
+}
+
+/// Takes back what is offered in every tab.
+fn drop_offers(app: &mut App) {
+    for t in &mut app.tabs {
+        t.view.ghost = None;
+        t.view.next_edit = None;
+    }
+    let a = &mut app.ai_complete;
+    a.plan.clear();
+    a.history.clear();
 }
 
 fn open_window(app: &mut App, ctx: &egui::Context) {
@@ -533,7 +709,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 && doc.sel.is_empty()
                 && caret > g.at
                 && n < g.text.chars().count())
-            .then(|| doc.slice(g.at, caret));
+            .then(|| lf(&doc.slice(g.at, caret)));
             let view = &mut app.tabs[i].view;
             match typed {
                 Some(t) if g.text.starts_with(&t) => {
@@ -550,15 +726,54 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
 
+    if (app.tabs[i].view.next_edit.as_ref())
+        .is_some_and(|n| !n.live(&app.tabs[di].doc, &app.tabs[i].view))
+    {
+        app.tabs[i].view.next_edit = None;
+    }
+    let ask_next = std::mem::take(&mut app.tabs[i].view.ask_next_edit);
+
     let a = &mut app.ai_complete;
+    // the edits, as they are made
+    if a.settings.enabled {
+        let t = &app.tabs[di];
+        if t.doc.path.as_deref().is_some_and(related::is_secret) || t.doc.is_encrypted() {
+            a.history.pause();
+        } else {
+            a.history.observe(t.id, || t.name(), &t.doc);
+        }
+    }
+    let switched = a.last.is_some_and(|(t, ..)| t != tab_id);
     if a.last != Some(key) {
-        let edited = a.last.is_some_and(|(t, r, _)| t == tab_id && r != revision);
+        let same = a.last.filter(|(t, ..)| *t == tab_id).map(|(_, r, _)| r);
         a.last = Some(key);
-        a.edited_at = (edited && !typed_over).then_some(now);
+        if same == Some(revision) {
+            // only the caret moved: nothing to complete there, but the edit
+            // still leads somewhere
+            a.plan.retain(|s| *s != Stage::Complete);
+            if a.edited_at.is_some() {
+                a.edited_at = Some(now);
+                a.moved = true;
+            }
+        } else {
+            a.plan.clear();
+            a.moved = false;
+            a.edited_at = (same.is_some() && !typed_over).then_some(now);
+        }
     }
     if !a.settings.enabled {
         a.edited_at = None;
     }
+    if ask_next && a.settings.enabled && a.settings.predict {
+        // a predicted edit was made: the one after it
+        a.edited_at = None;
+        a.plan = [Stage::Edit(0), Stage::Edit(1)].into();
+    }
+    let on = a.settings.enabled && a.settings.predict;
+    if switched && on && left_something(app, i, di) {
+        app.ai_complete.edited_at = Some(now);
+    }
+    let a = &mut app.ai_complete;
     let due = match a.edited_at {
         Some(t) => {
             let wait = a.settings.delay_ms as f64 / 1000.0 - (now - t);
@@ -571,19 +786,52 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
         None => false,
     };
-    let forced = a.forced;
-    if !(due || forced) || a.pending.is_some() {
+    let forced = a.forced || a.forced_edit;
+    if a.pending.is_some() {
         return;
     }
-    a.edited_at = None;
-    a.forced = false;
+    let view = &app.tabs[i].view;
+    if due && !forced && (view.lsp.completion.is_some() || view.popups.list.is_some()) {
+        // a list is open at the caret: once it closes
+        return;
+    }
+    if forced {
+        a.plan = match std::mem::take(&mut a.forced_edit) {
+            true => [Stage::Edit(0), Stage::Edit(1)].into(),
+            false => [Stage::Complete].into(),
+        };
+        a.forced = false;
+    } else if due {
+        let doc_tab = app.tabs[di].id;
+        let last = match a.settings.predict {
+            true => a.history.last_event(),
+            false => None,
+        };
+        a.plan = match last {
+            None if a.moved => VecDeque::new(),
+            None => [Stage::Complete].into(),
+            // edited in another file, and now here
+            Some(e) if e.tab != doc_tab => [Stage::Edit(0)].into(),
+            Some(_) if a.moved => [Stage::Edit(0), Stage::Edit(1)].into(),
+            Some(e) if predict::rewrote(&e) => {
+                [Stage::Edit(0), Stage::Edit(1), Stage::Complete].into()
+            }
+            Some(_) => [Stage::Complete, Stage::Edit(0)].into(),
+        };
+    }
+    if due || forced {
+        a.edited_at = None;
+    }
+    if a.plan.is_empty() {
+        return;
+    }
 
     // what the caret stands in
     let view = &app.tabs[i].view;
     let doc = &app.tabs[di].doc;
     let focused = ctx.memory(|m| m.has_focus(egui::Id::unique(("editor", tab_id))));
     let line = doc.line_of(caret);
-    let line_after = doc.slice(caret, doc.line_end(line));
+    let fits = fits_at(&doc.slice(caret, doc.line_end(line)));
     let can = !view.read_only
         && doc.sel.is_empty()
         && !doc.has_multiple()
@@ -592,137 +840,373 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         && view.lsp.completion.is_none()
         && view.popups.list.is_none()
         && view.ghost.is_none()
-        && fits_at(&line_after);
+        && view.next_edit.is_none();
     if !can || !(focused || forced) {
+        app.ai_complete.plan.clear();
         if forced && !can {
             app.notify(ctx, "AI completion: nothing to complete at the caret");
         }
         return;
     }
-    let from = caret.saturating_sub(PREFIX_CHARS);
-    let to = (caret + SUFFIX_CHARS).min(doc.len_chars());
-    let around = Around {
-        prefix: doc.slice(from, caret).replace('\r', "\n"),
-        suffix: doc.slice(caret, to).replace('\r', "\n"),
-        language: crate::lsp::language_of(app, i).short_name.to_string(),
-        file_name: app.tabs[di].name(),
-    };
-    let (url, provider, model) = server_provider_model(app, ctx);
-    if model.is_empty() {
-        tell(
-            app,
-            ctx,
-            "Choose a model in Edit > AI Completion > AI Completion Settings (ollama pull qwen2.5-coder if there is none).".into(),
-        );
-        return;
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    if !provider.is_empty() {
-        return ask_hosted(app, ctx, &provider, &model, tab_id, revision, caret, around);
-    }
-    #[cfg(target_arch = "wasm32")]
-    let _ = provider;
-    let a = &mut app.ai_complete;
-    let caps_key = format!("{url} {model}");
-    let caps = match a.caps.get(&caps_key) {
-        Some(Some(c)) => *c,
-        Some(None) => {
-            // asked; try again once it answers
-            a.forced = forced;
-            a.edited_at = (!forced).then_some(now);
-            return;
+    while let Some(stage) = app.ai_complete.plan.pop_front() {
+        let sent = match stage {
+            Stage::Complete if !fits => {
+                if forced {
+                    app.notify(ctx, "AI completion: nothing to complete at the caret");
+                }
+                Sent::Nothing
+            }
+            Stage::Complete => ask_completion(app, ctx, i, di),
+            Stage::Edit(n) => ask_edit(app, ctx, i, di, n),
+        };
+        match sent {
+            Sent::Asked => return,
+            Sent::Nothing => {}
+            Sent::Wait => {
+                // the plan goes on once the server answers
+                app.ai_complete.plan.push_front(stage);
+                return;
+            }
         }
-        None => {
-            a.caps.insert(caps_key.clone(), None);
-            let tx = a.tx.clone();
-            let wake = ctx.clone();
-            let body = json!({ "model": model }).to_string();
-            net::send(format!("{url}/api/show"), Some(body), 15_000, move |r| {
-                let _ = tx.send(Reply::Show(caps_key, r));
-                wake.request_repaint();
-            });
-            a.forced = forced;
-            a.edited_at = (!forced).then_some(now);
-            return;
-        }
-    };
-    let body = request_body(&model, caps, &around, a.settings.max_lines);
-    let id = a.next_id;
-    a.next_id += 1;
-    a.pending = Some(Pending {
-        id,
-        tab_id,
-        revision,
-        caret,
-        chat: !caps.insert,
-        around,
-    });
-    let tx = a.tx.clone();
-    let wake = ctx.clone();
-    net::send(
-        format!("{url}/api/generate"),
-        Some(body.to_string()),
-        TIMEOUT_MS,
-        move |r| {
-            let _ = tx.send(Reply::Complete(id, r));
-            wake.request_repaint();
-        },
-    );
+    }
+    if forced && app.ai_complete.error.is_none() && fits {
+        app.notify(ctx, "No edit to predict: nothing was changed lately");
+    }
 }
 
-/// Asks a hosted model of the Agent Panel's providers, with the chat
-/// prompt.
-#[cfg(not(target_arch = "wasm32"))]
-#[allow(clippy::too_many_arguments)]
-fn ask_hosted(
-    app: &mut App,
-    ctx: &egui::Context,
-    provider: &str,
-    model: &str,
-    tab_id: u64,
-    revision: u64,
-    caret: usize,
-    around: Around,
-) {
-    use crate::agent::providers::{self, ChatRequest, Provider};
-    let provider = Provider::from_id(provider);
-    let info = app
-        .agent
-        .models
-        .iter()
-        .find(|m| m.provider == provider && m.name == model)
-        .cloned();
+/// What became of a request.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Sent {
+    Asked,
+    /// There is nothing to ask.
+    Nothing,
+    /// The server is still asked what the model can do.
+    Wait,
+}
+
+/// Whether document `di`, just come to, names what was edited in another
+/// file before; once for each edit.
+fn left_something(app: &mut App, i: usize, di: usize) -> bool {
+    let doc = &app.tabs[di].doc;
+    if doc.is_asleep() || doc.is_outside() || doc.len_bytes() > related::MAX_BYTES {
+        return false;
+    }
     let a = &mut app.ai_complete;
-    let req = ChatRequest {
-        provider,
-        model: model.to_string(),
-        messages: vec![
-            json!({ "role": "system", "content": SYSTEM }),
-            json!({ "role": "user", "content": chat_prompt(&around) }),
-        ],
-        think: Some(false),
-        max_tokens: (a.settings.max_lines.max(1) as u64 * 40).min(400),
-        info,
+    let (id, tab) = (app.tabs[i].id, app.tabs[di].id);
+    let Some(last) = a.history.last_event().filter(|e| e.tab != tab) else {
+        return false;
+    };
+    if a.looked.get(&id) == Some(&last.diff) {
+        return false;
+    }
+    let text = doc.rope().to_string();
+    let here: HashSet<&str> = predict::names(&text).collect();
+    let found = (last.removed.iter().chain(&last.added))
+        .flat_map(|l| predict::names(l))
+        .any(|n| n.len() > 2 && here.contains(n));
+    if found {
+        a.looked.insert(id, last.diff);
+    }
+    found
+}
+
+/// Where to look for text that belongs to `text`, which stands in
+/// document `di`.
+fn sources(app: &App, di: usize, text: String) -> related::Sources {
+    let own = &app.tabs[di];
+    let mut out = related::Sources {
+        text,
         ..Default::default()
     };
-    let id = a.next_id;
-    a.next_id += 1;
-    a.pending = Some(Pending {
-        id,
-        tab_id,
-        revision,
-        caret,
-        chat: true,
-        around,
+    for t in &app.tabs {
+        if let Some(p) = &t.doc.path {
+            out.skip.push(p.clone());
+        }
+        let d = &t.doc;
+        let usable = t.id != own.id
+            && !t.split.shadow
+            && !d.is_asleep()
+            && !d.is_outside()
+            && !d.is_encrypted()
+            && d.len_bytes() <= related::MAX_BYTES
+            && !d.path.as_deref().is_some_and(related::is_secret);
+        if usable && out.open.len() < 20 {
+            out.open.push((t.name(), d.frozen_text()));
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(p) = &own.doc.path {
+        // the copy of a file on a server stands alone in its folder
+        if crate::sftp::url_of(p).is_none() {
+            out.folder = p.parent().map(|d| d.to_path_buf());
+        }
+    }
+    out
+}
+
+fn no_model(app: &mut App, ctx: &egui::Context) -> Sent {
+    tell(
+        app,
+        ctx,
+        "Choose a model in Edit > AI Completion > AI Completion Settings (ollama pull qwen2.5-coder if there is none).".into(),
+    );
+    app.ai_complete.plan.clear();
+    Sent::Nothing
+}
+
+/// Asks for a completion at the caret.
+fn ask_completion(app: &mut App, ctx: &egui::Context, i: usize, di: usize) -> Sent {
+    let (url, provider, model) = server_provider_model(app, ctx);
+    if model.is_empty() {
+        return no_model(app, ctx);
+    }
+    let caps = match capabilities(app, ctx, &url, &provider, &model) {
+        Some(c) => c,
+        None => return Sent::Wait,
+    };
+    let doc = &app.tabs[di].doc;
+    let caret = doc.sel.caret;
+    let from = caret.saturating_sub(PREFIX_CHARS);
+    let to = (caret + SUFFIX_CHARS).min(doc.len_chars());
+    let language = crate::lsp::language_of(app, i);
+    let around = Around {
+        prefix: lf(&doc.slice(from, caret)),
+        suffix: lf(&doc.slice(caret, to)),
+        language: language.short_name.to_string(),
+        file_name: app.tabs[di].name(),
+        related: Vec::new(),
+        lang_name: language.name.to_string(),
+    };
+    let sources = app.ai_complete.settings.related_to(&provider).then(|| {
+        let near = |t: &str, n: usize| {
+            t.chars()
+                .skip(t.chars().count().saturating_sub(n))
+                .collect()
+        };
+        let before: String = near(&around.prefix, 2_000);
+        let after: String = around.suffix.chars().take(500).collect();
+        sources(app, di, before + &after)
     });
+    let max_lines = app.ai_complete.settings.max_lines;
+    let mut full = around.clone();
+    let hosted = !provider.is_empty();
+    let name = model.clone();
+    let make = move || {
+        full.related = sources.map(|s| s.find()).unwrap_or_default();
+        match hosted {
+            true => chat_prompt(&full),
+            false => request_body(&name, caps, &full, max_lines).to_string(),
+        }
+    };
+    let ask = Ask {
+        url,
+        provider,
+        model,
+        system: SYSTEM,
+        max_tokens: (max_lines.max(1) as u64 * 40).min(400),
+    };
+    let pending = Pending {
+        id: 0,
+        tab_id: app.tabs[i].id,
+        revision: app.tabs[di].doc.revision(),
+        caret,
+        chat: hosted || !caps.insert,
+        around,
+        edit: None,
+    };
+    send(app, ctx, ask, pending, make);
+    Sent::Asked
+}
+
+/// Asks for the next edit, in the `n`-th excerpt worth trying.
+fn ask_edit(app: &mut App, ctx: &egui::Context, i: usize, di: usize, n: usize) -> Sent {
+    let (url, provider, model) = edit_model(app, ctx);
+    if model.is_empty() {
+        return no_model(app, ctx);
+    }
+    let tab = app.tabs[di].id;
+    let others = app.ai_complete.settings.related_to(&provider);
+    let mut events = app.ai_complete.history.events();
+    // edits in other files are parts of other files
+    events.retain(|e| others || e.tab == tab);
+    let doc = &app.tabs[di].doc;
+    let Some(last) = events.last().cloned() else {
+        return Sent::Nothing;
+    };
+    if doc.is_outside() || doc.is_asleep() || doc.len_bytes() > PREDICT_MAX_BYTES {
+        return Sent::Nothing;
+    }
+    let caret_line = doc.line_of(doc.sel.caret);
+    let first = caret_line.saturating_sub(predict::REACH);
+    let end = (caret_line + predict::REACH).min(doc.len_lines());
+    let text = {
+        let to = if end >= doc.len_lines() {
+            doc.len_chars()
+        } else {
+            doc.line_end(end - 1)
+        };
+        let bytes = doc.char_to_offset(doc.line_start(first))..doc.char_to_offset(to);
+        doc.rope().slice(bytes).to_string()
+    };
+    let lines: Vec<&str> = text
+        .split('\n')
+        .map(|l| l.strip_suffix('\r').unwrap_or(l))
+        .collect();
+    let here = last.tab == tab;
+    let excerpts = predict::excerpts(&lines, caret_line - first, &last, here);
+    let Some(range) = excerpts.get(n).cloned() else {
+        return Sent::Nothing;
+    };
+    let excerpt = lines[range.clone()].join("\n");
+    let caps = match capabilities(app, ctx, &url, &provider, &model) {
+        Some(c) => c,
+        None => return Sent::Wait,
+    };
+    let sources = others.then(|| {
+        let mut words = excerpt.clone();
+        for l in &last.added {
+            words.push('\n');
+            words += l;
+        }
+        sources(app, di, words)
+    });
+    let events = predict::recent(events, DIFF_CHARS);
+    let file = app.tabs[di].name();
+    let language = crate::lsp::language_of(app, i).short_name;
+    // the excerpt again, and some more for what the edit adds
+    let max_tokens = (excerpt.len() as u64 / 2 + 150).min(1_600);
+    let hosted = !provider.is_empty();
+    let (name, shown) = (model.clone(), excerpt.clone());
+    let make = move || {
+        let related = sources.map(|s| s.find()).unwrap_or_default();
+        let prompt = predict::prompt(&file, language, &related, &events, &shown);
+        if hosted {
+            return prompt;
+        }
+        let mut body = json!({
+            "model": name,
+            "system": predict::SYSTEM,
+            "prompt": prompt,
+            "stream": false,
+            "keep_alive": "30m",
+            "options": { "temperature": 0.0, "num_predict": max_tokens, "num_ctx": NUM_CTX },
+        });
+        if caps.thinking {
+            body["think"] = json!(false);
+        }
+        body.to_string()
+    };
+    let ask = Ask {
+        url,
+        provider,
+        model,
+        system: predict::SYSTEM,
+        max_tokens,
+    };
+    let doc = &app.tabs[di].doc;
+    let pending = Pending {
+        id: 0,
+        tab_id: app.tabs[i].id,
+        revision: doc.revision(),
+        caret: doc.sel.caret,
+        chat: true,
+        around: Around::default(),
+        edit: Some(EditAsk {
+            line: first + range.start,
+            excerpt,
+            last,
+        }),
+    };
+    send(app, ctx, ask, pending, make);
+    Sent::Asked
+}
+
+/// What a model can do; None while its server is asked.
+fn capabilities(
+    app: &mut App,
+    ctx: &egui::Context,
+    url: &str,
+    provider: &str,
+    model: &str,
+) -> Option<Caps> {
+    if !provider.is_empty() {
+        return Some(Caps::default());
+    }
+    let a = &mut app.ai_complete;
+    let caps_key = format!("{url} {model}");
+    if let Some(known) = a.caps.get(&caps_key) {
+        return *known;
+    }
+    a.caps.insert(caps_key.clone(), None);
     let tx = a.tx.clone();
     let wake = ctx.clone();
-    std::thread::spawn(move || {
-        // in the shape of Ollama's /api/generate answer
-        let r = providers::complete(req).map(|text| json!({ "response": text }).to_string());
-        let _ = tx.send(Reply::Complete(id, r));
+    let body = json!({ "model": model }).to_string();
+    net::send(format!("{url}/api/show"), Some(body), 15_000, move |r| {
+        let _ = tx.send(Reply::Show(caps_key, r));
         wake.request_repaint();
     });
+    None
+}
+
+/// Who is asked.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+struct Ask {
+    url: String,
+    provider: String,
+    model: String,
+    system: &'static str,
+    max_tokens: u64,
+}
+
+/// Sends a request. `make` gives its body (of a hosted model: the prompt);
+/// it may read files, and runs on the request's thread on the desktop.
+fn send(
+    app: &mut App,
+    ctx: &egui::Context,
+    ask: Ask,
+    pending: Pending,
+    make: impl FnOnce() -> String + Send + 'static,
+) {
+    let a = &mut app.ai_complete;
+    let id = a.next_id;
+    a.next_id += 1;
+    a.pending = Some(Pending { id, ..pending });
+    let tx = a.tx.clone();
+    let wake = ctx.clone();
+    let done = move |r| {
+        let _ = tx.send(Reply::Complete(id, r));
+        wake.request_repaint();
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    if !ask.provider.is_empty() {
+        // a hosted model of the Agent Panel's providers
+        use crate::agent::providers::{self, ChatRequest, Provider};
+        let provider = Provider::from_id(&ask.provider);
+        let info = app
+            .agent
+            .models
+            .iter()
+            .find(|m| m.provider == provider && m.name == ask.model)
+            .cloned();
+        std::thread::spawn(move || {
+            let req = ChatRequest {
+                provider,
+                model: ask.model,
+                messages: vec![
+                    json!({ "role": "system", "content": ask.system }),
+                    json!({ "role": "user", "content": make() }),
+                ],
+                think: Some(false),
+                max_tokens: ask.max_tokens,
+                info,
+                ..Default::default()
+            };
+            // in the shape of Ollama's /api/generate answer
+            done(providers::complete(req).map(|text| json!({ "response": text }).to_string()));
+        });
+        return;
+    }
+    net::send_made(format!("{}/api/generate", ask.url), make, TIMEOUT_MS, done);
 }
 
 /// An error: in the settings window, and once on the status bar.
@@ -764,7 +1248,7 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
             Err(e) => {
                 app.ai_complete.caps.remove(&key);
                 app.ai_complete.edited_at = None;
-                app.ai_complete.forced = false;
+                app.ai_complete.plan.clear();
                 tell(app, ctx, e);
             }
         },
@@ -772,24 +1256,63 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
             let Some(p) = app.ai_complete.pending.take_if(|p| p.id == id) else {
                 return;
             };
-            let raw = match r.and_then(|t| {
-                serde_json::from_str::<Value>(&t)
-                    .map(|v| v["response"].as_str().unwrap_or_default().to_string())
-                    .map_err(|e| e.to_string())
-            }) {
-                Ok(raw) => raw,
-                Err(e) => return tell(app, ctx, e),
+            let v = match r
+                .and_then(|t| serde_json::from_str::<Value>(&t).map_err(|e| e.to_string()))
+            {
+                Ok(v) => v,
+                Err(e) => {
+                    app.ai_complete.plan.clear();
+                    return tell(app, ctx, e);
+                }
             };
+            let raw = v["response"].as_str().unwrap_or_default();
             app.ai_complete.error = None;
             app.ai_complete.error_told = false;
-            let text = clean(&raw, p.chat, &p.around, app.ai_complete.settings.max_lines);
+            // what is left of the plan, if this brought nothing
+            ctx.request_repaint();
             let Some(i) = app.tabs.iter().position(|t| t.id == p.tab_id) else {
                 return;
             };
             let di = crate::views::document_index(app, i);
             let doc = &app.tabs[di].doc;
             // the document moved on: the next pause asks again
-            if text.is_empty() || doc.revision() != p.revision || doc.sel.caret != p.caret {
+            let caret = doc.sel.caret;
+            if doc.revision() != p.revision || (caret != p.caret && p.edit.is_none()) {
+                return;
+            }
+            if let Some(ask) = &p.edit {
+                let cut = v["done_reason"] == "length";
+                let hunks = predict::hunks(&ask.excerpt, raw, cut, &ask.last);
+                let mut edits: Vec<TextEdit> =
+                    hunks.iter().map(|h| edit_of(doc, ask.line, h)).collect();
+                // from the caret on, then those before it
+                edits.sort_by_key(|e| (e.end < caret, e.start));
+                if edits.is_empty() {
+                    return;
+                }
+                let edit = edits.remove(0);
+                let line_after = doc.slice(caret, doc.line_end(doc.line_of(caret)));
+                let view = &mut app.tabs[i].view;
+                if edit.start == edit.end && edit.start == caret && fits_at(&line_after) {
+                    // at the caret: as a completion
+                    view.ghost = Some(crate::editor::Ghost {
+                        at: caret,
+                        revision: p.revision,
+                        text: edit.text,
+                    });
+                } else {
+                    view.next_edit = Some(NextEdit {
+                        edit,
+                        more: edits,
+                        revision: p.revision,
+                        caret,
+                    });
+                }
+                app.ai_complete.plan.clear();
+                return;
+            }
+            let text = clean(raw, p.chat, &p.around, app.ai_complete.settings.max_lines);
+            if text.is_empty() {
                 return;
             }
             app.tabs[i].view.ghost = Some(crate::editor::Ghost {
@@ -797,8 +1320,83 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
                 revision: p.revision,
                 text,
             });
-            ctx.request_repaint();
+            app.ai_complete.plan.clear();
         }
+    }
+}
+
+/// A change of an excerpt's lines, which begins at line `first` of `doc`,
+/// as the least change of the document: whole words of a line.
+fn edit_of(doc: &nex_core::Document, first: usize, h: &predict::Hunk) -> TextEdit {
+    let (a, b) = (first + h.at.start, first + h.at.end);
+    let text = h.new.join("\n");
+    let start_of = |line: usize| match line < doc.len_lines() {
+        true => doc.line_start(line),
+        false => doc.len_chars(),
+    };
+    if a == b {
+        // lines put in: at the caret if it is at the end of the line before
+        if a > 0 && doc.line_end(a - 1) == doc.sel.caret || a >= doc.len_lines() {
+            let at = doc.line_end(a.max(1) - 1);
+            return TextEdit {
+                start: at,
+                end: at,
+                text: format!("\n{text}"),
+            };
+        }
+        return TextEdit {
+            start: start_of(a),
+            end: start_of(a),
+            text: text + "\n",
+        };
+    }
+    if h.new.is_empty() {
+        return TextEdit {
+            start: start_of(a),
+            end: start_of(b),
+            text,
+        };
+    }
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let chars = |l: &str| l.chars().collect::<Vec<char>>();
+    let line = |l: usize| chars(&doc.slice(doc.line_start(l), doc.line_end(l)));
+    let (old_first, old_last) = (line(a), line(b - 1));
+    let (new_first, new_last) = (chars(&h.new[0]), chars(h.new.last().unwrap()));
+    let same = |x: &[char], y: &[char]| x.iter().zip(y).take_while(|(x, y)| x == y).count();
+    let mut head = same(&old_first, &new_first);
+    let back = |v: &[char]| v.iter().rev().copied().collect::<Vec<char>>();
+    let mut tail = same(&back(&old_last), &back(&new_last));
+    if b - a == 1 {
+        tail = tail.min(old_last.len() - head);
+    }
+    if h.new.len() == 1 {
+        tail = tail.min(new_last.len() - head);
+    }
+    // whole words, unless something is only put in
+    let only_in = b - a == 1 && head + tail == old_first.len();
+    if !only_in {
+        while head > 0
+            && word(old_first[head - 1])
+            && [&old_first, &new_first]
+                .iter()
+                .any(|l| l.get(head).is_some_and(|c| word(*c)))
+        {
+            head -= 1;
+        }
+        while tail > 0
+            && word(old_last[old_last.len() - tail])
+            && [&old_last, &new_last]
+                .iter()
+                .any(|l| l.len() > tail && word(l[l.len() - tail - 1]))
+        {
+            tail -= 1;
+        }
+    }
+    let new = chars(&text);
+    TextEdit {
+        start: doc.line_start(a) + head,
+        end: doc.line_end(b - 1) - tail,
+        text: new[head..new.len() - tail].iter().collect(),
     }
 }
 
@@ -870,73 +1468,22 @@ fn window(app: &mut App, ctx: &egui::Context) {
 
                     ui.label("Model:");
                     ui.horizontal(|ui| {
-                        let shown = if a.settings.model.is_empty() {
-                            if agent_model.is_empty() {
-                                "Choose a model".to_string()
-                            } else {
-                                format!("{agent_model} (Agent Panel)")
-                            }
-                        } else if let Some((_, title, _)) = hosted
-                            .iter()
-                            .find(|(p, _, m)| *p == a.settings.provider && *m == a.settings.model)
-                        {
-                            format!("{} ({title})", a.settings.model)
-                        } else {
-                            a.settings.model.clone()
+                        let unset = match agent_model.is_empty() {
+                            true => "Choose a model".to_string(),
+                            false => format!("{agent_model} (Agent Panel)"),
                         };
-                        egui::ComboBox::from_id_salt("ai_completion_model")
-                            .selected_text(shown)
-                            .width(220.0)
-                            .height(320.0)
-                            .show_ui(ui, |ui| {
-                                if !crate::platform::IS_WEB
-                                    && ui
-                                        .selectable_label(
-                                            a.settings.model.is_empty(),
-                                            "The Agent Panel's model",
-                                        )
-                                        .clicked()
-                                {
-                                    a.settings.model.clear();
-                                    a.settings.provider.clear();
-                                }
-                                if !hosted.is_empty() {
-                                    ui.label(RichText::new("Ollama").small().strong());
-                                }
-                                if a.models.is_empty() {
-                                    ui.label(
-                                        RichText::new(if a.looking {
-                                            "Looking for models…"
-                                        } else {
-                                            "No models"
-                                        })
-                                        .weak(),
-                                    );
-                                }
-                                let ollama = a.settings.provider.is_empty()
-                                    || a.settings.provider == "ollama";
-                                for m in a.models.clone() {
-                                    if ui
-                                        .selectable_label(ollama && a.settings.model == m, &m)
-                                        .clicked()
-                                    {
-                                        a.settings.model = m;
-                                        a.settings.provider.clear();
-                                    }
-                                }
-                                let mut group = "";
-                                for (p, title, m) in &hosted {
-                                    if *title != group {
-                                        group = title;
-                                        ui.label(RichText::new(*title).small().strong());
-                                    }
-                                    let on = a.settings.provider == *p && a.settings.model == *m;
-                                    if ui.selectable_label(on, m).clicked() {
-                                        a.settings.model = m.clone();
-                                        a.settings.provider = p.clone();
-                                    }
-                                }
-                            });
+                        let first = (!crate::platform::IS_WEB).then_some("The Agent Panel's model");
+                        let (s, list) = (&mut a.settings, (&a.models[..], a.looking));
+                        let chosen = (&mut s.provider, &mut s.model);
+                        model_box(
+                            ui,
+                            "ai_completion_model",
+                            chosen,
+                            &unset,
+                            first,
+                            list,
+                            &hosted,
+                        );
                         if ui
                             .small_button("⟳")
                             .on_hover_text("Ask the server for its models again")
@@ -959,11 +1506,48 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     ui.add(egui::Slider::new(&mut a.settings.max_lines, 1..=40));
                     ui.end_row();
                 });
+            ui.add_space(4.0);
+            ui.separator();
+            let on = a.settings.enabled;
+            ui.add_enabled(
+                on,
+                egui::Checkbox::new(
+                    &mut a.settings.predict,
+                    "Predict the next edit, also elsewhere in the file",
+                ),
+            );
+            ui.horizontal(|ui| {
+                ui.add_space(20.0);
+                ui.label("Model for edits:");
+                ui.add_enabled_ui(on && a.settings.predict, |ui| {
+                    let same = "The same model";
+                    let (s, list) = (&mut a.settings, (&a.models[..], a.looking));
+                    let chosen = (&mut s.edit_provider, &mut s.edit_model);
+                    model_box(ui, "ai_edit_model", chosen, same, Some(same), list, &hosted);
+                });
+            });
+            ui.checkbox(
+                &mut a.settings.related,
+                "Send related parts of other files and edits made in them",
+            );
+            if !crate::platform::IS_WEB {
+                ui.horizontal(|ui| {
+                    ui.add_space(20.0);
+                    ui.add_enabled(
+                        a.settings.related,
+                        egui::Checkbox::new(
+                            &mut a.settings.related_hosted,
+                            "Also to hosted models (they leave this computer)",
+                        ),
+                    );
+                });
+            }
             ui.add_space(6.0);
             ui.label(
                 RichText::new(
                     "Tab takes a completion, Ctrl+Right its next word, Esc drops it. \
-                     Alt+\\ asks at once. Models that fill in the middle (qwen2.5-coder, \
+                     Alt+\\ asks at once. Tab goes to a predicted edit, and Tab again \
+                     makes it. Models that fill in the middle (qwen2.5-coder, \
                      codestral, starcoder2, deepseek-coder) work best. The Agent Panel's \
                      hosted models (Claude, OpenAI, OpenRouter) also complete, more slowly.",
                 )
@@ -994,12 +1578,11 @@ fn window(app: &mut App, ctx: &egui::Context) {
     }
     if app.ai_complete.settings != before {
         if !app.ai_complete.settings.enabled {
-            for t in &mut app.tabs {
-                t.view.ghost = None;
-            }
+            drop_offers(app);
         }
         if app.ai_complete.settings.model != before.model
             || app.ai_complete.settings.provider != before.provider
+            || app.ai_complete.settings.edit_model != before.edit_model
         {
             app.ai_complete.error = None;
             app.ai_complete.error_told = false;
@@ -1013,6 +1596,71 @@ fn window(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// The list of models: `first` chooses none (shown as `unset`), then those
+/// of the server (`models`: the list, and whether it is being asked for)
+/// and the hosted ones (provider, its title, model).
+fn model_box(
+    ui: &mut egui::Ui,
+    id: &str,
+    (provider, model): (&mut String, &mut String),
+    unset: &str,
+    first: Option<&str>,
+    (models, looking): (&[String], bool),
+    hosted: &[(String, &'static str, String)],
+) {
+    let shown = if model.is_empty() {
+        unset.to_string()
+    } else {
+        match hosted.iter().find(|(p, _, m)| p == provider && m == model) {
+            Some((_, title, _)) => format!("{model} ({title})"),
+            None => model.clone(),
+        }
+    };
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(shown)
+        .width(220.0)
+        .height(320.0)
+        .show_ui(ui, |ui| {
+            if let Some(first) = first {
+                if ui.selectable_label(model.is_empty(), first).clicked() {
+                    model.clear();
+                    provider.clear();
+                }
+            }
+            if !hosted.is_empty() {
+                ui.label(RichText::new("Ollama").small().strong());
+            }
+            if models.is_empty() {
+                let text = match looking {
+                    true => "Looking for models…",
+                    false => "No models",
+                };
+                ui.label(RichText::new(text).weak());
+            }
+            let ollama = provider.is_empty() || provider == "ollama";
+            for m in models {
+                if ui.selectable_label(ollama && model == m, m).clicked() {
+                    *model = m.clone();
+                    provider.clear();
+                }
+            }
+            let mut group = "";
+            for (p, title, m) in hosted {
+                if *title != group {
+                    group = title;
+                    ui.label(RichText::new(*title).small().strong());
+                }
+                if ui
+                    .selectable_label(provider == p && model == m, m)
+                    .clicked()
+                {
+                    *model = m.clone();
+                    *provider = p.clone();
+                }
+            }
+        });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1023,6 +1671,8 @@ mod tests {
             suffix: suffix.into(),
             language: "Rust".into(),
             file_name: "main.rs".into(),
+            related: Vec::new(),
+            lang_name: "rust".into(),
         }
     }
 
@@ -1035,6 +1685,11 @@ mod tests {
             provider: "anthropic".into(),
             delay_ms: 250,
             max_lines: 3,
+            predict: false,
+            edit_model: "qwen3".into(),
+            edit_provider: "openai".into(),
+            related: false,
+            related_hosted: true,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
         // out of range and missing values
@@ -1092,6 +1747,77 @@ mod tests {
     }
 
     #[test]
+    fn related_text_goes_with_a_completion() {
+        let mut a = around("let x = ", ";");
+        a.related.push(related::Snippet {
+            file: "b.rs".into(),
+            text: "fn b() {}".into(),
+        });
+        let fim = Caps {
+            insert: true,
+            thinking: false,
+        };
+        let b = request_body("m", fim, &a, 4);
+        assert_eq!(b["prompt"], "// b.rs:\n// fn b() {}\n\nlet x = ");
+        assert!(
+            chat_prompt(&a).starts_with("From b.rs, for reference:\nfn b() {}\n\nFile: main.rs")
+        );
+        // to a hosted model only when that is allowed
+        let mut s = Settings::default();
+        assert!(s.related_to("") && !s.related_to("openai"));
+        s.related_hosted = true;
+        assert!(s.related_to("openai"));
+    }
+
+    #[test]
+    fn an_edit_is_the_words_that_differ() {
+        let mut doc = nex_core::Document::from_bytes(b"one\r\nlet count = 1;\r\nthree\r\nfour");
+        doc.set_caret(0, false);
+        let hunk = |at: std::ops::Range<usize>, new: &[&str]| predict::Hunk {
+            at,
+            new: new.iter().map(|s| s.to_string()).collect(),
+        };
+        let made = |doc: &nex_core::Document, h: predict::Hunk| {
+            let e = edit_of(doc, 0, &h);
+            let mut d = nex_core::Document::from_bytes(doc.text().as_bytes());
+            let old = d.slice(e.start, e.end);
+            d.replace_range(e.start, e.end, &e.text.replace('\n', "\r\n"));
+            (old, e.text, d.text())
+        };
+        let own = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
+        assert_eq!(
+            made(&doc, hunk(1..2, &["let counter = 1;"])),
+            own("", "er", "one\r\nlet counter = 1;\r\nthree\r\nfour")
+        );
+        assert_eq!(
+            made(&doc, hunk(1..2, &["let cost = 1;"])).0,
+            "count",
+            "whole words"
+        );
+        // something put in, and nothing taken out
+        assert_eq!(
+            made(&doc, hunk(1..2, &["let count = 1; // x"])),
+            own("", " // x", "one\r\nlet count = 1; // x\r\nthree\r\nfour")
+        );
+        assert_eq!(
+            made(&doc, hunk(2..2, &["two"])),
+            own("", "two\n", "one\r\nlet count = 1;\r\ntwo\r\nthree\r\nfour")
+        );
+        assert_eq!(
+            made(&doc, hunk(2..3, &[])).2,
+            "one\r\nlet count = 1;\r\nfour"
+        );
+        assert_eq!(
+            made(&doc, hunk(1..3, &["let count = 2;", "x", "three"])).2,
+            "one\r\nlet count = 2;\r\nx\r\nthree\r\nfour"
+        );
+        assert_eq!(made(&doc, hunk(4..4, &["five"])).2, doc.text() + "\r\nfive");
+        // after the caret's line: goes on from the caret
+        doc.set_caret(3, false);
+        assert_eq!(edit_of(&doc, 0, &hunk(1..1, &["two"])).start, 3);
+    }
+
+    #[test]
     fn capabilities_from_show() {
         let c = Caps::from_show(&json!({ "capabilities": ["completion", "insert"] }));
         assert!(c.insert && !c.thinking);
@@ -1108,6 +1834,12 @@ mod tests {
         assert_eq!(
             clean("    one();\n    two();\n    three();\n\n", false, &b, 2),
             "    one();\n    two();"
+        );
+        // nor are the lines after it
+        let d = around("    x = f(", "\n\n    x.send()\n");
+        assert_eq!(
+            clean("a, b)\n    x.send()\n\n# more", false, &d, 8),
+            "a, b)"
         );
         // nothing but space: nothing
         assert_eq!(clean("\n\n  ", false, &b, 8), "");
