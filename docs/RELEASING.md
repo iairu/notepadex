@@ -18,11 +18,13 @@ A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `
 
 NotepadEX updates itself from GitHub releases. The packages and their checksums both come from there, so somebody who took over the GitHub account could publish a fake update with a matching checksum. A signature prevents that: installed copies only accept packages that are signed with a key that GitHub never sees.
 
-Until there is a key, nothing changes: `crates/notepadex/src/update/keys.txt` has no key, updates are not checked for a signature and releases need no extra step.
+The public key is in `crates/notepadex/src/update/keys.txt`. In a build where that file has no key, updates are not checked for a signature.
 
 **Do not put the secret key or its password on GitHub**, not as an Actions secret either. Whoever controls the account can start a workflow that uses or copies every secret, and the signature would protect nothing. That is why a release is signed by hand.
 
 ### Make the key, once
+
+This is done. The steps are here for a new key.
 
 1. Install [minisign](https://jedisct1.github.io/minisign/), for example with `scoop install minisign`.
 2. In PowerShell, in a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1 -NewKey` and choose a password. It writes `notepadex-update.key` (secret) and `notepadex-update.pub` to your user folder.
