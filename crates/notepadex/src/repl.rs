@@ -151,10 +151,19 @@ pub struct Run {
     displays: Vec<(String, usize)>,
     /// The outputs go when the next one comes.
     clearing: bool,
+    /// The bytes of text it printed, as far as they are kept.
+    printed: usize,
     ask: Option<Ask>,
     /// As drawn; None after a change.
     look: Option<Look>,
 }
+
+/// The most text of a run that is kept: code that prints without end would
+/// fill the memory.
+#[cfg(not(target_arch = "wasm32"))]
+const MOST_PRINTED: usize = 20 << 20;
+#[cfg(not(target_arch = "wasm32"))]
+const TOO_MUCH: &str = "\nThis cell has printed more than 20 MB: the rest is not kept.\n";
 
 impl Run {
     fn new(mark: LineMark, exec: u64, state: RunState) -> Run {
@@ -175,6 +184,7 @@ impl Run {
             blocks: BTreeMap::new(),
             displays: Vec::new(),
             clearing: false,
+            printed: 0,
             ask: None,
             look: None,
         }
@@ -187,6 +197,7 @@ impl Run {
         self.blocks.clear();
         self.displays.clear();
         self.clearing = false;
+        self.printed = 0;
         self.scanned = 0;
         self.look = None;
     }
@@ -197,6 +208,21 @@ impl Run {
         if self.clearing {
             self.clear();
         }
+        let output = match output {
+            Output::Stream { .. } if self.printed > MOST_PRINTED => return,
+            Output::Stream { name, text } => {
+                self.printed += text.len();
+                if self.printed > MOST_PRINTED {
+                    Output::Stream {
+                        name: "stderr".into(),
+                        text: TOO_MUCH.into(),
+                    }
+                } else {
+                    Output::Stream { name, text }
+                }
+            }
+            o => o,
+        };
         self.look = None;
         nex_kernel::output::push(&mut self.outputs, output);
         if let Some(d) = display {
@@ -351,6 +377,17 @@ impl Store {
     fn forget(&mut self, doc: &Document, start: usize, end: usize) {
         self.runs
             .retain(|r| !(start..end).contains(&doc.line_of_mark(&r.mark)));
+        self.sweep();
+    }
+
+    /// Frees the widgets no output shows any more, and what was drawn of
+    /// those that are gone.
+    fn sweep(&mut self) {
+        let outputs = self.runs.iter().flat_map(|r| &r.outputs);
+        let shown = outputs.filter_map(|o| o.widget().map(String::from));
+        self.widgets.keep(shown.collect());
+        let widgets = &self.widgets;
+        self.drawn.retain(|id, _| widgets.get(id).is_some());
     }
 }
 
@@ -700,17 +737,17 @@ fn look_of(run: &Run, dark: bool) -> Look {
         }
         // what went wrong is never left out
         let whole = run.expanded || matches!(o, Output::Error { .. });
-        for r in o.rows() {
-            if !matches!(o, Output::Error { .. }) {
-                text_rows += 1;
-            }
-            if !whole && text_rows > MAX_ROWS {
-                if cut.is_none() {
-                    cut = Some(rows.len());
-                    rows.push(Vec::new());
-                }
-                continue;
-            }
+        let most = if whole {
+            usize::MAX
+        } else {
+            MAX_ROWS.saturating_sub(text_rows)
+        };
+        let (first, count) = o.first_rows(most);
+        if !matches!(o, Output::Error { .. }) {
+            text_rows += count;
+        }
+        let more = first.len() < count;
+        for r in first {
             let fore = match r.kind {
                 RowKind::Stdout => c.stdout,
                 RowKind::Stderr => c.stderr,
@@ -724,6 +761,10 @@ fn look_of(run: &Run, dark: bool) -> Look {
                 text.push('\u{2026}');
             }
             rows.push(vec![run_of(text, fore)]);
+        }
+        if more && cut.is_none() {
+            cut = Some(rows.len());
+            rows.push(Vec::new());
         }
     }
     if let Some(at) = cut {
@@ -891,8 +932,7 @@ fn perform(
         Act::File(ext, bytes) => app.open_bytes(&format!("output.{ext}"), &bytes),
         #[cfg(not(target_arch = "wasm32"))]
         Act::File(ext, bytes) => {
-            let dir = std::env::temp_dir().join("notepadex-repl");
-            let _ = std::fs::create_dir_all(&dir);
+            let dir = temp_folder();
             let name = format!(
                 "output-{}-{}-{exec}.{ext}",
                 std::process::id(),
@@ -1092,7 +1132,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 {
                     let mut s = lock(&s);
                     s.runs.clear();
-                    s.drawn.clear();
+                    s.sweep();
                 }
                 if had && notebook_of(&app.tabs[di].doc).is_some() {
                     app.tabs[di].doc.mark_dirty();
@@ -1137,6 +1177,37 @@ fn cell_lines(doc: &Document) -> (usize, usize) {
     cells::cell_at(&found, caret).map_or((caret, caret + 1), |c| (c.start, c.end))
 }
 
+/// The folder for the pictures and pages opened from outputs. What is a week
+/// old goes: nobody else deletes it on Windows.
+#[cfg(not(target_arch = "wasm32"))]
+fn temp_folder() -> std::path::PathBuf {
+    const WEEK: std::time::Duration = std::time::Duration::from_secs(7 * 24 * 3600);
+    let dir = std::env::temp_dir().join("notepadex-repl");
+    let _ = std::fs::create_dir_all(&dir);
+    for f in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+        let changed = f.metadata().and_then(|m| m.modified()).ok();
+        let age = changed.and_then(|t| t.elapsed().ok());
+        if age.is_some_and(|a| a > WEEK) {
+            let _ = std::fs::remove_file(f.path());
+        }
+    }
+    dir
+}
+
+/// The program ends: its kernels first.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn on_exit(app: &mut App) {
+    app.repl.native.sessions.clear();
+    nex_kernel::kernel::wait_all(std::time::Duration::from_secs(5));
+}
+
+/// The kernels of the open files of project `root` give way to its Python
+/// environment, which was changed in the status bar.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn environment_changed(app: &mut App, tabs: &[usize]) {
+    desktop::environment_changed(app, tabs)
+}
+
 /// Open Pictures of Cell: the pictures under the caret's cell, in the
 /// image viewer.
 fn open_pictures(app: &mut App, di: usize) {
@@ -1174,8 +1245,7 @@ fn open_pictures(app: &mut App, di: usize) {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let dir = std::env::temp_dir().join("notepadex-repl");
-        let _ = std::fs::create_dir_all(&dir);
+        let dir = temp_folder();
         let tab = app.tabs[di].id;
         for (n, (ext, bytes)) in pictures.into_iter().enumerate() {
             let path = dir.join(format!(
@@ -1276,6 +1346,7 @@ mod desktop {
     use nex_kernel::kernel::{Event, Kernel};
     use nex_kernel::kernelspec::{self, KernelSpec, Place};
     use nex_kernel::output;
+    use nex_lsp::python::PythonEnv;
 
     /// A document's kernel.
     pub struct Session {
@@ -1288,6 +1359,8 @@ mod desktop {
         pub sessions: HashMap<u64, Session>,
         /// The kernels found, once looked for.
         pub specs: Option<Vec<KernelSpec>>,
+        /// Those of Python environments, by interpreter.
+        pub environments: HashMap<std::path::PathBuf, KernelSpec>,
         /// The kernel picked for a document (Select Kernel…).
         pub chosen: HashMap<u64, KernelSpec>,
         /// Select Kernel…'s window, for this tab.
@@ -1323,16 +1396,63 @@ mod desktop {
         Some((server, dir.to_string()))
     }
 
-    /// The kernel of this computer for tab `di`: one of its language.
+    /// The kernels of the Python environments of tab `di`'s project, when
+    /// it is Python: the one it uses, and all of them.
+    fn environments(app: &mut App, di: usize) -> (Option<KernelSpec>, Vec<KernelSpec>) {
+        let (language, _) = wanted(app, di);
+        if language != "python" {
+            return (None, Vec::new());
+        }
+        let Some((root, used)) = crate::python_env::for_tab(app, di) else {
+            return (None, Vec::new());
+        };
+        let envs = crate::python_env::all(app, &root);
+        let known = &mut app.repl.native.environments;
+        let mut spec = |e: &PythonEnv| {
+            let made = || {
+                let vars = e.env_vars(None);
+                KernelSpec::of_environment(&e.short_label(), &e.prefix, &e.interpreter, vars)
+            };
+            let known = known.entry(e.interpreter.clone());
+            known.or_insert_with(made).clone()
+        };
+        let used = used.as_ref().map(&mut spec);
+        (used, envs.iter().map(&mut spec).collect())
+    }
+
+    /// The kernels of this computer for tab `di`: those of its project's
+    /// Python environments, then the installed ones.
+    pub fn here(app: &mut App, di: usize) -> Vec<KernelSpec> {
+        let mut all = environments(app, di).1;
+        all.extend_from_slice(specs(app));
+        all
+    }
+
+    /// The kernel of this computer for tab `di`: that of its project's
+    /// Python environment, else one of its language.
     pub fn spec_for(app: &mut App, di: usize) -> Result<KernelSpec, String> {
         let (language, named) = wanted(app, di);
-        let found = kernelspec::pick(specs(app), &language, named.as_deref()).cloned();
+        let mut found: Vec<KernelSpec> = environments(app, di).0.into_iter().collect();
+        found.extend_from_slice(specs(app));
+        let found = kernelspec::pick(&found, &language, named.as_deref()).cloned();
         found.ok_or_else(|| {
             let lang = if language.is_empty() { "this document" } else { language.as_str() };
             format!(
                 "No kernel runs {lang}.\n\nInstall a Jupyter kernel for it (Python: pip install ipykernel; Julia: IJulia; R: IRkernel; Rust: evcxr_jupyter) or put python or node on the PATH, then pick it in Run > Select Kernel…."
             )
         })
+    }
+
+    /// The kernels of tabs `tabs` stop: the next run starts one of the
+    /// Python environment their project uses now.
+    pub fn environment_changed(app: &mut App, tabs: &[usize]) {
+        for &di in tabs {
+            let tab = app.tabs[di].id;
+            app.repl.native.chosen.remove(&tab);
+            if app.repl.native.sessions.remove(&tab).is_some() {
+                stopped(app, di, "Python environment changed");
+            }
+        }
     }
 
     /// Starts tab `di`'s kernel unless it runs: the one picked for it, else
@@ -1342,6 +1462,8 @@ mod desktop {
         if app.repl.native.sessions.contains_key(&id) {
             return true;
         }
+        // ipykernel may have been installed since
+        app.repl.native.environments.clear();
         let there = there(app, di);
         let folder = app.tabs[di].doc.path.as_deref().and_then(Path::parent);
         let folder = folder.map(Path::to_path_buf);
@@ -1375,6 +1497,15 @@ mod desktop {
             ctx,
             format!("Starting kernel: {}", kernel.spec.display_name),
         );
+        if kernel.spec.is_environment() && kernel.spec.is_builtin() {
+            app.notify(
+                ctx,
+                format!(
+                    "{}: for plots, tables and widgets, run pip install ipykernel in this environment",
+                    kernel.spec.display_name
+                ),
+            );
+        }
         app.repl.native.sessions.insert(
             id,
             Session {
@@ -1520,6 +1651,7 @@ mod desktop {
             CMD_REPL_KERNEL => {
                 // look again: a kernel may have been installed since
                 app.repl.native.specs = None;
+                app.repl.native.environments.clear();
                 app.repl.native.servers.forget();
                 app.repl.native.picking = Some(tab);
             }

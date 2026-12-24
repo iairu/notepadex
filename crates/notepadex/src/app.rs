@@ -4180,6 +4180,8 @@ impl eframe::App for App {
         crate::agent::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
+        // the notebooks' kernels end with us
+        crate::repl::on_exit(self);
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is

@@ -85,6 +85,9 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 
 <h2 id="python" data-en>Choose the Python environment</h2>
 <p>For a Python file, the status bar shows the environment its project uses, for example <b>Python 3.12 (.venv)</b>. Click it to pick another. The list has the virtual environments of venv, uv and Poetry and the conda environments found for the project, and <b>System Python (PATH)</b>. The choice is kept for each project.</p>
+<p>Until you pick one, it is <b>Automatic</b>: a virtual environment in the project comes first, <code>.venv</code> and <code>venv</code> before others. It is found in the file's folder or a folder above it, up to the opened folder or the repository (or up to three folders above a file that is in neither), also when you create it while the project is open.</p>
+<p>For an environment somewhere else, choose <b>Link Environment Folder...</b>, or <b>Link Interpreter...</b> for a Python program. It is then in the list of every project, until you press <b>Unlink</b>.</p>
+<p>Language servers, tasks, tests, the debugger, new terminals and <a href="/docs/code/notebooks-and-repl/#python-environment">notebooks</a> use the environment.</p>
 <p>Pyright, basedpyright, pylsp and Ruff start with that environment, and <a href="/docs/code/tasks/">tasks</a> and new <a href="/docs/code/terminal/">terminals</a> run with it activated. This is in the desktop app only.</p>
 
 <h2 id="toolchains" data-en>Choose the version of Node.js, Rust, Go or Java</h2>
