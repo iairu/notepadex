@@ -1,4 +1,29 @@
 {
+  "ada_language_server": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "00f1882bda7bb3c4b1d594643f597d508cd788337a0314065d00a0abe5eacba6",
+        "url": "https://github.com/AdaCore/ada_language_server/releases/download/2027.0.202610121/als-2027.0.202610121-linux-arm64.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "9715f019b1939c171829359367359cd295f0a4e9615d6fea080705972e220a70",
+        "url": "https://github.com/AdaCore/ada_language_server/releases/download/2027.0.202610121/als-2027.0.202610121-linux-x64.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "9f4a49446613fe196c661c63c3235db9633b027f976eaad6489ef042b305daec",
+        "url": "https://github.com/AdaCore/ada_language_server/releases/download/2027.0.202610121/als-2027.0.202610121-darwin-arm64.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "0eace238e9f88358bcc1dc2156fbb8c3311dc0b937ce20ae73d7e8c9337e62e3",
+        "url": "https://github.com/AdaCore/ada_language_server/releases/download/2027.0.202610121/als-2027.0.202610121-darwin-x64.tar.gz"
+      },
+      "windows-x64": {
+        "sha256": "3ed7f85b674974fb81685e6bdcbe64824e4f564c675d5453f8e749717e1b6172",
+        "url": "https://github.com/AdaCore/ada_language_server/releases/download/2027.0.202610121/als-2027.0.202610121-win32-x64.tar.gz"
+      }
+    },
+    "version": "2027.0.202610121"
+  },
   "asm-lsp": {
     "version": "0.10.1"
   },
@@ -1627,6 +1652,106 @@
     },
     "version": "5.8.1"
   },
+  "biome": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "d79702c12ec362865d8865a0ab4932797bb337bf3ab71377180bd7a174a0057e",
+        "url": "https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6.11/biome-linux-arm64"
+      },
+      "linux-x64": {
+        "sha256": "c94c3ec02725db5bbeef2904990238f0321e8ba7c6a9f98b94f294719b0d3173",
+        "url": "https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6.11/biome-linux-x64"
+      },
+      "macos-arm64": {
+        "sha256": "d8242c51befc5685867cf6d103455e67a54a3de203f2287887806a95352f3f2b",
+        "url": "https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6.11/biome-darwin-arm64"
+      },
+      "macos-x64": {
+        "sha256": "5f0719892639cbc60736db80f904a17dfbe678ac8828400c2aa6f568cae2f8ed",
+        "url": "https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6.11/biome-darwin-x64"
+      },
+      "windows-arm64": {
+        "sha256": "ff540c335813319ad8e1b6f060b29aada0868199ba3f2d4ccc8a0f348289a186",
+        "url": "https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6.11/biome-win32-arm64.exe"
+      },
+      "windows-x64": {
+        "sha256": "e9d5bfdb7fbcad553b1b3633b2001c6bba7d0c231c59618aaca8e749d3b7eb07",
+        "url": "https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6.11/biome-win32-x64.exe"
+      }
+    },
+    "version": "@biomejs/biome@2.6.11"
+  },
+  "clangd": {
+    "files": {
+      "linux-x64": {
+        "sha256": "e53b1a96196095faedb7642cf64964f7fb9ad4a0c1f00dd2c172a3d9dcbafdfd",
+        "url": "https://github.com/clangd/clangd/releases/download/23.1.0/clangd-linux-23.1.0.zip"
+      },
+      "macos-arm64": {
+        "sha256": "1082e6638223b785ca2daf0939f13afcd0bb95c84ee9a4bbaff4745365159253",
+        "url": "https://github.com/clangd/clangd/releases/download/23.1.0/clangd-mac-23.1.0.zip"
+      },
+      "macos-x64": {
+        "sha256": "1082e6638223b785ca2daf0939f13afcd0bb95c84ee9a4bbaff4745365159253",
+        "url": "https://github.com/clangd/clangd/releases/download/23.1.0/clangd-mac-23.1.0.zip"
+      },
+      "windows-x64": {
+        "sha256": "23412a240756a162e7b98a282f36aa2a23a88db5ce16a0cbc4fef7253768c810",
+        "url": "https://github.com/clangd/clangd/releases/download/23.1.0/clangd-windows-23.1.0.zip"
+      }
+    },
+    "version": "23.1.0"
+  },
+  "clojure-lsp": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "232ac0cd191070a3b7b5532135ec9f97217b82324de7e97da0b1bf81353a3c94",
+        "url": "https://github.com/clojure-lsp/clojure-lsp/releases/download/2026.10.15-11.42.38/clojure-lsp-native-linux-aarch64.zip"
+      },
+      "linux-x64": {
+        "sha256": "d68acf630465cec9d3685fd958f914d9228d90a07222edd301f1a4740b8e8b76",
+        "url": "https://github.com/clojure-lsp/clojure-lsp/releases/download/2026.10.15-11.42.38/clojure-lsp-native-linux-amd64.zip"
+      },
+      "macos-arm64": {
+        "sha256": "84df57e51e27f4ecf20d0cd65aab3296e2ebf28dbaacca4fe216b6cf20485716",
+        "url": "https://github.com/clojure-lsp/clojure-lsp/releases/download/2026.10.15-11.42.38/clojure-lsp-native-macos-aarch64.zip"
+      },
+      "macos-x64": {
+        "sha256": "468c261b48a7276c79cb92a82ddfce5474bc563ba6673df30cabf17a7f239ef3",
+        "url": "https://github.com/clojure-lsp/clojure-lsp/releases/download/2026.10.15-11.42.38/clojure-lsp-native-macos-amd64.zip"
+      },
+      "windows-x64": {
+        "sha256": "63bb6567a2280a563a8de22c3eb833a69159e054b6545a29d25ab588c1b749b1",
+        "url": "https://github.com/clojure-lsp/clojure-lsp/releases/download/2026.10.15-11.42.38/clojure-lsp-native-windows-amd64.zip"
+      }
+    },
+    "version": "2026.10.15-11.42.38"
+  },
+  "codelldb": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "0887f67d440554617894266f80706b700907c36b95e6e49d23b95a0e05318101",
+        "url": "https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-linux-arm64.vsix"
+      },
+      "linux-x64": {
+        "sha256": "1cd7f386598022b51a5b93b9ffa23e812b23f519cfe1833384ec4bef4bfd1be1",
+        "url": "https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-linux-x64.vsix"
+      },
+      "macos-arm64": {
+        "sha256": "2f114a990e1b368dd1dbd33c80c0e719767af2d228391ec0df0571c957f9ac91",
+        "url": "https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-darwin-arm64.vsix"
+      },
+      "macos-x64": {
+        "sha256": "e25cc716b94c62c07fec268ff2785d2b797245b160502baef8b9c970a0c4d8e8",
+        "url": "https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-darwin-x64.vsix"
+      },
+      "windows-x64": {
+        "sha256": "a916e509308dac817732f63ca604a8b93ed29cd16f38a2fa9f0b64ed58e8f51a",
+        "url": "https://github.com/vadimcn/codelldb/releases/download/v1.12.3/codelldb-win32-x64.vsix"
+      }
+    },
+    "version": "v1.12.3"
+  },
   "coffeesense": {
     "packages": {
       "": {
@@ -1858,6 +1983,15 @@
       }
     },
     "version": "0.15.0"
+  },
+  "elixir-ls": {
+    "files": {
+      "any": {
+        "sha256": "bac08322ea3698157eb2373bb5b65e38c15df9dd41e1c06f142f874367fa472f",
+        "url": "https://github.com/elixir-lsp/elixir-ls/releases/download/v0.31.1/elixir-ls-v0.31.1.zip"
+      }
+    },
+    "version": "v0.31.1"
   },
   "elm-language-server": {
     "packages": {
@@ -2571,6 +2705,31 @@
       }
     },
     "version": "2.10.0"
+  },
+  "elp": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "fd6e6aa58421e0eb45a595826de18b45e156ccc6b3cd6645e7c1d683c4385365",
+        "url": "https://github.com/WhatsApp/erlang-language-platform/releases/download/2026-12-14/elp-linux-aarch64-unknown-linux-gnu-otp-27.3.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "aa6c2116e7d12960ea41f6166f2a5fbcaab328914ab01c52be3f1826030d01aa",
+        "url": "https://github.com/WhatsApp/erlang-language-platform/releases/download/2026-12-14/elp-linux-x86_64-unknown-linux-gnu-otp-27.3.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "f3540d21d093b7f9d9bf5f1bfaacb460ea816e8d38153df674645fc30e5e2064",
+        "url": "https://github.com/WhatsApp/erlang-language-platform/releases/download/2026-12-14/elp-macos-aarch64-apple-darwin-otp-27.3.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "b8423734ffd81100ee3b823aacd23a9289b0b2909796c1b3f2d19b2c19ca726e",
+        "url": "https://github.com/WhatsApp/erlang-language-platform/releases/download/2026-12-14/elp-macos-x86_64-apple-darwin-otp-27.3.tar.gz"
+      },
+      "windows-x64": {
+        "sha256": "180d72a68f3389a6d626e7a70bd9ac1db91ca0b7a81aa575cdccbc2f779a326e",
+        "url": "https://github.com/WhatsApp/erlang-language-platform/releases/download/2026-12-14/elp-windows-x86_64-pc-windows-msvc-otp-27.3.tar.gz"
+      }
+    },
+    "version": "2026-12-14"
   },
   "esbonio": {
     "requirements": [
@@ -3555,6 +3714,31 @@
   },
   "fsautocomplete": {
     "version": "0.88.3"
+  },
+  "gleam": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "d1d1a9d53f6b317c0563a4806873c8ccace54291ead023373728af379402d4f1",
+        "url": "https://github.com/gleam-lang/gleam/releases/download/v1.19.2/gleam-v1.19.2-aarch64-unknown-linux-musl.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "2ba2afb66ca9f6dcc01a4a6e9169b6942963bad6483bec9571ddc078cfe6f41f",
+        "url": "https://github.com/gleam-lang/gleam/releases/download/v1.19.2/gleam-v1.19.2-x86_64-unknown-linux-musl.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "fa7c6113e162ab1d979f72e7dde3e907b87e4b30c518af178768e577d180324d",
+        "url": "https://github.com/gleam-lang/gleam/releases/download/v1.19.2/gleam-v1.19.2-aarch64-apple-darwin.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "c578192530507b868c4a6c8cb7ad5d2ab0830890257f41036f17c82853f19d05",
+        "url": "https://github.com/gleam-lang/gleam/releases/download/v1.19.2/gleam-v1.19.2-x86_64-apple-darwin.tar.gz"
+      },
+      "windows-x64": {
+        "sha256": "21744a7fb040f64142c1b45b7a0149bf2c46b4aa46b435abd35848f9821ce729",
+        "url": "https://github.com/gleam-lang/gleam/releases/download/v1.19.2/gleam-v1.19.2-x86_64-pc-windows-msvc.zip"
+      }
+    },
+    "version": "v1.19.2"
   },
   "gopls": {
     "version": "v0.25.0"
@@ -7190,8 +7374,168 @@
     },
     "version": "1.64.0"
   },
+  "js-debug": {
+    "files": {
+      "any": {
+        "sha256": "e106f4b93e28240a6d02587709c9b243b866f0fa4a2db3fc44d6e7f69bef27d4",
+        "url": "https://github.com/microsoft/vscode-js-debug/releases/download/v1.151.0/js-debug-dap-v1.151.0.tar.gz"
+      }
+    },
+    "version": "v1.151.0"
+  },
+  "kotlin-language-server": {
+    "files": {
+      "any": {
+        "sha256": "4fe7d71d087b307c7869036171bd9d8c6a4284cd7c25b89098b0a24eb2d9b6d2",
+        "url": "https://github.com/fwcd/kotlin-language-server/releases/download/1.3.13/server.zip"
+      }
+    },
+    "version": "1.3.13"
+  },
+  "lemminx": {
+    "files": {
+      "linux-x64": {
+        "sha256": "c77e259f8157d31e1e847b91d96fc10426aeaef8751aadd11683e5532d60818f",
+        "url": "https://github.com/redhat-developer/vscode-xml/releases/download/0.29.0/lemminx-linux.zip"
+      },
+      "macos-arm64": {
+        "sha256": "a7df34ee58f57520f70aa3a89d73930976ca80454ea6f4aa3fffaa0db4d25fe7",
+        "url": "https://github.com/redhat-developer/vscode-xml/releases/download/0.29.0/lemminx-osx-aarch_64.zip"
+      },
+      "macos-x64": {
+        "sha256": "f2d38674609cbd0e8805677f3970ab37004628593da7e08143d844a9b39cd0a7",
+        "url": "https://github.com/redhat-developer/vscode-xml/releases/download/0.29.0/lemminx-osx-x86_64.zip"
+      },
+      "windows-x64": {
+        "sha256": "ad17f8741f366733f7fccd3778f13a2ee1da0d1a6bf8879860f4d7ebfea9b6fb",
+        "url": "https://github.com/redhat-developer/vscode-xml/releases/download/0.29.0/lemminx-win32.zip"
+      }
+    },
+    "version": "0.29.0"
+  },
+  "lua-language-server": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "daf2d6378fb77f33276918503e2bef365c68f5b53961e0a6a66ae22657340e6d",
+        "url": "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-linux-arm64.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "a43117ea088ff99c5b312e57c2d491d5fe4d31c9014550778d95aee1e356a558",
+        "url": "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-linux-x64.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "989887857042ee424e0685f2c75cf0081e4e939a56ffcbac4b4a393988066993",
+        "url": "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-darwin-arm64.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "3072a274b6b912a3b5c683d908f54d25be24b09df89a2f4eef39376766087bd4",
+        "url": "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-darwin-x64.tar.gz"
+      },
+      "windows-x64": {
+        "sha256": "2e4c5e5bf7c0efc88af194c16e5defe2bda684ed9c26bdcdfeb8408ca889e95c",
+        "url": "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-win32-x64.zip"
+      }
+    },
+    "version": "3.19.4"
+  },
+  "marksman": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "db8e124527f7f8048e3e6c91821b9c52ef173d92c01e47d221bf1337afd962fb",
+        "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-arm64"
+      },
+      "linux-x64": {
+        "sha256": "be5098e8213219269c47fc0d916a66fa31ce0602ec967475c722260aabf26087",
+        "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-x64"
+      },
+      "macos-arm64": {
+        "sha256": "6a801c17b5ac0dba69787c5282b3b3bd416e66c96253fae098d311c6bbd1833b",
+        "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-macos"
+      },
+      "macos-x64": {
+        "sha256": "6a801c17b5ac0dba69787c5282b3b3bd416e66c96253fae098d311c6bbd1833b",
+        "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-macos"
+      },
+      "windows-x64": {
+        "sha256": "a6d05beb08ebe41b0a9f09c98a438540421436fa5531424c22e0bb1d22529705",
+        "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman.exe"
+      }
+    },
+    "version": "2026-02-08"
+  },
+  "neocmakelsp": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "4a2e989b0c2de01452955ac4f7a5de8a82eda5ca2501d3d40272886f3a3726c8",
+        "url": "https://github.com/neocmakelsp/neocmakelsp/releases/download/v0.12.0/neocmakelsp-aarch64-unknown-linux-gnu.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "fae7bf87e114b0748fef5aa8c464b8413a2022925a2a61821bae5e2a9a7fdda2",
+        "url": "https://github.com/neocmakelsp/neocmakelsp/releases/download/v0.12.0/neocmakelsp-x86_64-unknown-linux-gnu.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "39d0887ccc4cec0b8c8cf9c42aa5481aad27fa7198cebaabd3e581403f702ff8",
+        "url": "https://github.com/neocmakelsp/neocmakelsp/releases/download/v0.12.0/neocmakelsp-universal-apple-darwin.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "39d0887ccc4cec0b8c8cf9c42aa5481aad27fa7198cebaabd3e581403f702ff8",
+        "url": "https://github.com/neocmakelsp/neocmakelsp/releases/download/v0.12.0/neocmakelsp-universal-apple-darwin.tar.gz"
+      },
+      "windows-arm64": {
+        "sha256": "13eaedccb4706129658be33ecd83bfc2f76d3b3fa5c30f7c3e0b567c58bb5b49",
+        "url": "https://github.com/neocmakelsp/neocmakelsp/releases/download/v0.12.0/neocmakelsp-aarch64-pc-windows-msvc.zip"
+      },
+      "windows-x64": {
+        "sha256": "8abc3cdfa641478e689b70ae474b0eb784b2d4211026398a2fd4fd2a452be8ae",
+        "url": "https://github.com/neocmakelsp/neocmakelsp/releases/download/v0.12.0/neocmakelsp-x86_64-pc-windows-msvc.zip"
+      }
+    },
+    "version": "v0.12.0"
+  },
+  "netcoredbg": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "065ff49badec8a695dbea2de6ab6a330c774a191e426a217ab8cc05250627ccb",
+        "url": "https://github.com/Samsung/netcoredbg/releases/download/3.2.0-1092/netcoredbg-linux-arm64.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "080eb3b2d2152465f599d3b33d1ee6e747794e11cc0a3773ec689f5e5f2c5afa",
+        "url": "https://github.com/Samsung/netcoredbg/releases/download/3.2.0-1092/netcoredbg-linux-amd64.tar.gz"
+      },
+      "windows-x64": {
+        "sha256": "3c410a45fa502415203a94fcb88654af65bf8e3dac158a5527a722e7a6b9274a",
+        "url": "https://github.com/Samsung/netcoredbg/releases/download/3.2.0-1092/netcoredbg-win64.zip"
+      }
+    },
+    "version": "3.2.0-1092"
+  },
   "nil": {
     "version": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6"
+  },
+  "nimlangserver": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "2acc0d28a83eb0f60bb036d1b1038e914108aa6d4ec22cc1768ac815df1d41d0",
+        "url": "https://github.com/nim-lang/langserver/releases/download/v1.6.0/nimlangserver-1.6.0-linux-arm64.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "617af29d51ef03700993435b851a7787b32a48125d6c4a08593de292ab6f935d",
+        "url": "https://github.com/nim-lang/langserver/releases/download/v1.6.0/nimlangserver-1.6.0-linux-amd64.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "1f22ce49b2c0c65cea6c4ace5381524a8994cb4c5c124ca72e9106220d99f459",
+        "url": "https://github.com/nim-lang/langserver/releases/download/v1.6.0/nimlangserver-1.6.0-macos-arm64.zip"
+      },
+      "macos-x64": {
+        "sha256": "3e39c1fb856c90e461ed85e5b754d51e99b5f5962cd1652d92c51351a4c908fb",
+        "url": "https://github.com/nim-lang/langserver/releases/download/v1.6.0/nimlangserver-1.6.0-macos-amd64.zip"
+      },
+      "windows-x64": {
+        "sha256": "a5d4323ebd7503306cb4cb0447ede698a30e3a279c6f45a20066beae8fbf33da",
+        "url": "https://github.com/nim-lang/langserver/releases/download/v1.6.0/nimlangserver-1.6.0-windows-amd64.zip"
+      }
+    },
+    "version": "v1.6.0"
   },
   "node": {
     "files": {
@@ -7331,6 +7675,24 @@
       }
     },
     "version": "0.8.20"
+  },
+  "php-debug": {
+    "files": {
+      "any": {
+        "sha256": "17631993fe800083a2fc89a6782c8bf58a79603ad201ddff60d9b59ba2345d5f",
+        "url": "https://github.com/xdebug/vscode-php-debug/releases/download/v1.40.2/php-debug-1.40.2.vsix"
+      }
+    },
+    "version": "v1.40.2"
+  },
+  "powershell-editor-services": {
+    "files": {
+      "any": {
+        "sha256": "5084f0326cc88539e9d880b08f6c52ce5be4672bb8ecee8921e35f8895a6b9d7",
+        "url": "https://github.com/PowerShell/PowerShellEditorServices/releases/download/v4.7.0/PowerShellEditorServices.zip"
+      }
+    },
+    "version": "v4.7.0"
   },
   "prettier": {
     "packages": {
@@ -8170,6 +8532,85 @@
       "tsort:0.2.0"
     ],
     "version": "0.26.11"
+  },
+  "ruff": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "331d7d3e4a1c2f2faf54336f796c5b77f31befd57fab370b9eeec02b29c46e19",
+        "url": "https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-aarch64-unknown-linux-gnu.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5",
+        "url": "https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-x86_64-unknown-linux-gnu.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "4a03725c823daa642e533db3a50b8d76b11149626ec39b0bcc1ad4b356704f5b",
+        "url": "https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-aarch64-apple-darwin.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "5e195932481573e33ff329a081bf115d0f6aa551d81375810e6a23dcdedf6fb4",
+        "url": "https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-x86_64-apple-darwin.tar.gz"
+      },
+      "windows-arm64": {
+        "sha256": "fddc23e264ebc264a3cb9bd756de5790aebf207537a21c29b135e8895dedf6b3",
+        "url": "https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-aarch64-pc-windows-msvc.zip"
+      },
+      "windows-x64": {
+        "sha256": "ed862f3aa59beac013c20006dc283b2b8db9ffe2eae04d2fbe36e2ada9c2bed0",
+        "url": "https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-x86_64-pc-windows-msvc.zip"
+      }
+    },
+    "version": "0.17.8"
+  },
+  "rust-analyzer": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "f09f3e77c07f928b9dc8d56589fb33104f8fe0a4c2a7ea8cf3984d33f3f34058",
+        "url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-14/rust-analyzer-aarch64-unknown-linux-gnu.gz"
+      },
+      "linux-x64": {
+        "sha256": "44c2436c03cc11c5d937bcb6724f7af28ee82912bc8dfd40d93d552b4f683584",
+        "url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-14/rust-analyzer-x86_64-unknown-linux-gnu.gz"
+      },
+      "macos-arm64": {
+        "sha256": "ee92f8dc78d46b0e8929d18da8184f40f6e839c009a7bc1b64a3d4ad00ee9e4f",
+        "url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-14/rust-analyzer-aarch64-apple-darwin.gz"
+      },
+      "macos-x64": {
+        "sha256": "558f50537c3852ca9f911c08fbc9252def05aedfa45f9c0ad641e93b4eab04db",
+        "url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-14/rust-analyzer-x86_64-apple-darwin.gz"
+      },
+      "windows-arm64": {
+        "sha256": "b87d35b9e6cce9c338673197e4908aa675b36fb61f642734f74f34785ab04ba8",
+        "url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-14/rust-analyzer-aarch64-pc-windows-msvc.zip"
+      },
+      "windows-x64": {
+        "sha256": "257bd90f70144fd737bd05bce8a465e4935b1dbf9765bfbc451147de65f6e7e5",
+        "url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-14/rust-analyzer-x86_64-pc-windows-msvc.zip"
+      }
+    },
+    "version": "2026-12-14"
+  },
+  "serve-d": {
+    "files": {
+      "linux-x64": {
+        "sha256": "65c6ff342fee9b3811257fc92a1010ababf831b3e3a2cc7e358fbb224b2ebe9e",
+        "url": "https://github.com/Pure-D/serve-d/releases/download/v0.9.1/serve-d_0.9.1-linux-x86_64.tar.xz"
+      },
+      "macos-arm64": {
+        "sha256": "d6d3e642d145953aef403f031399db5d31b8a00bb580ede793dc9aaf84a5ae36",
+        "url": "https://github.com/Pure-D/serve-d/releases/download/v0.9.1/serve-d_0.9.1-osx-arm64.tar.xz"
+      },
+      "macos-x64": {
+        "sha256": "bbcd3d635d90ead71c217431707d5a6ceca0cbc05d09ae26a3cc3f6a2481002c",
+        "url": "https://github.com/Pure-D/serve-d/releases/download/v0.9.1/serve-d_0.9.1-osx-x86_64.tar.xz"
+      },
+      "windows-x64": {
+        "sha256": "0ec4f993b5a45e7b516a14fea5f595cbb3df276564a53a4590086398970c83dc",
+        "url": "https://github.com/Pure-D/serve-d/releases/download/v0.9.1/serve-d_0.9.1-windows-x86_64.zip"
+      }
+    },
+    "version": "v0.9.1"
   },
   "solargraph": {
     "gems": [
@@ -10318,6 +10759,31 @@
     },
     "version": "0.16.0"
   },
+  "taplo": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3",
+        "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-aarch64.gz"
+      },
+      "linux-x64": {
+        "sha256": "8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156",
+        "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz"
+      },
+      "macos-arm64": {
+        "sha256": "713734314c3e71894b9e77513c5349835eefbd52908445a0d73b0c7dc469347d",
+        "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-darwin-aarch64.gz"
+      },
+      "macos-x64": {
+        "sha256": "898122cde3a0b1cd1cbc2d52d3624f23338218c91b5ddb71518236a4c2c10ef2",
+        "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-darwin-x86_64.gz"
+      },
+      "windows-x64": {
+        "sha256": "1615eed140039bd58e7089109883b1c434de5d6de8f64a993e6e8c80ca57bdf9",
+        "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-windows-x86_64.zip"
+      }
+    },
+    "version": "0.10.0"
+  },
   "terraform-ls": {
     "files": {
       "linux-arm64": {
@@ -10346,6 +10812,60 @@
       }
     },
     "version": "0.39.1"
+  },
+  "texlab": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "a85cdfcd22454b8d8550f4b0f0620c45ab51760f302fac7a12bc18a890f70f8c",
+        "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-aarch64-linux.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "8697bd5e479d4584b14b7eed5c320c80ec4e1d91ebefbb6801e6bf38e9971300",
+        "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-linux.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "af7972ffd230711ba04ada9b69cc32ce9111d9196ba69538062872faefdbee56",
+        "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-aarch64-macos.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "6091611f756b28e1a57612b130c196df4b0bb6e22dde5cf5d890578513397daf",
+        "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-macos.tar.gz"
+      },
+      "windows-arm64": {
+        "sha256": "99b215e9a44169eb8d786c33484b963055e1c3dd40f68e14fcc47ae1c84e92c1",
+        "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-aarch64-windows.zip"
+      },
+      "windows-x64": {
+        "sha256": "cb028d44c3d2b85d36a2ed52d41a0ff43a341b1f04c500c56c4524c4eb72b316",
+        "url": "https://github.com/latex-lsp/texlab/releases/download/v5.26.0/texlab-x86_64-windows.zip"
+      }
+    },
+    "version": "v5.26.0"
+  },
+  "tinymist": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "5887f99e9c101d6957de4a10a73d1ffed89cebb568001fa08699d7dc7d30d888",
+        "url": "https://github.com/Myriad-Dreamin/tinymist/releases/download/v0.15.14/tinymist-linux-arm64"
+      },
+      "linux-x64": {
+        "sha256": "703486bbe46564b376f52ea8189affdae8d78ddb2d9620461d708b3a9bba43cb",
+        "url": "https://github.com/Myriad-Dreamin/tinymist/releases/download/v0.15.14/tinymist-linux-x64"
+      },
+      "macos-arm64": {
+        "sha256": "0aa0ab60b37c35654dd67b3f56dec23b7c9bd5509e24a382e095edfcf4937bc5",
+        "url": "https://github.com/Myriad-Dreamin/tinymist/releases/download/v0.15.14/tinymist-darwin-arm64"
+      },
+      "macos-x64": {
+        "sha256": "35f8718ed8f3dcb58cac5dc9e5c2d884adebbab27a44f4892c32730223dce06b",
+        "url": "https://github.com/Myriad-Dreamin/tinymist/releases/download/v0.15.14/tinymist-darwin-x64"
+      },
+      "windows-x64": {
+        "sha256": "8fd27b8f5eecf4de796d7c79bf49f53178c2e3a50d9d8d7d30641fe0a3b08b4d",
+        "url": "https://github.com/Myriad-Dreamin/tinymist/releases/download/v0.15.14/tinymist-win32-x64.exe"
+      }
+    },
+    "version": "v0.15.14"
   },
   "tombi": {
     "packages": {
@@ -10547,6 +11067,48 @@
       }
     },
     "version": "6.1.0"
+  },
+  "verible": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "081e568f5031af7422e68de5e51a28d526883fa1e5cb48258cdc0d859cc043e4",
+        "url": "https://github.com/chipsalliance/verible/releases/download/v0.0-4318-g18044dc8/verible-v0.0-4318-g18044dc8-linux-static-arm64.tar.gz"
+      },
+      "linux-x64": {
+        "sha256": "b8a949679a10ee2f469c2966e251ff9e39c738938897691e92cbdedc89f7e88d",
+        "url": "https://github.com/chipsalliance/verible/releases/download/v0.0-4318-g18044dc8/verible-v0.0-4318-g18044dc8-linux-static-x86_64.tar.gz"
+      },
+      "macos-arm64": {
+        "sha256": "9c85feaa630df1a2b05e262133eeef85bb61954a9470dcbd50e3747086007b2f",
+        "url": "https://github.com/chipsalliance/verible/releases/download/v0.0-4318-g18044dc8/verible-v0.0-4318-g18044dc8-macOS.tar.gz"
+      },
+      "macos-x64": {
+        "sha256": "9c85feaa630df1a2b05e262133eeef85bb61954a9470dcbd50e3747086007b2f",
+        "url": "https://github.com/chipsalliance/verible/releases/download/v0.0-4318-g18044dc8/verible-v0.0-4318-g18044dc8-macOS.tar.gz"
+      },
+      "windows-x64": {
+        "sha256": "6fcb359b9bfde0c2c0a4ccc5e13a4eb0529cc7aecba70face15f87c16a10e812",
+        "url": "https://github.com/chipsalliance/verible/releases/download/v0.0-4318-g18044dc8/verible-v0.0-4318-g18044dc8-win64.zip"
+      }
+    },
+    "version": "v0.0-4318-g18044dc8"
+  },
+  "vhdl_ls": {
+    "files": {
+      "linux-x64": {
+        "sha256": "4751ab1e7ff4706e91f1544e1ee06fb7977befeb6761cf32993b93df12fbea16",
+        "url": "https://github.com/VHDL-LS/rust_hdl/releases/download/v0.89.0/vhdl_ls-x86_64-unknown-linux-gnu.zip"
+      },
+      "macos-arm64": {
+        "sha256": "2dc53b9bdf02ba9100aed2eeb24db3fa0d17543eca55d6374afebadf6976acd2",
+        "url": "https://github.com/VHDL-LS/rust_hdl/releases/download/v0.89.0/vhdl_ls-aarch64-apple-darwin.zip"
+      },
+      "windows-x64": {
+        "sha256": "7150cada576292317f1d142dbc6fcfadd8ce1831ce329b91c94276013d54fefd",
+        "url": "https://github.com/VHDL-LS/rust_hdl/releases/download/v0.89.0/vhdl_ls-x86_64-pc-windows-msvc.zip"
+      }
+    },
+    "version": "v0.89.0"
   },
   "vscode-css-language-server": {
     "packages": {
@@ -12708,5 +13270,30 @@
       }
     },
     "version": "2.0.0"
+  },
+  "zls": {
+    "files": {
+      "linux-arm64": {
+        "sha256": "b3db1b59665c43843dd903c8212c325e140892cb61c474b36745e41129ed5ccc",
+        "url": "https://github.com/zigtools/zls/releases/download/0.17.1/zls-aarch64-linux.tar.xz"
+      },
+      "linux-x64": {
+        "sha256": "ea33f60cf1dc01bffd8c3894ebbef1979268b4e3377851fa1beb5366d369c183",
+        "url": "https://github.com/zigtools/zls/releases/download/0.17.1/zls-x86_64-linux.tar.xz"
+      },
+      "macos-arm64": {
+        "sha256": "0ffc17bb6192f510f44d0b3a9422928fce3845cf9160f9a4030bf1ddcc8fb459",
+        "url": "https://github.com/zigtools/zls/releases/download/0.17.1/zls-aarch64-macos.tar.xz"
+      },
+      "macos-x64": {
+        "sha256": "66e6112111b96595c99798560afae25850eaaa0a8537535446c568e6303940ff",
+        "url": "https://github.com/zigtools/zls/releases/download/0.17.1/zls-x86_64-macos.tar.xz"
+      },
+      "windows-x64": {
+        "sha256": "4944ca5a49d77f9728ed3e30eb052e91e102daab4f70c8a2399e12fabe86533f",
+        "url": "https://github.com/zigtools/zls/releases/download/0.17.1/zls-x86_64-windows.zip"
+      }
+    },
+    "version": "0.17.1"
   }
 }

@@ -17,7 +17,7 @@ description: List, run and debug the tests of a project in NotepadEX in Rust, Py
 <tr><td>Gradle</td><td><code>build.gradle</code> or <code>build.gradle.kts</code></td><td>Nothing: JaCoCo is run by Gradle</td><td>Not available</td></tr>
 <tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>A test project's <code>.csproj</code></td><td><code>dotnet add package coverlet.collector</code>, which new test projects have</td><td>Nothing: netcoredbg is downloaded on first use. On macOS, build it and put it on the <code>PATH</code></td></tr>
 <tr><td>GoogleTest, Catch2 and doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, and GCC or Clang</td><td>Nothing: CodeLLDB is downloaded on first use</td></tr>
-<tr><td>PHPUnit and Pest</td><td><code>composer.json</code> or <code>phpunit.xml</code></td><td>The PHP extension PCOV or Xdebug</td><td>Xdebug: its debug adapter is downloaded on first use, and needs Node.js</td></tr>
+<tr><td>PHPUnit and Pest</td><td><code>composer.json</code> or <code>phpunit.xml</code></td><td>The PHP extension PCOV or Xdebug</td><td>Xdebug: its debug adapter is downloaded on first use, after you agree, and needs Node.js</td></tr>
 <tr><td>RSpec and Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> and <code>test_*.rb</code></td><td>Nothing</td><td><code>gem install debug</code></td></tr>
 </tbody>
 </table>

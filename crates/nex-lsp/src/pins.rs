@@ -45,7 +45,11 @@ pub fn npm(id: &str) -> Option<(String, String)> {
 }
 
 fn lines(id: &str, key: &str) -> Option<Vec<&'static str>> {
-    all()[id][key].as_array()?.iter().map(Value::as_str).collect()
+    all()[id][key]
+        .as_array()?
+        .iter()
+        .map(Value::as_str)
+        .collect()
 }
 
 /// The requirements file of a pip tool, a checksum with each package.
@@ -82,7 +86,10 @@ pub fn check(name: &str, bytes: &[u8], sha256: &str) -> Result<(), String> {
 pub fn check_integrity(name: &str, bytes: &[u8], integrity: &str) -> Result<(), String> {
     use base64::Engine as _;
     let hash = base64::engine::general_purpose::STANDARD.encode(Sha512::digest(bytes));
-    if integrity.split_whitespace().any(|i| i.strip_prefix("sha512-") == Some(&hash)) {
+    if integrity
+        .split_whitespace()
+        .any(|i| i.strip_prefix("sha512-") == Some(&hash))
+    {
         Ok(())
     } else {
         Err(differs(name))

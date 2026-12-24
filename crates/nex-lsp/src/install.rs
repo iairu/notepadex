@@ -177,7 +177,13 @@ pub fn install_command(spec: &ServerSpec, install_dir: &Path) -> Option<(String,
             // the packages are those of the package-lock.json that `install`
             // writes there; none of them needs its install script
             let _ = packages;
-            let args = ["ci", "--ignore-scripts", "--no-fund", "--no-audit", "--prefix"];
+            let args = [
+                "ci",
+                "--ignore-scripts",
+                "--no-fund",
+                "--no-audit",
+                "--prefix",
+            ];
             let mut args = args.map(String::from).to_vec();
             args.push(prefix);
             (s("npm"), args)

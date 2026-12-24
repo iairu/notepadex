@@ -446,7 +446,10 @@ fn js_tool(project: &Project, tools: &Tools) -> Result<String, Problem> {
             "{module} is not installed in {}.",
             crate::remote::shown(&project.dir)
         ),
-        fix: Some(Fix::Command("Install Packages".into(), "npm install".into())),
+        fix: Some(Fix::Command(
+            "Install Packages".into(),
+            "npm install".into(),
+        )),
     })
 }
 
@@ -1897,7 +1900,10 @@ pub fn debug(
             if !has.lines().any(|l| l.trim().eq_ignore_ascii_case("xdebug")) {
                 return Err(Problem {
                     text: "Debugging PHP tests needs Xdebug.".into(),
-                    fix: Some(Fix::Command("Install Xdebug".into(), "pecl install xdebug".into())),
+                    fix: Some(Fix::Command(
+                        "Install Xdebug".into(),
+                        "pecl install xdebug".into(),
+                    )),
                 });
             }
             let (script, args) = languages::php_debug(project, id)?;

@@ -858,7 +858,10 @@ fn php_script(project: &Project) -> Result<String, Problem> {
                 project.framework.name(),
                 crate::remote::shown(&project.dir)
             ),
-            fix: Some(Fix::Command("Install Packages".into(), "composer install".into())),
+            fix: Some(Fix::Command(
+                "Install Packages".into(),
+                "composer install".into(),
+            )),
         });
     }
     Ok(script.into())

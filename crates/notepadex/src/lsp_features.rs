@@ -23,7 +23,8 @@ use nex_lsp::features::{
     Symbol, WorkspaceEdit,
 };
 use nex_lsp::{
-    Answer, Command, CompletionItem, Diagnostic, Location, Query, Range, TextEdit, Triggers, Way,
+    Answer, Command, CompletionItem, Consent, Diagnostic, Location, Query, Range, TextEdit,
+    Triggers, Way,
 };
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Path, PathBuf};

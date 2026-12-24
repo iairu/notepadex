@@ -550,6 +550,8 @@ pub fn keep_line_breaks(input: &str, output: String) -> String {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+use nex_lsp::servers::PRETTIER;
+#[cfg(not(target_arch = "wasm32"))]
 /// Runs one formatter program on `text`: its output, or why not.
 pub fn run_step(step: &Step, text: &str) -> Result<String, String> {
     use std::io::Write;
@@ -877,9 +879,9 @@ pub struct Waiting {
 #[cfg(not(target_arch = "wasm32"))]
 fn ask_for_prettier(app: &mut App, ctx: &egui::Context, steps: &[StepKind], w: Waiting) -> bool {
     use nex_lsp::config::MayInstall;
-    let missing = steps
-        .iter()
-        .any(|s| matches!(s, StepKind::Prettier { root, .. } if find_prettier(Some(root)).is_none()));
+    let missing = steps.iter().any(
+        |s| matches!(s, StepKind::Prettier { root, .. } if find_prettier(Some(root)).is_none()),
+    );
     if !missing || app.formatters.prettier_allowed {
         return false;
     }
