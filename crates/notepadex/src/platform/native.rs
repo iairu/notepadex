@@ -484,6 +484,23 @@ fn tell_unreadable(app: &mut App, store: &Store, session: &nex_session::Session)
     }
 }
 
+/// Leaves a program that was started to itself. Elsewhere than on Windows
+/// somebody has to take note of its end, or the system keeps an entry of it
+/// for as long as NotepadEX runs.
+pub fn let_go(child: std::process::Child) {
+    #[cfg(unix)]
+    {
+        let mut child = child;
+        // without a thread the entry stays, and nothing else is wrong
+        let _ = std::thread::Builder::new()
+            .name("started program".into())
+            .stack_size(64 * 1024)
+            .spawn(move || child.wait());
+    }
+    #[cfg(not(unix))]
+    drop(child);
+}
+
 /// Opens a stored session in a window of its own.
 pub fn reopen(id: &str) {
     if crate::outside::kept_in("new window", id) {
@@ -493,7 +510,8 @@ pub fn reopen(id: &str) {
         let _ = std::process::Command::new(exe)
             .arg("--session")
             .arg(id)
-            .spawn();
+            .spawn()
+            .map(let_go);
     }
 }
 
@@ -610,7 +628,7 @@ pub fn open_with_system(target: &str) -> std::io::Result<()> {
     } else {
         std::process::Command::new("xdg-open")
     };
-    command.arg(target).spawn().map(|_| ())
+    command.arg(target).spawn().map(let_go)
 }
 
 /// The system's alert sound, as Notepad++'s `MessageBeep`: the default
@@ -643,7 +661,7 @@ pub fn beep() {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-            .map(|mut child| std::thread::spawn(move || child.wait()));
+            .map(let_go);
     }
 }
 
@@ -670,13 +688,13 @@ pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
         std::process::Command::new("explorer")
             .arg(format!("/select,{}", path.display()))
             .spawn()
-            .map(|_| ())
+            .map(let_go)
     } else if cfg!(target_os = "macos") {
         std::process::Command::new("open")
             .arg("-R")
             .arg(path)
             .spawn()
-            .map(|_| ())
+            .map(let_go)
     } else {
         let dir = if path.is_dir() {
             path
@@ -698,18 +716,18 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
         let program = if powershell { "powershell" } else { "cmd" };
         let mut c = Command::new("cmd");
         c.args(["/C", "start", "", program]);
-        return c.current_dir(dir).spawn().map(|_| ());
+        return c.current_dir(dir).spawn().map(let_go);
     }
     if cfg!(target_os = "macos") {
         return Command::new("open")
             .args(["-a", "Terminal"])
             .arg(dir)
             .spawn()
-            .map(|_| ());
+            .map(let_go);
     }
     if powershell {
         if let Ok(child) = Command::new("pwsh").current_dir(dir).spawn() {
-            drop(child);
+            let_go(child);
             return Ok(());
         }
     }
@@ -724,7 +742,10 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
         "xterm",
     ] {
         match Command::new(term).current_dir(dir).spawn() {
-            Ok(_) => return Ok(()),
+            Ok(child) => {
+                let_go(child);
+                return Ok(());
+            }
             Err(e) => last = e,
         }
     }

@@ -486,11 +486,14 @@ pub fn launch(app: &mut App, ctx: &egui::Context, command: &str) {
         if let Some(dir) = dir.filter(|d| d.is_dir()) {
             c.current_dir(dir);
         }
-        if c.spawn().is_err() {
+        match c.spawn() {
+            Ok(child) => crate::platform::let_go(child),
             // a document or folder: what the system opens it with
-            if let Err(e) = crate::platform::open_with_system(&line) {
-                app.dialogs
-                    .message("Run", format!("Cannot run \"{line}\".\n{e}"));
+            Err(_) => {
+                if let Err(e) = crate::platform::open_with_system(&line) {
+                    app.dialogs
+                        .message("Run", format!("Cannot run \"{line}\".\n{e}"));
+                }
             }
         }
     }

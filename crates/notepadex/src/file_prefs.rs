@@ -106,6 +106,14 @@ pub struct State {
     loaded: bool,
 }
 
+impl State {
+    /// The tab `id` closed.
+    pub fn forget(&mut self, id: u64) {
+        self.renamed.remove(&id);
+        self.named_at.remove(&id);
+    }
+}
+
 /// The user-defined languages that are in "Default language", once they are
 /// known.
 static USER_LANGUAGES: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);

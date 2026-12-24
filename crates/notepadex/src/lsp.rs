@@ -152,6 +152,16 @@ pub struct Lsp {
     pub(crate) hierarchy: crate::hierarchy::Tree,
 }
 
+impl Lsp {
+    /// The tab `id` closed.
+    pub fn forget(&mut self, id: u64) {
+        self.chosen.remove(&id);
+        if let Some(n) = &mut self.native {
+            n.lenses.remove(&id);
+        }
+    }
+}
+
 /// Looks for the servers of the files of containers again, where none
 /// runs: the container came up, or its commands installed some.
 #[cfg(not(target_arch = "wasm32"))]

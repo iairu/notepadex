@@ -1729,7 +1729,11 @@ impl App {
         crate::views::before_remove(self, i);
         let closed = self.tabs.remove(i);
         self.syntax.forget(id);
-        self.file_prefs.renamed.remove(&id);
+        self.git.forget(id);
+        self.lsp.forget(id);
+        self.udl.forget(id);
+        self.panels.function_list.forget(id);
+        self.file_prefs.forget(id);
         if let Some(path) = &closed.doc.path {
             crate::file_prefs::closed(self, path);
         }

@@ -545,9 +545,11 @@ fn open_folder(app: &mut App) {
     } else {
         "xdg-open"
     };
-    if let Err(e) = std::process::Command::new(opener).arg(&dir).spawn() {
-        app.dialogs
-            .message(MENU_TITLE, format!("{}\n{e}", dir.display()));
+    match std::process::Command::new(opener).arg(&dir).spawn() {
+        Ok(child) => crate::platform::let_go(child),
+        Err(e) => app
+            .dialogs
+            .message(MENU_TITLE, format!("{}\n{e}", dir.display())),
     }
 }
 

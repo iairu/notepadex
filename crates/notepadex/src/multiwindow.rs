@@ -985,7 +985,7 @@ mod native {
             cmd.arg("--pos-px")
                 .arg(format!("{},{}", px.x.round(), px.y.round()));
         }
-        cmd.spawn().map(|_| ())
+        cmd.spawn().map(crate::platform::let_go)
     }
 
     fn cannot_open(app: &mut App, e: std::io::Error) {
