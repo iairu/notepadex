@@ -122,6 +122,17 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "::notice::NotepadEX $version from ${sha:0:7} (publish: $publish)"
 
+  # Looks for known vulnerabilities in the packages of the release. It takes
+  # about a minute. No other job waits for it: when it finds something, this
+  # run is marked as failed (and GitHub writes an email), but the release
+  # goes out, because the newest version is rarely worse than the one before.
+  packages:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    uses: ./.github/workflows/package-scan.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
+
   # Automatic releases skip this: CI already ran the tests on the commit.
   test:
     name: Tests

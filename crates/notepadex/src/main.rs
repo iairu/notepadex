@@ -40,6 +40,8 @@ mod context_menu;
 mod convert_ui;
 mod crash;
 mod csv_view;
+#[cfg(test)]
+mod damaged;
 mod data_view;
 mod database;
 mod debugger;

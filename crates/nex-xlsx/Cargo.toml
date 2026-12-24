@@ -7,6 +7,6 @@ license.workspace = true
 
 [dependencies]
 # The XML of the parts, with where each element is in them.
-roxmltree = "0.20"
+roxmltree = "0.21.3"
 # .xlsx and .xlsm files are zip archives.
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }

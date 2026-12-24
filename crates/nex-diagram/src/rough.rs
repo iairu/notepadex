@@ -347,7 +347,9 @@ fn hachure_lines(parts: &[Vec<P>], gap: f64, angle: f64, step: f64) -> Vec<(P, P
     };
     let mut y = first.ymin;
     let height = edges.iter().map(|e| e.ymax).fold(y, f64::max) - y;
-    if !height.is_finite() || height / step > 200_000.0 {
+    // (so far away, a step is too small to change `y`)
+    let stuck = y + step == y || y + height + step == y + height;
+    if !height.is_finite() || height / step > 200_000.0 || stuck {
         return lines;
     }
     let mut edges = edges.into_iter().peekable();
@@ -655,7 +657,9 @@ pub fn ellipse(c: P, w: f64, h: f64, o: &Options) -> Drawing {
     let steps = o
         .curve_steps
         .max(o.curve_steps / 200f64.sqrt() * psq)
-        .ceil();
+        .ceil()
+        // (a damaged file can have an ellipse of any size)
+        .min(10_000.0);
     let inc = TAU / steps;
     let fit = 1.0 - o.curve_fitting;
     let (mut rx, mut ry) = ((w / 2.0).abs(), (h / 2.0).abs());
