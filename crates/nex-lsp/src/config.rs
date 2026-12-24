@@ -514,11 +514,43 @@ impl Config {
         Some(self.install_dir.as_ref()?.join(id))
     }
 
-    /// Whether missing servers are installed without asking
-    /// (`"auto_install"` in lsp.json).
-    pub fn auto_install(&self) -> bool {
-        self.install_dir.is_some() && self.options.get("auto_install") != Some(&false)
+    /// Whether a missing `tool` may be installed when a file needs it
+    /// (`"auto_install"` in lsp.json, and what the user said before).
+    pub fn may_install(&self, tool: &str) -> MayInstall {
+        let Some(dir) = &self.install_dir else {
+            return MayInstall::No;
+        };
+        match self.options.get("auto_install") {
+            Some(true) => MayInstall::Yes,
+            None if !declined(dir, tool).exists() => MayInstall::Ask,
+            _ => MayInstall::No,
+        }
     }
+
+    /// Remembers whether the user wants to be asked about `tool` again.
+    pub fn set_declined(&self, tool: &str, never: bool) {
+        let Some(file) = self.install_dir.as_ref().map(|d| declined(d, tool)) else {
+            return;
+        };
+        if never {
+            let _ = std::fs::create_dir_all(file.parent().expect("a folder"));
+            let _ = std::fs::write(file, "");
+        } else {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+}
+
+/// The file that is there when the user said Don't Ask Again about `tool`.
+fn declined(install_dir: &Path, tool: &str) -> PathBuf {
+    install_dir.join("declined").join(tool)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MayInstall {
+    Yes,
+    Ask,
+    No,
 }
 
 /// The command line of Eclipse JDT LS as its own `jdtls` script builds it

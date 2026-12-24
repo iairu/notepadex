@@ -83,7 +83,7 @@ pub struct TestExplorer {
     queue: Vec<(Selection, Mode)>,
     pub last: Vec<(Selection, Mode)>,
     /// What runs now, or ran last.
-    current: Vec<(Selection, Mode)>,
+    pub current: Vec<(Selection, Mode)>,
     /// Run > Tests > Run Affected Tests on Save.
     pub on_save: bool,
     /// The files saved since the tests they affect were looked for, and
@@ -98,6 +98,8 @@ pub struct TestExplorer {
     told: String,
     pub log: String,
     pub problem: Option<(Problem, PathBuf)>,
+    /// The debug adapters the user let be downloaded.
+    pub allowed: Vec<&'static str>,
     pub coverage: BTreeMap<PathBuf, FileCoverage>,
     pub show_coverage: bool,
     marked: Marked,
@@ -141,6 +143,7 @@ impl Default for TestExplorer {
             told: String::new(),
             log: String::new(),
             problem: None,
+            allowed: Vec::new(),
             coverage: BTreeMap::new(),
             show_coverage: true,
             marked: HashMap::new(),
@@ -499,6 +502,7 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
     let install = crate::lsp::config_dir().map(|d| d.join("debug-adapters"));
     let mut tools = Tools::new(python, install);
     tools.env = env;
+    tools.allowed = t.allowed.clone();
     let (tx, rx) = channel();
     let stop = Arc::new(AtomicBool::new(false));
     t.running = Some(Running {
