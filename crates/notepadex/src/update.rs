@@ -12,6 +12,8 @@ use egui::{Align, Layout};
 mod desktop;
 #[cfg(not(target_arch = "wasm32"))]
 mod install;
+#[cfg(not(target_arch = "wasm32"))]
+mod signature;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub mod testing;
 #[cfg(all(test, not(target_arch = "wasm32")))]

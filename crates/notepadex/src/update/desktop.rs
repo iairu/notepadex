@@ -6,10 +6,14 @@
 //!   that takes, and only when no other NotepadEX runs. NotepadEX starts
 //!   itself as a helper for that ([`helper`]), which waits for it to end.
 //!
+//! - Once NotepadEX has a key ([`signature`]), a release is only offered
+//!   when it is signed with it.
+//!
 //! Preferences > MISC. > Auto-updater: "Enable on NotepadEX startup" does
 //! this while NotepadEX runs; with "Enable on NotepadEX exit" the helper
 //! looks and downloads too, so nothing happens before NotepadEX is quit.
 use super::install::{self, Kind};
+use super::signature;
 use crate::app::App;
 use egui::{Align, Layout, RichText};
 use serde::{Deserialize, Serialize};
@@ -57,6 +61,10 @@ pub struct Package {
     pub size: u64,
     /// In hexadecimal.
     pub sha256: String,
+    /// The signature was checked, and `sha256` is the signed one. Missing
+    /// in what a version without signatures stored: that is not trusted.
+    #[serde(default)]
+    pub signed: bool,
 }
 
 /// A release on GitHub.
@@ -96,6 +104,7 @@ impl Release {
                         url: url.to_string(),
                         size: a["size"].as_u64().unwrap_or(0),
                         sha256: sha256.to_ascii_lowercase(),
+                        signed: false,
                     })
                 })
                 .collect(),
@@ -104,7 +113,49 @@ impl Release {
 
     pub fn package(&self, kind: Kind) -> Option<&Package> {
         let name = kind.file_name(&self.version);
-        self.packages.iter().find(|p| p.name == name)
+        self.packages
+            .iter()
+            .find(|p| p.name == name && (p.signed || !signature::required()))
+    }
+
+    /// Keeps only a package whose signature is good, with the SHA-256 that
+    /// was signed: the one for `kind` if it has one, or another one, which
+    /// shows that the release itself is genuine. `get` downloads a small
+    /// text.
+    pub fn check_signature(
+        &mut self,
+        kind: Option<Kind>,
+        get: impl Fn(&str) -> Result<String, String>,
+        checked: impl Fn(&str, &str, &str) -> Result<String, String>,
+    ) -> Result<(), String> {
+        let all = std::mem::take(&mut self.packages);
+        let url = |name: String| all.iter().find(|p| p.name == name).map(|p| &p.url);
+        let mine = kind.map(|k| k.file_name(&self.version));
+        let mut order: Vec<&Package> = all.iter().collect();
+        order.sort_by_key(|p| Some(&p.name) != mine.as_ref());
+        let mut why = None;
+        for p in order {
+            let sums = format!("{}.sha256", p.name);
+            let Some(signature) = url(format!("{sums}{}", signature::ENDING)) else {
+                continue;
+            };
+            let Some(sums) = url(sums) else { continue };
+            let sha256 = get(sums)
+                .and_then(|sums| Ok((get(signature)?, sums)))
+                .and_then(|(signature, sums)| checked(&p.name, &sums, &signature));
+            match sha256 {
+                Ok(sha256) => {
+                    self.packages = vec![Package {
+                        sha256,
+                        signed: true,
+                        ..p.clone()
+                    }];
+                    return Ok(());
+                }
+                Err(e) => why = why.or(Some(e)),
+            }
+        }
+        Err(why.unwrap_or("it is not signed yet".into()))
     }
 }
 
@@ -115,6 +166,9 @@ pub struct Ready {
     pub kind: Kind,
     pub file: PathBuf,
     pub sha256: String,
+    /// As in [`Package`].
+    #[serde(default)]
+    pub signed: bool,
     /// The program it is for: another copy of NotepadEX leaves it alone.
     pub exe: PathBuf,
     /// Downloaded by the auto-updater, not from ? > Update NotepadEX.
@@ -295,11 +349,37 @@ fn agent(proxy: &str) -> Result<ureq::Agent, String> {
     Ok(builder.build())
 }
 
-fn fetch_latest(proxy: &str) -> Result<Release, String> {
-    fetch_release(proxy, LATEST)
+/// The newest release. When updates have to be signed, one that is newer
+/// than this version comes with its checked package for the program at
+/// `exe`; without a good signature it is an error.
+fn fetch_latest(proxy: &str, exe: &Path) -> Result<Release, String> {
+    let release = fetch_release(proxy, LATEST)?;
+    if newer(&release.version, CURRENT) {
+        trusted(release, proxy, exe)
+    } else {
+        Ok(release)
+    }
 }
 
-/// The release that GitHub describes at `url`.
+/// `release` with its checked package for the program at `exe`, or why it
+/// is not to be trusted. As it is while updates need no signature.
+fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, String> {
+    if signature::required() {
+        let get = |url: &str| small_text(proxy, url);
+        release
+            .check_signature(Kind::of(exe).ok(), get, signature::checked)
+            .map_err(|e| {
+                format!(
+                    "v{} was found, but it cannot be trusted: {e}. It was not downloaded. Try again later.",
+                    release.version
+                )
+            })?;
+    }
+    Ok(release)
+}
+
+/// The release that GitHub describes at `url`. Its signature is not checked
+/// yet ([`trusted`]).
 fn fetch_release(proxy: &str, url: &str) -> Result<Release, String> {
     if crate::outside::kept_in("look up a version", "") {
         return Err("not in a test".into());
@@ -314,6 +394,21 @@ fn fetch_release(proxy: &str, url: &str) -> Result<Release, String> {
         .map_err(|e| e.to_string())?;
     let body = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     Release::parse(&body)
+}
+
+/// Downloads a checksum or a signature.
+fn small_text(proxy: &str, url: &str) -> Result<String, String> {
+    let mut text = String::new();
+    agent(proxy)?
+        .get(url)
+        .timeout(Duration::from_secs(20))
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_reader()
+        .take(4096)
+        .read_to_string(&mut text)
+        .map_err(|e| e.to_string())?;
+    Ok(text)
 }
 
 fn sha256_of(file: &Path) -> std::io::Result<String> {
@@ -419,7 +514,7 @@ fn look(app: &mut App, ctx: &egui::Context, quiet: bool) {
     let proxy = super::proxy();
     let ctx = ctx.clone();
     std::thread::spawn(move || {
-        let r = fetch_latest(&proxy);
+        let r = fetch_latest(&proxy, &exe());
         *slot.lock().unwrap() = Some(r);
         ctx.request_repaint();
     });
@@ -651,11 +746,13 @@ fn ready(
     exe: PathBuf,
     automatic: bool,
 ) -> Option<Ready> {
+    let package = release.package(kind)?;
     Some(Ready {
         version: release.version.clone(),
         kind,
         file,
-        sha256: release.package(kind)?.sha256.clone(),
+        sha256: package.sha256.clone(),
+        signed: package.signed,
         exe,
         automatic,
     })
@@ -1076,6 +1173,10 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
         });
     });
     let r = match sha256_of(&ready.file) {
+        // downloaded by a version that did not check signatures
+        Ok(_) if signature::required() && !ready.signed => {
+            Err("the downloaded file is not signed".into())
+        }
         Ok(h) if h == ready.sha256 => install::install(
             ready.kind,
             &ready.file,
@@ -1097,7 +1198,7 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
 /// was quit.
 fn look_now(exe: &Path) -> Result<(), String> {
     let proxy = super::proxy();
-    let release = fetch_latest(&proxy)?;
+    let release = fetch_latest(&proxy, exe)?;
     let stored = Stored::read();
     let version = Some(release.version.clone());
     if !newer(&release.version, CURRENT) || [&stored.skipped, &stored.failed].contains(&&version) {
@@ -1168,9 +1269,10 @@ pub fn download_previous(app: &mut App, ctx: &egui::Context) {
     std::thread::spawn(move || {
         let r = fetch_release(&proxy, &url).and_then(|r| {
             // the answer is not of another version
-            (r.version == version)
-                .then_some(r)
-                .ok_or("its release was not found".into())
+            if r.version != version {
+                return Err("its release was not found".into());
+            }
+            trusted(r, &proxy, &exe())
         });
         *slot.lock().unwrap() = Some(r);
         ctx.request_repaint();
