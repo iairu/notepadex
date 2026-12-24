@@ -2000,16 +2000,6 @@ pub fn test_share(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) -> 
     .to_string()
 }
 
-/// For the interface tests: lets in everybody who waits for it.
-#[cfg(all(test, not(target_arch = "wasm32")))]
-pub fn test_let_in(app: &mut App) {
-    if let Some(s) = &mut app.collab.session {
-        for (id, _) in s.knocks().to_vec() {
-            s.admit(id, true);
-        }
-    }
-}
-
 /// For the interface tests: joins with an invitation.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub fn test_join(app: &mut App, ctx: &egui::Context, invitation: &str) {
