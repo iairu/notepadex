@@ -18,12 +18,29 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 </table>
 <p>They work on the selection, or the whole document when nothing is selected, in the desktop program and the web app.</p>
 
+<h2 id="built-into-notepadex" data-en>Plugins you no longer need</h2>
+<p>NotepadEX does by itself what many Notepad++ plugins add. Plugins Admin on Windows shows these as <b>Built In</b> in the <b>Type</b> column of the <b>Available</b> tab. Choose one and the box below the list says where the feature is; <b>Open Built-In</b> goes there. A few, such as those that change the text, only say where they are.</p>
+<table>
+<thead><tr><th>Plugin</th><th>In NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>View &gt; Compare</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>View &gt; Folder as Workspace</b> and <b>File &gt; Go to File</b></td></tr>
+<tr><td>Markdown Panel, MarkdownReader and other Markdown previews</td><td><b>View &gt; Markdown Preview</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>View &gt; Data Tree</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>View &gt; CSV Table View</b></td></tr>
+<tr><td>GitSCM</td><td><b>View &gt; Git &gt; Git Panel</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>Settings &gt; Preferences &gt; Keymap</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td>The <b>NPP Plug-Ins</b> menu</td></tr>
+</tbody>
+</table>
+<p>If you prefer the plugin, click <b>Install Anyway</b>. Plugins you have already keep working and keep getting updates. Plugins that also do something NotepadEX does not, such as NppFTP, NppExec, JSON Tools and XML Tools, install as before.</p>
+
 <h2 id="dll">Notepad++ plugin DLLs</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Install a Notepad++ plugin in NotepadEX">
 <li>Choose <b>NPP Plug-Ins &gt; Plugins Admin...</b>.</li>
-<li>The <b>Available</b> tab lists the plugins of Notepad++'s own plugin list, for your processor (x64 or ARM64). Tick the ones you want and click <b>Install</b>.</li>
+<li>The <b>Available</b> tab lists the plugins of Notepad++'s own plugin list, for your processor (x64 or ARM64). Tick the ones you want and click <b>Install</b>. For a plugin marked <b>Built In</b>, see <a href="#built-into-notepadex">below</a>.</li>
 <li>Restart NotepadEX. The plugins appear in the <b>NPP Plug-Ins</b> menu, with their own commands and settings.</li>
 </ol>
 <p>The <b>Updates</b> tab offers newer versions, and <b>Installed</b> lists what you have, ready to remove. To add a plugin DLL you downloaded yourself, put it in <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> of the folder below and restart.</p>
