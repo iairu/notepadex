@@ -10,12 +10,14 @@
 //!   changes that are saved nowhere on this device: then the tab stays.
 
 use crate::app::{App, Tab};
+use icons::Icon;
 use nex_core::{decode, Document, Encoding};
 use nex_sync::host::{Command, Event, Host};
 use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod folders;
+mod icons;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use folders::file_changed;
 mod sessions;
@@ -1294,196 +1296,223 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
     let cloud = &mut app.cloud;
     let mut open = true;
-    crate::os_window::simple(ctx, "dropbox-sync", "Cloud Sync", 380.0, &mut open, |ui| {
-        ui.set_width(380.0);
-        let provider = cloud.provider;
-        // The service can change only while nothing is linked: a link
-        // belongs to the service and app it was made with.
-        let busy = cloud.status.linked || cloud.auth_url.is_some();
-        ui.horizontal(|ui| {
-            ui.label("Service:");
-            ui.add_enabled_ui(!busy, |ui| {
-                let mut picked = provider;
-                egui::ComboBox::from_id_salt("cloud-provider")
-                    .selected_text(provider.name())
-                    .show_ui(ui, |ui| {
-                        for p in Provider::ALL {
-                            ui.selectable_value(&mut picked, p, p.name());
-                        }
-                    });
-                if picked != provider {
-                    cloud.use_provider(ctx, picked);
-                }
-            });
-        });
-        if busy {
-            ui.label("Unlink first to sync with another service.");
-        }
-        ui.add_space(6.0);
-        let provider = cloud.provider;
-        ui.label(format!(
-            "The documents that are open are kept {}, and open on every device where \
-                 NotepadEX is linked to the same account. Closing a document removes it \
-                 from {provider} and closes it on the other devices. Nothing else is \
-                 uploaded, unless Settings Sync or a synced folder below says so.",
-            folder_text(provider)
-        ));
-        ui.add_space(8.0);
+    crate::os_window::simple(ctx, "dropbox-sync", "Cloud Sync", 460.0, &mut open, |ui| {
+        ui.set_width(460.0);
         let ready = cloud.ready_for_provider();
-        let Some(host) = cloud.host.as_ref().filter(|_| ready) else {
-            ui.label(format!(
-                "This build of NotepadEX has no {provider} app. Sync works with an app \
-                     of your own: see below."
-            ));
-            ui.add_space(8.0);
-            own_app(ui, ctx, cloud);
-            return;
-        };
-        ui.horizontal(|ui| {
-            ui.label("Largest file to sync:");
-            let changed = ui
-                .add(
-                    egui::DragValue::new(&mut cloud.max_mb)
-                        .range(1..=MAX_MB)
-                        .suffix(" MB"),
-                )
-                .on_hover_text(format!(
-                    "Per file. A larger document, picture or PDF stays on the device \
-                         that has it and is not opened from {provider}."
-                ))
-                .changed();
-            if changed {
-                Host::save(MAX_MB_NAME, &cloud.max_mb.to_string());
-                host.send(Command::SetMaxDocBytes {
-                    bytes: cloud.max_mb as usize * MB,
-                });
-                cloud.next_sync = 0.0;
-            }
-        });
-        ui.add_space(6.0);
         #[cfg_attr(target_arch = "wasm32", allow(unused_assignments, unused_variables))]
-        let mut unlink = false;
-        if !cloud.ready {
-            ui.label("Starting...");
-        } else if cloud.status.linked {
-            if cloud.settings.choices.documents {
-                ui.label(format!(
-                    "Linked. {} open document(s) are synced.",
-                    cloud.tracked.len()
-                ));
-            } else {
-                ui.label("Linked. The documents of this device are not synced.");
-            }
-            match &cloud.status.last_error {
-                Some(e) => {
-                    ui.colored_label(ui.visuals().error_fg_color, e.as_str());
-                }
-                None if cloud.status.pending > 0 => {
-                    ui.label("Sending changes...");
-                }
-                None => {
-                    ui.label("Everything is up to date.");
-                }
-            }
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                if ui.button("Sync now").clicked() {
-                    cloud.next_sync = 0.0;
-                }
-                if ui.button(CLOUD_SESSIONS_TITLE).clicked() {
-                    cloud.manager.open = true;
-                    cloud.next_sync = 0.0;
-                }
-                if ui.button("Unlink").clicked() {
-                    host.send(Command::Unlink);
-                    unlink = true;
-                }
-            });
-        } else if let Some(url) = cloud.auth_url.clone() {
-            if let Some(e) = &cloud.open_error {
-                ui.colored_label(
-                    ui.visuals().error_fg_color,
-                    format!("The browser could not be opened ({e})."),
-                );
-                ui.label(format!(
-                    "Copy the address of the {provider} page into your browser:"
-                ));
-            } else {
-                ui.label(format!(
-                    "Approve NotepadEX on the {provider} page that opened in your \
-                         browser. If no page opened, copy its address into your browser:"
-                ));
-            }
-            ui.add_space(4.0);
-            // Selectable, not editable: the address of the approval page.
-            let mut shown = url.as_str();
-            ui.add(
-                egui::TextEdit::singleline(&mut shown)
-                    .desired_width(f32::INFINITY)
-                    .font(egui::TextStyle::Monospace),
-            );
-            ui.horizontal(|ui| {
-                if ui.button("Copy address").clicked() {
-                    ctx.copy_text(url.clone());
-                    cloud.copied = true;
-                }
-                if ui.button("Open in browser").clicked() {
-                    cloud.open_error = crate::platform::open_url(ctx, &url)
-                        .err()
-                        .map(|e| e.to_string());
-                    cloud.copied = false;
-                }
-                if cloud.copied {
-                    ui.label("Copied.");
-                }
-            });
-            ui.add_space(4.0);
-            if cloud.paste_code {
-                ui.add_space(6.0);
-                ui.label("Dropbox shows a code at the end: paste it here.");
-                ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut cloud.code).desired_width(240.0));
-                    let ready = !cloud.code.trim().is_empty();
-                    if ui.add_enabled(ready, egui::Button::new("Finish")).clicked() {
-                        host.send(Command::FinishLink {
-                            code: cloud.code.trim().to_owned(),
-                            state: None,
-                        });
-                    }
-                });
-            } else {
-                ui.label("NotepadEX continues by itself when you are done there.");
-            }
-            if ui.button("Cancel").clicked() {
-                host.send(Command::CancelLink);
-                cloud.auth_url = None;
-                cloud.open_error = None;
-                cloud.copied = false;
-            }
-        } else {
-            if let Some(e) = &cloud.link_error {
-                ui.colored_label(ui.visuals().error_fg_color, e.as_str());
-            }
-            if ui.button(format!("Link {provider}...")).clicked() {
-                cloud.link_error = None;
-                cloud.paste_code = !host.begin_link() && provider.shows_code();
-            }
+        let unlink = icons::card(ui, |ui| account_ui(ui, ctx, cloud, ready));
+        if ready {
+            documents_ui(ui, cloud);
         }
         #[cfg(not(target_arch = "wasm32"))]
         if unlink {
             folders::stop_all(cloud);
-        } else if cloud.status.linked {
-            ui.add_space(8.0);
-            ui.separator();
+        } else if ready && cloud.status.linked {
             folders::ui(ui, cloud);
         }
-        ui.add_space(8.0);
-        ui.separator();
-        settings::ui(ui, cloud);
+        if ready {
+            settings::ui(ui, cloud);
+        }
         ui.add_space(8.0);
         own_app(ui, ctx, cloud);
     });
     cloud.window_open = open;
+}
+
+/// The top of the window: the service, how syncing goes, linking and
+/// unlinking. True when the user unlinked.
+fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: bool) -> bool {
+    // The service can change only while nothing is linked: a link
+    // belongs to the service and app it was made with.
+    let linked = cloud.status.linked;
+    let busy = linked || cloud.auth_url.is_some();
+    let mut unlink = false;
+    ui.horizontal(|ui| {
+        let colour = match linked {
+            true => ui.visuals().hyperlink_color,
+            false => ui.visuals().weak_text_color(),
+        };
+        icons::show(ui, Icon::Cloud, 26.0, colour);
+        let provider = cloud.provider;
+        if busy {
+            ui.label(egui::RichText::new(provider.name()).strong().size(16.0))
+                .on_hover_text("Unlink first to sync with another service.");
+        } else {
+            let mut picked = provider;
+            egui::ComboBox::from_id_salt("cloud-provider")
+                .selected_text(provider.name())
+                .show_ui(ui, |ui| {
+                    for p in Provider::ALL {
+                        ui.selectable_value(&mut picked, p, p.name());
+                    }
+                });
+            if picked != provider {
+                cloud.use_provider(ctx, picked);
+            }
+        }
+        let provider = cloud.provider;
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let Some(host) = cloud.host.as_ref().filter(|_| ready && cloud.ready) else {
+                return;
+            };
+            if linked {
+                if ui.add(icons::button(Icon::Unlink, "Unlink")).clicked() {
+                    host.send(Command::Unlink);
+                    unlink = true;
+                }
+                if ui.add(icons::button(Icon::Sync, "Sync now")).clicked() {
+                    cloud.next_sync = 0.0;
+                }
+            } else if !busy {
+                let text = format!("Link {provider}...");
+                if ui.add(icons::button(Icon::Link, &text)).clicked() {
+                    cloud.link_error = None;
+                    cloud.paste_code = !host.begin_link() && provider.shows_code();
+                }
+            }
+        });
+    });
+    let provider = cloud.provider;
+    let error = ui.visuals().error_fg_color;
+    let weak = ui.visuals().weak_text_color();
+    let Some(host) = cloud.host.as_ref().filter(|_| ready) else {
+        let text = format!(
+            "This build of NotepadEX has no {provider} app. Sync works with an app of your \
+             own: see below."
+        );
+        icons::line(ui, Icon::Warning, ui.visuals().warn_fg_color, text);
+        return unlink;
+    };
+    if !cloud.ready {
+        ui.label("Starting...");
+    } else if linked {
+        match &cloud.status.last_error {
+            Some(e) => {
+                let text = egui::RichText::new(e.as_str()).color(error);
+                icons::line(ui, Icon::Warning, error, text);
+            }
+            None if cloud.status.pending > 0 => {
+                icons::line(ui, Icon::Sync, weak, "Sending changes...");
+            }
+            None => {
+                let fine = icons::fine(ui);
+                icons::line(ui, Icon::Check, fine, "Everything is up to date.");
+            }
+        }
+    } else if let Some(url) = cloud.auth_url.clone() {
+        if let Some(e) = &cloud.open_error {
+            ui.colored_label(error, format!("The browser could not be opened ({e})."));
+            ui.label(format!(
+                "Copy the address of the {provider} page into your browser:"
+            ));
+        } else {
+            ui.label(format!(
+                "Approve NotepadEX on the {provider} page that opened in your \
+                     browser. If no page opened, copy its address into your browser:"
+            ));
+        }
+        ui.add_space(4.0);
+        // Selectable, not editable: the address of the approval page.
+        let mut shown = url.as_str();
+        ui.add(
+            egui::TextEdit::singleline(&mut shown)
+                .desired_width(f32::INFINITY)
+                .font(egui::TextStyle::Monospace),
+        );
+        ui.horizontal(|ui| {
+            if ui.add(icons::button(Icon::Copy, "Copy address")).clicked() {
+                ctx.copy_text(url.clone());
+                cloud.copied = true;
+            }
+            if ui
+                .add(icons::button(Icon::Open, "Open in browser"))
+                .clicked()
+            {
+                cloud.open_error = crate::platform::open_url(ctx, &url)
+                    .err()
+                    .map(|e| e.to_string());
+                cloud.copied = false;
+            }
+            if cloud.copied {
+                ui.label("Copied.");
+            }
+        });
+        ui.add_space(4.0);
+        if cloud.paste_code {
+            ui.add_space(6.0);
+            ui.label("Dropbox shows a code at the end: paste it here.");
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut cloud.code).desired_width(240.0));
+                let ready = !cloud.code.trim().is_empty();
+                if ui.add_enabled(ready, egui::Button::new("Finish")).clicked() {
+                    host.send(Command::FinishLink {
+                        code: cloud.code.trim().to_owned(),
+                        state: None,
+                    });
+                }
+            });
+        } else {
+            ui.label("NotepadEX continues by itself when you are done there.");
+        }
+        if ui.button("Cancel").clicked() {
+            host.send(Command::CancelLink);
+            cloud.auth_url = None;
+            cloud.open_error = None;
+            cloud.copied = false;
+        }
+    } else if let Some(e) = &cloud.link_error {
+        let text = egui::RichText::new(e.as_str()).color(error);
+        icons::line(ui, Icon::Warning, error, text);
+    }
+    unlink
+}
+
+/// The Open Documents part of the window.
+fn documents_ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
+    let provider = cloud.provider;
+    let linked = cloud.ready && cloud.status.linked;
+    icons::head(ui, Icon::Document, "Open Documents", |ui| {
+        let sessions = icons::button(Icon::Windows, CLOUD_SESSIONS_TITLE);
+        if linked && ui.add(sessions).clicked() {
+            cloud.manager.open = true;
+            cloud.next_sync = 0.0;
+        }
+    });
+    if linked && !cloud.settings.choices.documents {
+        ui.label("The documents of this device are not synced.");
+    } else {
+        let count = match cloud.tracked.len() {
+            _ if !linked => String::new(),
+            1 => "1 document is synced. ".into(),
+            n => format!("{n} documents are synced. "),
+        };
+        ui.label(format!(
+            "{count}They are kept {}, and open on every linked device. Closing one removes \
+             it from {provider} and closes it on the other devices.",
+            folder_text(provider)
+        ));
+    }
+    ui.horizontal(|ui| {
+        ui.label("Largest file to sync:");
+        let changed = ui
+            .add(
+                egui::DragValue::new(&mut cloud.max_mb)
+                    .range(1..=MAX_MB)
+                    .suffix(" MB"),
+            )
+            .on_hover_text(format!(
+                "Per file, in synced folders too. A larger document, picture or PDF stays \
+                 on the device that has it and is not opened from {provider}."
+            ))
+            .changed();
+        if changed {
+            Host::save(MAX_MB_NAME, &cloud.max_mb.to_string());
+            cloud.send(Command::SetMaxDocBytes {
+                bytes: cloud.max_mb as usize * MB,
+            });
+            cloud.next_sync = 0.0;
+        }
+    });
 }
 
 /// "Your own ... app" of the picked service.
