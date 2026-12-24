@@ -104,7 +104,7 @@ fn ruleset(rules: &Rules) -> io::Result<OwnedFd> {
         }
         OwnedFd::from_raw_fd(fd as i32)
     };
-    for (path, access) in rules.openings() {
+    for (path, access) in rules.openings().into_iter().flat_map(|o| o.trees) {
         // what cannot be opened for a rule stays closed
         let Ok(place) = std::fs::OpenOptions::new()
             .read(true)

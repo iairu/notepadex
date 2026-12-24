@@ -131,7 +131,7 @@ How the system keeps the fence:
 
 - **Linux:** Landlock, from Linux 5.13 on. Without it programs run as before, and the window says so.
 - **macOS:** a sandbox profile for `sandbox-exec`.
-- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits, and a restricted token. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and **Remove** deletes it. Until then the programs open everything your account can, and the window says so. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
+- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and 41 groups for the folders it may open, of which each program gets only its own. **Remove** deletes them. Until then the programs open everything your account can, and the window says so. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
   - Folders outside your user folder that every user of the computer may read, such as most on a second drive, can still be read. They cannot be changed.
   - Programs from the Microsoft Store (Python, for one) cannot run as another user. Install them from their own website, or let the program that needs them out.
   - Passwords in the Windows Credential Manager are yours alone, so a sign-in that is kept there does not work.

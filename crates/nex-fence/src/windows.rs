@@ -5,20 +5,19 @@
 //! folder opens it to that account's group.
 //!
 //! That alone would leave every folder open that was ever opened, and those
-//! outside of the profile that any user may change. So the programs get a
-//! restricted token too: Windows looks a second time at whether they may
-//! open something, for a list of identities given with the token. It has
-//! the account itself, "Users" and "Everyone", who may read the system and
-//! installed programs, and one made-up identity for each folder the rules
-//! open. The permissions of that folder get an entry for its identity; no
-//! other program has it.
+//! outside of the profile that any user may change. So what only some of
+//! the programs may open is opened to another group of the account's, one
+//! of [`SLOTS`] ([`Slot`]). Each program gets a token in which the groups
+//! that are not for it do not count, nor does the one of all signed-in users
+//! ("Users" still does, who may read the system and installed programs).
 //!
-//! (Without the account the token would have to leave the user out, and
-//! Node.js could not talk to the programs it starts: Windows opens a new
-//! pipe to the user who makes it.)
+//! (A token with a list of restricting identities would need no groups. But
+//! under one Windows' own TLS does not work, which git, cargo and .NET use,
+//! and unless the list has the user, Node.js cannot talk to the programs it
+//! starts.)
 //!
 //! Between two projects this is no wall for a program that means harm: it
-//! may find a way to a process of the account without the token. The rest
+//! may find a way to a process of the account with other groups. The rest
 //! of the user's files stays closed to that one too.
 //!
 //! Only `CreateProcessWithLogonW` starts programs as another user, and only
@@ -33,7 +32,9 @@ mod account;
 use crate::{Access, Rules};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
+use std::fs::File;
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::fs::OpenOptionsExt;
@@ -48,7 +49,7 @@ use windows_sys::Win32::Security::Authorization::*;
 use windows_sys::Win32::Security::*;
 use windows_sys::Win32::Storage::FileSystem::{
     DELETE, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_READ_ATTRIBUTES,
-    READ_CONTROL, SYNCHRONIZE,
+    FILE_SHARE_READ, READ_CONTROL, SYNCHRONIZE,
 };
 use windows_sys::Win32::System::Console::*;
 use windows_sys::Win32::System::JobObjects::*;
@@ -58,6 +59,10 @@ use windows_sys::Win32::System::Threading::*;
 /// the account.
 const OUTER: &str = "--nex-fence";
 const INNER: &str = "--nex-fence-inner";
+/// How many places can be open to some of the programs and not to others. A
+/// program has about five: its project, its own files. When all are taken,
+/// the one that was not used for the longest time is closed.
+const SLOTS: usize = 40;
 /// Tells them the rules.
 const VARIABLE: &str = "NOTEPADEX_FENCE";
 
@@ -84,19 +89,25 @@ pub fn command(program: &Path, rules: &Rules, data: &Path) -> Result<Command, St
     let exe = std::env::current_exe().map_err(|e| format!("Cannot fence the program in: {e}"))?;
     // (spelled like the places in the rules)
     let data = crate::rules::real(data).unwrap_or_else(|| data.to_path_buf());
-    let folders: Vec<Value> = rules
+    let places: Vec<Value> = rules
         .openings()
-        .iter()
+        .into_iter()
         // The fence's own folder has the account's password; only its
         // folder for temporary files is opened. The Store's programs are
         // started by links that work for the user alone.
-        .filter(|(p, _)| *p != data && !p.ends_with(r"Microsoft\WindowsApps"))
-        .map(|(p, a)| json!([p.to_string_lossy(), *a == Access::Write]))
+        .filter(|o| o.place != data && !o.place.ends_with(r"Microsoft\WindowsApps"))
+        .map(|o| {
+            let write = o.trees.iter().any(|(_, a)| *a == Access::Write);
+            let trees: Vec<_> = o.trees.iter().map(|(p, _)| p.to_string_lossy()).collect();
+            json!({
+                "place": o.place.to_string_lossy(), "own": o.own, "write": write, "trees": trees,
+            })
+        })
         .collect();
     let mut cmd = Command::new(exe);
     cmd.arg(OUTER).arg(program).env(
         VARIABLE,
-        json!({ "data": data.to_string_lossy(), "folders": folders }).to_string(),
+        json!({ "data": data.to_string_lossy(), "places": places }).to_string(),
     );
     Ok(cmd)
 }
@@ -166,27 +177,14 @@ impl Sid {
         Sid::new(5, &[32, 545])
     }
 
+    /// Everybody who signed in. Folders outside of the profile are often open
+    /// to them.
+    fn signed_in() -> Sid {
+        Sid::new(5, &[11])
+    }
+
     fn everyone() -> Sid {
         Sid::new(1, &[0])
-    }
-
-    /// The identity a folder is opened to.
-    fn of(path: &Path, write: bool) -> Sid {
-        let kind = if write { "write" } else { "read" };
-        Sid::named(&format!(
-            "{kind}\n{}",
-            path.to_string_lossy().to_lowercase()
-        ))
-    }
-
-    /// The one that every limited program has.
-    fn any() -> Sid {
-        Sid::named("any")
-    }
-
-    fn named(name: &str) -> Sid {
-        let h = hash(name);
-        Sid::new(5, &[21, h[0], h[1], h[2], h[3]])
     }
 
     /// # Safety
@@ -424,37 +422,102 @@ fn rights(write: bool) -> u32 {
     rights
 }
 
-/// Where it is noted that a folder was opened to `sid`.
-fn note(notes: &Path, sid: &Sid) -> PathBuf {
-    let name: String = sid.0[3..].iter().map(|p| format!("{p:08x}")).collect();
-    notes.join(name)
+/// What was opened to one of the account's groups, kept in a file.
+struct Slot {
+    file: PathBuf,
+    group: Sid,
+    /// The place it is for.
+    key: String,
+    /// What was opened for it, and whether that was completed.
+    trees: BTreeMap<String, bool>,
 }
 
-/// Opens `path`, and what is in it, to programs with `group` and `sid`. It
-/// is done once: a note says that it was completed.
-fn open_to(path: &Path, group: &Sid, sid: &Sid, write: bool, notes: &Path) -> Result<(), String> {
-    let name = wide(path.as_os_str());
-    let old = Permissions::of(&name)?;
-    let note = note(notes, sid);
-    // SAFETY: the list is Windows' own.
-    let there = |s: &Sid, rights: u32| unsafe { holds(old.acl, s, rights) };
-    let all = |r: u32| there(&Sid::users(), r) || there(&Sid::everyone(), r);
-    // (no list at all: open to everybody)
-    if old.acl.is_null() || (!write && all(rights(false))) {
-        return Ok(());
+impl Slot {
+    /// Number `n`; 0 is the group of what every program may open.
+    fn load(notes: &Path, groups: &[Sid], n: usize) -> Slot {
+        let file = notes.join(format!("{n:02}.json"));
+        let v: Value = std::fs::read_to_string(&file)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        let trees = v["trees"].as_object().into_iter().flatten();
+        Slot {
+            file,
+            group: groups[n].clone(),
+            key: v["key"].as_str().unwrap_or_default().to_string(),
+            trees: trees.map(|(k, v)| (k.clone(), *v == true)).collect(),
+        }
     }
-    if note.exists() && there(sid, rights(write)) && there(group, rights(write)) {
-        return Ok(());
+
+    fn save(&self) -> Result<(), String> {
+        let text = json!({ "key": self.key, "trees": self.trees }).to_string();
+        std::fs::write(&self.file, text).map_err(|e| format!("{}: {e}", self.file.display()))
     }
-    let _ = std::fs::remove_file(&note);
-    // (added to what an entry of the same identity has)
-    let new = [
-        entry(sid, rights(write), path.is_dir()),
-        entry(group, rights(write), path.is_dir()),
-    ];
-    set_with_contents(&name, &old.with(&new)?)?;
-    let _ = std::fs::write(&note, path.to_string_lossy().as_bytes());
-    Ok(())
+
+    /// The one for `key`, held as long as the file is open: it is not given
+    /// to another place then.
+    fn of(notes: &Path, groups: &[Sid], key: &str) -> Result<(usize, Slot, File), String> {
+        let mut all = Vec::new();
+        for n in 1..=SLOTS {
+            let slot = Slot::load(notes, groups, n);
+            if slot.key == key {
+                let hold = hold(&slot.file, true).ok_or("a file of the fence cannot be opened")?;
+                return Ok((n, slot, hold));
+            }
+            let used = std::fs::metadata(&slot.file).and_then(|m| m.modified());
+            all.push((used.ok(), n, slot));
+        }
+        // (free ones have no file, and are first)
+        all.sort_by_key(|(used, n, _)| (*used, *n));
+        for (_, n, mut slot) in all {
+            if hold(&slot.file, false).is_none() {
+                continue;
+            }
+            for t in slot.trees.keys() {
+                let _ = close_to(Path::new(t), std::slice::from_ref(&slot.group), true);
+            }
+            slot.key = key.to_string();
+            slot.trees.clear();
+            slot.save()?;
+            let hold = hold(&slot.file, true).ok_or("a file of the fence cannot be opened")?;
+            return Ok((n, slot, hold));
+        }
+        Err("too many programs run at once".into())
+    }
+
+    /// Opens `path`, and what is in it. It is done once.
+    fn open(&mut self, path: &Path, write: bool) -> Result<(), String> {
+        let name = wide(path.as_os_str());
+        let old = Permissions::of(&name)?;
+        // SAFETY: the list is Windows' own.
+        let there = |s: &Sid| unsafe { holds(old.acl, s, rights(write)) };
+        // (no list at all: open to everybody)
+        if old.acl.is_null() || (!write && (there(&Sid::users()) || there(&Sid::everyone()))) {
+            return Ok(());
+        }
+        let key = path.to_string_lossy().into_owned();
+        if self.trees.get(&key) == Some(&true) && there(&self.group) {
+            return Ok(());
+        }
+        self.trees.insert(key.clone(), false);
+        self.save()?;
+        let new = entry(&self.group, rights(write), path.is_dir());
+        set_with_contents(&name, &old.with(&[new])?)?;
+        self.trees.insert(key, true);
+        self.save()
+    }
+}
+
+/// Opens the file beside `file` that says it is in use: together with others
+/// who use it, or alone, which fails when there are any.
+fn hold(file: &Path, together: bool) -> Option<File> {
+    let file = file.with_extension("use");
+    if !file.exists() {
+        std::fs::write(&file, "").ok()?;
+    }
+    let share = if together { FILE_SHARE_READ } else { 0 };
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true).share_mode(share).open(file).ok()
 }
 
 /// Lets the programs ask what `folder` is, not what is in it: Node.js does
@@ -465,16 +528,10 @@ fn open_way(folder: &Path, group: &Sid) -> Result<(), String> {
     let look = FILE_READ_ATTRIBUTES | READ_CONTROL | SYNCHRONIZE;
     // SAFETY: the list is Windows' own.
     let there = |s: &Sid| unsafe { holds(old.acl, s, look) };
-    if old.acl.is_null() || (there(group) && there(&Sid::any())) {
+    if old.acl.is_null() || there(group) {
         return Ok(());
     }
-    let mut new = Vec::new();
-    for sid in [group, &Sid::any()] {
-        if !there(sid) {
-            new.push(entry(sid, look, false));
-        }
-    }
-    set_alone(&name, &old, &old.with(&new)?)
+    set_alone(&name, &old, &old.with(&[entry(group, look, false)])?)
 }
 
 /// The folders of the user's profile that hold `path`.
@@ -490,30 +547,29 @@ fn home() -> Option<PathBuf> {
     crate::rules::real(&crate::places::home()?)
 }
 
-/// Takes the entries out of the permissions again, when the account is gone.
-fn close_all(data: &Path, group: &Sid) {
+/// Takes the entries of `groups` out of the permissions again, when the
+/// account is gone.
+fn close_all(data: &Path, groups: &[Sid]) {
     let data = crate::rules::real(data).unwrap_or_else(|| data.to_path_buf());
     let notes = data.join("opened");
     let _lock = lock(&notes);
     let home = home();
-    let mut alone = std::collections::BTreeSet::new();
+    let (mut trees, mut alone) = (BTreeSet::new(), BTreeSet::new());
     for n in std::fs::read_dir(&notes).into_iter().flatten().flatten() {
-        let Ok(path) = std::fs::read_to_string(n.path()) else {
-            continue;
-        };
-        let path = PathBuf::from(path);
-        if !path.is_absolute() {
-            continue;
-        }
-        if let Some(h) = &home {
-            alone.extend(ways(&path, h));
-        }
-        let sids = [Sid::of(&path, false), Sid::of(&path, true), group.clone()];
-        let _ = close_to(&path, &sids, true);
+        let v = std::fs::read_to_string(n.path()).unwrap_or_default();
+        let v: Value = serde_json::from_str(&v).unwrap_or_default();
+        let paths = v["trees"].as_object().into_iter().flatten();
+        trees.extend(paths.map(|(p, _)| PathBuf::from(p)));
         let _ = std::fs::remove_file(n.path());
     }
+    for t in trees {
+        if let Some(h) = &home {
+            alone.extend(ways(&t, h));
+        }
+        let _ = close_to(&t, groups, true);
+    }
     for path in alone {
-        let _ = close_to(&path, &[Sid::any(), group.clone()], false);
+        let _ = close_to(&path, groups, false);
     }
 }
 
@@ -542,7 +598,7 @@ fn close_to(path: &Path, sids: &[Sid], contents: bool) -> Result<(), String> {
 
 /// Held while permissions change: two programs starting at once would
 /// overwrite each other's entries.
-fn lock(notes: &Path) -> Option<std::fs::File> {
+fn lock(notes: &Path) -> Option<File> {
     let file = notes.join("lock");
     for _ in 0..6000 {
         let open = std::fs::OpenOptions::new()
@@ -562,44 +618,29 @@ fn lock(notes: &Path) -> Option<std::fs::File> {
     None
 }
 
-/// The token of this process, limited to `sids`.
-fn restricted(sids: &[Sid], user: &Sid) -> Result<Handle, String> {
+/// The token of this process, in which the groups `off` do not count.
+fn limited(off: &[Sid], user: &Sid) -> Result<Handle, String> {
     let token = own_token()?;
+    let off: Vec<SID_AND_ATTRIBUTES> = off
+        .iter()
+        .map(|sid| SID_AND_ATTRIBUTES {
+            Sid: sid.ptr(),
+            Attributes: 0,
+        })
+        .collect();
     // SAFETY: every pointer is to something that lives through its call.
     unsafe {
-        let groups = token_information(token.0, TokenGroups);
-        let list: Vec<SID_AND_ATTRIBUTES> = sids
-            .iter()
-            .map(Sid::ptr)
-            // this sign-in: the desktop and its windows belong to it
-            .chain(groups.iter().flat_map(|g| {
-                let g: *const TOKEN_GROUPS = g.as_ptr().cast();
-                let all = std::slice::from_raw_parts(
-                    (&raw const (*g).Groups).cast::<SID_AND_ATTRIBUTES>(),
-                    (*g).GroupCount as usize,
-                );
-                all.iter()
-                    // (SE_GROUP_LOGON_ID)
-                    .filter(|s| s.Attributes & 0xC000_0000 == 0xC000_0000)
-                    .map(|s| s.Sid)
-                    .collect::<Vec<_>>()
-            }))
-            .map(|sid| SID_AND_ATTRIBUTES {
-                Sid: sid,
-                Attributes: 0,
-            })
-            .collect();
         let mut new = null_mut();
         check(
             CreateRestrictedToken(
                 token.0,
                 DISABLE_MAX_PRIVILEGE,
+                off.len() as u32,
+                off.as_ptr(),
                 0,
                 null(),
                 0,
                 null(),
-                list.len() as u32,
-                list.as_ptr(),
                 &mut new,
             ),
             "no limited token",
@@ -766,7 +807,10 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
     let again = "Set it up again in File > Program Access.";
     let account = account::load(&data)
         .ok_or_else(|| format!("the Windows account for it is missing. {again}"))?;
-    let group = account::group(&account.name).ok_or("the account has no group")?;
+    let groups: Option<Vec<Sid>> = (0..=SLOTS)
+        .map(|n| account::group(&account.name, n))
+        .collect();
+    let groups = groups.ok_or_else(|| format!("a group of the account is missing. {again}"))?;
     let user = own_sid()?;
     let notes = data.join("opened");
     let temp = data.join("temp");
@@ -777,31 +821,58 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let exe = crate::rules::real(&exe).unwrap_or(exe);
     let home = home();
-    let mut sids = vec![Sid::any()];
+    // (the files are open as long as this process runs)
+    let mut held = Vec::new();
+    let mut on = Vec::new();
     {
-        let _lock = lock(&notes);
-        let folders = rules["folders"].as_array().into_iter().flatten();
-        let folders = folders.filter_map(|f| Some((PathBuf::from(f[0].as_str()?), f[1] == true)));
-        let folders = folders.chain([(temp.clone(), true), (exe.clone(), false)]);
-        for (path, write) in folders {
-            let sid = Sid::of(&path, write);
-            let ways = home.iter().flat_map(|h| ways(&path, h));
-            for way in ways.collect::<Vec<_>>() {
-                let _ = open_way(&way, &group);
+        let _lock = lock(&notes).ok_or("folders are still being opened for another program")?;
+        let mut common = Slot::load(&notes, &groups, 0);
+        let way = common.group.clone();
+        let open = |slot: &mut Slot, path: &Path, write: bool| {
+            for w in home.iter().flat_map(|h| ways(path, h)).collect::<Vec<_>>() {
+                let _ = open_way(&w, &way);
             }
-            match open_to(&path, &group, &sid, write, &notes) {
-                Ok(()) => sids.push(sid),
+            if let Err(e) = slot.open(path, write) {
                 // the program says what it misses
-                Err(e) => eprintln!("NotepadEX cannot open {} to it: {e}", path.display()),
+                eprintln!("NotepadEX cannot open {} to it: {e}", path.display());
             }
+        };
+        open(&mut common, &temp, true);
+        open(&mut common, &exe, false);
+        for p in rules["places"].as_array().into_iter().flatten() {
+            let write = p["write"] == true;
+            let trees = p["trees"].as_array().into_iter().flatten();
+            let trees: Vec<PathBuf> = trees.filter_map(|t| Some(t.as_str()?.into())).collect();
+            let place = p["place"].as_str().unwrap_or_default();
+            if p["own"] != true {
+                for t in &trees {
+                    open(&mut common, t, write);
+                }
+                continue;
+            }
+            // (one with something closed in it is opened in parts)
+            let whole = trees.first().is_some_and(|t| t.as_os_str() == place);
+            let key = format!("{place}|{write}|{whole}");
+            let (n, mut slot, hold) = Slot::of(&notes, &groups, &key)?;
+            for t in &trees {
+                open(&mut slot, t, write);
+            }
+            // (its time says when it was used)
+            slot.save()?;
+            held.push(hold);
+            on.push(n);
         }
     }
+    let off: Vec<&Sid> = (1..=SLOTS)
+        .filter(|n| !on.contains(n))
+        .map(|n| &groups[n])
+        .collect();
     let args: Option<Vec<&str>> = args.iter().map(|a| a.to_str()).collect();
     let spec = json!({
         "program": program.to_str().ok_or("its path has letters that are none")?,
         "args": args.ok_or("its arguments have letters that are none")?,
         "folder": std::env::current_dir().ok().and_then(|d| d.to_str().map(str::to_string)),
-        "sids": sids.iter().map(|s| &s.0).collect::<Vec<_>>(),
+        "off": off.iter().map(|s| &s.0).collect::<Vec<_>>(),
         "user": user.0,
     });
 
@@ -842,7 +913,9 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
         unsafe { TerminateProcess(process.hProcess, 1) };
         return Err(e);
     }
-    wait(process)
+    let code = wait(process);
+    drop(held);
+    code
 }
 
 /// In the account: starts the program with the token.
@@ -855,24 +928,14 @@ fn inner() -> Result<u32, String> {
         let parts = v.as_array().into_iter().flatten();
         Sid(parts.filter_map(|p| Some(p.as_u64()? as u32)).collect())
     };
-    let mut sids: Vec<Sid> = spec["sids"]
+    let mut off: Vec<Sid> = spec["off"]
         .as_array()
         .into_iter()
         .flatten()
         .map(sid)
         .collect();
-    sids.extend([
-        own_sid()?,
-        Sid::everyone(),
-        Sid::users(),
-        // RESTRICTED: Windows lets it read the user's part of the registry
-        Sid::new(5, &[12]),
-    ]);
-    let token = if std::env::var_os("NEX_FENCE_TRY").is_some() {
-        own_token()?
-    } else {
-        restricted(&sids, &sid(&spec["user"]))?
-    };
+    off.push(Sid::signed_in());
+    let token = limited(&off, &sid(&spec["user"]))?;
     let program = PathBuf::from(spec["program"].as_str().unwrap_or_default());
     let args = spec["args"].as_array().into_iter().flatten();
     let args: Vec<OsString> = args.filter_map(|a| Some(a.as_str()?.into())).collect();

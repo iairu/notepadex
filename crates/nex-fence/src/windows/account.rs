@@ -5,7 +5,7 @@
 //! Its password is random and nobody sees it. It is kept in the fence's own
 //! folder, encrypted by Windows for the user who set the account up.
 
-use super::{wide, Sid};
+use super::{wide, Sid, SLOTS};
 use serde_json::{json, Value};
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -40,9 +40,10 @@ fn name() -> Result<String, String> {
     Ok(format!("NotepadEX-{:08x}", super::hash(&me.text())[0]))
 }
 
-/// The group that folders are opened to. The account is its only member.
-fn group_of(name: &str) -> String {
-    format!("{name}-files")
+/// The groups that folders are opened to: number 0 for what every program
+/// may open, and the slots. The account is their only member.
+fn group_of(name: &str, n: usize) -> String {
+    format!("{name}-{n:02}")
 }
 
 fn file(data: &Path) -> PathBuf {
@@ -62,12 +63,13 @@ pub fn load(data: &Path) -> Option<Account> {
     let name = v["name"].as_str()?.to_string();
     let password = String::from_utf8(unprotect(&from_hex(v["password"].as_str()?)?)?).ok()?;
     sid_of(&name)?;
-    group(&name)?;
+    group(&name, 0)?;
+    group(&name, SLOTS)?;
     Some(Account { name, password })
 }
 
-pub fn group(name: &str) -> Option<Sid> {
-    sid_of(&group_of(name))
+pub fn group(name: &str, n: usize) -> Option<Sid> {
+    sid_of(&group_of(name, n))
 }
 
 fn sid_of(name: &str) -> Option<Sid> {
@@ -192,12 +194,10 @@ pub fn set_up(data: &Path) -> Result<(), String> {
 /// folders.
 pub fn remove(data: &Path) -> Result<(), String> {
     let name = name()?;
-    let group = group(&name);
+    let groups: Vec<Sid> = (0..=SLOTS).filter_map(|n| group(&name, n)).collect();
     elevated(&format!("{REMOVE} {name}"))?;
     let _ = std::fs::remove_file(file(data));
-    if let Some(group) = group {
-        super::close_all(data, &group);
-    }
+    super::close_all(data, &groups);
     Ok(())
 }
 
@@ -277,7 +277,6 @@ fn make(name: &str, password: &str) -> Result<(), u32> {
     if !is_ours(name) {
         return Err(ERROR_INVALID_PARAMETER);
     }
-    let group = wide(OsStr::new(&group_of(name)));
     let user = wide(OsStr::new(name));
     let password = wide(OsStr::new(password));
     let what = wide(OsStr::new(
@@ -287,14 +286,6 @@ fn make(name: &str, password: &str) -> Result<(), u32> {
     // SAFETY: the structures and the texts they point to live through the
     // calls, which only read them.
     unsafe {
-        let g = LOCALGROUP_INFO_1 {
-            lgrpi1_name: mutable(&group),
-            lgrpi1_comment: mutable(&what),
-        };
-        done(
-            NetLocalGroupAdd(null(), 1, (&raw const g).cast(), null_mut()),
-            &[ERROR_ALIAS_EXISTS, NERR_GroupExists],
-        )?;
         let mut u: USER_INFO_1 = std::mem::zeroed();
         u.usri1_name = mutable(&user);
         u.usri1_password = mutable(&password);
@@ -321,8 +312,22 @@ fn make(name: &str, password: &str) -> Result<(), u32> {
         let sid = sid_of(name).ok_or(ERROR_NONE_MAPPED)?;
         // Users: who may sign in and read installed programs. Its name
         // depends on the language of Windows.
-        for g in [users_name()?, group] {
-            let e = NetLocalGroupAddMember(null(), g.as_ptr(), sid.ptr());
+        let e = NetLocalGroupAddMember(null(), users_name()?.as_ptr(), sid.ptr());
+        done(e, &[ERROR_MEMBER_IN_ALIAS])?;
+        let what = wide(OsStr::new(
+            "Folders that NotepadEX opened to its limited programs",
+        ));
+        for n in 0..=SLOTS {
+            let group = wide(OsStr::new(&group_of(name, n)));
+            let g = LOCALGROUP_INFO_1 {
+                lgrpi1_name: mutable(&group),
+                lgrpi1_comment: mutable(&what),
+            };
+            done(
+                NetLocalGroupAdd(null(), 1, (&raw const g).cast(), null_mut()),
+                &[ERROR_ALIAS_EXISTS, NERR_GroupExists],
+            )?;
+            let e = NetLocalGroupAddMember(null(), group.as_ptr(), sid.ptr());
             done(e, &[ERROR_MEMBER_IN_ALIAS])?;
         }
         let hidden = 0u32;
@@ -378,11 +383,13 @@ fn unmake(name: &str) -> Result<(), u32> {
             }
         }
         done(NetUserDel(null(), user.as_ptr()), &[NERR_UserNotFound])?;
-        let group = wide(OsStr::new(&group_of(name)));
-        done(
-            NetLocalGroupDel(null(), group.as_ptr()),
-            &[ERROR_NO_SUCH_ALIAS, NERR_GroupNotFound],
-        )?;
+        for n in 0..=SLOTS {
+            let group = wide(OsStr::new(&group_of(name, n)));
+            done(
+                NetLocalGroupDel(null(), group.as_ptr()),
+                &[ERROR_NO_SUCH_ALIAS, NERR_GroupNotFound],
+            )?;
+        }
         RegDeleteKeyValueW(
             HKEY_LOCAL_MACHINE,
             wide(OsStr::new(HIDDEN)).as_ptr(),

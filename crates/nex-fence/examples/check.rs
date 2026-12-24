@@ -190,6 +190,9 @@ fn main() {
     if args.first().is_some_and(|a| a == "probe") {
         return probe(Path::new(&args[1]), args.len() < 3);
     }
+    if args.first().is_some_and(|a| a == "exists") {
+        std::process::exit(i32::from(std::fs::read(&args[1]).is_err()));
+    }
     if args.first().is_some_and(|a| a == "beat") {
         beat(Path::new(&args[1]));
     }
@@ -212,6 +215,11 @@ fn main() {
         .current_dir(&project)
         .status();
 
+    if cfg!(windows) {
+        // (GitHub's machines have it in C:\npm)
+        let cache = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("npm-cache");
+        std::env::set_var("npm_config_cache", cache);
+    }
     nex_fence::configure(Setup {
         data: base.join("fence"),
         // this program itself
@@ -327,6 +335,24 @@ fn main() {
         }
     }
 
+    // more projects than can be open at once (on Windows): the oldest close
+    let began = Instant::now();
+    for i in 0..45 {
+        let project = base.join(format!("many/{i}"));
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(project.join("a.txt"), "a").unwrap();
+        let file = project.join("a.txt").to_string_lossy().into_owned();
+        let (ok, out) = match start_in(&project, true, "many", &exe, &["exists", &file]) {
+            Ok(c) => finish(c),
+            Err(e) => (false, e),
+        };
+        if !ok {
+            println!("WRONG: project {i} is closed\n{out}");
+            failed += 1;
+        }
+    }
+    println!("45 projects: {:.1} s", began.elapsed().as_secs_f32());
+
     let js = r#"const fs=require('fs'),cp=require('child_process'),net=require('net');
 fs.readdirSync('.'); fs.realpathSync('a.txt');
 const r=cp.spawnSync(process.execPath,['-e','console.log(42)'],{encoding:'utf8'});
@@ -350,6 +376,7 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
         ("shell", shell.0, shell.1.to_vec(), Then::Finish),
         ("git", "git", vec!["status"], Then::Finish),
         ("git over HTTPS", "git", vec!["ls-remote", "https://github.com/dtolnay/itoa", "HEAD"], Then::Finish),
+        ("cargo over HTTPS", "cargo", vec!["search", "itoa"], Then::Finish),
         ("Python", if cfg!(windows) { "python" } else { "python3" }, vec!["-c", "import ssl,subprocess,sys,tempfile; tempfile.TemporaryFile(); print(subprocess.check_output([sys.executable,'-c','print(1)']))"], Then::Finish),
         ("Node.js", "node", vec!["-e", js], Then::Finish),
         ("npx", "npx", vec!["--version"], Then::Finish),
@@ -399,18 +426,6 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
             }
             if fenced && plain && !ok {
                 failed += 1;
-                if cfg!(windows) {
-                    std::env::set_var("NEX_FENCE_TRY", "1");
-                    let (ok, out) = match start(true, id, &path, args) {
-                        Ok(c) => match then {
-                            Then::Finish => finish(c),
-                            t => talk(c, *t),
-                        },
-                        Err(e) => (false, e),
-                    };
-                    std::env::remove_var("NEX_FENCE_TRY");
-                    println!("    with the account alone: {ok}\n{out}");
-                }
             }
             plain = ok;
         }
