@@ -107,13 +107,13 @@ jobs:
               gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY"
             fi
           done
-      # as in release.yml
-      - name: Rebuild notepadex.com with the packages
-        env:
-          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
-        run: |
-          if [ -z "$HOOK" ]; then
-            echo "::warning::No VERCEL_DEPLOY_HOOK secret, so notepadex.com shows the packages only after the next push to main."
-            exit 0
-          fi
-          curl -fsS --retry 3 -X POST "$HOOK" >/dev/null
+
+  # notepadex.com reads the releases from GitHub when it is built, so a new
+  # build puts the packages on its pages.
+  website:
+    name: Publish notepadex.com
+    needs: add
+    if: success()
+    permissions:
+      contents: write
+    uses: ./.github/workflows/website.yml

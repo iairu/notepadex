@@ -1,0 +1,46 @@
+name: Publish notepadex.com
+
+# Puts the newest main on notepadex.com, together with the newest release:
+# the site reads the releases from GitHub when it is built.
+#
+# Vercel's Production Branch is `production`, and only this workflow writes to
+# it. A push to main makes a Preview deployment and leaves notepadex.com as it
+# is; every other branch is turned off in website/vercel.json.
+#
+# The other workflows call it after they publish or change a release. It can
+# also be started by hand, for a change to the website that needs no release.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Deploy main to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # A commit of its own on top of main, with the same files: Vercel does
+      # not build a commit again that it has deployed, and main has not always
+      # changed since its Preview or since the last release.
+      - name: Move the production branch to the newest main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/git"
+          main=$(gh api "$api/ref/heads/main" --jq .object.sha)
+          tree=$(gh api "$api/commits/$main" --jq .tree.sha)
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          commit=$(gh api "$api/commits" --jq .sha -f "tree=$tree" -f "parents[]=$main" \
+            -f "message=Website: main at ${main:0:8} with the release $release")
+          if gh api "$api/ref/heads/production" --silent 2>/dev/null; then
+            gh api -X PATCH "$api/refs/heads/production" -f "sha=$commit" -F force=true --silent
+          else
+            gh api "$api/refs" -f ref=refs/heads/production -f "sha=$commit" --silent
+          fi
+          echo "Vercel now builds notepadex.com from $commit (main $main, release $release)."

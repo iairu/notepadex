@@ -185,6 +185,23 @@ impl ColumnDesign {
     }
 }
 
+/// Whether `new` is the same type of text with room for more, as in
+/// `varchar(40)` and `varchar(60)`.
+fn is_longer(old: &str, new: &str) -> bool {
+    let parts = |t: &str| {
+        let t = t.trim().to_ascii_lowercase();
+        let (base, room) = t.strip_suffix(')')?.split_once('(')?;
+        let base = base.trim().to_string();
+        let room: u32 = room.trim().parse().ok()?;
+        let text = ["varchar", "nvarchar", "varbinary"].contains(&base.as_str());
+        text.then_some((base, room))
+    };
+    match (parts(old), parts(new)) {
+        (Some(a), Some(b)) => a.0 == b.0 && a.1 <= b.1,
+        _ => false,
+    }
+}
+
 /// Whether SQLite takes a default as it is.
 fn is_literal(d: &str) -> bool {
     let word = d.to_ascii_uppercase();
@@ -614,14 +631,41 @@ impl TableDesign {
         let name = |n: &str| quote_name(n, kind);
         let mut out = Vec::new();
         let mut alter = |what: String| out.push(format!("ALTER TABLE {table} {what}"));
-        let (gone, made) = (self.gone(old), self.made(old));
+        let (mut gone, mut made) = (self.gone(old), self.made(old));
+        // SQL Server changes no column that an index, a link or the key
+        // uses: they are made again
+        let mut again = Vec::new();
+        if ms {
+            for c in self.columns.iter().filter(|c| !c.generated) {
+                let Some(was) = old.column(c.id) else {
+                    continue;
+                };
+                let null = self.must(c, kind) != old.must(was, kind);
+                if null || (c.full_type() != was.full_type() && !is_longer(&was.ty, &c.ty)) {
+                    again.push(c.id);
+                }
+            }
+        }
+        let used = |ids: &[u32]| ids.iter().any(|id| again.contains(id));
+        for i in self.indexes.iter().filter(|i| !i.locked) {
+            if let Some(was) = old.indexes.iter().find(|o| *o == i && used(&i.columns)) {
+                gone.indexes.push(was);
+                made.indexes.push(i);
+            }
+        }
+        for l in self.links.iter().filter(|l| !l.locked) {
+            if let Some(was) = old.links.iter().find(|o| *o == l && used(&l.columns)) {
+                gone.links.push(was);
+                made.links.push(l);
+            }
+        }
         for l in &gone.links {
             alter(format!("DROP CONSTRAINT {}", name(&l.name)));
         }
         for i in gone.indexes.iter().filter(|i| i.constraint) {
             alter(format!("DROP CONSTRAINT {}", name(&i.name)));
         }
-        let new_key = self.key != old.key;
+        let new_key = self.key != old.key || used(&self.key);
         if new_key && !old.key.is_empty() {
             alter(format!("DROP CONSTRAINT {}", name(&old.key_name)));
         }

@@ -1095,7 +1095,11 @@ pub fn run(app: &mut App, ctx: &Context, id: i32) {
         CMD_DB_RUN | CMD_DB_RUN_ALL => act(app, ctx, Act::Run(id == CMD_DB_RUN_ALL)),
         CMD_DB_EXPLAIN | CMD_DB_MEASURE => act(app, ctx, Act::ExplainCaret(id == CMD_DB_MEASURE)),
         CMD_DB_STOP => act(app, ctx, Act::Stop),
-        CMD_DB_NEW => act(app, ctx, Act::New),
+        CMD_DB_NEW => {
+            // where the connection will be
+            app.panels.show(Panel::Database);
+            act(app, ctx, Act::New);
+        }
         CMD_DB_OPEN_FILE => act(app, ctx, Act::OpenFile),
         CMD_DB_NEW_TABLE | CMD_DB_DIAGRAM => {
             let tab = document(app).map(|i| app.tabs[i].id);
