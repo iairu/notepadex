@@ -13,6 +13,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li><a href="/docs/code/language-servers/#memory">A language server cannot use up your memory any more</a>: one that goes too far is stopped, and <b>File &gt; Helper Programs</b> shows what each of them uses.</li>
 <li>Passwords and keys inside ordinary files stay with you: AI models <a href="/docs/ai/agent-panel/#hidden-secrets">get placeholders</a>, and NotepadEX asks before one goes into <a href="/docs/integrations/gist-and-webhooks/">a gist, a chat</a> or <a href="/docs/sync/collaboration/#secrets">a shared session</a>.</li>
 <li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX asks before a save loses characters</a>: text that an older encoding such as ANSI cannot hold is no longer saved as <code>?</code> without a word, and one click saves the file as UTF-8 instead.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX asks before dangerous SQL</a>: <code>DROP</code>, <code>TRUNCATE</code>, and <code>DELETE</code> or <code>UPDATE</code> without <code>WHERE</code>. On a connection you mark as production, it asks before every change.</li>
 <li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX asks before it trusts a folder</a>: until you say yes, a project you downloaded cannot start formatters, language servers or programs in its git settings.</li>
 <li><a href="/docs/help/troubleshooting/#window">Works without good graphics</a>: on Windows remote desktops, virtual machines and old drivers without OpenGL, NotepadEX draws with DirectX instead of closing without a message.</li>
 <li><a href="/docs/extensions/zed-extensions/#permissions">Zed extensions ask first</a>: before one downloads something, sends data or starts a program, NotepadEX shows what it is and waits for your answer.</li>
@@ -56,6 +57,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>AI assistants need <a href="/docs/integrations/claude-mcp/#key">a key</a> to connect to NotepadEX's MCP server, so other programs cannot read your documents through it. If an assistant is connected already, copy its setup again.</li>
 <li><a href="/docs/files/sessions-and-backup/#encryption">Unsaved text is encrypted</a> on the disk, and so are the keys of your <a href="/docs/sync/collaboration/#channels">channels</a>.</li>
 <li><a href="/docs/search/structural-search/">Structural Replace</a> can be undone, in all its files at once and also in those that are not open.</li>
+<li><a href="/docs/search/find-in-files/#undo">Replace in Files can be undone after a restart</a> or a crash, for 30 days.</li>
 </ul>
 
 <h2 id="v0-6-7" data-en>Version 0.6.7</h2>
@@ -82,7 +84,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Unused tabs go to sleep</a> and free most of their memory.</li>
 <li>Files on slow or network drives no longer freeze the window: they are opened, saved and compared in the background.</li>
 <li>Replace All and Find are faster in large files.</li>
-<li>Windows: a Notepad++ plugin that crashed is left out at the next start, and a plugin can run in a process of its own (<b>Run Separately</b> in Plugins Admin), so that its crash does not close NotepadEX.</li>
+<li>Windows: Notepad++ plugins <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">run in processes of their own</a>, so a crash of one does not close NotepadEX. The few that have to run inside are left out at the next start after a crash.</li>
 <li>Undo no longer takes ever more memory, and its limit is <a href="/docs/customize/preferences/">in Preferences</a>.</li>
 <li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: put any menu command on the toolbar, take any button off, and show or hide the buttons of each plugin.</li>
 <li><a href="/docs/customize/preferences/#animations">Disable all animations</a> in Preferences.</li>

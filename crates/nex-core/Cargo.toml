@@ -10,7 +10,7 @@ encoding_rs = "0.8"
 # Guesses the legacy character set of files that are not UTF-8 or UTF-16
 # (Cyrillic, Central European, Shift-JIS, GBK...). Pure Rust, so it works
 # the same on every desktop platform and in the web build.
-chardetng = "0.1"
+chardetng = "1.0"
 
 # The zedex editing core (iairu/zedex, the Zed fork): the SumTree rope and the
 # CRDT text buffer with anchors, transactions and undo history.
@@ -30,7 +30,7 @@ sha2 = "0.11"
 base64 = "0.22"
 # Dev containers (nex_core::container): what `docker inspect` answers.
 serde_json = "1"
-getrandom = "0.3"
+getrandom = "0.4"
 
 # Files too large to load (nex_core::huge): their edits in a tree of
 # pieces, line breaks counted and text found in their bytes.
@@ -42,7 +42,7 @@ regex = "1"
 lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-getrandom = { version = "0.3", features = ["wasm_js"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
 
 # Saving a file (nex_core::safe_write): the new file keeps the attributes of
 # the one it replaces.

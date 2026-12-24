@@ -47,6 +47,9 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 <p>Plugins are loaded from the <code>plugins</code> folder next to <code>notepadex.exe</code>, as Notepad++ does, and from <code>%APPDATA%\NotepadEX\plugins</code>, where Plugins Admin installs them. Their settings go to <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
 <p>The panels of plugins dock like NotepadEX's own: drag one by its caption to another side, onto another panel to share its place as a tab, or out of the window to let it float. A double click on the caption of a floating one docks it again. Panels that were open come back at the next start.</p>
 <p>A plugin may also show something of its own in place of the text, such as HexEditor with its <b>View in HEX</b>. The bytes you edit there are the bytes that are saved.</p>
+<h3 id="separate">A plugin that crashes</h3>
+<p>Each plugin runs in a process of its own, so a crash of it does not close NotepadEX. NotepadEX tells you, goes on without the plugin, and loads it again at the next start. A plugin that needs to be inside NotepadEX, such as HexEditor, runs there. When NotepadEX finds another one that does, it asks you to restart.</p>
+<p>If a plugin misses something or is slow with large documents, choose it on the <b>Installed</b> tab, click <b>Run Inside</b> and restart. A crash of that plugin then closes NotepadEX, too. <b>Run Separately</b> undoes this.</p>
 <div class="callout"><p>NotepadEX answers the Notepad++ plugin API (the <code>NPPM_*</code> and Scintilla <code>SCI_*</code> messages) itself, without the Scintilla editor. Most plugins work, but what a plugin paints straight onto the text, with no window of its own, is not seen. If one misbehaves, start once with <code>notepadex -noPlugin</code> and <a href="{{newissue}}">tell us in an issue</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS and Linux">

@@ -5,7 +5,7 @@ use super::results::Editing;
 use super::saved::{self, Saved};
 use crate::motion::UiExt as _;
 use egui::{Context, RichText, TextEdit};
-use nex_db::{Config, Kind, Tls};
+use nex_db::{Config, Harm, Kind, Tls};
 
 /// The window that makes or changes a connection.
 pub struct Edit {
@@ -218,6 +218,10 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                     ui.checkbox(&mut c.read_only, "Read-only")
                         .on_hover_text("Statements that change something fail");
                     ui.end_row();
+                    ui.label("");
+                    ui.checkbox(&mut c.production, "Production")
+                        .on_hover_text("NotepadEX marks the connection, and asks before each statement of a document that changes something");
+                    ui.end_row();
                 });
             if let Some(m) = &e.error {
                 ui.colored_label(ui.visuals().error_fg_color, m);
@@ -353,6 +357,83 @@ fn confirm(ctx: &Context, title: &str, text: &str, note: &str, yes: &str) -> Opt
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 if ui.button(yes).clicked() {
+                    out = Some(true);
+                }
+                if ui.button("Cancel").clicked() {
+                    out = Some(false);
+                }
+            });
+        });
+    if !open {
+        out = Some(false);
+    }
+    out
+}
+
+/// Statements that wait for a yes, because of what some of them do.
+pub struct Risk {
+    /// The connection's name.
+    pub on: String,
+    pub production: bool,
+    /// What they do, and the first of them on one line each.
+    pub found: Vec<(Harm, String)>,
+    /// How many there are of those, and of all that run.
+    pub risky: usize,
+    pub all: usize,
+    /// MySQL commits before it runs one of them.
+    pub commits: bool,
+}
+
+/// "Run them?": `Some(true)` yes, `Some(false)` no.
+pub fn risk(ctx: &Context, r: &Risk, in_transaction: bool) -> Option<bool> {
+    let mut open = true;
+    let mut out = None;
+    if crate::os_window::escaped(ctx, egui::Id::unique("db_risk")) {
+        open = false;
+    }
+    let error = |ui: &egui::Ui| ui.visuals().error_fg_color;
+    egui::Window::new("Run This SQL?")
+        .id(egui::Id::unique("db_risk"))
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
+        .open(&mut open)
+        .collapsible(false)
+        .resizable(false)
+        .default_width(520.0)
+        .show(ctx, |ui| {
+            ui.label(match r.risky {
+                1 => format!("Look at this statement before it runs on {}:", r.on),
+                n => format!("Look at these {n} statements before they run on {}:", r.on),
+            });
+            if r.production {
+                let text = RichText::new("This is a production database.").strong();
+                ui.label(text.color(error(ui)));
+            }
+            ui.add_space(4.0);
+            egui::ScrollArea::vertical()
+                .max_height(260.0)
+                .show(ui, |ui| {
+                    for (harm, text) in &r.found {
+                        ui.add(egui::Label::new(RichText::new(text).monospace()).wrap());
+                        ui.colored_label(error(ui), harm.reason());
+                        ui.add_space(4.0);
+                    }
+                    if r.risky > r.found.len() {
+                        ui.weak(format!("… and {} more", r.risky - r.found.len()));
+                    }
+                });
+            ui.weak(if in_transaction && !r.commits {
+                "A transaction is open: Rollback undoes this until it is committed."
+            } else {
+                "NotepadEX cannot undo this."
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                let label = match r.all {
+                    1 => "Run".to_string(),
+                    n => format!("Run All {n} Statements"),
+                };
+                if ui.button(label).clicked() {
                     out = Some(true);
                 }
                 if ui.button("Cancel").clicked() {

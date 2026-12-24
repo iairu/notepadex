@@ -813,6 +813,14 @@ fn autosave_scratchpad(app: &mut App, ctx: &egui::Context) {
     let Some(path) = tab.doc.path.clone() else {
         return;
     };
+    // changed by another program: Save asks what to do
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(held) = app.watch.held(tab.id, &path) {
+        let now = crate::app::file_stamp(&path);
+        if now.is_some() && now != held {
+            return;
+        }
+    }
     let result = if crate::platform::IS_WEB {
         store::write(&path, &tab.doc.text()).map(|_| tab.doc.mark_saved_as(&path))
     } else {

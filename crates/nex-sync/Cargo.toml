@@ -36,7 +36,7 @@ host = [
 # The certificates of the operating system, so that sync also works behind
 # a proxy that inspects TLS.
 ureq = { version = "2.12", optional = true, features = ["native-certs"] }
-getrandom = { version = "0.3", optional = true }
+getrandom = { version = "0.4", optional = true }
 pollster = { version = "0.4", optional = true }
 # Synced folders: their files without those that .gitignore names.
 ignore = { version = "0.4", optional = true }

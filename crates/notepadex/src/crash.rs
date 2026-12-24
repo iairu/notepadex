@@ -435,9 +435,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     .on_hover_text("From the next start on, in a process of its own: a crash of the plugin then does not close NotepadEX. A few plugins may miss something there.")
                     .clicked()
                 {
-                    let mut apart = crate::npp::guard::apart(&root);
-                    apart.set(dll, true);
-                    *back = apart.store(&root).is_ok()
+                    let mut places = crate::npp::guard::places(&root);
+                    places.choose(dll, true);
+                    *back = places.store(&root).is_ok()
                         && crate::npp::guard::allow(&root, dll).is_ok();
                 }
                 if ui
