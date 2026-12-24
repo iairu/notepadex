@@ -113,6 +113,31 @@ Plugins run inside NotepadEX unless you choose otherwise, because a separate one
 - What it draws on the editor or changes in the main window by itself, instead of asking NotepadEX,
   has no effect.
 
+## When NotepadEX doesn't start
+
+A start counts as failed when NotepadEX crashes, or hangs until you end it, within the first 20 seconds.
+The next time you open NotepadEX, it asks what to do before it loads anything:
+
+- **Start Safely** leaves out Notepad++ plugins, NotepadEX plugins, startup scripts, Zed extensions and
+  the last session. Nothing is deleted. The session and its unsaved text open at the next normal
+  start. A safe start has no session of its own, so save what you write there. Its **Safe Start** window
+  has a **Restart Normally** button.
+- **Return to v...** appears when NotepadEX was updated and the new version hasn't started well yet. The
+  version you leave isn't installed again automatically. **? > Update NotepadEX** still offers it.
+- **Start Normally** tries again with everything.
+
+On Windows the box has the system's own buttons, and its text says what each one does. On Linux it needs
+`zenity`. Without it, NotepadEX starts safely without asking.
+
+`notepadex -safeStart` starts safely at any time.
+
+How the previous version comes back depends on how NotepadEX was installed:
+
+| Installed with | What happens |
+|---|---|
+| Windows `.zip`, macOS, Linux `.tar.gz`, AppImage | The files of the previous version are kept until the new one has run for 20 seconds. They are put back at once, without the internet. |
+| Windows installer, `.deb` | NotepadEX starts safely, downloads the previous version and installs it after you quit. Both versions need this feature. |
+
 ## Crash reports
 
 Every failure leaves a report in `crashes` in the settings folder: the version, the system, what

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering::Relaxed;
 
 fn put(kind: Kind, package: &Path, exe: &Path) -> Result<(), String> {
-    install::install(kind, package, exe, Path::new("log"))
+    install::install(kind, package, exe, Path::new("log"), false)
 }
 
 fn folder(name: &str) -> PathBuf {
@@ -215,6 +215,13 @@ fn replaces_the_appimage() {
         use std::os::unix::fs::PermissionsExt as _;
         assert_eq!(exe.metadata().unwrap().permissions().mode() & 0o777, 0o755);
     }
+    // and back
+    assert!(install::has_old_files(&exe));
+    install::put_back(&exe).unwrap();
+    assert_eq!(std::fs::read(&exe).unwrap(), b"old");
+    assert!(!install::has_old_files(&exe));
+    assert!(install::put_back(&exe).is_err());
+    assert_eq!(std::fs::read(&exe).unwrap(), b"old");
     install::clean_up(&exe);
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
     let _ = std::fs::remove_dir_all(&dir);

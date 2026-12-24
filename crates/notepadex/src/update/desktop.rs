@@ -21,6 +21,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const LATEST: &str = "https://api.github.com/repos/iairu/notepadex/releases/latest";
+/// A release by its tag, which follows.
+const BY_TAG: &str = "https://api.github.com/repos/iairu/notepadex/releases/tags/";
 /// Where the packages of a release are. Nothing else is installed.
 const DOWNLOADS: &str = "https://github.com/iairu/notepadex/releases/download/";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
@@ -136,6 +138,35 @@ pub struct Stored {
     /// The version that could not be installed. It is not tried again
     /// until the user asks for it, so quitting does not nag.
     pub failed: Option<String>,
+    /// What an update replaced, until the new version started well.
+    pub previous: Option<Previous>,
+    /// The version to return to: its package may be installed although it
+    /// is older.
+    pub back: Option<String>,
+}
+
+/// The version that was here before an update.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Previous {
+    /// Not known when a version before 0.6.9 made the update.
+    pub version: Option<String>,
+    pub kind: Kind,
+    pub exe: PathBuf,
+}
+
+impl Previous {
+    /// For the user.
+    pub fn name(&self) -> String {
+        match &self.version {
+            Some(v) => format!("v{v}"),
+            None => "the previous version".into(),
+        }
+    }
+
+    /// Its files are still here. Otherwise its package is downloaded.
+    pub fn at_once(&self) -> bool {
+        self.kind.keeps_old_files()
+    }
 }
 
 impl Stored {
@@ -230,6 +261,10 @@ pub struct State {
     lock: Option<std::fs::File>,
     next_try: Option<Instant>,
     next_check: Option<Instant>,
+    /// What the last update left was deleted.
+    cleaned: bool,
+    /// The release of the version to return to, asked for at GitHub.
+    returning: Option<(Previous, Answer)>,
     /// The version whose download was cancelled in this run.
     dismissed: Option<String>,
     /// "Restart Now": NotepadEX quits to be updated and starts again. True
@@ -261,11 +296,16 @@ fn agent(proxy: &str) -> Result<ureq::Agent, String> {
 }
 
 fn fetch_latest(proxy: &str) -> Result<Release, String> {
-    if crate::outside::kept_in("look up the latest version", "") {
+    fetch_release(proxy, LATEST)
+}
+
+/// The release that GitHub describes at `url`.
+fn fetch_release(proxy: &str, url: &str) -> Result<Release, String> {
+    if crate::outside::kept_in("look up a version", "") {
         return Err("not in a test".into());
     }
     let text = agent(proxy)?
-        .get(LATEST)
+        .get(url)
         .set("Accept", "application/vnd.github+json")
         .timeout(Duration::from_secs(20))
         .call()
@@ -422,6 +462,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         app.updater.desktop.pending = None;
         found(app, ctx, result, quiet);
     }
+    return_found(app, ctx);
     downloaded(app);
     window(app, ctx);
 }
@@ -447,6 +488,12 @@ fn automatic(app: &mut App, ctx: &egui::Context) {
         start(app, ctx);
     }
     let s = &mut app.updater.desktop;
+    // until then the files of the previous version are kept: it can be put back
+    if !s.cleaned && crate::safe_start::started_well() {
+        s.cleaned = true;
+        Stored::edit(|s| s.previous = None);
+        std::thread::spawn(|| install::clean_up(&exe()));
+    }
     if s.next_check.is_none_or(|t| t <= now) {
         s.next_check = Some(now + AGAIN);
         if s.pending.is_none() && mode(app) == ON_STARTUP {
@@ -459,7 +506,14 @@ fn automatic(app: &mut App, ctx: &egui::Context) {
 fn start(app: &mut App, ctx: &egui::Context) {
     let stored = Stored::read();
     if let Some(version) = stored.installing {
-        if !newer(&version, CURRENT) {
+        let back = stored.back.as_ref() == Some(&version);
+        if back && version != CURRENT {
+            let e = stored.error;
+            let e = e.unwrap_or("the installation did not finish".into());
+            return_failed(app, version, e);
+        } else if back {
+            app.notify(ctx, format!("NotepadEX is back at v{CURRENT}"));
+        } else if !newer(&version, CURRENT) {
             app.notify(ctx, format!("NotepadEX was updated to v{CURRENT}"));
         } else if let Some(release) = stored.latest.filter(|r| r.version == version) {
             let e = stored.error;
@@ -475,6 +529,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
             s.error = None;
         });
     }
+    Stored::edit(|s| s.back = None);
     let keep = stored
         .ready
         .filter(|r| newer(&r.version, CURRENT))
@@ -490,7 +545,6 @@ fn start(app: &mut App, ctx: &egui::Context) {
                 let _ = std::fs::remove_file(e.path());
             }
         }
-        install::clean_up(&exe());
     });
 }
 
@@ -915,8 +969,11 @@ pub fn on_exit(app: &mut App) {
     let exe = exe();
     let mode = mode(app);
     let restart = app.updater.desktop.restart.is_some();
-    let ready = Stored::read().ready.is_some_and(|r| {
-        r.exe == exe && newer(&r.version, CURRENT) && (mode != DISABLED || !r.automatic)
+    let Stored { ready, back, .. } = Stored::read();
+    let ready = ready.is_some_and(|r| {
+        r.exe == exe
+            && (newer(&r.version, CURRENT) || back.as_ref() == Some(&r.version))
+            && (mode != DISABLED || !r.automatic)
     });
     let look = !ready && mode == ON_EXIT && !cfg!(debug_assertions);
     if !ready && !look {
@@ -1004,14 +1061,28 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
     let Some(ready) = stored.ready.filter(|r| r.exe == exe) else {
         return Ok(());
     };
+    let back = stored.back.as_ref() == Some(&ready.version);
     Stored::edit(|s| {
         s.installing = Some(ready.version.clone());
         s.error = None;
+        // the update that did not start is not installed by itself again
+        if back {
+            s.failed = Some(CURRENT.into());
+        }
+        s.previous = (!back).then(|| Previous {
+            version: Some(CURRENT.into()),
+            kind: ready.kind,
+            exe: exe.to_path_buf(),
+        });
     });
     let r = match sha256_of(&ready.file) {
-        Ok(h) if h == ready.sha256 => {
-            install::install(ready.kind, &ready.file, exe, &dir().join("install.log"))
-        }
+        Ok(h) if h == ready.sha256 => install::install(
+            ready.kind,
+            &ready.file,
+            exe,
+            &dir().join("install.log"),
+            back,
+        ),
         Ok(_) => Err("the downloaded file is damaged".into()),
         Err(e) => Err(e.to_string()),
     };
@@ -1041,4 +1112,113 @@ fn look_now(exe: &Path) -> Result<(), String> {
         s.ready = ready;
     });
     Ok(())
+}
+
+// ----- back to the previous version -------------------------------------------
+
+/// The version that an update replaced, while the new one has not started
+/// well yet.
+pub fn previous() -> Option<Previous> {
+    let exe = exe();
+    let kind = Kind::of(&exe).ok()?;
+    let stored = Stored::read().previous;
+    let known = stored
+        .filter(|p| p.exe == exe && p.version.as_ref().is_some_and(|v| newer(CURRENT, v)))
+        .filter(|p| p.kind == kind);
+    if !kind.keeps_old_files() {
+        return known;
+    }
+    install::has_old_files(&exe).then(|| Previous {
+        version: known.and_then(|p| p.version),
+        kind,
+        exe,
+    })
+}
+
+/// Puts the files of the previous version back. Returns the program to
+/// start. The version that is left is not installed by itself again.
+pub fn go_back() -> Result<PathBuf, String> {
+    // renamed, this program would be found under its new name
+    let exe = exe();
+    install::put_back(&exe)?;
+    Stored::edit(|s| {
+        s.failed = Some(CURRENT.into());
+        s.previous = None;
+        s.installing = None;
+        s.error = None;
+        s.ready = None;
+    });
+    Ok(exe)
+}
+
+/// Looks for the package of the previous version, which the updater then
+/// downloads and installs as it does with an update.
+pub fn download_previous(app: &mut App, ctx: &egui::Context) {
+    let Some(p) = previous() else {
+        return;
+    };
+    let Some(version) = p.version.clone() else {
+        return;
+    };
+    let slot: Answer = Arc::default();
+    app.updater.desktop.returning = Some((p, slot.clone()));
+    let url = format!("{BY_TAG}v{version}");
+    let proxy = super::proxy();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let r = fetch_release(&proxy, &url).and_then(|r| {
+            // the answer is not of another version
+            (r.version == version)
+                .then_some(r)
+                .ok_or("its release was not found".into())
+        });
+        *slot.lock().unwrap() = Some(r);
+        ctx.request_repaint();
+    });
+}
+
+fn return_found(app: &mut App, ctx: &egui::Context) {
+    let s = &mut app.updater.desktop;
+    let answer = s
+        .returning
+        .as_ref()
+        .and_then(|(_, slot)| slot.lock().unwrap().take());
+    let Some(answer) = answer else { return };
+    let Some((p, _)) = s.returning.take() else {
+        return;
+    };
+    let version = p.version.unwrap_or_default();
+    let release = answer.and_then(|r| match r.package(p.kind) {
+        Some(_) => Ok(r),
+        None => Err("its package cannot be downloaded from here".into()),
+    });
+    match release {
+        Ok(release) => {
+            Stored::edit(|s| s.back = Some(version));
+            let mut update = Update {
+                release,
+                stage: Stage::Offer(Ok(p.kind)),
+                automatic: false,
+            };
+            begin(&mut update, p.kind, ctx);
+            let s = &mut app.updater.desktop;
+            s.update = Some(update);
+            s.open = true;
+        }
+        Err(e) => return_failed(app, version, e),
+    }
+}
+
+fn return_failed(app: &mut App, version: String, e: String) {
+    let s = &mut app.updater.desktop;
+    s.update = Some(Update {
+        release: Release {
+            version,
+            page: crate::view_ops::RELEASES.to_string(),
+            packages: Vec::new(),
+        },
+        stage: Stage::Failed(e),
+        automatic: false,
+    });
+    s.open = true;
 }

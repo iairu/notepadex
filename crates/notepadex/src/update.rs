@@ -18,7 +18,7 @@ pub mod testing;
 mod tests;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::{helper, on_exit, status};
+pub use desktop::{download_previous, go_back, helper, on_exit, previous, status, Previous};
 
 #[derive(Default)]
 pub struct Updater {
