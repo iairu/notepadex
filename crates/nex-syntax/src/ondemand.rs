@@ -14,6 +14,9 @@
 //! document is drawn without colours; the wake set with [`set_wake`] asks
 //! for a repaint once it is.
 //!
+//! The grammars of installed extensions ([`of_extension`]) are other
+//! people's code: `sandbox.js` runs each in a memory of its own.
+//!
 //! [`grammars::on_demand`]: crate::grammars::on_demand
 
 use std::cell::RefCell;
@@ -42,7 +45,20 @@ pub(crate) enum Status {
     Failed(String),
 }
 
+impl Status {
+    fn copy(&self) -> Status {
+        match self {
+            Status::Loading => Status::Loading,
+            Status::Ready(l) => Status::Ready(l.clone()),
+            Status::Failed(e) => Status::Failed(e.clone()),
+        }
+    }
+}
+
 thread_local! {
+    /// The grammars of extensions, by name and a hash of their module: an
+    /// updated extension brings another one.
+    static OF_EXTENSIONS: RefCell<HashMap<(String, u64), Status>> = RefCell::new(HashMap::new());
     static GRAMMARS: RefCell<HashMap<&'static str, Status>> = RefCell::new(HashMap::new());
     static WAKE: RefCell<Option<Arc<dyn Fn() + Send + Sync>>> = const { RefCell::new(None) };
 }
@@ -54,13 +70,7 @@ pub(crate) fn set_wake(wake: Arc<dyn Fn() + Send + Sync>) {
 
 /// The grammar called `name`, fetching it the first time it is asked for.
 pub(crate) fn get(name: &'static str) -> Status {
-    let known = GRAMMARS.with(|g| {
-        g.borrow().get(name).map(|s| match s {
-            Status::Loading => Status::Loading,
-            Status::Ready(l) => Status::Ready(l.clone()),
-            Status::Failed(e) => Status::Failed(e.clone()),
-        })
-    });
+    let known = GRAMMARS.with(|g| g.borrow().get(name).map(Status::copy));
     if let Some(status) = known {
         return status;
     }
@@ -71,9 +81,44 @@ pub(crate) fn get(name: &'static str) -> Status {
             Err(e) => Status::Failed(e),
         };
         GRAMMARS.with(|g| g.borrow_mut().insert(name, status));
-        if let Some(wake) = WAKE.with(|w| w.borrow().clone()) {
-            wake();
-        }
+        wake();
+    });
+    Status::Loading
+}
+
+fn wake() {
+    if let Some(wake) = WAKE.with(|w| w.borrow().clone()) {
+        wake();
+    }
+}
+
+/// The grammar `name` of an extension, whose module is `wasm`, starting it
+/// the first time it is asked for.
+pub(crate) fn of_extension(name: &str, wasm: &[u8]) -> Status {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    wasm.hash(&mut h);
+    let key = (name.to_string(), h.finish());
+    if let Some(status) = OF_EXTENSIONS.with(|g| g.borrow().get(&key).map(Status::copy)) {
+        return status;
+    }
+    OF_EXTENSIONS.with(|g| g.borrow_mut().insert(key.clone(), Status::Loading));
+    let bytes = js_sys::Uint8Array::from(wasm);
+    wasm_bindgen_futures::spawn_local(async move {
+        let started = load_sandboxed(
+            &key.0,
+            bytes,
+            wasm_bindgen::memory(),
+            wasm_bindgen::function_table(),
+            wasm_bindgen::exports(),
+        )
+        .await;
+        let status = match loaded(&key.0, started) {
+            Ok(loaded) => Status::Ready(Rc::new(loaded)),
+            Err(e) => Status::Failed(e),
+        };
+        OF_EXTENSIONS.with(|g| g.borrow_mut().insert(key, status));
+        wake();
     });
     Status::Loading
 }
@@ -97,6 +142,18 @@ extern "C" {
     ) -> Result<JsValue, JsValue>;
 }
 
+#[wasm_bindgen(module = "/src/sandbox.js")]
+extern "C" {
+    #[wasm_bindgen(js_name = loadSandboxed, catch)]
+    async fn load_sandboxed(
+        name: &str,
+        bytes: js_sys::Uint8Array,
+        memory: JsValue,
+        table: JsValue,
+        exports: JsValue,
+    ) -> Result<JsValue, JsValue>;
+}
+
 async fn load(name: &str) -> Result<Loaded, String> {
     let result = load_grammar(
         name,
@@ -104,8 +161,13 @@ async fn load(name: &str) -> Result<Loaded, String> {
         wasm_bindgen::function_table(),
         wasm_bindgen::exports(),
     )
-    .await
-    .map_err(|e| {
+    .await;
+    loaded(name, result)
+}
+
+/// What `ondemand.js` or `sandbox.js` answered.
+fn loaded(name: &str, result: Result<JsValue, JsValue>) -> Result<Loaded, String> {
+    let result = result.map_err(|e| {
         e.as_string()
             .or_else(|| {
                 js_sys::Reflect::get(&e, &"message".into())

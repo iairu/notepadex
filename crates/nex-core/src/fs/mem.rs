@@ -96,6 +96,8 @@ pub struct MemFs {
     /// Folders being listed that never were before.
     first_listings: usize,
     versions: u64,
+    /// Grows when something changed outside.
+    changes: u64,
 }
 
 fn no_access(path: &Path) -> io::Error {
@@ -242,6 +244,7 @@ impl MemFs {
         d.at = self.now;
         let new: BTreeMap<String, bool> = names.into_iter().collect();
         let old = std::mem::replace(&mut d.entries, new.clone());
+        self.changes += u64::from(old != new);
         for (name, was_dir) in &old {
             if new.get(name) != Some(was_dir) {
                 self.forget(&dir.join(name));
@@ -274,7 +277,9 @@ impl MemFs {
         if f.writes > 0 {
             return;
         }
-        f.stat = Some((bytes.len() as u64, modified));
+        let stat = Some((bytes.len() as u64, modified));
+        self.changes += u64::from(f.stat.is_some() && f.stat != stat);
+        f.stat = stat;
         f.stat_at = now;
         f.body = Some(bytes);
         f.body_at = now;
@@ -294,6 +299,7 @@ impl MemFs {
         }
         let new = Some((len, modified));
         if f.stat != new {
+            self.changes += u64::from(f.stat.is_some());
             f.stat = new;
             if !is_pinned(path) {
                 f.body = None;
@@ -312,6 +318,7 @@ impl MemFs {
             f.stat = Some((len, modified));
             f.stat_at = now;
         }
+        self.changes += 1;
     }
 
     /// Something the page tried failed. `gone`: there is no such file.
@@ -415,6 +422,21 @@ impl MemFs {
             self.ask_list(dir);
         }
         Ok(items)
+    }
+
+    /// A number that grows when files changed, came or went.
+    pub fn changes(&self) -> u64 {
+        self.changes + self.versions
+    }
+
+    /// Size and time (ms since 1970) of a file, if they are known; asks for
+    /// them again when they are old.
+    pub fn stamp(&mut self, path: &Path) -> Option<(u64, f64)> {
+        let known = self.files.get(path)?.stat;
+        if known.is_some() {
+            let _ = self.metadata(path);
+        }
+        known
     }
 
     /// The names in `dir` are up to date enough to go by.

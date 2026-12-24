@@ -11,7 +11,7 @@ description: NotepadEX 通过各系统自带的无障碍接口支持屏幕阅读
 <div data-os="windows" data-label="Windows"><p>NotepadEX 支持 UI Automation，讲述人、NVDA 和 JAWS 都能读取。</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>NotepadEX 支持 NSAccessibility，VoiceOver 可以读取。</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>NotepadEX 支持 AT-SPI，Orca 可以读取。</p></div><!-- /panel -->
-<div data-os="web" data-label="网页版"><p>网页版在画布（canvas）上绘制界面，对屏幕阅读器的支持比桌面程序有限。如果使用屏幕阅读器，请使用桌面程序。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>网页版在画布（canvas）上绘制界面。网页无法得知屏幕阅读器是否正在运行，因此需要用页面上的第一个按钮 <b>Turn on screen reader support</b> 来启用支持。浏览器会记住这一设置。</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>按钮、复选框、编辑框和菜单会自行描述。NotepadEX 自己绘制的内容也会被描述出来：编辑器中的文本和光标、标签页、窗口按钮以及对话框中的文字。只有在屏幕阅读器请求时才会生成这些描述，所以没有运行屏幕阅读器时不会有任何开销。</p>
 

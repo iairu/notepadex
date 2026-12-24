@@ -20,6 +20,13 @@ snow = { version = "0.10", default-features = false, features = ["std", "use-cha
 url = "2"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# A shared folder: its files without those that .gitignore names, and the
+# search in them, in time that a hostile pattern cannot stretch.
+ignore = "0.4"
+regex = "1"
+# The notes of a channel, changed by members who did not meet.
+nex-sync = { path = "../nex-sync" }
+similar = { version = "3", default-features = false, features = ["std", "text"] }
 # The addresses of this computer, for the invitation.
 if-addrs = "0.16"
 # Asks the router to let people on the internet in (UPnP).

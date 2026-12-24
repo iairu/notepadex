@@ -175,6 +175,9 @@ const NOTEPADEX_IDS: &str = concat!(
     // motion.rs, autoscroll.rs)
     "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
     "#define IDC_CHECK_MIDDLECLICKSCROLL 27310\n",
+    // MISC. > Command Line (see command_line_tools.rs)
+    "#define IDC_CHECK_COMMANDLINETOOLS 27311\n",
+    "#define IDC_COMMANDLINETOOLS_STATIC 27312\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -346,6 +349,8 @@ BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
     CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
     CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
+    CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10
+    LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
 END
 "#;
 
