@@ -161,6 +161,16 @@ pub fn parse_line(line: &str) -> Vec<Event> {
     out
 }
 
+/// The message of an error answer.
+pub fn status_error(code: u16, body: &str) -> String {
+    let msg = serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|v| v["error"].as_str().map(str::to_string))
+        .unwrap_or_else(|| body.trim().to_string());
+    format!("Ollama answered {code}: {msg}")
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 mod native {
     use super::*;
     use std::io::BufRead;
@@ -182,12 +192,7 @@ mod native {
     fn error(url: &str, e: ureq::Error) -> String {
         match e {
             ureq::Error::Status(code, resp) => {
-                let body = resp.into_string().unwrap_or_default();
-                let msg = serde_json::from_str::<Value>(&body)
-                    .ok()
-                    .and_then(|v| v["error"].as_str().map(str::to_string))
-                    .unwrap_or(body);
-                format!("Ollama answered {code}: {msg}")
+                status_error(code, &resp.into_string().unwrap_or_default())
             }
             ureq::Error::Transport(t) => crate::native_lang::ui(
                 "Cannot reach Ollama at {url} ({err}). Is it running? Start it with \"ollama serve\", or set its address in the agent's settings.",
@@ -279,6 +284,7 @@ mod native {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub use native::{models, stream_chat};
 
 #[cfg(test)]

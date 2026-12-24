@@ -9,10 +9,11 @@
 //! external agent changes through the editor (`fs/write_text_file`), and
 //! the files its edit, delete and move tool calls name, before they run.
 
+use nex_core::fs;
 use std::path::{Path, PathBuf};
 
 /// The most files kept for one folder that is deleted or moved.
-const MAX_FILES: usize = 2000;
+pub(super) const MAX_FILES: usize = 2000;
 /// The most bytes kept for one checkpoint.
 const MAX_BYTES: usize = 64 * 1024 * 1024;
 
@@ -54,11 +55,11 @@ impl Checkpoint {
             return;
         }
         // a new file's missing folders go back to missing too
-        if !path.exists() {
+        if !fs::exists(path) {
             let mut missing = Vec::new();
             let mut dir = path.parent();
             while let Some(d) = dir {
-                if d.as_os_str().is_empty() || d.exists() {
+                if d.as_os_str().is_empty() || fs::exists(d) {
                     break;
                 }
                 missing.push(d.to_path_buf());
@@ -73,7 +74,7 @@ impl Checkpoint {
                 }
             }
         }
-        if path.is_dir() {
+        if fs::is_dir(path) {
             self.saved.push(Saved::Dir {
                 path: path.to_path_buf(),
                 existed: true,
@@ -81,12 +82,12 @@ impl Checkpoint {
             let mut stack = vec![path.to_path_buf()];
             let mut files = 0;
             while let Some(d) = stack.pop() {
-                let Ok(rd) = std::fs::read_dir(&d) else {
+                let Ok(rd) = fs::list(&d) else {
                     continue;
                 };
-                for e in rd.flatten() {
-                    let p = e.path();
-                    if p.is_dir() {
+                for e in rd {
+                    let p = e.path;
+                    if e.dir {
                         if !self.has_path(&p) {
                             self.saved.push(Saved::Dir {
                                 path: p.clone(),
@@ -111,8 +112,8 @@ impl Checkpoint {
         if self.has_path(path) {
             return;
         }
-        let content = if path.exists() {
-            match std::fs::read(path) {
+        let content = if fs::exists(path) {
+            match fs::read(path) {
                 Ok(b) if self.bytes + b.len() <= MAX_BYTES => {
                     self.bytes += b.len();
                     Some(b)
@@ -170,9 +171,9 @@ pub fn restore(checkpoints: &[Checkpoint]) -> Restored {
                     let r = match content {
                         Some(bytes) => path
                             .parent()
-                            .map_or(Ok(()), std::fs::create_dir_all)
+                            .map_or(Ok(()), fs::create_dir_all)
                             .and_then(|_| nex_core::safe_write::write(path, bytes)),
-                        None if path.is_file() => std::fs::remove_file(path),
+                        None if fs::is_file(path) => remove_file(path),
                         None => Ok(()),
                     };
                     match r {
@@ -182,7 +183,7 @@ pub fn restore(checkpoints: &[Checkpoint]) -> Restored {
                 }
                 Saved::Dir { path, existed } => {
                     if *existed {
-                        if let Err(e) = std::fs::create_dir_all(path) {
+                        if let Err(e) = fs::create_dir_all(path) {
                             out.errors.push(format!("{}: {e}", path.display()));
                         }
                     } else {
@@ -199,9 +200,30 @@ pub fn restore(checkpoints: &[Checkpoint]) -> Restored {
     // the deepest first; only empty ones (nothing of the user's is lost)
     remove_dirs.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
     for d in remove_dirs {
-        let _ = std::fs::remove_dir(&d);
+        remove_empty(&d);
     }
     out
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn remove_file(path: &Path) -> std::io::Result<()> {
+    std::fs::remove_file(path)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn remove_empty(dir: &Path) {
+    let _ = std::fs::remove_dir(dir);
+}
+
+#[cfg(target_arch = "wasm32")]
+use fs::remove as remove_file;
+
+/// (Removing a folder in a browser takes what is in it along.)
+#[cfg(target_arch = "wasm32")]
+fn remove_empty(dir: &Path) {
+    if fs::is_listed(dir) && fs::list(dir).is_ok_and(|l| l.is_empty()) {
+        let _ = fs::remove(dir);
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 # Agent Panel and Inline Assist
 
-NotepadEX has Zed's agent panel and inline assistant. Models come from your own [Ollama](https://ollama.com) server, on this computer or another one you choose, and, with your own API keys, from Anthropic (Claude), OpenAI and OpenRouter. Nothing is sent to a hosted provider unless you add its key and choose one of its models. Both are part of the desktop app; the web app cannot use them.
+NotepadEX has Zed's agent panel and inline assistant. Models come from your own [Ollama](https://ollama.com) server, on this computer or another one you choose, and, with your own API keys, from Anthropic (Claude), OpenAI and OpenRouter. Nothing is sent to a hosted provider unless you add its key and choose one of its models. Both also work in the web app, where API keys and threads are kept in the browser; external agents, MCP servers and copies of the project need the desktop app.
 
 ## Setting up Ollama
 
@@ -144,8 +144,8 @@ Edit > AI Completion > Predict the Next Edit (on with the completions as you typ
 
 Edit > AI Completion > AI Completion Settings chooses the server, the model
 (empty: the Agent Panel's), the pause before asking and the most lines one
-completion offers. The settings are kept in `aiCompletion.json`. On the
-desktop the model list also has the Agent Panel's hosted models (Claude,
+completion offers. The settings are kept in `aiCompletion.json`. The
+model list also has the Agent Panel's hosted models (Claude,
 OpenAI, OpenRouter); they get the document with the caret marked, like the
 Ollama models that cannot fill in the middle, and answer more slowly than
 a small local model.

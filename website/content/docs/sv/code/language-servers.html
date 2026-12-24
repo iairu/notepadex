@@ -83,7 +83,8 @@ description: NotepadEX kör språkservrar för komplettering, hovring, definitio
 <p>En server i din <code>PATH</code> används först. Program som startas från Dock eller programmenyn kan få en kortare <code>PATH</code> än din terminal; om en server som du har installerat i <code>~/.cargo/bin</code>, <code>~/go/bin</code> eller med nvm inte hittas, anger du dess fullständiga sökväg som <code>command</code> i <code>lsp.json</code>, eller startar NotepadEX från en terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Webbappen har inga språkservrar: en webbläsare kan inte starta program. Syntaxmarkering, funktionslistan från syntaxträdet och ordkomplettering fungerar ändå.</p>
+<p>Webbappen har språkservrar för <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> och <b>TypeScript</b>, <b>TOML</b> och <b>YAML</b>. De är en del av appen och körs i webbläsaren, så det finns inget att installera och din text skickas ingenstans. En server hämtas första gången du öppnar en fil på dess språk och fungerar sedan även offline. För filer som <code>package.json</code> och <code>Cargo.toml</code> hämtar servern också filens schema från <code>schemastore.org</code>.</p>
+<p>Om du öppnar projektmappen som arbetsyta tittar servrarna även i dess andra filer: definitioner, referenser och namnbyten går från fil till fil, och TypeScript läser typerna för paketen i <code>node_modules</code>. En fil som öppnas för sig står för sig själv. Andra språk kräver skrivbordsprogrammet, eftersom en webbläsare inte kan starta program.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

@@ -68,8 +68,12 @@ pub fn root() -> PathBuf {
     } else {
         None
     };
-    base.unwrap_or_else(crate::app::local_config_dir)
-        .join("agentCopies")
+    #[cfg(not(target_arch = "wasm32"))]
+    let base = base.unwrap_or_else(crate::app::local_config_dir);
+    // (the web app makes no copies)
+    #[cfg(target_arch = "wasm32")]
+    let base: PathBuf = base.unwrap_or_else(crate::app::config_dir);
+    base.join("agentCopies")
 }
 
 /// The path as git takes it (Git for Windows does not take `\\?\`).

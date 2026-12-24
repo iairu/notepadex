@@ -8,6 +8,7 @@
 //! External agents read their own rules files (Claude Code its CLAUDE.md,
 //! Gemini CLI its GEMINI.md), so nothing is added to their prompts.
 
+use nex_core::fs;
 use std::path::{Path, PathBuf};
 
 /// The files read as a project's rules, the first found winning (Zed's
@@ -36,15 +37,22 @@ pub struct Rules {
 
 /// The user's own rules file.
 pub fn user_file() -> PathBuf {
+    if crate::platform::IS_WEB {
+        // (where the web app keeps notes: in the browser's storage)
+        return PathBuf::from("/NotepadEX/rules.md");
+    }
     crate::app::config_dir().join("rules.md")
 }
 
 fn read(path: &Path) -> Option<String> {
-    let meta = std::fs::metadata(path).ok()?;
-    if !meta.is_file() {
+    if !fs::is_file(path) {
         return None;
     }
-    let mut text = std::fs::read_to_string(path).ok()?;
+    short(fs::read_to_string(path).ok()?)
+}
+
+/// The text as the model is given it; none when nothing is written.
+fn short(mut text: String) -> Option<String> {
     if text.len() > MAX_RULES {
         let mut cut = MAX_RULES;
         while !text.is_char_boundary(cut) {
@@ -71,7 +79,12 @@ pub fn project(roots: &[PathBuf]) -> Vec<Rules> {
 /// The user's rules, when written.
 pub fn user() -> Option<Rules> {
     let file = user_file();
-    read(&file).map(|text| Rules { file, text })
+    let text = if crate::platform::IS_WEB {
+        crate::notes::read_text(&file).and_then(short)
+    } else {
+        read(&file)
+    };
+    text.map(|text| Rules { file, text })
 }
 
 /// What the system prompt says about the rules.

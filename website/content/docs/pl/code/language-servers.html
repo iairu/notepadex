@@ -83,7 +83,8 @@ description: NotepadEX uruchamia i instaluje serwery języków: uzupełnianie, p
 <p>Najpierw używany jest serwer ze zmiennej <code>PATH</code>. Aplikacje uruchamiane z Docka lub menu aplikacji mogą dostać krótszą zmienną <code>PATH</code> niż terminal; jeśli serwer zainstalowany w <code>~/.cargo/bin</code>, <code>~/go/bin</code> lub przez nvm nie zostanie znaleziony, podaj jego pełną ścieżkę jako <code>command</code> w <code>lsp.json</code> lub uruchom NotepadEX z terminala.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Aplikacja webowa nie ma serwerów języków: przeglądarka nie może uruchamiać programów. Podświetlanie, Lista funkcji z drzewa składni i uzupełnianie słów nadal działają.</p>
+<p>Aplikacja webowa ma serwery języków dla <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> i <b>TypeScript</b>, <b>TOML</b> oraz <b>YAML</b>. Są częścią aplikacji i działają w przeglądarce, więc nie trzeba niczego instalować, a tekst nie jest nigdzie wysyłany. Serwer jest pobierany, gdy po raz pierwszy otwierasz plik w jego języku, a potem działa także offline. Dla plików takich jak <code>package.json</code> i <code>Cargo.toml</code> serwer pobiera też schemat pliku ze <code>schemastore.org</code>.</p>
+<p>Gdy otworzysz folder projektu jako obszar roboczy, serwery zaglądają też do pozostałych plików: definicje, odwołania i zmiana nazwy działają między plikami, a TypeScript czyta typy pakietów z <code>node_modules</code>. Plik otwarty osobno jest traktowany samodzielnie. Inne języki wymagają programu na komputer, bo przeglądarka nie może uruchamiać programów.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

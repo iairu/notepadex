@@ -1,5 +1,6 @@
 //! The threads kept between runs: one JSON file each in `agentThreads`
-//! in the settings folder, on this computer only.
+//! in the settings folder, on this computer only (in the web app, in the
+//! browser's IndexedDB).
 //!
 //! What a checkpoint kept of the files is not saved, nor what waits for
 //! an answer: a call that waited or ran when NotepadEX closed is marked
@@ -21,8 +22,8 @@ pub(super) fn dir() -> PathBuf {
 }
 
 pub(super) fn now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64)
 }
 
@@ -209,8 +210,31 @@ pub(super) fn from_json(v: &Value) -> Option<Thread> {
     Some(t)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn file(dir: &Path, id: &str) -> PathBuf {
     dir.join(format!("{id}.json"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn keep(dir: &Path, id: &str, text: String) {
+    if std::fs::create_dir_all(dir).is_ok() {
+        let _ = nex_core::safe_write::write_quick(file(dir, id), text);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn forget(dir: &Path, id: &str) {
+    let _ = std::fs::remove_file(file(dir, id));
+}
+
+#[cfg(target_arch = "wasm32")]
+fn keep(_: &Path, id: &str, text: String) {
+    super::web::keep_thread(id, &text);
+}
+
+#[cfg(target_arch = "wasm32")]
+fn forget(_: &Path, id: &str) {
+    super::web::forget_thread(id);
 }
 
 /// Saves a thread that has something new; gives it its file's name the
@@ -223,23 +247,21 @@ pub(super) fn save(dir: &Path, t: &mut Thread) {
     t.saved = stamp;
     t.updated = now();
     if t.file.is_empty() {
-        t.file = format!("{:013}-{}-{}", t.updated, std::process::id(), t.serial);
+        t.file = format!("{:013}-{}-{}", t.updated, super::process_id(), t.serial);
     }
-    if std::fs::create_dir_all(dir).is_ok() {
-        let _ = nex_core::safe_write::write_quick(file(dir, &t.file), to_json(t).to_string());
-    }
+    keep(dir, &t.file, to_json(t).to_string());
 }
 
 pub(super) fn delete(dir: &Path, t: &Thread) {
     if !t.file.is_empty() {
-        let _ = std::fs::remove_file(file(dir, &t.file));
+        forget(dir, &t.file);
     }
 }
 
-/// The threads saved, the latest first; those over [`MAX_THREADS`] are
-/// deleted.
+/// The threads saved, the latest first.
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn load(dir: &Path) -> Vec<Thread> {
-    let mut out: Vec<Thread> = std::fs::read_dir(dir)
+    let files = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
@@ -248,9 +270,19 @@ pub(super) fn load(dir: &Path) -> Vec<Thread> {
             if path.extension()? != "json" {
                 return None;
             }
-            let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).ok()?).ok()?;
-            let mut t = from_json(&v)?;
-            t.file = path.file_stem()?.to_string_lossy().into_owned();
+            let id = path.file_stem()?.to_string_lossy().into_owned();
+            Some((id, std::fs::read_to_string(&path).ok()?))
+        });
+    from_saved(dir, files)
+}
+
+/// The threads of `saved` (id and JSON), the latest first; those over
+/// [`MAX_THREADS`] are deleted.
+pub(super) fn from_saved(dir: &Path, saved: impl Iterator<Item = (String, String)>) -> Vec<Thread> {
+    let mut out: Vec<Thread> = saved
+        .filter_map(|(id, text)| {
+            let mut t = from_json(&serde_json::from_str(&text).ok()?)?;
+            t.file = id;
             t.saved = stamp(&t);
             Some(t)
         })

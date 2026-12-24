@@ -83,7 +83,8 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 <p>會優先使用你 <code>PATH</code> 中的伺服器。從 Dock 或應用程式選單啟動的 App，取得的 <code>PATH</code> 可能比你的終端機短；如果找不到你安裝在 <code>~/.cargo/bin</code>、<code>~/go/bin</code> 或用 nvm 安裝的伺服器，請在 <code>lsp.json</code> 中以完整路徑作為 <code>command</code>，或從終端機啟動 NotepadEX。</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>網頁版沒有語言伺服器：瀏覽器無法啟動程式。語法醒目提示、依語法樹建立的函式清單和字詞自動完成仍然可以使用。</p>
+<p>網頁版為 <b>JSON</b>、<b>CSS</b>（SCSS、Less）、<b>HTML</b>、<b>JavaScript</b> 和 <b>TypeScript</b>、<b>TOML</b> 以及 <b>YAML</b> 提供語言伺服器。它們是應用程式的一部分，在瀏覽器中執行，因此不需要安裝任何東西，您的文字也不會傳送到任何地方。第一次開啟某種語言的檔案時會下載對應的伺服器，之後可離線使用。對於 <code>package.json</code> 和 <code>Cargo.toml</code> 等檔案，伺服器還會從 <code>schemastore.org</code> 下載檔案的結構描述。</p>
+<p>將專案資料夾作為工作區開啟後，伺服器也會查看其中的其他檔案：定義、參考和重新命名可以跨檔案使用，TypeScript 會讀取 <code>node_modules</code> 中套件的型別。單獨開啟的檔案只會單獨處理。其他語言需要桌面程式，因為瀏覽器無法啟動程式。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

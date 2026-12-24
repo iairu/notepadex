@@ -64,9 +64,7 @@ impl ServerConfig {
         json!({
             "name": self.name,
             // ACP wants the program's path
-            "command": nex_lsp::install::which(&self.command, None, "")
-                .map(|p| p.to_string_lossy().into_owned())
-                .unwrap_or_else(|| self.command.clone()),
+            "command": super::rpc::find_program(&self.command),
             "args": self.args,
             "env": self.env.iter().map(|(k, v)| json!({ "name": k, "value": v })).collect::<Vec<_>>(),
         })

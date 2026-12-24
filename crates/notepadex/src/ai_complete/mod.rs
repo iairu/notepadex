@@ -20,7 +20,7 @@
 //!
 //! The settings are kept in `aiCompletion.json` in the settings folder
 //! (the browser's storage in the web app). Empty server and model fields
-//! use the Agent Panel's on the desktop. There, a hosted model of the
+//! use the Agent Panel's. A hosted model of the
 //! Agent Panel (Claude, OpenAI, OpenRouter) can complete too: it gets the
 //! chat prompt, like the Ollama models that cannot fill in the middle. The web app talks to Ollama from
 //! the page, so Ollama has to allow the page's origin (`OLLAMA_ORIGINS`).
@@ -31,6 +31,7 @@
 pub(crate) mod copilot;
 mod history;
 mod net;
+pub use net::page_origin;
 mod predict;
 mod related;
 
@@ -544,7 +545,7 @@ fn edit_model(app: &mut App, ctx: &egui::Context) -> (String, String, String) {
     if s.edit_model.is_empty() {
         return (url, provider, model);
     }
-    let own = match crate::platform::IS_WEB || s.edit_provider == "ollama" {
+    let own = match s.edit_provider == "ollama" {
         true => String::new(),
         false => s.edit_provider.clone(),
     };
@@ -554,26 +555,17 @@ fn edit_model(app: &mut App, ctx: &egui::Context) -> (String, String, String) {
 /// The server, the provider ("" for Ollama) and the model in use.
 fn server_provider_model(app: &mut App, ctx: &egui::Context) -> (String, String, String) {
     let s = &app.ai_complete.settings;
-    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
     let (mut url, mut provider, mut model) =
         (normalise_url(&s.url), s.provider.clone(), s.model.clone());
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        if url.is_none() || model.is_empty() {
-            app.agent.load(ctx);
-            if url.is_none() {
-                url = Some(app.agent.settings.base_url());
-            }
-            if model.is_empty() {
-                model = app.agent.settings.model.clone();
-                provider = app.agent.settings.provider.id().to_string();
-            }
+    if url.is_none() || model.is_empty() {
+        app.agent.load(ctx);
+        if url.is_none() {
+            url = Some(app.agent.settings.base_url());
         }
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = ctx;
-        provider.clear();
+        if model.is_empty() {
+            model = app.agent.settings.model.clone();
+            provider = app.agent.settings.provider.id().to_string();
+        }
     }
     if provider == "ollama" {
         provider.clear();
@@ -1245,7 +1237,6 @@ fn send(
         let _ = tx.send(Reply::Complete(id, r));
         wake.request_repaint();
     };
-    #[cfg(not(target_arch = "wasm32"))]
     if !ask.provider.is_empty() {
         // a hosted model of the Agent Panel's providers
         use crate::agent::providers::{self, ChatRequest, Provider};
@@ -1256,8 +1247,8 @@ fn send(
             .iter()
             .find(|m| m.provider == provider && m.name == ask.model)
             .cloned();
-        std::thread::spawn(move || {
-            let req = ChatRequest {
+        providers::complete(
+            move || ChatRequest {
                 provider,
                 model: ask.model,
                 messages: vec![
@@ -1268,10 +1259,10 @@ fn send(
                 max_tokens: ask.max_tokens,
                 info,
                 ..Default::default()
-            };
+            },
             // in the shape of Ollama's /api/generate answer
-            done(providers::complete(req).map(|text| json!({ "response": text }).to_string()));
-        });
+            move |r| done(r.map(|text| json!({ "response": text }).to_string())),
+        );
         return;
     }
     net::send_made(format!("{}/api/generate", ask.url), make, TIMEOUT_MS, done);
@@ -1502,7 +1493,6 @@ fn window(app: &mut App, ctx: &egui::Context) {
     let before = app.ai_complete.settings.clone();
     // the Agent Panel's server and model, and its hosted models:
     // provider, provider's title, model
-    #[cfg(not(target_arch = "wasm32"))]
     let (agent_url, agent_model, hosted) = {
         app.agent.load(ctx);
         let hosted: Vec<(String, &'static str, String)> = app
@@ -1524,12 +1514,6 @@ fn window(app: &mut App, ctx: &egui::Context) {
             hosted,
         )
     };
-    #[cfg(target_arch = "wasm32")]
-    let (agent_url, agent_model, hosted) = (
-        DEFAULT_URL.to_string(),
-        String::new(),
-        Vec::<(String, &'static str, String)>::new(),
-    );
     let t = app.theme;
     let a = &mut app.ai_complete;
     if crate::os_window::escaped(ctx, egui::Id::unique("ai_completion_settings")) {
@@ -1582,7 +1566,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                             true => "Choose a model".to_string(),
                             false => format!("{agent_model} (Agent Panel)"),
                         };
-                        let first = (!crate::platform::IS_WEB).then_some("The Agent Panel's model");
+                        let first = Some("The Agent Panel's model");
                         let (s, list) = (&mut a.settings, (&a.models[..], a.looking));
                         let chosen = (&mut s.provider, &mut s.model);
                         model_box(
@@ -1630,18 +1614,16 @@ fn window(app: &mut App, ctx: &egui::Context) {
                 &mut a.settings.related,
                 "Send related parts of other files and edits made in them",
             );
-            if !crate::platform::IS_WEB {
-                ui.horizontal(|ui| {
-                    ui.add_space(20.0);
-                    ui.add_enabled(
-                        a.settings.related,
-                        egui::Checkbox::new(
-                            &mut a.settings.related_hosted,
-                            "Also to hosted models (they leave this computer)",
-                        ),
-                    );
-                });
-            }
+            ui.horizontal(|ui| {
+                ui.add_space(20.0);
+                ui.add_enabled(
+                    a.settings.related,
+                    egui::Checkbox::new(
+                        &mut a.settings.related_hosted,
+                        "Also to hosted models (they leave this computer)",
+                    ),
+                );
+            });
             ui.add_space(6.0);
             ui.label(
                 RichText::new(

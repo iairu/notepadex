@@ -83,7 +83,8 @@ description: NotepadEX spouští jazykové servery pro dokončování, nápověd
 <p>Nejprve se použije server z vaší <code>PATH</code>. Aplikace spuštěné z Docku nebo z menu aplikací mohou dostat kratší <code>PATH</code> než váš terminál; pokud se nenajde server, který jste nainstalovali do <code>~/.cargo/bin</code>, <code>~/go/bin</code> nebo přes nvm, zadejte jeho úplnou cestu jako <code>command</code> v <code>lsp.json</code>, nebo spusťte NotepadEX z terminálu.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>Webová aplikace jazykové servery nemá: prohlížeč nemůže spouštět programy. Zvýrazňování, Seznam funkcí ze syntaktického stromu a dokončování slov ale fungují dál.</p>
+<p>Webová aplikace má jazykové servery pro <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> a <b>TypeScript</b>, <b>TOML</b> a <b>YAML</b>. Jsou součástí aplikace a běží v prohlížeči, takže není co instalovat a váš text se nikam neposílá. Server se stáhne, když poprvé otevřete soubor v jeho jazyce, a potom funguje i offline. Pro soubory jako <code>package.json</code> a <code>Cargo.toml</code> server stahuje také schéma souboru ze <code>schemastore.org</code>.</p>
+<p>Když otevřete složku projektu jako pracovní prostor, servery hledají i v jejích dalších souborech: definice, odkazy a přejmenování fungují napříč soubory a TypeScript čte typy balíčků v <code>node_modules</code>. Samostatně otevřený soubor zůstává sám za sebe. Ostatní jazyky potřebují desktopový program, protože prohlížeč nemůže spouštět programy.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

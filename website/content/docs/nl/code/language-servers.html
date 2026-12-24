@@ -83,7 +83,8 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 <p>Een server op je <code>PATH</code> wordt als eerste gebruikt. Apps die vanuit het Dock of het programmamenu worden gestart, krijgen soms een kortere <code>PATH</code> dan je terminal; wordt een server die je in <code>~/.cargo/bin</code>, <code>~/go/bin</code> of met nvm hebt geïnstalleerd niet gevonden, geef dan het volledige pad op als <code>command</code> in <code>lsp.json</code>, of start NotepadEX vanuit een terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>De web-app heeft geen language servers: een browser kan geen programma's starten. Markering, de Functielijst uit de syntaxisboom en woordaanvulling werken wel.</p>
+<p>De web-app heeft language servers voor <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> en <b>TypeScript</b>, <b>TOML</b> en <b>YAML</b>. Ze horen bij de app en draaien in de browser, dus er is niets te installeren en uw tekst wordt nergens heen gestuurd. Een server wordt opgehaald als u voor het eerst een bestand in zijn taal opent en werkt daarna ook offline. Voor bestanden als <code>package.json</code> en <code>Cargo.toml</code> haalt de server ook het schema van het bestand op bij <code>schemastore.org</code>.</p>
+<p>Open de projectmap als werkruimte en de servers kijken ook in de andere bestanden: definities, verwijzingen en hernoemen gaan van bestand naar bestand, en TypeScript leest de typen van de pakketten in <code>node_modules</code>. Een los geopend bestand staat op zichzelf. Andere talen hebben het desktopprogramma nodig, omdat een browser geen programma's kan starten.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

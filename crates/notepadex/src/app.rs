@@ -1021,16 +1021,15 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    if !crate::platform::IS_WEB {
-        for (label, id) in crate::git::palette_entries()
-            .chain(crate::terminal::palette_entries())
-            .chain(crate::agent::palette_entries())
-        {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
+    let programs = crate::git::palette_entries().chain(crate::terminal::palette_entries());
+    for (label, id) in programs
+        .filter(|_| !crate::platform::IS_WEB)
+        .chain(crate::agent::palette_entries())
+    {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
     }
     let menus = [
         ("Editor Context Menu", crate::context_menu::editor_menu()),
@@ -2669,9 +2668,10 @@ impl App {
                             #[cfg(not(target_arch = "wasm32"))]
                             crate::dictation::edit_menu(self, ui, clicked);
                         }
-                        if edit_menu && !crate::platform::IS_WEB {
-                            // Beyond Notepad++: Zed's inline assistant
+                        if edit_menu {
                             ui.separator();
+                        }
+                        if edit_menu && !crate::platform::IS_WEB {
                             // the text of a screenshot (crate::ocr)
                             let ocr = crate::ocr::CMD_OCR_PASTE;
                             let mut button = egui::Button::new(crate::ocr::PASTE_TITLE);
@@ -2685,6 +2685,9 @@ impl App {
                             {
                                 *clicked = Some(ocr);
                             }
+                        }
+                        if edit_menu {
+                            // Beyond Notepad++: Zed's inline assistant
                             let ia = crate::agent::CMD_INLINE_ASSIST;
                             let mut button = egui::Button::new("Inline Assist...");
                             if let Some(s) = self.shortcut_text.get(&ia) {
@@ -2929,6 +2932,7 @@ impl App {
                                 self.menu_items(ui, std::slice::from_ref(item), &mut clicked);
                                 if is_plugins_menu(item) {
                                     crate::extensions::menu(self, ui, &mut clicked);
+                                    crate::agent::menu(self, ui, &mut clicked);
                                 }
                             }
                         });
@@ -3221,9 +3225,6 @@ impl App {
                 }
             }
         });
-        if crate::platform::IS_WEB {
-            return;
-        }
         let ai = crate::agent::CMD_AGENT_PANEL;
         let mut button = egui::Button::new(check(self.command_checked(ai), crate::agent::TITLE));
         if let Some(s) = self.shortcut_text.get(&ai) {
@@ -3237,6 +3238,9 @@ impl App {
             .clicked()
         {
             *clicked = Some(ai);
+        }
+        if crate::platform::IS_WEB {
+            return;
         }
         for (name, menu) in [
             ("Git", crate::git::MENU),
