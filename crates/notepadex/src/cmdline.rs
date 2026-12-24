@@ -57,6 +57,9 @@ pub struct Options {
     pub settings_dir: Option<PathBuf>,
     /// `-profile="name"`: the settings profile of the window (NotepadEX).
     pub profile: Option<String>,
+    /// `-graphics=opengl|directx|software`: what to draw with (NotepadEX,
+    /// crate::graphics).
+    pub graphics: Option<String>,
     pub title_add: Option<String>,
     pub plugin_message: Option<String>,
 }
@@ -100,6 +103,8 @@ impl Options {
                     .or_else(|| value(arg, "-profile"))
                 {
                     self.profile = Some(v.to_string());
+                } else if let Some(v) = value(arg, "-graphics") {
+                    self.graphics = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-pluginMessage") {
                     self.plugin_message = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-qn") {

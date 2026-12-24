@@ -3253,6 +3253,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
+ "pollster 1.0.3",
  "profiling",
  "raw-window-handle",
  "send_wrapper",
@@ -3260,6 +3261,7 @@ dependencies = [
  "wasm-bindgen",
  "web-sys",
  "web-time",
+ "wgpu 30.0.2",
  "windows-sys 0.61.2",
  "winit",
 ]
@@ -4719,6 +4721,19 @@ dependencies = [
  "presser",
  "thiserror 1.0.69",
  "windows 0.54.0",
+]
+
+[[package]]
+name = "gpu-allocator"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "51255ea7cfaadb6c5f1528d43e92a82acb2b96c43365989a28b2d44ee38f8795"
+dependencies = [
+ "hashbrown 0.16.1",
+ "log",
+ "presser",
+ "thiserror 2.0.21",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -7555,6 +7570,7 @@ dependencies = [
  "web-sys",
  "web-time",
  "webbrowser",
+ "wgpu 30.0.2",
  "windows-sys 0.61.2",
  "zip 9.10.0",
 ]
@@ -14289,7 +14305,7 @@ dependencies = [
  "glow 0.16.0",
  "glutin_wgl_sys",
  "gpu-alloc",
- "gpu-allocator",
+ "gpu-allocator 0.27.0",
  "gpu-descriptor",
  "hashbrown 0.15.5",
  "js-sys",
@@ -14324,22 +14340,33 @@ version = "30.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a57452fe453658e141aafdb09de1028afa498805fab518238ddf372a518813ff"
 dependencies = [
+ "arrayvec",
+ "bit-set 0.10.0",
  "bitflags 2.13.2",
+ "bytemuck",
  "cfg-if",
  "cfg_aliases 0.2.2",
+ "gpu-allocator 0.28.0",
  "hashbrown 0.17.2",
  "libloading",
  "log",
  "naga 30.0.2",
  "naga-types",
+ "once_cell",
+ "ordered-float 4.6.0",
+ "parking_lot",
  "portable-atomic",
  "portable-atomic-util",
+ "profiling",
+ "range-alloc",
  "raw-window-handle",
  "renderdoc-sys",
  "static_assertions",
  "thiserror 2.0.21",
  "wgpu-naga-bridge",
  "wgpu-types 30.0.2",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
 ]
 
 [[package]]
