@@ -348,12 +348,11 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
 
 /// The slider of "From Nth character" as its number, 1 to 9.
 pub fn from_nth(d: &DialogState) -> usize {
-    let v = d
-        .sliders
-        .get("IDC_AUTOC_CHAR_SLIDER")
-        .copied()
-        .unwrap_or(1.0);
-    (v.round() as usize).clamp(1, 9)
+    let v = d.sliders.get("IDC_AUTOC_CHAR_SLIDER");
+    // more than 9 was kept by versions whose page set the slider to the
+    // middle of 0 to 100 as soon as it was shown
+    v.filter(|v| (1.0..=9.0).contains(*v))
+        .map_or(1, |v| v.round() as usize)
 }
 
 /// `DelimiterSubDlg::getWarningText`.

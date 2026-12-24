@@ -1729,6 +1729,7 @@ impl App {
         crate::views::before_remove(self, i);
         let closed = self.tabs.remove(i);
         self.syntax.forget(id);
+        #[cfg(not(target_arch = "wasm32"))]
         self.git.forget(id);
         self.lsp.forget(id);
         self.udl.forget(id);
