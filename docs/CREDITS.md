@@ -23,6 +23,8 @@ The diagrams are inspired by **[UMLet](https://www.umlet.com)**, 2001+, GNU GPL 
 
 The Excalidraw and draw.io editors contain code ported from **[Excalidraw](https://github.com/excalidraw/excalidraw)**, **[Rough.js](https://github.com/rough-stuff/rough)** and **[perfect-freehand](https://github.com/steveruizok/perfect-freehand)** (MIT) and from **[draw.io](https://github.com/jgraph/drawio)** (Apache-2.0), and use the Excalifont font (OFL-1.1). Their notices are in [crates/nex-diagram](../crates/nex-diagram). NotepadEX is not affiliated with them.
 
+The symbols in the buttons and labels are glyphs of **[DejaVu Sans](https://dejavu-fonts.github.io/)** (Bitstream Vera licence), **[emoji-icon-font](http://jslegers.github.io/emoji-icon-font/)** (MIT) and **[Noto Emoji](https://github.com/googlefonts/noto-emoji)** (OFL-1.1). Their notices are in [crates/notepadex/fonts](../crates/notepadex/fonts).
+
 The Apache License 2.0 is compatible with GPL version 3, so NotepadEX as a whole is distributed under the GPL; the Apache-licensed parts keep their own notices, and the full text of both licenses is in [LICENSE](../LICENSE).
 
 The plugin SDK, `crates/nex-plugin` and `crates/nex-plugin-api`, is under the [MIT license](../crates/nex-plugin/LICENSE), so plugins can have any license.
