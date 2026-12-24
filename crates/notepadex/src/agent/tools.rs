@@ -248,16 +248,20 @@ pub fn roots(app: &App) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The project's root folders.
+/// The project's root folders. Without a workspace, a file the agent asked
+/// for from elsewhere does not bring its folder into the project, nor does
+/// a file in the home folder bring all of that.
 pub fn project_roots(app: &App) -> Vec<PathBuf> {
     if !app.panels.folders.is_empty() {
         return app.panels.folders.clone();
     }
     let mut out: Vec<PathBuf> = Vec::new();
     for t in &app.tabs {
-        let dir = t.doc.path.as_ref().and_then(|p| p.parent());
+        let path = t.doc.path.as_ref();
+        let path = path.filter(|p| !app.agent.from_outside.contains(*p));
+        let dir = path.and_then(|p| p.parent());
         // (a file opened by itself in the web app has no folder)
-        if let Some(dir) = dir.filter(|d| !d.as_os_str().is_empty()) {
+        if let Some(dir) = dir.filter(|d| !d.as_os_str().is_empty() && !super::reach::too_wide(d)) {
             if !out.iter().any(|r| dir.starts_with(r)) {
                 out.retain(|r| !r.starts_with(dir));
                 out.push(dir.to_path_buf());
@@ -493,6 +497,8 @@ pub struct Grep {
     /// Of each file with matches, by its shown path: how many, and the
     /// first ones as they are shown (no more than the page can reach).
     found: std::collections::BTreeMap<String, (usize, Vec<String>)>,
+    /// The files not looked in, as they may hold secrets.
+    held: Vec<String>,
 }
 
 /// The matches grep gives at once.
@@ -522,11 +528,13 @@ impl Grep {
             include,
             offset: number(args, "offset").unwrap_or(0),
             found: Default::default(),
+            held: Vec::new(),
         })
     }
 
-    /// The files of the project to look in.
-    pub fn files(&self, roots: &[PathBuf]) -> Vec<PathBuf> {
+    /// The files of the project to look in: not those that may hold
+    /// secrets.
+    pub fn files(&mut self, roots: &[PathBuf]) -> Vec<PathBuf> {
         let mut all = files(roots);
         if let Some(inc) = &self.include {
             all.retain(|p| {
@@ -535,6 +543,13 @@ impl Grep {
                 inc.is_match(&shown).unwrap_or(false) || inc.is_match(rest).unwrap_or(false)
             });
         }
+        all.retain(|p| {
+            let held = super::reach::secret(p);
+            if held {
+                self.held.push(display(roots, p));
+            }
+            !held
+        });
         all
     }
 
@@ -567,8 +582,16 @@ impl Grep {
 
     pub fn result(&self) -> String {
         let total: usize = self.found.values().map(|f| f.0).sum();
+        let held = match self.held.len() {
+            0 => String::new(),
+            n => format!(
+                "\n[Not searched, as they may hold secrets: {}{}. read_file asks the user for one.]",
+                self.held[..n.min(10)].join(", "),
+                if n > 10 { format!(" and {} more", n - 10) } else { String::new() }
+            ),
+        };
         if total == 0 {
-            return "No matches found.".into();
+            return format!("No matches found.{held}");
         }
         let mut out = String::new();
         let mut before = 0;
@@ -587,7 +610,7 @@ impl Grep {
         if total > self.offset + PAGE {
             head.push_str(&format!(" (more with offset {})", self.offset + PAGE));
         }
-        format!("{head}:\n{out}")
+        format!("{head}:\n{out}{held}")
     }
 }
 
@@ -974,6 +997,20 @@ pub fn call(
                     display(&roots, &p)
                 )
             })
+        }
+        // every open document, but not one that holds secrets
+        "search" if args.get("document").is_none_or(Value::is_null) => {
+            let (held, open): (Vec<usize>, Vec<usize>) =
+                (0..app.tabs.len()).partition(|&i| super::reach::holds(app, &app.tabs[i]));
+            let mut out = crate::mcp::tools::search_in(&app.tabs, open, args)?;
+            if !held.is_empty() {
+                let names: Vec<String> = held.iter().map(|&i| app.tabs[i].name()).collect();
+                out.push_str(&format!(
+                    "\n[Not searched, as they may hold secrets: {}. Name the document to ask the user for it.]",
+                    names.join(", ")
+                ));
+            }
+            Ok(out)
         }
         _ => {
             // a relative create_file path: in the project, as the file tools

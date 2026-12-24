@@ -362,6 +362,7 @@ pub struct App {
     /// File > Dev Containers (crate::devcontainer; desktop only).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub devcontainers: crate::devcontainer::DevContainers,
+    pub trust: crate::trust::Trust,
     /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -938,6 +939,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::trust::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::devcontainer::palette_entries() {
         out.push(Entry {
             label,
@@ -1346,6 +1353,7 @@ impl App {
             notes: Default::default(),
             sftp: Default::default(),
             devcontainers: Default::default(),
+            trust: Default::default(),
             semantic: Default::default(),
             replace_files: Default::default(),
             structural: Default::default(),
@@ -2435,6 +2443,11 @@ impl App {
                         }
                         // and folders in Docker or Podman containers
                         crate::devcontainer::menu(ui, clicked);
+                        if !crate::platform::IS_WEB
+                            && ui.button(crate::trust::MANAGE_TITLE).clicked()
+                        {
+                            *clicked = Some(crate::trust::CMD_MANAGE);
+                        }
                     }
                     if *id == cmd::IDM_LANG_USER {
                         // the languages of userDefineLangs, as Notepad++ lists them
@@ -4051,6 +4064,36 @@ impl App {
                         }
                     });
                 }
+                // a folder whose files may not start programs: a click asks
+                if let Some(text) = crate::trust::status_text(self) {
+                    let galley = ui.painter().layout_no_wrap(
+                        text.to_string(),
+                        FontId::proportional(12.0),
+                        self.theme.text,
+                    );
+                    let width = galley.size().x + 12.0;
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
+                    crate::a11y::button(&resp, text);
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
+                    }
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, self.theme.line),
+                    );
+                    ui.painter().galley(
+                        pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        self.theme.text,
+                    );
+                    let resp = resp.on_hover_text(
+                        "This folder's own files cannot start programs. Click to trust it.",
+                    );
+                    if resp.clicked() {
+                        self.pending_commands.push(crate::trust::CMD_TRUST);
+                    }
+                }
                 // who is in the session: a click opens the Collaborate window
                 if let Some((text, short, command)) = crate::collab::status_text(self) {
                     let layout = |t: String| {
@@ -5175,6 +5218,7 @@ impl App {
         part("ai_complete", || crate::ai_complete::frame(self, &ctx));
         part("lang_prefs", || crate::lang_prefs::frame(self));
         part("find_ops", || crate::find_ops::frame(self, &ctx));
+        part("doc_sources", || crate::doc_sources::frame(self, &ctx));
         part("netpath", || crate::netpath::frame(self, &ctx));
         part("bundled_plugins", || {
             crate::bundled_plugins::show(self, &ctx)
@@ -5213,6 +5257,7 @@ impl App {
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
+        part("trust", || crate::trust::frame(self, &ctx));
         part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));

@@ -991,17 +991,21 @@ fn roots(app: &App, index: usize) -> Vec<PathBuf> {
 /// The file of a note: the first root it is found under.
 fn resolve(file: &str, roots: &[PathBuf]) -> Option<PathBuf> {
     let p = Path::new(file);
+    roots.iter().for_each(|r| crate::doc_sources::opened(r));
+    // a file on a network server is asked about first
+    let may = |p: &PathBuf| crate::doc_sources::file(p).is_ok();
     if nex_core::fs::is_absolute(p) {
-        return Some(p.to_path_buf());
+        return Some(p.to_path_buf()).filter(may);
     }
     if let Some(found) = roots
         .iter()
         .map(|r| r.join(p))
+        .filter(may)
         .find(|c| nex_core::fs::exists(c))
     {
         return Some(found);
     }
-    roots.first().map(|r| r.join(p))
+    roots.first().map(|r| r.join(p)).filter(may)
 }
 
 /// The first lines of a note: from its tab when it is open, else from the

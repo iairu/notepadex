@@ -9,6 +9,8 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 
 <h2 id="v0-6-8" data-en>Version 0.6.8</h2>
 <ul>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX asks before it trusts a folder</a>: until you say yes, a project you downloaded cannot start formatters, language servers or programs in its git settings.</li>
+<li>Safer notes: pictures <a href="/docs/files/markdown-preview/#web-pictures">from the web and from network servers</a> are loaded only when you say so. Before, a picture in a document could tell a site that you opened it, or make Windows send a server your login details.</li>
 <li>Local History is gone: earlier versions of files are git's job. <a href="/docs/files/local-history/">Initialize Git Repository</a> in the File menu sets a folder up and says why.</li>
 <li><a href="/docs/code/github/">Merge, close and label pull requests</a> without leaving the editor, and work with GitLab's merge requests and issues in the same panel.</li>
 <li><a href="/docs/code/language-servers/#toolchains">Choose the version of Node.js, Rust, Go or Java</a> of each project on the status bar.</li>
@@ -21,6 +23,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>The <a href="/docs/code/databases/">database panel</a> completes <a href="/docs/code/databases/#names">table and column names</a> in SQL documents, shows <a href="/docs/code/databases/#plans">query plans</a> and connects <a href="/docs/code/databases/#ssh">through SSH</a>.</li>
 <li><a href="/docs/code/databases/#design">Design databases</a> without SQL: make and change tables in a window, see <a href="/docs/code/databases/#diagram">a diagram of how they are linked</a>, and connect to <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
 <li><a href="/docs/sync/collaboration/#project-folder">Share a project folder</a>: the people you work with browse, open, search and save its files, and create, rename and delete them.</li>
+<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a>, and invitations expire.</li>
 <li><a href="/docs/sync/collaboration/#terminal">Share a terminal</a>: others watch it, or type in it while you let them.</li>
 <li><a href="/docs/sync/collaboration/#web">Share documents from the web app</a> through your own relay.</li>
 <li><a href="/docs/sync/collaboration/#calls">Voice calls</a> with the people you share with, and <a href="/docs/sync/collaboration/#channels">channels</a>: places where the same people meet again to talk and write notes, without a server.</li>
@@ -43,6 +46,9 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Notebooks and <code># %%</code> cells run in the <a href="/docs/code/notebooks-and-repl/#python-environment">project's Python environment</a>: its <code>venv</code> folder by default, or any environment or interpreter you link.</li>
 <li>Jupyter kernels end with NotepadEX, <strong>Interrupt Kernel</strong> works on Windows, and a cell that prints without end no longer fills the memory.</li>
 <li>Auto-completion no longer goes quiet after you look at its page in <a href="/docs/customize/preferences/">Preferences</a>. Closed documents give back all their memory.</li>
+<li>AI assistants need <a href="/docs/integrations/claude-mcp/#key">a key</a> to connect to NotepadEX's MCP server, so other programs cannot read your documents through it. If an assistant is connected already, copy its setup again.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Unsaved text is encrypted</a> on the disk, and so are the keys of your <a href="/docs/sync/collaboration/#channels">channels</a>.</li>
+<li><a href="/docs/search/structural-search/">Structural Replace</a> can be undone, in all its files at once and also in those that are not open.</li>
 </ul>
 
 <h2 id="v0-6-7" data-en>Version 0.6.7</h2>

@@ -4,6 +4,9 @@
 //! GIF, WebP, BMP, ICO and SVG. The web app has no folders to read from,
 //! so it shows web addresses and `data:` URLs.
 //!
+//! Pictures of the web and of network servers are loaded only once the user
+//! agreed (doc_sources).
+//!
 //! Also draws SVG (with its text) for the Mermaid diagrams.
 
 use std::collections::HashMap;
@@ -27,6 +30,9 @@ pub const MAX_SIDE: u32 = 4096;
 /// What the Markdown viewer puts before a path with no scheme: the folder
 /// of the document at `path` (none for a new document).
 pub fn base_uri(path: Option<&Path>) -> String {
+    if let Some(p) = path {
+        crate::doc_sources::opened(p);
+    }
     let dir = path
         .and_then(|p| p.parent())
         .map(|d| d.to_string_lossy().into_owned())
@@ -65,8 +71,15 @@ fn is_absolute(p: &str) -> bool {
             && (b[2] == b'\\' || b[2] == b'/'))
 }
 
-/// The file a local picture's URI names.
+/// The file a local picture's URI names, when the document may read it now
+/// (doc_sources).
 pub fn local_path(uri: &str) -> Option<PathBuf> {
+    named_path(uri).filter(|p| crate::doc_sources::file(p).is_ok())
+}
+
+/// The file a local picture's URI names, wherever it is: not to be opened,
+/// or even looked for, before doc_sources was asked.
+fn named_path(uri: &str) -> Option<PathBuf> {
     if let Some(rest) = uri.strip_prefix(LOCAL) {
         let (dir, rel) = rest.split_once('|')?;
         // the query and the fragment are not part of the file's name
@@ -151,12 +164,22 @@ fn font_resolver() -> &'static usvg::FontdbResolver {
     })
 }
 
+/// For SVG from anywhere: the pictures inside it are shown when they are
+/// `data:` URLs. A path is not followed, as it could lead to a network
+/// server (doc_sources).
+pub fn no_files() -> usvg::ImageHrefResolver<'static> {
+    usvg::ImageHrefResolver {
+        resolve_string: Box::new(|_, _, _| None),
+        ..Default::default()
+    }
+}
+
 /// Parses SVG, with its text laid out in [`font_resolver`]'s fonts.
 pub fn parse_svg(bytes: &[u8]) -> Result<usvg::Tree, String> {
     let options = usvg::Options::default();
     let resolvers = usvg::Resolvers {
         font: font_resolver(),
-        ..Default::default()
+        image_href: no_files(),
     };
     usvg::Tree::from_data(bytes, &options, &resolvers).map_err(|e| e.to_string())
 }
@@ -316,6 +339,10 @@ impl Loader {
         let now = if uri.starts_with("data:") {
             Some(data_url(uri))
         } else if uri.starts_with("http://") || uri.starts_with("https://") {
+            // (not kept: the user can agree later)
+            if let Err(e) = crate::doc_sources::web(uri) {
+                return Bytes::Failed(e);
+            }
             self.bytes
                 .lock()
                 .unwrap()
@@ -337,6 +364,9 @@ impl Loader {
                     // (not kept: the folder can be opened later)
                     return Bytes::Failed(read_local(uri).err().unwrap_or_default());
                 }
+            }
+            if let Some(Err(e)) = named_path(uri).map(|p| crate::doc_sources::file(&p)) {
+                return Bytes::Failed(e);
             }
             Some(read_local(uri))
         };
@@ -584,28 +614,28 @@ mod tests {
     fn local_paths() {
         let base = format!("{LOCAL}/home/me/notes|");
         assert_eq!(
-            local_path(&format!("{base}img/a%20b.png?raw=1")),
+            named_path(&format!("{base}img/a%20b.png?raw=1")),
             Some(PathBuf::from("/home/me/notes/img/a b.png"))
         );
         assert_eq!(
-            local_path(&format!("{base}./a.png")),
+            named_path(&format!("{base}./a.png")),
             Some(PathBuf::from("/home/me/notes/a.png"))
         );
         assert_eq!(
-            local_path(&format!("{base}/abs/a.png")),
+            named_path(&format!("{base}/abs/a.png")),
             Some(PathBuf::from("/abs/a.png"))
         );
         assert_eq!(
-            local_path(&format!("{LOCAL}C:\\Docs|C:\\Pics\\a.png")),
+            named_path(&format!("{LOCAL}C:\\Docs|C:\\Pics\\a.png")),
             Some(PathBuf::from("C:\\Pics\\a.png"))
         );
-        assert_eq!(local_path(&format!("{LOCAL}|a.png")), None);
+        assert_eq!(named_path(&format!("{LOCAL}|a.png")), None);
         assert_eq!(
-            local_path("file:///C:/Pics/a.png"),
+            named_path("file:///C:/Pics/a.png"),
             Some(PathBuf::from("C:/Pics/a.png"))
         );
         assert_eq!(
-            local_path("file:///tmp/a.png"),
+            named_path("file:///tmp/a.png"),
             Some(PathBuf::from("/tmp/a.png"))
         );
     }
@@ -663,5 +693,43 @@ mod tests {
             other => panic!("{:?}", other.err()),
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pictures_elsewhere_are_not_loaded() {
+        let ctx = Context::default();
+        let loader = Loader::default();
+        let base = base_uri(Some(Path::new("/home/me/notes/a.md")));
+        for src in [
+            "https://example.com/a.png",
+            "//evil/s/a.png",
+            "%5C%5Cevil%5Cs%5Ca.png",
+            ".///evil/s/a.png",
+            "file:////evil/s/a.png",
+            // a folder the document made up
+            "nexmd-local:////evil/s|/a.png",
+            "nexmd-local:////evil/s|a.png",
+        ] {
+            let uri = resolve(src, &base);
+            match loader.bytes_of(&ctx, &uri) {
+                Some(Err(e)) => assert!(e.starts_with("Not loaded") || src.ends_with("|/a.png")),
+                _ => panic!("{src}"),
+            }
+        }
+    }
+
+    #[test]
+    fn svg_reads_no_files() {
+        let file = std::env::temp_dir().join(format!("nexmd-href-{}.png", std::process::id()));
+        image::RgbaImage::from_pixel(8, 8, image::Rgba([255, 0, 0, 255]))
+            .save(&file)
+            .unwrap();
+        let svg = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><image href="{}" width="8" height="8"/></svg>"#,
+            file.display()
+        );
+        let image = decode_svg(svg.as_bytes(), SizeHint::Scale(1.0.into())).unwrap();
+        assert!(image.pixels().iter().all(|p| p.a() == 0));
+        let _ = std::fs::remove_file(&file);
     }
 }

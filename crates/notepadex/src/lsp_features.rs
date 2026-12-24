@@ -23,7 +23,8 @@ use nex_lsp::features::{
     Symbol, WorkspaceEdit,
 };
 use nex_lsp::{
-    Answer, Command, CompletionItem, Diagnostic, Location, Query, Range, TextEdit, Triggers, Way,
+    Answer, Command, CompletionItem, Consent, Diagnostic, Location, Query, Range, TextEdit,
+    Triggers, Way,
 };
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -248,9 +249,23 @@ struct ColorBox {
     ways: Vec<ColorPresentation>,
 }
 
-/// A question a server asks.
+/// What the user is asked to let NotepadEX install.
+pub enum Offered {
+    Server(String),
+    /// Prettier, for a document that waits to be formatted with it.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    Prettier(crate::formatters::Waiting),
+}
+
+enum Asks {
+    /// A server, by the number of its question.
+    Server(u64),
+    Install(Offered),
+}
+
+/// A question a server asks, or NotepadEX before it installs something.
 struct Question {
-    id: u64,
+    of: Asks,
     server: String,
     text: String,
     choices: Vec<String>,
@@ -2191,10 +2206,29 @@ pub fn question(
     choices: Vec<String>,
 ) {
     state(app, ctx).questions.push_back(Question {
-        id,
+        of: Asks::Server(id),
         server,
         text,
         choices,
+    });
+}
+
+/// Asks before something is installed. `offer` says which version of what,
+/// and from where.
+pub fn ask_install(app: &mut App, ctx: &egui::Context, of: Offered, offer: &str) {
+    let what = match &of {
+        Offered::Server(_) => "This file has a language server that is not installed.",
+        Offered::Prettier(_) => "Prettier formats this file, and is not installed.",
+    };
+    state(app, ctx).questions.push_back(Question {
+        of: Asks::Install(of),
+        server: "Install a tool?".into(),
+        text: format!(
+            "{what}\n\nNotepadEX would install {offer}. It is a program that runs on your computer."
+        ),
+        choices: ["Install", "Not Now", "Don't Ask Again"]
+            .map(String::from)
+            .to_vec(),
     });
 }
 
@@ -2227,9 +2261,23 @@ fn question_box(app: &mut App, ctx: &egui::Context) {
             });
         });
     if choice.is_some() || !open {
-        let question = q.id;
-        n.features.questions.pop_front();
-        n.manager.send(Command::Reply { question, choice });
+        let Some(q) = n.features.questions.pop_front() else {
+            return;
+        };
+        let answer = match choice {
+            Some(0) => Consent::Install,
+            Some(2) => Consent::Never,
+            _ => Consent::NotNow,
+        };
+        match q.of {
+            Asks::Server(question) => n.manager.send(Command::Reply { question, choice }),
+            Asks::Install(Offered::Server(server)) => {
+                n.manager.send(Command::InstallAnswer { server, answer })
+            }
+            Asks::Install(Offered::Prettier(waiting)) => {
+                crate::formatters::prettier_answer(app, ctx, waiting, answer)
+            }
+        }
     }
 }
 

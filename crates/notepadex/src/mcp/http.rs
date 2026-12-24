@@ -5,7 +5,8 @@
 //!
 //! It listens on 127.0.0.1 only, and refuses requests whose Host or
 //! Origin is not this computer, so that web pages cannot reach it
-//! (DNS rebinding).
+//! (DNS rebinding). Other programs of this computer are refused unless they
+//! send the server's key, as `Authorization: Bearer <key>` ([`super::key`]).
 
 use super::protocol::{self, Call, Window};
 use std::io::{BufRead, BufReader, Write};
@@ -141,8 +142,17 @@ pub(crate) fn local(host_or_origin: &str) -> bool {
     )
 }
 
-/// The status, content type and body of the answer to a request.
-pub fn respond(window: &Window, req: &Request) -> (u16, &'static str, Vec<u8>) {
+/// What a program without the right key is told. Assistants show it, or
+/// write it to their log.
+const NO_KEY: &str = "NotepadEX needs its key: copy the setup of this assistant again in NotepadEX, Settings > Preferences > MCP Server (or Integrations), and replace the old one with it.";
+
+/// The status, content type and body of the answer to a request. `key` is
+/// what it must have sent.
+pub fn respond(
+    window: &Window,
+    req: &Request,
+    key: &Result<String, String>,
+) -> (u16, &'static str, Vec<u8>) {
     let forbidden =
         !req.header("host").is_some_and(local) || req.header("origin").is_some_and(|o| !local(o));
     if forbidden {
@@ -155,6 +165,19 @@ pub fn respond(window: &Window, req: &Request) -> (u16, &'static str, Vec<u8>) {
             "text/plain",
             b"Not found; the MCP endpoint is /mcp".to_vec(),
         );
+    }
+    let key = match key {
+        Ok(key) => key,
+        Err(e) => return (503, "text/plain", e.clone().into_bytes()),
+    };
+    let sent = (req.header("authorization"))
+        .and_then(|v| v.split_once(' '))
+        .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
+        .map(|(_, k)| k.trim());
+    if key.is_empty() || !sent.is_some_and(|k| super::key::same(k, key)) {
+        super::REFUSED.store(true, Ordering::Relaxed);
+        (window.wake)();
+        return (401, "text/plain", NO_KEY.into());
     }
     match req.method.as_str() {
         "POST" => match protocol::handle_body(window, &req.body) {
@@ -176,11 +199,13 @@ fn serve(stream: TcpStream, window: &Window) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
     // keep-alive: one request after the other until the client closes
     while let Some(req) = read_request(&mut reader)? {
-        let (status, kind, body) = respond(window, &req);
+        let (status, kind, body) = respond(window, &req, &super::key::get());
         let reason = match status {
             200 => "OK",
             202 => "Accepted",
+            401 => "Unauthorized",
             403 => "Forbidden",
+            503 => "Service Unavailable",
             404 => "Not Found",
             _ => "Method Not Allowed",
         };
@@ -193,6 +218,9 @@ fn serve(stream: TcpStream, window: &Window) -> std::io::Result<()> {
         );
         if status == 405 {
             head.push_str("Allow: POST\r\n");
+        }
+        if status == 401 {
+            head.push_str("WWW-Authenticate: Bearer\r\n");
         }
         if close {
             head.push_str("Connection: close\r\n");
@@ -226,9 +254,13 @@ mod tests {
         }
     }
 
+    fn key() -> Result<String, String> {
+        Ok("k3y".into())
+    }
+
     fn post(body: &str, extra: &str) -> Request {
         let raw = format!(
-            "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:39217\r\n{extra}Content-Length: {}\r\n\r\n{body}",
+            "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:39217\r\nAuthorization: Bearer k3y\r\n{extra}Content-Length: {}\r\n\r\n{body}",
             body.len()
         );
         read_request(&mut raw.as_bytes()).unwrap().unwrap()
@@ -246,8 +278,11 @@ mod tests {
     #[test]
     fn answers_requests_and_accepts_notifications() {
         let w = window();
-        let (status, kind, body) =
-            respond(&w, &post(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#, ""));
+        let (status, kind, body) = respond(
+            &w,
+            &post(r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#, ""),
+            &key(),
+        );
         assert_eq!((status, kind), (200, "application/json"));
         let v: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(v["id"], 1);
@@ -257,6 +292,7 @@ mod tests {
                 r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
                 "",
             ),
+            &key(),
         );
         assert_eq!(status, 202);
     }
@@ -266,20 +302,42 @@ mod tests {
         let w = window();
         let ping = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
         assert_eq!(
-            respond(&w, &post(ping, "Origin: https://evil.example\r\n")).0,
+            respond(&w, &post(ping, "Origin: https://evil.example\r\n"), &key()).0,
             403
         );
         assert_eq!(
-            respond(&w, &post(ping, "Origin: http://localhost:3000\r\n")).0,
+            respond(&w, &post(ping, "Origin: http://localhost:3000\r\n"), &key()).0,
             200
         );
         let mut req = post(ping, "");
         req.headers[0].1 = "attacker.example:39217".into();
-        assert_eq!(respond(&w, &req).0, 403);
+        assert_eq!(respond(&w, &req, &key()).0, 403);
         req.headers[0].1 = "[::1]:39217".into();
-        assert_eq!(respond(&w, &req).0, 200);
+        assert_eq!(respond(&w, &req, &key()).0, 200);
         req.method = "GET".into();
-        assert_eq!(respond(&w, &req).0, 405);
+        assert_eq!(respond(&w, &req, &key()).0, 405);
+    }
+
+    #[test]
+    fn refuses_programs_without_the_key() {
+        let w = window();
+        let list = r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#;
+        for sent in [None, Some("Bearer nope"), Some("Bearer "), Some("k3y")] {
+            let mut req = post(list, "");
+            req.headers.retain(|(n, _)| n != "Authorization");
+            if let Some(sent) = sent {
+                req.headers.push(("Authorization".into(), sent.into()));
+            }
+            let (status, _, body) = respond(&w, &req, &key());
+            assert_eq!(status, 401, "{sent:?}");
+            assert_eq!(body, NO_KEY.as_bytes());
+        }
+        // no key at all lets nobody in
+        let mut req = post(list, "");
+        assert_eq!(respond(&w, &req, &Err("locked".into())).0, 503);
+        req.headers.retain(|(n, _)| n != "Authorization");
+        req.headers.push(("Authorization".into(), "Bearer ".into()));
+        assert_eq!(respond(&w, &req, &Ok(String::new())).0, 401);
     }
 
     #[test]
@@ -302,7 +360,7 @@ mod tests {
         let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
         write!(
             s,
-            "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+            "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer test-key\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
             body.len()
         )
         .unwrap();

@@ -73,6 +73,18 @@ fn a_folder_is_shared_with_somebody() {
         let invitation = crate::collab::test_share(a.app(), &ctx, &dir);
         let ctx = b.h.ctx.clone();
         crate::collab::test_join(b.app(), &ctx, &invitation);
+        // Bob gets nothing before Ann lets him in
+        until(&mut a, &mut b, "Ann is asked", |a, b| {
+            find(a, "\"Bob\" wants to join").is_some() && b.message().is_some()
+        });
+        assert!(!b.app().panels.visible(Panel::SharedProject));
+        a.shot("collab-let-in");
+        b.shot("collab-waiting");
+        // a click at once is no answer: it may be meant for the text there
+        until(&mut a, &mut b, "the question takes an answer", |a, _| {
+            find(a, "Let In").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Let In");
         until(&mut a, &mut b, "Bob sees the folder", |_, b| {
             b.app().panels.visible(Panel::SharedProject) && find(b, "src").is_some()
         });
