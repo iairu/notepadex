@@ -483,3 +483,14 @@ fn pictures_from_the_web() {
     new.goes_on_from(&f);
     assert!(picture(&new, "a") && new.wanted().is_empty());
 }
+
+/// Found by the damaged files (crates/nex-damaged): it overflowed the stack.
+#[test]
+fn deeply_nested_xml_is_refused() {
+    let deep = format!(
+        "<mxGraphModel><root><mxCell id=\"0\">{}{}</mxCell></root></mxGraphModel>",
+        "<a>".repeat(20_000),
+        "</a>".repeat(20_000)
+    );
+    assert!(File::parse(&deep, Arc::new(nex_diagram::text::Rough)).is_err());
+}
