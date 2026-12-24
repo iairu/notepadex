@@ -83,6 +83,8 @@ pub struct Tools {
     pub scratch: PathBuf,
     /// Where NotepadEX keeps the debug adapters it downloads.
     pub install: Option<PathBuf>,
+    /// The variables of the project's toolchains (crate::toolchains).
+    pub env: Vec<(String, String)>,
     /// What was found on the server of a remote project.
     there: Option<There>,
 }
@@ -93,6 +95,7 @@ impl Tools {
             python,
             scratch: scratch_dir(),
             install,
+            env: Vec::new(),
             there: None,
         }
     }
@@ -108,7 +111,9 @@ impl Tools {
     fn program(&self, name: &str) -> String {
         match &self.there {
             Some(_) => name.to_string(),
-            None => program(name),
+            None => crate::toolchains::which(name, &self.env)
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| name.to_string()),
         }
     }
 
@@ -154,13 +159,6 @@ fn chunks(names: Vec<String>, max: usize) -> Vec<Vec<String>> {
         }
     }
     out
-}
-
-/// The program `cargo`, `node`... also where a GUI's PATH misses it.
-fn program(name: &str) -> String {
-    nex_lsp::install::which(name, None, "")
-        .map(|p| p.display().to_string())
-        .unwrap_or_else(|| name.to_string())
 }
 
 /// `cargo test`'s options for the target a container is.
@@ -1013,7 +1011,14 @@ fn run_all(
         }
     };
     let tools = &tools;
-    let plan = plan(project, selection, covered, tools)?;
+    let mut plan = plan(project, selection, covered, tools)?;
+    if tools.there.is_none() {
+        for step in &mut plan.steps {
+            // a step's own variables come first
+            let own = std::mem::replace(&mut step.env, tools.env.clone());
+            nex_lsp::toolchain::set_vars(&mut step.env, own);
+        }
+    }
     let report_file = tools.scratch.join("report.jsonl");
     let mut read = 0; // how much of the plugin's file was taken in
     let mut any = false;
@@ -1194,7 +1199,7 @@ impl Side<'_> {
     /// What a program says, on both its outputs.
     fn output_of(&self, program: &str, args: &[&str]) -> Option<String> {
         let Some(r) = self.remote else {
-            return output_of(program, args);
+            return output_of(program, args, &self.tools.env);
         };
         let words: Vec<String> = std::iter::once(&program)
             .chain(args)
@@ -1216,7 +1221,7 @@ impl Side<'_> {
             cwd: Some(PathBuf::from(self.dir())),
             tcp: port.map(|p| ("127.0.0.1".to_string(), p, Some(Duration::from_secs(20)))),
             server: self.remote.map(|r| r.server.clone()),
-            ..Default::default()
+            env: self.tools.env.clone(),
         }
     }
 
@@ -1271,9 +1276,11 @@ fn free_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-fn output_of(program: &str, args: &[&str]) -> Option<String> {
+fn output_of(program: &str, args: &[&str], env: &[(String, String)]) -> Option<String> {
     let mut cmd = Command::new(program);
-    cmd.args(args).stdin(Stdio::null());
+    cmd.args(args)
+        .envs(env.iter().map(|(k, v)| (k, v)))
+        .stdin(Stdio::null());
     nex_lsp::install::hide_console(&mut cmd);
     let out = cmd.output().ok()?;
     let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -1291,10 +1298,12 @@ fn cargo_program(
 ) -> Result<String, Problem> {
     let mut args = strings(&["test", "--no-run", "--message-format=json"]);
     args.extend(cargo_target_args(project, &id.container));
+    let mut env = side.tools.env.clone();
+    env.push(("CARGO_TERM_COLOR".into(), "never".into()));
     let step = Step {
         program: side.tools.program("cargo"),
         args,
-        env: vec![("CARGO_TERM_COLOR".into(), "never".into())],
+        env,
         reads: Reads::Nothing,
         quiet: false,
     };
@@ -1463,7 +1472,7 @@ pub fn debug(
                     let server = nex_core::there::label(&r.server);
                     format!("Node.js was not found on {server}.")
                 })?,
-                None => program("node"),
+                None => tools.program("node"),
             };
             let server = side.adapter("js-debug", "the JavaScript debugger", &JS_DEBUG, tell)?;
             let port = side.free_port()?;
@@ -1516,6 +1525,7 @@ mod tests {
             python: "python3".into(),
             scratch: PathBuf::from("/s"),
             install: None,
+            env: Vec::new(),
             there: None,
         };
         plan(p, selection, covered, &tools)
@@ -1669,6 +1679,7 @@ mod tests {
                 },
                 scratch: scratch_dir(),
                 install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                env: Vec::new(),
                 there: None,
             }
         };

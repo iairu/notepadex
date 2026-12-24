@@ -1684,13 +1684,12 @@ fn with_labels(app: &mut App, index: usize) -> Vec<Resolved> {
     defs.filter_map(|d| resolve(&d, &vars)).collect()
 }
 
-/// The variables of the active file's Python environment, for the tasks
-/// started from it.
+/// The variables of the active file's Python environment and toolchains,
+/// for the tasks started from it.
 #[cfg(not(target_arch = "wasm32"))]
-fn python_vars(app: &mut App) -> Vec<(String, String)> {
+fn project_vars(app: &mut App) -> Vec<(String, String)> {
     let path = app.tab().doc.path.clone();
-    let env = path.and_then(|p| crate::python_env::for_file(app, &p));
-    env.map_or(Vec::new(), |py| py.env_vars(None))
+    crate::toolchains::activated_for(app, path.as_deref())
 }
 
 /// Starts a task in a terminal of its own (in the web app, in a worker of

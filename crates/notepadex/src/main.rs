@@ -216,6 +216,8 @@ mod theme;
 mod todo;
 mod tool_panels;
 mod toolbar;
+#[cfg(not(target_arch = "wasm32"))]
+mod toolchains;
 mod tray;
 mod typing;
 mod udl;

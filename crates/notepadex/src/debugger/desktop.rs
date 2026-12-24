@@ -1041,6 +1041,9 @@ fn start(app: &mut App, ctx: &egui::Context) {
         paths_on(server, &mut config);
     }
     let config = config.to_string();
+    // the toolchains of the active file's project
+    let path = app.tab().doc.path.clone();
+    let activated = crate::toolchains::activated_for(app, path.as_deref());
     // the scenario's build task, filled in
     let build = {
         let state = &app.debugger.state;
@@ -1129,7 +1132,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
             if let Some((task, locator)) = &build {
                 let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
                 ctx.request_repaint();
-                dap_ext::run_build(task, there.as_ref())?;
+                dap_ext::run_build(task, &activated, there.as_ref())?;
                 let mut task = task.clone();
                 if let Some(server) = server {
                     dap_ext::task_on(server, &mut task);
@@ -1197,7 +1200,12 @@ fn start(app: &mut App, ctx: &egui::Context) {
                         None => ext_host::program(&info, c),
                     }),
                     args: bin.arguments,
-                    env: bin.envs,
+                    env: {
+                        // the adapter's own variables come first
+                        let mut env = activated;
+                        nex_lsp::toolchain::set_vars(&mut env, bin.envs);
+                        env
+                    },
                     cwd: Some(PathBuf::from(bin.cwd.unwrap_or(root))),
                     tcp,
                     server: server.cloned(),

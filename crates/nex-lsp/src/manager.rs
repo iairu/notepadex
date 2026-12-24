@@ -7,6 +7,7 @@ use crate::process::Tree;
 use crate::rpc::{Connection, Inbound};
 use crate::scope::{self, Folders, RustLoad, RustProject, Scope};
 use crate::servers::{self, Install};
+use crate::toolchain::{self, Lang};
 use crate::uri::{path_from_uri, path_to_uri};
 use nex_core::Language;
 use serde_json::{json, Value};
@@ -2243,6 +2244,13 @@ impl Worker {
                 Some(env) if language == "python" && local => crate::python::apply(&mut r, env),
                 _ => {}
             }
+            // and the Rust, Go or Java chosen for one of theirs
+            let toolchain = Lang::of_language(language)
+                .filter(|_| local)
+                .and_then(|l| toolchain::for_root(&self.config.toolchains, l, project));
+            if let Some(t) = toolchain {
+                toolchain::apply(&mut r, t);
+            }
             if scope.single {
                 scope::for_single_files(&mut r);
             }
@@ -2371,10 +2379,16 @@ impl Worker {
             if self.needs_folder.contains(&r.id) {
                 return Some(whole(find_root(path, &r.root_markers)));
             }
-            // files with different Python environments get servers of their own
-            let python = crate::python::project_of(&self.config.python, dir)
-                .filter(|_| servers::by_id(&r.id).is_some_and(|s| s.languages.contains(&"python")));
-            return single(match python {
+            // files with different Python environments or toolchains get
+            // servers of their own
+            let serves = |l: &str| servers::by_id(&r.id).is_some_and(|s| s.languages.contains(&l));
+            let python =
+                crate::python::project_of(&self.config.python, dir).filter(|_| serves("python"));
+            let toolchain = || {
+                let (_, lang) = toolchain::SERVERS.iter().find(|(id, _)| *id == r.id)?;
+                toolchain::project_of(&self.config.toolchains, *lang, dir)
+            };
+            return single(match python.or_else(toolchain) {
                 Some(project) => project.to_path_buf(),
                 None => scope::empty_dir(self.config.install_dir.as_deref())
                     .unwrap_or_else(|| dir.to_path_buf()),

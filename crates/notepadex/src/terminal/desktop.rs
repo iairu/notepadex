@@ -618,7 +618,8 @@ fn launch(
         }
         return;
     }
-    match new_pane(ctx, dir, shell, app.terminal.size, before) {
+    let size = app.terminal.size;
+    match new_pane(app, ctx, dir, shell, size, before) {
         Ok(pane) => {
             app.terminal.add(pane, place);
             // a server's shell is offered by its folder, not remembered
@@ -630,8 +631,10 @@ fn launch(
     }
 }
 
-/// A shell in a terminal of its own.
+/// A shell in a terminal of its own, with the toolchains of the projects
+/// `dir` is in.
 pub(super) fn new_pane(
+    app: &mut App,
     ctx: &egui::Context,
     dir: Option<PathBuf>,
     shell: &Shell,
@@ -640,8 +643,12 @@ pub(super) fn new_pane(
 ) -> Result<Pane, String> {
     // a remote folder's stand-in is no place to work in
     let dir = dir.filter(|d| nex_core::ssh::locate(d).is_none());
+    let env = match &dir {
+        Some(d) if !is_remote(shell) => crate::toolchains::activated(app, d),
+        _ => Vec::new(),
+    };
     let marked = crate::settings_json::terminal().shell_integration;
-    let session = Session::shell(ctx, dir, size, shell, marked, before)?;
+    let session = Session::shell(ctx, dir, size, shell, &env, marked, before)?;
     Ok(Pane::new(session, Some(shell.clone())))
 }
 

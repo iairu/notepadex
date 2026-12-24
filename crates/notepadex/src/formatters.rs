@@ -456,6 +456,8 @@ pub struct Step {
     /// `PATH` with NotepadEX's own Node.js first (Prettier without node
     /// on the machine).
     pub path_env: Option<std::ffi::OsString>,
+    /// The variables of the project's toolchains (crate::toolchains).
+    pub env: Vec<(String, String)>,
 }
 
 /// What formats a document: programs first, then (maybe) its language
@@ -560,6 +562,7 @@ pub fn run_step(step: &Step, text: &str) -> Result<String, String> {
     if let Some(d) = step.cwd.as_ref().filter(|d| d.is_dir()) {
         cmd.current_dir(d);
     }
+    cmd.envs(step.env.iter().map(|(k, v)| (k, v)));
     if let Some(p) = &step.path_env {
         cmd.env("PATH", p);
     }
@@ -619,14 +622,14 @@ fn install_dir() -> Option<PathBuf> {
     crate::lsp::config_dir().map(|d| d.join("lsp-servers"))
 }
 
-/// A program on `PATH` or where package managers put them.
+/// A program on the `PATH` of `env`, or where package managers put them.
 #[cfg(not(target_arch = "wasm32"))]
-fn which(name: &str) -> Option<PathBuf> {
-    nex_lsp::install::which(name, None, name)
+fn which(name: &str, env: &[(String, String)]) -> Option<PathBuf> {
+    crate::toolchains::which(name, env)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn which(_: &str) -> Option<PathBuf> {
+fn which(_: &str, _: &[(String, String)]) -> Option<PathBuf> {
     None
 }
 
@@ -683,6 +686,7 @@ fn run_plan(steps: Vec<StepKind>, text: String) -> Result<String, String> {
                     args,
                     cwd: Some(root),
                     path_env: node_path(),
+                    env: Vec::new(),
                 }
             }
         };
@@ -805,6 +809,10 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
         root: cwd.clone().unwrap_or_else(|| PathBuf::from(".")),
     };
     let server = crate::lsp_features::can_format(app, ctx, index);
+    #[cfg(not(target_arch = "wasm32"))]
+    let env = crate::toolchains::activated_for(app, path.as_deref());
+    #[cfg(target_arch = "wasm32")]
+    let env = Vec::new();
     let mut p = Plan::default();
     for f in &e.formatter {
         match f {
@@ -815,7 +823,7 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
                     p.then_server = true;
                 } else if let Some((program, args)) = fallback_formatters(g)
                     .iter()
-                    .find_map(|(n, a)| which(n).map(|p| (p, *a)))
+                    .find_map(|(n, a)| which(n, &env).map(|p| (p, *a)))
                 {
                     if range {
                         return Err("This formatter cannot format a selection".into());
@@ -833,6 +841,7 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
                             .map(Path::to_path_buf)
                             .or(cwd.clone()),
                         path_env: None,
+                        env: env.clone(),
                     }));
                 }
             }
@@ -842,13 +851,14 @@ fn plan(app: &mut App, ctx: &egui::Context, index: usize, range: bool) -> Result
                 if range {
                     return Err(format!("{command} cannot format a selection"));
                 }
-                let program = which(command).unwrap_or_else(|| PathBuf::from(command));
+                let program = which(command, &env).unwrap_or_else(|| PathBuf::from(command));
                 p.steps.push(StepKind::Run(Step {
                     name: command.clone(),
                     program,
                     args: arguments.iter().map(|a| substitute(a, &file)).collect(),
                     cwd: cwd.clone(),
                     path_env: None,
+                    env: env.clone(),
                 }));
             }
         }
@@ -1175,6 +1185,7 @@ mod tests {
             args: vec!["a-z".into(), "A-Z".into()],
             cwd: None,
             path_env: None,
+            env: Vec::new(),
         };
         assert_eq!(run_step(&step, "fn main() {}\n").unwrap(), "FN MAIN() {}\n");
         let failing = Step {
@@ -1183,6 +1194,7 @@ mod tests {
             args: vec![],
             cwd: None,
             path_env: None,
+            env: Vec::new(),
         };
         assert!(run_step(&failing, "x").is_err());
         let missing = Step {
@@ -1191,6 +1203,7 @@ mod tests {
             args: vec![],
             cwd: None,
             path_env: None,
+            env: Vec::new(),
         };
         assert!(run_step(&missing, "x")
             .unwrap_err()

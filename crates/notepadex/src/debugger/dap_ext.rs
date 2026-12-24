@@ -342,10 +342,12 @@ pub fn task_def(t: &nex_ext_host::TaskTemplate) -> crate::tasks::TaskDef {
     }
 }
 
-/// Runs a build task to its end. `Err` with the end of its output when it
+/// Runs a build task to its end, with the variables `activated` of the
+/// project's toolchains where it has none of its own. `Err` with the end of its output when it
 /// fails. `there`: the server it runs on, and the project's folder there.
 pub fn run_build(
     task: &crate::tasks::Resolved,
+    activated: &[(String, String)],
     there: Option<&(nex_core::ssh::Server, String)>,
 ) -> Result<(), String> {
     if let Some((server, dir)) = there {
@@ -371,7 +373,7 @@ pub fn run_build(
     let (program, args) = argv.split_first().ok_or("the build task is empty")?;
     let mut cmd = std::process::Command::new(program);
     cmd.args(args)
-        .envs(task.env.iter().map(|(k, v)| (k, v)))
+        .envs(activated.iter().chain(&task.env).map(|(k, v)| (k, v)))
         .stdin(std::process::Stdio::null());
     if let Some(c) = &task.cwd {
         cmd.current_dir(c);

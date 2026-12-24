@@ -78,16 +78,28 @@ pub fn downloaded(install_dir: &Path, id: &str) -> Option<PathBuf> {
     program.is_file().then_some(program)
 }
 
+/// The program `name` in the folders of `path`, a `PATH`.
+pub fn which_in(name: &str, path: &std::ffi::OsStr) -> Option<PathBuf> {
+    programs(name, std::env::split_paths(path))
+        .into_iter()
+        .next()
+}
+
 fn find_on_path(name: &str, install_dir: Option<&Path>, id: &str) -> Vec<PathBuf> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::env::split_paths(&path).chain(extra_dirs(install_dir, id));
+    programs(name, dirs)
+}
+
+fn programs(name: &str, dirs: impl Iterator<Item = PathBuf>) -> Vec<PathBuf> {
     let names = if cfg!(windows) {
         let pathext = std::env::var("PATHEXT").unwrap_or_default();
         windows_names(name, &pathext)
     } else {
         vec![name.to_string()]
     };
-    let path = std::env::var_os("PATH").unwrap_or_default();
     let mut found: Vec<PathBuf> = Vec::new();
-    for dir in std::env::split_paths(&path).chain(extra_dirs(install_dir, id)) {
+    for dir in dirs {
         for file in names.iter().map(|n| dir.join(n)) {
             if !found.contains(&file) && is_program(&file) {
                 found.push(file);

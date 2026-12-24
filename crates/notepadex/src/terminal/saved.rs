@@ -262,7 +262,7 @@ pub fn bring_back(app: &mut App, ctx: &egui::Context) {
                 format!("{t}\x1b[m\n\x1b[2m{RESTORED}\x1b[m")
             }
         });
-        match new_pane(ctx, cwd, &shell, Size::default(), text.as_deref()) {
+        match new_pane(app, ctx, cwd, &shell, Size::default(), text.as_deref()) {
             Ok(p) => started.push((id, p)),
             Err(e) => {
                 app.notify(ctx, format!("{} could not start: {e}", shell.name));
