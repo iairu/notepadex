@@ -104,6 +104,9 @@ pub struct ViewState {
     pub virtual_space: Option<(usize, usize)>,
     /// Where dragged selected text would be dropped.
     pub drop_at: Option<usize>,
+    /// The headings and functions of the document, for the screen reader's
+    /// text of the web app (crate::a11y_web, set before each frame).
+    pub headings: Option<std::sync::Arc<crate::a11y_text::Headings>>,
     /// What Notepad++ plugins drew on the view (crate::npp, set before
     /// each frame): indicator looks and line markers.
     pub plugin: Option<std::sync::Arc<PluginDecor>>,
@@ -3044,8 +3047,8 @@ fn show_editor(
             ui.memory_mut(|m| m.request_focus(id));
         }
         // screen readers: what they ask (moving the caret, typing), then
-        // the lines on screen and the selection
-        for request in crate::a11y::editor_requests(ui.ctx(), id, doc, view.visible_lines) {
+        // the text and the selection
+        for request in crate::a11y::editor_requests(ui.ctx(), id, doc) {
             match request {
                 crate::a11y::EditorRequest::Select { anchor, caret } => {
                     view.rect = None;
@@ -3057,6 +3060,13 @@ fn show_editor(
                     doc.type_text(&text);
                 }
                 crate::a11y::EditorRequest::Replace(_) => {}
+                crate::a11y::EditorRequest::Show { line } => {
+                    let (a, b) = view.visible_lines;
+                    if !(a..b).contains(&line) {
+                        view.scroll_to_line = Some(line.saturating_sub((b - a) / 2));
+                        ui.ctx().request_repaint();
+                    }
+                }
             }
         }
         let focused = ui.memory(|m| m.has_focus(id));
@@ -3065,8 +3075,14 @@ fn show_editor(
             &resp,
             doc,
             view.visible_lines,
-            pos2(origin.x + text_left, origin.y + first as f32 * row_h),
-            &font,
+            &crate::a11y_text::Place {
+                lay: &lay,
+                origin: pos2(origin.x + text_left, origin.y),
+                row_h,
+                col_w: char_w,
+                tab,
+            },
+            view.headings.as_deref(),
             view.read_only,
         );
         // the clicks above may have moved the carets
