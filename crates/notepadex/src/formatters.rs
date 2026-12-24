@@ -31,9 +31,10 @@ pub const CMD_FORMAT_SELECTION: i32 = 901_001;
 pub const CMD_FORMAT_ON_SAVE: i32 = 901_002;
 pub const CMD_EDIT_PROJECT_SETTINGS: i32 = 901_003;
 pub const CMD_EDIT_GLOBAL_SETTINGS: i32 = 901_004;
+pub const CMD_LIST_SETTINGS: i32 = 901_005;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_FORMAT..=CMD_EDIT_GLOBAL_SETTINGS).contains(&id)
+    (CMD_FORMAT..=CMD_LIST_SETTINGS).contains(&id)
 }
 
 /// Edit menu: title and command.
@@ -55,11 +56,18 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
                 "Formatter: Edit Global Settings (settings.json)".to_string(),
                 CMD_EDIT_GLOBAL_SETTINGS,
             ),
+            (
+                "Settings: List All Settings (settings.json)".to_string(),
+                CMD_LIST_SETTINGS,
+            ),
         ])
         // the web app formats with its language servers only
         .filter(|(_, id)| {
             !crate::platform::IS_WEB
-                || !matches!(*id, CMD_EDIT_PROJECT_SETTINGS | CMD_EDIT_GLOBAL_SETTINGS)
+                || !matches!(
+                    *id,
+                    CMD_EDIT_PROJECT_SETTINGS | CMD_EDIT_GLOBAL_SETTINGS | CMD_LIST_SETTINGS
+                )
         })
 }
 
@@ -996,6 +1004,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     if crate::platform::IS_WEB && matches!(id, CMD_EDIT_PROJECT_SETTINGS | CMD_EDIT_GLOBAL_SETTINGS)
     {
         app.notify(ctx, "Formatter programs do not run in the web app");
+        return;
+    }
+    if id == CMD_LIST_SETTINGS {
+        crate::settings_json::list::open(app, ctx);
         return;
     }
     if app.tabs.is_empty() {

@@ -144,7 +144,7 @@ pub const PRINT_VARIABLES: [(&str, &str); 7] = [
 ];
 
 /// Header and footer fonts: the first, empty, one is the editor's.
-const PRINT_FONTS: &[&str] = &[
+pub const PRINT_FONTS: &[&str] = &[
     "",
     "Arial",
     "Calibri",
@@ -159,7 +159,7 @@ const PRINT_FONTS: &[&str] = &[
     "Trebuchet MS",
     "Verdana",
 ];
-const PRINT_FONT_SIZES: &[&str] = &["", "6", "7", "8", "9", "10", "11", "12", "13", "14"];
+pub const PRINT_FONT_SIZES: &[&str] = &["", "6", "7", "8", "9", "10", "11", "12", "13", "14"];
 
 /// Header and footer fields of the Print page with the names of their
 /// group and part, for "Here display your variable settings".

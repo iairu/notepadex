@@ -490,6 +490,11 @@ impl Default for AiComplete {
 }
 
 impl AiComplete {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.loaded = false;
+    }
+
     /// GitHub Copilot completes: never in the web app.
     fn by_copilot(&self) -> bool {
         self.settings.copilot && !crate::platform::IS_WEB
@@ -498,7 +503,7 @@ impl AiComplete {
     fn load(&mut self) {
         if !self.loaded {
             self.loaded = true;
-            self.settings = crate::app::read_config(FILE)
+            self.settings = crate::settings_json::stores::read(FILE)
                 .and_then(|t| serde_json::from_str::<Value>(&t).ok())
                 .map(|v| Settings::from_json(&v))
                 .unwrap_or_default();
@@ -507,7 +512,7 @@ impl AiComplete {
 
     fn save(&self) {
         let text = serde_json::to_string_pretty(&self.settings.to_json()).unwrap_or_default();
-        let _ = crate::app::write_config(FILE, &text);
+        let _ = crate::settings_json::stores::write(FILE, &text);
     }
 
     fn list_models(&mut self, ctx: &egui::Context, url: &str) {
