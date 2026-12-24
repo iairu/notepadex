@@ -8,6 +8,10 @@
 //! claims an extension wins, as in Notepad++). `lsp_id` is the language
 //! identifier sent to a language server (the LSP spec's list where it has
 //! one).
+//!
+//! After them come the languages Notepad++ has no entry for: Markdown,
+//! Kotlin, Zig, Vue... Their `lang_type` is `EXTERNAL`, as Notepad++ knows
+//! a language that a plugin brings.
 
 use std::path::Path;
 
@@ -176,7 +180,7 @@ pub static LANGUAGES: &[Language] = &[
     Language { name: "ihex", short_name: "Intel HEX", long_name: "Intel HEX binary data", lang_type: LangType::IHEX, menu_id: Some("IDM_LANG_IHEX"), extensions: &["hex"], lsp_id: "ihex" },
     Language { name: "java", short_name: "Java", long_name: "Java source file", lang_type: LangType::JAVA, menu_id: Some("IDM_LANG_JAVA"), extensions: &["java"], lsp_id: "java" },
     Language { name: "javascript", short_name: "Embedded JS", long_name: "Embedded JavaScript", lang_type: LangType::JS_EMBEDDED, menu_id: None, extensions: &[], lsp_id: "javascript" },
-    Language { name: "javascript.js", short_name: "JavaScript", long_name: "JavaScript file", lang_type: LangType::JAVASCRIPT, menu_id: Some("IDM_LANG_JS"), extensions: &["js", "jsm", "jsx", "mjs", "vue"], lsp_id: "javascript" },
+    Language { name: "javascript.js", short_name: "JavaScript", long_name: "JavaScript file", lang_type: LangType::JAVASCRIPT, menu_id: Some("IDM_LANG_JS"), extensions: &["js", "jsm", "jsx", "mjs"], lsp_id: "javascript" },
     Language { name: "json", short_name: "json", long_name: "JSON file", lang_type: LangType::JSON, menu_id: Some("IDM_LANG_JSON"), extensions: &["json", "excalidraw", "excalidrawlib"], lsp_id: "json" },
     Language { name: "json5", short_name: "json5", long_name: "JSON5 file", lang_type: LangType::JSON5, menu_id: Some("IDM_LANG_JSON5"), extensions: &["json5", "jsonc"], lsp_id: "jsonc" },
     Language { name: "jsp", short_name: "JSP", long_name: "JavaServer Pages script file", lang_type: LangType::JSP, menu_id: Some("IDM_LANG_JSP"), extensions: &["jsp"], lsp_id: "jsp" },
@@ -231,9 +235,84 @@ pub static LANGUAGES: &[Language] = &[
     Language { name: "xml", short_name: "XML", long_name: "eXtensible Markup Language file", lang_type: LangType::XML, menu_id: Some("IDM_LANG_XML"), extensions: &["xml", "xaml", "xsl", "xslt", "xsd", "xul", "kml", "svg", "mxml", "xsml", "wsdl", "xlf", "xliff", "xbl", "sxbl", "sitemap", "gml", "gpx", "plist", "slnx", "targets", "vcproj", "vcxproj", "csproj", "csxproj", "vbproj", "dbproj", "dproj", "uxf", "drawio", "dio", "wxs", "wixproj", "ilproj"], lsp_id: "xml" },
     Language { name: "yaml", short_name: "YAML", long_name: "YAML Ain't Markup Language", lang_type: LangType::YAML, menu_id: Some("IDM_LANG_YAML"), extensions: &["yml", "yaml"], lsp_id: "yaml" },
     // beyond Notepad++: the requests of the HTTP client (crate nex-http)
-    Language { name: "http", short_name: "HTTP", long_name: "HTTP requests file", lang_type: LangType::EXTERNAL, menu_id: None, extensions: &["http", "rest"], lsp_id: "http" },
+    Language { name: "http", short_name: "HTTP", long_name: "HTTP requests file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_HTTP"), extensions: &["http", "rest"], lsp_id: "http" },
+    // beyond Notepad++: Markdown and the languages that came after its list
+    // ([`Language::follows`] has what each is like)
+    Language { name: "astro", short_name: "Astro", long_name: "Astro component", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_ASTRO"), extensions: &["astro"], lsp_id: "astro" },
+    Language { name: "bicep", short_name: "Bicep", long_name: "Bicep file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_BICEP"), extensions: &["bicep", "bicepparam"], lsp_id: "bicep" },
+    Language { name: "clojure", short_name: "Clojure", long_name: "Clojure source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_CLOJURE"), extensions: &["clj", "cljs", "cljc", "edn"], lsp_id: "clojure" },
+    Language { name: "dart", short_name: "Dart", long_name: "Dart source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_DART"), extensions: &["dart"], lsp_id: "dart" },
+    Language { name: "dockerfile", short_name: "Dockerfile", long_name: "Dockerfile", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_DOCKERFILE"), extensions: &["dockerfile", "containerfile"], lsp_id: "dockerfile" },
+    Language { name: "elixir", short_name: "Elixir", long_name: "Elixir source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_ELIXIR"), extensions: &["ex", "exs"], lsp_id: "elixir" },
+    Language { name: "elm", short_name: "Elm", long_name: "Elm source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_ELM"), extensions: &["elm"], lsp_id: "elm" },
+    Language { name: "fsharp", short_name: "F#", long_name: "F# source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_FSHARP"), extensions: &["fs", "fsi", "fsx", "fsscript"], lsp_id: "fsharp" },
+    Language { name: "fish", short_name: "Fish", long_name: "fish shell script", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_FISH"), extensions: &["fish"], lsp_id: "fish" },
+    Language { name: "gleam", short_name: "Gleam", long_name: "Gleam source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_GLEAM"), extensions: &["gleam"], lsp_id: "gleam" },
+    Language { name: "glsl", short_name: "GLSL", long_name: "OpenGL Shading Language file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_GLSL"), extensions: &["glsl", "vert", "frag", "geom", "tesc", "tese", "comp"], lsp_id: "glsl" },
+    Language { name: "graphql", short_name: "GraphQL", long_name: "GraphQL file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_GRAPHQL"), extensions: &["graphql", "gql", "graphqls"], lsp_id: "graphql" },
+    Language { name: "groovy", short_name: "Groovy", long_name: "Groovy source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_GROOVY"), extensions: &["groovy", "gradle", "gvy", "gsh"], lsp_id: "groovy" },
+    Language { name: "julia", short_name: "Julia", long_name: "Julia source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_JULIA"), extensions: &["jl"], lsp_id: "julia" },
+    Language { name: "kotlin", short_name: "Kotlin", long_name: "Kotlin source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_KOTLIN"), extensions: &["kt", "kts", "ktm"], lsp_id: "kotlin" },
+    Language { name: "less", short_name: "Less", long_name: "Less style sheet", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_LESS"), extensions: &["less"], lsp_id: "less" },
+    Language { name: "markdown", short_name: "Markdown", long_name: "Markdown file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_MARKDOWN"), extensions: &["md", "markdown", "mdown", "mkd", "mkdn", "mdx"], lsp_id: "markdown" },
+    Language { name: "nix", short_name: "Nix", long_name: "Nix expression file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_NIX"), extensions: &["nix"], lsp_id: "nix" },
+    Language { name: "odin", short_name: "Odin", long_name: "Odin source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_ODIN"), extensions: &["odin"], lsp_id: "odin" },
+    Language { name: "prisma", short_name: "Prisma", long_name: "Prisma schema", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_PRISMA"), extensions: &["prisma"], lsp_id: "prisma" },
+    Language { name: "proto", short_name: "Protocol Buffers", long_name: "Protocol Buffers file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_PROTO"), extensions: &["proto"], lsp_id: "proto" },
+    Language { name: "rst", short_name: "reStructuredText", long_name: "reStructuredText file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_RST"), extensions: &["rst"], lsp_id: "restructuredtext" },
+    Language { name: "scala", short_name: "Scala", long_name: "Scala source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_SCALA"), extensions: &["scala", "sc", "sbt"], lsp_id: "scala" },
+    Language { name: "scss", short_name: "SCSS", long_name: "Sass style sheet", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_SCSS"), extensions: &["scss"], lsp_id: "scss" },
+    Language { name: "solidity", short_name: "Solidity", long_name: "Solidity source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_SOLIDITY"), extensions: &["sol"], lsp_id: "solidity" },
+    Language { name: "starlark", short_name: "Starlark", long_name: "Starlark file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_STARLARK"), extensions: &["bzl", "bazel", "star"], lsp_id: "starlark" },
+    Language { name: "svelte", short_name: "Svelte", long_name: "Svelte component", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_SVELTE"), extensions: &["svelte"], lsp_id: "svelte" },
+    Language { name: "terraform", short_name: "Terraform", long_name: "Terraform and HCL file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_TERRAFORM"), extensions: &["tf", "tfvars", "tofu", "hcl"], lsp_id: "terraform" },
+    Language { name: "typst", short_name: "Typst", long_name: "Typst document", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_TYPST"), extensions: &["typ"], lsp_id: "typst" },
+    Language { name: "vue", short_name: "Vue", long_name: "Vue component", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_VUE"), extensions: &["vue"], lsp_id: "vue" },
+    Language { name: "wgsl", short_name: "WGSL", long_name: "WebGPU Shading Language file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_WGSL"), extensions: &["wgsl"], lsp_id: "wgsl" },
+    Language { name: "zig", short_name: "Zig", long_name: "Zig source file", lang_type: LangType::EXTERNAL, menu_id: Some("IDM_LANG_ZIG"), extensions: &["zig", "zon"], lsp_id: "zig" },
     Language { name: "searchResult", short_name: "Internal Search", long_name: "Internal Search", lang_type: LangType::SEARCHRESULT, menu_id: None, extensions: &[], lsp_id: "plaintext" },
 ];
+
+impl Language {
+    /// The Notepad++ language whose folding, pairs and indentation this one
+    /// has: its own, or the most alike for a language beyond Notepad++'s.
+    pub fn follows(&self) -> LangType {
+        match self.name {
+            "astro" | "svelte" | "vue" => LangType::HTML,
+            "bicep" => LangType::TYPESCRIPT,
+            "clojure" => LangType::LISP,
+            "dart" | "groovy" | "kotlin" | "prisma" | "proto" | "scala" | "solidity" => {
+                LangType::JAVA
+            }
+            "dockerfile" => LangType::BASH,
+            "elixir" | "fish" | "julia" => LangType::GDSCRIPT,
+            "elm" => LangType::HASKELL,
+            "fsharp" => LangType::NIM,
+            "gleam" | "wgsl" | "zig" => LangType::RUST,
+            "glsl" => LangType::C,
+            "graphql" | "nix" | "terraform" => LangType::R,
+            "less" | "scss" => LangType::CSS,
+            "markdown" | "rst" | "typst" => LangType::TEXT,
+            "odin" => LangType::GOLANG,
+            "starlark" => LangType::PYTHON,
+            _ => self.lang_type,
+        }
+    }
+}
+
+/// The language that Zed, and so an extension, calls `name` ("Vue.js").
+pub fn by_zed_name(name: &str) -> Option<&'static Language> {
+    let name = match name.to_ascii_lowercase().as_str() {
+        "vue.js" => "vue",
+        "proto" | "protobuf" => "proto",
+        "hcl" | "terraform vars" => "terraform",
+        "docker" | "containerfile" => "dockerfile",
+        _ => name,
+    };
+    LANGUAGES
+        .iter()
+        .find(|l| l.short_name.eq_ignore_ascii_case(name) || l.name.eq_ignore_ascii_case(name))
+}
 
 /// "Normal text file".
 pub fn normal_text() -> &'static Language {
@@ -264,6 +343,14 @@ pub fn detect(path: &Path) -> &'static Language {
         "cmakelists.txt" => Some("cmake"),
         "sconstruct" | "sconscript" | "wscript" => Some("python"),
         "rakefile" | "gemfile" | "podfile" | "vagrantfile" => Some("ruby"),
+        // and those of the languages beyond Notepad++
+        "dockerfile" | "containerfile" => Some("dockerfile"),
+        "jenkinsfile" => Some("groovy"),
+        "build.bazel" | "workspace" | "workspace.bazel" | "module.bazel" | "tiltfile" => {
+            Some("starlark")
+        }
+        // Dockerfile.dev
+        f if f.starts_with("dockerfile.") || f.starts_with("containerfile.") => Some("dockerfile"),
         _ => None,
     };
     if let Some(name) = special.and_then(by_name) {
@@ -298,6 +385,13 @@ mod tests {
         assert_eq!(d(".bashrc"), "bash");
         assert_eq!(d("notes.txt"), "normal");
         assert_eq!(d("README"), "normal");
+        // beyond Notepad++
+        assert_eq!(d("README.md"), "markdown");
+        assert_eq!(d("App.vue"), "vue");
+        assert_eq!(d("Main.kt"), "kotlin");
+        assert_eq!(d("Dockerfile"), "dockerfile");
+        assert_eq!(d("Dockerfile.dev"), "dockerfile");
+        assert_eq!(d("build.gradle.kts"), "kotlin");
         assert_eq!(detect(Path::new("x.py")).long_name, "Python file");
     }
 
@@ -308,7 +402,36 @@ mod tests {
         assert_eq!(LANGUAGES[0].lang_type, LangType::TEXT);
         assert_eq!(LangType::STTXT as u32, 96);
         // one entry per Notepad++ language that has a menu command
-        let menu = LANGUAGES.iter().filter(|l| l.menu_id.is_some()).count();
+        let menu = LANGUAGES
+            .iter()
+            .filter(|l| l.menu_id.is_some() && l.lang_type != LangType::EXTERNAL)
+            .count();
         assert_eq!(menu, 94); // all but User Defined Language
+    }
+
+    #[test]
+    fn no_two_languages_claim_the_same() {
+        let mut names = std::collections::HashSet::new();
+        let mut menu = std::collections::HashSet::new();
+        for l in LANGUAGES {
+            assert!(names.insert(l.name), "{}", l.name);
+            if let Some(id) = l.menu_id {
+                assert!(menu.insert(id), "{id}");
+            }
+        }
+        // an extension of a language beyond Notepad++ is not hidden behind
+        // one that comes first
+        for l in LANGUAGES
+            .iter()
+            .filter(|l| l.lang_type == LangType::EXTERNAL)
+        {
+            for e in l.extensions {
+                assert_eq!(detect(Path::new(&format!("a.{e}"))).name, l.name, "{e}");
+            }
+            assert_ne!(
+                l.menu_id.is_some() && l.follows() == LangType::EXTERNAL,
+                l.name != "http"
+            );
+        }
     }
 }
