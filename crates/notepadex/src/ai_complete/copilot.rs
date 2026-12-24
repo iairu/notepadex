@@ -1,14 +1,15 @@
 //! GitHub Copilot as what completes: its language server (`nex_lsp::copilot`),
 //! signing in to GitHub in the settings window, and what it hears of the
-//! completions it gave: shown, taken, taken in part.
+//! completions and edits it gave: shown, taken, taken in part.
 //!
 //! Nothing is downloaded or started before Copilot is chosen there. The
-//! server gets the document a completion is asked in and keeps those of the
-//! open tabs it got before; closing a tab makes it forget the document.
+//! server gets the document a completion is asked in. Only with
+//! `copilot_related` does it learn the project's folders and keep the
+//! documents of the other tabs it got before.
 
-use super::{tell, AiComplete, Pending};
+use super::{edit_of, fits_at, predict, related, tell, AiComplete, Pending, Sent, Stage};
 use crate::app::App;
-use crate::editor::Ghost;
+use crate::editor::{Ghost, NextEdit};
 use egui::RichText;
 use nex_lsp::copilot::{self as server, Ask, Client, Doc, Event, Item, Launch, Options, State};
 use nex_lsp::Position;
@@ -34,6 +35,8 @@ struct Shown {
     len: u32,
     /// Lines were left off ("Lines at most").
     cut: bool,
+    /// Shown in its place as an edit, not as grey text.
+    in_place: bool,
 }
 
 struct Install {
@@ -203,15 +206,19 @@ pub(super) fn frame(app: &mut App, ctx: &egui::Context) {
             }
         }
     }
+    let folders = match a.settings.copilot_related {
+        true => app.panels.folders.clone(),
+        false => Vec::new(),
+    };
     let now = ctx.input(|i| i.time);
     let resting = a.copilot.stopped.is_some_and(|t| now - t < REST_SECONDS);
     if (a.window || a.settings.enabled) && !resting {
         let github = a.settings.github.clone();
-        a.copilot.start(ctx, &github, &app.panels.folders);
+        a.copilot.start(ctx, &github, &folders);
     }
-    if a.copilot.client.is_some() && a.copilot.folders != app.panels.folders {
-        a.copilot.folders = app.panels.folders.clone();
-        a.copilot.send(Ask::Folders(local(&app.panels.folders)));
+    if a.copilot.client.is_some() && a.copilot.folders != folders {
+        a.copilot.send(Ask::Folders(local(&folders)));
+        a.copilot.folders = folders;
     }
     let events = a.copilot.client.as_ref().map_or(Vec::new(), Client::poll);
     for e in events {
@@ -267,20 +274,25 @@ fn receive(app: &mut App, ctx: &egui::Context, e: Event, now: f64) {
             let Some(p) = a.pending.take_if(|p| p.id == id) else {
                 return;
             };
+            // what is left of the plan, if this brought nothing
+            ctx.request_repaint();
             match result {
                 Ok(items) => {
                     a.error = None;
                     a.error_told = false;
-                    show(app, ctx, &p, items);
+                    show(app, &p, items);
                 }
-                Err(e) => tell(app, ctx, e),
+                Err(e) => {
+                    a.plan.clear();
+                    tell(app, ctx, e);
+                }
             }
         }
     }
 }
 
-/// Offers the first completion that goes in at the caret.
-fn show(app: &mut App, ctx: &egui::Context, p: &Pending, items: Vec<Item>) {
+/// Offers the first completion that goes in at the caret, or the edit.
+fn show(app: &mut App, p: &Pending, items: Vec<Item>) {
     let Some(i) = app.tabs.iter().position(|t| t.id == p.tab_id) else {
         return;
     };
@@ -288,6 +300,9 @@ fn show(app: &mut App, ctx: &egui::Context, p: &Pending, items: Vec<Item>) {
     let doc = &app.tabs[di].doc;
     if doc.revision() != p.revision || doc.sel.caret != p.caret {
         return;
+    }
+    if items.first().is_some_and(|i| i.edit) {
+        return show_edit(app, i, p, items);
     }
     let line = doc.line_of(p.caret);
     let start = doc.line_start(line);
@@ -314,6 +329,7 @@ fn show(app: &mut App, ctx: &egui::Context, p: &Pending, items: Vec<Item>) {
         before,
         len: units(&text),
         cut,
+        in_place: false,
     });
     app.tabs[i].view.ghost = Some(Ghost {
         at: p.caret,
@@ -321,10 +337,82 @@ fn show(app: &mut App, ctx: &egui::Context, p: &Pending, items: Vec<Item>) {
         text,
         over,
     });
-    ctx.request_repaint();
+    app.ai_complete.plan.clear();
 }
 
-/// Tells Copilot when Tab or Ctrl+Right took a completion.
+/// The lines `item` changes in `doc`, without those that stay as they are
+/// at its start and end: the first one's number, and what becomes of them.
+fn hunk(doc: &nex_core::Document, item: &Item) -> Option<(usize, predict::Hunk)> {
+    let (first, last) = (item.start.line as usize, item.end.line as usize);
+    if first > last || last > doc.len_lines() {
+        return None;
+    }
+    let line = |n: usize| match n < doc.len_lines() {
+        true => doc.slice(doc.line_start(n), doc.line_end(n)),
+        false => String::new(),
+    };
+    let col = |l: &str, c: u32| nex_lsp::position::from_lsp_col(l, c, false);
+    let (a, b) = (line(first), line(last));
+    let before: String = a.chars().take(col(&a, item.start.character)).collect();
+    let after: String = b.chars().skip(col(&b, item.end.character)).collect();
+    let old: Vec<String> = (first..=last).map(line).collect();
+    let text = format!("{before}{}{after}", item.text);
+    let new: Vec<String> = text.split('\n').map(str::to_string).collect();
+    let most = old.len().min(new.len());
+    let head = (0..most).take_while(|&n| old[n] == new[n]).count();
+    let tail = (0..most - head)
+        .take_while(|&n| old[old.len() - 1 - n] == new[new.len() - 1 - n])
+        .count();
+    let hunk = predict::Hunk {
+        at: head..old.len() - tail,
+        new: new[head..new.len() - tail].to_vec(),
+    };
+    (!hunk.at.is_empty() || !hunk.new.is_empty()).then_some((first, hunk))
+}
+
+/// Offers the first edit that changes something, in its place.
+fn show_edit(app: &mut App, i: usize, p: &Pending, items: Vec<Item>) {
+    let di = crate::views::document_index(app, i);
+    let doc = &app.tabs[di].doc;
+    let found = items
+        .into_iter()
+        .find_map(|item| hunk(doc, &item).map(|h| (item, h)));
+    let Some((item, (first, h))) = found else {
+        return;
+    };
+    let edit = edit_of(doc, first, &h);
+    let line_after = doc.slice(p.caret, doc.line_end(doc.line_of(p.caret)));
+    let at_caret = edit.start == edit.end && edit.start == p.caret && fits_at(&line_after);
+    let c = &mut app.ai_complete.copilot;
+    c.send(Ask::Shown(item.clone()));
+    c.shown = Some(Shown {
+        tab_id: p.tab_id,
+        item,
+        before: 0,
+        len: units(&edit.text),
+        cut: false,
+        in_place: !at_caret,
+    });
+    let view = &mut app.tabs[i].view;
+    if at_caret {
+        view.ghost = Some(Ghost {
+            at: p.caret,
+            revision: p.revision,
+            text: edit.text,
+            over: 0,
+        });
+    } else {
+        view.next_edit = Some(NextEdit {
+            edit,
+            more: Vec::new(),
+            revision: p.revision,
+            caret: p.caret,
+        });
+    }
+    app.ai_complete.plan.clear();
+}
+
+/// Tells Copilot when Tab or Ctrl+Right took a completion or an edit.
 fn report(app: &mut App) {
     let c = &mut app.ai_complete.copilot;
     let Some(s) = &c.shown else {
@@ -334,28 +422,58 @@ fn report(app: &mut App) {
         c.shown = None;
         return;
     };
+    if s.in_place {
+        if tab.view.next_edit.is_none() {
+            // made, not dropped: then the one after it is wanted
+            if tab.view.ask_next_edit {
+                c.send(Ask::Accepted(s.item.clone()));
+            }
+            c.shown = None;
+        }
+        return;
+    }
     let taken = std::mem::take(&mut tab.view.ghost_taken);
     let left = tab.view.ghost.as_ref().map(|g| units(&g.text));
     if taken {
         let ask = match left {
-            None if !s.cut => Ask::Accepted(s.item.clone()),
-            left => Ask::Partly(
+            None if !s.cut => Some(Ask::Accepted(s.item.clone())),
+            // (there is no such report about edits)
+            _ if s.item.edit => None,
+            left => Some(Ask::Partly(
                 s.item.clone(),
                 s.before + s.len.saturating_sub(left.unwrap_or(0)),
-            ),
+            )),
         };
-        c.send(ask);
+        if let Some(ask) = ask {
+            c.send(ask);
+        }
     }
     if left.is_none() {
         c.shown = None;
     }
 }
 
-/// Asks for a completion at the caret of tab `i`.
-pub(super) fn ask(app: &mut App, ctx: &egui::Context, i: usize, forced: bool) {
+/// Asks for a completion at the caret of tab `i`, or for the next edit.
+pub(super) fn ask(
+    app: &mut App,
+    ctx: &egui::Context,
+    i: usize,
+    stage: Stage,
+    forced: bool,
+) -> Sent {
+    let edit = match stage {
+        Stage::Complete => false,
+        Stage::Edit(0) => true,
+        // Copilot finds the place itself
+        Stage::Edit(_) => return Sent::Nothing,
+    };
+    let related = app.ai_complete.settings.copilot_related;
     if forced {
         let github = app.ai_complete.settings.github.clone();
-        let folders = app.panels.folders.clone();
+        let folders = match related {
+            true => app.panels.folders.clone(),
+            false => Vec::new(),
+        };
         app.ai_complete.copilot.start(ctx, &github, &folders);
     }
     let c = &mut app.ai_complete.copilot;
@@ -367,13 +485,15 @@ pub(super) fn ask(app: &mut App, ctx: &egui::Context, i: usize, forced: bool) {
                 .to_string(),
         ),
         // it stopped, which was said
-        None if c.stopped.is_some() => return,
+        None if c.stopped.is_some() => return Sent::Nothing,
         None => Some(
             "Install GitHub Copilot in Edit > AI Completion > AI Completion Settings.".to_string(),
         ),
     };
     if let Some(p) = problem {
-        return tell(app, ctx, p);
+        tell(app, ctx, p);
+        app.ai_complete.plan.clear();
+        return Sent::Nothing;
     }
     let di = crate::views::document_index(app, i);
     let indent = crate::lang_prefs::active_indent(app);
@@ -381,11 +501,22 @@ pub(super) fn ask(app: &mut App, ctx: &egui::Context, i: usize, forced: bool) {
     let uri = |t: &crate::app::Tab| server::uri_of(t.doc.path.as_deref(), t.id);
     let tab = &app.tabs[di];
     let doc = &tab.doc;
-    if doc.len_bytes() > MAX_BYTES {
+    let private = |t: &crate::app::Tab| {
+        t.doc.is_encrypted() || t.doc.path.as_deref().is_some_and(related::is_secret)
+    };
+    let kept = if doc.len_bytes() > MAX_BYTES {
+        Some("AI completion: the document is too large for Copilot")
+    } else if private(tab) {
+        Some("AI completion: a file that may hold secrets is not sent to Copilot")
+    } else {
+        None
+    };
+    if let Some(why) = kept {
         if forced {
-            app.notify(ctx, "AI completion: the document is too large for Copilot");
+            app.notify(ctx, why);
         }
-        return;
+        app.ai_complete.plan.clear();
+        return Sent::Nothing;
     }
     let caret = doc.sel.caret;
     let line = doc.line_of(caret);
@@ -401,7 +532,10 @@ pub(super) fn ask(app: &mut App, ctx: &egui::Context, i: usize, forced: bool) {
         insert_spaces: indent.spaces,
     };
     let (tab_id, revision) = (app.tabs[i].id, doc.revision());
-    let open = app.tabs.iter().map(uri).collect();
+    let open = match related {
+        true => (app.tabs.iter().filter(|t| !private(t)).map(uri)).collect(),
+        false => vec![request.uri.clone()],
+    };
     let a = &mut app.ai_complete;
     let id = a.next_id;
     a.next_id += 1;
@@ -412,15 +546,18 @@ pub(super) fn ask(app: &mut App, ctx: &egui::Context, i: usize, forced: bool) {
         caret,
         chat: false,
         around: Default::default(),
+        edit: None,
     });
     // a key pressed in another completion is not about the next one
     app.tabs[i].view.ghost_taken = false;
     app.ai_complete.copilot.send(Ask::Complete {
         id,
         doc: request,
+        edit,
         invoked: forced,
         open,
     });
+    Sent::Asked
 }
 
 /// What GitHub asks (about the account or the plan), in a window.
@@ -498,11 +635,25 @@ pub(super) fn settings(ui: &mut egui::Ui, a: &mut AiComplete) {
 
             super::pace_rows(ui, &mut a.settings);
         });
+    ui.add_space(4.0);
+    ui.separator();
+    ui.add_enabled(
+        a.settings.enabled,
+        egui::Checkbox::new(
+            &mut a.settings.predict,
+            "Predict the next edit, also elsewhere in the file",
+        ),
+    );
+    ui.checkbox(
+        &mut a.settings.copilot_related,
+        "Let Copilot use other open files and the project's folders",
+    );
     ui.add_space(6.0);
     ui.label(
         RichText::new(
             "Tab takes a completion, Ctrl+Right its next word, Esc drops it. \
-             Alt+\\ asks at once. Copilot needs a GitHub account with a Copilot plan; \
+             Alt+\\ asks at once. Tab goes to a predicted edit, and Tab again makes it. \
+             Copilot needs a GitHub account with a Copilot plan; \
              there is a free one. The documents you complete in are sent to GitHub.",
         )
         .small()

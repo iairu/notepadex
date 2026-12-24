@@ -38,7 +38,8 @@ fn read(r: &mut impl BufRead) -> Option<Value> {
 }
 
 /// Answers as GitHub's language server does, to an account that signs in
-/// when it is asked to. It completes "add(" and empty "if ()" lines.
+/// when it is asked to. It completes "add(" and empty "if ()" lines, and
+/// has an edit for the second line of a document.
 fn serve(stream: TcpStream, heard: Heard) {
     let mut out = stream.try_clone().unwrap();
     let mut send = move |mut v: Value| {
@@ -85,6 +86,21 @@ fn serve(stream: TcpStream, heard: Heard) {
                 } else {
                     Value::Null
                 }
+            }
+            "textDocument/copilotInlineEdit" => json!({ "edits": [{
+                "text": "print(total)",
+                "textDocument": m["params"]["textDocument"],
+                "range": {
+                    "start": { "line": 1, "character": 0 },
+                    "end": { "line": 1, "character": 11 },
+                },
+                "command": {
+                    "command": "github.copilot.didAcceptCompletionItem",
+                    "arguments": ["the edit"],
+                },
+            }] }),
+            "textDocument/inlineCompletion" if m["params"]["position"]["character"] == 6 => {
+                json!({ "items": [] })
             }
             "textDocument/inlineCompletion" => {
                 let at = &m["params"]["position"];
@@ -230,6 +246,28 @@ fn signs_in_and_completes() {
         assert_eq!(params(&heard, partly)[0]["acceptedLength"], 9);
         ui.key(Modifiers::NONE, Key::Tab);
         assert_eq!(ui.text(), "if (ready) {");
+
+        // no completion there, but an edit on the next line: Tab goes to
+        // it, Tab again makes it
+        let end = ui.app().doc().len_chars();
+        ui.app().doc().replace_range(0, end, "totl  \nprint(totl)");
+        ui.app().doc().set_caret(3, false);
+        ui.settle();
+        ui.app().doc().replace_range(0, 4, "total");
+        ui.app().doc().set_caret(6, false);
+        wait(&mut ui, "next edit", |ui| {
+            ui.app().tab().view.next_edit.is_some()
+        });
+        ui.shot("copilot-next-edit");
+        ui.key(Modifiers::NONE, Key::Tab);
+        ui.key(Modifiers::NONE, Key::Tab);
+        assert_eq!(ui.text(), "total  \nprint(total)");
+        wait(&mut ui, "report of the edit", |_| {
+            params(&heard, "workspace/executeCommand")
+                .iter()
+                .any(|p| p["arguments"] == json!(["the edit"]))
+        });
+        assert!(!params(&heard, "textDocument/didShowInlineEdit").is_empty());
 
         // the server's copy of the document followed: one opening, and
         // changes after it

@@ -133,6 +133,15 @@ It works on Windows, macOS, Linux and in the web app.
 - Completions are offered where the rest of the line is blank or only
   closing brackets and quotes.
 
+### The next edit
+
+Edit > AI Completion > Predict the Next Edit (on with the completions as you type) offers what the last edit leaves to change elsewhere: an old name still used, a new argument missing. The old text is on red, the new line in a green box.
+
+- **Tab** goes to the edit, and on its line makes it as one undo step and offers the next one. **Esc** drops it.
+- **Alt+F9** (Suggest Next Edit) asks at once. The completions as you type have to be on, since they keep the recent edits.
+- The model gets the recent edits as diffs and writes a short excerpt of the file again with the change finished; what differs is offered. This needs a model that follows instructions: qwen2.5-coder:3b works well, base models that only fill in the middle do not. The settings can name another model for edits than for completions.
+- Completions and edits also get related parts of the other open documents and of files in the same folder that the text names. Files that hold secrets by their name (`.env`, keys) and encrypted documents are left out, and hosted models get none of it unless the settings allow it.
+
 Edit > AI Completion > AI Completion Settings chooses the server, the model
 (empty: the Agent Panel's), the pause before asking and the most lines one
 completion offers. The settings are kept in `aiCompletion.json`. On the
@@ -160,11 +169,15 @@ in the settings folder; one on `PATH` is used if there is one) and then
 shows a code to enter on GitHub. The account needs a Copilot plan; there is
 a free one. The keys, the pause and the most lines are the same. The
 documents you complete in are sent to GitHub, which also hears which
-completions were shown and taken; the server's telemetry setting is off. For
+completions were shown and taken; the server's telemetry setting is off.
+Files that hold secrets by their name (`.env`, keys, passwords) and encrypted
+documents are never sent. Copilot learns of your other open files and the
+project's folders only when you tick **Let Copilot use other open files and
+the project's folders**. For
 Copilot on a GitHub Enterprise server, enter its address in the settings
 window. NotepadEX looks for a newer language server once a day and uses it at
-the next start. Copilot's suggestions elsewhere in the file (next edits) are
-not used yet, and the web app has no Copilot.
+the next start. Predict the Next Edit works with Copilot too. The web app has
+no Copilot.
 
 **Web app.** The page talks to Ollama from your browser, so Ollama has to
 allow the page's origin. Start it with

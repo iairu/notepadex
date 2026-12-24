@@ -1,6 +1,7 @@
 //! GitHub Copilot, through the language server GitHub makes for editors
 //! (`@github/copilot-language-server` on npm): installing it, signing in,
-//! and completions at the caret (`textDocument/inlineCompletion`).
+//! completions at the caret (`textDocument/inlineCompletion`) and the edit
+//! that comes next (`textDocument/copilotInlineEdit`).
 //!
 //! It is not one of [`crate::SERVERS`]: one process serves every language,
 //! it is only started when Copilot is chosen, and most of what it speaks is
@@ -10,7 +11,7 @@
 use crate::manager::incremental_change;
 use crate::process::Tree;
 use crate::rpc::{Connection, Inbound};
-use crate::{install, path_to_uri, Position, Text};
+use crate::{install, path_from_uri, path_to_uri, Position, Text};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -165,10 +166,12 @@ pub enum State {
     NoAccess(String),
 }
 
-/// One completion.
+/// One completion, or one next edit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
     pub text: String,
+    /// It is an edit: it may be anywhere in the document.
+    pub edit: bool,
     /// What the text takes the place of.
     pub start: Position,
     pub end: Position,
@@ -185,7 +188,11 @@ impl Item {
             })
         };
         Some(Item {
-            text: v["insertText"].as_str()?.replace("\r\n", "\n"),
+            text: v["insertText"]
+                .as_str()
+                .or_else(|| v["text"].as_str())?
+                .replace("\r\n", "\n"),
+            edit: v["insertText"].is_null(),
             start: pos(&v["range"]["start"])?,
             end: pos(&v["range"]["end"])?,
             raw: v.clone(),
@@ -240,6 +247,8 @@ pub enum Ask {
     Complete {
         id: u64,
         doc: Doc,
+        /// The next edit, not a completion at the caret.
+        edit: bool,
         /// Asked for by the user, not by typing.
         invoked: bool,
         /// The documents that are open: the server forgets the others.
@@ -416,6 +425,8 @@ enum Waiting {
     SignIn,
     Finish,
     Complete(u64),
+    /// The next edit in this document.
+    Edit(u64, String),
 }
 
 struct Open {
@@ -524,9 +535,16 @@ impl Server<'_> {
             Ask::Complete {
                 id,
                 doc,
+                edit,
                 invoked,
                 open,
-            } => self.complete(id, doc, invoked, &open),
+            } => self.complete(id, doc, edit, invoked, &open),
+            Ask::Shown(item) if item.edit => {
+                self.notify(
+                    "textDocument/didShowInlineEdit",
+                    json!({ "item": item.raw }),
+                );
+            }
             Ask::Shown(item) => {
                 self.notify(
                     "textDocument/didShowCompletion",
@@ -605,7 +623,7 @@ impl Server<'_> {
         0
     }
 
-    fn complete(&mut self, id: u64, doc: Doc, invoked: bool, open: &[String]) {
+    fn complete(&mut self, id: u64, doc: Doc, edit: bool, invoked: bool, open: &[String]) {
         let (keep, mut gone): (Vec<Open>, Vec<Open>) = std::mem::take(&mut self.docs)
             .into_iter()
             .partition(|d| open.contains(&d.uri));
@@ -626,6 +644,14 @@ impl Server<'_> {
                 json!({ "textDocument": { "uri": doc.uri } }),
             );
             self.focus.clone_from(&doc.uri);
+        }
+        if edit {
+            let params = json!({
+                "textDocument": { "uri": doc.uri, "version": version },
+                "position": { "line": doc.at.line, "character": doc.at.character },
+            });
+            let to = Waiting::Edit(id, doc.uri);
+            return self.request("textDocument/copilotInlineEdit", params, to);
         }
         let params = json!({
             "textDocument": { "uri": doc.uri, "version": version },
@@ -777,7 +803,16 @@ impl Server<'_> {
                 let items = items.filter_map(Item::parse).collect();
                 (self.emit)(Event::Completions(id, Ok(items)));
             }
-            (Waiting::Complete(id), Err(e)) => {
+            (Waiting::Edit(id, uri), Ok(v)) => {
+                let edits = v["edits"].as_array().into_iter().flatten();
+                let here = |e: &&Value| match e["textDocument"]["uri"].as_str() {
+                    Some(u) => u == uri || path_from_uri(u).is_some_and(|p| path_to_uri(&p) == uri),
+                    None => true,
+                };
+                let items = edits.filter(here).filter_map(Item::parse).collect();
+                (self.emit)(Event::Completions(id, Ok(items)));
+            }
+            (Waiting::Complete(id) | Waiting::Edit(id, _), Err(e)) => {
                 // overtaken by a newer request, or the document moved on
                 let lower = e.to_lowercase();
                 let overtaken = ["cancel", "version", "content modified"]
