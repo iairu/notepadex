@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-http", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-lsp", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-syntax", "crates/nex-sync", "crates/nex-umlet", "crates/nex-voice", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-http", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-lsp", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-syntax", "crates/nex-sync", "crates/nex-umlet", "crates/nex-voice", "crates/notepadex"]
 # Plugins are built for WebAssembly, each on its own (plugins/README.md).
 exclude = ["plugins"]
 
@@ -62,6 +62,20 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.rustfft]
 opt-level = 3
+# The grammar checker: its rules and dictionary take half a minute to load
+# unoptimized.
+[profile.dev.package.harper-core]
+opt-level = 2
+[profile.dev.package.harper-brill]
+opt-level = 2
+[profile.dev.package.harper-pos-utils]
+opt-level = 2
+[profile.dev.package.burn-ndarray]
+opt-level = 2
+[profile.dev.package.ndarray]
+opt-level = 2
+[profile.dev.package.fst]
+opt-level = 2
 
 # The interface tests (crates/notepadex/src/uitest) draw many thousands of
 # frames: egui optimized makes them several times faster.

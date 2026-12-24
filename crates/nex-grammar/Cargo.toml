@@ -1,0 +1,11 @@
+[package]
+name = "nex-grammar"
+description = "NotepadEX grammar and style checking: the prose of a document and what is wrong with it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# The rules (Harper, Apache-2.0): English, in pure Rust, on this computer
+# only, and in the web app too. Its thesaurus is left out.
+harper-core = { version = "3.2", default-features = false, features = ["concurrent"] }

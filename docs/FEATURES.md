@@ -13,7 +13,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.
 - **GitHub:** the repository's pull requests and issues in a panel: comments on lines, reviews, checks, checking out and creating.
 - **Huge files:** logs of many gigabytes open at once, read from the disk as you go, with go to line, search, replace, editing and saving.
-- **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, rainbow brackets, incorrect syntax underlined as you type, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
+- **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, offline grammar and style check, rainbow brackets, incorrect syntax underlined as you type, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, completions from GitHub Copilot too, and a built-in MCP server for Claude and other agents.
 - **Dictation:** speech to text at the caret and transcripts of audio files, by a Whisper model that runs on your computer.
 - **Search by meaning:** a question in plain language finds the code or the notes that answer it, with an embedding model of your own Ollama and an index that stays on your computer. The agent can use it too.

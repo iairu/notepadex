@@ -359,7 +359,7 @@ pub fn paint_squiggles(
 }
 
 /// Wavy underlines of one colour under char ranges `ranges` (the spell
-/// checker's misspelt words). `elsewhere`: the stretches (left, right,
+/// checker's misspelt words, the grammar checker's remarks). `elsewhere`: the stretches (left, right,
 /// bottom) of a range that is not on the grid of the rows.
 #[allow(clippy::too_many_arguments)]
 pub fn paint_waves(

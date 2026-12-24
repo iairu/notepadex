@@ -1,7 +1,7 @@
 <!--
 title: Spell checking
 seo: Spell checking as in DSpellCheck
-description: Check the spelling of texts, comments and strings in NotepadEX in one or several languages, download dictionaries and keep your own words.
+description: Check the spelling of texts, comments and strings in NotepadEX in one or several languages, and the grammar and style of English texts, offline.
 -->
 <p>NotepadEX has the spell checker Notepad++ ships with, DSpellCheck, built in. Misspelt words get a red wavy underline. It uses Hunspell dictionaries, as LibreOffice and Firefox do.</p>
 <figure><img src="/docs-img/spell-check.webp" alt="A letter with red wavy underlines under the misspelt words"><figcaption>Misspelt words get a red wavy underline.</figcaption></figure>
@@ -19,3 +19,15 @@ description: Check the spelling of texts, comments and strings in NotepadEX in o
 
 <h2>Your own words</h2>
 <p>The settings window of DSpellCheck has a page <b>User Dictionary</b> with the words you added, one a line. <b>Clear Ignored Words</b> forgets the words you chose to ignore.</p>
+
+<h2 id="grammar" data-en>Grammar and style</h2>
+<p><b>NPP Plug-Ins &gt; DSpellCheck &gt; Check Grammar and Style</b> also checks the sentences of English texts. Mistakes, such as <i>an car</i>, <i>should of</i> or a word written twice, get a blue wavy underline. Matters of style, such as <i>in order to</i>, <i>free gift</i> and very long sentences, get a purple one. It is off until you turn it on, because the rules take about a second to load and some 150 MB of memory.</p>
+<p>Everything is checked on your computer. It works without the internet, and your text is not sent anywhere. The web app checks inside the browser in the same way.</p>
+<figure><img src="/docs-img/grammar.webp" alt="A note with blue and purple wavy underlines, and a tip about a redundant phrase"><figcaption>Mistakes are blue, and matters of style are purple.</figcaption></figure>
+<ul>
+<li>Rest the mouse on an underline to read what is wrong. Right-click it to choose a correction, to ignore it until NotepadEX closes, or to turn off the rule that found it.</li>
+<li><b>Next Grammar or Style Issue</b> and <b>Previous Grammar or Style Issue</b> in the same menu go through the whole document, and the status bar says what is wrong at each stop.</li>
+<li>In Markdown, HTML and LaTeX the paragraphs are checked without their markup, code and formulas. In code, the comments are.</li>
+<li>Paragraphs in other languages are left alone. Spelling is still checked by the dictionaries above.</li>
+</ul>
+<p><b>Grammar and Style Settings...</b> turns mistakes, style and the comments of code on and off separately, and chooses American, British, Canadian, Australian or Indian English. By default it is the English of your spelling dictionary. The list below has every rule, more than 900 of them. Some are off at the start because they are a matter of taste, such as <b>Oxford Comma</b>. The passive voice is another one. Most of the rules are those of <a href="https://writewithharper.com">Harper</a>, an open source grammar checker.</p>

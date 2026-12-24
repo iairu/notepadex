@@ -10,6 +10,8 @@ Syntax highlighting uses [tree-sitter](https://tree-sitter.github.io/) and its g
 
 Recordings in notes are written with [opus-pure](https://crates.io/crates/opus-pure) (BSD-3-Clause), a Rust port of the [Opus](https://opus-codec.org/) codec.
 
+Grammar and style are checked with the rules of [Harper](https://github.com/Automattic/harper) (Apache-2.0).
+
 The default themes, Catppuccin Latte (light) and Catppuccin Frappé (dark), and their Macchiato and Mocha flavours come built in from [Catppuccin for Zed](https://github.com/catppuccin/zed) (MIT).
 
 ## Licenses

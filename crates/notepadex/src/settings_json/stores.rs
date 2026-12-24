@@ -62,6 +62,23 @@ pub const STORES: &[Store] = &[
         private: false,
     },
     Store {
+        section: "grammar_check",
+        window: "Grammar and Style",
+        file: "grammar.json",
+        format: Format::Json,
+        keys: &[
+            ("enabled", "on", Bool, "Underline mistakes and clumsy sentences in English texts"),
+            ("grammar", "grammar", Bool, "Look for mistakes"),
+            ("style", "style", Bool, "Look for wordy, weak and long sentences"),
+            ("english", "english", Kind::Words(&["Automatic", "American", "British", "Canadian", "Australian", "Indian"]), "The English written; Automatic: the spelling dictionary's"),
+            ("comments", "comments", Bool, "In code, check the comments"),
+            ("rules_off", "rulesOff", Strings, "Rules turned off: [\"LongSentences\"]"),
+            ("rules_on", "rulesOn", Strings, "Rules turned on that are off by default: [\"OxfordComma\"]"),
+        ],
+        reload: |a, _| a.grammar.reload_settings(),
+        private: false,
+    },
+    Store {
         section: "agent",
         window: "Agent Panel",
         file: "agent.json",
