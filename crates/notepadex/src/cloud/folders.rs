@@ -7,6 +7,7 @@
 //! The list of folders is `sync-folders.json` of the configuration folder,
 //! which every window of this device reads; one of them does the syncing.
 
+use super::icons::{self, Icon};
 use super::{apply, key, sessions, Cloud};
 use crate::app::App;
 use nex_sync::host::{Command, DiskFolders, Host};
@@ -296,37 +297,39 @@ fn state_text(state: &FolderState, info: &FolderInfo) -> String {
 pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
     let provider = cloud.provider;
     let mut intent = None;
-    ui.strong("Synced Folders");
+    icons::head(ui, Icon::Folder, "Synced Folders", |ui| {
+        if ui
+            .add(icons::button(Icon::AddFolder, "Add Folder..."))
+            .on_hover_text(
+                "Its files go to the cloud and to every device that gets the folder. Left \
+                 out: .git and node_modules folders, and what the folder's .gitignore names.",
+            )
+            .clicked()
+        {
+            intent = Some(Intent::Add);
+        }
+    });
     ui.label(format!(
-        "Keep whole folders the same on every device, in {provider}, whether their files \
+        "Whole folders kept the same on every device, in {provider}, whether their files \
          are open or not. Closing a file changes nothing there."
     ));
     ui.add_space(4.0);
     let folders = &mut cloud.folders;
     egui::ScrollArea::vertical()
         .id_salt("synced-folders")
-        .max_height(230.0)
+        .max_height(250.0)
         .show(ui, |ui| {
             for info in &folders.infos {
-                ui.push_id(&info.id, |ui| {
-                    if let Some(i) = folder_ui(ui, info, folders.confirm.as_deref()) {
-                        intent = Some(i);
-                    }
+                let confirm = folders.confirm.as_deref();
+                let asked = ui.push_id(&info.id, |ui| {
+                    icons::card(ui, |ui| folder_ui(ui, info, confirm))
                 });
+                intent = asked.inner.or(intent.take());
             }
         });
-    if ui
-        .button("Add Folder...")
-        .on_hover_text(
-            "Its files go to the cloud and to every device that gets the folder. Left \
-             out: .git and node_modules folders, and what the folder's .gitignore names.",
-        )
-        .clicked()
-    {
-        intent = Some(Intent::Add);
-    }
     if let Some(e) = &folders.error {
-        ui.colored_label(ui.visuals().error_fg_color, e.as_str());
+        let red = ui.visuals().error_fg_color;
+        icons::line(ui, Icon::Warning, red, egui::RichText::new(e).color(red));
     }
     if let Some(intent) = intent {
         run(cloud, intent);
@@ -336,23 +339,42 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
 fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Option<Intent> {
     let mut intent = None;
     let id = || info.id.clone();
-    ui.strong(&info.name);
+    let weak = ui.visuals().weak_text_color();
+    ui.horizontal(|ui| {
+        let colour = match info.here {
+            Some(_) => ui.visuals().hyperlink_color,
+            None => weak,
+        };
+        icons::show(ui, Icon::Folder, 18.0, colour);
+        ui.strong(&info.name);
+        if let Some(here) = &info.here {
+            let path = egui::RichText::new(&here.root).weak();
+            ui.add(egui::Label::new(path).truncate());
+        }
+    });
     match &info.here {
         Some(here) => {
-            ui.weak(&here.root);
-            let text = state_text(&here.state, info);
-            if matches!(here.state, FolderState::Failed(_) | FolderState::Emptied(_)) {
-                ui.colored_label(ui.visuals().error_fg_color, text);
-            } else {
-                ui.label(text);
-            }
+            let text = egui::RichText::new(state_text(&here.state, info));
+            let red = ui.visuals().error_fg_color;
+            let (icon, colour, text) = match here.state {
+                FolderState::Failed(_) | FolderState::Emptied(_) => {
+                    (Icon::Warning, red, text.color(red))
+                }
+                FolderState::UpToDate => (Icon::Check, icons::fine(ui), text),
+                FolderState::Waiting | FolderState::Left(_) => (Icon::Sync, weak, text),
+                FolderState::Elsewhere => (Icon::Windows, weak, text),
+            };
+            icons::line(ui, icon, colour, text);
             if matches!(here.state, FolderState::Emptied(_)) {
                 ui.horizontal(|ui| {
-                    if ui.button("Bring Them Back").clicked() {
+                    if ui
+                        .add(icons::button(Icon::Restore, "Bring Them Back"))
+                        .clicked()
+                    {
                         intent = Some(Intent::Answer(id(), false));
                     }
                     if ui
-                        .button("Delete Everywhere")
+                        .add(icons::button(Icon::Trash, "Delete Everywhere"))
                         .on_hover_text("In the cloud and on the other devices too")
                         .clicked()
                     {
@@ -371,18 +393,19 @@ fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Opt
             }
         }
         None => {
-            ui.label(format!(
+            let text = format!(
                 "Not on this device: {} files, {}, from {}",
                 info.files,
                 size_text(info.bytes),
                 info.device
-            ));
+            );
+            icons::line(ui, Icon::Cloud, weak, text);
         }
     }
     ui.horizontal(|ui| {
         if confirm == Some(info.id.as_str()) {
             if ui
-                .button("Remove From the Cloud")
+                .add(icons::button(Icon::Trash, "Remove From the Cloud"))
                 .on_hover_text("Every device keeps its files and stops syncing them")
                 .clicked()
             {
@@ -392,18 +415,21 @@ fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Opt
             return;
         }
         if info.here.is_some() {
-            if ui.button("Older Versions...").clicked() {
+            if ui
+                .add(icons::button(Icon::History, "Older Versions..."))
+                .clicked()
+            {
                 intent = Some(Intent::Versions(id()));
             }
             if ui
-                .button("Stop Syncing")
+                .add(icons::button(Icon::Pause, "Stop Syncing"))
                 .on_hover_text("On this device. The files stay, here and in the cloud.")
                 .clicked()
             {
                 intent = Some(Intent::Stop(id()));
             }
         } else if ui
-            .button("Sync Here...")
+            .add(icons::button(Icon::Download, "Sync Here..."))
             .on_hover_text(
                 "Pick where it goes. In a folder that has other files, it gets a folder \
                  of its own.",
@@ -412,11 +438,10 @@ fn folder_ui(ui: &mut egui::Ui, info: &FolderInfo, confirm: Option<&str>) -> Opt
         {
             intent = Some(Intent::Get(id(), info.name.clone()));
         }
-        if ui.button("Remove...").clicked() {
+        if ui.add(icons::button(Icon::Trash, "Remove...")).clicked() {
             intent = Some(Intent::Remove(id()));
         }
     });
-    ui.add_space(6.0);
     intent
 }
 
@@ -512,90 +537,22 @@ pub(super) fn show_versions(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut chosen = None;
     let title = format!("Older Versions: {}", window.folder.name);
-    crate::os_window::simple(ctx, "folder-versions", title, 560.0, &mut open, |ui| {
-        ui.label(
-            "The versions of the last 30 days, kept on this device each time a file was \
-             synced, replaced or deleted.",
-        );
-        ui.add_space(4.0);
-        ui.add(
-            egui::TextEdit::singleline(&mut window.filter)
-                .hint_text("Find a file")
-                .desired_width(f32::INFINITY),
-        );
-        let filter = window.filter.to_lowercase();
-        let shown: Vec<(&String, &Vec<Version>)> = window
-            .files
-            .iter()
-            .filter(|(path, _)| path.to_lowercase().contains(&filter))
-            .collect();
-        if shown.is_empty() {
-            ui.label("No versions yet.");
-        }
-        let row = ui.spacing().interact_size.y;
-        egui::ScrollArea::vertical()
-            .id_salt("files")
-            .max_height(200.0)
-            .auto_shrink([false, true])
-            .show_rows(ui, row, shown.len(), |ui, rows| {
-                for (path, versions) in &shown[rows] {
-                    let deleted = versions.last().is_some_and(|v| v.content.is_none());
-                    let text = match deleted {
-                        true => format!("{path}   (deleted)"),
-                        false => (*path).clone(),
-                    };
-                    let selected = window.file.as_ref() == Some(path);
-                    if ui.selectable_label(selected, text).clicked() {
-                        window.file = Some((*path).clone());
-                    }
-                }
+    crate::os_window::simple(ctx, "folder-versions", title, 700.0, &mut open, |ui| {
+        let about = "The versions of the last 30 days, kept on this device each time a file \
+                     was synced, replaced or deleted.";
+        icons::line(ui, Icon::History, ui.visuals().weak_text_color(), about);
+        ui.add_space(6.0);
+        let height = 320.0;
+        ui.horizontal_top(|ui| {
+            ui.allocate_ui(egui::vec2(230.0, height), |ui| {
+                ui.vertical(|ui| {
+                    ui.set_min_size(egui::vec2(230.0, height));
+                    files_ui(ui, &mut window);
+                });
             });
-        ui.separator();
-        let Some((path, versions)) = window
-            .file
-            .as_ref()
-            .and_then(|f| window.files.get_key_value(f))
-        else {
-            ui.label("Pick a file to see its versions.");
-            return;
-        };
-        ui.strong(path);
-        let there = file_of(&window.folder, path).is_file();
-        egui::ScrollArea::vertical()
-            .id_salt("versions")
-            .max_height(220.0)
-            .auto_shrink([false, true])
-            .show(ui, |ui| {
-                for (n, v) in versions.iter().rev().enumerate() {
-                    let when = crate::local_history::when(v.at_ms as i64);
-                    let from = match v.arrived {
-                        true => "another device",
-                        false => "this device",
-                    };
-                    let Some(_) = &v.content else {
-                        ui.label(format!("{when}   deleted on {from}"));
-                        continue;
-                    };
-                    ui.push_id(n, |ui| {
-                        ui.horizontal(|ui| {
-                            if ui.button("Open").clicked() {
-                                chosen = Some((v.clone(), Do::Open));
-                            }
-                            if ui
-                                .add_enabled(there, egui::Button::new("Compare"))
-                                .on_hover_text("With the file as it is now")
-                                .clicked()
-                            {
-                                chosen = Some((v.clone(), Do::Compare));
-                            }
-                            if ui.button("Restore").clicked() {
-                                chosen = Some((v.clone(), Do::Restore));
-                            }
-                            ui.label(format!("{when}   {}   {from}", size_text(v.size)));
-                        });
-                    });
-                }
-            });
+            ui.separator();
+            ui.vertical(|ui| chosen = versions_ui(ui, &window, height));
+        });
     });
     if let Some((version, what)) = chosen {
         act(app, ctx, &store, &window.folder, &version, what);
@@ -604,6 +561,136 @@ pub(super) fn show_versions(app: &mut App, ctx: &egui::Context) {
     if open {
         app.cloud.folders.versions = Some(window);
     }
+}
+
+/// The left side of the Older Versions window: the files.
+fn files_ui(ui: &mut egui::Ui, window: &mut Versions) {
+    ui.add(
+        egui::TextEdit::singleline(&mut window.filter)
+            .hint_text("Find a file")
+            .desired_width(f32::INFINITY),
+    );
+    ui.add_space(4.0);
+    let filter = window.filter.to_lowercase();
+    let shown: Vec<(&String, &Vec<Version>)> = window
+        .files
+        .iter()
+        .filter(|(path, _)| path.to_lowercase().contains(&filter))
+        .collect();
+    if shown.is_empty() {
+        ui.weak("No versions yet.");
+    }
+    let row = ui.spacing().interact_size.y;
+    egui::ScrollArea::vertical()
+        .id_salt("files")
+        .auto_shrink([false, false])
+        .show_rows(ui, row, shown.len(), |ui, rows| {
+            let left = egui::Layout::top_down_justified(egui::Align::LEFT);
+            ui.with_layout(left, |ui| {
+                for (path, versions) in &shown[rows] {
+                    let deleted = versions.last().is_some_and(|v| v.content.is_none());
+                    let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
+                    let mut name = egui::RichText::new(name);
+                    if deleted {
+                        name = name.strikethrough();
+                    }
+                    let icon = match deleted {
+                        true => Icon::Trash,
+                        false => Icon::Document,
+                    };
+                    let selected = window.file.as_ref() == Some(path);
+                    let mut atoms = egui::Atoms::new((icons::atom(icon), name));
+                    if !folder.is_empty() {
+                        atoms.push_right(egui::RichText::new(folder).weak());
+                    }
+                    let button = egui::Button::selectable(selected, atoms)
+                        .truncate()
+                        .min_size(egui::vec2(0.0, row));
+                    let hover = match deleted {
+                        true => format!("{path} (deleted)"),
+                        false => (*path).clone(),
+                    };
+                    if ui.add(button).on_hover_text(hover).clicked() {
+                        window.file = Some((*path).clone());
+                    }
+                }
+            });
+        });
+}
+
+/// The right side: the versions of the picked file, the latest first.
+fn versions_ui(ui: &mut egui::Ui, window: &Versions, height: f32) -> Option<(Version, Do)> {
+    let picked = window.file.as_ref();
+    let Some((path, versions)) = picked.and_then(|f| window.files.get_key_value(f)) else {
+        ui.weak("Pick a file to see its versions.");
+        return None;
+    };
+    let mut chosen = None;
+    ui.add(egui::Label::new(egui::RichText::new(path).strong()).truncate());
+    ui.add_space(4.0);
+    let there = file_of(&window.folder, path).is_file();
+    egui::ScrollArea::vertical()
+        .id_salt("versions")
+        .max_height(height - 24.0)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            for (n, v) in versions.iter().rev().enumerate() {
+                if n > 0 {
+                    ui.separator();
+                }
+                ui.push_id(n, |ui| {
+                    if let Some(what) = version_ui(ui, v, there) {
+                        chosen = Some((v.clone(), what));
+                    }
+                });
+            }
+        });
+    chosen
+}
+
+fn version_ui(ui: &mut egui::Ui, v: &Version, there: bool) -> Option<Do> {
+    let mut chosen = None;
+    let (icon, from) = match v.arrived {
+        true => (Icon::Cloud, "another device"),
+        false => (Icon::Computer, "this device"),
+    };
+    let weak = ui.visuals().weak_text_color();
+    ui.horizontal(|ui| {
+        let icon = if v.content.is_some() {
+            icon
+        } else {
+            Icon::Trash
+        };
+        icons::show(ui, icon, 18.0, weak);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 1.0;
+            ui.label(crate::local_history::when(v.at_ms as i64));
+            ui.weak(match v.content {
+                Some(_) => format!("{}, {from}", size_text(v.size)),
+                None => format!("Deleted on {from}"),
+            });
+        });
+        if v.content.is_none() {
+            return;
+        }
+        // from the right: Open is the first
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.add(icons::button(Icon::Restore, "Restore")).clicked() {
+                chosen = Some(Do::Restore);
+            }
+            if ui
+                .add_enabled(there, icons::button(Icon::Compare, "Compare"))
+                .on_hover_text("With the file as it is now")
+                .clicked()
+            {
+                chosen = Some(Do::Compare);
+            }
+            if ui.add(icons::button(Icon::Open, "Open")).clicked() {
+                chosen = Some(Do::Open);
+            }
+        });
+    });
+    chosen
 }
 
 /// A file of a synced folder on this device.

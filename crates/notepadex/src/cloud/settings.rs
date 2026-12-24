@@ -15,6 +15,7 @@
 //! The settings folder of Preferences > Cloud & Link belongs to each device
 //! and is not synced.
 
+use super::icons::{self, Icon};
 use super::Cloud;
 use crate::app::App;
 use nex_sync::host::{Command, Host};
@@ -65,6 +66,16 @@ impl Kind {
             Kind::Themes => &["stylers.xml", "themes/"],
             Kind::Languages => &["userDefineLang.xml", "userDefineLangs/"],
             Kind::Profiles => &["profiles/"],
+        }
+    }
+
+    fn icon(self) -> Icon {
+        match self {
+            Kind::Preferences => Icon::Sliders,
+            Kind::Shortcuts => Icon::Keyboard,
+            Kind::Themes => Icon::Palette,
+            Kind::Languages => Icon::Code,
+            Kind::Profiles => Icon::Person,
         }
     }
 
@@ -401,16 +412,15 @@ pub(super) fn notify(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context) {
 /// The Settings Sync part of the Cloud Sync window.
 pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
     let provider = cloud.provider;
-    ui.strong("Settings Sync");
+    icons::head(ui, Icon::Sliders, "Settings Sync", |_| {});
     ui.label(format!(
-        "Keep these the same on every device linked to the same {provider} account. \
-         The first time one is turned on, the copy already in {provider} replaces this \
+        "Keep these the same on every linked device. The first time one is turned on, the copy already in {provider} replaces this \
          device's; after that, the latest change wins."
     ));
     for kind in Kind::ALL {
         let mut on = cloud.settings.choices.wants(kind);
         if ui
-            .checkbox(&mut on, kind.label())
+            .checkbox(&mut on, (icons::atom(kind.icon()), kind.label()))
             .on_hover_text(kind.hover())
             .changed()
         {
@@ -419,7 +429,10 @@ pub(super) fn ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
     }
     let mut on = cloud.settings.choices.documents;
     if ui
-        .checkbox(&mut on, "Open documents and sessions")
+        .checkbox(
+            &mut on,
+            (icons::atom(Icon::Document), "Open documents and sessions"),
+        )
         .on_hover_text(
             "Off: this device keeps its documents to itself, and only the settings \
              above are synced.",
