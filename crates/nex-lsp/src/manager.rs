@@ -1309,7 +1309,7 @@ impl Worker {
             if ok {
                 self.attach(doc);
             } else {
-                let state = self.missing_state(self.docs[&doc].language());
+                let state = self.missing_state(self.docs[&doc].language(), &self.docs[&doc].path);
                 self.emit(Event::Status { doc, state });
             }
         }
@@ -1994,9 +1994,28 @@ impl Worker {
         self.emit(Event::Diagnostics { doc, items });
     }
 
-    fn missing_state(&self, language: &str) -> ServerState {
+    /// What to say of a file at `path` that no server runs for.
+    fn missing_state(&self, language: &str, path: &Path) -> ServerState {
+        // one that only some projects use is missing in those alone
+        let wanted = |id: &str| {
+            let Some(spec) = servers::by_id(id).filter(|s| s.requires_marker) else {
+                return true;
+            };
+            let markers: Vec<String> = spec.root_markers.iter().map(|m| m.to_string()).collect();
+            self.config
+                .servers
+                .get(id)
+                .is_some_and(|s| s.command.is_some() || s.root_markers.is_some())
+                || self
+                    .folders
+                    .holding(path)
+                    .is_some_and(|f| scope::root_in(&f, path, id, &markers, true).is_some())
+        };
         let ids = self.config.candidates(language);
-        let ids: Vec<&String> = ids.iter().filter(|id| !self.config.is_addon(id)).collect();
+        let ids: Vec<&String> = ids
+            .iter()
+            .filter(|id| !self.config.is_addon(id) && wanted(id))
+            .collect();
         let Some(first) = ids.first() else {
             return ServerState::NoServer;
         };
@@ -2037,7 +2056,7 @@ impl Worker {
             return d
                 .failure
                 .clone()
-                .unwrap_or_else(|| self.missing_state(d.language()));
+                .unwrap_or_else(|| self.missing_state(d.language(), &d.path));
         };
         let names: Vec<&str> = d
             .servers
@@ -2091,7 +2110,7 @@ impl Worker {
         };
         if resolved.is_empty() {
             if let Some((host, _)) = &ssh {
-                let state = match self.missing_state(language) {
+                let state = match self.missing_state(language, &path) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
                         hint: if host.is_container() {
                             format!(
@@ -2112,7 +2131,7 @@ impl Worker {
             }
             if let Some(distro) = &wsl {
                 // a file inside WSL needs the server installed there
-                let state = match self.missing_state(language) {
+                let state = match self.missing_state(language, &path) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
                         hint: format!(
                             "The file is in WSL: install {server} inside {} (in a WSL terminal). {hint}",
@@ -2126,7 +2145,7 @@ impl Worker {
                 self.emit(Event::Status { doc, state });
                 return;
             }
-            let state = self.missing_state(language);
+            let state = self.missing_state(language, &path);
             // like zedex, fetch a missing server the first time a file
             // needs it, unless lsp.json says "auto_install": false
             if let ServerState::Missing {
@@ -2270,7 +2289,7 @@ impl Worker {
             conns.push(conn);
         }
         if conns.is_empty() {
-            let state = failure.unwrap_or_else(|| self.missing_state(language));
+            let state = failure.unwrap_or_else(|| self.missing_state(language, &path));
             if let Some(d) = self.docs.get_mut(&doc) {
                 d.failure = Some(state.clone());
             }
@@ -3014,7 +3033,7 @@ impl Worker {
 
     fn install(&mut self, doc: DocId) {
         let Some(d) = self.docs.get(&doc) else { return };
-        let state = self.missing_state(d.language());
+        let state = self.missing_state(d.language(), &d.path);
         let ServerState::Missing {
             server,
             installable: true,

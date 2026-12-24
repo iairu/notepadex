@@ -235,9 +235,12 @@ pub fn language_of(app: &App, index: usize) -> &'static Language {
     }
 }
 
-/// The `Language` of a language a zedex extension adds ("Elixir"), made
-/// once per name: `ext:elixir`, "Elixir file".
+/// The `Language` of a language a zedex extension adds: NotepadEX's own when
+/// it has it, else one made once per name ("Roc": `ext:roc`, "Roc file").
 pub fn extension_language(name: &str) -> &'static Language {
+    if let Some(l) = lang::by_zed_name(name) {
+        return l;
+    }
     use std::sync::{Mutex, OnceLock};
     static MADE: OnceLock<Mutex<HashMap<String, &'static Language>>> = OnceLock::new();
     let mut made = MADE
@@ -262,11 +265,7 @@ pub fn extension_language(name: &str) -> &'static Language {
 /// Notepad++ language when one has that name, else `ext:<name>`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn language_name_for_extension(name: &str) -> String {
-    lang::LANGUAGES
-        .iter()
-        .find(|l| l.short_name.eq_ignore_ascii_case(name) || l.name.eq_ignore_ascii_case(name))
-        .map(|l| l.name.to_string())
-        .unwrap_or_else(|| extension_language(name).name.to_string())
+    extension_language(name).name.to_string()
 }
 
 /// Status bar text: the language's description, then the server's state.
@@ -1416,10 +1415,12 @@ mod tests {
     fn extension_languages() {
         assert_eq!(language_name_for_extension("PHP"), "php");
         assert_eq!(language_name_for_extension("C++"), "cpp");
-        assert_eq!(language_name_for_extension("Elixir"), "ext:elixir");
-        let l = extension_language("Elixir");
-        assert_eq!(l.long_name, "Elixir file");
-        assert!(std::ptr::eq(l, extension_language("Elixir")));
+        assert_eq!(language_name_for_extension("Elixir"), "elixir");
+        assert_eq!(language_name_for_extension("Vue.js"), "vue");
+        assert_eq!(language_name_for_extension("Roc"), "ext:roc");
+        let l = extension_language("Roc");
+        assert_eq!(l.long_name, "Roc file");
+        assert!(std::ptr::eq(l, extension_language("Roc")));
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1435,7 +1436,7 @@ mod tests {
             ("phpactor".to_string(), vec!["php".to_string()], None),
             (
                 "gleam".to_string(),
-                vec!["ext:gleam".to_string()],
+                vec!["gleam".to_string()],
                 Some((
                     nex_ext_host::ExtensionInfo {
                         id: "gleam".into(),

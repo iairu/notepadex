@@ -321,3 +321,404 @@ fn injected_text_moves_along() {
         assert_eq!(spans, fresh.highlights(&mut reg, 0..new.len(), &|_| true));
     }
 }
+
+/// Correct code of each language beyond Notepad++, by its grammar, and how
+/// parts of it are captured.
+#[allow(clippy::type_complexity)]
+const MODERN: &[(&str, &str, &[(&str, &str)])] = &[
+    (
+        "astro",
+        r##"---
+const a = 1;
+---
+<h1 class="x">{a}</h1>
+<style>
+h1 { color: red; }
+</style>
+"##,
+        &[("red", ""), ("const", "keyword"), ("h1", "tag")],
+    ),
+    (
+        "bicep",
+        r##"param location string = 'west'
+resource sa 'Microsoft.Storage/storageAccounts@2022-09-01' = {
+  name: 'x'
+  location: location
+}
+"##,
+        &[("param", "keyword")],
+    ),
+    (
+        "clojure",
+        r##"(ns demo.core)
+(defn greet "Says hi" [name]
+  (str "hi " name 42))
+"##,
+        &[("defn", "keyword"), ("42", "number")],
+    ),
+    (
+        "dockerfile",
+        r##"FROM rust:1 AS build
+WORKDIR /app
+COPY . .
+RUN cargo build --release && echo "done"
+CMD ["app"]
+"##,
+        &[("FROM", "keyword"), ("echo", "function")],
+    ),
+    (
+        "elm",
+        r##"module Main exposing (main)
+
+import Html
+
+main : Html.Html msg
+main =
+    Html.text "hi"
+"##,
+        &[("module", "")],
+    ),
+    (
+        "fish",
+        r##"function hi
+  set -l name $argv[1]
+  if test -n "$name"
+    echo "hi $name"
+  end
+end
+"##,
+        &[("function", "keyword")],
+    ),
+    (
+        "fsharp",
+        r##"module Demo
+
+let add x y = x + y
+
+[<EntryPoint>]
+let main argv =
+    printfn "%d" (add 1 2)
+    0
+"##,
+        &[("let", "keyword")],
+    ),
+    (
+        "gleam",
+        r##"import gleam/io
+
+pub fn main() {
+  let x = 1 + 2
+  io.println("hi")
+}
+"##,
+        &[("pub", "keyword")],
+    ),
+    (
+        "glsl",
+        r##"#version 450
+layout(location = 0) in vec3 pos;
+void main() {
+  gl_Position = vec4(pos, 1.0);
+}
+"##,
+        &[("void", "type")],
+    ),
+    (
+        "graphql",
+        r##"type User {
+  id: ID!
+  name: String
+}
+query Q($id: ID!) {
+  user(id: $id) { name }
+}
+"##,
+        &[("type", "keyword"), ("User", "type")],
+    ),
+    (
+        "groovy",
+        r##"plugins {
+  id "java"
+}
+def x = 1
+class A {
+  int f(int a) { return a + 1 }
+}
+"##,
+        &[("def", "keyword")],
+    ),
+    (
+        "hcl",
+        r##"resource "aws_s3_bucket" "b" {
+  bucket = "x-${var.name}"
+  count  = 2
+}
+"##,
+        &[("2", "number")],
+    ),
+    (
+        "julia",
+        r##"module Demo
+function f(x::Int)
+    return x + 1
+end
+println("hi $(f(1))")
+end
+"##,
+        &[("function", "keyword")],
+    ),
+    (
+        "kotlin",
+        r##"package a
+
+import b.C
+
+data class P(val x: Int)
+
+fun main() {
+    val p = P(1)
+    println("hi ${p.x}")
+}
+"##,
+        &[("fun", "keyword"), ("main", "function"), ("Int", "type")],
+    ),
+    (
+        "less",
+        r##"@c: #fff;
+.a {
+  color: @c;
+  .b { width: 10px; }
+}
+"##,
+        &[("@c", ""), ("color", "property")],
+    ),
+    (
+        "nix",
+        r##"{ pkgs ? import <nixpkgs> {} }:
+let x = 1; in
+pkgs.mkShell { buildInputs = [ pkgs.hello ]; name = "a"; }
+"##,
+        &[("let", "keyword")],
+    ),
+    (
+        "odin",
+        r##"package main
+
+import "core:fmt"
+
+main :: proc() {
+	x := 1
+	fmt.println("hi", x)
+}
+"##,
+        &[("proc", "keyword")],
+    ),
+    (
+        "prisma",
+        r##"model User {
+  id    Int     @id @default(autoincrement())
+  email String  @unique
+}
+"##,
+        &[("model", "keyword")],
+    ),
+    (
+        "proto",
+        r##"syntax = "proto3";
+package a.b;
+message P {
+  string name = 1;
+  repeated int32 ids = 2;
+}
+service S { rpc Get (P) returns (P); }
+"##,
+        &[("message", "keyword")],
+    ),
+    (
+        "rst",
+        r##"Title
+=====
+
+Some *emphasis* and ``code``.
+
+.. note:: Hello
+"##,
+        &[("Title", "")],
+    ),
+    (
+        "scss",
+        r##"$c: #fff;
+@mixin m($a) { width: $a; }
+.a {
+  color: $c;
+  &:hover { @include m(1px); }
+}
+"##,
+        &[
+            ("$c", "variable"),
+            ("color", "property"),
+            ("@mixin", "keyword"),
+        ],
+    ),
+    (
+        "solidity",
+        r##"pragma solidity ^0.8.0;
+contract A {
+  uint256 public x = 1;
+  function f(uint256 a) public returns (uint256) { return a + x; }
+}
+"##,
+        &[("contract", "keyword")],
+    ),
+    (
+        "starlark",
+        r##"load("@rules_rust//rust:defs.bzl", "rust_library")
+rust_library(
+    name = "a",
+    srcs = glob(["src/**/*.rs"]),
+)
+def f(x):
+    return x + 1
+"##,
+        &[("def", "keyword")],
+    ),
+    (
+        "svelte",
+        r##"<script>
+  let n = 1;
+</script>
+
+{#if n > 0}
+  <button on:click={() => n++}>{n}</button>
+{/if}
+
+<style>
+  button { color: red; }
+</style>
+"##,
+        &[("let", "keyword"), ("button", "tag"), ("color", "property")],
+    ),
+    (
+        "typst",
+        r##"= Title
+
+Some *bold* text with $x + 1$.
+
+#let f(x) = x + 1
+#f(2)
+"##,
+        &[("let", "keyword")],
+    ),
+    (
+        "vue",
+        r##"<script setup lang="ts">
+const n = ref<number>(1)
+</script>
+
+<template>
+  <button @click="n++" :class="n">{{ n }}</button>
+</template>
+
+<style scoped>
+button { color: red; }
+</style>
+"##,
+        &[
+            ("const", "keyword"),
+            ("button", "tag"),
+            ("color", "property"),
+        ],
+    ),
+    (
+        "wgsl",
+        r##"struct V { @location(0) pos: vec3<f32>, }
+@vertex
+fn main(v: V) -> @builtin(position) vec4<f32> {
+  let a = 1.0;
+  return vec4<f32>(v.pos, a);
+}
+"##,
+        &[("struct", "keyword"), ("main", "function")],
+    ),
+    (
+        "dart",
+        r##"void main() {
+  final x = 1;
+  print("hi $x");
+}
+"##,
+        &[("final", "keyword")],
+    ),
+    (
+        "elixir",
+        r##"defmodule A do
+  def f(x), do: x + 1
+end
+"##,
+        &[("defmodule", "")],
+    ),
+    (
+        "scala",
+        r##"object A:
+  def f(x: Int): Int = x + 1
+"##,
+        &[("object", "keyword")],
+    ),
+    (
+        "zig",
+        r##"const std = @import("std");
+pub fn main() void {
+    std.debug.print("hi", .{});
+}
+"##,
+        &[("const", "keyword")],
+    ),
+    (
+        "markdown",
+        r##"# Title
+
+Some *emphasis* and `code`.
+"##,
+        &[("# Title\n", "title")],
+    ),
+];
+
+#[test]
+fn modern_languages_are_highlighted() {
+    let mut bad = Vec::new();
+    for l in nex_core::lang::LANGUAGES {
+        if l.lang_type != nex_core::LangType::EXTERNAL || l.name == "http" {
+            continue;
+        }
+        let Some(g) = grammars::for_npp_language(l, None) else {
+            bad.push(format!("{}: no grammar", l.name));
+            continue;
+        };
+        let Some((_, text, parts)) = MODERN.iter().find(|m| m.0 == g.name) else {
+            bad.push(format!("{}: no sample", g.name));
+            continue;
+        };
+        let mut reg = Registry::new();
+        let config = reg.builtin(g.name).unwrap();
+        let mut doc = DocSyntax::new(&mut reg, config);
+        doc.set_text(text.to_string());
+        let spans = doc.highlights(&mut reg, 0..text.len(), &|_| true);
+        let spans = spans_text(&reg, text, &spans);
+        for (part, capture) in *parts {
+            if !spans
+                .iter()
+                .any(|s| s.0 == *part && s.1.starts_with(capture))
+            {
+                bad.push(format!("{}: {part} is no {capture}: {spans:?}", g.name));
+            }
+        }
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&(g.language)()).unwrap();
+        let tree = parser.parse(text, None).unwrap();
+        for e in errors::check(g.name, &tree, text) {
+            let near = &text[e.range.clone()];
+            bad.push(format!("{}: {near:?}: {}", g.name, e.message()));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
