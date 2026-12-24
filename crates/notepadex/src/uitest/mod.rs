@@ -28,9 +28,10 @@
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
 //! - `motion` turns the animations off, and looks for any left.
+//! - `note_links` renames notes, and their links follow.
+//! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
-//! - `note_links` renames notes, and their links follow.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `session` types in a large document while the session is stored.
@@ -80,6 +81,7 @@ mod many;
 mod menus;
 mod motion;
 mod note_links;
+mod pdf;
 mod plugin_popups;
 mod project;
 mod raster;
