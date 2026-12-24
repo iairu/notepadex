@@ -41,4 +41,4 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
 | Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX has 70 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on four: a phone and tablet app of its own, syncing more than the open documents between devices (synced folders came after this count, for the desktop), pen input and audio recordings in notes, and giving screen readers the whole document.
+NotepadEX has 70 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on four: a phone and tablet app of its own, syncing more than the open documents between devices (synced folders came after this count, for the desktop), pen input and audio recordings in notes, and giving screen readers the whole document (they get it since this count, in the web app too).
