@@ -110,6 +110,13 @@ impl Model {
         out
     }
 
+    /// Adds the widgets it shows to `out`.
+    fn lead_to(&self, out: &mut Vec<String>) {
+        self.state.values().for_each(|v| find_refs(v, out));
+        let shown = self.outputs.iter().filter_map(Output::widget);
+        out.extend(shown.map(String::from));
+    }
+
     fn take(&mut self, data: &Value, buffers: Vec<Vec<u8>>) {
         self.rev += 1;
         if let Some(o) = data["state"].as_object() {
@@ -118,7 +125,12 @@ impl Model {
                 self.state.insert(k.clone(), v.clone());
                 if k == "outputs" {
                     let list = v.as_array().into_iter().flatten();
-                    self.outputs = list.filter_map(Output::from_json).collect();
+                    // (joined as they are shown: `append_stdout` adds a stream
+                    // of its own each time)
+                    self.outputs.clear();
+                    for o in list.filter_map(Output::from_json) {
+                        output::push(&mut self.outputs, o);
+                    }
                 }
             }
         }
@@ -298,6 +310,24 @@ impl Widgets {
         self.queue.clear();
     }
 
+    /// Forgets the widgets of kernels that are gone, except those that
+    /// `shown` leads to. (A kernel that runs still has its own, and may show
+    /// them again.)
+    pub fn keep(&mut self, shown: Vec<String>) {
+        let mut keep = HashSet::new();
+        let mut todo = shown;
+        while let Some(id) = todo.pop() {
+            if !keep.insert(id.clone()) {
+                continue;
+            }
+            if let Some(m) = self.models.get(&id) {
+                m.lead_to(&mut todo);
+            }
+        }
+        self.models.retain(|id, m| m.live || keep.contains(id));
+        self.closed.retain(|id| keep.contains(id));
+    }
+
     /// `jslink`: the values tied to `key` of widget `id` follow it.
     fn follow(&mut self, id: &str, key: &str) {
         let at = (id.to_string(), key.to_string());
@@ -419,14 +449,7 @@ impl Widgets {
             let Some(m) = self.models.get(&id).filter(|_| !state.contains_key(&id)) else {
                 continue;
             };
-            for v in m.state.values() {
-                find_refs(v, &mut todo);
-            }
-            todo.extend(
-                m.outputs
-                    .iter()
-                    .filter_map(|o| o.widget().map(String::from)),
-            );
+            m.lead_to(&mut todo);
             let mut kept = json!({
                 "model_module": m.text("_model_module"),
                 "model_module_version": m.text("_model_module_version"),

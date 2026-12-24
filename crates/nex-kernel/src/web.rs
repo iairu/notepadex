@@ -104,6 +104,12 @@ impl WebServer {
         .map_err(|e| format!("{}: {e}", self.label()))
     }
 
+    /// How many kernels it runs, whoever started them.
+    pub fn running(&self) -> Result<usize, String> {
+        let list = self.ask("GET", "/api/kernels", None)?;
+        Ok(list.as_array().map_or(0, Vec::len))
+    }
+
     /// The kernels the server can start.
     pub fn kernels(&self) -> Result<Vec<KernelSpec>, String> {
         let v = self.ask("GET", "/api/kernelspecs", None)?;
@@ -166,9 +172,16 @@ impl Process for Remote {
     }
 
     fn end(&mut self, _asked: bool) {
-        let _ = self
-            .server
-            .ask("DELETE", &format!("/api/kernels/{}", self.id), None);
+        let path = format!("/api/kernels/{}", self.id);
+        for _ in 0..5 {
+            match self.server.ask("DELETE", &path, None) {
+                // it cannot while it starts a kernel that crashed again
+                Err(e) if e.contains("the server answered 5") => {
+                    std::thread::sleep(Duration::from_secs(1))
+                }
+                _ => return,
+            }
+        }
     }
 }
 

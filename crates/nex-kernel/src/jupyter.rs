@@ -7,12 +7,13 @@
 //! ([`crate::remote`]) and of a Jupyter server ([`crate::web`]) are reached
 //! in other ways.
 
-use crate::kernel::{no_window, sigint, Cmd, Emit, Event, Tail};
+use crate::kernel::{no_window, Cmd, Emit, Event, Tail};
 use crate::output::Output;
+use crate::watch::Watch;
 use crate::widgets::Comm;
 use crate::zmtp::{Socket, SocketType};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::net::{SocketAddr, TcpListener};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -296,6 +297,7 @@ pub(crate) fn reason(what: &str, status: Option<String>, tail: &str) -> String {
 /// A kernel's process on this computer.
 struct Local {
     child: Child,
+    watch: Watch,
     tail: Tail,
     interrupt_message: bool,
 }
@@ -306,7 +308,7 @@ impl Process for Local {
     }
 
     fn interrupt(&mut self) -> bool {
-        !self.interrupt_message && !cfg!(windows) && sigint(self.child.id())
+        !self.interrupt_message && self.watch.interrupt(self.child.id())
     }
 
     fn why(&mut self, what: &str) -> String {
@@ -323,7 +325,7 @@ impl Process for Local {
             }
         }
         if !self.stopped() {
-            let _ = self.child.kill();
+            self.watch.kill(&mut self.child);
             let _ = self.child.wait();
         }
     }
@@ -362,7 +364,7 @@ pub(crate) fn run(
         std::process::id(),
         random_hex(4)
     ));
-    if let Err(e) = std::fs::write(&file, conn.to_string()) {
+    if let Err(e) = write_private(&file, &conn.to_string()) {
         return died(format!("Cannot write the kernel's connection file: {e}"));
     }
     let _cleanup = RemoveOnDrop(file.clone());
@@ -380,16 +382,19 @@ pub(crate) fn run(
         cmd.current_dir(d);
     }
     no_window(&mut cmd);
+    let mut watch = Watch::new(&mut cmd);
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => return died(format!("Cannot start the kernel ({}): {e}", args[0])),
     };
+    watch.started();
     let tail = Tail::default();
     if let Some(err) = child.stderr.take() {
         tail.follow(err);
     }
     let mut process = Local {
         child,
+        watch,
         tail,
         interrupt_message,
     };
@@ -457,6 +462,26 @@ struct Asked {
     execs: HashMap<String, u64>,
     /// The comm messages being handled.
     comms: HashSet<String>,
+    /// The comm messages in `execs`, oldest first: a slider that is dragged
+    /// sends thousands, so only the last ones stay.
+    recent: VecDeque<String>,
+}
+
+/// How many comm messages keep the run they belong to.
+const RECENT: usize = 1000;
+
+impl Asked {
+    /// Remembers comm message `id`, sent for run `exec`.
+    fn comm(&mut self, id: String, exec: u64) {
+        self.execs.insert(id.clone(), exec);
+        self.comms.insert(id.clone());
+        self.recent.push_back(id);
+        if self.recent.len() > RECENT {
+            if let Some(old) = self.recent.pop_front() {
+                self.execs.remove(&old);
+            }
+        }
+    }
 }
 
 /// Speaks to a kernel until it stops or is shut down.
@@ -517,10 +542,7 @@ pub(crate) fn serve(link: Link, emit: Emit) {
             }) => {
                 let content = json!({"comm_id": id, "data": data});
                 match wire.send(Chan::Shell, "comm_msg", content, &buffers) {
-                    Some(id) => {
-                        asked.execs.insert(id.clone(), exec);
-                        asked.comms.insert(id);
-                    }
+                    Some(id) => asked.comm(id, exec),
                     None => emit.send(Event::CommDone),
                 }
             }
@@ -566,6 +588,13 @@ pub(crate) fn serve(link: Link, emit: Emit) {
                         password: m.content["password"].as_bool().unwrap_or(false),
                     });
                 }
+            }
+            // a Jupyter server says so when its kernel crashed: it starts
+            // another one, or gives up
+            In::IoPub(m) if crashed(&m) => {
+                let message = process.why("stopped");
+                emit.send(Event::Died { message });
+                return process.end(false);
             }
             In::IoPub(m) => {
                 if !ready && replied {
@@ -685,6 +714,11 @@ fn iopub_message(emit: &Emit, asked: &mut Asked, m: Message) {
     }
 }
 
+fn crashed(m: &Message) -> bool {
+    let state = m.content["execution_state"].as_str();
+    m.msg_type == "status" && matches!(state, Some("restarting" | "autorestarting" | "dead"))
+}
+
 /// The name `update_display` changes an output by.
 fn display_of(content: &Value) -> Option<String> {
     let id = &content["transient"]["display_id"];
@@ -770,6 +804,17 @@ fn iso_now() -> String {
         rem % 60,
         d.subsec_micros()
     )
+}
+
+/// Writes a file only this user can read: whoever has the key in it can run
+/// code in the kernel.
+fn write_private(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(path)?.write_all(text.as_bytes())
 }
 
 struct RemoveOnDrop(PathBuf);

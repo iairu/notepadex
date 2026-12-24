@@ -27,13 +27,17 @@ max(values)</code></pre>
 <p>The kernel of a file on an SSH server, in a dev container or in WSL runs there; see <a href="#servers">Servers and containers</a>.</p>
 <p><b>Interrupt Kernel</b> stops code that takes too long, <b>Restart Kernel</b> starts with empty variables, and <b>Shut Down Kernel</b> ends it.</p>
 
+<h2 id="python-environment" data-en>The project's Python environment</h2>
+<p>Notebooks and Python cells run in the environment that the status bar shows: the project's <code>.venv</code> or <code>venv</code> folder when there is one, or <a href="/docs/code/language-servers/#python">another one you pick or link</a>. With ipykernel installed in it, that is a Jupyter kernel. Without, it is the built-in REPL with the environment's packages; run <code>pip install ipykernel</code> in the environment and restart the kernel for plots, tables and widgets.</p>
+<p>Picking another environment stops the kernel, and the next cell you run starts one in the new environment. A notebook that names a kernel of its own, other than <code>python3</code>, gets that one when it is installed. <b>Run &gt; Select Kernel…</b> lists them all.</p>
+
 <h2>Output</h2>
 <ul>
 <li>Plots and other pictures show under the cell. <b>Run &gt; Open Pictures of Cell</b> opens them in the image viewer.</li>
 <li>Tables, such as a pandas DataFrame, show as tables. Click a column's name to sort by it, and <b>Open as CSV</b> to work on the table in a tab of its own.</li>
 <li>Markdown, HTML text and LaTeX formulas show formatted.</li>
 <li>Interactive web pages, such as Plotly and Bokeh charts, have a button that opens them in your browser. That runs the scripts in them, so use it only for notebooks you trust.</li>
-<li>A long output shows its first rows. Click the row that says how many more there are to see all of it.</li>
+<li>A long output shows its first rows. Click the row that says how many more there are to see all of it. Of a cell that prints without end, the first 20 MB are kept.</li>
 <li><b>Clear Outputs</b> takes the outputs away.</li>
 </ul>
 
@@ -48,7 +52,7 @@ interact(lambda x: x * x, x=(0, 20))</code></pre>
 <p>Widgets need a Jupyter kernel with ipywidgets installed. Saving the notebook keeps how they look; run their cell again to use them. Widgets that bring their own JavaScript, such as ipympl and anywidget, need Jupyter in a browser.</p>
 
 <h2 id="servers" data-en>Servers and containers</h2>
-<p>Open a file or folder on an <a href="/docs/files/sftp/">SSH server</a>, in a <a href="/docs/code/dev-containers/">dev container</a> or in <a href="/docs/code/wsl/">WSL</a>, and its code runs there, in the file's folder. A <code>.venv</code> of the project comes first, then the kernels Jupyter has there. The server needs Python 3.</p>
+<p>Open a file or folder on an <a href="/docs/files/sftp/">SSH server</a>, in a <a href="/docs/code/dev-containers/">dev container</a> or in <a href="/docs/code/wsl/">WSL</a>, and its code runs there, in the file's folder. A virtual environment of the project comes first, then the kernels Jupyter has there. The server needs Python 3.</p>
 <p>To use a Jupyter server that is already running (JupyterLab, Notebook or JupyterHub):</p>
 <ol>
 <li>Choose <b>Run &gt; Select Kernel…</b>.</li>
