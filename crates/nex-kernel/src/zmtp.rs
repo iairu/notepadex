@@ -39,13 +39,35 @@ pub struct Socket {
 impl Socket {
     /// Connects to `addr` and greets the peer as a `kind` socket.
     pub fn connect(addr: SocketAddr, kind: SocketType, timeout: Duration) -> io::Result<Socket> {
+        Socket::connect_as(addr, kind, b"", timeout)
+    }
+
+    /// [`Socket::connect`] with a routing identity: a kernel asks for input
+    /// on its stdin channel under the identity the code came from on its
+    /// shell channel, so both have to be the same.
+    pub fn connect_as(
+        addr: SocketAddr,
+        kind: SocketType,
+        identity: &[u8],
+        timeout: Duration,
+    ) -> io::Result<Socket> {
         let stream = TcpStream::connect_timeout(&addr, timeout)?;
         stream.set_nodelay(true)?;
-        Socket::handshake(stream, kind, timeout)
+        Socket::handshake_as(stream, kind, identity, timeout)
     }
 
     /// Greets the peer over a connected stream (also for tests).
     pub fn handshake(stream: TcpStream, kind: SocketType, timeout: Duration) -> io::Result<Socket> {
+        Socket::handshake_as(stream, kind, b"", timeout)
+    }
+
+    /// [`Socket::handshake`] with a routing identity.
+    pub fn handshake_as(
+        stream: TcpStream,
+        kind: SocketType,
+        identity: &[u8],
+        timeout: Duration,
+    ) -> io::Result<Socket> {
         stream.set_read_timeout(Some(timeout))?;
         let mut s = Socket { stream };
         s.stream.write_all(&greeting())?;
@@ -70,7 +92,7 @@ impl Socket {
         let mut props = Vec::new();
         property(&mut props, "Socket-Type", kind.name().as_bytes());
         if kind == SocketType::Dealer {
-            property(&mut props, "Identity", b"");
+            property(&mut props, "Identity", identity);
         }
         s.send_command("READY", &props)?;
         // the peer's READY (or ERROR)

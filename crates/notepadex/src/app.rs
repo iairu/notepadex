@@ -5146,6 +5146,7 @@ impl App {
             doc.sel = live_sel;
             self.tabs[index].split.saved_sel = Some(sel);
         }
+        crate::repl::overlay(self, ui, index);
         if live {
             crate::ink::overlay(self, ui, index);
             #[cfg(not(target_arch = "wasm32"))]
