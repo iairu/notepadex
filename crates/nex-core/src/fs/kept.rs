@@ -78,7 +78,10 @@ mod tests {
             .collect();
         assert_eq!(
             names,
-            [("lang".to_string(), true), ("theme.json".to_string(), false)]
+            [
+                ("lang".to_string(), true),
+                ("theme.json".to_string(), false)
+            ]
         );
         k.remove(Path::new("/x/a"));
         assert_eq!(k.kind(Path::new("/x/a")), None);

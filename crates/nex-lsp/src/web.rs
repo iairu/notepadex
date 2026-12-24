@@ -88,7 +88,10 @@ pub fn start_built_in(conn: u64, keywords: Option<Keywords>, inbound: impl Fn(In
         }),
         keywords,
     );
-    WORKERS.with(|w| w.borrow_mut().insert(conn, Running::BuiltIn(Box::new(engine))));
+    WORKERS.with(|w| {
+        w.borrow_mut()
+            .insert(conn, Running::BuiltIn(Box::new(engine)))
+    });
 }
 
 pub fn post(conn: u64, message: &Value) -> io::Result<()> {

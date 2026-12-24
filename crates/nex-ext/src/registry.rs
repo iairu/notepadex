@@ -175,8 +175,9 @@ mod tests {
 
     #[test]
     fn addresses() {
-        assert!(search_url("c# é", Some(Provides::IconThemes))
-            .ends_with("/extensions?max_schema_version=1&filter=c%23%20%C3%A9&provides=icon-themes"));
+        assert!(search_url("c# é", Some(Provides::IconThemes)).ends_with(
+            "/extensions?max_schema_version=1&filter=c%23%20%C3%A9&provides=icon-themes"
+        ));
         assert!(download_url("dracula")
             .unwrap()
             .contains("/extensions/dracula/download?min_schema_version=0&"));

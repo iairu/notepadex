@@ -27,7 +27,10 @@ pub async fn load() {
     };
     let mut store = nex_ext::Store::in_browser(Default::default());
     for archive in stored.iter() {
-        let bytes = archive.dyn_into::<Uint8Array>().unwrap_or_default().to_vec();
+        let bytes = archive
+            .dyn_into::<Uint8Array>()
+            .unwrap_or_default()
+            .to_vec();
         if let Err(e) = store.put_archive(&bytes) {
             web_sys::console::warn_1(&format!("NotepadEX: an extension is left out: {e}").into());
         }
