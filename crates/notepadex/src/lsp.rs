@@ -272,18 +272,24 @@ pub fn language_name_for_extension(name: &str) -> String {
 pub fn status_text(app: &App) -> String {
     let index = app.active.min(app.tabs.len() - 1);
     let language = language_of(app, index);
-    if let Some(n) = &app.lsp.native {
-        if let Some(state) = n.states.get(&app.tabs[index].id) {
-            if let Some(s) = describe(state, &n.progress) {
-                let problems = match crate::lsp_features::problem_counts(app) {
-                    Some((e, w)) => format!("    \u{2716} {e}  \u{26A0} {w}"),
-                    None => String::new(),
-                };
-                return format!("{}    {s}{problems}", language.long_name);
-            }
+    let server = app.lsp.native.as_ref().and_then(|n| {
+        let state = n.states.get(&app.tabs[index].id)?;
+        describe(state, &n.progress)
+    });
+    #[cfg(not(target_arch = "wasm32"))]
+    let built = crate::build_errors::any(app);
+    #[cfg(target_arch = "wasm32")]
+    let built = false;
+    let mut text = language.long_name.to_string();
+    if let Some(s) = &server {
+        text.push_str(&format!("    {s}"));
+    }
+    if server.is_some() || built {
+        if let Some((e, w)) = crate::lsp_features::problem_counts(app) {
+            text.push_str(&format!("    \u{2716} {e}  \u{26A0} {w}"));
         }
     }
-    language.long_name.to_string()
+    text
 }
 
 /// The Language menu shows the tab's language checked.
