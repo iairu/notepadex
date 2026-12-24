@@ -7,7 +7,8 @@
 //! external agents when their sessions start.
 //!
 //! Agent Settings > MCP servers adds, turns off and removes them; they
-//! are kept in `agent.json` as `contextServers`.
+//! are kept in `agent.json` as `contextServers`, without their keys
+//! ([`super::keep`]).
 
 use super::rpc::{Incoming, Peer};
 use serde_json::{json, Value};
@@ -25,6 +26,8 @@ pub struct ServerConfig {
     pub command: String,
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
+    /// The keys among these that are kept apart (see [`super::keep`]).
+    pub saved: super::keep::Saved,
     pub enabled: bool,
 }
 
@@ -35,26 +38,25 @@ impl ServerConfig {
         if name.is_empty() || command.is_empty() {
             return None;
         }
+        let mut saved = Vec::new();
+        let args = super::keep::read_args(&v["args"], &mut saved);
+        let env = super::keep::read_env(&v["env"], &mut saved);
         Some(ServerConfig {
             name,
             command,
-            args: strings(&v["args"]),
-            env: env_of(&v["env"]),
+            args,
+            env,
+            saved,
             enabled: v["enabled"].as_bool().unwrap_or(true),
         })
     }
 
     pub fn to_json(&self) -> Value {
-        let env: serde_json::Map<String, Value> = self
-            .env
-            .iter()
-            .map(|(k, v)| (k.clone(), json!(v)))
-            .collect();
         json!({
             "name": self.name,
             "command": self.command,
-            "args": self.args,
-            "env": env,
+            "args": super::keep::args_json(&self.args, &self.saved),
+            "env": super::keep::env_json(&self.env, &self.saved),
             "enabled": self.enabled,
         })
     }
@@ -563,6 +565,7 @@ mod tests {
             command: "npx".into(),
             args: vec!["-y".into(), "@modelcontextprotocol/server-github".into()],
             env: vec![("GITHUB_TOKEN".into(), "x".into())],
+            saved: Vec::new(),
             enabled: false,
         };
         assert_eq!(ServerConfig::from_json(&c.to_json()), Some(c.clone()));

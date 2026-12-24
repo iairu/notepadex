@@ -262,3 +262,16 @@ fn damaged_files_do_not_crash() {
         }
     }
 }
+
+/// Found by the damaged files (crates/nex-damaged): each table in another
+/// doubled the time.
+#[test]
+fn tables_in_tables_of_a_formula() {
+    let deep = 60;
+    let html = format!(
+        "<math>{}<mi>x</mi>{}</math>",
+        "<mtable><mtr><mtd>".repeat(deep),
+        "</mtd></mtr></mtable>".repeat(deep)
+    );
+    import(html.as_bytes(), Format::Html).unwrap();
+}

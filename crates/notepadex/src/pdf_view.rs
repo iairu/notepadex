@@ -355,7 +355,8 @@ pub fn page_text(pdf: &Pdf, index: usize) -> PageText {
         interpreter_settings(),
     );
     let mut dev = TextDevice { runs: Vec::new() };
-    interpret_page(page, &mut ctx, &mut dev);
+    // (hayro fails on some damaged files: the page has the text until there)
+    nex_core::panics::quietly(|| interpret_page(page, &mut ctx, &mut dev));
     glyphs_of(dev.runs)
 }
 
@@ -422,17 +423,20 @@ pub fn render_page(pdf: &Pdf, index: usize, scale: f32) -> Option<egui::ColorIma
     let (w, h) = page.render_dimensions();
     let longest = w.max(h).max(1.0);
     let scale = scale.min(MAX_SIDE as f32 / longest).max(0.01);
-    let pix = hayro::render(
-        page,
-        &hayro::RenderCache::new(),
-        &interpreter_settings(),
-        &hayro::RenderSettings::default(),
-        &hayro::PixmapSettings {
-            x_scale: scale,
-            y_scale: scale,
-            bg_color: hayro::vello_cpu::color::palette::css::WHITE,
-        },
-    );
+    // (hayro fails on some damaged files)
+    let pix = nex_core::panics::quietly(|| {
+        hayro::render(
+            page,
+            &hayro::RenderCache::new(),
+            &interpreter_settings(),
+            &hayro::RenderSettings::default(),
+            &hayro::PixmapSettings {
+                x_scale: scale,
+                y_scale: scale,
+                bg_color: hayro::vello_cpu::color::palette::css::WHITE,
+            },
+        )
+    })?;
     let size = [pix.width() as usize, pix.height() as usize];
     if size[0] == 0 || size[1] == 0 {
         return None;

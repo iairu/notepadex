@@ -67,7 +67,11 @@ static STORE: LazyLock<Mutex<Store>> = LazyLock::new(Default::default);
 const RECHECK: Duration = Duration::from_secs(1);
 
 fn file() -> PathBuf {
-    crate::app::local_config_dir().join("trust.json")
+    #[cfg(not(target_arch = "wasm32"))]
+    let dir = crate::app::local_config_dir();
+    #[cfg(target_arch = "wasm32")]
+    let dir = crate::app::config_dir();
+    dir.join("trust.json")
 }
 
 fn parse(text: &str) -> Answers {
