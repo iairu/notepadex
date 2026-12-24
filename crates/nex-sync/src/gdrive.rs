@@ -16,6 +16,7 @@ use crate::store::{not_found, FileMeta};
 use serde_json::{json, Value};
 
 const API: &str = "https://www.googleapis.com/drive/v3/files";
+const CHANGES: &str = "https://www.googleapis.com/drive/v3/changes";
 const UPLOAD: &str = "https://www.googleapis.com/upload/drive/v3/files";
 const FIELDS: &str = "id,name,version,size,appProperties,md5Checksum";
 const HASH_PROPERTY: &str = "nexHash";
@@ -156,6 +157,53 @@ pub(crate) async fn list<P: Platform>(
             _ => return Ok(files),
         }
     }
+}
+
+/// Where the changes made from now on begin.
+pub(crate) async fn start_token<P: Platform>(
+    platform: &P,
+    token: &str,
+) -> Result<String, SyncError> {
+    let response = call(
+        platform,
+        token,
+        "GET",
+        format!("{CHANGES}/startPageToken"),
+        None,
+        Vec::new(),
+    )
+    .await?;
+    if response.status != 200 {
+        return Err(fail(&response));
+    }
+    parse(&response.body)?["startPageToken"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(not_found)
+}
+
+/// Where the next changes begin if there were none since `since`; `None`
+/// when there were.
+pub(crate) async fn unchanged<P: Platform>(
+    platform: &P,
+    token: &str,
+    since: &str,
+) -> Result<Option<String>, SyncError> {
+    let url = format!(
+        "{CHANGES}?spaces=appDataFolder&pageSize=1&pageToken={}&fields={}",
+        percent_encode(since),
+        percent_encode("newStartPageToken,nextPageToken,changes(fileId)"),
+    );
+    let response = call(platform, token, "GET", url, None, Vec::new()).await?;
+    if response.status != 200 {
+        return Err(fail(&response));
+    }
+    let value = parse(&response.body)?;
+    let none = value["changes"].as_array().is_some_and(Vec::is_empty);
+    Ok(value["newStartPageToken"]
+        .as_str()
+        .filter(|_| none)
+        .map(str::to_owned))
 }
 
 /// The current state of one file; `None` when it is gone.

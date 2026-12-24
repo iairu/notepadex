@@ -15,8 +15,15 @@
 //! application (desktop: "Mobile and desktop applications"; web: "Single-page
 //! application").
 
-use crate::{Action, Client, DocId, Platform, SessionId, SessionInfo, Status, SyncEngine};
+use crate::{
+    Action, Client, DocId, FolderInfo, LocalFolder, Platform, SessionId, SessionInfo, Status,
+    SyncEngine,
+};
 
+#[cfg(not(target_arch = "wasm32"))]
+mod disk;
+#[cfg(not(target_arch = "wasm32"))]
+pub use disk::DiskFolders;
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
 #[cfg(not(target_arch = "wasm32"))]
@@ -121,6 +128,20 @@ pub enum Command {
     SetSettingScope {
         scope: Vec<String>,
     },
+    /// [`SyncEngine::set_folders`].
+    SetFolders {
+        folders: Vec<LocalFolder>,
+        device: String,
+    },
+    /// [`SyncEngine::remove_folder`].
+    RemoveFolder {
+        id: String,
+    },
+    /// [`SyncEngine::answer_folder`].
+    AnswerFolder {
+        id: String,
+        delete: bool,
+    },
     /// The beginning of these documents: answered by [`Event::Previews`].
     Preview {
         docs: Vec<DocId>,
@@ -141,6 +162,8 @@ pub enum Event {
     /// After a sync without error: the sessions in the cloud
     /// ([`SyncEngine::sessions`]).
     Sessions(Vec<SessionInfo>),
+    /// After a sync: the synced folders ([`SyncEngine::folders`]).
+    Folders(Vec<FolderInfo>),
     /// The beginning of documents a [`Command::Preview`] asked for.
     Previews(Vec<(DocId, String)>),
     /// Sent after every batch of commands.
@@ -227,6 +250,9 @@ pub(crate) async fn handle<P: Platform>(
             Command::SetSetting { name, bytes } => engine.set_setting(&name, bytes),
             Command::ForgetSetting { name } => engine.forget_setting(&name),
             Command::SetSettingScope { scope } => engine.set_setting_scope(scope),
+            Command::SetFolders { folders, device } => engine.set_folders(folders, &device),
+            Command::RemoveFolder { id } => engine.remove_folder(&id),
+            Command::AnswerFolder { id, delete } => engine.answer_folder(&id, delete),
             Command::Preview { docs } => {
                 let previews = engine.preview(platform, &docs, PREVIEW_BYTES).await;
                 events.push(Event::Previews(previews));
@@ -243,6 +269,7 @@ pub(crate) async fn handle<P: Platform>(
         if report.error.is_none() && engine.documents() {
             events.push(Event::Sessions(engine.sessions()));
         }
+        events.push(Event::Folders(engine.folders()));
     }
     events.push(Event::Status(engine.status()));
     let after = engine.state_json();

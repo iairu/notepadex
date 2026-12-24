@@ -211,6 +211,10 @@ impl App {
         if crate::compare::run_beside(self, ctx, id) {
             return;
         }
+        // Copy, Paste... in the CSV table
+        if crate::csv_view::command(self, ctx, id) {
+            return;
+        }
         // Find, Go To, Undo... in a file too large to load, and the
         // commands that need its whole text
         let asked = id;

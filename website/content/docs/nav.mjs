@@ -10,7 +10,7 @@ export const sections = [
   { slug: "files", pages: ["workspace-and-projects", "sessions-and-backup", "local-history", "monitoring", "log-viewer", "data-tree", "csv-tables", "hex-editor", "huge-files", "password-protected-files", "sftp", "image-and-pdf-viewers", "markdown-preview", "note-properties-and-queries", "tasks-and-kanban", "excalidraw-and-drawio", "umlet-diagrams", "printing", "word-epub-and-html", "windows-and-tabs"] },
   { slug: "notes", pages: ["linked-notes-and-graph", "daily-notes-and-templates", "live-markdown", "handwriting-and-recordings", "canvas"] },
   { slug: "ai", pages: ["agent-panel", "inline-assist-and-completions"] },
-  { slug: "sync", pages: ["collaboration", "dropbox-sync", "google-drive-onedrive", "synced-sessions", "settings-sync", "own-dropbox-app"] },
+  { slug: "sync", pages: ["collaboration", "dropbox-sync", "google-drive-onedrive", "synced-sessions", "synced-folders", "settings-sync", "own-dropbox-app"] },
   { slug: "integrations", pages: ["claude-mcp", "mcp-clients", "gist-and-webhooks", "web-clipper", "context-servers"] },
   { slug: "extensions", pages: ["notepad-plus-plus-plugins", "notepadex-plugins", "zed-extensions", "themes-and-icon-themes", "slash-commands", "lua-scripts"] },
   { slug: "customize", pages: ["preferences", "dark-mode-and-styles", "title-bar-and-palette", "toolbar-and-tab-bar", "keyboard-shortcuts", "settings-json", "settings-profiles", "fonts", "interface-language", "accessibility"] },

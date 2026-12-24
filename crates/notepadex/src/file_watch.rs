@@ -381,6 +381,11 @@ fn looks_at(app: &App, i: usize) -> bool {
 /// that is a question: the other files wait for the answer.
 fn react(app: &mut App, i: usize, change: Change, detect: Detection) -> bool {
     let (id, dirty) = (app.tabs[i].id, app.tabs[i].doc.is_dirty());
+    // what another device changed in a synced folder is no surprise
+    #[cfg(not(target_arch = "wasm32"))]
+    if change == Change::Modified && crate::cloud::file_changed(app, i) {
+        return true;
+    }
     let ask = match change {
         Change::None => return true,
         Change::Modified if detect.silent && !dirty => {
