@@ -522,11 +522,14 @@ impl Live {
             can_edit: true,
             internet: false,
             relay: c.relay.clone(),
+            lifetime: Duration::ZERO, // (of no meaning: see below)
         };
         let setup = crate::hub::Setup {
             name: &self.name,
             can_edit: true,
             secret: c.keys.secret,
+            // a channel's invitation is its key for good
+            lifetime: None,
             port: c.port(),
             channel: Some(c.keys.seal),
         };
@@ -680,7 +683,9 @@ impl Live {
                 | Event::Terminal
                 | Event::Output(_)
                 | Event::Watches(_)
-                | Event::Typed(..) => {}
+                | Event::Typed(..)
+                | Event::Knocked(_)
+                | Event::Waiting => {}
             }
         }
         if self.is_hub() {

@@ -203,6 +203,7 @@ pub const STORES: &[Store] = &[
             ("others_can_edit", "others_can_edit", Bool, "The others can edit a document you share"),
             ("internet", "internet", Bool, "Share over the internet, through a relay"),
             ("relay", "relay", Text, "The address of the relay"),
+            ("invitation_minutes", "invitation_minutes", Kind::Numbers(&[15, 60, 480, 1440]), "How long an invitation lets people in, in minutes"),
         ],
         reload: |a, _| a.collab.reload_settings(),
         private: true,

@@ -40,7 +40,7 @@ use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 use unicode_normalization::UnicodeNormalization as _;
 
-const FOLDER: &str = "folders";
+pub(super) const FOLDER: &str = "folders";
 const VERSION: &str = "v1";
 const MANIFEST: &str = "folder.json";
 const FILES: &str = "files";
@@ -177,6 +177,9 @@ struct Index {
     /// When the folder was seen in the cloud (or put there) first.
     #[serde(default)]
     created: Option<u64>,
+    /// The key the hashes were made with, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    key: Option<String>,
     files: BTreeMap<String, Agreed>,
 }
 
@@ -267,7 +270,7 @@ fn mergeable(bytes: &[u8]) -> bool {
 }
 
 /// "a/plan.md" becomes "a/plan (conflicted copy, device).md".
-fn copy_name(path: &str, device: &str, n: usize) -> String {
+pub(super) fn copy_name(path: &str, device: &str, n: usize) -> String {
     let (folder, name) = match path.rsplit_once('/') {
         Some((folder, name)) => (format!("{folder}/"), name),
         None => (String::new(), path),
@@ -295,6 +298,14 @@ impl Folders {
         self.names.clear();
         self.removing.clear();
         self.sync.clear();
+    }
+
+    /// Forgets the cloud, but not what the user asked for: the account
+    /// stays the same.
+    pub fn forget_listing(&mut self) {
+        let removing = std::mem::take(&mut self.removing);
+        self.forget_cloud();
+        self.removing = removing;
     }
 
     /// Files that wait for the next round.
@@ -470,6 +481,9 @@ impl SyncEngine {
                     &loaded
                 }
             };
+            if index.key.as_deref() != self.store.key_id() {
+                continue;
+            }
             for file in index.files.values().filter(|f| f.hash == hash) {
                 let its = file.path.rsplit('/').next().unwrap_or_default();
                 if clean_name(its) != name {
@@ -500,6 +514,51 @@ impl SyncEngine {
                 since: folder.since,
                 ..Index::default()
             })
+    }
+
+    /// Encryption was turned on or off since the index was written: finds
+    /// the hashes of the same contents as they are now. A file that is not
+    /// in the cloud, or whose agreed content is not known, is forgotten: it
+    /// is compared from scratch, which deletes nothing. True when the index
+    /// changed.
+    fn carry_index(
+        &self,
+        host: &dyn FolderHost,
+        folder: &LocalFolder,
+        index: &mut Index,
+        now: u64,
+    ) -> bool {
+        if index.key.as_deref() == self.store.key_id() {
+            return false;
+        }
+        let was_plain = index.key.is_none();
+        index.key = self.store.key_id().map(str::to_owned);
+        let remote = self.folders.remote.get(&folder.id);
+        for (k, mut agreed) in std::mem::take(&mut index.files) {
+            if !remote.is_some_and(|r| r.files.contains_key(&k)) {
+                continue;
+            }
+            let is_it = |b: &Vec<u8>| !was_plain || self.content_hash(b) == agreed.hash;
+            let kept = agreed.content.as_ref();
+            let kept = kept.and_then(|c| host.kept(&folder.id, c)).filter(is_it);
+            let bytes = kept.or_else(|| {
+                if !was_plain {
+                    return None;
+                }
+                let (_, bytes) = host.read(&folder.root, &agreed.path).ok()?;
+                Some(bytes).filter(is_it)
+            });
+            let Some(bytes) = bytes else { continue };
+            agreed.hash = self.cloud_hash(&bytes);
+            agreed.rev = String::new();
+            if agreed.modified_ns / 1_000_000 + RACY_MS >= agreed.at {
+                // It may have changed since without a new time.
+                (agreed.size, agreed.modified_ns) = (0, 0);
+            }
+            agreed.at = now;
+            index.files.insert(k, agreed);
+        }
+        true
     }
 
     /// Brings the synced folders to the same state here and in the cloud,
@@ -608,7 +667,11 @@ impl SyncEngine {
         let id = folder.id.as_str();
         let index = match &mut sync.index {
             Some(index) => index,
-            empty => empty.insert(self.load_index(host, folder)),
+            empty => {
+                let mut index = self.load_index(host, folder);
+                sync.dirty |= self.carry_index(host, folder, &mut index, now);
+                empty.insert(index)
+            }
         };
 
         let there = self
@@ -884,7 +947,7 @@ impl SyncEngine {
                 let (remote, bytes) = self.download_file(platform, token, one, &remote).await?;
                 let content = one.keep(&path, &bytes, true, false)?;
                 let stamp = host.write(root, &path, &bytes, None)?;
-                let hash = self.content_hash(&bytes);
+                let hash = self.cloud_hash(&bytes);
                 one.agree(sync, path, stamp, remote.rev, hash, content);
             }
             return Ok(());
@@ -896,7 +959,7 @@ impl SyncEngine {
             Some(agreed) => (file.stamp, agreed.hash.clone(), None),
             None => {
                 let (stamp, bytes) = host.read(root, &path)?;
-                (stamp, self.content_hash(&bytes), Some(bytes))
+                (stamp, self.cloud_hash(&bytes), Some(bytes))
             }
         };
         let changed_here = one.agreed.as_ref().is_none_or(|a| a.hash != hash);
@@ -915,7 +978,7 @@ impl SyncEngine {
             }
             // Deleted on another device.
             let bytes = one.bytes(bytes, &path)?;
-            if self.content_hash(&bytes) != hash {
+            if self.cloud_hash(&bytes) != hash {
                 return Err(Fail::Here(CHANGED.into()));
             }
             host.keep(id, &path, Some(&bytes), one.now, false)?;
@@ -960,10 +1023,10 @@ impl SyncEngine {
             _ => {
                 let (remote, theirs) = self.download_file(platform, token, one, &remote).await?;
                 let ours = one.bytes(bytes, &path)?;
-                if self.content_hash(&ours) != hash {
+                if self.cloud_hash(&ours) != hash {
                     return Err(Fail::Here(CHANGED.into()));
                 }
-                let theirs_hash = self.content_hash(&theirs);
+                let theirs_hash = self.cloud_hash(&theirs);
                 if theirs_hash == hash {
                     let content = one.keep(&path, &ours, false, false)?;
                     one.agree(sync, path, stamp, remote.rev, hash, content);
@@ -1041,7 +1104,7 @@ impl SyncEngine {
         let (meta, bytes) = self.store.download(platform, token, &remote.path).await?;
         let remote = Remote {
             rev: meta.rev,
-            hash: self.content_hash(&bytes),
+            hash: self.cloud_hash(&bytes),
             size: bytes.len() as u64,
             ..remote.clone()
         };
@@ -1074,7 +1137,7 @@ impl SyncEngine {
             .store
             .upload(platform, token, &to, mode, &bytes)
             .await?;
-        let hash = self.content_hash(&bytes);
+        let hash = self.cloud_hash(&bytes);
         let remote = Remote {
             name: over.map_or_else(|| path.clone(), |r| r.name.clone()),
             path: to,
