@@ -68,7 +68,7 @@ pub const CMD_GIT_NEW_WORKTREE: i32 = 900_346;
 pub const CMD_GIT_FORCE_PUSH: i32 = 900_347;
 pub const CMD_GIT_FIRST: i32 = CMD_GIT_PANEL;
 pub const CMD_GIT_LAST: i32 = CMD_GIT_FORCE_PUSH;
-/// The GitHub panel (crate::git::github).
+/// The pull request panel (crate::git::github).
 pub const CMD_GITHUB_PANEL: i32 = 917_500;
 pub const CMD_GITHUB_NEW_PULL: i32 = 917_501;
 pub const CMD_GITHUB_OF_BRANCH: i32 = 917_502;
@@ -81,7 +81,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Tags", CMD_GIT_TAGS),
     ("Worktrees", CMD_GIT_WORKTREES),
     ("Switch Branch...", CMD_GIT_SWITCH_BRANCH),
-    ("GitHub Pull Requests and Issues", CMD_GITHUB_PANEL),
+    ("Pull Requests and Issues", CMD_GITHUB_PANEL),
     ("Pull Request of This Branch", CMD_GITHUB_OF_BRANCH),
     ("New Pull Request...", CMD_GITHUB_NEW_PULL),
     ("Inline Blame", CMD_GIT_INLINE_BLAME),
