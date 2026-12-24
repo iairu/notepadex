@@ -16,14 +16,18 @@
 //!
 //! * Share Project Folder… shares a whole folder ([`folder`]): the others
 //!   see its files in the Shared Project panel ([`panel`]), where they open
-//!   and search them, and what they save is saved in the folder.
+//!   and search them, and what they save is saved in the folder. They can
+//!   make, rename and delete files, too.
+//! * Share Terminal… ([`terminal`]) shows the others a shell that runs
+//!   here, and has them type in it while that is allowed.
 //!
 //! * Voice Call ([`call`]) talks to those in the session or the channel.
 //! * Channels… ([`channels`]) are places that stay: whoever is in one can
 //!   talk, write its notes and show the others what they share.
 //!
-//! The web app joins sessions that use a relay, and shares none itself: a
-//! browser page cannot listen for others.
+//! The web app shares documents and joins sessions through a relay, as a
+//! browser page cannot listen for others. It shares no folder, and has no
+//! terminal of its own.
 
 #[cfg(not(target_arch = "wasm32"))]
 mod call;
@@ -32,15 +36,14 @@ mod channels;
 #[cfg(not(target_arch = "wasm32"))]
 mod folder;
 mod panel;
+mod terminal;
 
 use crate::app::App;
 use crate::editor::Peer;
 use crate::motion::UiExt as _;
 use egui::{Color32, RichText};
 use nex_collab::wire::{Ask, DocId, DocInfo, PersonId};
-use nex_collab::{Event, Internet, Invite, Session, State as Link, Through};
-#[cfg(not(target_arch = "wasm32"))]
-use nex_collab::{Options, Relay};
+use nex_collab::{Event, Internet, Invite, Options, Relay, Session, State as Link, Through};
 use nex_core::{Document, Eol};
 use std::collections::BTreeMap;
 #[cfg(not(target_arch = "wasm32"))]
@@ -48,6 +51,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use panel::{panel_ui, TITLE as PANEL_TITLE};
+pub use terminal::ui as terminal_ui;
 
 pub const CMD_SHARE: i32 = 913_700;
 pub const CMD_JOIN: i32 = 913_701;
@@ -62,6 +66,10 @@ pub const CMD_CHANNELS: i32 = 913_708;
 /// Joins the voice call, or leaves it.
 pub const CMD_CALL: i32 = 913_709;
 pub const CMD_MUTE: i32 = 913_710;
+pub const CMD_SHARE_TERMINAL: i32 = 913_711;
+pub const CMD_STOP_TERMINAL: i32 = 913_712;
+/// The Shared Terminal panel.
+pub const CMD_TERMINAL: i32 = 913_713;
 
 pub const MENU_TITLE: &str = "Collaborate";
 /// What the chosen name and options are kept in.
@@ -75,7 +83,7 @@ const RELAY: &str = match option_env!("NOTEPADEX_RELAY") {
 const NAME_SHOWN: f64 = 2.5;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_SHARE..=CMD_MUTE).contains(&id)
+    (CMD_SHARE..=CMD_TERMINAL).contains(&id)
 }
 
 /// What only the desktop app has, besides sharing.
@@ -83,24 +91,27 @@ fn is_calling(id: i32) -> bool {
     (CMD_CHANNELS..=CMD_MUTE).contains(&id)
 }
 
-/// Sharing, which the web app does not have.
+/// Sharing more than documents, which the web app does not have.
 fn is_sharing(id: i32) -> bool {
     matches!(
         id,
-        CMD_SHARE | CMD_SHARE_FOLDER | CMD_COPY_INVITE | CMD_STOP_SHARING
+        CMD_SHARE_FOLDER | CMD_SHARE_TERMINAL | CMD_STOP_TERMINAL
     )
 }
 
 /// The menu's items: title and command (0: a separator).
-const MENU: [(&str, i32); 14] = [
+const MENU: [(&str, i32); 17] = [
     ("Share This Document…", CMD_SHARE),
     ("Share Project Folder…", CMD_SHARE_FOLDER),
+    ("Share Terminal…", CMD_SHARE_TERMINAL),
     ("Stop Sharing This Document", CMD_STOP_SHARING),
+    ("Stop Sharing Terminal", CMD_STOP_TERMINAL),
     ("Copy Invitation", CMD_COPY_INVITE),
     ("", 0),
     ("Join Session…", CMD_JOIN),
     ("People and Documents…", CMD_WINDOW),
     (PANEL_TITLE, CMD_PANEL),
+    (terminal::TITLE, CMD_TERMINAL),
     ("", 0),
     ("Channels…", CMD_CHANNELS),
     ("Join or Leave Voice Call", CMD_CALL),
@@ -109,8 +120,8 @@ const MENU: [(&str, i32); 14] = [
     ("Leave or End Session", CMD_LEAVE),
 ];
 
-/// Those of the web app: neither sharing nor calls.
-const WEB: [usize; 5] = [5, 6, 7, 8, 13];
+/// Those of the web app: it shares documents only, and has no calls.
+const WEB: [usize; 10] = [0, 3, 5, 6, 7, 8, 9, 10, 11, 16];
 
 /// The items there are here.
 pub fn menu() -> impl Iterator<Item = (&'static str, i32)> {
@@ -146,6 +157,11 @@ pub fn enabled(app: &App, id: i32) -> bool {
             live.is_some_and(|s| s.project.is_some())
                 || app.panels.is_open(crate::panels::Panel::SharedProject)
         }
+        CMD_TERMINAL => live.is_some_and(|s| !s.is_host() && s.terminal().is_some()),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_SHARE_TERMINAL => host && !app.collab.mine.is_shared(),
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_STOP_TERMINAL => app.collab.mine.is_shared(),
         CMD_JOIN => live.is_none(),
         CMD_COPY_INVITE => host,
         // (a file of the shared folder is shared with it)
@@ -188,7 +204,6 @@ struct Open {
 #[derive(Default, Clone, Copy, PartialEq)]
 enum Page {
     #[cfg_attr(not(target_arch = "wasm32"), default)]
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Share,
     #[cfg_attr(target_arch = "wasm32", default)]
     Join,
@@ -226,7 +241,10 @@ pub struct Collab {
     calls: call::Calls,
     #[cfg(not(target_arch = "wasm32"))]
     channels: channels::Channels,
+    #[cfg(not(target_arch = "wasm32"))]
+    mine: terminal::Mine,
     guest: panel::Guest,
+    theirs: terminal::Theirs,
 }
 
 impl Collab {
@@ -342,6 +360,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             CMD_COPY_INVITE | CMD_STOP_SHARING => "Nothing is shared from here",
             CMD_SHARE_FOLDER if shares_folder(app) => "A folder is shared already",
             CMD_PANEL => "Nobody shares a folder with you",
+            CMD_TERMINAL => "Nobody shares a terminal with you",
+            CMD_STOP_TERMINAL => "No terminal is shared from here",
+            _ if crate::platform::IS_WEB && is_sharing(id) => "Not in the web app",
+            CMD_SHARE_TERMINAL if app.collab.session.is_none() => {
+                "Share a document or a folder first, then the terminal"
+            }
+            CMD_SHARE_TERMINAL => "Only the person who shares can, and one terminal at a time",
             CMD_LEAVE => "There is no session",
             CMD_CALL => "Join a session or a channel first, to talk to the others",
             CMD_MUTE => "You are in no voice call",
@@ -365,7 +390,14 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             app.collab.page = Page::Join;
             app.collab.window = true;
         }
-        CMD_WINDOW => app.collab.window = true,
+        CMD_TERMINAL => terminal::toggle(app),
+        // (the window asks what the others may do in it)
+        CMD_WINDOW | CMD_SHARE_TERMINAL => app.collab.window = true,
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_STOP_TERMINAL => {
+            terminal::unshare(app);
+            app.notify(ctx, "The terminal is no longer shared");
+        }
         CMD_COPY_INVITE => copy_invitation(app, ctx),
         CMD_STOP_SHARING => {
             if let Some(id) = shared_id(app, app.active) {
@@ -441,16 +473,18 @@ fn folder_menu(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
 }
 
 /// Starts a session with the current document or a folder.
-#[cfg(not(target_arch = "wasm32"))]
 fn start(app: &mut App, ctx: &egui::Context) {
+    #[cfg(not(target_arch = "wasm32"))]
     let whole = app.collab.whole.then(|| offered(app));
     let c = &mut app.collab;
+    #[cfg(not(target_arch = "wasm32"))]
     if whole == Some(None) {
         c.problem = "Choose the folder to share.".into();
         return;
     }
     let relay = c.relay.trim();
-    let relay = if c.internet && !relay.is_empty() {
+    // the web app has no other way
+    let relay = if crate::platform::IS_WEB || c.internet && !relay.is_empty() {
         let Some(r) = Relay::parse(relay) else {
             c.problem = "This is not the address of a relay: it looks like \
                          wss://relay.example.com"
@@ -472,16 +506,18 @@ fn start(app: &mut App, ctx: &egui::Context) {
         Ok(s) => {
             c.session = Some(s);
             c.problem.clear();
-            let shared = match whole.flatten() {
-                Some(dir) => {
-                    folder::share(app, ctx, &dir);
-                    shares_folder(app)
-                }
-                None => {
-                    share_tab(app, ctx, app.active);
-                    !app.collab.open.is_empty()
-                }
-            };
+            #[cfg(not(target_arch = "wasm32"))]
+            let dir = whole.flatten();
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(dir) = &dir {
+                folder::share(app, ctx, dir);
+            }
+            #[cfg(target_arch = "wasm32")]
+            let dir = None::<()>;
+            if dir.is_none() {
+                share_tab(app, ctx, app.active);
+            }
+            let shared = shares_folder(app) || !app.collab.open.is_empty();
             if !shared {
                 app.collab.session = None;
             }
@@ -602,8 +638,10 @@ fn over(app: &mut App) {
     {
         folder::close_behind(app);
         app.collab.host = Default::default();
+        terminal::unshare(app);
     }
     app.collab.guest = Default::default();
+    app.collab.theirs = Default::default();
     app.panels.close(crate::panels::Panel::SharedProject);
     app.collab.session = None;
     app.collab.follow = None;
@@ -691,6 +729,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
+        terminal::frame(app, ctx);
         channels::frame(app, ctx);
         call::frame(app, ctx);
     }
@@ -777,6 +816,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             Event::Connected => app.notify(ctx, "Connected to the session"),
             Event::Lost => {
                 app.collab.guest.lost();
+                app.collab.theirs.lost();
                 app.notify(
                     ctx,
                     "Connection lost: go on editing, the changes are exchanged when it is back",
@@ -795,9 +835,18 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             Event::Project => project_changed(app, ctx),
             Event::Answered(n, answer) => panel::answered(app, ctx, n, answer),
             #[cfg(not(target_arch = "wasm32"))]
-            Event::Asked(who, n, ask) => folder::asked(app, who, n, ask),
+            Event::Asked(who, n, ask) => folder::asked(app, ctx, who, n, ask),
             #[cfg(target_arch = "wasm32")]
             Event::Asked(..) => {}
+            Event::Renamed(id) => renamed(app, id),
+            Event::Terminal => terminal::changed(app, ctx),
+            Event::Output(bytes) => terminal::output(app, &bytes),
+            #[cfg(not(target_arch = "wasm32"))]
+            Event::Watches(who) => terminal::watches(app, who),
+            #[cfg(not(target_arch = "wasm32"))]
+            Event::Typed(who, keys) => terminal::typed(app, ctx, who, &keys),
+            #[cfg(target_arch = "wasm32")]
+            Event::Watches(_) | Event::Typed(..) => {}
             Event::Ended(why) => {
                 over(app);
                 app.notify(ctx, why.clone());
@@ -806,6 +855,31 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             }
         }
         ctx.request_repaint();
+    }
+}
+
+/// A file of somebody else's folder has another name: so has its tab.
+fn renamed(app: &mut App, id: DocId) {
+    let Some(info) = app
+        .collab
+        .session
+        .as_ref()
+        .and_then(|s| s.docs.get(&id))
+        .map(|d| d.info.clone())
+    else {
+        return;
+    };
+    let tab = app.collab.open.get(&id).map(|o| o.tab);
+    let Some(tab) = app.tabs.iter_mut().find(|t| Some(t.id) == tab) else {
+        return;
+    };
+    // one that was saved here has a name of its own
+    if tab.doc.path.is_none() {
+        let language = nex_core::lang::detect(std::path::Path::new(&info.name));
+        tab.untitled = info.name;
+        if info.language.is_none() {
+            app.lsp.chosen.insert(tab.id, language);
+        }
     }
 }
 
@@ -1136,13 +1210,16 @@ fn session_status(app: &App) -> Option<(String, String)> {
             n => format!("With {n} people"),
         },
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.collab.mine.is_shared() {
+        return Some((format!("{text}, terminal shared"), format!("{short} >_")));
+    }
     Some((text, short))
 }
 
 // ----- the window ----------------------------------------------------------
 
 enum Action {
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Start,
     Join,
     Cancel,
@@ -1158,6 +1235,15 @@ enum Action {
     ShareFolder,
     #[cfg(not(target_arch = "wasm32"))]
     StopFolder,
+    #[cfg(not(target_arch = "wasm32"))]
+    ShareTerminal,
+    #[cfg(not(target_arch = "wasm32"))]
+    StopTerminal,
+    /// Whether the others may type in the terminal.
+    #[cfg(not(target_arch = "wasm32"))]
+    LetType(bool),
+    /// Shows the Shared Terminal panel.
+    Terminal,
     Stop(DocId),
     Open(DocId),
     GoTo(PersonId),
@@ -1209,10 +1295,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
         });
     app.collab.window = open;
     match action {
-        #[cfg(not(target_arch = "wasm32"))]
         Some(Action::Start) => start(app, ctx),
-        #[cfg(target_arch = "wasm32")]
-        Some(Action::Start) => {}
         Some(Action::Join) => join(app, ctx),
         Some(Action::Cancel) => over(app),
         Some(Action::Copy) => copy_invitation(app, ctx),
@@ -1242,6 +1325,16 @@ fn show(app: &mut App, ctx: &egui::Context) {
         }
         #[cfg(not(target_arch = "wasm32"))]
         Some(Action::StopFolder) => folder::unshare(app),
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(Action::ShareTerminal) => terminal::share(app, ctx),
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(Action::StopTerminal) => terminal::unshare(app),
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(Action::LetType(yes)) => app.collab.mine.typing = yes,
+        Some(Action::Terminal) => {
+            app.collab.theirs.open = false;
+            terminal::toggle(app);
+        }
         Some(Action::Stop(id)) => stop_sharing(app, id),
         Some(Action::Open(id)) => {
             let tab = app.collab.open.get(&id).map(|o| o.tab);
@@ -1273,14 +1366,12 @@ fn show(app: &mut App, ctx: &egui::Context) {
 /// The window without a session: share, or join.
 fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     let doc = app.tabs[app.active.min(app.tabs.len() - 1)].name();
-    if !crate::platform::IS_WEB {
+    ui.horizontal(|ui| {
         let c = &mut app.collab;
-        ui.horizontal(|ui| {
-            ui.selectable_value(&mut c.page, Page::Share, "Share");
-            ui.selectable_value(&mut c.page, Page::Join, "Join");
-        });
-        ui.separator();
-    }
+        ui.selectable_value(&mut c.page, Page::Share, "Share");
+        ui.selectable_value(&mut c.page, Page::Join, "Join");
+    });
+    ui.separator();
     #[cfg(not(target_arch = "wasm32"))]
     let mut folder = String::new();
     #[cfg(not(target_arch = "wasm32"))]
@@ -1302,8 +1393,8 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             ui.add(
                 egui::Label::new(
                     RichText::new(
-                        "The others can browse, open and search its files, and save them \
-                         here when they can edit. Hidden files, files named in .gitignore and \
+                        "The others can browse, open and search its files. When they can edit, \
+                         they save them here, and make, rename and delete files. Hidden files, files named in .gitignore and \
                          key files are left out.",
                     )
                     .weak(),
@@ -1328,17 +1419,24 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     match c.page {
         Page::Share => {
             ui.checkbox(&mut c.can_edit, "The others can edit, not only watch");
-            ui.checkbox(
-                &mut c.internet,
-                "Let people on the internet join (asks your router to open a port)",
-            );
-            if c.internet {
+            let web = crate::platform::IS_WEB;
+            if !web {
+                ui.checkbox(
+                    &mut c.internet,
+                    "Let people on the internet join (asks your router to open a port)",
+                );
+            }
+            if c.internet || web {
                 ui.horizontal(|ui| {
                     ui.add_space(ui.spacing().icon_width + ui.spacing().icon_spacing);
                     let l = ui.label("Relay:");
                     ui.add(
                         egui::TextEdit::singleline(&mut c.relay)
-                            .hint_text("wss://… (optional)")
+                            .hint_text(if web {
+                                "wss://…"
+                            } else {
+                                "wss://… (optional)"
+                            })
                             .char_limit(200)
                             .desired_width(300.0),
                     )
@@ -1348,10 +1446,13 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     ui.add_space(ui.spacing().icon_width + ui.spacing().icon_spacing);
                     ui.add(
                         egui::Label::new(
-                            RichText::new(
+                            RichText::new(if web {
+                                "The web app needs a relay to share. It passes on what it \
+                                 cannot read. Keep this page open: the session ends with it."
+                            } else {
                                 "For people who cannot connect directly, and for the web app. \
-                                 It passes on what it cannot read.",
-                            )
+                                 It passes on what it cannot read."
+                            })
                             .weak(),
                         )
                         .wrap(),
@@ -1359,7 +1460,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                 });
             }
             ui.add_space(6.0);
-            ui.weak(if c.internet && !c.relay.trim().is_empty() {
+            ui.weak(if web || c.internet && !c.relay.trim().is_empty() {
                 "You get an invitation to send to the others. Whoever has it can join, \
                      until you end the session. The connection is encrypted between them and \
                      this computer, also when it goes through the relay."
@@ -1371,8 +1472,8 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             ui.add_space(8.0);
             #[cfg(not(target_arch = "wasm32"))]
             let doc = if c.whole { folder } else { doc };
-            let ready = !doc.is_empty();
-            let doc = if ready { doc } else { "…".into() };
+            let ready = !doc.is_empty() && !(web && c.relay.trim().is_empty());
+            let doc = if !doc.is_empty() { doc } else { "…".into() };
             let share = egui::Button::new(format!("Share \"{doc}\""));
             if ui.add_enabled(ready, share).clicked() {
                 *action = Some(Action::Start);
@@ -1394,7 +1495,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             if crate::platform::IS_WEB {
                 ui.weak(
                     "The web app connects through a relay: the person who shares has to use \
-                     one. To share documents yourself, use the desktop app.",
+                     one.",
                 );
             }
             ui.add_space(8.0);
@@ -1427,6 +1528,8 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         ui.add_space(4.0);
         let relay = s.relay().map(|r| r.name()).unwrap_or_default();
         let internet = match s.internet() {
+            // the relay is the only way
+            _ if crate::platform::IS_WEB => String::new(),
             Internet::Off => {
                 "People on your network or VPN can join. For the internet, end the session \
                  and share again with that option."
@@ -1567,6 +1670,51 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     *action = Some(Action::ShareFolder);
                 }
             }
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if s.is_host() {
+        ui.separator();
+        ui.label(RichText::new("Terminal").strong());
+        let shared = c.mine.is_shared();
+        ui.horizontal(|ui| {
+            ui.weak(if shared {
+                "The others see the shared terminal."
+            } else {
+                "Starts a new shell that the others see."
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if shared && ui.button("Stop Sharing Terminal").clicked() {
+                    *action = Some(Action::StopTerminal);
+                }
+                if !shared && ui.button("Share Terminal").clicked() {
+                    *action = Some(Action::ShareTerminal);
+                }
+            });
+        });
+        let mut typing = c.mine.typing && s.others_can_edit();
+        let allow = egui::Checkbox::new(&mut typing, "The others can type in it");
+        if ui.add_enabled(s.others_can_edit(), allow).changed() {
+            *action = Some(Action::LetType(typing));
+        }
+        if typing {
+            let risk = "They run commands on this computer as you, and reach all your files, \
+                        not only the shared ones.";
+            ui.add(egui::Label::new(RichText::new(risk).color(ui.visuals().warn_fg_color)).wrap());
+        }
+    }
+    if let Some(t) = s.terminal().filter(|_| !s.is_host()) {
+        ui.separator();
+        ui.label(RichText::new("Terminal").strong());
+        ui.horizontal(|ui| {
+            if ui.link(&t.name).clicked() {
+                *action = Some(Action::Terminal);
+            }
+            ui.weak(if s.can_type() {
+                "you can type in it"
+            } else {
+                "you can only watch it"
+            });
         });
     }
     if let Some(p) = &s.project {

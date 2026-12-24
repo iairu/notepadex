@@ -7,7 +7,7 @@ use std::net::IpAddr;
 use std::sync::Arc;
 
 /// Goes up when the messages change: both sides must speak the same.
-pub const PROTOCOL: u16 = 3;
+pub const PROTOCOL: u16 = 4;
 /// The oldest one a hub still takes: it lacks shared folders, whose
 /// messages come last in the enums below and are not sent to such a guest.
 pub const OLDEST: u16 = 1;
@@ -15,6 +15,9 @@ pub const OLDEST: u16 = 1;
 pub const WITH_FOLDERS: u16 = 2;
 /// The first one with voice calls and channels.
 pub const WITH_CALLS: u16 = 3;
+/// The first one whose guests create, rename and delete files, and see a
+/// shared terminal.
+pub const WITH_TERMINAL: u16 = 4;
 
 /// A participant: also the replica id of their edits.
 pub type PersonId = u16;
@@ -161,6 +164,22 @@ pub struct ProjectInfo {
     pub files: Vec<String>,
     /// It has more files than are listed.
     pub cut: bool,
+    /// Its folders without a file, sorted. They travel on their own
+    /// ([`ToPeer::Folders`]): older guests know a project without them.
+    #[serde(skip)]
+    pub empty: Vec<String>,
+}
+
+/// A terminal of the one who shares, as the others see it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TerminalInfo {
+    /// Another one than before has another number.
+    pub id: u32,
+    pub name: String,
+    pub rows: u16,
+    pub cols: u16,
+    /// The others can type in it, not only watch.
+    pub typing: bool,
 }
 
 /// A search in the files of the shared folder.
@@ -196,6 +215,23 @@ pub enum Ask {
     /// Takes the place of the search before.
     Search(Query),
     StopSearch,
+    /// Makes an empty file, and the folders on the way to it.
+    NewFile(String),
+    NewFolder(String),
+    /// Gives a file or a folder another path in the shared folder.
+    Rename(String, String),
+    /// Moves a file or a folder to the trash of the one who shares.
+    Delete(String),
+}
+
+impl Ask {
+    /// Whether only those who can edit may ask it.
+    pub fn changes(&self) -> bool {
+        matches!(
+            self,
+            Ask::Save(_) | Ask::NewFile(_) | Ask::NewFolder(_) | Ask::Rename(..) | Ask::Delete(_)
+        )
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -209,6 +245,8 @@ pub enum Answer {
     Searched(bool),
     /// It could not be done, and why.
     Failed(String),
+    /// The file or folder was made, renamed or deleted.
+    Done,
 }
 
 /// How somebody takes part in a voice call.
@@ -286,6 +324,11 @@ pub enum ToHub {
     /// The one who made the channel sends somebody away: the channel gets
     /// new keys. The first field is what the seal is the hash of.
     Rekey([u8; 16], PersonId, Keys),
+    // of the shared terminal
+    /// Asks for what is on it, and for all that it writes from then on.
+    Watch,
+    /// What the participant types in it.
+    Type(Vec<u8>),
 }
 
 /// From the hub to a participant.
@@ -326,6 +369,16 @@ pub enum ToPeer {
     /// Where the members can be reached.
     Reach(Vec<IpAddr>),
     Rekeyed(Keys),
+    /// The empty folders of the project that came just before.
+    Folders(Vec<String>),
+    /// The terminal that is shared, or that none is any more.
+    Terminal(Option<TerminalInfo>),
+    /// What it writes.
+    Output(Vec<u8>),
+    /// To the one who shares only: somebody wants to see the terminal.
+    Watches(PersonId),
+    /// The same: somebody types in it.
+    Typed(PersonId, Vec<u8>),
 }
 
 pub fn encode<T: Serialize>(message: &T) -> Vec<u8> {
@@ -374,8 +427,17 @@ pub const MAX_FILES: usize = 20_000;
 /// The files of somebody else's folder, fit to be shown.
 pub fn clean_project(mut p: ProjectInfo) -> ProjectInfo {
     p.name = clean_file_name(&p.name);
-    p.files.truncate(MAX_FILES);
-    p.files
-        .retain(|f| f.len() <= 1024 && !f.is_empty() && !f.chars().any(char::is_control));
+    p.files = clean_paths(p.files);
     p
 }
+
+/// The paths of somebody else's folder, fit to be shown.
+pub fn clean_paths(mut paths: Vec<String>) -> Vec<String> {
+    paths.truncate(MAX_FILES);
+    paths.retain(|f| f.len() <= 1024 && !f.is_empty() && !f.chars().any(char::is_control));
+    paths
+}
+
+/// The most that is typed in a shared terminal at once: more is cut into
+/// several messages.
+pub const MAX_TYPED: usize = 16 << 10;

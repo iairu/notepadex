@@ -262,7 +262,7 @@ pub fn cache_dir() -> PathBuf {
 
 /// Runs `script` on `via`; a refused login says what to do about it.
 fn ask(via: &Server, script: &str) -> Result<String, String> {
-    ssh::run(via, script).map_err(|e| crate::sftp::login_hint(e))
+    ssh::run(via, script).map_err(crate::sftp::login_hint)
 }
 
 /// A configuration found in a folder of a server, and its text.

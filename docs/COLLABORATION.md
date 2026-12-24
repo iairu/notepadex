@@ -2,7 +2,7 @@
 
 Several people can edit the same open documents at once and see each other's carets and selections. One of them shares; the others connect straight to that person's NotepadEX. There is no account. When people cannot connect directly, a [relay](#a-relay) in between helps, which cannot read what it passes on.
 
-It is in the desktop app for Windows, macOS and Linux, under **File > Collaborate** (and in the command palette). The web app can join a session that uses a relay, shared folders included, but not share: a browser page cannot listen for others or connect to them directly.
+It is in the desktop app for Windows, macOS and Linux, under **File > Collaborate** (and in the command palette). The web app can join a session that uses a relay, shared folders included, and [share documents](#sharing-from-the-web-app) through one: a browser page cannot listen for others or connect to them directly.
 
 ## Sharing
 
@@ -23,7 +23,12 @@ The others get the **Shared Project** panel. In it they can:
 - **browse** the files as a tree, filter them by name, and see who is in which file,
 - **open** a file with a click. It opens for the one who clicked, in your NotepadEX it opens in a tab behind the one you are in, and everybody who has it open edits it together. A tab that was opened only for others closes again once nobody has it open and it has no unsaved changes,
 - **search** in the text of all files, with match case, whole word and regular expressions. Unsaved changes are searched too. The first 1000 lines are shown,
-- **save** with File > Save (Ctrl+S), which writes the file in your folder. File > Save As makes a copy on their own computer.
+- **save** with File > Save (Ctrl+S), which writes the file in your folder. File > Save As makes a copy on their own computer,
+- **create, rename and delete** files and folders, with **New File** and **New Folder** above the tree, a right click on a file or folder, or F2 and Delete.
+
+Those who only watch can browse, open and search, but not save or change anything.
+
+What is renamed stays open for everybody under its new name. What is deleted goes to the trash of your computer, and you are told who created, renamed or deleted what. The others can only change what they see: they cannot delete or rename a folder that has files in it which are hidden from them, make a file that would be hidden, or write over a file that is there. Something with unsaved changes cannot be deleted until it is saved.
 
 They can go along with you, too: the file you have in front is shared as soon as it is one of the folder's.
 
@@ -34,11 +39,33 @@ What they do not see, and cannot open or search either:
 - files that usually hold keys or passwords, such as `*.pem`, `*.key`, `*.env`, `*.kdbx`, `id_rsa`, `credentials.json` and `secrets.yaml`,
 - links, and anything else outside of the folder.
 
-A password written into an ordinary file is seen, so look through the folder before you share it. The list holds up to 20,000 files and follows new and deleted files within a few seconds. Files that are not text, or are over 32 MB, are listed but cannot be opened. The others cannot create, rename or delete files, or run anything.
+A password written into an ordinary file is seen, so look through the folder before you share it. The list holds up to 20,000 files and follows new and deleted files within a few seconds. Files that are not text, or are over 32 MB, are listed but cannot be opened.
 
 **Stop Sharing Folder** in the Collaborate window ends it; what the others have open stays with them as unsaved documents.
 
 Both sides need a version of NotepadEX that has this. An older one can still join the session, and gets only the documents shared by themselves.
+
+## Sharing a terminal
+
+The person who shares can show the others a terminal. It is off until you turn it on, in each session anew:
+
+1. Choose **File > Collaborate > Share Terminal…**, or go to **Terminal** in the Collaborate window.
+2. Leave **The others can type in it** off to let them watch, or tick it to let them type.
+3. Press **Share Terminal**. A new shell starts in your Terminal panel, in the shared folder if there is one. Your other terminals are not shown to anybody.
+
+The others see it in the **Shared Terminal** panel, in the web app too. The status bar says that a terminal is shared, and the button above it names who is typing.
+
+**Letting others type lets them run any command on your computer, as you.** They reach all your files and accounts then, not only the shared folder. Do it only with people you would let sit at your keyboard. Those who may only watch the session can never type.
+
+To take it back, press **Stop Sharing** above the terminal, or choose **File > Collaborate > Stop Sharing Terminal**. The others see nothing more and can type nothing from that moment. Unticking the box stops the typing only. The shell stays open for you, and programs that somebody started in it keep running until you end them. The next terminal you share is for watching again until you tick the box.
+
+One terminal can be shared at a time. Everything that is shown in it goes to the others, passwords printed by a program included. When a program writes very much at once, they get the screen as it is a moment later instead of every line.
+
+## Sharing from the web app
+
+The web app can start a session with the documents you have open. Choose **File > Collaborate > Share This Document…** and enter the address of your [relay](#a-relay), which it needs. Others join with the desktop app or the web app.
+
+The session lives in the page: it ends when you close or reload it, so keep it open. The web app cannot share a folder or a terminal, as it has neither.
 
 ## Joining
 
@@ -94,7 +121,7 @@ The person who shares must be reachable for the others:
 A relay is a small server that both sides connect to, so no router has to let anybody in. Tick "Let people on the internet join" and enter its address under "Relay", for example `wss://relay.example.com`. The invitation then names it, and the others need to set nothing. NotepadEX remembers the address.
 
 - The relay is the second choice: whoever can connect directly does. Only when that has not worked for two seconds is the relay tried.
-- The web app always goes through the relay.
+- The web app always goes through the relay, to join and to share.
 - The Collaborate window tells whether the relay can be used, and somebody who joined through it sees that there.
 - When the relay is gone for a while, both sides go on editing and exchange what they missed once it is back, as with any lost connection.
 - An invitation with a relay needs this version of NotepadEX or a later one. Invitations without one can still be used by older versions; the one who shares must have a version at least as new as those who join.
@@ -133,10 +160,12 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 - The invitation of a channel is the key to it for good, not only for one session. Everybody who has it can come in at any time. The keys and your copy of the notes are in `channels.json` in the configuration folder, not encrypted.
 - "Only watch" is enforced by the computer that shares.
 - So is what a shared folder gives away: every file that somebody asks for is looked up in the list made there, and links are checked again when it is opened. Whoever can edit can change the files of the folder, also those that you run later, such as build scripts: share it only with people you trust, or let them only watch.
+- Creating, renaming and deleting go by the same list, and names that lead out of the folder are refused.
+- What somebody types in a shared terminal is passed on only while the person who shares has a terminal shared, lets others type in it, and lets that person edit. The computer that shares checks this for every key. A shell cannot be kept inside the shared folder, so there is no such limit.
 - Somebody who joins gets the shared text as it was when it was shared and every edit since, so text deleted during the session does reach them. What was deleted before does not.
 
 ## How it works
 
-Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app) and the messages (`wire.rs`), and the channels (`channel.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, and `collab/panel.rs` is the Shared Project panel.
+Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`, with `hub/native.rs` and `hub/web.rs` for the desktop and the web app), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app) and the messages (`wire.rs`), and the channels (`channel.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, `collab/panel.rs` is the Shared Project panel, and `collab/terminal.rs` the shared terminal.
 
 `NOTEPADEX_COLLAB_SHARE=file` shares the document opened at the start and writes the invitation to `file`, and with `NOTEPADEX_COLLAB_FOLDER=folder` shares that folder instead; `NOTEPADEX_COLLAB_JOIN=file` joins with it. Together with `NOTEPADEX_CONFIG_DIR` they run several people on one computer, for tests.

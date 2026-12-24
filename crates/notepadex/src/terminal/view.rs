@@ -517,7 +517,11 @@ impl Pane {
     /// a file that is there.
     fn find_link(&self, pos: Pos, folders: &[PathBuf]) -> Option<(Vec<(Pos, u16)>, Act)> {
         // the files of a server are not here
-        let remote = self.shell.as_ref().is_some_and(super::desktop::is_remote);
+        #[cfg(not(target_arch = "wasm32"))]
+        let remote = self.session.is_elsewhere()
+            || self.shell.as_ref().is_some_and(super::desktop::is_remote);
+        #[cfg(target_arch = "wasm32")]
+        let remote = true;
         let home =
             std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
         let mut bases: Vec<PathBuf> = self.session.cwd().into_iter().collect();
@@ -728,14 +732,34 @@ impl Pane {
         let mut acts = Vec::new();
         let dark = t.is_dark();
         let (fg, bg) = (t.text, t.ctrl_bg);
-        let font = FontId::monospace(13.0);
-        let (cw, rh) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
+        let mut font = FontId::monospace(13.0);
+        let (mut cw, mut rh) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
         let left = if self.shell.is_some() { GUTTER } else { PAD };
         let ppp = ctx.pixels_per_point();
-        let size = Size {
+        let elsewhere = self.session.is_elsewhere();
+        if elsewhere {
+            // it has the size of the other window: smaller letters make it
+            // fit into this one
+            let Size { rows, cols, .. } = self.session.size();
+            let fit = ((body.width() - left - PAD) / (cw * cols as f32))
+                .min((body.height() - 2.0 * PAD) / (rh * rows as f32));
+            if fit < 1.0 {
+                font.size = (13.0 * fit).floor().max(6.0);
+                (cw, rh) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
+            }
+        }
+        let own = Size {
             rows: (((body.height() - 2.0 * PAD) / rh).floor() as u16).max(1),
             cols: (((body.width() - left - PAD) / cw).floor() as u16).max(2),
             cell: (cw * ppp, rh * ppp),
+        };
+        let size = if elsewhere {
+            Size {
+                cell: own.cell,
+                ..self.session.size()
+            }
+        } else {
+            own
         };
         let resp = ui.interact(body, id, Sense::click_and_drag());
         if resp.clicked() || resp.drag_started() || resp.secondary_clicked() {
@@ -1161,6 +1185,9 @@ impl Pane {
                     acts.push(Act::Run(id));
                     ui.close();
                 }
+            }
+            if self.session.is_elsewhere() {
+                return;
             }
             ui.separator();
             for (label, id) in [

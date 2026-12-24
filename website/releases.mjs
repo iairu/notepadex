@@ -73,45 +73,66 @@ export async function fetchReleases() {
   }
 }
 
-// GitHub's generated notes: "* Title by @user in https://.../pull/12" lines,
-// then "**Full Changelog**: https://...", then the thank you to the
-// contributors (.github/scripts/release-notes.sh). Turned into a list of
-// changes, the thanks and the link.
+// The notes of a release: a summary with headings
+// (.github/release-notes/README.md),
+// or, until it is written, GitHub's "* Title by @user in https://.../pull/12"
+// lines. Both end with the thank you to the contributors
+// (.github/scripts/release-notes.sh) and "**Full Changelog**: https://...".
+const REPO = "https://github.com/iairu/notepadex";
+const NO_HEADING = /^(What's Changed|New Contributors)$/;
+
+// Text with its #12, @name and [name](https://github.com/...) as links.
+const inline = (s) =>
+  esc(s).replace(/\[([^\]]+)\]\((https:\/\/github\.com\/[^)\s]+)\)|(?<![\w/&])#(\d+)\b|(?<![\w/])@([\w-]+)/g, (all, name, url, issue, user) =>
+    `<a href="${url ?? (issue ? `${REPO}/issues/${issue}` : `https://github.com/${user}`)}">${name ?? all}</a>`);
+
 export function notesToHtml(md) {
-  const items = [];
-  let changelog = "";
-  let thanks = "";
+  const out = [];
+  let items = [];
+  const endList = () => {
+    if (items.length) out.push(`<ul>\n  ${items.join("\n  ")}\n</ul>`);
+    items = [];
+  };
   for (const raw of md.split(/\r?\n/)) {
     const line = raw.trim();
+    if (!line) continue;
     const item = line.match(/^[*-]\s+(.*)$/);
     if (item) {
-      let t = item[1];
-      const pr = t.match(/\s+in\s+(https:\/\/github\.com\/[^\s]+\/pull\/(\d+))\s*$/);
-      t = t.replace(/\s+in\s+https:\/\/\S+\s*$/, "").replace(/\s+by\s+@[\w-]+(\[bot\])?\s*$/, "");
-      items.push(`<li>${esc(t)}${pr ? ` (<a href="${esc(pr[1])}">#${pr[2]}</a>)` : ""}</li>`);
+      // The first pull request of somebody is in the list above already.
+      if (/^@\S+ made their first contribution in /.test(item[1])) continue;
+      const pr = item[1].match(/\s+in\s+(https:\/\/github\.com\/[^\s]+\/pull\/(\d+))\s*$/);
+      const t = item[1].replace(/\s+in\s+https:\/\/\S+\s*$/, "").replace(/\s+by\s+@[\w-]+(\[bot\])?\s*$/, "");
+      items.push(`<li>${inline(t)}${pr ? ` (<a href="${esc(pr[1])}">#${pr[2]}</a>)` : ""}</li>`);
       continue;
     }
-    if (line.startsWith("Thank you to ")) {
-      const link = (all, name, url, user) => `<a href="${url ?? `https://github.com/${user}`}">${name ?? all}</a>`;
-      thanks = `<p>${esc(line).replace(/\[(.+?)\]\((https:\/\/github\.com\/[^)\s]+)\)|@([\w-]+)/g, link)}</p>\n`;
-      continue;
-    }
+    endList();
+    const heading = line.match(/^#{1,6}\s+(.*)$/);
     const full = line.match(/^\*\*Full Changelog\*\*:\s*(https:\/\/\S+)/);
-    if (full) changelog = `<p><a href="${esc(full[1])}">Every change since the previous release</a></p>`;
+    if (heading) {
+      if (!NO_HEADING.test(heading[1])) out.push(`<h3>${esc(heading[1])}</h3>`);
+    } else if (full) out.push(`<p><a href="${esc(full[1])}">Every change since the previous release</a></p>`);
+    else out.push(`<p>${inline(line)}</p>`);
   }
-  return (items.length ? `<ul>\n  ${items.join("\n  ")}\n</ul>\n` : "") + thanks + changelog;
+  endList();
+  return out.length ? `${out.join("\n")}\n` : "";
 }
 
-// The feed has the notes already as HTML: keep the list without the mentions,
-// and the thank you.
+// The feed has the notes already as HTML: keep the headings, the lists without
+// the mentions, and the paragraphs, all as plain text.
 function cleanFeedHtml(html) {
-  const items = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, li]) => {
-    const pr = li.match(/href="(https:\/\/github\.com\/[^"]+\/pull\/(\d+))"/);
-    const t = li.replace(/\s+in\s+<a[\s\S]*$/, "").replace(/\s+by\s+<a[\s\S]*?<\/a>\s*$/, "").replace(/<[^>]+>/g, "").trim();
-    return `<li>${t}${pr ? ` (<a href="${esc(pr[1])}">#${pr[2]}</a>)` : ""}</li>`;
-  });
-  const thanks = (html.match(/<p>(Thank you to [\s\S]*?)<\/p>/) ?? [])[1];
-  return (items.length ? `<ul>\n  ${items.join("\n  ")}\n</ul>\n` : "") + (thanks ? `<p>${thanks.replace(/<[^>]+>/g, "")}</p>\n` : "");
+  const text = (s) => s.replace(/<[^>]+>/g, "").trim();
+  let out = "";
+  for (const [, tag, inner] of html.matchAll(/<(h[1-6]|li|p)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
+    if (tag === "li") {
+      if (/made their first contribution in/.test(inner)) continue;
+      const pr = inner.match(/\s+in\s+<a[^>]*href="(https:\/\/github\.com\/[^"]+\/pull\/(\d+))"/);
+      const t = text(inner.replace(/\s+in\s+<a[\s\S]*$/, "").replace(/\s+by\s+<a[\s\S]*?<\/a>\s*$/, ""));
+      out += `<li>${t}${pr ? ` (<a href="${esc(pr[1])}">#${pr[2]}</a>)` : ""}</li>\n`;
+    } else if (tag === "p") {
+      if (!/Full Changelog/.test(inner)) out += `<p>${text(inner)}</p>\n`;
+    } else if (!NO_HEADING.test(text(inner))) out += `<h3>${text(inner)}</h3>\n`;
+  }
+  return out.replace(/(?:<li>.*<\/li>\n)+/g, (list) => `<ul>\n${list}</ul>\n`);
 }
 
 const older = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;

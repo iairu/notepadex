@@ -3232,12 +3232,10 @@ fn show_editor(
                 }
             }
         }
-        if resp.drag_stopped() {
-            if view.drag == Some(DragMode::Move) {
-                if let Some(to) = view.drop_at.take() {
-                    let m = ui.input(|i| i.modifiers);
-                    drop_selection(doc, to, m.ctrl || m.command);
-                }
+        if resp.drag_stopped() && view.drag == Some(DragMode::Move) {
+            if let Some(to) = view.drop_at.take() {
+                let m = ui.input(|i| i.modifiers);
+                drop_selection(doc, to, m.ctrl || m.command);
             }
         }
         if ended && !resp.is_pointer_button_down_on() {

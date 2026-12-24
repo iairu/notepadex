@@ -4399,6 +4399,7 @@ impl App {
         use crate::crash::part;
         if !bare {
             part("terminal", || crate::terminal::ui(self, ui));
+            part("shared terminal", || crate::collab::terminal_ui(self, ui));
             part("agent", || crate::agent::ui(self, ui));
             part("debugger", || crate::debugger::panel_ui(self, ui));
             part("cloud", || crate::cloud::panel_ui(self, ui));
