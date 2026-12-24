@@ -1528,6 +1528,8 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
+        crate::replace_files::startup(&mut app, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
             app.new_document();

@@ -58,6 +58,23 @@ its own. Changed Excel workbooks that are in no file yet (`workbooks`) and the l
 - Texts in `recovered` and `saves`, which are there to be opened by hand or for a moment only, are not
   encrypted, nor are file names.
 
+## Replace in Files
+
+What takes back a replacement (Replace in Files or Projects, Structural Replace, links that follow a renamed
+file) is kept in `replacements` in the settings folder, so its undo also works after a restart or a crash.
+Each replacement has one file there. What takes back the changes of a file is written before the file is
+changed, so a crash in the middle leaves a way back. The next start then says that the replacement was cut short.
+
+- The last 20 replacements are kept, for 30 days. One that was undone is removed.
+- They are encrypted with the key of unsaved text, and stored unencrypted where that is.
+- Changes to password-protected documents are not kept. Changes to documents that are in no file are kept only
+  while the session snapshot is on.
+- A file that was changed after the replacement is left out of the undo.
+- After a power cut, the last files changed may be missing: the disk is not waited for at each file.
+- The web app keeps nothing after its page is closed.
+
+`crates/notepadex/src/undo_log/mod.rs` has the details.
+
 ## Settings
 
 NotepadEX keeps good copies of `config.xml` (Preferences and the View menu), `shortcuts.xml` (shortcuts,

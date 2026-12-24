@@ -243,6 +243,8 @@ mod udl;
 #[cfg(test)]
 mod uitest;
 mod umlet;
+#[cfg_attr(target_arch = "wasm32", path = "undo_log/web.rs")]
+mod undo_log;
 mod update;
 #[cfg(not(target_arch = "wasm32"))]
 mod vault;
