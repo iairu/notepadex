@@ -724,17 +724,29 @@ impl Logs {
     }
 }
 
+impl Logs {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.loaded = false;
+    }
+}
+
+#[cfg(test)]
+pub fn default_text() -> String {
+    Settings::default().to_json()
+}
+
 fn load_settings(app: &mut App) {
     if !app.logs.loaded {
         app.logs.loaded = true;
-        if let Some(text) = crate::app::read_config(CONFIG) {
+        if let Some(text) = crate::settings_json::stores::read(CONFIG) {
             app.logs.settings = Settings::from_json(&text);
         }
     }
 }
 
 fn save_settings(app: &mut App, ctx: &egui::Context) {
-    if let Err(e) = crate::app::write_config(CONFIG, &app.logs.settings.to_json()) {
+    if let Err(e) = crate::settings_json::stores::write(CONFIG, &app.logs.settings.to_json()) {
         app.notify(
             ctx,
             format!("The log viewer's settings could not be saved: {e}"),

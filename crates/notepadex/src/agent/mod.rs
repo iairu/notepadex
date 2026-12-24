@@ -211,6 +211,9 @@ pub struct Settings {
     pub keep_threads: bool,
 }
 
+/// The settings file, in the settings folder.
+const FILE: &str = "agent.json";
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -232,10 +235,6 @@ impl Default for Settings {
 }
 
 impl Settings {
-    fn file() -> std::path::PathBuf {
-        crate::app::config_dir().join("agent.json")
-    }
-
     pub fn from_json(v: &Value) -> Settings {
         let d = Settings::default();
         let s = |k: &str| {
@@ -304,22 +303,15 @@ impl Settings {
     }
 
     fn load() -> Settings {
-        std::fs::read_to_string(Self::file())
-            .ok()
+        crate::settings_json::stores::read(FILE)
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
             .map(|v| Settings::from_json(&v))
             .unwrap_or_default()
     }
 
     fn save(&self) {
-        let path = Self::file();
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = nex_core::safe_write::write(
-            path,
-            serde_json::to_string_pretty(&self.to_json()).unwrap_or_default(),
-        );
+        let text = serde_json::to_string_pretty(&self.to_json()).unwrap_or_default();
+        let _ = crate::settings_json::stores::write(FILE, &text);
     }
 
     /// The address to use: the setting, `OLLAMA_HOST`, or the default.
@@ -774,6 +766,15 @@ impl Agent {
             None
         } else {
             acp::find(&self.settings.agents, &self.settings.external)
+        }
+    }
+
+    /// `settings.json` changed them.
+    pub fn reload_settings(&mut self, ctx: &egui::Context) {
+        if self.loaded {
+            self.settings = Settings::load();
+            self.refresh(ctx);
+            self.context.sync(&self.settings.servers, ctx, &[]);
         }
     }
 

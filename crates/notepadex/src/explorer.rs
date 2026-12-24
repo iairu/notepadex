@@ -1066,7 +1066,7 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
     }
 }
 
-fn tree_id() -> Id {
+pub fn tree_id() -> Id {
     Id::unique("explorer_tree")
 }
 

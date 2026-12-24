@@ -138,12 +138,17 @@ pub struct Collab {
 }
 
 impl Collab {
+    /// `settings.json` changed them: read again when they are needed.
+    pub fn reload_settings(&mut self) {
+        self.loaded = false;
+    }
+
     /// The name and options used last time.
     fn load(&mut self) {
         if std::mem::replace(&mut self.loaded, true) {
             return;
         }
-        let stored = crate::app::read_config(CONFIG)
+        let stored = crate::settings_json::stores::read(CONFIG)
             .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
             .unwrap_or_default();
         self.name = stored["name"].as_str().map_or_else(
@@ -170,7 +175,7 @@ impl Collab {
             "internet": self.internet,
             "relay": relay,
         });
-        let _ = crate::app::write_config(
+        let _ = crate::settings_json::stores::write(
             CONFIG,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );

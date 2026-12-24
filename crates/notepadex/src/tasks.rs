@@ -121,6 +121,29 @@ pub struct Resolved {
 
 // ---- tasks.json -----------------------------------------------------------
 
+/// The first character from `i` on that is not white space or a comment.
+fn after_blanks(b: &[char], mut i: usize) -> Option<char> {
+    while let Some(&c) = b.get(i) {
+        match (c, b.get(i + 1)) {
+            ('/', Some('/')) => {
+                while b.get(i).is_some_and(|c| *c != '\n') {
+                    i += 1;
+                }
+            }
+            ('/', Some('*')) => {
+                i += 2;
+                while i < b.len() && !(b[i] == '*' && b.get(i + 1) == Some(&'/')) {
+                    i += 1;
+                }
+                i += 2;
+            }
+            (c, _) if c.is_whitespace() => i += 1,
+            _ => return Some(c),
+        }
+    }
+    None
+}
+
 /// JSON with `//` and `/* */` comments and trailing commas, as Zed's
 /// settings files allow, made plain JSON.
 pub fn strip_jsonc(text: &str) -> String {
@@ -162,8 +185,8 @@ pub fn strip_jsonc(text: &str) -> String {
                 i += 2;
             }
             ',' => {
-                // a trailing comma
-                let next = b[i + 1..].iter().find(|c| !c.is_whitespace());
+                // a trailing comma, also with a comment behind it
+                let next = after_blanks(&b, i + 1);
                 if !matches!(next, Some('}') | Some(']')) {
                     out.push(c);
                 }

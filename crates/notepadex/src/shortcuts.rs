@@ -10,6 +10,9 @@ use crate::macros::{Step, ID_MACRO, ID_MACRO_LIMIT};
 use crate::resources::{self, cmd};
 use egui::{Key, KeyboardShortcut, Modifiers};
 use nex_rc::{strip_mnemonic, MenuItem};
+use places::Place;
+
+pub mod places;
 
 pub const FILE: &str = "shortcuts.xml";
 /// The `moduleName` of the scripts among the plugin commands.
@@ -443,6 +446,8 @@ pub struct Parsed {
     pub scripts: Vec<(String, KeyboardShortcut)>,
     /// Scintilla commands (by message number) and their keys.
     pub scintilla: Vec<(u32, Vec<KeyboardShortcut>)>,
+    /// The keys that apply in one place only (NotepadEX's own).
+    pub places: Vec<places::Stored>,
 }
 
 fn yes(v: Option<&str>) -> bool {
@@ -641,6 +646,9 @@ pub fn parse(xml: &str) -> Result<Parsed, String> {
                     }
                     out.scintilla.push((id, keys));
                 }
+                (places::SECTION, places::ELEMENT) => {
+                    out.places.extend(places::Stored::read(node));
+                }
                 _ => {}
             }
         }
@@ -714,7 +722,15 @@ pub fn write(p: &Parsed) -> String {
             s += " />\n";
         }
     }
-    s += "    </ScintillaKeys>\n</NotepadPlus>\n";
+    s += "    </ScintillaKeys>\n";
+    if !p.places.is_empty() {
+        s += &format!("    <{}>\n", places::SECTION);
+        for b in &p.places {
+            s += &b.write();
+        }
+        s += &format!("    </{}>\n", places::SECTION);
+    }
+    s += "</NotepadPlus>\n";
     s
 }
 
@@ -883,6 +899,7 @@ pub fn current(app: &App) -> Parsed {
     for (&i, keys) in &app.scintilla_keys.changed {
         p.scintilla.push((SCINTILLA_KEYS[i].1, keys.clone()));
     }
+    p.places = places::stored(app);
     p
 }
 
@@ -979,6 +996,7 @@ pub fn apply(app: &mut App, p: Parsed) {
             }
         }
     }
+    places::take(app, p.places);
 }
 
 /// Run > Validate shortcuts.xml: what is wrong in the file, if anything.
@@ -996,6 +1014,13 @@ pub fn validate(xml: &str) -> Vec<String> {
     let known: std::collections::HashSet<i32> = menu_commands().iter().map(|c| c.0).collect();
     let mut seen: std::collections::HashMap<String, String> = Default::default();
     let mut check_key = |node: roxmltree::Node, what: String, problems: &mut Vec<String>| {
+        // a key in one place is another than the same key everywhere
+        let place = node
+            .attribute("place")
+            .and_then(Place::from_id)
+            .filter(|_| node.has_tag_name(places::ELEMENT))
+            .map(|p| format!(" ({})", p.title()))
+            .unwrap_or_default();
         for attr in ["Ctrl", "Alt", "Shift"] {
             if let Some(v) = node.attribute(attr) {
                 if v != "yes" && v != "no" {
@@ -1012,7 +1037,7 @@ pub fn validate(xml: &str) -> Vec<String> {
             }
             Some(Ok(_)) => {
                 if let Some(k) = key_attrs(node) {
-                    let l = label(&k);
+                    let l = label(&k) + &place;
                     if let Some(other) = seen.insert(l.clone(), what.clone()) {
                         problems.push(format!("{what}: {l} is also the shortcut of {other}."));
                     }
@@ -1029,6 +1054,7 @@ pub fn validate(xml: &str) -> Vec<String> {
                 | "UserDefinedCommands"
                 | "PluginCommands"
                 | "ScintillaKeys"
+                | places::SECTION
         ) {
             problems.push(format!("Unknown section <{sname}>."));
             continue;
@@ -1072,6 +1098,23 @@ pub fn validate(xml: &str) -> Vec<String> {
                         problems.push(format!("Line {line}: unknown ScintID."));
                     }
                     check_key(node, format!("Line {line}: Scintilla key"), &mut problems);
+                }
+                (places::SECTION, places::ELEMENT) => {
+                    if node.attribute("place").and_then(Place::from_id).is_none() {
+                        problems.push(format!(
+                            "Line {line}: place must be one of {}.",
+                            Place::ALL.map(Place::id).join(", ")
+                        ));
+                    }
+                    let command = ["id", "macro", "run", "script"]
+                        .iter()
+                        .find_map(|a| node.attribute(*a));
+                    match command {
+                        Some(c) => {
+                            check_key(node, format!("Line {line}: \"{c}\""), &mut problems)
+                        }
+                        None => problems.push(format!("Line {line}: no command is named.")),
+                    }
                 }
                 (_, tag) => problems.push(format!("Line {line}: unexpected <{tag}> in <{sname}>.")),
             }
@@ -1190,6 +1233,25 @@ enum Entry {
     Plugin(i32),
 }
 
+/// The keys of a command as the grid shows them, the ones that apply in
+/// one place behind `everywhere`: "Ctrl+N, Ctrl+T (Terminal)".
+fn keys_text(app: &App, id: i32, everywhere: Option<String>) -> String {
+    let own = app.place_keys.iter().filter(|b| b.id == id);
+    let own = own.map(|b| {
+        let place = crate::native_lang::ui(b.place.title());
+        format!("{} ({place})", label(&b.key))
+    });
+    everywhere
+        .into_iter()
+        .chain(own)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn key_text(app: &App, id: i32) -> String {
+    keys_text(app, id, key_of(app, id).map(|k| label(&k)))
+}
+
 fn rows(app: &App, tab: usize) -> Vec<Row> {
     match tab {
         0 => {
@@ -1198,7 +1260,7 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
                 .into_iter()
                 .map(|(id, _, name)| Row {
                     name,
-                    keys: app.shortcut_text.get(&id).cloned().unwrap_or_default(),
+                    keys: keys_text(app, id, app.shortcut_text.get(&id).cloned()),
                     category: cats.get(&id).cloned().unwrap_or_default(),
                     what: Entry::Menu(id),
                 })
@@ -1211,9 +1273,7 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
             .enumerate()
             .map(|(i, (name, _))| Row {
                 name: name.clone(),
-                keys: key_of(app, ID_MACRO + i as i32)
-                    .map(|k| label(&k))
-                    .unwrap_or_default(),
+                keys: key_text(app, ID_MACRO + i as i32),
                 category: String::new(),
                 what: Entry::Macro(i),
             })
@@ -1224,9 +1284,7 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
             .enumerate()
             .map(|(i, (name, _))| Row {
                 name: name.clone(),
-                keys: key_of(app, ID_USER_CMD + i as i32)
-                    .map(|k| label(&k))
-                    .unwrap_or_default(),
+                keys: key_text(app, ID_USER_CMD + i as i32),
                 category: String::new(),
                 what: Entry::User(i),
             })
@@ -1237,7 +1295,7 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
                 .into_iter()
                 .map(|(id, name)| Row {
                     name,
-                    keys: key_of(app, id).map(|k| label(&k)).unwrap_or_default(),
+                    keys: key_text(app, id),
                     category: "Lua Scripts".into(),
                     what: Entry::Script(id),
                 })
@@ -1269,8 +1327,12 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
     }
 }
 
+/// A key and where it applies; None: everywhere. The same key everywhere
+/// and in one place is no conflict: there the place's goes first.
+type PlacedKey = (Option<Place>, KeyboardShortcut);
+
 /// Every key in use, with where it is used, for the conflict report.
-fn all_keys(app: &App) -> Vec<(KeyboardShortcut, String, Entry)> {
+fn all_keys(app: &App) -> Vec<(PlacedKey, String, Entry)> {
     let mut out = Vec::new();
     for tab in [0, 1, 2, PLUGIN_TAB, 4] {
         for (i, r) in rows(app, tab).into_iter().enumerate() {
@@ -1283,7 +1345,10 @@ fn all_keys(app: &App) -> Vec<(KeyboardShortcut, String, Entry)> {
                         TAB_NAMES[tab],
                         i + 1,
                         r.name,
-                        label(&k)
+                        match k.0 {
+                            Some(p) => format!("{}, {}", label(&k.1), p.title()),
+                            None => label(&k.1),
+                        }
                     ),
                     r.what,
                 ));
@@ -1304,14 +1369,46 @@ fn entry_id(e: Entry) -> Option<i32> {
     }
 }
 
-fn entry_keys(app: &App, e: Entry) -> Vec<KeyboardShortcut> {
+fn entry_keys(app: &App, e: Entry) -> Vec<PlacedKey> {
     match e {
-        Entry::Scint(i) => app.scintilla_keys.keys(i),
-        other => entry_id(other)
-            .and_then(|id| key_of(app, id))
+        Entry::Scint(i) => app
+            .scintilla_keys
+            .keys(i)
             .into_iter()
+            .map(|k| (None, k))
+            .collect(),
+        other => entry_id(other)
+            .into_iter()
+            .flat_map(|id| {
+                let own = app.place_keys.iter().filter(move |b| b.id == id);
+                let own = own.map(|b| (Some(b.place), b.key));
+                key_of(app, id).map(|k| (None, k)).into_iter().chain(own)
+            })
             .collect(),
     }
+}
+
+/// Whether a command can have a key in one place only: not a Scintilla
+/// command, which is the editor's, nor a plugin's, which keeps its key.
+fn has_places(e: Entry) -> bool {
+    !matches!(e, Entry::Scint(_) | Entry::Plugin(_))
+}
+
+const PLACE_COMBO: &str = "IDC_KEY_PLACE_COMBO";
+
+/// The place chosen in the key dialog; None: everywhere.
+fn chosen_place(s: &DialogState) -> Option<Place> {
+    let i = s.selected.get(PLACE_COMBO).copied().unwrap_or(0);
+    Place::ALL.get(i.checked_sub(1)?).copied()
+}
+
+/// Where the key dialog keeps the key of a place while another one shows.
+fn place_slot(p: Option<Place>) -> String {
+    format!("#key:{}", p.map_or("", Place::id))
+}
+
+fn encode_choice(k: Option<KeyboardShortcut>) -> String {
+    k.map(|k| encode_key(&k)).unwrap_or_default()
 }
 
 /// Fills the grid of the open Shortcut Mapper for its tab and filter.
@@ -1445,13 +1542,30 @@ fn open_editor(app: &mut App, e: Entry) {
     s.set_text("#editable", if editable { "1" } else { "" });
     s.set_text("#entry", encode_entry(e));
     if let Entry::Scint(_) = e {
-        let labels: Vec<String> = keys.iter().map(label).collect();
+        let labels: Vec<String> = keys.iter().map(|(_, k)| label(k)).collect();
         let refs: Vec<&str> = labels.iter().map(|c| c.as_str()).collect();
         s.set_items("IDC_LIST_KEYS", &refs);
-        s.items
-            .insert("#keys".into(), keys.iter().map(encode_key).collect());
+        s.items.insert(
+            "#keys".into(),
+            keys.iter().map(|(_, k)| encode_key(k)).collect(),
+        );
+        show_key(s, keys.first().map(|(_, k)| k));
+        return;
     }
-    show_key(s, keys.first());
+    s.set_text("#places", if has_places(e) { "1" } else { "" });
+    let everywhere = std::iter::once("Everywhere");
+    let titles: Vec<&str> = everywhere.chain(Place::ALL.map(Place::title)).collect();
+    s.set_items(PLACE_COMBO, &titles);
+    // a command with a key in one place only shows that one
+    let first = keys.first().and_then(|(p, _)| *p);
+    let index = first.and_then(|p| Place::ALL.iter().position(|o| *o == p));
+    s.selected
+        .insert(PLACE_COMBO.into(), index.map_or(0, |i| i + 1));
+    s.set_text("#place", first.map_or("", Place::id));
+    for (p, k) in &keys {
+        s.set_text(&place_slot(*p), encode_key(k));
+    }
+    show_key(s, keys.first().map(|(_, k)| k));
 }
 
 fn show_key(s: &mut DialogState, k: Option<&KeyboardShortcut>) {
@@ -1544,6 +1658,9 @@ pub fn hidden(name: &str, s: &DialogState) -> Vec<&'static str> {
         return Vec::new();
     }
     let mut out = vec!["IDC_WARNING_STATIC", "IDC_CONFLICT_STATIC"];
+    if name == EDIT_KEY && s.text("#places") != "1" {
+        out.extend(["IDC_KEY_PLACE_STATIC", PLACE_COMBO]);
+    }
     match s.text("#note") {
         "warning" => out.retain(|c| *c != "IDC_WARNING_STATIC"),
         "conflict" => out.retain(|c| *c != "IDC_CONFLICT_STATIC"),
@@ -1599,6 +1716,9 @@ fn mapper(app: &mut App, s: &mut DialogState, ev: &DialogEvents) -> bool {
         }
         Some("IDM_BABYGRID_CLEAR") => {
             if let Some(e) = entry {
+                if let Some(id) = entry_id(e).filter(|_| has_places(e)) {
+                    app.place_keys.retain(|b| b.id != id);
+                }
                 assign(app, e, Vec::new());
                 refill = true;
             }
@@ -1665,12 +1785,22 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
     let Some(e) = decode_entry(s.text("#entry")) else {
         return false;
     };
+    // another place was picked: its key shows, the other one is kept
+    let place = chosen_place(s);
+    let shown = Place::from_id(s.text("#place"));
+    if name == EDIT_KEY && place != shown {
+        let key = chosen_key(s);
+        s.set_text(&place_slot(shown), encode_choice(key));
+        let next = decode_key(s.text(&place_slot(place)));
+        show_key(s, next.as_ref());
+        s.set_text("#place", place.map_or("", Place::id));
+    }
     let key = chosen_key(s);
     // the note under the fields: a conflict, or that no key disables it
     let conflict = key.is_some_and(|k| {
         all_keys(app)
             .iter()
-            .any(|(o, _, other)| *o == k && *other != e)
+            .any(|(o, _, other)| *o == (place, k) && *other != e)
     });
     let note = if conflict {
         "conflict"
@@ -1740,7 +1870,14 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
                 _ => {}
             }
         }
-        assign(app, e, key.into_iter().collect());
+        s.set_text(&place_slot(place), encode_choice(key));
+        if let Some(id) = entry_id(e).filter(|_| has_places(e)) {
+            for p in Place::ALL {
+                places::set(app, id, p, decode_key(s.text(&place_slot(Some(p)))));
+            }
+        }
+        let everywhere = decode_key(s.text(&place_slot(None)));
+        assign(app, e, everywhere.into_iter().collect());
         app.dialogs.close_generic(name);
         return true;
     }
@@ -1758,6 +1895,7 @@ fn delete_macro(app: &mut App, index: usize) {
         set_key(app, ID_MACRO + i as i32, None);
     }
     app.macros.saved.remove(index);
+    places::removed(app, ID_MACRO, index);
     for (n, k) in keys
         .into_iter()
         .enumerate()
@@ -1781,6 +1919,7 @@ fn delete_user_command(app: &mut App, index: usize) {
         set_key(app, ID_USER_CMD + i as i32, None);
     }
     app.user_commands.remove(index);
+    places::removed(app, ID_USER_CMD, index);
     for (n, k) in keys
         .into_iter()
         .enumerate()
