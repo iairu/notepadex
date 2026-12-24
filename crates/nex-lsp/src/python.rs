@@ -478,7 +478,7 @@ pub fn apply(r: &mut Resolved, env: &PythonEnv) {
 }
 
 /// `patch` written over `into`, objects merged key by key.
-fn merge(into: &mut Value, patch: &Value) {
+pub(crate) fn merge(into: &mut Value, patch: &Value) {
     match (into, patch) {
         (Value::Object(a), Value::Object(b)) => {
             for (k, v) in b {

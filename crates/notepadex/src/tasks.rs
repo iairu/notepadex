@@ -1544,14 +1544,12 @@ pub fn run_task_with(app: &mut App, ctx: &egui::Context, task: Resolved, history
     {
         let windows = cfg!(windows);
         let line = command_line(&task, windows);
-        // the active file's Python environment, activated
+        // the active file's Python environment and toolchains, activated
         let mut env = task.env.clone();
         let path = app.tab().doc.path.clone();
-        if let Some(py) = path.and_then(|p| crate::python_env::for_file(app, &p)) {
-            for (k, v) in py.env_vars(None) {
-                if !env.iter().any(|(e, _)| *e == k) {
-                    env.push((k, v));
-                }
+        for (k, v) in crate::toolchains::activated_for(app, path.as_deref()) {
+            if !env.iter().any(|(e, _)| *e == k) {
+                env.push((k, v));
             }
         }
         // a task of a remote folder runs on its server

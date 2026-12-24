@@ -431,6 +431,9 @@ pub struct App {
     /// The Python environment of each Python project.
     #[cfg(not(target_arch = "wasm32"))]
     pub python_env: crate::python_env::PythonEnvs,
+    /// The versions of Node.js, Rust, Go and Java (crate::toolchains).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub toolchains: crate::toolchains::Toolchains,
     /// Syntax highlighting (tree-sitter).
     pub syntax: crate::syntax::Syntax,
     tab_drag: Option<TabDrag>,
@@ -1397,6 +1400,8 @@ impl App {
             lsp: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             python_env: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            toolchains: Default::default(),
             syntax: Default::default(),
             tab_drag: None,
             tab_rects: Vec::new(),
@@ -3800,9 +3805,14 @@ impl App {
             Some(branch) => format!("{}    {branch}", crate::lsp::status_text(self)),
             None => crate::lsp::status_text(self),
         };
-        // a Python file: its environment, a click away from the picker
+        // a Python file: its environment, a click away from the picker;
+        // a JavaScript, Rust, Go or Java file: the version of its project
         #[cfg(not(target_arch = "wasm32"))]
         let python = crate::python_env::status_text(self);
+        #[cfg(not(target_arch = "wasm32"))]
+        let is_python = python.is_some();
+        #[cfg(not(target_arch = "wasm32"))]
+        let toolchain = python.or_else(|| crate::toolchains::status_text(self));
         let tab_width = crate::lang_prefs::active_tab_width(self);
         let vim_status = crate::vim::status_text(self).or_else(|| crate::helix::status_text(self));
         let overtype = self.tab().view.overtype;
@@ -3989,7 +3999,7 @@ impl App {
                     });
                 }
                 #[cfg(not(target_arch = "wasm32"))]
-                if let Some(text) = python {
+                if let Some(text) = toolchain {
                     let galley = ui.painter().layout_no_wrap(
                         text.clone(),
                         FontId::proportional(12.0),
@@ -4011,9 +4021,17 @@ impl App {
                         galley,
                         self.theme.text,
                     );
-                    let resp = resp.on_hover_text("Select Python Environment");
+                    let resp = resp.on_hover_text(if is_python {
+                        "Select Python Environment"
+                    } else {
+                        "Select Toolchain"
+                    });
                     egui::Popup::menu(&resp).show(|ui| {
-                        crate::python_env::picker(self, ui);
+                        if is_python {
+                            crate::python_env::picker(self, ui);
+                        } else {
+                            crate::toolchains::picker(self, ui);
+                        }
                     });
                 }
                 // who is in the session: a click opens the Collaborate window
@@ -5123,6 +5141,8 @@ impl App {
         part("encryption", || crate::encryption::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("python_env", || crate::python_env::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("toolchains", || crate::toolchains::frame(self, &ctx));
         part("lsp", || crate::lsp::frame(self, &ctx));
         part("edit_ops", || crate::edit_ops::frame(self, &ctx));
         part("file_ops", || crate::file_ops::show(self, &ctx));

@@ -899,6 +899,9 @@ fn start(app: &mut App, ctx: &egui::Context) {
     let vars = crate::tasks::context(app, app.active);
     substitute(&mut config, &vars);
     let config = config.to_string();
+    // the toolchains of the active file's project
+    let path = app.tab().doc.path.clone();
+    let activated = crate::toolchains::activated_for(app, path.as_deref());
     // the scenario's build task, filled in
     let build = {
         let state = &app.debugger.state;
@@ -979,7 +982,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
             if let Some((task, locator)) = &build {
                 let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
                 ctx.request_repaint();
-                dap_ext::run_build(task)?;
+                dap_ext::run_build(task, &activated)?;
                 if let Some(request) = locate(&locators, locator.as_deref(), task, &adapter) {
                     // the adapter's configuration for what was built, the
                     // scenario's own settings over it (as zedex does)
@@ -1031,7 +1034,12 @@ fn start(app: &mut App, ctx: &egui::Context) {
                 adapter: AdapterStart {
                     program: bin.command.as_deref().map(|c| ext_host::program(&info, c)),
                     args: bin.arguments,
-                    env: bin.envs,
+                    env: {
+                        // the adapter's own variables come first
+                        let mut env = activated;
+                        nex_lsp::toolchain::set_vars(&mut env, bin.envs);
+                        env
+                    },
                     cwd: bin.cwd.map(PathBuf::from).or(Some(root)),
                     tcp,
                 },

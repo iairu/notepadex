@@ -505,7 +505,7 @@ fn merge_extension_servers(config: &mut Config, servers: &ExtensionServers) {
     }
 }
 
-/// The web app has neither extensions with servers nor Python environments.
+/// The web app has neither extensions with servers nor toolchains.
 #[cfg(target_arch = "wasm32")]
 type ExtensionServers = Vec<String>;
 
@@ -517,14 +517,31 @@ fn extension_servers(_app: &App) -> ExtensionServers {
 #[cfg(target_arch = "wasm32")]
 fn merge_extension_servers(_config: &mut Config, _servers: &ExtensionServers) {}
 
-#[cfg(not(target_arch = "wasm32"))]
-fn python_envs(app: &App) -> Vec<(PathBuf, nex_lsp::python::PythonEnv)> {
-    app.python_env.applied.clone()
+/// The Python environments and the toolchains the projects use.
+#[derive(Clone, Default)]
+struct Chosen {
+    python: Vec<(PathBuf, nex_lsp::python::PythonEnv)>,
+    toolchains: Vec<(PathBuf, nex_lsp::toolchain::Toolchain)>,
 }
 
-#[cfg(target_arch = "wasm32")]
-fn python_envs(_app: &App) -> Vec<(PathBuf, nex_lsp::python::PythonEnv)> {
-    Vec::new()
+impl Chosen {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn of(app: &App) -> Chosen {
+        Chosen {
+            python: app.python_env.applied.clone(),
+            toolchains: app.toolchains.applied.clone(),
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn of(_app: &App) -> Chosen {
+        Chosen::default()
+    }
+
+    fn put_in(self, config: &mut Config) {
+        config.python = self.python;
+        config.toolchains = self.toolchains;
+    }
 }
 
 /// `lsp.json`: a file of the settings folder; in the web app a document
@@ -591,12 +608,12 @@ pub(crate) fn from_lsp(doc: &Document, p: Position) -> usize {
 
 pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Native {
     let servers = extension_servers(app);
-    let python = python_envs(app);
+    let chosen = Chosen::of(app);
     app.lsp.native.get_or_insert_with(|| {
         let config_path = config_path();
         let (mut config, _) = load_config(config_path.as_ref());
         merge_extension_servers(&mut config, &servers);
-        config.python = python.clone();
+        chosen.clone().put_in(&mut config);
         let ctx = ctx.clone();
         let mut features = crate::lsp_features::State::default();
         features.options = crate::lsp_features::Options::from_config(&config);
@@ -736,12 +753,12 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     }
     // extensions enabled or disabled since: servers start over
     let servers = extension_servers(app);
-    let python = python_envs(app);
+    let chosen = Chosen::of(app);
     let n = native(app, ctx);
     if n.extension_servers != servers {
         let (mut config, _) = load_config(n.config_path.as_ref());
         merge_extension_servers(&mut config, &servers);
-        config.python = python;
+        chosen.put_in(&mut config);
         n.manager.send(Command::SetConfig(config));
         n.extension_servers = servers;
     }
@@ -780,7 +797,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
         })
         .collect();
     let mut reload_config = false;
-    let python = python_envs(app);
+    let chosen = Chosen::of(app);
     native(app, ctx);
     let n = app.lsp.native.as_mut().expect("started");
     // files in an opened folder are checked with their project, others
@@ -859,7 +876,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
     if reload_config {
         let (mut config, error) = load_config(n.config_path.as_ref());
         merge_extension_servers(&mut config, &n.extension_servers);
-        config.python = python;
+        chosen.put_in(&mut config);
         n.features.options = crate::lsp_features::Options::from_config(&config);
         n.manager.send(Command::SetConfig(config));
         if let Some(e) = error {
@@ -868,17 +885,17 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-/// Starts the servers again with the Python environments now chosen
-/// (`crate::python_env`); nothing when none runs yet.
+/// Starts the servers again with the Python environments and toolchains
+/// now chosen (`crate::python_env`, `crate::toolchains`); nothing when none runs yet.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn reload_config(app: &mut App, ctx: &egui::Context) {
-    let python = python_envs(app);
+    let chosen = Chosen::of(app);
     let Some(n) = app.lsp.native.as_mut() else {
         return;
     };
     let (mut config, error) = load_config(n.config_path.as_ref());
     merge_extension_servers(&mut config, &n.extension_servers);
-    config.python = python;
+    chosen.put_in(&mut config);
     n.features.options = crate::lsp_features::Options::from_config(&config);
     n.manager.send(Command::SetConfig(config));
     if let Some(e) = error {

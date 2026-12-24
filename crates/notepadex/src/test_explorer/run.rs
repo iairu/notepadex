@@ -82,6 +82,8 @@ pub struct Tools {
     pub scratch: PathBuf,
     /// Where NotepadEX keeps the debug adapters it downloads.
     pub install: Option<PathBuf>,
+    /// The variables of the project's toolchains (crate::toolchains).
+    pub env: Vec<(String, String)>,
     /// What was found on the server of a remote project.
     there: Option<There>,
 }
@@ -92,6 +94,7 @@ impl Tools {
             python,
             scratch: scratch_dir(),
             install,
+            env: Vec::new(),
             there: None,
         }
     }
@@ -107,7 +110,9 @@ impl Tools {
     fn program(&self, name: &str) -> String {
         match &self.there {
             Some(_) => name.to_string(),
-            None => program(name),
+            None => crate::toolchains::which(name, &self.env)
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|| name.to_string()),
         }
     }
 
@@ -153,13 +158,6 @@ fn chunks(names: Vec<String>, max: usize) -> Vec<Vec<String>> {
         }
     }
     out
-}
-
-/// The program `cargo`, `node`... also where a GUI's PATH misses it.
-fn program(name: &str) -> String {
-    nex_lsp::install::which(name, None, "")
-        .map(|p| p.display().to_string())
-        .unwrap_or_else(|| name.to_string())
 }
 
 /// `cargo test`'s options for the target a container is.
@@ -1012,7 +1010,14 @@ fn run_all(
         }
     };
     let tools = &tools;
-    let plan = plan(project, selection, covered, tools)?;
+    let mut plan = plan(project, selection, covered, tools)?;
+    if tools.there.is_none() {
+        for step in &mut plan.steps {
+            // a step's own variables come first
+            let own = std::mem::replace(&mut step.env, tools.env.clone());
+            nex_lsp::toolchain::set_vars(&mut step.env, own);
+        }
+    }
     let report_file = tools.scratch.join("report.jsonl");
     let mut read = 0; // how much of the plugin's file was taken in
     let mut any = false;
@@ -1181,9 +1186,11 @@ fn free_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-fn output_of(program: &str, args: &[&str]) -> Option<String> {
+fn output_of(program: &str, args: &[&str], env: &[(String, String)]) -> Option<String> {
     let mut cmd = Command::new(program);
-    cmd.args(args).stdin(Stdio::null());
+    cmd.args(args)
+        .envs(env.iter().map(|(k, v)| (k, v)))
+        .stdin(Stdio::null());
     nex_lsp::install::hide_console(&mut cmd);
     let out = cmd.output().ok()?;
     let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -1195,15 +1202,18 @@ fn output_of(program: &str, args: &[&str]) -> Option<String> {
 fn cargo_program(
     project: &Project,
     id: &CaseId,
+    tools: &Tools,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
 ) -> Result<PathBuf, Problem> {
     let mut args = strings(&["test", "--no-run", "--message-format=json"]);
     args.extend(cargo_target_args(project, &id.container));
+    let mut env = tools.env.clone();
+    env.push(("CARGO_TERM_COLOR".into(), "never".into()));
     let step = Step {
-        program: program("cargo"),
+        program: tools.program("cargo"),
         args,
-        env: vec![("CARGO_TERM_COLOR".into(), "never".into())],
+        env,
         reads: Reads::Nothing,
         quiet: false,
     };
@@ -1237,7 +1247,7 @@ fn cargo_program(
     // the library and the program are both "unit tests"
     let line = format!("{}: test", id.path.join("::"));
     let holds = |p: &PathBuf| {
-        output_of(&p.display().to_string(), &["--list"])
+        output_of(&p.display().to_string(), &["--list"], &tools.env)
             .is_some_and(|t| t.lines().any(|l| l == line))
     };
     let found = match programs.as_slice() {
@@ -1269,7 +1279,7 @@ pub fn debug(
     let local = |port| Some(("127.0.0.1".to_string(), port, Some(Duration::from_secs(20))));
     match project.framework {
         Framework::Pytest => {
-            let has = output_of(&tools.python, &["-c", "import debugpy, pytest"]);
+            let has = output_of(&tools.python, &["-c", "import debugpy, pytest"], &tools.env);
             let has = has.ok_or_else(|| format!("{} did not start.", tools.python))?;
             if let Some(p) = has.lines().find_map(|l| missing(l, &tools.python, false)) {
                 return Err(p);
@@ -1278,6 +1288,7 @@ pub fn debug(
                 program: Some(PathBuf::from(&tools.python)),
                 args: strings(&["-m", "debugpy.adapter"]),
                 cwd: cwd.clone(),
+                env: tools.env.clone(),
                 ..Default::default()
             };
             let test = pytest_id(id);
@@ -1294,7 +1305,7 @@ pub fn debug(
         }
         Framework::Go => {
             let dlv = nex_lsp::install::which("dlv", None, "").or_else(|| {
-                let path = output_of(&program("go"), &["env", "GOPATH"])?;
+                let path = output_of(&tools.program("go"), &["env", "GOPATH"], &tools.env)?;
                 let name = if cfg!(windows) { "dlv.exe" } else { "dlv" };
                 Some(Path::new(path.trim()).join("bin").join(name)).filter(|p| p.is_file())
             });
@@ -1310,6 +1321,7 @@ pub fn debug(
                 program: Some(dlv),
                 args: vec!["dap".into(), format!("--listen=127.0.0.1:{port}")],
                 cwd: cwd.clone(),
+                env: tools.env.clone(),
                 tcp: local(port),
                 ..Default::default()
             };
@@ -1331,7 +1343,7 @@ pub fn debug(
             if id.container == "doc" {
                 return Err("Doc tests cannot be debugged.".to_string().into());
             }
-            let exe = cargo_program(project, id, stop, tell)?;
+            let exe = cargo_program(project, id, tools, stop, tell)?;
             let args = json!([
                 id.path.join("::"),
                 "--exact",
@@ -1347,6 +1359,7 @@ pub fn debug(
                 let adapter = AdapterStart {
                     program: Some(lldb),
                     cwd: cwd.clone(),
+                    env: tools.env.clone(),
                     ..Default::default()
                 };
                 return Ok(start("lldb-dap", adapter, config));
@@ -1359,6 +1372,7 @@ pub fn debug(
                 program: Some(codelldb),
                 args: vec!["--port".into(), port.to_string()],
                 cwd: cwd.clone(),
+                env: tools.env.clone(),
                 tcp: local(port),
                 ..Default::default()
             };
@@ -1380,7 +1394,7 @@ pub fn debug(
             } else {
                 args.extend(strings(&["--runInBand", "--testTimeout=100000000"]));
             }
-            let node = program("node");
+            let node = tools.program("node");
             let adapter = AdapterStart {
                 program: Some(PathBuf::from(&node)),
                 args: vec![
@@ -1389,6 +1403,7 @@ pub fn debug(
                     "127.0.0.1".into(),
                 ],
                 cwd: cwd.clone(),
+                env: tools.env.clone(),
                 tcp: local(port),
                 ..Default::default()
             };
@@ -1433,6 +1448,7 @@ mod tests {
             python: "python3".into(),
             scratch: PathBuf::from("/s"),
             install: None,
+            env: Vec::new(),
             there: None,
         };
         plan(p, selection, covered, &tools)
@@ -1586,6 +1602,7 @@ mod tests {
                 },
                 scratch: scratch_dir(),
                 install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                env: Vec::new(),
                 there: None,
             }
         };

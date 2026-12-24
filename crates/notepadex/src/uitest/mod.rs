@@ -86,6 +86,7 @@ mod status_bar;
 mod syntax_errors;
 mod tabs;
 mod toolbar;
+mod toolchains;
 mod umlet;
 mod update;
 

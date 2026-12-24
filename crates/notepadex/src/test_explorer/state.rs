@@ -441,6 +441,7 @@ fn next(app: &mut App, ctx: &egui::Context) {
         Framework::Pytest if !in_remote_folder(&s.dir) => python(app, &s.dir),
         _ => String::new(),
     };
+    let env = crate::toolchains::activated(app, &s.dir);
     let t = &mut app.tests;
     let Some(project) = t.project_mut(s.framework, &s.dir) else {
         return next(app, ctx);
@@ -455,7 +456,8 @@ fn next(app: &mut App, ctx: &egui::Context) {
         _ => project.name.clone(),
     };
     let install = crate::lsp::config_dir().map(|d| d.join("debug-adapters"));
-    let tools = Tools::new(python, install);
+    let mut tools = Tools::new(python, install);
+    tools.env = env;
     let (tx, rx) = channel();
     let stop = Arc::new(AtomicBool::new(false));
     t.running = Some(Running {

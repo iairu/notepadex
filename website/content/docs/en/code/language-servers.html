@@ -84,7 +84,22 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 
 <h2 id="python" data-en>Choose the Python environment</h2>
 <p>For a Python file, the status bar shows the environment its project uses, for example <b>Python 3.12 (.venv)</b>. Click it to pick another. The list has the virtual environments of venv, uv and Poetry and the conda environments found for the project, and <b>System Python (PATH)</b>. The choice is kept for each project.</p>
-<p>Pyright, basedpyright, pylsp and Ruff start with that environment, and <a href="/docs/code/tasks/">tasks</a> run with it activated. This is in the desktop app only.</p>
+<p>Pyright, basedpyright, pylsp and Ruff start with that environment, and <a href="/docs/code/tasks/">tasks</a> and new <a href="/docs/code/terminal/">terminals</a> run with it activated. This is in the desktop app only.</p>
+
+<h2 id="toolchains" data-en>Choose the version of Node.js, Rust, Go or Java</h2>
+<p>For a JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy or Scala file, the status bar shows the version its project uses, for example <b>Node.js 22.13</b>. Click it to pick another of the versions installed on your computer. The choice is kept for each project; the packages of one workspace share it.</p>
+<table>
+<thead><tr><th>Language</th><th>Versions it finds</th><th>Files that ask for a version</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew and the one on <code>PATH</code></td><td><code>.nvmrc</code>, <code>.node-version</code>, Volta's in <code>package.json</code></td></tr>
+<tr><td>Rust</td><td>The toolchains of rustup</td><td><code>rust-toolchain.toml</code>, which rustup reads itself</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, those the go command downloaded, goenv, gvm, asdf, mise, Homebrew and the system's</td><td><code>.go-version</code>, and <code>go.mod</code>, which the go command reads itself</td></tr>
+<tr><td>Java</td><td>JDKs of SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, the system's folders and <code>JAVA_HOME</code></td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>With <b>Automatic</b>, a project gets the version such a file asks for, also from <code>.tool-versions</code> or <code>mise.toml</code>, and otherwise the system's. When that version is not installed, the list says so; NotepadEX does not install one. After you install a version or change such a file, choose <b>Refresh Versions</b> in the list.</p>
+<p><a href="/docs/code/tasks/">Tasks</a>, <a href="/docs/code/test-explorer/">tests</a>, the <a href="/docs/code/debugger/">debugger</a>, formatters and new <a href="/docs/code/terminal/">terminals</a> of the project use the version. So do rust-analyzer and gopls, and Eclipse JDT LS checks your code against that JDK. The JavaScript and TypeScript servers go on running on a Node.js of their own. A terminal that is open already keeps its version, and your shell's startup files can still change it.</p>
+<p>This is for files on this computer, in the desktop app. In WSL, over SSH and in dev containers, the version installed there is used.</p>
 
 <h2>Platform notes</h2>
 <div class="os">
