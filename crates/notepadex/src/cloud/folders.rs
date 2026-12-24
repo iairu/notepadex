@@ -25,6 +25,9 @@ const MAX_READ: u64 = 4 * 1024 * 1024;
 pub struct FolderSync {
     /// The synced folders of this device.
     list: Vec<LocalFolder>,
+    /// Their roots as the paths of tabs are written: without links and, on
+    /// Windows, as `\\?\C:\...`.
+    roots: Vec<PathBuf>,
     /// The engine was told about `list`.
     sent: bool,
     next_look: f64,
@@ -134,10 +137,19 @@ impl FolderSync {
         self.infos = infos;
     }
 
-    /// The synced folder a file is in, and its path there.
+    fn set_list(&mut self, list: Vec<LocalFolder>) {
+        self.list = list;
+        self.find_roots();
+    }
+
+    fn find_roots(&mut self) {
+        self.roots = self.list.iter().map(|f| real(Path::new(&f.root))).collect();
+    }
+
+    /// The synced folder the file of a tab is in, and its path there.
     fn of(&self, path: &Path) -> Option<(&LocalFolder, String)> {
-        self.list.iter().find_map(|f| {
-            let inside = path.strip_prefix(&f.root).ok()?;
+        self.list.iter().zip(&self.roots).find_map(|(f, root)| {
+            let inside = path.strip_prefix(root).ok()?;
             let parts: Option<Vec<&str>> = inside.iter().map(|p| p.to_str()).collect();
             Some((f, parts?.join("/")))
         })
@@ -150,7 +162,7 @@ fn change(cloud: &mut Cloud, change: impl FnOnce(&mut Vec<LocalFolder>)) {
     let mut list = load();
     change(&mut list);
     save(&list);
-    cloud.folders.list = list;
+    cloud.folders.set_list(list);
     cloud.folders.sent = false;
     cloud.folders.next_look = 0.0;
     cloud.next_sync = 0.0;
@@ -182,7 +194,7 @@ pub(super) fn report(app: &App, cloud: &mut Cloud, now: f64) -> bool {
         folders.next_look = now + LOOK;
         let list = load();
         if list != folders.list {
-            folders.list = list;
+            folders.set_list(list);
             folders.sent = false;
         }
         if !folders.sent {
@@ -224,6 +236,8 @@ pub fn file_changed(app: &mut App, index: usize) -> bool {
     let Some(path) = app.tabs[index].doc.path.clone() else {
         return false;
     };
+    // (a folder on a drive that was away has its path only now)
+    app.cloud.folders.find_roots();
     let Some((folder, inside)) = app.cloud.folders.of(&path) else {
         return false;
     };
@@ -757,7 +771,7 @@ fn act(
         }
         Do::Restore => {
             // What is there now may not have been synced yet.
-            crate::local_history::keep_before_change(&file);
+            crate::local_history::keep_before_change(&real(&file));
             // (not through a link that leads out of the folder)
             if nex_sync::bad_name(&version.path).is_some() {
                 return;
@@ -770,7 +784,8 @@ fn act(
                 app.notify(ctx, format!("{}: {e}", file.display()));
                 return;
             }
-            let open = |t: &crate::app::Tab| t.doc.path.as_ref() == Some(&file);
+            let there = real(&file);
+            let open = |t: &crate::app::Tab| t.doc.path.as_ref() == Some(&there);
             if let Some(i) = app.tabs.iter().position(open) {
                 if !app.tabs[i].doc.is_dirty() {
                     crate::file_watch::reload(app, i, false);
@@ -809,14 +824,13 @@ mod tests {
         assert!(refused(&base, &list).is_some());
         assert!(refused(&base.join("missing"), &[]).is_some());
         assert!(refused(Path::new("/"), &[]).is_some());
-        let _ = std::fs::remove_dir_all(&base);
 
-        let folders = FolderSync {
-            list: list.to_vec(),
-            ..FolderSync::default()
-        };
-        let (f, path) = folders.of(&full.join("a").join("b.txt")).unwrap();
+        // Tabs have the real path, the list what was picked.
+        let mut folders = FolderSync::default();
+        folders.set_list(list.to_vec());
+        let (f, path) = folders.of(&real(&full).join("a").join("b.txt")).unwrap();
         assert_eq!((f.id.as_str(), path.as_str()), ("aa", "a/b.txt"));
-        assert!(folders.of(&empty.join("x")).is_none());
+        assert!(folders.of(&real(&empty).join("x")).is_none());
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
