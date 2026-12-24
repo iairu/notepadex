@@ -4934,6 +4934,7 @@ name = "nex-ext-host"
 version = "0.6.0"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "flate2",
  "nex-core",
  "nex-lsp",
