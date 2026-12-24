@@ -744,6 +744,8 @@ fn replace_ticked(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let results = std::mem::take(&mut app.structural.results);
+    let pattern = one_line(&app.structural.query.pattern);
+    let log = crate::replace_files::structural_log(app, &pattern);
     let (mut matches, mut on_disk) = (0, 0);
     let mut undo = Vec::new();
     let mut skipped: Vec<String> = Vec::new();
@@ -763,9 +765,10 @@ fn replace_ticked(app: &mut App, ctx: &egui::Context) {
                 } else {
                     Err("it was changed since the search".into())
                 }
-            }),
+            })
+            .map(|u| u.kept_in(&log)),
             (None, Some(path)) if f.tab.is_none() => {
-                let r = edit_file(path, &f.name, &f.text, &edits);
+                let r = edit_file(path, &f.name, &f.text, &edits, Some(&log));
                 on_disk += usize::from(r.is_ok());
                 r
             }
@@ -802,8 +805,11 @@ fn replace_ticked(app: &mut App, ctx: &egui::Context) {
             plural(skipped.len(), "file", "files")
         );
     }
-    let pattern = one_line(&app.structural.query.pattern);
-    let step = (files > 0).then(|| app.replace_files.keep_structural(pattern, undo));
+    let step = (files > 0).then(|| {
+        let (id, not_kept) = app.replace_files.keep_structural(pattern, undo, log);
+        text += &not_kept;
+        id
+    });
     let s = &mut app.structural;
     s.done = Some(text);
     s.step = step;
@@ -931,6 +937,9 @@ fn start(app: &mut App, ctx: &egui::Context) {
         }
         #[cfg(not(target_arch = "wasm32"))]
         Ok(job) => {
+            if s.replacing {
+                crate::undo_log::warm_up();
+            }
             let (tx, rx) = std::sync::mpsc::channel();
             s.running = Some((rx, job.stop.clone()));
             let ctx = ctx.clone();
@@ -1625,7 +1634,7 @@ mod tests {
         assert_eq!(r.searched, 3);
         r.set_replacement(Some("g($X,\n  0)"));
         let replace =
-            |n: &str, f: &FileResult| edit_file(&dir.join(n), &f.name, &f.text, &chosen(f));
+            |n: &str, f: &FileResult| edit_file(&dir.join(n), &f.name, &f.text, &chosen(f), None);
         let undo = replace("a.js", &r.files[0]).unwrap();
         // the BOM and the line ends stay
         assert_eq!(
