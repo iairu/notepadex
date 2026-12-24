@@ -70,41 +70,58 @@ fn pretty(v: serde_json::Value) -> String {
 }
 
 /// What to copy for client `i`, and where it goes. `program` is this
-/// executable (for the clients that start NotepadEX as a stdio bridge).
-pub fn client_setup(i: usize, port: u16, program: &str) -> (String, &'static str) {
+/// executable (for the clients that start NotepadEX as a stdio bridge), `key`
+/// the server's key.
+pub fn client_setup(i: usize, port: u16, program: &str, key: &str) -> (String, &'static str) {
     use crate::mcp::SERVER_NAME as NAME;
     let url = crate::mcp::url(port);
+    let bearer = format!("Bearer {key}");
+    let headers = serde_json::json!({ "Authorization": bearer });
     match i {
         0 => (
-            crate::mcp::claude_code_command(port),
+            crate::mcp::claude_code_command(port, key),
             "Run the copied command in a terminal.",
         ),
         1 => (
-            crate::mcp::claude_desktop_config(program),
+            crate::mcp::claude_desktop_config(program, key),
             "Settings > Developer > Edit Config: add it to claude_desktop_config.json.",
         ),
         2 => (
-            pretty(serde_json::json!({ "mcpServers": { NAME: { "url": url } } })),
-            "Add it to ~/.cursor/mcp.json (or .cursor/mcp.json in a project).",
+            pretty(
+                serde_json::json!({ "mcpServers": { NAME: { "url": url, "headers": headers } } }),
+            ),
+            "Add it to ~/.cursor/mcp.json.",
         ),
+        // not .vscode/mcp.json, which goes into the project's repository
         3 => (
-            pretty(serde_json::json!({ "servers": { NAME: { "type": "http", "url": url } } })),
-            "Add it to .vscode/mcp.json, or to MCP: Open User Configuration.",
+            pretty(serde_json::json!({
+                "servers": { NAME: { "type": "http", "url": url, "headers": headers } }
+            })),
+            "Run MCP: Open User Configuration and add it there.",
         ),
         4 => (
-            pretty(serde_json::json!({ "mcpServers": { NAME: { "serverUrl": url } } })),
+            pretty(serde_json::json!({
+                "mcpServers": { NAME: { "serverUrl": url, "headers": headers } }
+            })),
             "Add it to ~/.codeium/windsurf/mcp_config.json.",
         ),
         5 => (
-            pretty(serde_json::json!({ "context_servers": { NAME: { "url": url } } })),
+            pretty(serde_json::json!({
+                "context_servers": { NAME: { "url": url, "headers": headers } }
+            })),
             "Add it to Zed's settings.json (zed: open settings).",
         ),
+        // `codex mcp add` takes a key only from an environment variable
         6 => (
-            format!("codex mcp add {NAME} --url {url}"),
-            "Run the copied command in a terminal.",
+            format!(
+                "[mcp_servers.{NAME}]\nurl = \"{url}\"\nhttp_headers = {{ \"Authorization\" = \"{bearer}\" }}\n"
+            ),
+            "Add it to ~/.codex/config.toml.",
         ),
         _ => (
-            pretty(serde_json::json!({ "mcpServers": { NAME: { "httpUrl": url } } })),
+            pretty(serde_json::json!({
+                "mcpServers": { NAME: { "httpUrl": url, "headers": headers } }
+            })),
             "Add it to ~/.gemini/settings.json.",
         ),
     }
@@ -219,7 +236,7 @@ pub fn sync_page(d: &mut DialogState) {
     let hint = if web {
         crate::native_lang::ui("Part of the desktop app.")
     } else {
-        crate::native_lang::ui(client_setup(crate::prefs::choice(d, CLIENT), 0, "").1)
+        crate::native_lang::ui(client_setup(crate::prefs::choice(d, CLIENT), 0, "", "").1)
     };
     d.set_text(CLIENT_HINT, hint);
     let status = match last() {
@@ -275,7 +292,10 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
             let program = crate::appimage::program()
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|_| "notepadex".to_string());
-            let (text, _) = client_setup(i, mcp.port, &program);
+            let Some(key) = crate::mcp::key_for_setup(app, ctx) else {
+                return;
+            };
+            let (text, _) = client_setup(i, mcp.port, &program, &key);
             ctx.copy_text(text);
             let name = CLIENTS.get(i).copied().unwrap_or_default();
             let note = if mcp.enabled {
@@ -602,7 +622,8 @@ mod tests {
     #[test]
     fn every_client_has_a_setup_with_the_address() {
         for (i, name) in CLIENTS.iter().enumerate() {
-            let (text, hint) = client_setup(i, 40000, "/opt/notepadex/notepadex");
+            let (text, hint) = client_setup(i, 40000, "/opt/notepadex/notepadex", "k3y");
+            assert!(text.contains("k3y"), "{name}: {text}");
             assert!(!hint.is_empty(), "{name}");
             if i == 1 {
                 // Claude Desktop starts NotepadEX as the stdio bridge
@@ -617,12 +638,12 @@ mod tests {
                 serde_json::from_str::<serde_json::Value>(&text).expect(name);
             }
         }
-        let (vscode, _) = client_setup(3, 40000, "");
+        let (vscode, _) = client_setup(3, 40000, "", "k3y");
         let v: serde_json::Value = serde_json::from_str(&vscode).unwrap();
         assert_eq!(v["servers"]["notepadex"]["type"], "http");
-        let (windsurf, _) = client_setup(4, 40000, "");
+        let (windsurf, _) = client_setup(4, 40000, "", "k3y");
         assert!(windsurf.contains("serverUrl"));
-        let (gemini, _) = client_setup(7, 40000, "");
+        let (gemini, _) = client_setup(7, 40000, "", "k3y");
         assert!(gemini.contains("httpUrl"));
     }
 

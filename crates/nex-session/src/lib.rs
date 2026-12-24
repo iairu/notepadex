@@ -45,7 +45,8 @@
 //!
 //! Version 4 (desktop) keeps each text in a file of its own beside the JSON:
 //! `text` is then null and `text_file` names it (see [`store`]). A session
-//! with the texts in it reads as before.
+//! with the texts in it reads as before. In version 5 those files can be
+//! encrypted.
 //!
 //! `layout` tells how the views share the editor area ([`Layout`]); it is
 //! there when there is more than one. A view is its number, a split an object:
@@ -66,7 +67,7 @@ pub mod npp;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store;
 
-pub const VERSION: u64 = 4;
+pub const VERSION: u64 = 5;
 
 /// One document of a session.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -401,6 +402,13 @@ impl Session {
             self.active = self.tabs.len() - 1;
         }
     }
+}
+
+/// The version of a stored session; 0 when `text` does not tell.
+#[cfg(not(target_arch = "wasm32"))]
+fn version_of(text: &str) -> u64 {
+    let root: Value = serde_json::from_str(text).unwrap_or_default();
+    root["version"].as_u64().unwrap_or(0)
 }
 
 /// Session ids are 16 lower case hex digits; anything else is refused so
