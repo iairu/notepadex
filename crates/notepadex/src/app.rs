@@ -338,6 +338,9 @@ pub struct App {
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
+    /// The errors the tasks wrote (crate::build_errors).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub build_errors: crate::build_errors::BuildErrors,
     /// Run > Tests: the Test Explorer (crate::test_explorer).
     pub tests: crate::test_explorer::TestExplorer,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
@@ -1330,6 +1333,8 @@ impl App {
             kanban: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            build_errors: Default::default(),
             tests: Default::default(),
             repl: Default::default(),
             scripts: Default::default(),
@@ -2212,6 +2217,10 @@ impl App {
             );
             return false;
         }
+        // a file of somebody else's folder is saved there
+        if !ask && crate::collab::save(self, index) {
+            return true;
+        }
         // a huge file: in the background (crate::huge_view)
         let shown = crate::views::document_index(self, index);
         if crate::huge_view::shows(self, shown) {
@@ -2260,6 +2269,7 @@ impl App {
         // a copy of a remote file goes to its server
         crate::sftp::saved(self, index);
         crate::scripts::saved(self, index);
+        crate::collab::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
@@ -3261,6 +3271,7 @@ impl App {
             }
             crate::scripts::CMD_CONSOLE => self.panels.is_open(crate::panels::Panel::ScriptConsole),
             crate::help::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Help),
+            crate::collab::CMD_PANEL => self.panels.is_open(crate::panels::Panel::SharedProject),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
@@ -4877,6 +4888,9 @@ impl App {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
+            // the errors of the tasks run
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::build_errors::prepare(self, index, doc_index);
             // Preferences > Highlighting > Incorrect Syntax
             crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
         }

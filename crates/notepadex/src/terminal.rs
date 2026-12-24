@@ -37,8 +37,12 @@ mod web;
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{
     container_starting, on_exit, open_in, poll_tasks, remote_argv, run, running_tasks, spawn_task,
-    stop_task, ui, Terminal, CONTAINER_STARTING,
+    stop_task, task_screen, ui, Terminal, CONTAINER_STARTING,
 };
+#[cfg(not(target_arch = "wasm32"))]
+pub use links::resolve as resolve_path;
+#[cfg(not(target_arch = "wasm32"))]
+pub use screen::Screen;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub use session::Session;
 #[cfg(target_arch = "wasm32")]

@@ -359,6 +359,7 @@ impl App {
             crate::hex_view::run(self, ctx, h);
             return;
         }
+        crate::pdf_view::typed(self, ctx);
         if crate::pdf_view::handles(id) {
             crate::pdf_view::run(self, ctx, id);
             return;
@@ -514,7 +515,12 @@ impl App {
             (tab.view.read_only && id != IDM_FILE_RELOAD)
                 .then(|| (tab.id, tab.doc.revision(), tab.doc.clone()))
         };
+        // the text behind the pages of a PDF is not to be edited unseen
+        let pdf = crate::pdf_view::guard(self, id);
         self.run_command_inner(ctx, id);
+        if let Some(before) = pdf {
+            crate::pdf_view::keep(self, ctx, before);
+        }
         if let Some((tab_id, revision, doc)) = guard {
             if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == tab_id) {
                 if tab.doc.revision() != revision {
