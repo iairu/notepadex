@@ -7100,6 +7100,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-fence"
+version = "0.6.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "nex-grammar"
 version = "0.6.0"
 dependencies = [
@@ -7169,6 +7176,7 @@ dependencies = [
  "libc",
  "lzma-rs",
  "nex-core",
+ "nex-fence",
  "nex-helpers",
  "regex",
  "serde_json",
@@ -7506,6 +7514,7 @@ dependencies = [
  "nex-dialogs",
  "nex-ext",
  "nex-ext-host",
+ "nex-fence",
  "nex-grammar",
  "nex-helpers",
  "nex-http",

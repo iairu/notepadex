@@ -324,6 +324,10 @@ impl App {
             crate::convert_ui::run(self, ctx, id);
             return;
         }
+        if id == crate::fence::CMD_ACCESS {
+            crate::fence::run(self, ctx);
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if id == crate::helpers::CMD_SHOW {
             crate::helpers::run(self);

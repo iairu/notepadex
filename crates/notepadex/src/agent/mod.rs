@@ -951,8 +951,14 @@ impl Agent {
     }
 
     /// Starts and stops the MCP servers as the settings say.
-    fn sync_servers(&mut self, ctx: &egui::Context, roots: &[std::path::PathBuf]) {
-        self.context.sync(&self.settings.servers, ctx, roots);
+    fn sync_servers(&mut self, ctx: &egui::Context) {
+        self.context.sync(&self.settings.servers, ctx);
+    }
+
+    /// What programs may open changed: they start again.
+    pub fn fence_changed(&mut self) {
+        self.context.restart_all();
+        acp::stop_all(self);
     }
 
     /// The address of the user's Ollama server.
@@ -978,7 +984,7 @@ impl Agent {
         if self.loaded {
             self.settings = Settings::load();
             self.refresh(ctx);
-            self.context.sync(&self.settings.servers, ctx, &[]);
+            self.context.sync(&self.settings.servers, ctx);
         }
     }
 
@@ -988,7 +994,7 @@ impl Agent {
             self.loaded = true;
             self.settings = Settings::load();
             self.refresh(ctx);
-            self.context.sync(&self.settings.servers, ctx, &[]);
+            self.context.sync(&self.settings.servers, ctx);
             let (tx, rx) = std::sync::mpsc::channel();
             let wake = ctx.clone();
             #[cfg(target_arch = "wasm32")]
@@ -2026,6 +2032,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     changes::frame(app);
     // the MCP servers' answers, and those of the search by meaning
     let roots = tools::project_roots(app);
+    app.agent.context.follow(ctx, &roots);
     let mut results = app.agent.context.poll(&roots);
     results.extend(crate::semantic::agent_results(app));
     let mut wake = Vec::new();
@@ -4039,8 +4046,7 @@ fn act(app: &mut App, ctx: &egui::Context, actions: Vec<Action>) {
             Action::Refresh => app.agent.refresh(ctx),
             Action::SaveSettings => app.agent.save_settings(),
             Action::SyncServers => {
-                let roots = tools::project_roots(app);
-                app.agent.sync_servers(ctx, &roots);
+                app.agent.sync_servers(ctx);
             }
             Action::RestartServer(name) => {
                 let roots = tools::project_roots(app);

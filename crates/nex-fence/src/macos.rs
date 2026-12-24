@@ -1,0 +1,63 @@
+//! macOS' own sandbox: a profile given to `sandbox-exec`, of which the last
+//! line that fits counts.
+
+use crate::{Access, Rules};
+use std::fmt::Write;
+use std::path::Path;
+use std::process::Command;
+
+const PROGRAM: &str = "/usr/bin/sandbox-exec";
+
+pub fn support() -> Result<(), String> {
+    if !Path::new(PROGRAM).exists() {
+        return Err(format!("{PROGRAM} is missing."));
+    }
+    Ok(())
+}
+
+pub fn command(program: &Path, rules: &Rules) -> Command {
+    let mut cmd = Command::new(PROGRAM);
+    cmd.arg("-p").arg(profile(rules)).arg(program);
+    cmd
+}
+
+fn profile(rules: &Rules) -> String {
+    // (events would let it ask the Finder for files)
+    let mut out = String::from(
+        "(version 1)\n(allow default)\n(deny appleevent-send)\n(deny file-write* (subpath \"/\"))\n",
+    );
+    for (path, access) in rules.outside_in() {
+        let path = path.to_string_lossy();
+        let path = path.replace('\\', "\\\\").replace('"', "\\\"");
+        // (it fits the place itself too, file or folder)
+        let place = format!("(subpath \"{path}\")");
+        let _ = match access {
+            Access::Closed => writeln!(out, "(deny file-read* file-write* {place})"),
+            Access::Read => writeln!(
+                out,
+                "(deny file-write* {place})\n(allow file-read* {place})"
+            ),
+            Access::Write => writeln!(out, "(allow file-read* file-write* {place})"),
+        };
+    }
+    // Names, sizes and dates stay visible: programs look at the folders
+    // above their own.
+    out.push_str("(allow file-read-metadata (subpath \"/\"))\n");
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inner_places_come_last() {
+        let mut r = Rules::default();
+        let dir = std::env::temp_dir();
+        r.close(dir.parent().unwrap_or(&dir));
+        r.insist(&dir, Access::Write);
+        let p = profile(&r);
+        let at = |s: &str| p.rfind(s).unwrap();
+        assert!(at("(deny file-read* file-write*") < at("(allow file-read* file-write*"));
+    }
+}

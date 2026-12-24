@@ -67,7 +67,17 @@ impl McpClient {
         env: &[(String, String)],
         cwd: Option<&Path>,
     ) -> Result<McpClient, String> {
-        let mut cmd = std::process::Command::new(program);
+        Self::start_with(std::process::Command::new(program), program, args, env, cwd)
+    }
+
+    /// The same with a command that runs `program` in a way of its own.
+    pub fn start_with(
+        mut cmd: std::process::Command,
+        program: &Path,
+        args: &[String],
+        env: &[(String, String)],
+        cwd: Option<&Path>,
+    ) -> Result<McpClient, String> {
         cmd.args(args)
             .envs(env.iter().map(|(k, v)| (k, v)))
             .stdin(Stdio::piped())

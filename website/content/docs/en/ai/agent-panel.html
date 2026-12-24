@@ -34,7 +34,7 @@ new: 0.6.8
 </ul>
 <p>The card shows where the file really is. <b>Allow</b> is for one time, and <b>Allow in This Thread</b> also for the next times in the same thread. <b>Always Allow</b> does not cover these files, so a change to one asks too. To let the agent use another folder freely, add it to the workspace.</p>
 <p id="hidden-secrets"><b>Passwords and keys inside ordinary files are hidden.</b> The model gets a placeholder like <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> in their place, in the agent, in Inline Assist and in completions. When the agent edits the file, the secret is put back. <b>Hide passwords and keys in the text that models get</b> in the panel's settings turns this off.</p>
-<div class="callout"><p>Not every secret can be recognised, so keep them out of source files where you can. External agents and MCP servers are programs of their own and follow their own rules: nothing is hidden from external agents.</p></div>
+<div class="callout"><p>Not every secret can be recognised, so keep them out of source files where you can. External agents and MCP servers do not ask before they read. On Linux and macOS they open only <a href="/docs/files/workspace-and-projects/#program-access">the project and their own files</a>. Nothing is hidden from external agents.</p></div>
 <p>Without a workspace, a file opened directly in your home folder or at the top of a drive does not make that whole folder the project. The agent then works with the open file only.</p>
 
 <h2>Add files to a message</h2>

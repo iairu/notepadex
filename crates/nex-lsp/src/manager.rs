@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
-use std::process::{Command as Process, Stdio};
+use std::process::Stdio;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
@@ -2367,7 +2367,13 @@ impl Worker {
             let r = &r;
             let conn = match existing {
                 Some(c) => c,
-                None => match self.start(r, &scope, wsl.as_ref(), ssh.as_ref().map(|(s, _)| s)) {
+                None => match self.start(
+                    r,
+                    &scope,
+                    wsl.as_ref(),
+                    ssh.as_ref().map(|(s, _)| s),
+                    scope.single.then_some(path.as_path()),
+                ) {
                     Ok(c) => {
                         self.servers.get_mut(&c).expect("started").rust = rust;
                         c
@@ -2777,8 +2783,38 @@ impl Worker {
         Ok(Connection::to_worker(id))
     }
 
+    /// What server `r` opens when it is fenced in (crate nex-fence): the
+    /// opened folder its project is in, its own data, and the environment
+    /// it was given. Without a folder, `beside` is the file it starts for:
+    /// what lies next to that is read, such as the headers it includes.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn needs(
+        &self,
+        r: &Resolved,
+        root: &Path,
+        vars: &crate::config::Vars,
+        beside: Option<&Path>,
+    ) -> nex_fence::Needs {
+        let mut write = vec![root.to_path_buf(), vars.data_dir()];
+        write.extend(self.folders.holding(&root.join("file")));
+        // not all of Downloads or Documents
+        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        let home = home.map(PathBuf::from).unwrap_or_default();
+        let read = (beside.and_then(Path::parent).into_iter())
+            .filter(|d| *d != home && d.parent() != Some(home.as_path()) && !home.starts_with(d))
+            .map(Path::to_path_buf)
+            .collect();
+        nex_fence::Needs {
+            write,
+            read,
+            tools: r.env.clone(),
+            ..Default::default()
+        }
+    }
+
     /// Runs server `r` (or reaches it over TCP) as connection `id`.
     #[cfg(not(target_arch = "wasm32"))]
+    #[allow(clippy::too_many_arguments)]
     fn connect(
         &self,
         id: u64,
@@ -2787,6 +2823,7 @@ impl Worker {
         vars: &crate::config::Vars,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
+        beside: Option<&Path>,
     ) -> Result<(Connection, Option<Tree>), String> {
         // the built-in engine runs here and names files as NotepadEX does
         let here = r.launch == Launch::BuiltIn;
@@ -2881,7 +2918,13 @@ impl Worker {
                         )
                     }
                     None => {
-                        let mut cmd = Process::new(program);
+                        let mut cmd = nex_fence::command(
+                            nex_fence::Kind::Server,
+                            &r.id,
+                            &r.id,
+                            program,
+                            &self.needs(r, root, vars, beside),
+                        )?;
                         cmd.args(args).current_dir(root);
                         for (k, v) in &r.env {
                             cmd.env(k, v);
@@ -2949,6 +2992,7 @@ impl Worker {
         scope: &Scope,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
+        beside: Option<&Path>,
     ) -> Result<u64, String> {
         let root = scope.root.as_path();
         let id = self.next_conn;
@@ -2957,10 +3001,10 @@ impl Worker {
         let vars =
             crate::config::Vars::new(self.config.install_dir.as_deref(), &r.id, &root_uri, root);
         #[cfg(not(target_arch = "wasm32"))]
-        let (conn, child) = self.connect(id, r, root, &vars, wsl, ssh)?;
+        let (conn, child) = self.connect(id, r, root, &vars, wsl, ssh, beside)?;
         #[cfg(target_arch = "wasm32")]
         let conn = {
-            let _ = (wsl, ssh);
+            let _ = (wsl, ssh, beside);
             self.connect(id, r)?
         };
         let name = vars.fill_str("${rootName}");
@@ -2974,7 +3018,12 @@ impl Worker {
         let params = json!({
             // a browser has no processes, and a server elsewhere would
             // look for this process there, not find it and stop
-            "processId": if cfg!(target_arch = "wasm32") || ssh.is_some() || wsl.is_some() {
+            // (nor may one that is fenced in ask about it)
+            "processId": if cfg!(target_arch = "wasm32")
+                || ssh.is_some()
+                || wsl.is_some()
+                || nex_fence::is_fenced(nex_fence::Kind::Server, &r.id)
+            {
                 Value::Null
             } else {
                 json!(std::process::id())

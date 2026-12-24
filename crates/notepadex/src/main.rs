@@ -78,6 +78,7 @@ mod file_search;
 mod file_watch;
 mod find;
 // its options by name are for scripts, which the web app has not
+mod fence;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod find_macro;
 mod find_ops;
@@ -316,6 +317,7 @@ fn main() -> eframe::Result {
     }
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
+    fence::start();
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while

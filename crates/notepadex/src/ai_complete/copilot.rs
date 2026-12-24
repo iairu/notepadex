@@ -140,6 +140,15 @@ impl Copilot {
         }));
     }
 
+    /// Ends the server: what it may open changed. It starts again when it
+    /// is needed.
+    pub fn stop(&mut self) {
+        self.client = None;
+        self.state = None;
+        self.stopped = None;
+        self.questions.clear();
+    }
+
     fn send(&self, ask: Ask) {
         if let Some(c) = &self.client {
             c.send(ask);
