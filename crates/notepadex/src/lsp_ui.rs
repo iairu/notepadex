@@ -224,6 +224,9 @@ pub struct LspView {
     /// The server's hover text and the char range it is about.
     pub hover: Option<(usize, usize, String)>,
     pub completion: Option<CompletionList>,
+    /// The user closed the list: a server's answer does not open it again,
+    /// until the next request.
+    pub completion_closed: bool,
     pub calltip: Option<CallTip>,
     /// Inlay hints and code lens titles, drawn after the end of their
     /// line: line and text.
@@ -254,6 +257,12 @@ pub struct LspView {
 }
 
 impl LspView {
+    /// Closes the completion list, as the user asked. Whether there was one.
+    pub fn close_completion(&mut self) -> bool {
+        self.completion_closed = true;
+        self.completion.take().is_some()
+    }
+
     /// Everything to underline: what the server and the tasks report, and
     /// what the grammar found where they report nothing.
     pub fn underlined(&self) -> impl Iterator<Item = &Squiggle> {
@@ -765,7 +774,9 @@ pub fn completion_key(view: &mut LspView, key: egui::Key) -> bool {
         egui::Key::PageDown => list.selected = (list.selected + MAX_ROWS).min(n - 1),
         egui::Key::PageUp => list.selected = list.selected.saturating_sub(MAX_ROWS),
         egui::Key::Enter | egui::Key::Tab => view.accept = Some(list.selected),
-        egui::Key::Escape => view.completion = None,
+        egui::Key::Escape => {
+            view.close_completion();
+        }
         _ => return false,
     }
     true
