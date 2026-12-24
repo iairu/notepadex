@@ -369,7 +369,13 @@ impl Palette {
                 let q = self.query[1..].trim();
                 let mut rows: Vec<(i32, usize, Row)> = Vec::new();
                 for (order, e) in self.commands().enumerate() {
-                    if let Some((score, matched)) = fuzzy(q, &e.label) {
+                    if let Some((mut score, matched)) = fuzzy(q, &e.label) {
+                        // "markdown": Language: Markdown goes before the many
+                        // commands of the Markdown: category
+                        let name = e.label.rsplit(": ").next().unwrap_or_default();
+                        if name.eq_ignore_ascii_case(q) {
+                            score += 10;
+                        }
                         let recent = self.recent.iter().position(|r| *r == e.label);
                         // recently used first (in order of use), then by score
                         let rank = match recent {
