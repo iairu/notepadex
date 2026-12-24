@@ -848,6 +848,8 @@ pub fn call(
                     " (not saved: this browser cannot write to folders, the user has to save it)"
                 } else if crate::lossy_save::asks(app, i) {
                     " (not saved yet: its encoding cannot hold all of the characters, and the user is asked what to do)"
+                } else if crate::overwrite::asks(app, i) {
+                    " (not saved yet: another program changed the file, and the user is asked what to do)"
                 } else {
                     " (not saved: it had unsaved changes)"
                 }
@@ -967,11 +969,13 @@ pub fn call(
             for t in &mut app.tabs {
                 if let Some(old) = t.doc.path.clone() {
                     if let Ok(rest) = old.strip_prefix(&from) {
-                        t.doc.path = Some(if rest.as_os_str().is_empty() {
+                        let new = if rest.as_os_str().is_empty() {
                             canonical.clone()
                         } else {
                             canonical.join(rest)
-                        });
+                        };
+                        app.watch.renamed(t.id, &new);
+                        t.doc.path = Some(new);
                     }
                 }
             }

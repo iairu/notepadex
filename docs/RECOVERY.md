@@ -32,6 +32,9 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
   and NotepadEX tries again every few seconds.
 - If another program changed a file while its unsaved text was only in the session, NotepadEX
   asks about it after the restart.
+- Saving never undoes another program's change without a question, also after a restart: NotepadEX
+  looks at the file right before it writes it, and offers to compare or merge the two texts.
+  The web app doesn't do this.
 - Unsaved changes to password-protected documents and to files too large to load are never put
   in the session. Save those yourself.
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
