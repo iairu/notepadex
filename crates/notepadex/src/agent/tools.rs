@@ -74,6 +74,26 @@ const FILE_WRITES: &[&str] = &[
 /// commands).
 const LEFT_OUT: &[&str] = &["run_command", "list_commands", "close_document"];
 
+/// The editor's tools a job in its own copy of the project does not have:
+/// they change the user's documents, or what is in front of the user.
+const NOT_IN_COPIES: &[&str] = &[
+    "open_file",
+    "new_document",
+    "activate_document",
+    "select_range",
+    "create_file",
+    "replace_text",
+    "insert_text",
+    "replace_selection",
+    "set_document_text",
+    "save_document",
+];
+
+/// Whether a job in its own copy of the project has the tool.
+pub fn in_copies(name: &str) -> bool {
+    !NOT_IN_COPIES.contains(&name)
+}
+
 /// Whether a tool changes documents or files: it asks first.
 pub fn writes(name: &str) -> bool {
     FILE_WRITES.contains(&name) || crate::mcp::tools::CHANGING.contains(&name)
@@ -217,8 +237,18 @@ pub fn definitions(profile: Profile) -> Vec<Value> {
         .collect()
 }
 
-/// The project's root folders.
+/// The root folders the agent's thread works in: the project's, or their
+/// copies.
 pub fn roots(app: &App) -> Vec<PathBuf> {
+    let trees = &app.agent.thread.trees;
+    project_roots(app)
+        .iter()
+        .map(|r| super::copies::mapped(trees, r))
+        .collect()
+}
+
+/// The project's root folders.
+pub fn project_roots(app: &App) -> Vec<PathBuf> {
     if !app.panels.folders.is_empty() {
         return app.panels.folders.clone();
     }
@@ -397,12 +427,40 @@ pub fn numbered(text: &str, start: usize, end: usize) -> String {
     out
 }
 
+/// The path is in the thread's copy of the project: its files are changed
+/// on disk, without a tab.
+fn in_copy(app: &App, path: &Path) -> bool {
+    super::copies::inside(&app.agent.thread.trees, path)
+}
+
+/// Whether everything a call works on is in the thread's copy.
+pub fn stays_in_copy(app: &App, args: &Value) -> bool {
+    let roots = roots(app);
+    let mut paths = ["path", "source_path", "destination_path"]
+        .iter()
+        .filter_map(|k| args.get(*k).and_then(Value::as_str))
+        .peekable();
+    paths.peek().is_some() && paths.all(|p| resolve(&roots, p).is_ok_and(|p| in_copy(app, &p)))
+}
+
+/// edit_file without a tab: all the edits, or none.
+fn edit_on_disk(path: &Path, edits: &[Value]) -> Result<(), String> {
+    let mut doc = nex_core::Document::load(path)
+        .map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+    for (n, e) in edits.iter().enumerate() {
+        crate::mcp::tools::replace_text(&mut doc, e)
+            .map_err(|e| format!("Edit {} of {}: {e} No edit was made.", n + 1, edits.len()))?;
+    }
+    doc.save()
+        .map_err(|e| format!("Cannot write {}: {e}", path.display()))
+}
+
 const MAX_FILE: u64 = 4 * 1024 * 1024;
 /// Lines read_file gives without a range.
 const MAX_LINES: usize = 1500;
 
 pub(crate) fn read_text(app: &App, path: &Path) -> Result<String, String> {
-    if let Some(i) = tab_of(app, path) {
+    if let Some(i) = tab_of(app, path).filter(|_| !in_copy(app, path)) {
         return Ok(app.tabs[i].doc.text());
     }
     let meta =
@@ -472,6 +530,7 @@ pub fn call(
             nex_core::safe_write::write(&p, content)
                 .map_err(|e| format!("Cannot write {}: {e}", p.display()))?;
             match tab_of(app, &p) {
+                _ if in_copy(app, &p) => {}
                 Some(i) => {
                     app.tabs[i].doc.set_text(content);
                     app.tabs[i].doc.mark_clean();
@@ -496,6 +555,16 @@ pub fn call(
                 .ok_or("Missing \"edits\" (a list of old_text and new_text).")?;
             if edits.is_empty() {
                 return Err("No edits.".into());
+            }
+            let count = format!(
+                "Applied {} edit{} to {}",
+                edits.len(),
+                if edits.len() == 1 { "" } else { "s" },
+                display(&roots, &p)
+            );
+            if in_copy(app, &p) && p.is_file() {
+                edit_on_disk(&p, &edits)?;
+                return Ok(format!("{count} and saved it."));
             }
             if tab_of(app, &p).is_none() {
                 if !p.is_file() {
@@ -540,10 +609,7 @@ pub fn call(
             app.activate(i);
             let saved = was_clean && app.save_tab(i, false);
             Ok(format!(
-                "Applied {} edit{} to {}{}.",
-                edits.len(),
-                if edits.len() == 1 { "" } else { "s" },
-                display(&roots, &p),
+                "{count}{}.",
                 if saved {
                     " and saved it"
                 } else {
@@ -749,6 +815,16 @@ pub fn call(
             }
             if roots.iter().any(|r| r == &p) {
                 return Err("A root folder of the project cannot be deleted.".into());
+            }
+            if in_copy(app, &p) {
+                // (the project still has it, until the review)
+                if p.is_dir() && !p.is_symlink() {
+                    std::fs::remove_dir_all(&p)
+                } else {
+                    std::fs::remove_file(&p)
+                }
+                .map_err(|e| format!("Cannot delete {}: {e}", p.display()))?;
+                return Ok(format!("Deleted {}.", display(&roots, &p)));
             }
             trash::delete(&p).map_err(|e| format!("Cannot delete {}: {e}", p.display()))?;
             Ok(format!(
