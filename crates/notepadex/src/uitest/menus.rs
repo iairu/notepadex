@@ -650,6 +650,42 @@ fn palette_finds_the_spell_checker() {
     });
 }
 
+/// Markdown, which Notepad++ has no entry for, is picked in the palette and
+/// in the Language menu.
+#[test]
+fn markdown_is_a_language_to_pick() {
+    isolated("menus::markdown_is_a_language_to_pick", || {
+        let mut ui = Ui::sized(true, &files(), egui::vec2(1100.0, 760.0));
+        ui.app().new_document();
+        ui.settle();
+        let language = |ui: &mut Ui| {
+            let index = ui.app().active;
+            crate::lsp::language_of(ui.app(), index).name
+        };
+        assert_eq!(language(&mut ui), "normal");
+        ui.app().palette.show(">");
+        ui.settle();
+        ui.type_text("markdown");
+        let rows = ui.app().palette.rows(&[], 1, &|_| None);
+        assert!(
+            rows[0].label.starts_with("Language: ") && rows[0].label.ends_with("Markdown"),
+            "{:?}",
+            rows.iter().map(|r| &r.label).collect::<Vec<_>>()
+        );
+        ui.settle();
+        ui.shot("palette-markdown");
+        ui.key(Modifiers::NONE, Key::Enter);
+        assert_eq!(language(&mut ui), "markdown");
+
+        let path = ["Language".to_string(), "K".to_string()];
+        let list = open(&mut ui, &path);
+        ui.shot("language-menu");
+        let kotlin = list.iter().find(|e| e.label == "Kotlin").expect("Kotlin");
+        ui.click_at(kotlin.rect.center());
+        assert_eq!(language(&mut ui), "kotlin");
+    });
+}
+
 /// A command's name for comparing: without its dots, in lower case.
 fn bare(name: &str) -> String {
     name.trim_end_matches(['.', '…']).trim().to_lowercase()

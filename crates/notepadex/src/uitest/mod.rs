@@ -25,6 +25,7 @@
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
 //! - `motion` turns the animations off, and looks for any left.
+//! - `note_links` renames notes, and their links follow.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
@@ -73,6 +74,7 @@ mod macros;
 mod many;
 mod menus;
 mod motion;
+mod note_links;
 mod pdf;
 mod plugin_popups;
 mod project;

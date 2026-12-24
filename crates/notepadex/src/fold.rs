@@ -199,7 +199,7 @@ pub fn levels(doc: &Document, lang: &Language, udl: Option<&crate::udl::UserLang
 pub fn levels_in(lang: &Language, udl: Option<&crate::udl::UserLang>, text: &str) -> Levels {
     match udl {
         Some(l) => from_depths(&udl_depths(l, text)),
-        None => levels_of(lang.lang_type, text),
+        None => levels_of(lang.follows(), text),
     }
 }
 
