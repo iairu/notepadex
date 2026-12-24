@@ -105,7 +105,7 @@ impl Read {
 
 pub enum What {
     Text(std::io::Result<Document>),
-    /// A Jupyter notebook, as its cells.
+    /// A Jupyter notebook, as its cells, or an Excel workbook, as a table.
     Notebook(std::io::Result<Document>),
     /// 2 GB or more: asks first.
     TooBig,
@@ -195,6 +195,8 @@ pub fn read(a: &Asked) -> Read {
         _ => crate::repl::load_notebook(path),
     };
     read.what = if let Some(doc) = notebook(outside) {
+        What::Notebook(doc)
+    } else if let Some(doc) = crate::csv_view::excel::load(path) {
         What::Notebook(doc)
     } else if outside {
         What::Text(std::fs::File::open(path).map(|_| Document::outside(path)))
@@ -523,7 +525,10 @@ fn open_read(app: &mut App, mut read: Read) -> Option<u64> {
         What::Text(result) => result.map(|doc| (doc, false)),
     };
     match result {
-        Ok((doc, true)) => app.push_opened(doc),
+        Ok((doc, true)) => {
+            app.push_opened(doc);
+            crate::csv_view::excel::opened(app);
+        }
         Ok((mut doc, false)) => {
             // EditorConfig's charset wins over Preferences > New Document
             if charset.is_none() {

@@ -232,7 +232,7 @@ fn replace(
     };
     let tab = &mut app.tabs[index];
     let caret = tab.doc.sel.caret;
-    tab.doc = doc;
+    tab.doc = crate::csv_view::excel::reloaded(&tab.doc, doc);
     let end = tab.doc.len_chars();
     tab.doc
         .set_caret(if go_to_end { end } else { caret.min(end) }, false);

@@ -1670,7 +1670,9 @@ impl App {
         if crate::encryption::intercept_bytes(self, name, bytes) {
             return;
         }
-        if crate::repl::intercept_bytes(self, name, bytes) {
+        if crate::repl::intercept_bytes(self, name, bytes)
+            || crate::csv_view::excel::intercept_bytes(self, name, bytes)
+        {
             return;
         }
         let mut doc = Document::from_bytes(bytes);

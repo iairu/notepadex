@@ -1,0 +1,33 @@
+sh cp $SHOTS_DIR/files/sales.csv .
+open dark 1200x760 sales.csv
+palette View: CSV Table View
+sleep 0.5
+drag 600,457 600,260
+sleep 0.3
+click "Filter column B"
+sleep 0.3
+click "East"
+sleep 0.3
+shot csv-filter
+click "Clear Filter"
+key Escape
+sleep 0.2
+click "Pivot Table"
+sleep 0.3
+click "Add to Columns"
+sleep 0.3
+click "Product"
+sleep 0.3
+hover 900,700
+sleep 0.3
+shot csv-pivot
+click "Chart It"
+sleep 0.4
+click "Stacked"
+sleep 0.3
+click "TextInput:Title of the chart"
+type Units\ssold\sby\sregion
+sleep 0.3
+hover 460,650
+sleep 0.6
+shot csv-chart

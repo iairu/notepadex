@@ -75,7 +75,10 @@ pub fn save_copy(app: &mut App) {
         .set_file_name(name)
         .save_file()
     {
-        if let Err(e) = app.tab().doc.write_to(&path) {
+        let index = app.active.min(app.tabs.len() - 1);
+        let written =
+            crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.write_to(&path));
+        if let Err(e) = written {
             app.dialogs.message("Save failed", e.to_string());
         }
     }

@@ -1,7 +1,7 @@
 <!--
 title: CSV and Markdown tables
 seo: Edit CSV as a spreadsheet, and Markdown tables
-description: Edit a CSV or TSV file as a spreadsheet, with blocks of cells, rows and columns, sums and formulas, and format, sort and extend Markdown tables as you type.
+description: Edit CSV, TSV and Excel files as a spreadsheet, with formulas, filters, charts and pivot tables, and format, sort and extend Markdown tables as you type.
 new: 0.6.8
 -->
 <h2>CSV files as a table</h2>
@@ -9,7 +9,7 @@ new: 0.6.8
 <figure><img src="/docs-img/csv-table.webp" alt="CSV Table View with a list of trips under the text of the file, a block of cells selected, and their sum and average below"><figcaption>A CSV file as a spreadsheet, under its text.</figcaption></figure>
 <ul>
 <li>The arrow buttons beside a column's letter sort by it: up, down, and back as in the file. The file keeps its order until you click <b>Apply Sort to File</b>.</li>
-<li><b>Filter</b> shows only the rows that have the text you type.</li>
+<li><b>Filter</b> shows only the rows that have the text you type. To filter <a href="#filters">one column</a>, use the funnel beside its letter.</li>
 <li>The <b>Delimiter</b> is found by itself. Choose comma, semicolon, tab or pipe when the guess is wrong, and tick <b>First row is header</b> if it is: the header then stays in sight.</li>
 <li>Drag the edge of a column's letter to size it, or double-click it to fit the text.</li>
 </ul>
@@ -41,6 +41,37 @@ new: 0.6.8
 </ul>
 <p>In a file whose numbers have a decimal comma, such as <code>2,5</code>, formulas use it too, with semicolons between the arguments: <code>=ROUND(A2*1,2;1)</code>.</p>
 <p>For a program that can't read formulas, select the cells and choose <b>Replace Formulas with Results</b> from the menu of a right click.</p>
+
+<h2 id="filters" data-en>Filter by column</h2>
+<p>The funnel beside a column's letter opens the filter of that column. Choose a condition, such as <b>Contains</b>, <b>Is more than</b> or <b>Is between</b>, or untick the values you don't want to see. A search finds a value in a long list, and the number beside each one says how many rows have it.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="The filter of the column Region, with the value East unticked and the other three regions ticked"><figcaption>Rows of the region East are hidden.</figcaption></figure>
+<p>A row shows when it passes the filters of all columns. A funnel in colour is a filter that is on, and <b>Clear Filters</b> takes all of them away. Filters hide rows in the table only: the file keeps every row.</p>
+
+<h2 id="pivot-tables" data-en>Pivot tables</h2>
+<p><b>Pivot Table</b>, at the top of the panel, groups the rows by the values of a column and adds up another one. Choose what makes the <b>Rows</b>, what makes the <b>Columns</b> if you want any, and what to work out under <b>Values</b>: a sum, a count, an average, the smallest, the largest, or how many different values there are. Dates such as <code>2026-12-24</code> can be grouped by month, quarter or year.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="A pivot table with the units sold in each region, one column for each product, and totals"><figcaption>Units sold, by region and product.</figcaption></figure>
+<p>It counts only the rows that the filters let through, and follows every change of the table. <b>Copy</b> puts it on the clipboard, <b>Open as CSV</b> opens it in a new tab, and <b>Chart It</b> draws it.</p>
+
+<h2 id="charts" data-en>Charts</h2>
+<p><b>Chart</b> draws the rows that are shown as columns, bars, lines, an area, a pie or a scatter chart. Choose the column that names the groups and one or more columns with the values. When several rows have the same name, <b>Same name</b> adds them up, counts them or takes their average. Point at a part of the chart to read its numbers.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="A chart with a stacked column for each region, a colour for each product, and the numbers of one region beside the pointer"><figcaption>A chart of the pivot table.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b> and <b>Save as SVG</b> give you the chart on a white background, for a document or a slide. NotepadEX remembers the chart and the pivot table of each file.</p>
+
+<h2 id="excel" data-en>Excel files</h2>
+<p>Open an <code>.xlsx</code> or <code>.xlsm</code> workbook like any other file. The table shows one of its sheets, and <b>Sheet</b> goes to the others. Change cells, rows and columns as in a CSV file, and save with <kbd>Ctrl+S</kbd>. Only the cells you changed are written into the workbook: its formatting, its charts, its macros and its other sheets stay.</p>
+<figure><img src="/docs-img/excel.webp" alt="A workbook with a budget: the sheet as a table with dates, amounts and percentages, and its cells as text above"><figcaption>A sheet of an Excel workbook, with its formulas in the text.</figcaption></figure>
+<ul>
+<li>The text above the table is the sheet as CSV, with formulas as they are in Excel.</li>
+<li>A result in grey comes from Excel: NotepadEX can't work out that formula, and shows what Excel had when it saved the file. Excel works out all formulas again when it opens the workbook.</li>
+<li><b>Save as Excel</b> saves a copy of a CSV file as a workbook, and <b>Save as CSV</b> saves what a sheet shows. <b>File &gt; Save As</b> with the extension <code>.xlsx</code> or <code>.csv</code> does the same and goes on with the new file.</li>
+</ul>
+<p>Some things to know before you change a workbook:</p>
+<ul>
+<li>Inserting or deleting rows and columns moves the cells but not their formatting, and formulas on other sheets don't follow.</li>
+<li>The charts and pivot tables you make here are not written into the workbook.</li>
+<li>Old <code>.xls</code> files and workbooks with a password can't be opened.</li>
+<li>In the web app, save before you go to another sheet.</li>
+</ul>
 
 <h2>Markdown tables</h2>
 <p>With the caret in a Markdown table, <b>Edit &gt; Markdown Table</b> has the commands to work on it:</p>
