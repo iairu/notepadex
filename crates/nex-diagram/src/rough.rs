@@ -420,7 +420,8 @@ fn on_beziers(points: &[P], tolerance: f64) -> Vec<P> {
         (u.x * u.x).max(v.x * v.x) + (u.y * u.y).max(v.y * v.y)
     }
     fn go(q: [P; 4], tolerance: f64, out: &mut Vec<P>, depth: u32) {
-        if flat(q) < tolerance || depth > 16 {
+        // (the curves of a gigantic shape are never flat enough)
+        if flat(q) < tolerance || depth > 16 || out.len() > 20_000 {
             match out.last() {
                 Some(l) if l.dist(q[0]) <= 1.0 => {}
                 _ => out.push(q[0]),

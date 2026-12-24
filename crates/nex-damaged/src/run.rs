@@ -183,7 +183,7 @@ fn watch(reader: &Reader, args: &[&str], folder: &Path) -> (String, Vec<String>)
     let start = Instant::now();
     let seconds = number("NEX_DAMAGED_SECONDS");
     let mut failures = BTreeSet::new();
-    let (mut from, mut understood, mut ends) = (0, 0, 0);
+    let (mut from, mut understood, mut ends, mut slowest) = (0, 0, 0, 0u128);
     loop {
         let left = seconds.map(|s| s.saturating_sub(start.elapsed().as_secs()));
         let mut command = Command::new(std::env::current_exe().expect("this program"));
@@ -208,6 +208,7 @@ fn watch(reader: &Reader, args: &[&str], folder: &Path) -> (String, Vec<String>)
             match line.split_once(' ') {
                 Some(("@at", n)) => at = n.parse::<usize>().ok(),
                 Some(("@understood", _)) => understood += 1,
+                Some(("@took", ms)) => slowest = slowest.max(ms.parse().unwrap_or(0)),
                 Some(("@failed", what)) => {
                     failures.insert(format!("{}: {what}", reader.name));
                 }
@@ -247,10 +248,9 @@ fn watch(reader: &Reader, args: &[&str], folder: &Path) -> (String, Vec<String>)
     }
     let _ = std::fs::remove_file(folder.join(current(reader.name)));
     let line = format!(
-        "{:<22} {from:>8} files, {understood:>8} understood, {:>3} failure(s), {:.1} s",
+        "{:<22} {from:>8} files, {understood:>8} understood, {:>3} failure(s), the slowest {slowest} ms",
         reader.name,
-        failures.len(),
-        start.elapsed().as_secs_f32()
+        failures.len()
     );
     (line, failures.into_iter().collect())
 }
@@ -290,9 +290,18 @@ pub fn child(readers: &[Reader]) -> bool {
         let kept = folder.clone();
         let worker = move || {
             let mut seen = BTreeSet::new();
+            let mut slowest = 100;
             for (n, bytes) in files.iter().enumerate() {
                 let i = from + n;
-                match catch_unwind(AssertUnwindSafe(|| read(&bytes))) {
+                let start = Instant::now();
+                let result = catch_unwind(AssertUnwindSafe(|| read(&bytes)));
+                let took = start.elapsed().as_millis();
+                if took > slowest {
+                    slowest = took;
+                    println!("@took {took}");
+                    let _ = std::fs::write(kept.join(format!("{}-slowest", reader.name)), &bytes);
+                }
+                match result {
                     Ok(true) => println!("@understood {i}"),
                     Ok(false) if i < samples => {
                         println!("@failed does not understand sample {i}");

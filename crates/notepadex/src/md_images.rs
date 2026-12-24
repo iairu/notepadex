@@ -174,11 +174,15 @@ pub fn rasterize_svg(tree: &usvg::Tree, scale: f32) -> Result<ColorImage, String
     let h = (size.height() * scale).round().max(1.0) as u32;
     let mut pixmap =
         tiny_skia::Pixmap::new(w, h).ok_or_else(|| "the picture is too large".to_string())?;
-    resvg::render(
-        tree,
-        tiny_skia::Transform::from_scale(scale, scale),
-        &mut pixmap.as_mut(),
-    );
+    // (resvg fails on some damaged files)
+    nex_core::panics::quietly(|| {
+        resvg::render(
+            tree,
+            tiny_skia::Transform::from_scale(scale, scale),
+            &mut pixmap.as_mut(),
+        )
+    })
+    .ok_or("the picture is damaged")?;
     Ok(
         ColorImage::from_rgba_premultiplied([w as usize, h as usize], pixmap.data())
             .with_source_size(Vec2::new(size.width(), size.height())),
