@@ -298,6 +298,7 @@ impl State {
 // ---- corrections ---------------------------------------------------------
 
 /// What there is of the corrections of a word.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[derive(Debug, Clone, PartialEq)]
 pub enum Suggestions {
     Found(Vec<String>),
