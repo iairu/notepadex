@@ -3058,7 +3058,7 @@ impl App {
         let tv = crate::csv_view::CMD_TABLE_VIEW;
         if ui
             .button(check(self.command_checked(tv), crate::csv_view::TITLE))
-            .on_hover_text("Show a CSV or TSV file as a table with sortable columns")
+            .on_hover_text("Edit a CSV or TSV file as a spreadsheet, with formulas")
             .clicked()
         {
             *clicked = Some(tv);
@@ -4245,6 +4245,8 @@ impl App {
         crate::explorer::take_keys(self, &ctx);
         // the Data Tree's own keys, while it has the keyboard
         crate::data_view::take_keys(self, &ctx);
+        // the CSV table's own keys, while it has the keyboard
+        crate::csv_view::take_keys(self, &ctx);
         crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
