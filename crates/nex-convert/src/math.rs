@@ -1368,7 +1368,12 @@ fn from_mathml(e: &El) -> M {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    let mut k = kids(e);
+    // (a table reads its cells itself: twice for each table in another would
+    // never end)
+    let mut k = match e.name.as_str() {
+        "mtable" => Vec::new(),
+        _ => kids(e),
+    };
     match e.name.as_str() {
         "annotation" | "annotation-xml" | "maligngroup" | "malignmark" => M::empty(),
         "mi" => {

@@ -98,6 +98,7 @@ pub const STORES: &[Store] = &[
             ("max_tool_rounds", "maxToolRounds", Number(1, 10_000), "Tool rounds after which a job pauses"),
             ("keep_threads", "keepThreads", Bool, "Keep the threads when NotepadEX closes"),
             ("own_copy", "ownCopy", Bool, "Work in an own copy of the project"),
+            ("hide_secrets", "hideSecrets", Bool, "Hide passwords and keys in the text that AI models get"),
         ],
         reload: |a, ctx| a.agent.reload_settings(ctx),
         private: true,
@@ -183,7 +184,7 @@ pub const STORES: &[Store] = &[
         window: "Web Clipper",
         file: "clipper.ini",
         format: Format::Ini,
-        // its pairing key is a password and stays in its file
+        // its pairing key is a password: see crate::passwords
         keys: &[
             ("enabled", "enabled", Bool, "Take notes from the browser extension"),
             ("port", "port", Number(1024, 65535), "The port it listens on"),
@@ -203,6 +204,7 @@ pub const STORES: &[Store] = &[
             ("others_can_edit", "others_can_edit", Bool, "The others can edit a document you share"),
             ("internet", "internet", Bool, "Share over the internet, through a relay"),
             ("relay", "relay", Text, "The address of the relay"),
+            ("invitation_minutes", "invitation_minutes", Kind::Numbers(&[15, 60, 480, 1440]), "How long an invitation lets people in, in minutes"),
         ],
         reload: |a, _| a.collab.reload_settings(),
         private: true,

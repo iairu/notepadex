@@ -139,7 +139,10 @@ fn svg(bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
     let tree = usvg::Tree::from_data(
         bytes,
         &usvg::Options::default(),
-        &usvg::Resolvers::default(),
+        &usvg::Resolvers {
+            image_href: crate::md_images::no_files(),
+            ..Default::default()
+        },
     )
     .map_err(|e| e.to_string())?;
     let size = tree.size();
@@ -149,11 +152,15 @@ fn svg(bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
     let w = (size.width() * scale).ceil().max(1.0) as u32;
     let h = (size.height() * scale).ceil().max(1.0) as u32;
     let mut pixmap = tiny_skia::Pixmap::new(w, h).ok_or("the picture is too large")?;
-    resvg::render(
-        &tree,
-        tiny_skia::Transform::from_scale(scale, scale),
-        &mut pixmap.as_mut(),
-    );
+    // (resvg fails on some damaged files)
+    nex_core::panics::quietly(|| {
+        resvg::render(
+            &tree,
+            tiny_skia::Transform::from_scale(scale, scale),
+            &mut pixmap.as_mut(),
+        )
+    })
+    .ok_or("the picture is damaged")?;
     Ok((
         egui::ColorImage::from_rgba_premultiplied([w as usize, h as usize], pixmap.data()),
         false,

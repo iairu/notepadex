@@ -669,6 +669,8 @@ fn search(
                 &read
             }
         };
+        // (nor can a secret be guessed by what is found)
+        let text = nex_core::leaks::mask(text);
         for (n, line) in text.lines().enumerate() {
             let Some(m) = re.find(line) else {
                 continue;

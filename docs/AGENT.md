@@ -40,6 +40,19 @@ When a folder of the project is indexed for **Search > Search by Meaning**, the 
 
 A tool that changes something waits on a card that shows the change: the new file, or a diff. **Allow** runs it once. **Always Allow** runs that tool without asking from then on (Settings lists those tools and can take them back). **Deny** tells the model it was refused. Created and edited files open in tabs.
 
+What a tool reads goes to the model, so these wait for **Allow** too, in every profile and even for tools on the Always Allow list:
+
+- A file or folder outside the project that is not open in a tab. Links and `..` are followed first, and the card shows where the path really leads. A path on another computer (`\\server\share`) is not even looked at before you allow it.
+- A file that may hold passwords or keys, by its name: `.env` (not `.env.example`), `*.pem`, `*.key`, `id_rsa`, `credentials.json`, `secrets.yml`, `.npmrc`, `.git/config`, everything in `.ssh`, `.aws` and the like. The list is in `crates/notepadex/src/agent/reach.rs`. `grep` and `search` leave these files out and tell the model so.
+
+**Allow in This Thread** allows that file for the rest of the thread, until NotepadEX closes. A file the agent was allowed to open from elsewhere does not bring its folder into the project. Without a workspace, a file directly in the home folder or at the top of a drive does not make that whole folder the project. A rules file that is a link out of its project folder is not read.
+
+**Secrets inside ordinary files** are hidden. Passwords, tokens and private keys that NotepadEX finds in the text (by the form of well-known keys, by names such as `password` or `API_KEY`, and in addresses such as `postgres://user:password@host`) go to the model as a placeholder like `<HIDDEN_SECRET_1a2b3c4d>`. That covers what the tools read, your messages, the rules files, Inline Assist and the completions as you type, with local models too. When the agent edits the file, the placeholder becomes the secret again. It works only in the file the secret is in; anywhere else the change fails and nothing is written. A file with secrets in its name that you allowed is shown as it is.
+
+Not every secret can be recognised, and now and then something harmless is hidden. **Hide passwords and keys in the text that models get** in the panel's Settings turns it off (`hideSecrets` in `agent.json`). The rules are in `crates/nex-core/src/leaks.rs`.
+
+External agents and MCP servers are programs of their own: what they read is up to them, and nothing is hidden from external agents.
+
 The profile next to the model chooses the tools, as in Zed:
 
 | Profile | Tools |
@@ -96,7 +109,7 @@ The panel shows the agent's answers, its thought process, its plan (with what is
 
 ## MCP servers
 
-**Settings > MCP servers** adds Model Context Protocol servers (Zed's context servers) by a name, a command line and, if needed, environment variables, for example `github` with `npx -y @modelcontextprotocol/server-github` and `GITHUB_PERSONAL_ACCESS_TOKEN=…`. Each server runs while it is checked; the list shows how many tools it offers (hover for their names), and **Restart** starts a failed one again.
+**Settings > MCP servers** adds Model Context Protocol servers (Zed's context servers) by a name, a command line and, if needed, environment variables, for example `github` with `npx -y @modelcontextprotocol/server-github` and `GITHUB_PERSONAL_ACCESS_TOKEN=…`. The variables, and arguments that look like a key (`--api-key …`, `TOKEN=…`), are [stored encrypted](SETTINGS.md#passwords-and-keys), not in `agent.json`. Each server runs while it is checked; the list shows how many tools it offers (hover for their names), and **Restart** starts a failed one again.
 
 Their tools join the built-in agent's own, named `mcp__server__tool`. A tool the server marks read-only runs at once; any other asks for **Allow** first, and the Ask profile leaves it out. The servers are also handed to external agents when their sessions start.
 
@@ -119,7 +132,7 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
-The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads` and `ownCopy` among them).
+The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads`, `ownCopy` and `hideSecrets` among them).
 
 ## Completions as you type
 
@@ -140,7 +153,7 @@ Edit > AI Completion > Predict the Next Edit (on with the completions as you typ
 - **Tab** goes to the edit, and on its line makes it as one undo step and offers the next one. **Esc** drops it.
 - **Alt+F9** (Suggest Next Edit) asks at once. The completions as you type have to be on, since they keep the recent edits.
 - The model gets the recent edits as diffs and writes a short excerpt of the file again with the change finished; what differs is offered. This needs a model that follows instructions: qwen2.5-coder:3b works well, base models that only fill in the middle do not. The settings can name another model for edits than for completions.
-- Completions and edits also get related parts of the other open documents and of files in the same folder that the text names. Files that hold secrets by their name (`.env`, keys) and encrypted documents are left out, and hosted models get none of it unless the settings allow it.
+- Completions and edits also get related parts of the other open documents and of files in the same folder that the text names. Files that hold secrets by their name (`.env`, keys) and encrypted documents are left out, [secrets in other files](#agent-panel) are hidden, and hosted models get none of it unless the settings allow it.
 
 Edit > AI Completion > AI Completion Settings chooses the server, the model
 (empty: the Agent Panel's), the pause before asking and the most lines one
@@ -171,7 +184,8 @@ a free one. The keys, the pause and the most lines are the same. The
 documents you complete in are sent to GitHub, which also hears which
 completions were shown and taken; the server's telemetry setting is off.
 Files that hold secrets by their name (`.env`, keys, passwords) and encrypted
-documents are never sent. Copilot learns of your other open files and the
+documents are never sent, nor are documents in which NotepadEX finds a password
+or key: Copilot needs the whole text, so nothing can be hidden in it. Copilot learns of your other open files and the
 project's folders only when you tick **Let Copilot use other open files and
 the project's folders**. For
 Copilot on a GitHub Enterprise server, enter its address in the settings

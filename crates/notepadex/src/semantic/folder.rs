@@ -60,6 +60,7 @@ fn reads(name: &str) -> bool {
     let ext = name.rsplit_once('.').map_or("", |(_, e)| e);
     !SKIPPED_EXTS.contains(&ext)
         && !SKIPPED_NAMES.contains(&name.as_str())
+        && !crate::agent::reach::secret_name(&name)
         && !name.ends_with(".min.js")
         && !name.ends_with(".min.css")
 }
@@ -355,7 +356,11 @@ impl Folder {
     /// The passages of a file, with the vectors of the ones it had before.
     fn passages_of(&self, f: &Listed) -> Waiting {
         let name = f.rel.rsplit('/').next().unwrap_or(&f.rel);
-        let text = read(&f.path).unwrap_or_default();
+        let mut text = read(&f.path).unwrap_or_default();
+        if self.embedder.leaves().is_some() {
+            // here, where a private key is still whole
+            text = super::embed::without_secrets(&text);
+        }
         // generated code and data: a few endless lines
         let dense = text.len() > 2000 && text.len() / text.lines().count().max(1) > 400;
         let note = crate::wiki::is_note_path(&f.path);

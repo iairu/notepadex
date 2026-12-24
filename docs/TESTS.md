@@ -13,7 +13,7 @@
 | Gradle | `build.gradle` or `build.gradle.kts` | nothing: JaCoCo is run by Gradle | not available |
 | `dotnet test` (xUnit, NUnit, MSTest) | a test project's `.csproj` | `dotnet add package coverlet.collector`, which new test projects have | nothing: netcoredbg is downloaded on first use. On macOS, build it and put it on the `PATH` |
 | GoogleTest, Catch2 and doctest | `CMakeLists.txt` | `pip install gcovr`, and GCC or Clang | nothing: CodeLLDB is downloaded on first use |
-| PHPUnit and Pest | `composer.json` or `phpunit.xml` | the PHP extension PCOV or Xdebug | Xdebug: its debug adapter is downloaded on first use, and needs Node.js |
+| PHPUnit and Pest | `composer.json` or `phpunit.xml` | the PHP extension PCOV or Xdebug | Xdebug: its debug adapter is downloaded on first use, after you agree, and needs Node.js |
 | RSpec and Minitest | `*_spec.rb`, `*_test.rb` and `test_*.rb` | nothing | `gem install debug` |
 
 When something is missing, the panel says so and has a button that runs the command in the terminal. For Python, the `.venv` of the project is used when there is one.

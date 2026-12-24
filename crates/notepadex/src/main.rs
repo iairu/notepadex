@@ -40,6 +40,8 @@ mod context_menu;
 mod convert_ui;
 mod crash;
 mod csv_view;
+#[cfg(test)]
+mod damaged;
 mod data_view;
 mod database;
 mod debugger;
@@ -50,6 +52,7 @@ mod dialog_ops;
 mod dialogs;
 #[cfg(not(target_arch = "wasm32"))]
 mod dictation;
+mod doc_sources;
 mod dock;
 mod edit_ops;
 mod editing_prefs;
@@ -62,6 +65,8 @@ mod explorer;
 mod ext_host;
 #[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_permissions;
 mod ext_tools;
 mod extensions;
 mod field_keys;
@@ -93,6 +98,7 @@ mod freeze;
 mod front_matter;
 mod function_list;
 mod git;
+mod good_copies;
 mod grammar;
 mod hash;
 mod helix;
@@ -110,11 +116,13 @@ mod integrations;
 mod kanban;
 mod keymap;
 mod lang_prefs;
+mod leaks;
 mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
 mod log_viewer;
+mod lossy_save;
 mod lsp;
 mod lsp_features;
 mod lsp_ui;
@@ -157,6 +165,7 @@ mod pace;
 mod palette;
 mod palette_live;
 mod panels;
+mod passwords;
 mod pdf_view;
 mod platform;
 mod plugins_admin;
@@ -177,6 +186,8 @@ mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
+#[cfg(not(target_arch = "wasm32"))]
+mod safe_start;
 mod saving;
 mod script_fonts;
 mod scripts;
@@ -217,12 +228,15 @@ mod toolbar;
 #[cfg(not(target_arch = "wasm32"))]
 mod toolchains;
 mod tray;
+mod trust;
 mod typing;
 mod udl;
 #[cfg(test)]
 mod uitest;
 mod umlet;
 mod update;
+#[cfg(not(target_arch = "wasm32"))]
+mod vault;
 mod view_ops;
 mod views;
 mod vim;
@@ -270,7 +284,7 @@ fn main() -> eframe::Result {
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
-    let launch = platform::Launch::parse(args);
+    let mut launch = platform::Launch::parse(args);
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
         let dir = nex_session::instance::absolute(dir);
@@ -278,6 +292,7 @@ fn main() -> eframe::Result {
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
     crash::install();
+    vault::install();
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {
@@ -285,6 +300,10 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // the last start failed: how to start this time
+    if safe_start::begin(&mut launch) {
+        return Ok(());
+    }
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
     #[cfg(windows)]
@@ -356,6 +375,9 @@ fn main() -> eframe::Result {
             Ok(app)
         }),
     );
+    if result.is_ok() {
+        safe_start::over();
+    }
     // `--wait --merge`: git asks whether the merge was completed
     let code = merge::exit_code();
     if result.is_ok() && code != 0 {

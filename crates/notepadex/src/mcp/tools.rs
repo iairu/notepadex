@@ -1,6 +1,8 @@
 //! The tools the MCP server offers, and how the window runs them.
 
+use crate::agent::hide::{self, Caller};
 use crate::app::App;
+use crate::leaks::Hidden;
 use nex_core::{fs, Document};
 use serde_json::{json, Value};
 
@@ -356,8 +358,9 @@ pub fn call(
     ctx: &egui::Context,
     name: &str,
     args: &Value,
-    allow_edit: bool,
+    by: Caller,
 ) -> Result<String, String> {
+    let allow_edit = matches!(by, Caller::Agent | Caller::Mcp { allow_edit: true });
     gate(name, allow_edit, !app.tabs.is_empty())?;
     let r = match name {
         "list_documents" => Ok(to_text(&json!({
@@ -365,16 +368,18 @@ pub fn call(
         }))),
         "read_document" => {
             let i = document(app, args)?;
-            read(&app.tabs[i].doc, args)
+            let hidden = hide::of_tab(app, i, by);
+            read(&app.tabs[i].doc, args, hidden.as_ref())
         }
         "get_selection" => {
             let i = document(app, args)?;
+            let hidden = hide::of_tab(app, i, by);
             Ok(to_text(&json!({
                 "document": brief(app, i),
-                "selections": selections(&app.tabs[i].doc),
+                "selections": selections(&app.tabs[i].doc, hidden.as_ref()),
             })))
         }
-        "search" => search(app, args),
+        "search" => search_tabs(&app.tabs, app.active, args, &|t| hide::hides(app, t, by)),
         "open_file" => open_file(app, args),
         "new_document" => {
             app.new_document();
@@ -396,8 +401,9 @@ pub fn call(
             app.activate(i);
             app.tabs[i].doc.select(a, c);
             app.tabs[i].view.reveal_caret = true;
+            let hidden = hide::of_tab(app, i, by);
             Ok(to_text(
-                &json!({ "selections": selections(&app.tabs[i].doc) }),
+                &json!({ "selections": selections(&app.tabs[i].doc, hidden.as_ref()) }),
             ))
         }
         "replace_text" | "insert_text" | "replace_selection" | "set_document_text" => {
@@ -486,7 +492,12 @@ fn find_document(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Resul
         }
     }
     let wanted = v.as_str().unwrap_or_default().trim();
-    let path = fs::canonicalize(std::path::Path::new(wanted)).ok();
+    let wanted_path = std::path::Path::new(wanted);
+    // (only looking for a path on another computer signs in there)
+    let path = match crate::agent::reach::network(wanted_path) {
+        Some(_) => None,
+        None => fs::canonicalize(wanted_path).ok(),
+    };
     tabs.iter()
         .position(|t| match (&t.doc.path, &path) {
             (Some(p), Some(w)) if p == w => true,
@@ -543,7 +554,15 @@ fn pos_of(doc: &Document, line: usize, column: usize) -> Result<usize, String> {
     Ok(start.saturating_add(column.max(1) - 1).min(end))
 }
 
-fn selections(doc: &Document) -> Vec<Value> {
+/// A part of the document, its secrets hidden.
+fn part(doc: &Document, start: usize, end: usize, hidden: Option<&Hidden>) -> String {
+    match hidden {
+        Some(h) => h.part(doc.char_to_offset(start)..doc.char_to_offset(end)),
+        None => doc.slice(start, end),
+    }
+}
+
+fn selections(doc: &Document, hidden: Option<&Hidden>) -> Vec<Value> {
     doc.selections_in_order()
         .iter()
         .map(|s| {
@@ -551,13 +570,13 @@ fn selections(doc: &Document) -> Vec<Value> {
                 "start": position(doc, s.start()),
                 "end": position(doc, s.end()),
                 "caret": position(doc, s.caret),
-                "text": doc.slice(s.start(), s.end()),
+                "text": part(doc, s.start(), s.end(), hidden),
             })
         })
         .collect()
 }
 
-fn read(doc: &Document, args: &Value) -> Result<String, String> {
+fn read(doc: &Document, args: &Value, hidden: Option<&Hidden>) -> Result<String, String> {
     let lines = doc.len_lines();
     let first = number(args, "start_line").unwrap_or(1).max(1);
     let last = number(args, "end_line").unwrap_or(lines).min(lines);
@@ -579,7 +598,12 @@ fn read(doc: &Document, args: &Value) -> Result<String, String> {
         if numbers {
             out.push_str(&format!("{}\t", line + 1));
         }
-        out.push_str(&doc.slice(doc.line_start(line), doc.line_full_end(line)));
+        out.push_str(&part(
+            doc,
+            doc.line_start(line),
+            doc.line_full_end(line),
+            hidden,
+        ));
         if out.len() > MAX_READ {
             out.push_str(&format!(
                 "\n[cut at line {}; read on with start_line {}]",
@@ -670,11 +694,28 @@ fn range(doc: &Document, args: &Value) -> Result<(usize, usize), String> {
     Ok((start, end))
 }
 
-fn search(app: &App, args: &Value) -> Result<String, String> {
-    search_tabs(&app.tabs, app.active, args)
+fn search_tabs(
+    tabs: &[crate::app::Tab],
+    active: usize,
+    args: &Value,
+    hides: &dyn Fn(&crate::app::Tab) -> bool,
+) -> Result<String, String> {
+    let which: Vec<usize> = if args.get("document").is_some_and(|v| !v.is_null()) {
+        vec![find_document(tabs, active, args)?]
+    } else {
+        (0..tabs.len()).collect()
+    };
+    search_in(tabs, which, args, hides)
 }
 
-fn search_tabs(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Result<String, String> {
+/// `search` in some of the tabs. The secrets of those that `hides` names
+/// are hidden.
+pub(crate) fn search_in(
+    tabs: &[crate::app::Tab],
+    which: Vec<usize>,
+    args: &Value,
+    hides: &dyn Fn(&crate::app::Tab) -> bool,
+) -> Result<String, String> {
     let query = string(args, "query")?;
     if query.is_empty() {
         return Err("query is empty.".into());
@@ -694,16 +735,13 @@ fn search_tabs(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Result<
     let re =
         fancy_regex::Regex::new(&pattern).map_err(|e| format!("Bad regular expression: {e}"))?;
     let max = number(args, "max_results").unwrap_or(200).max(1);
-    let which: Vec<usize> = if args.get("document").is_some_and(|v| !v.is_null()) {
-        vec![find_document(tabs, active, args)?]
-    } else {
-        (0..tabs.len()).collect()
-    };
     let mut out = String::new();
     let mut count = 0;
     'tabs: for i in which {
         let t = &tabs[i];
         let name = t.full_name();
+        // (once something is found)
+        let mut hidden: Option<Option<Hidden>> = None;
         for line in 0..t.doc.len_lines() {
             let text = t.doc.line_text(line);
             let text = text.trim_end_matches(['\r', '\n']);
@@ -714,8 +752,12 @@ fn search_tabs(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Result<
                     break 'tabs;
                 }
                 let column = text[..m.start()].chars().count() + 1;
+                let hidden = hidden
+                    .get_or_insert_with(|| hides(t).then(|| Hidden::of(t.doc.text())).flatten());
+                let start = t.doc.line_start(line);
+                let shown = part(&t.doc, start, t.doc.line_end(line), hidden.as_ref());
                 out.push_str(&format!(
-                    "{name} (id {}):{}:{column}: {text}\n",
+                    "{name} (id {}):{}:{column}: {shown}\n",
                     t.id,
                     line + 1
                 ));
@@ -903,6 +945,11 @@ fn save(app: &mut App, args: &Value) -> Result<String, String> {
             }
             if app.save_tab(i, false) {
                 Ok(format!("Saved {}.", app.tabs[i].full_name()))
+            } else if let Some(lost) = app.tabs[i].doc.lost_characters() {
+                Err(format!(
+                    "{} was not saved yet, the user is asked first. {lost}",
+                    app.tabs[i].full_name()
+                ))
             } else {
                 Err(format!("{} was not saved.", app.tabs[i].full_name()))
             }
@@ -997,10 +1044,11 @@ mod tests {
         let r = read(
             &d,
             &json!({"start_line": 2, "end_line": 3, "line_numbers": true}),
+            None,
         )
         .unwrap();
         assert_eq!(r, "2\tb\n3\tc\n");
-        assert_eq!(read(&d, &json!({})).unwrap(), "a\nb\nc\n");
+        assert_eq!(read(&d, &json!({}), None).unwrap(), "a\nb\nc\n");
     }
 
     #[test]
@@ -1254,7 +1302,7 @@ mod tests {
         )
         .unwrap();
         d.select(a, c);
-        let s = selections(&d);
+        let s = selections(&d, None);
         assert_eq!(s.len(), 1);
         let text = serde_json::to_string(&s[0]).unwrap();
         assert!(text.contains("\"wo\""), "{text}");
@@ -1268,27 +1316,51 @@ mod tests {
             tab(1, "Alpha beta\nalphabet", None),
             tab(2, "nothing", None),
         ];
-        let r = search_tabs(&tabs, 0, &json!({"query": "alpha"})).unwrap();
+        let r = search_tabs(&tabs, 0, &json!({"query": "alpha"}), &|_| true).unwrap();
         assert_eq!(r.lines().count(), 2, "{r}");
         assert!(r.starts_with("new 1 (id 1):1:1: Alpha beta"), "{r}");
-        let r = search_tabs(&tabs, 0, &json!({"query": "alpha", "match_case": true})).unwrap();
+        let r = search_tabs(
+            &tabs,
+            0,
+            &json!({"query": "alpha", "match_case": true}),
+            &|_| true,
+        )
+        .unwrap();
         assert_eq!(r.lines().count(), 1, "{r}");
-        let r = search_tabs(&tabs, 0, &json!({"query": "alpha", "whole_word": true})).unwrap();
+        let r = search_tabs(
+            &tabs,
+            0,
+            &json!({"query": "alpha", "whole_word": true}),
+            &|_| true,
+        )
+        .unwrap();
         assert_eq!(r.lines().count(), 1, "{r}");
-        let r = search_tabs(&tabs, 0, &json!({"query": "b[ae]", "regex": true})).unwrap();
+        let r = search_tabs(&tabs, 0, &json!({"query": "b[ae]", "regex": true}), &|_| {
+            true
+        })
+        .unwrap();
         assert_eq!(r.lines().count(), 2, "{r}");
-        let r = search_tabs(&tabs, 0, &json!({"query": "a", "max_results": 1})).unwrap();
+        let r = search_tabs(&tabs, 0, &json!({"query": "a", "max_results": 1}), &|_| {
+            true
+        })
+        .unwrap();
         assert!(r.contains("raise max_results"), "{r}");
         assert_eq!(
-            search_tabs(&tabs, 0, &json!({"query": "zzz"})).unwrap(),
+            search_tabs(&tabs, 0, &json!({"query": "zzz"}), &|_| true).unwrap(),
             "No matches."
         );
         assert_eq!(
-            search_tabs(&tabs, 0, &json!({"query": "nothing", "document": 1})).unwrap(),
+            search_tabs(
+                &tabs,
+                0,
+                &json!({"query": "nothing", "document": 1}),
+                &|_| true
+            )
+            .unwrap(),
             "No matches."
         );
-        assert!(search_tabs(&tabs, 0, &json!({"query": ""})).is_err());
-        assert!(search_tabs(&tabs, 0, &json!({"query": "(", "regex": true})).is_err());
+        assert!(search_tabs(&tabs, 0, &json!({"query": ""}), &|_| true).is_err());
+        assert!(search_tabs(&tabs, 0, &json!({"query": "(", "regex": true}), &|_| true).is_err());
     }
 
     #[test]

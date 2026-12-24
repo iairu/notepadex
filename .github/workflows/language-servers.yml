@@ -5,8 +5,11 @@ name: Language servers
 # down without leaving processes behind (crates/nex-lsp/examples/check).
 #
 # Only started by hand (Actions > Language servers > Run workflow): it
-# downloads some gigabytes from other projects, whose new releases can break
-# it without any change here.
+# downloads some gigabytes from other projects.
+#
+# With "pins" it looks up newer versions of the tools instead, and leaves
+# them as the artifact pins.json: put it in crates/nex-lsp, run this workflow
+# again to check the servers, and commit it.
 
 on:
   workflow_dispatch:
@@ -19,6 +22,10 @@ on:
         type: choice
         options: [all, windows, linux, macos]
         default: all
+      pins:
+        description: 'Only look up newer versions (pins.json)'
+        type: boolean
+        default: false
 
 concurrency:
   group: language-servers-${{ github.ref }}
@@ -35,10 +42,31 @@ env:
   SERVERS: ${{ inputs.servers }}
 
 jobs:
+  # The versions and checksums NotepadEX installs, a week behind the newest.
+  pins:
+    name: Newer versions
+    if: inputs.pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v7
+      - name: Look them up
+        run: >
+          cargo run --locked -p nex-lsp --example pins --
+          "$(date -u -d '7 days ago' +%F)" $SERVERS
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pins
+          path: crates/nex-lsp/pins.json
+
   # Every download of every system, looked up without fetching it.
   downloads:
     name: Downloads exist
-    if: inputs.servers == ''
+    if: ${{ inputs.servers == '' && !inputs.pins }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -49,6 +77,7 @@ jobs:
 
   installed:
     name: ${{ matrix.system }}, ${{ matrix.kind }}
+    if: ${{ !inputs.pins }}
     strategy:
       fail-fast: false
       matrix:
@@ -122,7 +151,7 @@ jobs:
   # say. One job each, so that one that no longer builds stays alone.
   by-hand:
     name: By hand, ${{ matrix.server }}
-    if: inputs.systems == 'all' || inputs.systems == 'linux'
+    if: ${{ !inputs.pins && (inputs.systems == 'all' || inputs.systems == 'linux') }}
     strategy:
       fail-fast: false
       matrix:

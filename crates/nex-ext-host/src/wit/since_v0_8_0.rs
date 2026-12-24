@@ -5,7 +5,7 @@
 //! synchronously on the extension's own thread.
 
 use crate::extension::{KeyValueStoreDelegate, ProjectDelegate, WorktreeDelegate};
-use crate::{http, wit::ToWasmtimeResult, HostStatus, WasmState};
+use crate::{http, permissions, wit::ToWasmtimeResult, HostStatus, WasmState};
 use anyhow::{bail, Context as _, Result};
 use semver::Version;
 use std::{
@@ -131,6 +131,7 @@ impl HostWorktree for WasmState {
         delegate: Resource<Arc<dyn WorktreeDelegate>>,
         path: String,
     ) -> wasmtime::Result<Result<String, String>> {
+        let _pause = self.pause();
         let delegate = self.table.get(&delegate)?;
         Ok(delegate.read_text_file(&path).map_err(|e| e.to_string()))
     }
@@ -139,6 +140,7 @@ impl HostWorktree for WasmState {
         &mut self,
         delegate: Resource<Arc<dyn WorktreeDelegate>>,
     ) -> wasmtime::Result<EnvVars> {
+        let _pause = self.pause();
         let delegate = self.table.get(&delegate)?;
         Ok(delegate.shell_env())
     }
@@ -148,6 +150,7 @@ impl HostWorktree for WasmState {
         delegate: Resource<Arc<dyn WorktreeDelegate>>,
         binary_name: String,
     ) -> wasmtime::Result<Option<String>> {
+        let _pause = self.pause();
         let delegate = self.table.get(&delegate)?;
         Ok(delegate.which(&binary_name))
     }
@@ -164,8 +167,9 @@ impl http_client::Host for WasmState {
         &mut self,
         request: http_client::HttpRequest,
     ) -> wasmtime::Result<Result<http_client::HttpResponse, String>> {
+        let _pause = self.pause();
         (|| -> Result<http_client::HttpResponse> {
-            let response = send(&request)?;
+            let response = send(self, &request)?;
             let headers = response.headers.clone();
             let mut body = Vec::new();
             response
@@ -182,7 +186,8 @@ impl http_client::Host for WasmState {
         &mut self,
         request: http_client::HttpRequest,
     ) -> wasmtime::Result<Result<Resource<ExtensionHttpResponseStream>, String>> {
-        match send(&request) {
+        let _pause = self.pause();
+        match send(self, &request) {
             Ok(response) => {
                 let stream: ExtensionHttpResponseStream = Arc::new(Mutex::new(response.body));
                 Ok(Ok(self.table.push(stream)?))
@@ -192,7 +197,7 @@ impl http_client::Host for WasmState {
     }
 }
 
-fn send(request: &http_client::HttpRequest) -> Result<http::Response> {
+fn send(state: &WasmState, request: &http_client::HttpRequest) -> Result<http::Response> {
     let method = match request.method {
         http_client::HttpMethod::Get => "GET",
         http_client::HttpMethod::Post => "POST",
@@ -202,6 +207,11 @@ fn send(request: &http_client::HttpRequest) -> Result<http::Response> {
         http_client::HttpMethod::Options => "OPTIONS",
         http_client::HttpMethod::Patch => "PATCH",
     };
+    state.ask(&permissions::web(
+        method,
+        &request.url,
+        request.body.is_some(),
+    )?)?;
     let redirects = match request.redirect_policy {
         http_client::RedirectPolicy::NoFollow => 0,
         http_client::RedirectPolicy::FollowLimit(n) => n,
@@ -229,6 +239,7 @@ impl http_client::HostHttpResponseStream for WasmState {
         &mut self,
         resource: Resource<ExtensionHttpResponseStream>,
     ) -> wasmtime::Result<Result<Option<Vec<u8>>, String>> {
+        let _pause = self.pause();
         let stream = self.table.get(&resource)?.clone();
         let mut body = stream.lock().unwrap_or_else(|e| e.into_inner());
         let mut buffer = vec![0; 8192];
@@ -250,6 +261,7 @@ impl http_client::HostHttpResponseStream for WasmState {
 
 impl nodejs::Host for WasmState {
     fn node_binary_path(&mut self) -> wasmtime::Result<Result<String, String>> {
+        let _pause = self.pause();
         self.report(HostStatus::Busy("Looking for Node.js".into()));
         if let Some(server) = &self.host.server {
             let found = nex_core::ssh::which(server, "node").ok_or_else(|| {
@@ -260,6 +272,12 @@ impl nodejs::Host for WasmState {
             });
             return Ok(found);
         }
+        // (npm is not needed for this, only node)
+        if nex_lsp::install::which("node", None, "").is_none() {
+            if let Err(e) = self.grant_node() {
+                return Ok(Err(e.to_string()));
+            }
+        }
         let result = crate::node::node_binary(&self.host.install_dir)
             .map(|p| p.to_string_lossy().into_owned());
         Ok(result)
@@ -269,6 +287,7 @@ impl nodejs::Host for WasmState {
         &mut self,
         package_name: String,
     ) -> wasmtime::Result<Result<String, String>> {
+        let _pause = self.pause();
         Ok(crate::node::npm_latest_version(&package_name))
     }
 
@@ -287,6 +306,13 @@ impl nodejs::Host for WasmState {
         package_name: String,
         version: String,
     ) -> wasmtime::Result<Result<(), String>> {
+        let _pause = self.pause();
+        let asked = permissions::npm(&package_name, &version)
+            .and_then(|r| self.ask(&r))
+            .and_then(|()| self.grant_node());
+        if let Err(e) = asked {
+            return Ok(Err(e.to_string()));
+        }
         self.report(HostStatus::Busy(format!(
             "Installing {package_name}@{version}"
         )));
@@ -313,6 +339,7 @@ impl github::Host for WasmState {
         repo: String,
         options: github::GithubReleaseOptions,
     ) -> wasmtime::Result<Result<github::GithubRelease, String>> {
+        let _pause = self.pause();
         crate::github::latest_release(&repo, options.require_assets, options.pre_release)
             .to_wasmtime_result()
     }
@@ -322,12 +349,14 @@ impl github::Host for WasmState {
         repo: String,
         tag: String,
     ) -> wasmtime::Result<Result<github::GithubRelease, String>> {
+        let _pause = self.pause();
         crate::github::release_by_tag(&repo, &tag).to_wasmtime_result()
     }
 }
 
 impl platform::Host for WasmState {
     fn current_platform(&mut self) -> wasmtime::Result<(platform::Os, platform::Architecture)> {
+        let _pause = self.pause();
         let (os, arch) = match &self.host.server {
             Some(server) => {
                 let p = nex_core::there::platform(server).map_err(wasmtime::Error::msg)?;
@@ -357,8 +386,9 @@ impl process::Host for WasmState {
         &mut self,
         command: process::Command,
     ) -> wasmtime::Result<Result<process::Output, String>> {
+        let _pause = self.pause();
         (|| -> Result<process::Output> {
-            self.grant_exec(&command.command, &command.args)?;
+            self.grant_exec(&command.command, &command.args, &command.env)?;
             let mut cmd = match &self.host.server {
                 Some(server) => crate::there::command_line(
                     server,
@@ -395,6 +425,7 @@ impl dap::Host for WasmState {
         &mut self,
         template: dap::TcpArgumentsTemplate,
     ) -> wasmtime::Result<Result<dap::TcpArguments, String>> {
+        let _pause = self.pause();
         (|| -> Result<dap::TcpArguments> {
             let host: IpAddr = template
                 .host
@@ -504,9 +535,10 @@ impl ExtensionImports for WasmState {
         path: String,
         file_type: DownloadedFileType,
     ) -> wasmtime::Result<Result<(), String>> {
+        let _pause = self.pause();
         (|| -> Result<()> {
-            self.grant_download(&url)?;
             let destination = self.writeable_path(Path::new(&path))?;
+            self.ask(&permissions::web("GET", &url, false)?)?;
             self.report(HostStatus::Busy(format!("Downloading {url}")));
             let kind = match file_type {
                 DownloadedFileType::Uncompressed => crate::archive::Kind::Plain,
@@ -522,7 +554,16 @@ impl ExtensionImports for WasmState {
                 "download failed with status {}",
                 response.status
             );
-            crate::archive::extract(kind, response.body, &destination)
+            // what GitHub listed has to be what arrived
+            let mut body = response.body;
+            if let Some(sha256) = crate::github::digest(&url) {
+                let mut bytes = Vec::new();
+                std::io::Read::read_to_end(&mut body, &mut bytes)?;
+                let name = url.rsplit('/').next().unwrap_or(&url);
+                nex_lsp::pins::check(name, &bytes, &sha256).map_err(anyhow::Error::msg)?;
+                body = Box::new(std::io::Cursor::new(bytes));
+            }
+            crate::archive::extract(kind, body, &destination)
                 .with_context(|| format!("unpacking {url} into {path}"))
         })()
         .to_wasmtime_result()

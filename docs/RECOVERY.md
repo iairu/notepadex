@@ -37,6 +37,51 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
   runs.
 
+### Encryption
+
+The texts are encrypted (XChaCha20-Poly1305), as `<text>.sealed` in the session's folder. The keys are
+in the Windows Credential Manager, the macOS Keychain or the Secret Service on Linux; `keys/text-key`
+in the settings folder names the one in use. No key is ever replaced or deleted, and every file names
+its own. Changed Excel workbooks that are in no file yet (`workbooks`) and the list of channels
+(`channels.sealed`) are encrypted the same way. `crates/notepadex/src/vault.rs` has the details.
+
+- Text stored by an earlier version stays readable and is encrypted when it is stored again.
+- Without a credential store, or when it doesn't answer within 30 seconds, new text is stored
+  unencrypted, as before. So is text in a settings folder chosen with `-settingsDir`, which may
+  be moved to another computer.
+- If the key of a session can't be read, the session is left as it is and NotepadEX goes on with a
+  new one, and says so. The session opens at the next start at which the key can be read.
+- An earlier version can't read encrypted text. It leaves the files, and the text comes back as
+  "recovered 1" and so on when a newer version opens the session.
+- The key is only on this computer. A copy of the settings folder on another one doesn't open the
+  text, so save unsaved documents before you move.
+- Texts in `recovered` and `saves`, which are there to be opened by hand or for a moment only, are not
+  encrypted, nor are file names.
+
+## Settings
+
+NotepadEX keeps good copies of `config.xml` (Preferences and the View menu), `shortcuts.xml` (shortcuts,
+macros and Run commands), the Style Configurator's changes, `settings.json` and the same files of each
+[profile](PROFILES.md). They are in `good-copies` in the settings folder of this computer, also when
+Preferences > Cloud & Link keeps the settings elsewhere. There is one copy for each day a file changed
+on, and the last five are kept.
+
+- **A damaged file** is replaced with its newest copy at the next start, or when NotepadEX next reads or
+  writes it. A message says so. What was in the damaged file is kept beside the copies as
+  `damaged-....xml`. Without a copy, the defaults apply.
+- **A mistake made while editing `config.xml` or `shortcuts.xml` by hand** counts as damage if the file
+  is no longer valid XML. The message names your version, so you can correct it and put it back.
+- **A mistake in `settings.json`** does not. NotepadEX says what is wrong and leaves the file to you. It
+  restores the file only if it has bytes that are not text.
+- **A file that can't be read for a moment**, because another program holds it or a network drive is
+  away, is never overwritten. The newest copy applies until then, and changed preferences are written as
+  soon as the file can be read again.
+- **Deleting a file** resets those settings, as before. No copy is restored.
+
+To go back to an earlier day yourself, close NotepadEX and copy that day's file over the one in the
+settings folder. The copies of `config.xml` leave out the GitHub token and the webhook address of
+Preferences > Integrations. The web app keeps no copies.
+
 ## When a part of NotepadEX fails
 
 An error in a panel, a dialog, a command or the editor of one tab stops only that part. After
@@ -67,6 +112,31 @@ Plugins run inside NotepadEX unless you choose otherwise, because a separate one
 - It can't exchange messages with other plugins (`NPPM_MSGTOPLUGIN`).
 - What it draws on the editor or changes in the main window by itself, instead of asking NotepadEX,
   has no effect.
+
+## When NotepadEX doesn't start
+
+A start counts as failed when NotepadEX crashes, or hangs until you end it, within the first 20 seconds.
+The next time you open NotepadEX, it asks what to do before it loads anything:
+
+- **Start Safely** leaves out Notepad++ plugins, NotepadEX plugins, startup scripts, Zed extensions and
+  the last session. Nothing is deleted. The session and its unsaved text open at the next normal
+  start. A safe start has no session of its own, so save what you write there. Its **Safe Start** window
+  has a **Restart Normally** button.
+- **Return to v...** appears when NotepadEX was updated and the new version hasn't started well yet. The
+  version you leave isn't installed again automatically. **? > Update NotepadEX** still offers it.
+- **Start Normally** tries again with everything.
+
+On Windows the box has the system's own buttons, and its text says what each one does. On Linux it needs
+`zenity`. Without it, NotepadEX starts safely without asking.
+
+`notepadex -safeStart` starts safely at any time.
+
+How the previous version comes back depends on how NotepadEX was installed:
+
+| Installed with | What happens |
+|---|---|
+| Windows `.zip`, macOS, Linux `.tar.gz`, AppImage | The files of the previous version are kept until the new one has run for 20 seconds. They are put back at once, without the internet. |
+| Windows installer, `.deb` | NotepadEX starts safely, downloads the previous version and installs it after you quit. Both versions need this feature. |
 
 ## Crash reports
 

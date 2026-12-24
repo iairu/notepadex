@@ -111,7 +111,9 @@ jobs:
     needs: detect
     if: needs.detect.outputs.rust == 'true'
     runs-on: windows-latest
-    timeout-minutes: 45
+    # with a cold cache (after a new Rust version) the tests alone take 37
+    # minutes; a job over its limit is cancelled and loses its log
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash
@@ -172,9 +174,9 @@ jobs:
     needs: detect
     if: needs.detect.outputs.rust == 'true'
     runs-on: windows-latest
-    # a build with a cold cache (after a Cargo.lock change) takes about 17
+    # a build with a cold cache (after a new Rust version) takes about 43
     # minutes before the installer is built and tested
-    timeout-minutes: 50
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

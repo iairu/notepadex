@@ -79,9 +79,18 @@ pub fn save_copy(app: &mut App) {
         let written =
             crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.write_to(&path));
         if let Err(e) = written {
+            if nex_core::Lost::is_reason(&e) {
+                crate::lossy_save::ask(app, index, crate::lossy_save::Then::Copy(path));
+                return;
+            }
             app.dialogs.message("Save failed", e.to_string());
         }
     }
+}
+
+/// Writes a copy whose place was asked for already.
+pub fn write_copy(path: &std::path::Path, bytes: Vec<u8>) -> std::io::Result<()> {
+    nex_core::safe_write::write(path, bytes)
 }
 
 /// Seconds since 1970-01-01 in local time.
@@ -106,6 +115,9 @@ pub struct Launch {
     pub multi_inst: bool,
     /// `-nosession`: do not read or write the session.
     pub no_session: bool,
+    /// `-safeStart`: without plugins, extensions and the last session
+    /// (crate::safe_start).
+    pub safe_start: bool,
     /// `-L<langCode>`: the localization of this launch.
     pub localization: Option<String>,
     /// `-systemtray`: start in the system tray.
@@ -157,6 +169,10 @@ impl Launch {
             match arg.to_str() {
                 Some("-multiInst") => launch.multi_inst = true,
                 Some("-nosession") => launch.no_session = true,
+                Some("-safeStart") => {
+                    launch.safe_start = true;
+                    launch.no_session = true;
+                }
                 Some("-systemtray") => launch.system_tray = true,
                 Some("-openFoldersAsWorkspace") => launch.folders_as_workspace = true,
                 // Notepad++'s plugin DLLs are not loaded
@@ -249,6 +265,7 @@ impl Launch {
     pub fn hand_over(&self) -> bool {
         if self.multi_inst
             || self.new_window
+            || self.safe_start
             || self.session.is_some()
             || self.diff.is_some()
             || self.merge.is_some()
@@ -408,10 +425,17 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
     if launch.no_session {
         app.session.persist = false;
     } else if let Some(store) = Store::open_default() {
+        let mut locked = launch.is_plain() && !store.locked().is_empty();
         let wanted = match &launch.session {
-            Some(id) => store.load(id).or_else(|| {
-                nex_session::is_valid_id(id).then(|| nex_session::Session::new(id.clone()))
-            }),
+            Some(id) => match store.load(id) {
+                // it keeps its texts: this window goes on as another one
+                Some(s) if store.is_locked(&s) => {
+                    locked = true;
+                    None
+                }
+                Some(s) => Some(s),
+                None => nex_session::is_valid_id(id).then(|| nex_session::Session::new(id.clone())),
+            },
             // Preferences > Backup: "Remember current session for next launch"
             None if launch.new_window || !crate::file_prefs::remember_session(app) => None,
             None => store.previous(),
@@ -452,6 +476,16 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
             for other in store.others_to_reopen(&app.session.id) {
                 reopen(&other.id);
             }
+        }
+        if locked {
+            app.dialogs
+                .message("Session", crate::vault::locked_message(store.dir()));
+        }
+        if launch.is_plain() {
+            let store = store.clone();
+            let _ = std::thread::Builder::new()
+                .name("closed sessions".into())
+                .spawn(move || store.seal_closed());
         }
         app.session.desktop.store = Some(store);
     }

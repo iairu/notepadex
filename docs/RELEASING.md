@@ -6,6 +6,8 @@ Every push to `main` is released automatically by the [release workflow](../.git
 
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
+Each release also scans the packages NotepadEX uses for known vulnerabilities, with the [package scan workflow](../.github/workflows/package-scan.yml). It takes about a minute. When it finds one, the run is marked as failed, but the release still goes out. Update the package for the next release, or if NotepadEX does not use the part concerned, add the advisory with the reason to [`.cargo/audit.toml`](../.cargo/audit.toml). To scan at any other time, start the workflow by hand or run `.github/scripts/scan-packages.sh rust`.
+
 The website follows on its own: [`website/build.mjs`](../website/build.mjs) reads the published releases from GitHub, makes a download page for any release that has no hand-written one in `website/content/downloads/`, and points every download button and the `notepadex.com/downloads/latest/...` links at the newest release. After publishing, the release workflow runs the [website workflow](../.github/workflows/website.yml), which moves the `production` branch to the newest `main`; Vercel deploys that branch to notepadex.com. A push to `main` alone only makes a Preview. To publish a change to the website without a release, start the website workflow by hand.
 
 When started by hand (it does not run on releases), the [winget workflow](../.github/workflows/winget.yml) submits a release's .msi to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `iairu.notepadex` (it needs the `WINGET_TOKEN` secret); see [packaging/winget/README.md](../packaging/winget/README.md).
@@ -28,6 +30,8 @@ Until there is a key, nothing changes: `crates/notepadex/src/update/keys.txt` ha
 4. Add the public key that the script shows, a line that starts with `RW`, to `crates/notepadex/src/update/keys.txt`, and release that.
 
 The first version with the key is still installed the old way, because the older versions (0.6.8 and before) do not know about signatures. They keep updating as they always did. From that version on, every release has to be signed.
+
+Sign the release before it too, with `-Tag` (for example `-Tag v0.6.8`). When an update does not start, NotepadEX offers to return to the previous version. With the Windows installer and the .deb it downloads that version again, and that also needs a signature.
 
 ### Sign each release
 

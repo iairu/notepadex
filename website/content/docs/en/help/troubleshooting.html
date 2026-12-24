@@ -20,6 +20,15 @@ description: Fixes for common NotepadEX problems: the first start, a window that
 <li>If the title bar does not suit your desktop, tick <b>Use the system's title bar</b> in <a href="/docs/customize/title-bar-and-palette/">Preferences &gt; Title Bar</a>.</li>
 </ul>
 
+<h2 id="safe-start" data-en>NotepadEX closes or hangs right after it starts</h2>
+<p>Open it again. If NotepadEX crashed, or hung until you ended it, within its first 20 seconds, it asks how to start this time:</p>
+<ul>
+<li><b>Start Safely</b> leaves out plugins, startup scripts, Zed extensions and the last session. Nothing is deleted: the session and its unsaved text open at the next normal start. A safe start has no session of its own, so save what you write there. <b>Restart Normally</b> in its <b>Safe Start</b> window ends it.</li>
+<li><b>Return to</b> the previous version appears when NotepadEX was updated and the new version has not started well yet. See <a href="/docs/getting-started/updating/#return">Updating</a>.</li>
+<li><b>Start Normally</b> tries again with everything.</li>
+</ul>
+<p>On Windows the buttons are called <b>Yes</b>, <b>No</b>, <b>OK</b> and <b>Cancel</b>, and the text says what each one does. To start safely at any time, run <code>notepadex -safeStart</code>.</p>
+
 <h2 id="reset">Start with clean settings</h2>
 <p>To find out whether a setting causes a problem, start once with an empty settings folder, without touching your own:</p>
 <pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>

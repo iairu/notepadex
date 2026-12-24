@@ -303,6 +303,8 @@ pub struct App {
     /// Files being saved.
     #[cfg(not(target_arch = "wasm32"))]
     pub saves: crate::saving::Saves,
+    /// Saves that would lose characters, and wait for an answer.
+    pub lossy: crate::lossy_save::Questions,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -321,6 +323,9 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// What failed, and the Crash Reports window (crate::crash).
     pub crash: crate::crash::State,
+    /// The window of a safe start (crate::safe_start).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub safe_start: crate::safe_start::State,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -362,6 +367,9 @@ pub struct App {
     /// File > Dev Containers (crate::devcontainer; desktop only).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub devcontainers: crate::devcontainer::DevContainers,
+    pub trust: crate::trust::Trust,
+    /// Questions before secrets are shared (crate::leaks).
+    pub leaks: crate::leaks::Leaks,
     /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -524,8 +532,14 @@ pub fn write_config(name: &str, text: &str) -> std::io::Result<()> {
     write_raw(&crate::profiles::resolve(name), text)
 }
 
-/// Writes a file of the settings folder by its real name.
+/// Writes a file of the settings folder by its real name. One of
+/// [`crate::good_copies`] is not written over a file that cannot be read.
 pub fn write_raw(name: &str, text: &str) -> std::io::Result<()> {
+    crate::good_copies::check(name, text)?;
+    crate::good_copies::write(name, text, || put_raw(name, text))
+}
+
+fn put_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let dir = config_dir();
@@ -938,6 +952,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::trust::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::devcontainer::palette_entries() {
         out.push(Entry {
             label,
@@ -1327,6 +1347,7 @@ impl App {
             huge: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             saves: Default::default(),
+            lossy: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -1346,12 +1367,16 @@ impl App {
             notes: Default::default(),
             sftp: Default::default(),
             devcontainers: Default::default(),
+            trust: Default::default(),
+            leaks: Default::default(),
             semantic: Default::default(),
             replace_files: Default::default(),
             structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             crash: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            safe_start: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
@@ -1477,6 +1502,8 @@ impl App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::startup(&mut app);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::safe_start::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
@@ -2069,6 +2096,10 @@ impl App {
             if crate::huge_view::saving(self, i) {
                 return;
             }
+            // so is one whose encoding cannot hold it, once that is answered
+            if crate::lossy_save::asks(self, i) {
+                return;
+            }
             // and what is being saved is closed once it is written
             if crate::saving::of_tab(self, i) {
                 crate::saving::wait_box(self, ctx);
@@ -2144,7 +2175,7 @@ impl App {
                     if a == SaveOrNot::YesToAll {
                         self.close_all_answer = Some(SaveOrNot::Yes);
                     }
-                    if !self.save_in_background(i, false) {
+                    if !self.save_in_background(i, false) && !crate::lossy_save::asks(self, i) {
                         self.stop_closing();
                     }
                 }
@@ -2155,6 +2186,8 @@ impl App {
                         }
                         self.close_queue.pop_front();
                         self.close_tab(id);
+                    } else if crate::lossy_save::asks(self, i) {
+                        return;
                     } else {
                         crate::platform::close_once_saved(id);
                         self.close_queue.clear();
@@ -2254,6 +2287,9 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         {
             let _ = wait;
+            if crate::lossy_save::before_web_save(self, index, ask) {
+                return false;
+            }
             let saved = crate::platform::save_tab(self, index, ask);
             crate::npp::saving(self, index, Some(saved));
             if saved {
@@ -2435,6 +2471,11 @@ impl App {
                         }
                         // and folders in Docker or Podman containers
                         crate::devcontainer::menu(ui, clicked);
+                        if !crate::platform::IS_WEB
+                            && ui.button(crate::trust::MANAGE_TITLE).clicked()
+                        {
+                            *clicked = Some(crate::trust::CMD_MANAGE);
+                        }
                     }
                     if *id == cmd::IDM_LANG_USER {
                         // the languages of userDefineLangs, as Notepad++ lists them
@@ -4051,6 +4092,36 @@ impl App {
                         }
                     });
                 }
+                // a folder whose files may not start programs: a click asks
+                if let Some(text) = crate::trust::status_text(self) {
+                    let galley = ui.painter().layout_no_wrap(
+                        text.to_string(),
+                        FontId::proportional(12.0),
+                        self.theme.text,
+                    );
+                    let width = galley.size().x + 12.0;
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
+                    crate::a11y::button(&resp, text);
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
+                    }
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, self.theme.line),
+                    );
+                    ui.painter().galley(
+                        pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        self.theme.text,
+                    );
+                    let resp = resp.on_hover_text(
+                        "This folder's own files cannot start programs. Click to trust it.",
+                    );
+                    if resp.clicked() {
+                        self.pending_commands.push(crate::trust::CMD_TRUST);
+                    }
+                }
                 // who is in the session: a click opens the Collaborate window
                 if let Some((text, short, command)) = crate::collab::status_text(self) {
                     let layout = |t: String| {
@@ -4149,6 +4220,8 @@ impl eframe::App for App {
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::safe_start::frame(ctx);
         crate::npp::ui_begin();
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
         crate::npp::ui_end();
@@ -4187,6 +4260,7 @@ impl eframe::App for App {
         // Preferences > MISC. > Auto-updater: installs the update that is
         // ready once this process is gone
         crate::update::on_exit(self);
+        crate::safe_start::on_exit(self);
     }
 }
 
@@ -4208,6 +4282,7 @@ impl App {
 
         // files that were saved in the background
         crate::crash::part("saving", || crate::saving::frame(self, &ctx));
+        crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
 
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
@@ -4436,6 +4511,7 @@ impl App {
         // config.xml: Preferences and View toggles that changed
         crate::config::Config::follow_json(self, &ctx);
         crate::config::Config::autosave(self, &ctx, close_requested);
+        crate::good_copies::report(self);
         // a modal dialog's window covers the main window
         if crate::os_window::end_frame(&ctx) {
             // a dialog in the main window closed: back to the editor
@@ -5175,6 +5251,7 @@ impl App {
         part("ai_complete", || crate::ai_complete::frame(self, &ctx));
         part("lang_prefs", || crate::lang_prefs::frame(self));
         part("find_ops", || crate::find_ops::frame(self, &ctx));
+        part("doc_sources", || crate::doc_sources::frame(self, &ctx));
         part("netpath", || crate::netpath::frame(self, &ctx));
         part("bundled_plugins", || {
             crate::bundled_plugins::show(self, &ctx)
@@ -5213,6 +5290,12 @@ impl App {
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
+        part("trust", || crate::trust::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("ext_permissions", || {
+            crate::ext_permissions::frame(self, &ctx)
+        });
+        part("leaks", || crate::leaks::frame(self, &ctx));
         part("replace_files", || crate::replace_files::frame(self, &ctx));
         part("structural", || crate::structural::frame(self, &ctx));
         part("semantic", || crate::semantic::frame(self, &ctx));
@@ -5249,6 +5332,8 @@ impl App {
         self.pump_close_queue(&ctx);
         part("toolbar", || crate::toolbar::show_window(self, &ctx));
         part("crash reports", || crate::crash::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("safe start", || crate::safe_start::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {

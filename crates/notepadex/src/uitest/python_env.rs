@@ -117,11 +117,14 @@ fn a_projects_environment_is_used() {
         let far = work.parent().unwrap().join("far-env");
         assert!(venv(&far));
         let python = nex_lsp::python::interpreter_of(&far).unwrap();
-        crate::python_env::link(ui.app(), &work, &python).unwrap();
+        // (projects are named by the paths of tabs, which are real ones: on
+        // Windows the temporary folder may have a short name)
+        let project = std::fs::canonicalize(&work).unwrap();
+        crate::python_env::link(ui.app(), &project, &python).unwrap();
         ui.settle();
         assert!(status(&mut ui).contains("(far-env)"));
         run_cell(&mut ui, 0, "in far-env");
-        assert!(crate::python_env::link(ui.app(), &work, &service).is_err());
+        assert!(crate::python_env::link(ui.app(), &project, &service).is_err());
 
         // programs of the project run with it too
         let vars = crate::toolchains::activated(ui.app(), &service);

@@ -9,6 +9,7 @@
 //! (`notepadex/src/main.rs`); a path relative to the only root, and an
 //! absolute path, work too.
 
+use super::hide::Caller;
 use crate::app::App;
 use nex_core::fs;
 use serde_json::{json, Value};
@@ -248,16 +249,20 @@ pub fn roots(app: &App) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The project's root folders.
+/// The project's root folders. Without a workspace, a file the agent asked
+/// for from elsewhere does not bring its folder into the project, nor does
+/// a file in the home folder bring all of that.
 pub fn project_roots(app: &App) -> Vec<PathBuf> {
     if !app.panels.folders.is_empty() {
         return app.panels.folders.clone();
     }
     let mut out: Vec<PathBuf> = Vec::new();
     for t in &app.tabs {
-        let dir = t.doc.path.as_ref().and_then(|p| p.parent());
+        let path = t.doc.path.as_ref();
+        let path = path.filter(|p| !app.agent.from_outside.contains(*p));
+        let dir = path.and_then(|p| p.parent());
         // (a file opened by itself in the web app has no folder)
-        if let Some(dir) = dir.filter(|d| !d.as_os_str().is_empty()) {
+        if let Some(dir) = dir.filter(|d| !d.as_os_str().is_empty() && !super::reach::too_wide(d)) {
             if !out.iter().any(|r| dir.starts_with(r)) {
                 out.retain(|r| !r.starts_with(dir));
                 out.push(dir.to_path_buf());
@@ -493,6 +498,8 @@ pub struct Grep {
     /// Of each file with matches, by its shown path: how many, and the
     /// first ones as they are shown (no more than the page can reach).
     found: std::collections::BTreeMap<String, (usize, Vec<String>)>,
+    /// The files not looked in, as they may hold secrets.
+    held: Vec<String>,
 }
 
 /// The matches grep gives at once.
@@ -522,11 +529,13 @@ impl Grep {
             include,
             offset: number(args, "offset").unwrap_or(0),
             found: Default::default(),
+            held: Vec::new(),
         })
     }
 
-    /// The files of the project to look in.
-    pub fn files(&self, roots: &[PathBuf]) -> Vec<PathBuf> {
+    /// The files of the project to look in: not those that may hold
+    /// secrets.
+    pub fn files(&mut self, roots: &[PathBuf]) -> Vec<PathBuf> {
         let mut all = files(roots);
         if let Some(inc) = &self.include {
             all.retain(|p| {
@@ -535,7 +544,20 @@ impl Grep {
                 inc.is_match(&shown).unwrap_or(false) || inc.is_match(rest).unwrap_or(false)
             });
         }
+        all.retain(|p| {
+            let held = super::reach::secret(p);
+            if held {
+                self.held.push(display(roots, p));
+            }
+            !held
+        });
         all
+    }
+
+    /// Whether there is a match in `text`.
+    pub fn finds(&self, text: &str) -> bool {
+        let mut lines = text.lines();
+        lines.any(|l| self.regex.is_match(l).unwrap_or(false))
     }
 
     pub fn look(&mut self, shown: String, text: &str) {
@@ -567,8 +589,16 @@ impl Grep {
 
     pub fn result(&self) -> String {
         let total: usize = self.found.values().map(|f| f.0).sum();
+        let held = match self.held.len() {
+            0 => String::new(),
+            n => format!(
+                "\n[Not searched, as they may hold secrets: {}{}. read_file asks the user for one.]",
+                self.held[..n.min(10)].join(", "),
+                if n > 10 { format!(" and {} more", n - 10) } else { String::new() }
+            ),
+        };
         if total == 0 {
-            return "No matches found.".into();
+            return format!("No matches found.{held}");
         }
         let mut out = String::new();
         let mut before = 0;
@@ -587,7 +617,7 @@ impl Grep {
         if total > self.offset + PAGE {
             head.push_str(&format!(" (more with offset {})", self.offset + PAGE));
         }
-        format!("{head}:\n{out}")
+        format!("{head}:\n{out}{held}")
     }
 }
 
@@ -694,6 +724,7 @@ pub fn call(
         "read_file" => {
             let p = path("path")?;
             let text = read_text(app, &p)?;
+            let text = super::hide::file(app, &p, text);
             let lines = text.lines().count();
             let start = number(args, "start_line").unwrap_or(1).max(1);
             let ranged = args.get("end_line").is_some() || args.get("start_line").is_some();
@@ -788,7 +819,7 @@ pub fn call(
                     ctx,
                     "replace_text",
                     &json!({ "document": id, "old_text": e["old_text"], "new_text": e["new_text"] }),
-                    true,
+                    Caller::Agent,
                 );
                 if let Err(err) = r {
                     // all or nothing
@@ -815,6 +846,8 @@ pub fn call(
                     " and saved it"
                 } else if !can {
                     " (not saved: this browser cannot write to folders, the user has to save it)"
+                } else if crate::lossy_save::asks(app, i) {
+                    " (not saved yet: its encoding cannot hold all of the characters, and the user is asked what to do)"
                 } else {
                     " (not saved: it had unsaved changes)"
                 }
@@ -896,7 +929,8 @@ pub fn call(
         "grep" => {
             let mut grep = Grep::new(args)?;
             for p in grep.files(&roots) {
-                if let Ok(text) = read_text(app, &p) {
+                if let Some(text) = read_text(app, &p).ok().filter(|t| grep.finds(t)) {
+                    let text = super::hide::file(app, &p, text);
                     grep.look(display(&roots, &p), &text);
                 }
             }
@@ -975,6 +1009,22 @@ pub fn call(
                 )
             })
         }
+        // every open document, but not one that holds secrets
+        "search" if args.get("document").is_none_or(Value::is_null) => {
+            let (held, open): (Vec<usize>, Vec<usize>) =
+                (0..app.tabs.len()).partition(|&i| super::reach::holds(app, &app.tabs[i]));
+            let mut out = crate::mcp::tools::search_in(&app.tabs, open, args, &|t| {
+                super::hide::hides(app, t, Caller::Agent)
+            })?;
+            if !held.is_empty() {
+                let names: Vec<String> = held.iter().map(|&i| app.tabs[i].name()).collect();
+                out.push_str(&format!(
+                    "\n[Not searched, as they may hold secrets: {}. Name the document to ask the user for it.]",
+                    names.join(", ")
+                ));
+            }
+            Ok(out)
+        }
         _ => {
             // a relative create_file path: in the project, as the file tools
             let mut args = args.clone();
@@ -989,7 +1039,7 @@ pub fn call(
                     }
                 }
             }
-            crate::mcp::tools::call(app, ctx, name, &args, true)
+            crate::mcp::tools::call(app, ctx, name, &args, Caller::Agent)
         }
     }
 }

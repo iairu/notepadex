@@ -28,8 +28,16 @@
     <!-- An older (or the same) version is removed first, then this one is
          installed. Both happen in one transaction, so a failed upgrade puts
          the old version back. -->
-    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
-                  DowngradeErrorMessage="A newer version of NotepadEX is already installed. Remove it first to install this older version." />
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowDowngrades="yes" />
+    <!-- An older version replaces a newer one only when NotepadEX returns to
+         it after an update that did not start (NEX_GO_BACK=1, see
+         crates/notepadex/src/update/install.rs). -->
+    <Upgrade Id="0385064E-B861-486A-9AC3-8C06C6578F56">
+      <UpgradeVersion Minimum="$(var.Version)" IncludeMinimum="no" OnlyDetect="yes" Property="NEX_NEWER_FOUND" />
+    </Upgrade>
+    <Property Id="NEX_GO_BACK" Secure="yes" />
+    <Launch Condition="Installed OR NOT NEX_NEWER_FOUND OR NEX_GO_BACK"
+            Message="A newer version of NotepadEX is already installed. Remove it first to install this older version." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="NotepadEX.ico" SourceFile="docs\brand\logo\notepadex.ico" />

@@ -177,32 +177,37 @@ pub fn mapped(trees: &[Tree], path: &Path) -> PathBuf {
         .unwrap_or_else(|| path.to_path_buf())
 }
 
-/// Whether `path` is a file or folder inside `dir`, whatever links lead
-/// there, and not git's own.
-fn within(dir: &Path, path: &Path) -> bool {
-    let Ok(dir) = std::fs::canonicalize(dir) else {
-        return false;
-    };
-    // the part that exists, resolved, and the names still to be made
+/// Where `path` leads, whatever links are on the way: the part that
+/// exists, resolved, and the names still to be made. `None` when that
+/// cannot be told.
+pub(super) fn real(path: &Path) -> Option<PathBuf> {
     let mut known = path;
     let mut rest = Vec::new();
-    let real = loop {
+    let mut real = loop {
         if std::fs::symlink_metadata(known).is_ok() {
-            match std::fs::canonicalize(known) {
-                Ok(p) => break p,
-                Err(_) => return false,
-            }
+            break std::fs::canonicalize(known).ok()?;
         }
         match (known.parent(), known.components().next_back()) {
             (Some(up), Some(Component::Normal(name))) => {
                 rest.push(name);
                 known = up;
             }
-            _ => return false,
+            _ => return None,
         }
     };
-    let mut real = real;
     real.extend(rest.into_iter().rev());
+    Some(real)
+}
+
+/// Whether `path` is a file or folder inside `dir`, whatever links lead
+/// there, and not git's own.
+fn within(dir: &Path, path: &Path) -> bool {
+    let Ok(dir) = std::fs::canonicalize(dir) else {
+        return false;
+    };
+    let Some(real) = real(path) else {
+        return false;
+    };
     match real.strip_prefix(&dir) {
         Ok(r) => {
             r.components().next().is_some()
@@ -249,6 +254,14 @@ pub fn prepare(
         return Err("The project is not in a git repository on this computer.".into());
     }
     let mut trees = Vec::new();
+    // git runs the repository's filters as it fills a copy
+    if let Some(repo) = repos.iter().find(|r| !crate::trust::is_trusted(r)) {
+        crate::trust::ask(repo, "a copy of the project for the agent");
+        return Err(format!(
+            "{} is not trusted. Trust it first, then try again.",
+            repo.display()
+        ));
+    }
     for (n, repo) in repos.into_iter().enumerate() {
         let name = repo.file_name().map_or("project".into(), |n| n.to_owned());
         let dir = at.join(n.to_string()).join(name);

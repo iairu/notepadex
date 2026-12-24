@@ -3,6 +3,8 @@
 use crate::wit::latest::github::{GithubRelease, GithubReleaseAsset};
 use anyhow::{anyhow, Context as _, Result};
 use serde_json::Value;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
 
 fn headers() -> Vec<(String, String)> {
     let mut h = vec![(
@@ -17,7 +19,28 @@ fn headers() -> Vec<(String, String)> {
     h
 }
 
+/// The SHA-256 GitHub gave for each asset it listed, by its address: an
+/// extension that downloads one gets that file or none.
+static DIGESTS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
+/// The SHA-256 the file at `url` must have, if GitHub said so.
+pub fn digest(url: &str) -> Option<String> {
+    let known = DIGESTS.lock().unwrap_or_else(|e| e.into_inner());
+    known.get(url).cloned()
+}
+
+fn remember_digests(v: &Value) {
+    let mut known = DIGESTS.lock().unwrap_or_else(|e| e.into_inner());
+    for a in v["assets"].as_array().into_iter().flatten() {
+        let sum = a["digest"].as_str().and_then(|d| d.strip_prefix("sha256:"));
+        if let (Some(url), Some(sum)) = (a["browser_download_url"].as_str(), sum) {
+            known.insert(url.to_string(), sum.to_string());
+        }
+    }
+}
+
 fn release(v: &Value) -> GithubRelease {
+    remember_digests(v);
     GithubRelease {
         version: v["tag_name"].as_str().unwrap_or_default().to_string(),
         assets: v["assets"]
