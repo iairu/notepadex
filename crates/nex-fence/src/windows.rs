@@ -868,7 +868,11 @@ fn inner() -> Result<u32, String> {
         // RESTRICTED: Windows lets it read the user's part of the registry
         Sid::new(5, &[12]),
     ]);
-    let token = restricted(&sids, &sid(&spec["user"]))?;
+    let token = if std::env::var_os("NEX_FENCE_TRY").is_some() {
+        own_token()?
+    } else {
+        restricted(&sids, &sid(&spec["user"]))?
+    };
     let program = PathBuf::from(spec["program"].as_str().unwrap_or_default());
     let args = spec["args"].as_array().into_iter().flatten();
     let args: Vec<OsString> = args.filter_map(|a| Some(a.as_str()?.into())).collect();

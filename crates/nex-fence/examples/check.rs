@@ -399,6 +399,18 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
             }
             if fenced && plain && !ok {
                 failed += 1;
+                if cfg!(windows) {
+                    std::env::set_var("NEX_FENCE_TRY", "1");
+                    let (ok, out) = match start(true, id, &path, args) {
+                        Ok(c) => match then {
+                            Then::Finish => finish(c),
+                            t => talk(c, *t),
+                        },
+                        Err(e) => (false, e),
+                    };
+                    std::env::remove_var("NEX_FENCE_TRY");
+                    println!("    with the account alone: {ok}\n{out}");
+                }
             }
             plain = ok;
         }
