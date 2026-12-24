@@ -9,6 +9,7 @@
 //! downloaded from wooorm/dictionaries ([`CATALOG`], [`download_url`]).
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 mod words;
 
@@ -197,7 +198,7 @@ pub fn parse_text(aff: &str, dic: &str) -> Result<spellbook::Dictionary, String>
 /// the session. A word is right when any of the dictionaries takes it.
 #[derive(Default)]
 pub struct Speller {
-    dicts: Vec<(String, spellbook::Dictionary)>,
+    dicts: Vec<(String, Arc<spellbook::Dictionary>)>,
     user: HashSet<String>,
     ignored: HashSet<String>,
     cache: HashMap<String, bool>,
@@ -225,7 +226,7 @@ impl Speller {
     /// Adds a dictionary for language `code`, replacing one of that code.
     pub fn add_dictionary(&mut self, code: &str, dict: spellbook::Dictionary) {
         self.dicts.retain(|(c, _)| c != code);
-        self.dicts.push((code.to_string(), dict));
+        self.dicts.push((code.to_string(), Arc::new(dict)));
         self.cache.clear();
     }
 
@@ -306,10 +307,44 @@ impl Speller {
 
     /// Up to `max` corrections for `word`, from every dictionary in turn.
     pub fn suggest(&self, word: &str, max: usize) -> Vec<String> {
+        self.suggester().suggest(word, max)
+    }
+
+    /// What finds corrections, to take to another thread: a damaged
+    /// dictionary can take it many seconds.
+    pub fn suggester(&self) -> Suggester {
+        Suggester {
+            dicts: self.dicts.iter().map(|(_, d)| d.clone()).collect(),
+            user: self.user.clone(),
+        }
+    }
+
+    /// The misspelt words of a line: char ranges of the line.
+    pub fn misspelt(&mut self, line: &str, opts: &Options) -> Vec<(usize, usize)> {
+        if self.dicts.is_empty() {
+            return Vec::new();
+        }
+        words(line, opts)
+            .into_iter()
+            .filter(|w| !self.check(&w.text))
+            .map(|w| (w.start, w.end))
+            .collect()
+    }
+}
+
+/// The dictionaries as they were when [`Speller::suggester`] was called.
+pub struct Suggester {
+    dicts: Vec<Arc<spellbook::Dictionary>>,
+    user: HashSet<String>,
+}
+
+impl Suggester {
+    /// Up to `max` corrections for `word`, from every dictionary in turn.
+    pub fn suggest(&self, word: &str, max: usize) -> Vec<String> {
         let w = normal(word);
         let mut out: Vec<String> = Vec::new();
         let mut each = Vec::new();
-        for (_, d) in &self.dicts {
+        for d in &self.dicts {
             each.clear();
             d.suggest(&w, &mut each);
             for s in each.drain(..) {
@@ -333,18 +368,6 @@ impl Speller {
         }
         out.truncate(max);
         out
-    }
-
-    /// The misspelt words of a line: char ranges of the line.
-    pub fn misspelt(&mut self, line: &str, opts: &Options) -> Vec<(usize, usize)> {
-        if self.dicts.is_empty() {
-            return Vec::new();
-        }
-        words(line, opts)
-            .into_iter()
-            .filter(|w| !self.check(&w.text))
-            .map(|w| (w.start, w.end))
-            .collect()
     }
 }
 

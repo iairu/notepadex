@@ -130,6 +130,8 @@ mod md_mermaid;
 mod md_table;
 mod menu_state;
 mod merge;
+#[cfg(not(target_arch = "wasm32"))]
+mod mermaid_apart;
 mod minimap;
 mod monitor;
 mod motion;
@@ -246,6 +248,10 @@ fn main() -> eframe::Result {
     // a Notepad++ plugin in a process of its own
     #[cfg(windows)]
     npp::apart::run_if_asked();
+    // the process that lays out Mermaid diagrams
+    if let Some(code) = mermaid_apart::run_if_asked() {
+        std::process::exit(code);
+    }
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()

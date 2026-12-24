@@ -124,7 +124,7 @@ pub struct State {
     pub downloading: HashSet<String>,
     /// Bumped whenever what counts as misspelt changes.
     generation: u64,
-    suggest_cache: Option<(String, Vec<String>)>,
+    suggesting: Option<Suggesting>,
     started: bool,
     /// The Spell Check window.
     pub window: Option<Page>,
@@ -149,7 +149,7 @@ impl Default for State {
             inbox: Arc::default(),
             downloading: HashSet::new(),
             generation: 1,
-            suggest_cache: None,
+            suggesting: None,
             started: false,
             window: None,
             filter: String::new(),
@@ -240,7 +240,7 @@ impl State {
     /// again.
     fn changed(&mut self) {
         self.generation += 1;
-        self.suggest_cache = None;
+        self.suggesting = None;
     }
 
     /// Whether the views underline misspelt words.
@@ -266,15 +266,19 @@ impl State {
     }
 
     /// The corrections of `word` (worked out once for the context menu).
-    pub fn suggestions_for(&mut self, word: &str) -> Vec<String> {
-        if let Some((w, s)) = &self.suggest_cache {
-            if w == word {
-                return s.clone();
-            }
+    pub fn suggestions_for(&mut self, ctx: &egui::Context, word: &str) -> Suggestions {
+        if self.suggesting.as_ref().is_none_or(|s| s.word != word) {
+            self.suggesting = Some(Suggesting::start(
+                ctx,
+                self.speller.suggester(),
+                word,
+                self.suggestions,
+            ));
         }
-        let s = self.speller.suggest(word, self.suggestions);
-        self.suggest_cache = Some((word.to_string(), s.clone()));
-        s
+        match &mut self.suggesting {
+            Some(s) => s.now(ctx),
+            None => Suggestions::TooLong,
+        }
     }
 
     /// Turns language `code` on or off.
@@ -288,6 +292,105 @@ impl State {
         }
         self.save_settings();
         self.changed();
+    }
+}
+
+// ---- corrections ---------------------------------------------------------
+
+/// What there is of the corrections of a word.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Suggestions {
+    Found(Vec<String>),
+    /// They are still looked for.
+    Soon,
+    /// It took too long.
+    TooLong,
+}
+
+/// The corrections of a word, looked for on a thread: with a damaged
+/// dictionary that can take many seconds.
+struct Suggesting {
+    word: String,
+    #[cfg(not(target_arch = "wasm32"))]
+    from: std::sync::mpsc::Receiver<Vec<String>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    since: std::time::Instant,
+    found: Suggestions,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Suggesting {
+    /// (the web app has no threads)
+    fn start(_: &egui::Context, by: nex_spell::Suggester, word: &str, max: usize) -> Self {
+        Self {
+            word: word.to_string(),
+            found: Suggestions::Found(by.suggest(word, max)),
+        }
+    }
+
+    fn now(&mut self, _: &egui::Context) -> Suggestions {
+        self.found.clone()
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Suggesting {
+    /// How long the menu looks for corrections.
+    const LIMIT: std::time::Duration = std::time::Duration::from_secs(3);
+    /// Most words have theirs by then: the menu opens with them, and its
+    /// items don't move under the pointer.
+    const AT_ONCE: std::time::Duration = std::time::Duration::from_millis(60);
+    /// A thread can't be stopped: no more than this many look at once.
+    const THREADS: usize = 2;
+
+    fn start(ctx: &egui::Context, by: nex_spell::Suggester, word: &str, max: usize) -> Self {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static LOOKING: AtomicUsize = AtomicUsize::new(0);
+
+        let (send, from) = std::sync::mpsc::channel();
+        let mut it = Self {
+            word: word.to_string(),
+            from,
+            since: std::time::Instant::now(),
+            found: Suggestions::Soon,
+        };
+        if LOOKING.fetch_add(1, Ordering::AcqRel) >= Self::THREADS {
+            LOOKING.fetch_sub(1, Ordering::AcqRel);
+            it.found = Suggestions::TooLong;
+            return it;
+        }
+        let (word, ctx, viewport) = (word.to_string(), ctx.clone(), ctx.viewport_id());
+        let started = std::thread::Builder::new()
+            .name("spelling suggestions".into())
+            .stack_size(8 << 20)
+            .spawn(move || {
+                let found = nex_core::panics::quietly(|| by.suggest(&word, max));
+                LOOKING.fetch_sub(1, Ordering::AcqRel);
+                let _ = send.send(found.unwrap_or_default());
+                ctx.request_repaint_of(viewport);
+            });
+        if started.is_err() {
+            LOOKING.fetch_sub(1, Ordering::AcqRel);
+            it.found = Suggestions::TooLong;
+            return it;
+        }
+        if let Ok(found) = it.from.recv_timeout(Self::AT_ONCE) {
+            it.found = Suggestions::Found(found);
+        }
+        it
+    }
+
+    fn now(&mut self, ctx: &egui::Context) -> Suggestions {
+        // (also those that come after the limit)
+        if let Ok(found) = self.from.try_recv() {
+            self.found = Suggestions::Found(found);
+        } else if self.found == Suggestions::Soon {
+            match Self::LIMIT.checked_sub(self.since.elapsed()) {
+                Some(left) => ctx.request_repaint_after(left),
+                None => self.found = Suggestions::TooLong,
+            }
+        }
+        self.found.clone()
     }
 }
 
@@ -1050,9 +1153,14 @@ pub enum Action {
 pub fn context_items(state: &mut State, ui: &mut egui::Ui, word: &ContextWord) -> Option<Action> {
     let (a, b, text) = word;
     let mut action = None;
-    let suggestions = state.suggestions_for(text);
-    if suggestions.is_empty() {
-        ui.add_enabled(false, egui::Button::new("No suggestions"));
+    let (suggestions, note) = match state.suggestions_for(ui.ctx(), text) {
+        Suggestions::Found(found) if found.is_empty() => (found, "No suggestions"),
+        Suggestions::Found(found) => (found, ""),
+        Suggestions::Soon => (Vec::new(), "Looking for suggestions..."),
+        Suggestions::TooLong => (Vec::new(), "No suggestions: looking took too long"),
+    };
+    if !note.is_empty() {
+        ui.add_enabled(false, egui::Button::new(note));
     }
     for s in suggestions {
         if ui.button(egui::RichText::new(&s).strong()).clicked() {
@@ -1381,9 +1489,17 @@ mod tests {
         };
         let word = view.word_at(&doc, 5).unwrap();
         assert_eq!(word.2, "sentense");
-        assert!(state
-            .suggestions_for(&word.2)
-            .contains(&"sentence".to_string()));
+        // (looked for on a thread)
+        let ctx = egui::Context::default();
+        let mut found = state.suggestions_for(&ctx, &word.2);
+        while found == Suggestions::Soon {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            found = state.suggestions_for(&ctx, &word.2);
+        }
+        assert!(
+            matches!(&found, Suggestions::Found(f) if f.contains(&"sentence".to_string())),
+            "{found:?}"
+        );
         apply(
             &mut state,
             &mut doc,
