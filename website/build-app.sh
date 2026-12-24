@@ -22,6 +22,7 @@ repo="$(cd "$here/.." && pwd)"
 out="$here/dist/app"
 tools="${NOTEPADEX_TOOLS:-$here/.tools}"
 target=wasm32-unknown-unknown
+sum() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
 
 if [ ! -f "$out/index.html" ]; then
   echo "build-app.sh: run 'node build.mjs' first: $out/index.html is missing" >&2
@@ -165,20 +166,40 @@ export CC_wasm32_unknown_unknown="${CC_wasm32_unknown_unknown:-clang}"
 version="$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' "$repo/Cargo.lock")"
 bindgen="$tools/wasm-bindgen-$version/wasm-bindgen"
 if [ ! -x "$bindgen" ]; then
-  case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64) triple=x86_64-unknown-linux-musl ;;
-    Linux-aarch64) triple=aarch64-unknown-linux-musl ;;
-    Darwin-arm64) triple=aarch64-apple-darwin ;;
-    Darwin-x86_64) triple=x86_64-apple-darwin ;;
+  # The program for this computer, and the checksum it must have. After a new
+  # version in Cargo.lock, take the checksums from the .sha256sum files of the
+  # wasm-bindgen release. Until then, cargo builds the tool from the source,
+  # which takes some minutes longer.
+  case "$version-$(uname -s)-$(uname -m)" in
+    0.2.130-Linux-x86_64)
+      triple=x86_64-unknown-linux-musl
+      sha256=9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f ;;
+    0.2.130-Linux-aarch64)
+      triple=aarch64-unknown-linux-musl
+      sha256=99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d ;;
+    0.2.130-Darwin-arm64)
+      triple=aarch64-apple-darwin
+      sha256=b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444 ;;
+    0.2.130-Darwin-x86_64)
+      triple=x86_64-apple-darwin
+      sha256=eb209c115b7cb95832423c1aa3f4d06d6c53f63ef74fc4b6fb79ef0b2eea5f10 ;;
     *) triple= ;;
   esac
   mkdir -p "$tools/wasm-bindgen-$version"
   if [ -n "$triple" ]; then
     echo "build-app.sh: downloading wasm-bindgen $version"
     name="wasm-bindgen-$version-$triple"
-    curl -sSfL --retry 5 "https://github.com/rustwasm/wasm-bindgen/releases/download/$version/$name.tar.gz" |
-      tar -xz -C "$tools/wasm-bindgen-$version" --strip-components=1 "$name/wasm-bindgen"
+    archive="$tools/$name.tar.gz"
+    curl -sSfL --retry 5 -o "$archive" "https://github.com/rustwasm/wasm-bindgen/releases/download/$version/$name.tar.gz"
+    if [ "$(sum < "$archive" | cut -c1-64)" != "$sha256" ]; then
+      echo "build-app.sh: $name.tar.gz does not have the checksum written in this script" >&2
+      rm -f "$archive"
+      exit 1
+    fi
+    tar -xzf "$archive" -C "$tools/wasm-bindgen-$version" --strip-components=1 "$name/wasm-bindgen"
+    rm -f "$archive"
   else
+    echo "build-app.sh: building wasm-bindgen $version"
     cargo install wasm-bindgen-cli --version "$version" --locked --root "$tools/wasm-bindgen-$version/root"
     cp "$tools/wasm-bindgen-$version/root/bin/wasm-bindgen" "$bindgen"
   fi
@@ -220,7 +241,6 @@ fi
 # worker's cache and is the "?v=" of the files, so a new build replaces the
 # stored copy.
 cd "$out"
-sum() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
 build="$(find . -type f ! -name sw.js ! -name index.html -print0 | sort -z | xargs -0 cat | cat - index.html sw.js | sum | cut -c1-12)"
 
 assets='["./", "manifest.webmanifest"'
