@@ -17,9 +17,9 @@ fn wait_done(k: &Kernel, exec: u64) -> (Vec<Output>, bool) {
     while Instant::now() < until {
         for e in k.poll() {
             match e {
-                Event::Output { exec: x, output } if x == exec => {
-                    nex_kernel::output::push(&mut outs, output)
-                }
+                Event::Output {
+                    exec: x, output, ..
+                } if x == exec => nex_kernel::output::push(&mut outs, output),
                 Event::Done {
                     exec: x,
                     ok,
@@ -137,6 +137,7 @@ fn jupyter_ipykernel() {
             interrupt_message: false,
         },
         dir: None,
+        place: Default::default(),
     };
     check_python(&spec, true);
     // rich output: a display_data with a picture

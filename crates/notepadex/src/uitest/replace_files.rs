@@ -102,18 +102,6 @@ fn replaces_and_undoes(dark: bool) {
         (ui.text().as_str(), read(&open).as_str()),
         ("a colour\n", "a color\n")
     );
-    // Local History has them as they were, under the path a tab has
-    let root = crate::local_history::root();
-    for (path, was) in [(&main, code), (&notes, text)] {
-        let path = &std::fs::canonicalize(path).unwrap();
-        let all = crate::local_history::entries(&root, path);
-        assert_eq!(all.len(), 1, "{path:?}");
-        assert_eq!(all[0].source, "replace");
-        assert_eq!(
-            read(&crate::local_history::entry_path(&root, path, &all[0])),
-            was
-        );
-    }
     press(&mut ui, "Undo");
     wait(&mut ui, "Undid the replacement of \"color\" in 3 files");
     picture(&mut ui, "undone", dark);
@@ -121,10 +109,6 @@ fn replaces_and_undoes(dark: bool) {
     assert_eq!(ui.text(), "a color\n");
     assert!(!ui.app().doc().is_dirty());
     assert!(!ui.app().replace_files.can_undo());
-    // opened now, the file finds its versions
-    ui.app().open_path(&main);
-    let path = ui.app().doc().path.clone().unwrap();
-    assert!(!crate::local_history::entries(&root, &path).is_empty());
 }
 
 #[test]

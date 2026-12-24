@@ -67,8 +67,9 @@ pub const CMD_GIT_WORKTREES: i32 = 900_345;
 pub const CMD_GIT_NEW_WORKTREE: i32 = 900_346;
 pub const CMD_GIT_FORCE_PUSH: i32 = 900_347;
 pub const CMD_GIT_FIRST: i32 = CMD_GIT_PANEL;
-pub const CMD_GIT_LAST: i32 = CMD_GIT_FORCE_PUSH;
-/// The GitHub panel (crate::git::github).
+pub const CMD_GIT_INIT: i32 = 900_348;
+pub const CMD_GIT_LAST: i32 = CMD_GIT_INIT;
+/// The pull request panel (crate::git::github).
 pub const CMD_GITHUB_PANEL: i32 = 917_500;
 pub const CMD_GITHUB_NEW_PULL: i32 = 917_501;
 pub const CMD_GITHUB_OF_BRANCH: i32 = 917_502;
@@ -76,12 +77,13 @@ pub const CMD_GITHUB_OF_BRANCH: i32 = 917_502;
 /// View > Git: its entries (a separator is "-").
 pub const MENU: &[(&str, i32)] = &[
     ("Git Panel", CMD_GIT_PANEL),
+    ("Initialize Git Repository...", CMD_GIT_INIT),
     ("Commit Graph", CMD_GIT_HISTORY),
     ("Stashes", CMD_GIT_STASHES),
     ("Tags", CMD_GIT_TAGS),
     ("Worktrees", CMD_GIT_WORKTREES),
     ("Switch Branch...", CMD_GIT_SWITCH_BRANCH),
-    ("GitHub Pull Requests and Issues", CMD_GITHUB_PANEL),
+    ("Pull Requests and Issues", CMD_GITHUB_PANEL),
     ("Pull Request of This Branch", CMD_GITHUB_OF_BRANCH),
     ("New Pull Request...", CMD_GITHUB_NEW_PULL),
     ("Inline Blame", CMD_GIT_INLINE_BLAME),
@@ -536,6 +538,11 @@ impl Git {
     /// The repository `path` (a file) is in, once known.
     pub fn root_of(&self, path: &Path) -> Option<&Path> {
         self.roots.get(path.parent()?)?.as_deref()
+    }
+
+    /// Whether git has answered if file `path` is in a repository.
+    pub fn root_known(&self, path: &Path) -> bool {
+        path.parent().is_some_and(|d| self.roots.contains_key(d))
     }
 
     /// Asks for the status again soon (files changed on disk), at most
@@ -1832,6 +1839,20 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 // the files with conflicts are listed there
                 app.git.view = PanelView::Changes;
             }
+            if let (true, Err(e)) = (title == dialogs::INIT, &result) {
+                // (no panel shows the output outside a repository)
+                app.notify(ctx, format!("{title} failed: {}", e.trim()));
+                return;
+            }
+            if title == dialogs::INIT {
+                // a repository now: its first commit is made in the panel
+                app.git.ask_again();
+                app.git.last_root = None;
+                app.git.view = PanelView::Changes;
+                if !app.panels.is_open(crate::panels::Panel::Git) {
+                    app.panels.toggle(crate::panels::Panel::Git);
+                }
+            }
             if let Some(dir) = open {
                 crate::file_finder::add_folder(app, dir);
             }
@@ -2037,6 +2058,10 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, _id: i32) {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
+    if id == CMD_GIT_INIT {
+        dialogs::open_init(app, ctx);
+        return;
+    }
     let path = app.tab().doc.path.clone();
     let Some(root) = current_root(app) else {
         app.notify(ctx, "Git: the document is not in a git repository");
@@ -2244,6 +2269,14 @@ fn stage_at_line(
 
 // ----- the Git Panel ---------------------------------------------------------
 
+/// Why a folder should be a git repository, and the button that makes it
+/// one. Whether it was clicked.
+pub fn init_button(ui: &mut egui::Ui) -> bool {
+    ui.add(egui::Label::new(dialogs::WHY_GIT).wrap());
+    ui.add_space(4.0);
+    ui.button("Initialize Git Repository...").clicked()
+}
+
 /// View > Git Panel: the branch, the staged and unstaged files, a commit
 /// message and the commands for them.
 pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
@@ -2256,6 +2289,10 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         ui.label("The active document is not in a git repository.");
         ui.add_space(4.0);
         ui.label("Open a file from a repository, or add its folder in Folder as Workspace.");
+        ui.add_space(10.0);
+        if init_button(ui) {
+            run(app, &ui.ctx().clone(), CMD_GIT_INIT);
+        }
         return;
     };
     let ctx = ui.ctx().clone();

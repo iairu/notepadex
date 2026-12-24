@@ -16,7 +16,7 @@
 //!   N adds one below it, Delete removes it, Ctrl+Z and Ctrl+Y undo and
 //!   redo.
 //!
-//! Every change is an edit of the document, so saving, undo, Local History
+//! Every change is an edit of the document, so saving, undo
 //! and the To-Do panel work as for any note.
 
 pub mod board;

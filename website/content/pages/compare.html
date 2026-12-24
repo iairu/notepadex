@@ -113,7 +113,7 @@ wide: yes
 <div class="cmp">
 <div class="band top"><div class="wrap">
 <h1 id="top-title">NotepadEX is first at 98%, ahead of VS Code and Zed, now with SSH projects and dev containers, real-time collaboration, a graph view and a full debugger</h1>
-<p class="lede">Against Notepad++ and Sublime Text, NotepadEX has nearly everything, plus a web app, a command palette, language servers, a terminal, git, a debugger, a Markdown preview and an AI agent panel that runs on local Ollama models or on hosted ones with your own key. Since v0.6.0 it has closed most of the gaps this page listed: folders over SSH and in dev containers, documents edited together in real time, breakpoints with conditions, watches and exceptions, folding for each language, pictures inside Markdown notes, a graph view, tags and note queries, canvases, a web clipper, handwriting and recordings with a transcript inside notes, and text from pictures and speech. Still behind: there is no phone or tablet app of its own, only open documents sync between devices, and a screen reader gets the lines on screen rather than the whole document. VS Code also types faster in the tests below.</p>
+<p class="lede">Against Notepad++ and Sublime Text, NotepadEX has nearly everything, plus a web app, a command palette, language servers, a terminal, git, a debugger, a Markdown preview and an AI agent panel that runs on local Ollama models or on hosted ones with your own key. Since v0.6.0 it has closed most of the gaps this page listed: folders over SSH and in dev containers, documents edited together in real time, breakpoints with conditions, watches and exceptions, folding for each language, pictures inside Markdown notes, a graph view, tags and note queries, canvases, a web clipper, handwriting and recordings with a transcript inside notes, and text from pictures and speech. Still behind: there is no phone or tablet app of its own, only open documents sync between devices, and a screen reader gets the lines on screen rather than the whole document.</p>
 <div class="figs" id="figs"></div>
 <div class="scroll"><table class="heat" id="heat" aria-label="Share of each area built in, by product"></table></div>
 <div class="key"><span>Each cell: share of that area's features built in (partial counts half; plugins count nothing). Click an area to jump to it.</span></div>
@@ -122,21 +122,22 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Typing speed</h2>
-<p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is ahead of Zed in every test on both computers. VS Code was measured on the first one only, and is the fastest there.</p>
+<p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is the fastest in every test on both computers. VS Code was measured on the first one only; in the 50 MB file it is less than 1 ms behind.</p>
 <h3>Linux computer without a graphics card</h3>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">VS Code</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete on</small></th><td class="ex">11.3 ms</td><td class="w">7.5 ms</td><td>14.4 ms</td><td>+3.1 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete off</small></th><td class="ex">11.6 ms</td><td class="w">8.3 ms</td><td>14.8 ms</td><td>+3.2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete on</small></th><td class="ex">13.5 ms</td><td class="w">7.3 ms</td><td>31.1 ms</td><td>+17.6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete off</small></th><td class="ex">13.4 ms</td><td class="w">7.4 ms</td><td>34.0 ms</td><td>+20.6 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on</small></th><td class="ex w">4.4 ms</td><td>7.7 ms</td><td>18.6 ms</td><td>+14.2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off</small></th><td class="ex w">4.5 ms</td><td>8.1 ms</td><td>19.4 ms</td><td>+14.9 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on</small></th><td class="ex w">6.5 ms</td><td>7.0 ms</td><td>not steady</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off</small></th><td class="ex w">6.3 ms</td><td>6.6 ms</td><td>not steady</td><td>–</td></tr>
 </tbody></table></div>
 <ul>
-<li>Medians of 50 keys, one run for each number, measured on 23 December 2026. The fastest in each row is bold.</li>
+<li>Each number is the middle one of three runs of 50 keys, measured on 24 December 2026. The fastest in each row is bold.</li>
 <li>The computer had 4 cores and no graphics card.</li>
 <li>VS Code showed the 50 MB file without syntax colours.</li>
-<li>NotepadEX <code>55d4bbf</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
+<li>Zed gave no steady number in the 50 MB file: the runs that finished had medians from 293 to 473 ms, some with keys that took more than 3 seconds, and others did not finish. The day before, single runs gave 31 and 34 ms.</li>
+<li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Windows laptop</h3>
 <div class="scroll"><table class="spd">
@@ -155,7 +156,7 @@ wide: yes
 <li>Each number is the middle one of three runs of 50 keys, measured on 23 December 2026.</li>
 <li>The 60 Hz screen changes only every 16.7 ms, so the difference in the Rust file is hard to notice.</li>
 <li>In the 50 MB file the Zed runs differed a lot: from 265 to 593 ms.</li>
-<li>This NotepadEX did not have the faster autocomplete for large files yet; the one measured on Linux did.</li>
+<li>This NotepadEX did not have the faster autocomplete for large files or the faster drawing yet; the one measured on Linux had both.</li>
 <li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
 </ul>
 </section>
@@ -242,7 +243,7 @@ const M=[
 ["Code tools","Run commands and build tasks","ypyyynnnnn",{ex:"tasks.json, ▶ beside tests and main, Run menu",np:"Run menu",st:"Build systems"}],
 ["Code tools","Debugger","ynyynnnnnn",{ex:"Debug adapters of Zed extensions: conditional breakpoints, logpoints, exceptions, watches, threads, changing values, launch scenarios and several sessions"}],
 ["Code tools","Integrated terminal","yxyyxnnnnn",{ex:"View > Terminal: your shell with tabs, split panes, search, clickable paths and pictures; desktop only",np:"NppExec console",st:"Terminus package"}],
-["Code tools","Git","ynyypnxnnp",{ex:"Changed lines in the margin, inline blame, a Git panel to stage files or single hunks, commit graph, stashes, interactive rebase, worktrees, a merge-conflict resolver, and GitHub pull requests and issues",st:"Gutter diffs and status; Sublime Merge for the rest",ob:"Obsidian Git plugin",lq:"Optional auto-commit"}],
+["Code tools","Git","ynyypnxnnp",{ex:"Changed lines in the margin, inline blame, a Git panel to stage files or single hunks, commit graph, stashes, interactive rebase, worktrees, a merge-conflict resolver, and GitHub and GitLab pull requests and issues",st:"Gutter diffs and status; Sublime Merge for the rest",ob:"Obsidian Git plugin",lq:"Optional auto-commit"}],
 ["Code tools","Remote development (SSH, containers)","ynyynnnnnn",{ex:"Folders over SSH, in WSL and in dev containers, with the terminal, tasks, git and language servers running there; the debugger runs on your computer"}],
 
 ["AI","Completions as you type","ynyynnxnnn",{ex:"AI Completion with GitHub Copilot, a local Ollama model, or a hosted Claude, OpenAI or OpenRouter model with your own key",zd:"Edit predictions",vs:"GitHub Copilot",ob:"Community plugins"}],
@@ -269,8 +270,8 @@ const M=[
 ["Files, sync and history","Create, rename and delete in the tree","ynyyynyyyy",{ex:"Folder as Workspace: new file or folder, rename, delete to the Recycle Bin, git colours; on SSH servers too",np:"Folder as Workspace browses only"}],
 ["Files, sync and history","Keeps unsaved work between launches","yyyyyyyypy",{ty:"Auto save is a setting"}],
 ["Files, sync and history","Sync documents across devices","pnnnnnyynp",{ex:"Dropbox, Google Drive or OneDrive: the open documents only, with edits of different lines merged; desktop and web",vs:"Settings Sync only",ob:"Obsidian Sync (paid) or any folder sync",on:"OneDrive",lq:"Sync in the 2.0 beta"}],
-["Files, sync and history","Real-time collaboration","ynyxnnnynp",{ex:"File > Collaborate: encrypted, with everybody's carets, directly or through a relay you run; the web app can join",zd:"Shared projects and channels",vs:"Live Share extension",on:"Shared notebooks",lq:"In the 2.0 beta"}],
-["Files, sync and history","Version history","ynpynnyypp",{ex:"Local history of every save (compare, restore), plus git: changes since the last commit, a file's history and blame",zd:"Through git",vs:"Timeline local history",ob:"File recovery; Sync keeps versions",on:"Page versions",ty:"From the operating system",lq:"Through git or sync"}],
+["Files, sync and history","Real-time collaboration","ynyxnnnynp",{ex:"File > Collaborate: encrypted, with everybody's carets, directly or through a relay you run; the web app can join and share",zd:"Shared projects and channels",vs:"Live Share extension",on:"Shared notebooks",lq:"In the 2.0 beta"}],
+["Files, sync and history","Version history","pnpynnyypp",{ex:"Through git: one command makes a folder a repository; changes since the last commit, a file's history and blame",zd:"Through git",vs:"Timeline local history",ob:"File recovery; Sync keeps versions",on:"Page versions",ty:"From the operating system",lq:"Through git or sync"}],
 ["Files, sync and history","Encrypted notes","yxnnnnpynp",{ex:"Password-protected files in the age format",np:"NppCrypt plugin",ob:"Sync is end-to-end encrypted",on:"Password-protected sections",lq:"Encrypted sync in 2.0"}],
 
 ["Customizing and access","Themes","yyyyypypyy",{nt:"Light and dark",on:"Light and dark"}],

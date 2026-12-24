@@ -102,6 +102,7 @@ mod hierarchy;
 mod http_client;
 mod http_net;
 mod http_panel;
+mod http_script;
 mod huge_view;
 mod image_view;
 mod ink;
@@ -113,7 +114,6 @@ mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
-mod local_history;
 mod log_viewer;
 mod lsp;
 mod lsp_features;
@@ -187,7 +187,7 @@ mod settings_json;
 mod sftp;
 #[cfg(windows)]
 mod shell_menu;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod shells;
 mod shortcuts;
 mod shown_as;
