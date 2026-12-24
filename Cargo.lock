@@ -5041,6 +5041,7 @@ dependencies = [
  "cpal",
  "miniz_oxide 0.8.9",
  "opus-decoder",
+ "opus-pure",
  "rten",
  "rten-tensor",
  "rustfft",
@@ -5836,6 +5837,12 @@ checksum = "15ae32c275dabb0cd2c863460bf349e9abc3568ba2abf0f9eb7b7d2edeeed07e"
 dependencies = [
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "opus-pure"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2da4787754eb8715b77c17af519b5de1e1c37d8fdb009c5aac8ae4c14da8fa79"
 
 [[package]]
 name = "orbclient"

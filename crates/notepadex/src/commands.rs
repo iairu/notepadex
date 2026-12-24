@@ -201,6 +201,7 @@ impl App {
             crate::crash::open_window(self);
             return;
         }
+        crate::ink::before_command(self, ctx, id);
         crate::saving::before_command(self, id);
         if id == crate::toolbar::CMD_CUSTOMIZE {
             self.bar.window.open = true;
@@ -483,6 +484,15 @@ impl App {
         }
         if crate::data_view::handles(id) {
             crate::data_view::run(self, ctx, id);
+            return;
+        }
+        if crate::ink::handles(id) {
+            crate::ink::run(self, ctx);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::note_audio::handles(id) {
+            crate::note_audio::run(self, ctx, id);
             return;
         }
         if crate::md_format::handles(id) {

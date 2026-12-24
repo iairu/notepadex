@@ -72,6 +72,7 @@ mod macros;
 mod many;
 mod menus;
 mod motion;
+mod notes_media;
 mod plugin_popups;
 mod project;
 mod raster;

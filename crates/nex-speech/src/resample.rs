@@ -1,5 +1,5 @@
-//! Sound of any sample rate to the 16 kHz the models hear: a windowed sinc
-//! filter, fed in pieces (from the microphone) or at once (from a file).
+//! Sound of any sample rate to the 16 kHz the models hear, or to the rate
+//! of a loudspeaker: a windowed sinc filter, fed in pieces (from the microphone) or at once (from a file).
 
 use crate::SAMPLE_RATE;
 
@@ -30,10 +30,16 @@ fn gcd(a: u64, b: u64) -> u64 {
 }
 
 impl Resampler {
+    /// From `rate` to what the models hear.
     pub fn new(rate: u32) -> Resampler {
-        let rate = rate.max(1);
-        let d = gcd(rate as u64, SAMPLE_RATE as u64);
-        let (up, down) = (SAMPLE_RATE as u64 / d, rate as u64 / d);
+        Resampler::between(rate, SAMPLE_RATE)
+    }
+
+    /// From one rate to another.
+    pub fn between(rate: u32, to: u32) -> Resampler {
+        let (rate, to) = (rate.max(1), to.max(1));
+        let d = gcd(rate as u64, to as u64);
+        let (up, down) = (to as u64 / d, rate as u64 / d);
         // the lower of the two rates limits what can be kept
         let cut = (up as f64 / down as f64).min(1.0) * 0.95;
         let reach = (WIDTH / cut).ceil() as usize;
