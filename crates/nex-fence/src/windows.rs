@@ -307,12 +307,7 @@ fn restricted(sids: &[Sid], own: &Sid) -> Result<Handle, String> {
         check(
             CreateRestrictedToken(
                 token.0,
-                DISABLE_MAX_PRIVILEGE
-                    | if std::env::var("NEX_FENCE_TRY").is_ok_and(|t| t == "write") {
-                        WRITE_RESTRICTED
-                    } else {
-                        0
-                    },
+                DISABLE_MAX_PRIVILEGE,
                 0,
                 null(),
                 0,
@@ -489,11 +484,6 @@ fn start(args: &[OsString]) -> Result<i32, String> {
         // RESTRICTED: Windows lets it read the user's part of the registry
         Sid::new(5, &[12]),
     ];
-    let trial = std::env::var("NEX_FENCE_TRY").unwrap_or_default();
-    if trial == "wider" {
-        sids.push(Sid::new(5, &[4]));
-        sids.push(Sid::new(5, &[11]));
-    }
     {
         let _lock = lock(&notes);
         let folders = rules["folders"].as_array().into_iter().flatten();

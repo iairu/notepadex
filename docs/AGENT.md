@@ -47,7 +47,7 @@ What a tool reads goes to the model, so these wait for **Allow** too, in every p
 
 **Allow in This Thread** allows that file for the rest of the thread, until NotepadEX closes. A file the agent was allowed to open from elsewhere does not bring its folder into the project. Without a workspace, a file directly in the home folder or at the top of a drive does not make that whole folder the project. A rules file that is a link out of its project folder is not read.
 
-Secrets inside ordinary files are not noticed. External agents and MCP servers are programs of their own: what they read is up to them.
+Secrets inside ordinary files are not noticed. External agents and MCP servers are programs of their own and do not ask; [what they may open](#what-programs-may-open) is limited in another way.
 
 The profile next to the model chooses the tools, as in Zed:
 
@@ -108,6 +108,35 @@ The panel shows the agent's answers, its thought process, its plan (with what is
 **Settings > MCP servers** adds Model Context Protocol servers (Zed's context servers) by a name, a command line and, if needed, environment variables, for example `github` with `npx -y @modelcontextprotocol/server-github` and `GITHUB_PERSONAL_ACCESS_TOKEN=…`. Each server runs while it is checked; the list shows how many tools it offers (hover for their names), and **Restart** starts a failed one again.
 
 Their tools join the built-in agent's own, named `mcp__server__tool`. A tool the server marks read-only runs at once; any other asks for **Allow** first, and the Ask profile leaves it out. The servers are also handed to external agents when their sessions start.
+
+## What programs may open
+
+External agents, MCP servers and [language servers](LANGUAGE_SERVERS.md) run in a fence that the operating system keeps, for them and for everything they start. They open:
+
+- the project: its folders, the repository around them (read only, except `.git` for agents) and the agent's copies of it
+- their own files, such as `~/.claude` for Claude Code, and for other programs the folders named like them (`~/.goose`, `~/.config/goose`)
+- the system, and the tools and caches in the home folder (`~/.cargo/registry`, `~/.npm`, `~/.nvm` and so on; the list is in `crates/nex-fence/src/places.rs`)
+- files and folders named in the command line or the variables of an agent or MCP server you added, so `npx -y @modelcontextprotocol/server-filesystem ~/notes` still works with the full path
+- temporary files
+
+The rest of the home folder is closed: documents, other projects, `~/.ssh`, passwords of other tools, browsers. On Linux and macOS other users' folders and other drives are closed too.
+
+**File > Program Access** changes this. It turns the fence off for a kind of program or for one program, and opens more folders to all of them, for reading or for changing too. A project that uses a library in a folder beside it needs that folder there. Programs start again when something changes. The choices are in `fence.json` in this computer's settings folder and are not synced.
+
+How the system keeps the fence:
+
+- **Linux:** Landlock, from Linux 5.13 on. Without it programs run as before, and the window says so.
+- **macOS:** a sandbox profile for `sandbox-exec`.
+- **Windows:** a restricted token, which cannot open what only your own account can. NotepadEX adds an entry to the permissions of each folder it opens to a program, for an identity that no other program has. The first start in a large folder takes longer, as every file in it gets the entry. Files that all users of the computer may read, on any drive, stay readable.
+
+What it does not do:
+
+- It is about files. The programs still use the network, and what a program sends there is not checked.
+- What a program writes into the project can run later, outside the fence: a script, a git hook, a task.
+- An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
+- Codex has a sandbox of its own for the commands it runs, which may not start inside another one on Linux and macOS. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
+- An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
+- Terminals, tasks, tests, the debugger, notebooks and formatters are not fenced in, nor are programs on servers, in WSL and in dev containers.
 
 ## Rules
 
