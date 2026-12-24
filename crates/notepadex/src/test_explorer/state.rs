@@ -1,6 +1,7 @@
 //! The Test Explorer's state, its commands and what it marks in the
 //! editor.
 
+use super::affected;
 use super::coverage::{self, FileCoverage};
 use super::model::{self, CaseId, Framework, Outcome, Project, Tree};
 use super::run::{self, Event, Problem, Tools};
@@ -10,7 +11,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 /// What to do with tests.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,6 +38,8 @@ pub struct Running {
     pub mode: Mode,
     pub name: String,
     started: f64,
+    /// Started by a save, not by the user.
+    on_save: bool,
 }
 
 /// What the lower half of the panel shows.
@@ -79,6 +82,20 @@ pub struct TestExplorer {
     /// The other projects still to run, and how.
     queue: Vec<(Selection, Mode)>,
     pub last: Vec<(Selection, Mode)>,
+    /// What runs now, or ran last.
+    current: Vec<(Selection, Mode)>,
+    /// Run > Tests > Run Affected Tests on Save.
+    pub on_save: bool,
+    /// The files saved since the tests they affect were looked for, and
+    /// when the last was.
+    saved: Vec<PathBuf>,
+    saved_at: f64,
+    index: Arc<Mutex<affected::Index>>,
+    finding: Option<Receiver<Vec<Selection>>>,
+    /// The affected tests that are to run.
+    affected: Vec<Selection>,
+    /// What the last run after a save said, not to say it again.
+    told: String,
     pub log: String,
     pub problem: Option<(Problem, PathBuf)>,
     pub coverage: BTreeMap<PathBuf, FileCoverage>,
@@ -114,6 +131,14 @@ impl Default for TestExplorer {
             running: None,
             queue: Vec::new(),
             last: Vec::new(),
+            current: Vec::new(),
+            on_save: false,
+            saved: Vec::new(),
+            saved_at: 0.0,
+            index: Default::default(),
+            finding: None,
+            affected: Vec::new(),
+            told: String::new(),
             log: String::new(),
             problem: None,
             coverage: BTreeMap::new(),
@@ -259,6 +284,7 @@ pub fn checked(app: &App, id: i32) -> bool {
     match id {
         CMD_TEST_EXPLORER => app.panels.is_open(Panel::Tests),
         CMD_SHOW_COVERAGE => app.tests.show_coverage,
+        CMD_ON_SAVE => app.tests.on_save,
         _ => false,
     }
 }
@@ -283,8 +309,25 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             app.panels.toggle(Panel::Tests);
             return;
         }
+        CMD_ON_SAVE => {
+            let t = &mut app.tests;
+            t.on_save = !t.on_save;
+            t.saved.clear();
+            t.affected.clear();
+            let text = if t.on_save {
+                // finds the tests before the first save
+                t.wanted = true;
+                "Run affected tests on save: on"
+            } else {
+                "Run affected tests on save: off"
+            };
+            app.notify(ctx, text);
+            return;
+        }
         CMD_STOP => {
             app.tests.queue.clear();
+            app.tests.affected.clear();
+            app.tests.saved.clear();
             if let Some(r) = &app.tests.running {
                 r.stop.store(true, Ordering::Relaxed);
             }
@@ -374,16 +417,25 @@ fn start(app: &mut App, ctx: &egui::Context, runs: Vec<(Selection, Mode)>) {
         app.notify(ctx, "Tests are running: stop them first");
         return;
     }
-    if !app.panels.is_open(Panel::Tests) {
+    // these come first; what a save affected is run after them
+    begin(app, ctx, runs, false);
+}
+
+/// [`start`], when nothing runs. `on_save`: not asked for by the user.
+fn begin(app: &mut App, ctx: &egui::Context, runs: Vec<(Selection, Mode)>, on_save: bool) {
+    if !on_save && !app.panels.is_open(Panel::Tests) {
         app.panels.toggle(Panel::Tests);
     }
-    crate::saving::wait_all(app);
+    if !on_save {
+        crate::saving::wait_all(app);
+    }
     let t = &mut app.tests;
     t.log.clear();
     t.problem = None;
-    if runs.iter().all(|(_, m)| *m != Mode::Debug) {
+    if !on_save && runs.iter().all(|(_, m)| *m != Mode::Debug) {
         t.last = runs.clone();
     }
+    t.current = runs.clone();
     if runs.iter().any(|(_, m)| *m == Mode::Cover) {
         t.coverage.clear();
         t.changed();
@@ -399,7 +451,7 @@ fn start(app: &mut App, ctx: &egui::Context, runs: Vec<(Selection, Mode)>) {
         app.tests
             .add_log("Note: some documents are not saved; the tests see the files as saved.");
     }
-    next(app, ctx);
+    next(app, ctx, on_save);
 }
 
 /// The Python that runs a project's tests: its environment's, else the
@@ -421,7 +473,7 @@ fn python(app: &mut App, dir: &Path) -> String {
 }
 
 /// Starts the next run of the queue.
-fn next(app: &mut App, ctx: &egui::Context) {
+fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
     let Some((s, mode)) = app.tests.queue.pop() else {
         return;
     };
@@ -433,7 +485,7 @@ fn next(app: &mut App, ctx: &egui::Context) {
     let env = crate::toolchains::activated(app, &s.dir);
     let t = &mut app.tests;
     let Some(project) = t.project_mut(s.framework, &s.dir) else {
-        return next(app, ctx);
+        return next(app, ctx, on_save);
     };
     if mode != Mode::Debug {
         project.start(&s.ids);
@@ -456,6 +508,7 @@ fn next(app: &mut App, ctx: &egui::Context) {
         mode,
         name,
         started: ctx.input(|i| i.time),
+        on_save,
     });
     t.changed();
     run::spawn(tx, ctx.clone(), stop, move |stop, tell| {
@@ -486,6 +539,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let (of, mode, name, started) = (r.of.clone(), r.mode, r.name.clone(), r.started);
+    let on_save = r.on_save;
     let t = &mut app.tests;
     let mut done = None;
     let mut debug = None;
@@ -524,13 +578,13 @@ fn poll(app: &mut App, ctx: &egui::Context) {
         t.queue.clear();
     }
     if let Some(p) = problem.filter(|_| !stopped) {
-        if p.fix.is_none() {
+        if p.fix.is_none() && !on_save {
             t.detail = Detail::Log;
         }
         t.problem = Some((p, of.1.clone()));
     }
     if !t.queue.is_empty() {
-        return next(app, ctx);
+        return next(app, ctx, on_save);
     }
     if mode == Mode::Debug {
         return;
@@ -538,7 +592,11 @@ fn poll(app: &mut App, ctx: &egui::Context) {
     if mode == Mode::Cover && !t.coverage.is_empty() {
         t.detail = Detail::Coverage;
     }
+    if stopped && !t.affected.is_empty() {
+        return; // for those of a newer save
+    }
     let seconds = ctx.input(|i| i.time) - started;
+    let mut failures = 0;
     let text = if stopped {
         "The tests were stopped".to_string()
     } else if t.problem.is_some() {
@@ -546,7 +604,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
     } else {
         // of what ran, not of everything known
         let mut n = [0usize; 2];
-        for (s, _) in &t.last {
+        for (s, _) in &t.current {
             let Some(p) = t.project(s.framework, &s.dir) else {
                 continue;
             };
@@ -564,9 +622,130 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
         }
+        failures = n[1];
         format!("Tests: {} passed, {} failed ({seconds:.1} s)", n[0], n[1])
     };
+    if on_save {
+        // a save is no question: only a change is told
+        let state = match (&t.problem, failures) {
+            (Some((p, _)), _) => p.text.clone(),
+            (None, 0) => String::new(),
+            (None, n) => format!("{n} failed"),
+        };
+        let same = state == t.told;
+        t.told = state;
+        if same || stopped {
+            return;
+        }
+    }
     app.notify(ctx, text);
+}
+
+// ---- after a save ----------------------------------------------------------------
+
+/// Tab `index` was just written to its file.
+pub fn saved(app: &mut App, index: usize) {
+    if !app.tests.wanted && !app.tests.on_save {
+        return;
+    }
+    let doc = &app.tabs[index].doc;
+    let Some(path) = doc.path.clone().filter(|p| affected::matters(p)) else {
+        return;
+    };
+    // the first tests of a file that had none
+    let known = |p: &Project| p.cases.iter().any(|c| c.file == path);
+    if model::candidate(&path) && !app.tests.projects.iter().any(known) {
+        let text = doc.text();
+        let grammar = model::grammar(&path).unwrap_or("");
+        if !nex_syntax::testcases::find(grammar, &text).is_empty() {
+            app.tests.roots = None;
+        }
+    }
+    let t = &mut app.tests;
+    if t.on_save {
+        t.wanted = true;
+        if !t.saved.contains(&path) {
+            t.saved.push(path);
+        }
+        t.saved_at = -1.0;
+    }
+}
+
+/// Finds the tests the saved files affect, and runs them.
+fn follow_saves(app: &mut App, ctx: &egui::Context) {
+    let now = ctx.input(|i| i.time);
+    let t = &mut app.tests;
+    if !t.on_save {
+        return;
+    }
+    if !t.saved.is_empty() && t.saved_at < 0.0 {
+        t.saved_at = now;
+    }
+    if let Some(found) = t.finding.as_ref().map(|rx| rx.try_recv()) {
+        match found {
+            Ok(found) => {
+                t.finding = None;
+                affected::merge(&mut t.affected, found);
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => t.finding = None,
+            Err(_) => {}
+        }
+    }
+    // "Save All" is one save
+    let wait = 0.3 - (now - t.saved_at);
+    if !t.saved.is_empty() && wait > 0.0 {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
+    } else if !t.saved.is_empty()
+        && t.finding.is_none()
+        && t.searching.is_none()
+        && t.roots.is_some()
+    {
+        let saved = std::mem::take(&mut t.saved);
+        // those of servers were just sent there: their text is known here
+        let texts: Vec<(PathBuf, String)> = app
+            .tabs
+            .iter()
+            .filter_map(|tab| Some((tab.doc.path.clone()?, tab)))
+            .filter(|(p, _)| saved.contains(p) && elsewhere(p))
+            .map(|(p, tab)| (p, tab.doc.text()))
+            .collect();
+        let projects: Vec<Project> = app
+            .tests
+            .projects
+            .iter()
+            .map(|p| Project {
+                results: HashMap::new(),
+                ..p.clone()
+            })
+            .collect();
+        let roots = app.tests.roots.clone().unwrap_or_default();
+        let roots: Vec<PathBuf> = roots.into_iter().filter(|r| !elsewhere(r)).collect();
+        let index = app.tests.index.clone();
+        let (tx, rx) = channel();
+        app.tests.finding = Some(rx);
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(affected::find(&index, &projects, &roots, &saved, &texts));
+            drop(tx);
+            ctx.request_repaint();
+        });
+    }
+    let t = &mut app.tests;
+    if t.affected.is_empty() {
+        return;
+    }
+    if let Some(r) = &t.running {
+        // the tests of an older save start again with the new ones; those
+        // the user started end first
+        if r.on_save && !r.stop.swap(true, Ordering::Relaxed) {
+            let old = t.current.iter().map(|(s, _)| s.clone()).collect();
+            affected::merge(&mut t.affected, old);
+        }
+        return;
+    }
+    let runs = std::mem::take(&mut t.affected);
+    let runs = runs.into_iter().map(|s| (s, Mode::Run)).collect();
+    begin(app, ctx, runs, true);
 }
 
 // ---- finding the tests -----------------------------------------------------------
@@ -584,12 +763,29 @@ fn project_folder(path: &Path) -> Option<PathBuf> {
         "setup.py",
         "tox.ini",
         "setup.cfg",
+        "pom.xml",
+        "build.gradle",
+        "build.gradle.kts",
+        "CMakeLists.txt",
+        "composer.json",
+        "phpunit.xml",
+        "Gemfile",
     ];
-    let marked = |d: &&Path| MARKERS.iter().any(|m| d.join(m).exists());
+    let marked = |d: &&Path| {
+        MARKERS.iter().any(|m| d.join(m).exists())
+            || path.extension().is_some_and(|e| e == "cs") && has_csproj(d)
+    };
     let near = path.ancestors().skip(1).find(marked)?;
     // the whole repository, when it is in one
     let top = path.ancestors().skip(1).find(|d| d.join(".git").exists());
     Some(top.unwrap_or(near).to_path_buf())
+}
+
+fn has_csproj(dir: &Path) -> bool {
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    entries
+        .map(|e| e.path())
+        .any(|p| p.extension().is_some_and(|e| e == "csproj"))
 }
 
 fn in_wsl(path: &Path) -> bool {
@@ -725,15 +921,8 @@ fn follow_edits(app: &mut App, ctx: &egui::Context) {
         seen.2 = true;
         let text = tab.doc.text();
         // the project it is in: the nearest one of its language
-        let own = |p: &Project| {
-            path.starts_with(&p.dir)
-                && match model::grammar(&path) {
-                    Some("rust") => p.framework == Framework::Cargo,
-                    Some("python") => p.framework == Framework::Pytest,
-                    Some("go") => p.framework == Framework::Go,
-                    _ => p.framework.javascript(),
-                }
-        };
+        let kind = model::kind(&path).unwrap_or("");
+        let own = |p: &Project| path.starts_with(&p.dir) && p.framework.is_of(kind);
         let project = app
             .tests
             .projects
@@ -786,6 +975,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     poll(app, ctx);
+    follow_saves(app, ctx);
     // the marks do not depend on the panel's filters
     let mut all: Option<Tree> = None;
     let open: HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();

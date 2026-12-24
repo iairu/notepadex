@@ -1,12 +1,16 @@
 //! The tests a source file declares, for the Test Explorer: Rust's
 //! `#[test]` functions in their modules, pytest's `test_*` functions and
 //! `Test*` classes, the `describe`/`it`/`test` calls of Jest and Vitest,
-//! and Go's `Test*` functions with the subtests named by a literal.
+//! Go's `Test*` functions with the subtests named by a literal, and those
+//! of JUnit, TestNG, xUnit, NUnit, MSTest, GoogleTest, Catch2, doctest,
+//! PHPUnit, Pest, RSpec and Minitest (`languages.rs`).
 //!
 //! [`crate::runnables`] finds what has a ▶ in the margin; this also knows
 //! what each test is inside of, which is what the tools name tests by.
 
 use tree_sitter::{Node, Parser};
+
+mod languages;
 
 /// A test, or a group that holds tests.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,15 +27,23 @@ pub struct TestCase {
     /// One declaration that makes several tests (`it.each`, `rstest`), or
     /// a name only known when it runs (a template string).
     pub many: bool,
+    /// The package or namespace its outermost class is in, as the language
+    /// writes it.
+    pub scope: String,
 }
 
 /// Deeper trees than this are generated code, not tests.
 const MAX_DEPTH: usize = 150;
 
 /// The tests of `text`, in the grammar called `grammar` (`rust`,
-/// `python`, `go`, `javascript`, `typescript`, `tsx`), in source order,
-/// each group before what it holds. Groups without tests are left out.
+/// `python`, `go`, `javascript`, `typescript`, `tsx`, `java`, `csharp`,
+/// `cpp`, `php`, `ruby`), in source order, each group before what it
+/// holds. Groups without tests are left out.
 pub fn find(grammar: &str, text: &str) -> Vec<TestCase> {
+    if grammar == "cpp" {
+        // macros: a syntax tree makes nothing of them
+        return languages::cpp(text);
+    }
     let Some(g) = crate::grammars::by_name(grammar) else {
         return Vec::new();
     };
@@ -46,6 +58,7 @@ pub fn find(grammar: &str, text: &str) -> Vec<TestCase> {
         text,
         out: Vec::new(),
         path: Vec::new(),
+        scope: String::new(),
     };
     let root = tree.root_node();
     match g.name {
@@ -53,6 +66,10 @@ pub fn find(grammar: &str, text: &str) -> Vec<TestCase> {
         "python" => f.python(root),
         "go" => f.go(root),
         "javascript" | "typescript" | "tsx" => f.javascript(root, 0),
+        "java" => f.java(root),
+        "csharp" => f.csharp(root),
+        "php" => f.php(root, 0),
+        "ruby" => f.ruby(root, 0),
         _ => {}
     }
     f.out
@@ -62,6 +79,7 @@ struct Finder<'a> {
     text: &'a str,
     out: Vec<TestCase>,
     path: Vec<String>,
+    scope: String,
 }
 
 fn children(node: Node<'_>) -> Vec<Node<'_>> {
@@ -90,6 +108,7 @@ impl<'a> Finder<'a> {
             end: whole.end_position().row,
             ignored,
             many,
+            scope: self.scope.clone(),
         });
     }
 
@@ -421,6 +440,37 @@ mod tests {
         assert_eq!(
             names("go", text),
             ["TestA:2", "TestA/one_two:3", "FuzzB:8", "ExampleD:10"]
+        );
+    }
+
+    #[test]
+    fn java_and_csharp_methods() {
+        let java = "package x;\nclass A {\n  @Test void a() {}\n  @Disabled @Test void b() {}\n  @ParameterizedTest @ValueSource(ints = {1}) void c(int n) {}\n  void no() {}\n  @Nested class B {\n    @Test void d() {}\n  }\n}\n";
+        assert_eq!(
+            names("java", java),
+            ["+A:2", "A/a:3", "-A/b:4", "*A/c:5", "+A/B:7", "A/B/d:8"]
+        );
+        let cs = "namespace X;\nclass A {\n  [Fact] public void a() {}\n  [Theory, InlineData(1)] public void c(int n) {}\n  void No() {}\n}\n";
+        assert_eq!(names("csharp", cs), ["+A:2", "A/a:3", "*A/c:4"]);
+        assert_eq!(find("csharp", cs)[1].scope, "X");
+    }
+
+    #[test]
+    fn cpp_macros() {
+        let text = "#include <gtest/gtest.h>\nTEST(Math, Adds) {\n}\n// TEST(Math, Not) {}\nTEST_P(P, Pos) {\n}\n";
+        assert_eq!(names("cpp", text), ["Math/Adds:2", "*P/Pos:5"]);
+    }
+
+    #[test]
+    fn php_and_ruby() {
+        let php = "<?php\nclass ATest extends TestCase {\n  public function testA() {}\n  public function helper() {}\n}\n";
+        assert_eq!(names("php", php), ["+ATest:2", "ATest/testA:3"]);
+        let pest = "<?php\nit('works', function () {});\ndescribe('cart', function () {\n  test('adds', fn () => 1);\n});\n";
+        assert_eq!(names("php", pest), ["it works:2", "+cart:3", "cart/adds:4"]);
+        let ruby = "describe Array do\n  it 'has one' do\n  end\n  xit 'later' do\n  end\nend\n";
+        assert_eq!(
+            names("ruby", ruby),
+            ["+Array:1", "Array/has one:2", "-Array/later:4"]
         );
     }
 }
