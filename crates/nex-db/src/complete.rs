@@ -475,11 +475,8 @@ impl<'t, 'a, 'f> Statement<'t, 'a, 'f> {
         } else {
             let mut path = vec![self.name(i)?];
             while self.sign(j, b'.') {
-                match self.name(j + 1) {
-                    Some(n) => path.push(n),
-                    // `schema.` and nothing yet
-                    None => return None,
-                }
+                // `?`: `schema.` and nothing yet
+                path.push(self.name(j + 1)?);
                 j += 2;
             }
             let table = path.pop().unwrap_or_default();
@@ -648,7 +645,7 @@ impl<'t, 'a, 'f> Statement<'t, 'a, 'f> {
             What::Sign(b'*') => {
                 prev == 0
                     || self.is(prev - 1, &["SELECT", "DISTINCT", "ALL"])
-                    || [b',', b'.', b'('].iter().any(|c| self.sign(prev - 1, *c))
+                    || b",.(".iter().any(|c| self.sign(prev - 1, *c))
             }
             What::Word => {
                 let w = self.str(prev);

@@ -256,6 +256,8 @@ struct Worker {
     cancelled: Arc<AtomicU64>,
 }
 
+type Connected = (Box<dyn Backend>, Option<Tunnel>);
+
 impl Worker {
     fn send(&self, e: Event) {
         let _ = self.events.send(e);
@@ -263,16 +265,16 @@ impl Worker {
     }
 
     /// The connection, and the tunnel it goes through.
-    fn connect(&self) -> std::result::Result<(Box<dyn Backend>, Option<Tunnel>), Event> {
-        let tunnel = Tunnel::open(&self.config).map_err(Event::Failed)?;
+    fn connect(&self) -> std::result::Result<Connected, Box<Event>> {
+        let tunnel = Tunnel::open(&self.config).map_err(|e| Box::new(Event::Failed(e)))?;
         let via = tunnel.as_ref().map(|t| t.port);
         let db = connect(&self.config, &self.password, via).map_err(|e| {
             // `ssh` knows better than the database what is wrong
-            match tunnel.as_ref().and_then(Tunnel::failure) {
+            Box::new(match tunnel.as_ref().and_then(Tunnel::failure) {
                 Some(f) if f.refused => Event::SshRefused(f.message),
                 Some(f) => Event::Failed(Error::new(format!("SSH: {}", f.message))),
                 None => Event::Failed(e),
-            }
+            })
         })?;
         *self.interrupt.lock().unwrap_or_else(|e| e.into_inner()) = Some(db.interrupt());
         Ok((db, tunnel))
@@ -284,7 +286,7 @@ impl Worker {
         let mut db;
         match self.connect() {
             Ok(new) => (db, tunnel) = new,
-            Err(e) => return self.send(e),
+            Err(e) => return self.send(*e),
         }
         self.send(Event::Connected(db.server()));
         let kind = self.config.kind;
@@ -300,7 +302,7 @@ impl Worker {
                         in_transaction = false;
                         self.send(Event::Reconnected);
                     }
-                    Err(e) => return self.send(e),
+                    Err(e) => return self.send(*e),
                 }
             }
             match request {
