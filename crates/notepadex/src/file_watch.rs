@@ -490,7 +490,11 @@ fn ask(app: &mut App, ctx: &egui::Context) {
         }
         // not reloaded: the document no longer matches its file
         (Ask::Reload(_), false) | (Ask::Keep(_), true) => app.tabs[index].doc.mark_dirty(),
-        (Ask::Keep(_), false) => app.remove_tab(id),
+        (Ask::Keep(_), false) => {
+            let copy = crate::closed_unsaved::take(app, index);
+            app.remove_tab(id);
+            crate::closed_unsaved::keep(app, copy);
+        }
     }
 }
 

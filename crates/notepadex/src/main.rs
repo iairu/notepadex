@@ -29,6 +29,7 @@ mod bundled_plugins;
 mod canvas;
 mod chrome;
 mod clipper;
+mod closed_unsaved;
 mod cloud;
 mod cmdline;
 mod collab;

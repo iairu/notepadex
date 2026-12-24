@@ -35,7 +35,26 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
 - Unsaved changes to password-protected documents and to files too large to load are never put
   in the session. Save those yourself.
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
-  runs.
+  runs, except in documents [closed without saving](#documents-closed-without-saving).
+
+### Documents closed without saving
+
+When you close a document and answer **No** to "Save file?", its text stays for 7 days. **File > Restore
+Recent Closed File** (`Ctrl+Shift+T`) brings back what you closed last, with the changes you didn't save.
+**File > Closed Without Saving** lists all of them, and its **Delete All** deletes them at once.
+
+Each document is a file in `closed` in the settings folder of this computer. The text and the document's
+name are encrypted with the key described below. The file is deleted once the document is open again and
+stored in the session, saved or closed.
+
+- At most 50 documents and 200 MB are kept. The oldest go first.
+- Text that can't be encrypted (no credential store, or a settings folder chosen with `-settingsDir`) is
+  not written to the disk. Such a document can come back until you close the window. The same goes for
+  the web app, until you leave the page, and for windows started with `-nosession`.
+- Password-protected documents and files too large to load are not kept.
+- If the file is open again, the unsaved text opens beside it as a document of its own.
+- **Preferences > Backup > Keep documents closed without saving** turns this off. Documents that were
+  kept before stay until their 7 days are over or you delete them.
 
 ### Encryption
 
