@@ -82,6 +82,11 @@ opt-level = 2
 [profile.dev.package.fst]
 opt-level = 2
 
+# The profiler's test looks for the lines of its own program, also where the
+# rest is built without them (CI).
+[profile.dev.package.nex-profile]
+debug = true
+
 # The interface tests (crates/notepadex/src/uitest) draw many thousands of
 # frames: egui optimized makes them several times faster.
 [profile.dev.package.egui]

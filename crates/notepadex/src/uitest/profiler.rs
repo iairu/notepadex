@@ -73,7 +73,12 @@ fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     while !done(ui) {
         let why = ui.app().profiler.problem.clone();
         assert!(why.is_none(), "{why:?}");
-        assert!(began.elapsed() < Duration::from_secs(90), "no {what}");
+        assert!(
+            began.elapsed() < Duration::from_secs(90),
+            "no {what}; still running: {:?}, in the terminal: {}",
+            crate::terminal::running_tasks(ui.app()),
+            crate::terminal::task_text(ui.app())
+        );
         std::thread::sleep(Duration::from_millis(20));
         ui.frame();
     }
@@ -140,9 +145,16 @@ fn slow_lines_and_a_flame_graph() {
 #[test]
 fn stopped_and_in_the_dark() {
     super::isolated("profiler::stopped_and_in_the_dark", || {
-        let text = TEXT.replace("5_000_000", "5_000_000_000");
+        let text = TEXT.replace("5_000_000", "5_000_000_000").replace(
+            "import json\n",
+            "import json; print('started', flush=True)\n",
+        );
         let (mut ui, _) = open("slow.py", &text, true);
         command(&mut ui, p::CMD_AT_CARET);
+        // (the shell and Python may take seconds to start)
+        until(&mut ui, "start", |ui| {
+            crate::terminal::task_text(ui.app()).contains("started")
+        });
         // (long enough to be seen)
         let began = Instant::now();
         until(&mut ui, "time", |_| {

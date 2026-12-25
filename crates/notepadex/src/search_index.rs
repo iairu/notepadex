@@ -329,8 +329,14 @@ struct Place {
 
 impl Place {
     fn rel(&self, path: &Path) -> Option<PathBuf> {
-        Some(self.to.join(path.strip_prefix(&self.from).ok()?))
+        Some(plain(&self.to.join(path.strip_prefix(&self.from).ok()?)))
     }
+}
+
+/// `rel` as the index names files: on Windows a path may be written with
+/// `/` in places, and is another name then.
+fn plain(rel: &Path) -> PathBuf {
+    rel.components().collect()
 }
 
 /// The index as one search uses it.
@@ -574,7 +580,9 @@ fn work(shared: &Shared, store: &Path, w: &mut Waiting) {
     if w.at.elapsed() >= QUIET {
         if w.rescan {
             w.rescan = false;
-            w.changed.clear();
+            // (it leaves out hidden folders: what a search found there is
+            // looked at after it)
+            w.changed.retain(|rel| is_hidden(rel));
             let (n, fresh) = scan(shared, &folder, Path::new(""));
             w.unsaved += n;
             w.fresh = fresh;
@@ -866,11 +874,13 @@ mod tests {
 
     fn knows(index: &SearchIndex, rel: &str, text: &str) -> bool {
         let need = Need::of_pattern(text);
+        let name = plain(Path::new(rel));
+        let name = name.to_str().unwrap();
         index.0.shared.folders().iter().any(|f| {
             let stamp = std::fs::metadata(f.real.join(rel))
                 .ok()
                 .and_then(|m| Stamp::of(&m));
-            stamp.is_some_and(|s| f.read().1.check(rel, s, &need) == Verdict::Read)
+            stamp.is_some_and(|s| f.read().1.check(name, s, &need) == Verdict::Read)
         })
     }
 
