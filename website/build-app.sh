@@ -216,9 +216,28 @@ cd "$repo"
 # The C headers that the tree-sitter grammars need on a target without a C
 # library (crates/nex-syntax/wasm/README.md).
 export CFLAGS_wasm32_unknown_unknown="-I$repo/crates/nex-syntax/wasm/include"
-cargo build --locked --profile web --target "$target" -p notepadex
-"$bindgen" --target web --no-typescript --out-dir "$out" --out-name notepadex \
-  "$repo/target/$target/web/notepadex.wasm"
+# --emit-relocs and --no-demangle: for nex-split, below
+cargo rustc --locked --profile web --target "$target" -p notepadex -- -C link-arg=--emit-relocs
+linked="$repo/target/$target/web/notepadex.wasm"
+"$bindgen" --target web --no-typescript --no-demangle --out-dir "$out" --out-name notepadex "$linked"
+
+# ----- parts ------------------------------------------------------------------
+# Leaves in notepadex_bg.wasm what the app needs to start, and moves the rest to
+# parts/, which the app loads after that (docs/WEB_PARTS.md). Chrome runs the
+# app to see what it needs. Without a Chrome (Vercel's build machine) the app
+# stays in one piece.
+rm -rf "$out/parts"
+if node "$here/parts-profile.mjs" --has-chrome; then
+  work="$(mktemp -d)"
+  cargo run --locked --release -p nex-split -- instrument "$out/notepadex_bg.wasm" "$work/noting.wasm"
+  node "$here/parts-profile.mjs" "$out" "$work/noting.wasm" "$work/profile"
+  cargo run --locked --release -p nex-split -- split "$linked" "$out/notepadex_bg.wasm" "$work/profile" "$work/app.wasm" "$out/parts"
+  mv "$work/app.wasm" "$out/notepadex_bg.wasm"
+  rm -rf "$work"
+  node "$here/parts-check.mjs" "$out"
+else
+  echo "build-app.sh: no Chrome found, so the web app stays in one piece" >&2
+fi
 
 # ----- grammars fetched on demand ---------------------------------------------
 # C#, Swift, SQL, Ada and the other grammars that only the desktop program
@@ -253,7 +272,7 @@ assets='["./", "manifest.webmanifest"'
 assets="$assets, \"notepadex.js?v=$build\", \"notepadex_bg.wasm?v=$build\", \"task-worker.js?v=$build\""
 while IFS= read -r f; do
   assets="$assets, \"${f#./}\""
-done < <(find ./snippets ./icons -type f 2>/dev/null | sort)
+done < <(find ./snippets ./icons ./parts -type f 2>/dev/null | sort)
 assets="$assets]"
 
 # Portable in-place edit (GNU and BSD sed differ).
