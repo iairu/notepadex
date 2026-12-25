@@ -553,6 +553,7 @@ pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
             argv,
             Some(dir),
             env,
+            None,
             crate::tasks::Reveal::Always,
             crate::tasks::Hide::Never,
             false,

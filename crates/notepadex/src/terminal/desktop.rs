@@ -80,6 +80,8 @@ struct TaskTerminal {
     pane: Pane,
     /// Its exit code once it ended.
     exit: Option<i32>,
+    /// It cannot open the user's other files.
+    restricted: bool,
     /// Close it when it ends: always, or when it succeeded.
     hide: crate::tasks::Hide,
 }
@@ -185,7 +187,8 @@ impl Terminal {
 
 // ----- tasks -----------------------------------------------------------------
 
-/// Starts a task in a terminal of its own: `argv` in `cwd` with `env`.
+/// Starts a task in a terminal of its own: `argv` in `cwd` with `env`,
+/// restricted to `limits` when there are some (crate::restricted).
 /// A finished terminal of the same label is reused unless `new_terminal`;
 /// one still running is shown again unless `concurrent`. Returns its id,
 /// and whether it was started now.
@@ -198,6 +201,7 @@ pub fn spawn_task(
     argv: Vec<String>,
     cwd: Option<PathBuf>,
     env: Vec<(String, String)>,
+    limits: Option<nex_fence::Limits>,
     reveal: crate::tasks::Reveal,
     hide: crate::tasks::Hide,
     new_terminal: bool,
@@ -219,7 +223,7 @@ pub fn spawn_task(
             return Ok((t.tasks[i].id, false));
         }
     }
-    let session = Session::program(ctx, cwd, t.size, &argv, &env)?;
+    let session = Session::program(ctx, cwd, t.size, &argv, &env, limits.as_ref())?;
     t.next_task += 1;
     let id = t.next_task;
     let task = TaskTerminal {
@@ -228,6 +232,7 @@ pub fn spawn_task(
         command: command.to_string(),
         pane: Pane::new(session, None),
         exit: None,
+        restricted: limits.is_some(),
         hide,
     };
     let reuse = (!new_terminal)
@@ -953,6 +958,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let mut hide = false;
     let mut command = None;
     let title = match app.terminal.showing.and_then(|i| app.terminal.tasks.get(i)) {
+        Some(k) if k.restricted => format!("Task: {} (restricted)", k.label),
         Some(k) => format!("Task: {}", k.label),
         None if app.terminal.picker.is_some() => "Choose a shell".to_string(),
         None => app
@@ -1057,6 +1063,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     "{}\nExited with code {c}. Click to show, again to close",
                     k.command
                 ),
+            };
+            let tip = match (k.restricted, k.exit) {
+                (false, _) => tip,
+                (true, None | Some(0)) => format!("{tip}\n{}", crate::restricted::ABOUT),
+                (true, Some(_)) => format!("{tip}\n{}", crate::restricted::HINT),
             };
             if button(ui, &format!("task {i}"), &label, &tip) {
                 if shown && k.exit.is_some() {
@@ -1275,7 +1286,7 @@ mod tests {
         let ctx = egui::Context::default();
         let argv = ["/bin/cat".to_string()];
         Pane::new(
-            Session::program(&ctx, None, Size::default(), &argv, &[]).unwrap(),
+            Session::program(&ctx, None, Size::default(), &argv, &[], None).unwrap(),
             None,
         )
     }

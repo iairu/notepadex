@@ -283,6 +283,11 @@ pub fn set_detect_encoding(on: bool) {
     DETECT_ENCODING.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Whether [`decode`] guesses the character set of a file.
+pub fn detects_encoding() -> bool {
+    DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The ANSI code page, or 0 while it is not yet known.
 static ANSI_CODE_PAGE: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
 

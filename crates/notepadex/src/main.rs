@@ -203,12 +203,15 @@ mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
+mod restricted;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_start;
 mod saving;
 mod script_fonts;
 mod scripts;
 mod scroll_menu;
+#[cfg(not(target_arch = "wasm32"))]
+mod search_index;
 mod search_ops;
 mod semantic;
 mod session;

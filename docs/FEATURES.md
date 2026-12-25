@@ -8,6 +8,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 
 - **Everywhere:** a web app that opens and saves your folders in place, WSL support, and opening and saving files over SFTP/SSH.
 - **Trusted folders:** a project's own files (its formatter settings, build files, git filters and hooks) start no program until you trust its folder.
+- **Restricted Mode:** tasks, tests and debugging in a folder you do not trust run without access to your other files, on Linux and macOS, and on Windows once you set it up. **Run > Restricted Mode** turns it on for any project. See [Restricted Mode](TESTS.md#restricted-mode).
 - **Limited programs:** on Linux and macOS, and on Windows once you set it up, external agents, MCP servers and language servers open the project and their own files, not the rest of your home folder. See [What programs may open](AGENT.md#what-programs-may-open).
 - **Works without good graphics:** on Windows without a working OpenGL driver (remote desktops, virtual machines, old drivers) the window is drawn with DirectX 12, if need be without a graphics card.
 - **Helper programs:** what each language server, agent and MCP server uses, and a limit that stops one before it slows down the computer.

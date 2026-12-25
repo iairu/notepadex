@@ -139,6 +139,12 @@ Principles:
   (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore
   no longer prints while the palette is on; Print keeps it when Title Bar > Command
   Palette > Disable is checked or another command is given the key.
+- Find in Files with an index (`nex-index`, `crates/notepadex/src/search_index.rs`): of each text
+  file of the workspace folders it knows which sequences of three characters are in it, and a
+  search does not open files that lack one its matches need. The index only rules files out: each
+  search asks the disk for the size and times of every file and reads those that changed, so its
+  results never depend on a file watcher. The indexes are in `search-index/` in this computer's
+  settings folder. Desktop only.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
 - Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
