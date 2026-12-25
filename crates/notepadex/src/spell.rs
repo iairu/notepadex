@@ -17,6 +17,7 @@
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
+use crate::syntax::Ask;
 use nex_core::lang::Language;
 use nex_core::Document;
 use nex_spell::{Options, Speller};
@@ -780,20 +781,23 @@ fn mode(
     doc: &Document,
     first: usize,
     last: usize,
+    ask: Ask,
 ) -> Mode {
     if language.name.starts_with("udl:") {
         return Mode::All;
     }
     if is_prose(language) {
-        return match syntax.capture_ranges(tab_id, language, doc, first, last, not_prose) {
+        return match syntax.capture_ranges(tab_id, language, doc, first, last, not_prose, ask) {
             Some(r) => Mode::Except(r),
+            // it may be code
+            None if syntax.loading() => Mode::Nothing,
             None => Mode::All,
         };
     }
     if !code_comments_only {
         return Mode::All;
     }
-    match syntax.capture_ranges(tab_id, language, doc, first, last, comment_or_string) {
+    match syntax.capture_ranges(tab_id, language, doc, first, last, comment_or_string, ask) {
         Some(r) => Mode::Only(r),
         None => Mode::Nothing,
     }
@@ -810,6 +814,7 @@ fn misses_in(
     doc: &Document,
     first: usize,
     last: usize,
+    ask: Ask,
     out: &mut Vec<(usize, usize)>,
 ) {
     let last = last.min(doc.len_lines());
@@ -824,6 +829,7 @@ fn misses_in(
         doc,
         first,
         last,
+        ask,
     );
     if matches!(mode, Mode::Nothing) {
         return;
@@ -900,6 +906,8 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
         caret,
         language.name,
         doc_tab.id,
+        // one may tell more of what is prose
+        syntax.loaded(),
     ));
     if key == tab.view.spell.key {
         return;
@@ -913,13 +921,13 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
         doc,
         first,
         last,
+        Ask::Soon,
         &mut misses,
     );
     // the word being typed is not underlined until the caret leaves it
     misses.retain(|&(a, b)| !(a < caret && caret == b));
     let v = &mut tabs[index].view.spell;
     v.misses = misses;
-    // while a grammar loads, try again on the next frame
     v.key = key;
 }
 
@@ -942,7 +950,15 @@ fn all_misses(app: &mut App) -> Vec<(usize, usize)> {
     while first < lines {
         let last = (first + 1000).min(lines);
         misses_in(
-            spell, syntax, tab.id, language, &tab.doc, first, last, &mut out,
+            spell,
+            syntax,
+            tab.id,
+            language,
+            &tab.doc,
+            first,
+            last,
+            Ask::Now,
+            &mut out,
         );
         first = last;
     }

@@ -470,7 +470,9 @@ impl DocSyntax {
         let (config, text) = (self.config.clone(), self.text.clone());
         spans_of(&config, &tree, &text, range, keep, &mut |place, text| {
             if !self.injected.contains_key(place) {
-                let parsed = self.parse_injection(registry, &place.0, text);
+                // asked for again when its grammar has loaded
+                let config = registry.injected(&place.0).ok()?;
+                let parsed = self.parse_injection(registry, &place.0, config, text);
                 self.injected.insert(place.clone(), parsed);
             }
             self.injected.get(place).cloned().flatten()
@@ -554,9 +556,9 @@ impl DocSyntax {
         &mut self,
         registry: &mut Registry,
         lang: &str,
+        config: Option<Arc<HighlightConfig>>,
         text: &str,
     ) -> Option<Injected> {
-        let config = registry.by_name(lang);
         self.languages.insert(lang.to_string(), config.clone());
         let config = config?;
         let mut parser = if config.wasm {

@@ -83,7 +83,12 @@ pub struct Registry {
     /// Built-in grammars whose queries a background thread is compiling
     /// (see [`Registry::builtin_nowait`]).
     #[cfg(not(target_arch = "wasm32"))]
-    pending: HashMap<String, std::sync::mpsc::Receiver<(Language, Compiled)>>,
+    pending: HashMap<String, std::sync::mpsc::Receiver<Made>>,
+    /// A frame is being drawn: a grammar of a part of the text (JavaScript
+    /// in HTML) is not waited for (see [`Registry::drawing`]).
+    drawing: bool,
+    /// Such a part was left out since then.
+    left_out: bool,
     /// Called from the background thread when a grammar is ready.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) wake: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -93,6 +98,40 @@ type Compiled = (
     Result<(Query, Vec<String>), tree_sitter::QueryError>,
     Option<Result<(Query, Vec<String>), tree_sitter::QueryError>>,
 );
+
+/// What a background thread makes of a grammar: with the queries for the
+/// outline and the runnables, which are asked for as soon as it is there.
+#[cfg(not(target_arch = "wasm32"))]
+struct Made {
+    language: Language,
+    compiled: Compiled,
+    outline: Option<crate::outline::OutlineConfig>,
+    runnables: Option<crate::runnables::RunnablesConfig>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Made {
+    fn new(g: &Grammar) -> Made {
+        let language = (g.language)();
+        std::thread::scope(|s| {
+            let others = s.spawn(|| {
+                let source = grammars::outline_query(g.name).unwrap_or("");
+                let outline = crate::outline::OutlineConfig::new(&language, source);
+                let source = grammars::runnables_query(g.name).unwrap_or("");
+                let runnables = crate::runnables::RunnablesConfig::new(&language, source);
+                (outline.map(|o| o.0), runnables.map(|r| r.0))
+            });
+            let compiled = compile_queries(&language, g.highlights, g.injections);
+            let (outline, runnables) = others.join().unwrap_or_default();
+            Made {
+                language: language.clone(),
+                compiled,
+                outline,
+                runnables,
+            }
+        })
+    }
+}
 
 /// What [`Registry::builtin_nowait`] has.
 pub enum Loading {
@@ -131,6 +170,8 @@ impl Registry {
             wasm_loader: None,
             #[cfg(not(target_arch = "wasm32"))]
             pending: HashMap::new(),
+            drawing: false,
+            left_out: false,
             #[cfg(not(target_arch = "wasm32"))]
             wake: None,
         }
@@ -193,10 +234,7 @@ impl Registry {
             let spawned = std::thread::Builder::new()
                 .name(format!("grammar {}", grammar.name))
                 .spawn(move || {
-                    let language = (grammar.language)();
-                    let compiled =
-                        compile_queries(&language, grammar.highlights, grammar.injections);
-                    let _ = send.send((language, compiled));
+                    let _ = send.send(Made::new(grammar));
                     if let Some(wake) = wake {
                         wake();
                     }
@@ -210,17 +248,72 @@ impl Registry {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn finish_pending(
-        &mut self,
-        g: &Grammar,
-        (language, compiled): (Language, Compiled),
-    ) -> Option<Arc<HighlightConfig>> {
+    fn finish_pending(&mut self, g: &Grammar, made: Made) -> Option<Arc<HighlightConfig>> {
         self.pending.remove(g.name);
         let config = self
-            .finish(g.name, language, compiled, g.lexer, false)
-            .map(Arc::new);
+            .finish(g.name, made.language, made.compiled, g.lexer, false)
+            .map(|mut c| {
+                c.outline = made.outline.into();
+                c.runnables = made.runnables.into();
+                Arc::new(c)
+            });
         self.configs.insert(g.name.to_string(), config.clone());
         config
+    }
+
+    /// Takes the grammars that were compiled in the background.
+    pub fn receive(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let done: Vec<(String, Made)> = self
+                .pending
+                .iter()
+                .filter_map(|(name, rx)| Some((name.clone(), rx.try_recv().ok()?)))
+                .collect();
+            for (name, made) in done {
+                if let Some(g) = grammars::by_name(&name) {
+                    self.finish_pending(g, made);
+                }
+            }
+        }
+    }
+
+    /// Whether a grammar is being compiled in the background.
+    pub fn loading(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        return !self.pending.is_empty();
+        #[cfg(target_arch = "wasm32")]
+        false
+    }
+
+    /// How many grammars were loaded: what was highlighted when there were
+    /// fewer may lack the colours of a part in another language.
+    pub fn loaded(&self) -> usize {
+        self.configs.len()
+    }
+
+    /// While `on`, a grammar for a part of the text in another language is
+    /// loaded in the background, and the part left without highlights until
+    /// it is there. Returns whether one was left out since the last call.
+    pub fn drawing(&mut self, on: bool) -> bool {
+        self.drawing = on;
+        std::mem::take(&mut self.left_out)
+    }
+
+    /// [`by_name`](Self::by_name) for a part of the text; an `Err` while its
+    /// grammar loads.
+    pub(crate) fn injected(&mut self, name: &str) -> Result<Option<Arc<HighlightConfig>>, ()> {
+        if self.drawing {
+            match self.builtin_nowait(name) {
+                Loading::Ready(Some(config)) => return Ok(Some(config)),
+                Loading::Ready(None) => {}
+                Loading::Pending => {
+                    self.left_out = true;
+                    return Err(());
+                }
+            }
+        }
+        Ok(self.by_name(name))
     }
 
     /// Forgets the languages and grammars of extensions (before adding

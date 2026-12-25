@@ -636,6 +636,21 @@ impl Syntax {
         self.registry.set_wake(move || ctx.request_repaint());
     }
 
+    /// Takes the grammars compiled in the background, once a frame.
+    pub fn receive(&mut self) {
+        self.registry.receive();
+    }
+
+    /// See [`Registry::loading`].
+    pub fn loading(&self) -> bool {
+        self.registry.loading()
+    }
+
+    /// See [`Registry::loaded`].
+    pub fn loaded(&self) -> usize {
+        self.registry.loaded()
+    }
+
     /// Starts compiling the grammar of a document in the background, so
     /// it is (nearly) ready by the time the document is drawn.
     pub fn prepare(&mut self, lang: &Language, doc: &Document) {
@@ -965,9 +980,27 @@ impl Syntax {
 
     /// [`lines`](Self::lines) for a document that is typed in: those of a
     /// long one are highlighted in the background, and until that is done
-    /// the colours there are move along with the text.
+    /// the colours there are move along with the text. A part in another
+    /// language has no colours until its grammar has loaded.
     #[allow(clippy::too_many_arguments)]
     pub fn lines_soon(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+        first: usize,
+        last: usize,
+        shown: &Shown,
+    ) -> Vec<Vec<Run>> {
+        self.registry.drawing(true);
+        let runs = self.lines_drawn(tab_id, lang, doc, extension_theme, first, last, shown);
+        self.registry.drawing(false);
+        runs
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn lines_drawn(
         &mut self,
         tab_id: u64,
         lang: &Language,
@@ -997,7 +1030,9 @@ impl Syntax {
                     }
                     let palette = &self.palette;
                     let keep = || palette.iter().map(|p| !matches!(p, Some(None))).collect();
-                    let look = (self.theme_changes, palette.len());
+                    // (both only grow)
+                    let known = palette.len() + self.registry.loaded();
+                    let look = (self.theme_changes, known);
                     let tab = self.tabs.get_mut(&tab_id).expect("just made");
                     if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
                         let registry = &mut self.registry;
@@ -1109,9 +1144,27 @@ impl Syntax {
     /// The char ranges of lines `first..last` that a highlight name
     /// matching `wanted` covers ("comment", "string"...), one list a line,
     /// for the spell checker. Lines longer than [`LONG_LINE`] have none.
-    /// `None` without highlighting (switched off, or the grammar still
-    /// loading).
+    /// `None` without highlighting (switched off, or a grammar still
+    /// loading). [`Ask::Now`] waits for those of the parts in other
+    /// languages.
+    #[allow(clippy::too_many_arguments)]
     pub fn capture_ranges(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        first: usize,
+        last: usize,
+        wanted: impl Fn(&str) -> bool,
+        ask: Ask,
+    ) -> Option<Vec<Vec<(usize, usize)>>> {
+        self.registry.drawing(ask != Ask::Now);
+        let found = self.captures(tab_id, lang, doc, first, last, wanted);
+        let left_out = self.registry.drawing(false);
+        found.filter(|_| !left_out)
+    }
+
+    fn captures(
         &mut self,
         tab_id: u64,
         lang: &Language,

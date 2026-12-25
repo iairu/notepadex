@@ -4449,6 +4449,7 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
+        self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
         crate::motion::sync(&self.dialogs, &ctx);
@@ -5325,6 +5326,7 @@ impl App {
             };
         }
         view.busy = pace.busy(doc_tab_id, doc);
+        view.map.cache.loaded(syntax.loaded());
         view.fold_wake.get_or_insert_with(|| ui.ctx().clone());
         view.fold_levels(doc, language, udl_lang.as_ref());
         view.touch = touch;

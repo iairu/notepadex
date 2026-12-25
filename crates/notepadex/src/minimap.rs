@@ -216,6 +216,8 @@ pub struct Cache {
     /// They were, so their colours may be out of date (a comment opened
     /// above them).
     moved: bool,
+    /// The grammars that had loaded when the lines were made.
+    loaded: usize,
     /// The editor drew since the Document Map did. The panel is drawn
     /// before the editor, so right after a command changed the text it
     /// shows the colours of the text before for that frame.
@@ -223,6 +225,14 @@ pub struct Cache {
 }
 
 impl Cache {
+    /// Makes the lines again when a grammar has loaded since: it may be the
+    /// one of a part of them.
+    pub fn loaded(&mut self, grammars: usize) {
+        if std::mem::replace(&mut self.loaded, grammars) != grammars {
+            self.lines.clear();
+        }
+    }
+
     fn sync(&mut self, doc: &Document, tab: usize) {
         let key = Some((doc.revision(), tab));
         let full = self.lines.len() > MAX_CACHED;
@@ -517,11 +527,13 @@ pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
     for (line, color) in marked_lines(doc, &mut view.map.marked) {
         out.push(one(*line, Lane::Search, *color));
     }
+    let last = doc.len_lines() - 1;
     for (lines, color) in &view.map.hits {
-        out.extend(lines.iter().map(|&l| one(l, Lane::Search, *color)));
+        // (they may be of the text before lines were deleted)
+        let there = lines.iter().take_while(|l| **l <= last);
+        out.extend(there.map(|&l| one(l, Lane::Search, *color)));
     }
     let kept = &mut view.map.diagnostics;
-    let last = doc.len_lines() - 1;
     let marks = diagnostic_marks(doc, &view.lsp, view.busy, kept).iter();
     out.extend(marks.filter(|m| m.first <= last).map(|m| Mark {
         last: m.last.min(last),
@@ -708,11 +720,11 @@ impl MapState {
             if let Some(i) = mine {
                 if let Some(s) = self.searching[i].found.get().cloned() {
                     let of = self.searching.swap_remove(i).revision;
+                    self.searches.retain(|old| old.query != q);
+                    self.searches.push(s.clone());
                     if of == revision {
                         return Some(s);
                     }
-                    self.searches.retain(|old| old.query != q);
-                    self.searches.push(s);
                 }
             }
             // one at a time: the text may change with every key
@@ -923,7 +935,7 @@ mod tests {
     fn a_long_document_is_searched_behind() {
         let ctx = egui::Context::default();
         let line = "one two\r\n";
-        let mut d = doc(&line.repeat(AT_ONCE / line.len() + 1));
+        let mut d = doc(&line.repeat(AT_ONCE / line.len() + 10));
         let q = Query::plain("two", false, true);
         let mut map = MapState::default();
         let mut wait = |d: &Document, enough: &dyn Fn(&Search) -> bool| {
@@ -1008,8 +1020,8 @@ mod tests {
             mode: crate::find::Mode::Regex,
             ..Default::default()
         };
-        assert!(search_all(&d, regex("^")).lines.is_empty());
-        assert!(search_all(&d, regex("(a")).lines.is_empty());
+        assert!(search_all(d.frozen_text(), 0, regex("^")).lines.is_empty());
+        assert!(search_all(d.frozen_text(), 0, regex("(a")).lines.is_empty());
     }
 
     #[test]

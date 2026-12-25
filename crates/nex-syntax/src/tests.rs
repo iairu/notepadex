@@ -764,3 +764,43 @@ fn modern_languages_are_highlighted() {
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
+
+/// Drawing a document does not wait for the grammars of the parts in other
+/// languages, nor does the first outline for its query.
+#[test]
+fn a_part_in_another_language_is_coloured_when_its_grammar_has_loaded() {
+    let mut registry = Registry::new();
+    let (send, woken) = std::sync::mpsc::channel();
+    let send = std::sync::Mutex::new(send);
+    registry.set_wake(move || {
+        let _ = send.lock().unwrap().send(());
+    });
+    let config = registry.builtin("html").unwrap();
+    let mut doc = DocSyntax::new(&mut registry, config);
+    let text = "<p>a</p><script>let x = 1;</script>";
+    doc.set_text(text.to_string());
+    let script = text.find("let").unwrap()..text.find("</script").unwrap();
+    let mut inside = |registry: &mut Registry| {
+        let spans = doc.highlights(registry, 0..text.len(), &|_| true);
+        let of = |s: &&Span| {
+            script.contains(&s.start)
+                && registry
+                    .key(s.key)
+                    .is_some_and(|k| k.1.starts_with("keyword"))
+        };
+        spans.iter().filter(of).count()
+    };
+    registry.drawing(true);
+    let before = registry.loaded();
+    assert_eq!(inside(&mut registry), 0);
+    assert!(registry.drawing(true), "it was left out");
+    woken
+        .recv_timeout(std::time::Duration::from_secs(30))
+        .expect("woken when ready");
+    registry.receive();
+    assert!(registry.loaded() > before);
+    assert!(inside(&mut registry) > 0);
+    assert!(!registry.drawing(false));
+    let js = registry.builtin("javascript").unwrap();
+    assert!(js.outline.get().is_some() && js.runnables.get().is_some());
+}
