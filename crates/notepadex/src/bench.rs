@@ -66,6 +66,8 @@ const FINDS: usize = 20;
 const AFTER: usize = 10;
 /// Seconds a piece of work takes at most; then it counts as not measured.
 const GIVE_UP: f64 = 60.0;
+/// Shorter frames are not in `NOTEPADEX_BENCH_FRAMES`.
+const LOGGED: Duration = Duration::from_millis(15);
 /// Characters typed into a comparison.
 const COMPARED: usize = 50;
 
@@ -283,6 +285,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let took = b.frame_began.take().map(|t| t.elapsed());
+    b.log_frame(took);
     let since = b.began.0.elapsed().as_secs_f64();
     match b.step {
         Step::Settle => {
@@ -468,6 +471,30 @@ impl Bench {
         self.times.clear();
     }
 
+    /// `NOTEPADEX_BENCH_FRAMES`: a line for each frame that took longer than
+    /// [`LOGGED`], to find it in a profile: the step, which frame of it, the
+    /// monotonic clock at its end in seconds, and its milliseconds.
+    fn log_frame(&self, took: Option<Duration>) {
+        let Some(took) = took.filter(|t| *t >= LOGGED) else {
+            return;
+        };
+        let Some(path) = std::env::var_os("NOTEPADEX_BENCH_FRAMES") else {
+            return;
+        };
+        let line = format!(
+            "{:?} {} {:.6} {:.3}\n",
+            self.step,
+            self.frames,
+            monotonic(),
+            took.as_secs_f64() * 1000.0
+        );
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path);
+        let _ = file.and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
+    }
+
     fn put(&mut self, name: &str, value: f64) {
         let value = (value * 1000.0).round() / 1000.0;
         self.result.insert(name.to_string(), value.into());
@@ -506,6 +533,23 @@ fn wake(ctx: &egui::Context, seconds: f64) {
         std::thread::sleep(Duration::from_secs_f64(seconds + 0.01));
         ctx.request_repaint();
     });
+}
+
+/// Seconds of the clock that `perf record -k CLOCK_MONOTONIC` writes down.
+#[cfg(target_os = "linux")]
+fn monotonic() -> f64 {
+    let mut t = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: a valid place for the time
+    unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut t) };
+    t.tv_sec as f64 + t.tv_nsec as f64 / 1e9
+}
+
+#[cfg(not(target_os = "linux"))]
+fn monotonic() -> f64 {
+    crate::startup::elapsed().unwrap_or(0.0)
 }
 
 /// Processor time of this process, all threads.

@@ -1677,7 +1677,7 @@ fn pane(app: &mut App, ui: &mut Ui, index: usize, side: Side, commands: &mut Vec
                              shown: &crate::syntax::Shown| {
             match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(syntax_id, name, doc, first, last),
-                None => syntax.lines(
+                None => syntax.lines_soon(
                     syntax_id,
                     language,
                     doc,

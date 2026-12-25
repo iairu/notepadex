@@ -5262,7 +5262,7 @@ impl App {
             let text: String = w.text.iter().collect();
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
         });
-        crate::minimap::prepare(self, index, doc_index, smart);
+        crate::minimap::prepare(self, ui.ctx(), index, doc_index, smart);
         self.headings(ui.ctx(), index, doc_index);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing

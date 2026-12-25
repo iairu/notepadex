@@ -35,6 +35,34 @@ pub const SHORT: usize = 32 << 10;
 /// than a part of a long one.
 pub const LONG: usize = 256 << 10;
 
+/// An edit that reaches over this many bytes of a long text (Replace All,
+/// or its undo) leaves nothing of the tree to go on from, and moving the
+/// tree along takes as long as a parse. The text is parsed anew then.
+#[cfg(not(target_arch = "wasm32"))]
+const WIDE: usize = 128 << 10;
+
+/// Drops `what` on another thread: the tree or the outline of a long text
+/// is so many pieces that this takes longer than a frame.
+pub fn drop_behind<T: Send + 'static>(what: T) {
+    #[cfg(target_arch = "wasm32")]
+    drop(what);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::sync::mpsc::{channel, Sender};
+        type Waste = Box<dyn std::any::Any + Send>;
+        static WASTE: std::sync::OnceLock<Sender<Waste>> = std::sync::OnceLock::new();
+        let waste = WASTE.get_or_init(|| {
+            let (send, waste) = channel::<Waste>();
+            // without the thread it is dropped here: nobody receives it
+            let _ = std::thread::Builder::new()
+                .name("drop".into())
+                .spawn(move || waste.into_iter().for_each(drop));
+            send
+        });
+        let _ = waste.send(Box::new(what));
+    }
+}
+
 /// An injected language and its tree.
 type Injected = (Arc<HighlightConfig>, Tree);
 /// The language and the range (bytes of the document) of an injection.
@@ -154,10 +182,15 @@ impl DocSyntax {
                 self.parser = parser;
             }
             if let Some(mut tree) = tree {
+                if edits.iter().any(|e| self.is_wide(e)) {
+                    drop_behind((tree, self.tree.take()));
+                    self.parse();
+                    return;
+                }
                 for e in &edits {
                     tree.edit(e);
                 }
-                self.tree = Some(tree);
+                drop_behind(self.tree.replace(tree));
                 self.trees += 1;
                 if !edits.is_empty() {
                     self.parse();
@@ -285,13 +318,23 @@ impl DocSyntax {
     }
 
     /// [`set_text`](Self::set_text), but the first tree of a long text is
-    /// made in the background: see [`beginning`](Self::beginning).
+    /// made in the background: see [`beginning`](Self::beginning). So are
+    /// the later ones, as after an [`edit`](Self::edit).
     pub fn begin(&mut self, text: String) {
         #[cfg(not(target_arch = "wasm32"))]
-        if text.len() >= LONG && self.tree.is_none() && !self.pending() {
-            self.text = Arc::new(text);
-            let _ = self.parser.set_language(&self.config.language);
-            self.parse_behind();
+        if text.len() >= LONG {
+            self.poll();
+            if self.tree.is_some() || self.pending() {
+                if text != *self.text {
+                    let edit = diff(&self.text, &text);
+                    self.text = Arc::new(text);
+                    self.edited(&edit);
+                    self.parse();
+                }
+            } else {
+                self.text = Arc::new(text);
+                self.parse();
+            }
             return;
         }
         self.set_text(text);
@@ -324,8 +367,19 @@ impl DocSyntax {
         true
     }
 
-    /// Moves the trees along with an edit of the text.
+    /// See [`WIDE`].
+    #[cfg(not(target_arch = "wasm32"))]
+    fn is_wide(&self, edit: &InputEdit) -> bool {
+        self.text.len() >= LONG && edit.old_end_byte - edit.start_byte >= WIDE
+    }
+
+    /// Moves the trees along with an edit of the text, which is made
+    /// already.
     fn edited(&mut self, edit: &InputEdit) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.is_wide(edit) {
+            drop_behind(self.tree.take());
+        }
         if let Some(tree) = &mut self.tree {
             tree.edit(edit);
         }
@@ -359,7 +413,7 @@ impl DocSyntax {
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if self.text.len() >= SHORT && self.tree.is_some() {
+        if self.text.len() >= LONG || (self.text.len() >= SHORT && self.tree.is_some()) {
             let _ = self.parser.set_language(&self.config.language);
             self.parse_behind();
             return;

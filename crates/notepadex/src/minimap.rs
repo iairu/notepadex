@@ -106,6 +106,9 @@ pub struct MapState {
     /// The lines with search hits, by colour (set before each frame).
     pub hits: Vec<(Arc<Vec<usize>>, Color32)>,
     searches: Vec<Search>,
+    /// Those being made on another thread, for a long document.
+    #[cfg(not(target_arch = "wasm32"))]
+    searching: Vec<Searching>,
     marked: Option<MarkedLines>,
     /// The lines with diagnostics, and what they were found for.
     diagnostics: Option<(DiagnosticsOf, Vec<Mark>)>,
@@ -148,6 +151,19 @@ struct Search {
     /// Char ranges.
     ranges: Arc<Vec<(usize, usize)>>,
     lines: Arc<Vec<usize>>,
+}
+
+/// Longer documents (bytes) are searched on another thread.
+#[cfg(not(target_arch = "wasm32"))]
+const AT_ONCE: usize = 32 << 10;
+
+/// A [`Search`] on its way: what it is of, and what will be there.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone)]
+struct Searching {
+    revision: u64,
+    query: Query,
+    found: Arc<std::sync::OnceLock<Search>>,
 }
 
 /// A stretch of a line without white space: its columns and colour (`None`
@@ -676,11 +692,61 @@ pub fn paint_strip(
     painter.add(mesh);
 }
 
+impl MapState {
+    /// Every hit of `q` in `doc`. Those of a long document are found on
+    /// another thread; until then they are the ones of the text before the
+    /// last edits, or none.
+    fn search(&mut self, doc: &Document, q: Query, ctx: &egui::Context) -> Option<Search> {
+        let revision = doc.revision();
+        let now = |s: &&Search| s.revision == revision && s.query == q;
+        if let Some(s) = self.searches.iter().find(now) {
+            return Some(s.clone());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if doc.len_bytes() > AT_ONCE {
+            let mine = self.searching.iter().position(|s| s.query == q);
+            if let Some(i) = mine {
+                if let Some(s) = self.searching[i].found.get().cloned() {
+                    let of = self.searching.swap_remove(i).revision;
+                    if of == revision {
+                        return Some(s);
+                    }
+                    self.searches.retain(|old| old.query != q);
+                    self.searches.push(s);
+                }
+            }
+            // one at a time: the text may change with every key
+            if !self.searching.iter().any(|s| s.query == q) {
+                let found = Arc::new(std::sync::OnceLock::new());
+                self.searching.push(Searching {
+                    revision,
+                    query: q.clone(),
+                    found: found.clone(),
+                });
+                let (text, q, ctx) = (doc.frozen_text(), q.clone(), ctx.clone());
+                crate::workers::run(move || {
+                    let _ = found.set(search_all(text, revision, q));
+                    ctx.request_repaint();
+                });
+            }
+            return self.searches.iter().find(|s| s.query == q).cloned();
+        }
+        let _ = ctx;
+        Some(search_all(doc.frozen_text(), revision, q))
+    }
+}
+
 /// Before the editor of tab `index` is drawn: the lines of its search
 /// hits. They are the matches of Smart Highlighting (`smart`, here in the
 /// whole document) and of the Find dialog: while it is open, and after it
 /// is closed as long as one of them is selected (Find Next).
-pub fn prepare(app: &mut App, index: usize, doc_index: usize, smart: Option<Query>) {
+pub fn prepare(
+    app: &mut App,
+    ctx: &egui::Context,
+    index: usize,
+    doc_index: usize,
+    smart: Option<Query>,
+) {
     let on = app.settings.minimap || app.settings.scroll_marks;
     let active = app.active.min(app.tabs.len() - 1);
     let find_open = app.dialogs.find_open && crate::views::document_index(app, active) == doc_index;
@@ -689,47 +755,47 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, smart: Option<Quer
     let doc = &app.tabs[doc_index].doc;
     state.hits.clear();
     let mut kept = Vec::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    let wanted = [smart.clone().unwrap_or_default(), find.clone()];
     if on && doc.len_bytes() <= MAX_SEARCH {
-        let mut search = |q: Query| -> Search {
-            let old = state
-                .searches
-                .iter()
-                .find(|s| s.revision == doc.revision() && s.query == q);
-            let s = old.cloned().unwrap_or_else(|| search_all(doc, q));
+        if let Some(s) = smart
+            .filter(|q| !q.text.is_empty())
+            .and_then(|q| state.search(doc, q, ctx))
+        {
             kept.push(s.clone());
-            s
-        };
-        if let Some(q) = smart.filter(|q| !q.text.is_empty()) {
-            let s = search(q);
             let color = crate::editor::mark_colour(crate::editor::SMART_STYLE).to_opaque();
             state.hits.push((s.lines, color));
         }
         if !find.text.is_empty() && (find_open || !doc.sel.is_empty()) {
-            let s = search(find);
-            let sel = (doc.sel.start(), doc.sel.end());
-            if find_open || s.ranges.binary_search(&sel).is_ok() {
-                state
-                    .hits
-                    .push((s.lines, Color32::from_rgb(0xF0, 0x80, 0x10)));
+            if let Some(s) = state.search(doc, find, ctx) {
+                kept.push(s.clone());
+                let sel = (doc.sel.start(), doc.sel.end());
+                if find_open || s.ranges.binary_search(&sel).is_ok() {
+                    state
+                        .hits
+                        .push((s.lines, Color32::from_rgb(0xF0, 0x80, 0x10)));
+                }
             }
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    state.searching.retain(|s| wanted.contains(&s.query));
     state.searches = kept;
     app.tabs[index].view.map = state;
 }
 
-fn search_all(doc: &Document, query: Query) -> Search {
-    let ranges = crate::find::find_chars(&query, &doc.text(), 0, doc.len_chars());
+fn search_all(text: nex_core::FrozenText, revision: u64, query: Query) -> Search {
+    let ranges = crate::find::find_chars(&query, &text.clone().into_text(), 0, usize::MAX);
     // an empty match (`^`, `x*`) marks nothing
     let ranges: Vec<(usize, usize)> = ranges
         .unwrap_or_default()
         .into_iter()
         .filter(|(a, b)| b > a)
         .collect();
-    let mut lines: Vec<usize> = ranges.iter().map(|r| doc.line_of(r.0)).collect();
+    let mut lines: Vec<usize> = ranges.iter().map(|r| text.line_of(r.0)).collect();
     lines.dedup();
     Search {
-        revision: doc.revision(),
+        revision,
         query,
         ranges: Arc::new(ranges),
         lines: Arc::new(lines),
@@ -852,6 +918,35 @@ mod tests {
         assert_eq!(lines_of(&lay, 0..9).collect::<Vec<_>>(), [0, 3]);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_long_document_is_searched_behind() {
+        let ctx = egui::Context::default();
+        let line = "one two\r\n";
+        let mut d = doc(&line.repeat(AT_ONCE / line.len() + 1));
+        let q = Query::plain("two", false, true);
+        let mut map = MapState::default();
+        let mut wait = |d: &Document, enough: &dyn Fn(&Search) -> bool| {
+            for _ in 0..2000 {
+                if let Some(s) = map.search(d, q.clone(), &ctx).filter(enough) {
+                    return s;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            panic!("nothing was found");
+        };
+        assert!(d.len_bytes() > AT_ONCE);
+        let first = wait(&d, &|_| true);
+        assert_eq!(first.lines.len(), d.len_lines() - 1);
+        assert_eq!(first.ranges[1], (13, 16));
+        // the ones there stay until those of the new text are found
+        d.replace_range(0, 7, "none");
+        let now = d.revision();
+        assert_eq!(wait(&d, &|_| true).revision, first.revision);
+        let new = wait(&d, &|s| s.revision == now);
+        assert_eq!((new.lines[0], new.lines.len()), (1, first.lines.len() - 1));
+    }
+
     #[test]
     fn marks_come_from_git_search_and_diagnostics() {
         let mut d = doc("one\ntwo two\nthree\ntwo\n");
@@ -867,7 +962,7 @@ mod tests {
             )),
             ..Default::default()
         };
-        let s = search_all(&d, Query::plain("TWO", false, true));
+        let s = search_all(d.frozen_text(), 0, Query::plain("TWO", false, true));
         assert_eq!(*s.lines, [1, 3]);
         assert_eq!(s.ranges.len(), 3);
         view.map.hits.push((s.lines, Color32::GREEN));

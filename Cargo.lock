@@ -1792,7 +1792,7 @@ dependencies = [
 [[package]]
 name = "clock"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 dependencies = [
  "serde",
  "smallvec",
@@ -1845,7 +1845,7 @@ dependencies = [
 [[package]]
 name = "collections"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 dependencies = [
  "gpui_util",
  "indexmap",
@@ -4959,7 +4959,7 @@ dependencies = [
 [[package]]
 name = "gpui_util"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 dependencies = [
  "anyhow",
  "log",
@@ -10071,7 +10071,7 @@ dependencies = [
 [[package]]
 name = "rope"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 dependencies = [
  "gpui_util",
  "heapless",
@@ -11448,7 +11448,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 [[package]]
 name = "sum_tree"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 dependencies = [
  "heapless",
  "rayon",
@@ -11822,7 +11822,7 @@ dependencies = [
 [[package]]
 name = "text"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 dependencies = [
  "anyhow",
  "clock",
@@ -16081,7 +16081,7 @@ dependencies = [
 [[package]]
 name = "ztracing"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 dependencies = [
  "tracing",
  "ztracing_macro",
@@ -16090,7 +16090,7 @@ dependencies = [
 [[package]]
 name = "ztracing_macro"
 version = "0.1.0"
-source = "git+https://github.com/iairu/zedex?rev=3645a51c55f9d05816bddd4285fdc48415d85659#3645a51c55f9d05816bddd4285fdc48415d85659"
+source = "git+https://github.com/iairu/zedex?rev=da9069330956c8d5a13b8b4c1be46c3d30a01dfb#da9069330956c8d5a13b8b4c1be46c3d30a01dfb"
 
 [[package]]
 name = "zune-core"

@@ -202,8 +202,12 @@ impl Tab {
                 match done.try_recv() {
                     Ok(items) => {
                         if *of == revision {
-                            self.outline = Some((revision, Arc::new(items.outline)));
-                            self.runnables = Some((revision, Arc::new(items.runnables)));
+                            let outline = Some((revision, Arc::new(items.outline)));
+                            let runnables = Some((revision, Arc::new(items.runnables)));
+                            nex_syntax::drop_behind((
+                                std::mem::replace(&mut self.outline, outline),
+                                std::mem::replace(&mut self.runnables, runnables),
+                            ));
                         }
                         self.making = None;
                     }
@@ -1354,7 +1358,7 @@ impl Syntax {
         }
         match change {
             Some(c) => tab.move_items(&c),
-            None => (tab.outline, tab.runnables) = (None, None),
+            None => nex_syntax::drop_behind((tab.outline.take(), tab.runnables.take())),
         }
         tab.at = Some(doc.text_state());
     }
