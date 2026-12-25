@@ -8,6 +8,8 @@
 // files. Without either, the site is built from content/downloads/ alone.
 // NOTEPADEX_OFFLINE=1 skips the network.
 
+import { stripTags } from "./html.mjs";
+
 const API = "https://api.github.com/repos/iairu/notepadex/releases?per_page=100";
 const FEED = "https://github.com/iairu/notepadex/releases.atom";
 
@@ -120,7 +122,7 @@ export function notesToHtml(md) {
 // The feed has the notes already as HTML: keep the headings, the lists without
 // the mentions, and the paragraphs, all as plain text.
 function cleanFeedHtml(html) {
-  const text = (s) => s.replace(/<[^>]+>/g, "").trim();
+  const text = (s) => stripTags(s).trim();
   let out = "";
   for (const [, tag, inner] of html.matchAll(/<(h[1-6]|li|p)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
     if (tag === "li") {

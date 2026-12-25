@@ -419,6 +419,9 @@ pub struct App {
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
     pub notes: crate::notes::Notes,
+    /// File > Quick Note, and its shortcut for every program.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub quick_note: crate::quick_note::QuickNote,
     /// File > Export Markdown and Import as Markdown (crate::convert_ui).
     pub convert: crate::convert_ui::ConvertUi,
     /// File > Publish Notes as Website (crate::publish).
@@ -1056,6 +1059,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::quick_note::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::notes::palette_entries() {
         out.push(Entry {
             label,
@@ -1508,6 +1518,8 @@ impl App {
             diagram: Default::default(),
             help: Default::default(),
             todo: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            quick_note: Default::default(),
             kanban: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
@@ -4508,6 +4520,8 @@ impl eframe::App for App {
         crate::safe_start::frame(ctx);
         crate::npp::ui_begin();
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::crash::part("quick_note", || crate::quick_note::poll(self, ctx));
         crate::crash::part("reminders", || crate::todo::reminders::poll(self, ctx));
         crate::npp::ui_end();
     }
@@ -4531,6 +4545,7 @@ impl eframe::App for App {
         // closing that takes long leaves a report, too
         crate::freeze::closing();
         crate::note_audio::on_exit(self);
+        crate::quick_note::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
         crate::snippets::on_exit(self);
@@ -5623,6 +5638,8 @@ impl App {
         part("snippets", || crate::snippets::frame(self, &ctx));
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("quick_note", || crate::quick_note::frame(self, &ctx));
         part("wrap_column", || crate::wrap_column::frame(self, &ctx));
         part("print_ui", || crate::print_ui::frame(self, &ctx));
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
