@@ -235,6 +235,25 @@ const SECRETS: &[&str] = &[
     "AppData/Local/Microsoft/Vault",
 ];
 
+/// Programs and settings in what [`TOOLS`] opens for writing, which run
+/// later, outside the fence. A project's code only reads them.
+const RUN_LATER: &[&str] = &[
+    ".cabal/bin",
+    ".cabal/config",
+    ".dotnet/tools",
+    ".julia/config",
+    ".local/share/uv/python",
+    ".local/share/uv/tools",
+    ".pub-cache/bin",
+    ".sbt",
+    ".stack/config.yaml",
+    ".stack/programs",
+    ".yarn/bin",
+    "AppData/Roaming/uv/python",
+    "AppData/Roaming/uv/tools",
+    "AppData/Local/pnpm",
+];
+
 /// Caches a tool stops without when it cannot make them. Where the folder
 /// around them holds something closed, nothing new can be made in it.
 const MADE_BEFORE: &[&str] = &["go-build", "uv", "pip", "node-gyp", "typescript", "clangd"];
@@ -285,6 +304,11 @@ const TOOL_VARIABLES: &[(&str, Access)] = &[
     ("CURL_CA_BUNDLE", Read),
     ("REQUESTS_CA_BUNDLE", Read),
 ];
+
+/// Whether variable `name` names a tool's folder.
+pub fn is_tool(name: &str) -> bool {
+    TOOL_VARIABLES.iter().any(|(n, _)| *n == name)
+}
 
 /// Names of commands that only start others: what follows them is the
 /// program.
@@ -339,7 +363,7 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
         _ => &[],
     };
     let mut out: Vec<String> = known.iter().map(|s| s.to_string()).collect();
-    if kind == Kind::Server {
+    if matches!(kind, Kind::Server | Kind::Code) {
         return out;
     }
     // others: the folders named like the program, where there are some
@@ -410,6 +434,27 @@ fn git_folders(repo: &Path) -> Vec<PathBuf> {
     // any folder
     out.retain(|d| d.join("HEAD").is_file());
     out
+}
+
+/// Whether `dir`, which the `.git` file of `repo` names, is the one git made
+/// for it. That file is the project's: it could name another repository.
+fn made_for(dir: &Path, repo: &Path) -> bool {
+    let Some(repo) = crate::rules::real(repo) else {
+        return false;
+    };
+    let same = |p: PathBuf| crate::rules::real(&p).is_some_and(|p| p == repo);
+    // a worktree's says where its .git file is
+    if let Ok(t) = std::fs::read_to_string(dir.join("gitdir")) {
+        return Path::new(t.trim())
+            .parent()
+            .is_some_and(|p| same(dir.join(p)));
+    }
+    // a submodule's says where its files are
+    let config = std::fs::read_to_string(dir.join("config")).unwrap_or_default();
+    config
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("worktree")?.trim().strip_prefix('='))
+        .any(|w| same(dir.join(w.trim())))
 }
 
 pub(crate) fn rules(
@@ -529,7 +574,12 @@ pub(crate) fn rules(
         }
     }
     // the program itself, and what a link to it leads to
-    for p in [Some(program.to_path_buf()), crate::rules::real(program)] {
+    // (which one a project's code is, the project says)
+    let programs = match kind {
+        Kind::Code => [None, None],
+        _ => [Some(program.to_path_buf()), crate::rules::real(program)],
+    };
+    for p in programs {
         if let Some(dir) = p.as_deref().and_then(Path::parent) {
             open_tool(&mut r, &installed_in(dir, home), Read);
         }
@@ -556,7 +606,14 @@ pub(crate) fn rules(
             if !wide(&repo) {
                 r.insist(&repo, Read);
                 let git = if kind == Kind::Agent { Write } else { Read };
-                for dir in git_folders(&repo) {
+                let mut dirs = git_folders(&repo);
+                if kind == Kind::Code
+                    && repo.join(".git").is_file()
+                    && !dirs.first().is_some_and(|d| made_for(d, &repo))
+                {
+                    dirs.clear();
+                }
+                for dir in dirs {
                     r.insist(&dir, git);
                 }
             }
@@ -565,6 +622,11 @@ pub(crate) fn rules(
     // a tool inside the project (its Python environment, its
     // node_modules/.bin) is as open as the rest of it
     r.merge_tools();
+    if let Some(h) = home.filter(|_| kind == Kind::Code) {
+        for p in RUN_LATER {
+            r.only_read(&h.join(p));
+        }
+    }
     for f in folders {
         r.insist(&f.path, if f.write { Write } else { Read });
     }
@@ -584,6 +646,30 @@ mod tests {
         assert!(found("--stdio").is_empty());
         // the whole disk is not a folder somebody names
         assert!(found(root).is_empty());
+    }
+
+    #[test]
+    fn git_folders_of_others() {
+        let base = std::env::temp_dir().join(format!("nex-fence-git-{}", std::process::id()));
+        let (tree, other) = (base.join("tree"), base.join("other"));
+        let dir = base.join("main/.git/worktrees/tree");
+        for d in [&tree, &other, &dir] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        std::fs::write(tree.join(".git"), format!("gitdir: {}", dir.display())).unwrap();
+        std::fs::write(dir.join("gitdir"), tree.join(".git").to_str().unwrap()).unwrap();
+        assert!(made_for(&dir, &tree));
+        assert!(!made_for(&dir, &other));
+        let sub = base.join("main/.git/modules/other");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(
+            sub.join("config"),
+            "[core]\n\tworktree = ../../../../other\n",
+        )
+        .unwrap();
+        assert!(made_for(&sub, &other));
+        assert!(!made_for(&sub, &tree));
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

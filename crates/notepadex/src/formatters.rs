@@ -563,11 +563,19 @@ pub fn keep_line_breaks(input: &str, output: String) -> String {
 #[cfg(not(target_arch = "wasm32"))]
 use nex_lsp::servers::PRETTIER;
 #[cfg(not(target_arch = "wasm32"))]
-/// Runs one formatter program on `text`: its output, or why not.
-pub fn run_step(step: &Step, text: &str) -> Result<String, String> {
+/// Runs one formatter program on `text`, restricted to `limits` when there
+/// are some: its output, or why not.
+pub fn run_step(
+    step: &Step,
+    text: &str,
+    limits: Option<&nex_fence::Limits>,
+) -> Result<String, String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
-    let mut cmd = Command::new(&step.program);
+    let mut cmd = match limits {
+        Some(l) => l.command(&step.program)?,
+        None => Command::new(&step.program),
+    };
     cmd.args(&step.args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -655,13 +663,17 @@ fn node_path() -> Option<std::ffi::OsString> {
 
 /// Runs a plan's program steps one after the other.
 #[cfg(target_arch = "wasm32")]
-fn run_plan(_: Vec<StepKind>, _: String) -> Result<String, String> {
+fn run_plan(_: Vec<StepKind>, _: String, _: Option<nex_fence::Limits>) -> Result<String, String> {
     Err("Formatters do not run in the web app".into())
 }
 
 /// Runs a plan's program steps one after the other.
 #[cfg(not(target_arch = "wasm32"))]
-fn run_plan(steps: Vec<StepKind>, text: String) -> Result<String, String> {
+fn run_plan(
+    steps: Vec<StepKind>,
+    text: String,
+    limits: Option<nex_fence::Limits>,
+) -> Result<String, String> {
     let mut text = text;
     for s in steps {
         let step = match s {
@@ -686,7 +698,11 @@ fn run_plan(steps: Vec<StepKind>, text: String) -> Result<String, String> {
                 }
             }
         };
-        text = run_step(&step, &text)?;
+        text = run_step(&step, &text, limits.as_ref()).map_err(|e| {
+            e + limits
+                .as_ref()
+                .map_or("", |_| crate::restricted::HINT_AFTER)
+        })?;
     }
     Ok(text)
 }
@@ -997,9 +1013,19 @@ fn start(
     let (tx, rx) = channel();
     let text = app.tabs[index].doc.text();
     let steps = p.steps;
+    #[cfg(target_arch = "wasm32")]
+    let limits = None;
+    #[cfg(not(target_arch = "wasm32"))]
+    let limits = match path.as_deref().and_then(Path::parent) {
+        Some(dir) => {
+            let tools = crate::toolchains::activated(app, dir);
+            crate::restricted::limits(app, &[dir], &tools)?
+        }
+        None => None,
+    };
     let repaint = ctx.clone();
     std::thread::spawn(move || {
-        let _ = tx.send(run_plan(steps, text));
+        let _ = tx.send(run_plan(steps, text, limits));
         repaint.request_repaint();
     });
     let deadline = ctx.input(|i| i.time) + SAVE_TIMEOUT;
@@ -1281,7 +1307,10 @@ mod tests {
             path_env: None,
             env: Vec::new(),
         };
-        assert_eq!(run_step(&step, "fn main() {}\n").unwrap(), "FN MAIN() {}\n");
+        assert_eq!(
+            run_step(&step, "fn main() {}\n", None).unwrap(),
+            "FN MAIN() {}\n"
+        );
         let failing = Step {
             name: "false".into(),
             program: "false".into(),
@@ -1290,7 +1319,7 @@ mod tests {
             path_env: None,
             env: Vec::new(),
         };
-        assert!(run_step(&failing, "x").is_err());
+        assert!(run_step(&failing, "x", None).is_err());
         let missing = Step {
             name: "nope".into(),
             program: "/no/such/formatter".into(),
@@ -1299,7 +1328,7 @@ mod tests {
             path_env: None,
             env: Vec::new(),
         };
-        assert!(run_step(&missing, "x")
+        assert!(run_step(&missing, "x", None)
             .unwrap_err()
             .contains("could not start"));
     }

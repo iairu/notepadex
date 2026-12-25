@@ -373,6 +373,7 @@ pub struct App {
     pub devcontainers: crate::devcontainer::DevContainers,
     pub trust: crate::trust::Trust,
     pub fence: crate::fence::Access,
+    pub restricted: crate::restricted::Window,
     /// File > Program Connections (crate::connections).
     #[cfg(not(target_arch = "wasm32"))]
     pub connections: crate::connections::Connections,
@@ -969,7 +970,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::fence::palette_entries() {
+    for (label, id) in crate::fence::palette_entries().chain(crate::restricted::palette_entries()) {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1416,6 +1417,7 @@ impl App {
             devcontainers: Default::default(),
             trust: Default::default(),
             fence: Default::default(),
+            restricted: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             connections: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -2862,6 +2864,12 @@ impl App {
                                 if ui.add_enabled(enabled, button).clicked() {
                                     *clicked = Some(*id);
                                 }
+                            }
+                            // what tasks, tests and debugging may open
+                            if !crate::platform::IS_WEB
+                                && ui.button(crate::restricted::TITLE).clicked()
+                            {
+                                *clicked = Some(crate::restricted::CMD_RESTRICTED);
                             }
                         }
                         if run_menu {
@@ -5382,6 +5390,7 @@ impl App {
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
         part("fence", || crate::fence::frame(self, &ctx));
+        part("restricted", || crate::restricted::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("connections", || crate::connections::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

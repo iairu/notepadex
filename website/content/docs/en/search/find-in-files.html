@@ -40,6 +40,16 @@ new: 0.6.7
 <li>In the web app, Undo works until you close the page.</li>
 </ul>
 
+<h2 id="big-projects" data-en>Big projects</h2>
+<p>NotepadEX keeps an index of the folders in the <a href="/docs/files/workspace-and-projects/">Explorer</a>, so that a search opens only the files that can hold a match. There is nothing to set up: the index is made in the background when you open a folder, and any other folder gets one once you have searched it twice in the same session.</p>
+<ul>
+<li>The results are the same as without the index. Each search checks the size and the times of every file, and reads the ones that changed.</li>
+<li>Rare words gain the most. Searches for one or two characters, or for something most files contain, still read the files.</li>
+<li>The index is in <code>search-index</code> in the settings folder of this computer and is not synced. It holds the names of the files and which groups of three characters occur in them, not their text. You can delete it at any time.</li>
+<li>Files that OneDrive or iCloud Drive keeps online only are not downloaded for the index.</li>
+<li>Remote folders are searched on their server, without an index. The web app has none either.</li>
+</ul>
+
 <h2>Find in Projects</h2>
 <p>The <b>Find in Projects</b> tab searches the files of the <a href="/docs/files/workspace-and-projects/">Project Panels</a> instead of a folder. Tick Project Panel 1, 2 or 3, then <b>Find All</b> or <b>Replace in Projects</b>.</p>
 
