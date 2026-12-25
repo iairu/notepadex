@@ -315,6 +315,11 @@ impl Undo {
         self.number
     }
 
+    #[cfg(test)]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
     pub fn numbered(mut self, number: u64) -> Undo {
         self.number = number;
         self
@@ -901,7 +906,11 @@ fn rewritten(
 /// `log`.
 fn write_logged(new: Vec<u8>, undo: Undo, log: Option<&Log>) -> Result<Undo, String> {
     let undo = match log {
-        Some(log) => undo.kept_in(log),
+        Some(log) => {
+            let undo = undo.kept_in(log);
+            log.flush();
+            undo
+        }
         None => undo,
     };
     if let Err(e) = nex_core::safe_write::write_quick(&undo.path, new) {
@@ -1135,6 +1144,70 @@ fn work<T: Send + 'static>(
         }
     });
 }
+
+/// As [`work`], several files at a time: each waits for the disk, which
+/// takes them faster together. What they did is sent in the order of `list`.
+#[cfg(not(target_arch = "wasm32"))]
+fn work_at_once<T: Send + 'static>(
+    app: &mut App,
+    ctx: &egui::Context,
+    kind: Kind,
+    list: impl FnOnce() -> Vec<T> + Send + 'static,
+    path: impl Fn(&T) -> &Path + Send + Sync + 'static,
+    step: impl Fn(T, &mut dyn FnMut() -> std::io::Result<Vec<u8>>) -> Option<Msg>
+        + Send
+        + Sync
+        + 'static,
+    stopped: impl FnOnce(Vec<T>) -> Option<Msg> + Send + 'static,
+) {
+    const AT_ONCE: usize = 8;
+    launch(app, ctx, kind, move |stop, progress, send| {
+        let list = list();
+        progress.total.store(list.len(), Ordering::Relaxed);
+        let threads = std::thread::available_parallelism().map_or(2, |n| n.get());
+        let threads = threads.clamp(2, AT_ONCE).min(list.len());
+        let list = std::sync::Mutex::new(list.into_iter().enumerate());
+        let next = || list.lock().unwrap_or_else(|e| e.into_inner()).next();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::scope(|scope| {
+            for _ in 0..threads {
+                let tx = tx.clone();
+                let (next, path, step) = (&next, &path, &step);
+                scope.spawn(move || {
+                    while !stop.load(Ordering::Relaxed) {
+                        let Some((n, one)) = next() else { break };
+                        let file = path(&one).to_path_buf();
+                        let msg = step(one, &mut || nex_core::fs::read(&file));
+                        progress.done.fetch_add(1, Ordering::Relaxed);
+                        let _ = tx.send((n, msg));
+                    }
+                });
+            }
+            drop(tx);
+            // those that came before an earlier one
+            let mut early = std::collections::BTreeMap::new();
+            let mut sent = 0;
+            for (n, msg) in rx {
+                early.insert(n, msg);
+                while let Some(msg) = early.remove(&sent) {
+                    sent += 1;
+                    // (nobody listens any more)
+                    if msg.is_some_and(|msg| !send(msg)) {
+                        stop.store(true, Ordering::Relaxed);
+                    }
+                }
+            }
+        });
+        let left = list.into_inner().unwrap_or_else(|e| e.into_inner());
+        let left: Vec<T> = left.map(|(_, one)| one).collect();
+        if let Some(msg) = (!left.is_empty()).then(|| stopped(left)).flatten() {
+            send(msg);
+        }
+    });
+}
+
+#[cfg(target_arch = "wasm32")]
+use work as work_at_once;
 
 // ----- a server's files -----------------------------------------------------
 
@@ -1762,7 +1835,7 @@ fn replace(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let first = log.clone();
-    work(
+    work_at_once(
         app,
         ctx,
         Kind::Replace,
@@ -1862,7 +1935,7 @@ fn undo(app: &mut App, ctx: &egui::Context) {
         });
         return;
     }
-    work(
+    work_at_once(
         app,
         ctx,
         Kind::Undo,
