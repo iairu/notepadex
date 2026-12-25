@@ -216,6 +216,8 @@ pub struct Tools {
     pub allowed: Vec<&'static str>,
     /// The variables of the project's toolchains (crate::toolchains).
     pub env: Vec<(String, String)>,
+    /// What the tests may open on this computer (crate::restricted).
+    pub limits: Option<nex_fence::Limits>,
     /// What was found on the server of a remote project.
     there: Option<There>,
 }
@@ -228,8 +230,19 @@ impl Tools {
             install,
             allowed: Vec::new(),
             env: Vec::new(),
+            limits: None,
             there: None,
         }
+    }
+
+    /// Has the tests run restricted to `limits`, when there are some.
+    pub fn restrict(&mut self, limits: Option<nex_fence::Limits>) {
+        if limits.is_some() {
+            // where both sides can write
+            let name = self.scratch.file_name().unwrap_or_default();
+            self.scratch = nex_fence::temp().join(name);
+        }
+        self.limits = limits;
     }
 
     pub fn scratch(&self, name: &str) -> String {
@@ -820,19 +833,28 @@ fn missing(line: &str, python: &str, there: bool) -> Option<Problem> {
     None
 }
 
+/// `program`, restricted to `limits` when there are some.
+fn command(program: &str, limits: Option<&nex_fence::Limits>) -> Result<Command, String> {
+    match limits {
+        Some(l) => l.command(Path::new(program)),
+        None => Ok(Command::new(program)),
+    }
+}
+
 /// Runs a command, its output and errors together, line by line, until
-/// it ends or `stop` is set. `started` is told its process, and `tick` is called ten times a second and once
-/// at the end.
+/// it ends or `stop` is set. `started` is told its process, and `tick` is
+/// called ten times a second and once at the end.
 fn run_step(
     step: &Step,
     dir: &Path,
+    limits: Option<&nex_fence::Limits>,
     stop: &AtomicBool,
     started: impl FnOnce(u32),
     mut line: impl FnMut(String),
     mut tick: impl FnMut(),
 ) -> Result<bool, String> {
     let (reader, writer) = std::io::pipe().map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(&step.program);
+    let mut cmd = command(&step.program, limits)?;
     cmd.args(&step.args)
         .envs(step.env.iter().map(|(k, v)| (k, v)))
         .current_dir(step.cwd.as_deref().map_or(dir, Path::new))
@@ -1372,7 +1394,16 @@ fn run_all(
                     }
                 };
                 let run = own.as_ref().unwrap_or(step);
-                run_step(run, &project.dir, stop, started, &mut line, tick).map(|ok| {
+                run_step(
+                    run,
+                    &project.dir,
+                    tools.limits.as_ref(),
+                    stop,
+                    started,
+                    &mut line,
+                    tick,
+                )
+                .map(|ok| {
                     let files = step.report.as_ref();
                     let files = files.map(|f| f.read(&project.dir, step_began));
                     (ok, files.unwrap_or_default())
@@ -1487,7 +1518,15 @@ fn capture(
         _ => {
             let own = std::mem::replace(&mut step.env, tools.env.clone());
             nex_lsp::toolchain::set_vars(&mut step.env, own);
-            run_step(&step, &project.dir, stop, |_| {}, line, || {})?
+            run_step(
+                &step,
+                &project.dir,
+                tools.limits.as_ref(),
+                stop,
+                |_| {},
+                line,
+                || {},
+            )?
         }
     };
     Ok((ok, said))
@@ -1554,6 +1593,7 @@ fn dotnet_host(
     let (tx, rx) = channel::<String>();
     let (dir, remote) = (project.dir.clone(), project.remote.clone());
     let (there, halt) = (tools.there.clone(), ended.clone());
+    let limits = tools.limits.clone();
     std::thread::spawn(move || {
         let line = |l: String| {
             // nobody listens any more once it is debugged
@@ -1561,7 +1601,7 @@ fn dotnet_host(
         };
         let _ = match (&remote, &there) {
             (Some(r), Some(t)) => run_step_there(&step, r, t, &halt, line, |_| {}).map(|r| r.0),
-            _ => run_step(&step, &dir, &halt, |_| {}, line, || {}),
+            _ => run_step(&step, &dir, limits.as_ref(), &halt, |_| {}, line, || {}),
         };
     });
     loop {
@@ -1630,7 +1670,7 @@ impl Side<'_> {
     /// What a program says, on both its outputs.
     fn output_of(&self, program: &str, args: &[&str]) -> Option<String> {
         let Some(r) = self.remote else {
-            return output_of(program, args, &self.tools.env);
+            return output_of(program, args, self.tools);
         };
         let words: Vec<String> = std::iter::once(&program)
             .chain(args)
@@ -1653,6 +1693,7 @@ impl Side<'_> {
             tcp: port.map(|p| ("127.0.0.1".to_string(), p, Some(Duration::from_secs(20)))),
             server: self.remote.map(|r| r.server.clone()),
             env: self.tools.env.clone(),
+            limits: self.tools.limits.clone(),
         }
     }
 
@@ -1725,10 +1766,10 @@ fn free_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-fn output_of(program: &str, args: &[&str], env: &[(String, String)]) -> Option<String> {
-    let mut cmd = Command::new(program);
+fn output_of(program: &str, args: &[&str], tools: &Tools) -> Option<String> {
+    let mut cmd = command(program, tools.limits.as_ref()).ok()?;
     cmd.args(args)
-        .envs(env.iter().map(|(k, v)| (k, v)))
+        .envs(tools.env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::null());
     nex_lsp::install::hide_console(&mut cmd);
     let out = cmd.output().ok()?;
@@ -1773,7 +1814,10 @@ fn cargo_program(
     };
     let ok = match (side.remote, &side.tools.there) {
         (Some(remote), Some(there)) => run_step_there(&step, remote, there, stop, line, |_| {})?.0,
-        _ => run_step(&step, &project.dir, stop, |_| {}, line, || {})?,
+        _ => {
+            let limits = side.tools.limits.as_ref();
+            run_step(&step, &project.dir, limits, stop, |_| {}, line, || {})?
+        }
     };
     if !ok {
         return Err("The tests did not compile: see the log.".to_string().into());
@@ -2101,6 +2145,7 @@ mod tests {
             install: None,
             allowed: Vec::new(),
             env: Vec::new(),
+            limits: None,
             there: None,
         };
         plan(p, selection, covered, &tools)
@@ -2249,14 +2294,28 @@ mod tests {
         };
         let tools = |p: &Project| {
             let own = p.dir.join(".venv/bin/python");
+            // as in Restricted Mode, with NEX_TEST_RESTRICTED set
+            let restricted = std::env::var_os("NEX_TEST_RESTRICTED").is_some();
+            let adapters = std::env::temp_dir().join("notepadex-adapters");
+            if restricted {
+                nex_fence::configure(nex_fence::Setup {
+                    data: std::env::temp_dir().join("notepadex-fence"),
+                    read: vec![adapters.clone()],
+                    log: None,
+                });
+            }
             Tools {
+                limits: restricted.then(|| nex_fence::Limits {
+                    projects: vec![p.dir.clone()],
+                    ..Default::default()
+                }),
                 python: if own.exists() {
                     own.display().to_string()
                 } else {
                     "python3".into()
                 },
                 scratch: scratch_dir(),
-                install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                install: Some(adapters),
                 allowed: nex_lsp::servers::DEBUGGERS.iter().map(|d| d.0).collect(),
                 env: Vec::new(),
                 there: None,
@@ -2451,7 +2510,7 @@ mod profile_tests {
         let projects = model::scan(std::slice::from_ref(&dir));
         let mut all = projects.into_iter();
         let project = all.find(|p| p.framework == framework).unwrap();
-        let recording = crate::profiler::record_tests(&project).unwrap();
+        let recording = crate::profiler::record_tests(&project, false).unwrap();
         let events = std::cell::RefCell::new(Vec::new());
         let (tools, stop) = (Tools::new("python3".into(), None), AtomicBool::new(false));
         run(&project, &[], false, Some(recording), &tools, &stop, &|e| {

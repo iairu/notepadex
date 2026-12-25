@@ -38,6 +38,7 @@ Rust, C and C++ are much slower without optimisation, and other lines may be the
 - Programs of .NET and PHP cannot be recorded.
 - Programs and tests on servers, in containers and in WSL cannot be recorded yet.
 - Python lets the profiler look only at certain points, so the time of a loop can be shown on one of its lines instead of each. The times of functions are right.
+- What runs in **Restricted Mode**, as the code of folders you have not trusted does, cannot be recorded. If you trust the project, allow it in Run > Restricted Mode.
 - For JavaScript, a line has only its own time, because V8 does not tell on which line a call was made.
 - Gradle runs without its daemon while it is recorded, which takes longer to start.
 - The web app has no profiler, because it cannot start programs.

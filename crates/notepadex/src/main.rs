@@ -202,6 +202,7 @@ mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
+mod restricted;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_start;
 mod saving;

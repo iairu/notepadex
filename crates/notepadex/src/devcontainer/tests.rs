@@ -103,6 +103,7 @@ fn terminal_hangs_up(s: &Server) {
             Default::default(),
             &crate::terminal::remote_argv(s, script),
             &[],
+            None,
         )
         .unwrap()
     };

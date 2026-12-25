@@ -63,7 +63,7 @@ pub use state::Tab;
 #[cfg(not(target_arch = "wasm32"))]
 pub use state::{
     checked, decorate, enabled, ended, frame, missing, picked, read, record_tests, recorded_tests,
-    run, started, take, Found, Profiler,
+    restricted, run, started, take, Found, Profiler,
 };
 
 #[cfg(target_arch = "wasm32")]

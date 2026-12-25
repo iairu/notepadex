@@ -7196,6 +7196,7 @@ dependencies = [
  "base64 0.22.1",
  "flate2",
  "nex-core",
+ "nex-fence",
  "nex-helpers",
  "nex-lsp",
  "semver",
@@ -7217,6 +7218,7 @@ version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "libc",
+ "portable-pty",
  "serde_json",
  "sha2 0.11.3",
  "windows-sys 0.61.2",

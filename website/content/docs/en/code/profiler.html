@@ -43,6 +43,7 @@ new: 0.6.8
 <li>Programs of .NET and PHP cannot be recorded.</li>
 <li>Programs and tests on servers, in containers and in WSL cannot be recorded yet.</li>
 <li>Python lets the profiler look only at certain points, so the time of a loop can be shown on one of its lines instead of each. The times of functions are right.</li>
+<li>What runs in <b>Restricted Mode</b>, as the code of folders you have not trusted does, cannot be recorded. If you trust the project, allow it in <b>Run &gt; Restricted Mode</b>.</li>
 <li>For JavaScript, a line has only its own time, because V8 does not tell on which line a call was made.</li>
 <li>Gradle runs without its daemon while it is recorded, which takes longer to start.</li>
 <li>The web app has no profiler, because it cannot start programs.</li>

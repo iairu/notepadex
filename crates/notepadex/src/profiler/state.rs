@@ -351,6 +351,15 @@ fn stop(app: &mut App, ctx: &egui::Context) {
 
 // ---- tests -----------------------------------------------------------------------
 
+/// What runs restricted is not recorded: the recording would be outside of
+/// what it may open, and the tools that read it would not be restricted.
+pub fn restricted() -> Missing {
+    problem(
+        "This project's code runs in Restricted Mode, where it cannot be profiled. If you trust \
+         the project, allow it in Run > Restricted Mode and profile again.",
+    )
+}
+
 /// Something is needed before tests can be recorded.
 pub fn missing(app: &mut App, missing: Missing) {
     app.panels.show(Panel::Profiler);
@@ -358,7 +367,13 @@ pub fn missing(app: &mut App, missing: Missing) {
 }
 
 /// How the tests of `project` are recorded.
-pub fn record_tests(project: &crate::test_explorer::Project) -> Result<Recording, Missing> {
+pub fn record_tests(
+    project: &crate::test_explorer::Project,
+    limited: bool,
+) -> Result<Recording, Missing> {
+    if limited {
+        return Err(restricted());
+    }
     if nex_core::there::locate(&project.dir).is_some() {
         return Err(problem(
             "Tests on servers, in containers and in WSL cannot be profiled yet.",
