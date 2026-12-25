@@ -295,6 +295,11 @@ impl TextState {
     pub fn revision(&self) -> u64 {
         self.revision
     }
+
+    /// The [`Document::lineage`] it is of.
+    pub fn lineage(&self) -> u64 {
+        self.lineage
+    }
 }
 
 /// What changed between two states of a text, as one stretch: the text
@@ -2711,38 +2716,53 @@ impl Document {
             '}' => ('{', false),
             _ => return None,
         };
-        // Without a partner this goes through all the text, in every frame.
-        // The braces are single bytes, and so is what is looked for.
+        // Braces are ASCII: bytes will do. A piece of the text with fewer
+        // closing ones than are open is only counted, which makes a text of
+        // megabytes cheap (this is asked for in every frame).
         let (open, close) = (open as u8, close as u8);
-        let mut depth = 0usize;
-        let mut step = |b: u8| {
-            if b == open {
-                depth += 1;
-            } else {
-                depth -= 1;
-            }
-            depth == 0
-        };
+        let count = |bytes: &[u8], b: u8| bytes.iter().filter(|c| **c == b).count();
         let rope = self.rope();
-        let at = self.char_to_offset(pos);
-        let found = if forward {
-            let mut start = at;
-            rope.chunks_in_range(at..rope.len()).find_map(|chunk| {
-                let mut all = memchr::memchr2_iter(open, close, chunk.as_bytes());
-                let hit = all.find(|i| step(chunk.as_bytes()[*i]));
-                let hit = hit.map(|i| start + i);
-                start += chunk.len();
-                hit
-            })
-        } else {
-            let mut end = at + 1;
-            rope.reversed_chunks_in_range(0..end).find_map(|chunk| {
-                end -= chunk.len();
-                let mut all = memchr::memchr2_iter(open, close, chunk.as_bytes()).rev();
-                all.find(|i| step(chunk.as_bytes()[*i])).map(|i| end + i)
-            })
+        let mut depth = 0usize;
+        // the byte of `chunk` that closes the first brace
+        let mut find = |chunk: &[u8]| {
+            let closes = count(chunk, close);
+            if closes < depth {
+                depth = depth + count(chunk, open) - closes;
+                return None;
+            }
+            let mut step = |c: u8| {
+                if c == open {
+                    depth += 1;
+                } else if c == close {
+                    depth -= 1;
+                    return depth == 0;
+                }
+                false
+            };
+            if forward {
+                chunk.iter().position(|&c| step(c))
+            } else {
+                chunk.iter().rposition(|&c| step(c))
+            }
         };
-        found.map(|b| self.offset_to_char(b))
+        if forward {
+            let mut at = self.char_to_offset(pos);
+            for chunk in rope.chunks_in_range(at..rope.len()) {
+                if let Some(i) = find(chunk.as_bytes()) {
+                    return Some(self.offset_to_char(at + i));
+                }
+                at += chunk.len();
+            }
+        } else {
+            let mut at = self.char_to_offset(pos + 1);
+            for chunk in rope.reversed_chunks_in_range(0..at) {
+                at -= chunk.len();
+                if let Some(i) = find(chunk.as_bytes()) {
+                    return Some(self.offset_to_char(at + i));
+                }
+            }
+        }
+        None
     }
 
     // ----- editing ------------------------------------------------------
@@ -4302,5 +4322,34 @@ mod tests {
         assert_eq!(d.lost_characters().unwrap().count, 3);
         d.encoding = Encoding::Utf8;
         assert_eq!(d.lost_characters(), None);
+    }
+
+    #[test]
+    fn braces_match_across_the_pieces_of_a_long_text() {
+        let text = format!(
+            "é{{{}[{}]{}}}é}}",
+            "[1, {\"ü\": (2)}], ".repeat(900),
+            "x ".repeat(5_000),
+            "{}()".repeat(700)
+        );
+        let doc = Document::from_bytes(text.as_bytes());
+        let chars: Vec<char> = text.chars().collect();
+        // read one after the other, with a stack for each kind
+        let mut open: [Vec<usize>; 3] = Default::default();
+        let mut found = 0;
+        for (i, c) in chars.iter().enumerate() {
+            if let Some(k) = "([{".find(*c) {
+                open[k].push(i);
+            } else if let Some(k) = ")]}".find(*c) {
+                let from = open[k].pop();
+                assert_eq!(doc.matching_brace(i), from, "back from {i}");
+                if let Some(from) = from {
+                    assert_eq!(doc.matching_brace(from), Some(i), "from {from}");
+                    found += 1;
+                }
+            }
+        }
+        assert_eq!(found, 900 * 3 + 2 + 700 * 2);
+        assert_eq!(doc.matching_brace(0), None);
     }
 }

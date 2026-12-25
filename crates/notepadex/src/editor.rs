@@ -44,6 +44,9 @@ pub struct ViewState {
     /// Widest line seen so far, in columns (tracks the scroll width the
     /// way Scintilla does).
     pub max_cols: usize,
+    /// The brace matching the one at the caret: the document, its revision
+    /// and the place of the brace, and where the other one is.
+    pub brace_match: Option<((u64, u64, usize), Option<usize>)>,
     pub focus: bool,
     /// On a phone or tablet: a finger on the text scrolls it, a tap places
     /// the caret and a long press selects a word.
@@ -1206,15 +1209,20 @@ impl<I: Iterator<Item = char>> Iterator for Columns<I> {
 /// The columns `text` takes when typed after `doc`'s text up to `caret`.
 fn ghost_cols(doc: &Document, caret: usize, text: &str, tab: usize) -> usize {
     let line = doc.line_of(caret);
-    let mut before = doc.slice(doc.line_start(line), caret);
+    let start = doc.line_start(line);
+    if crate::long_line::is_long(doc, line) {
+        let base = crate::long_line::col(doc, line, caret - start, tab);
+        let end = columns(text.chars(), base, tab).last();
+        return end.map_or(0, |(_, _, next)| next - base);
+    }
+    let mut before = doc.slice(start, caret);
     let base = col_of(&before, before.chars().count(), tab);
     before.push_str(text);
     col_of(&before, before.chars().count(), tab) - base
 }
 
-/// `text` as it shows after `before` on a line: its tabs as spaces.
-fn expand_tabs(before: &str, text: &str, tab: usize) -> String {
-    let col = col_of(before, before.chars().count(), tab);
+/// `text` as it shows from column `col` on: its tabs as spaces.
+fn expand_tabs(col: usize, text: &str, tab: usize) -> String {
     let mut out = String::new();
     for (c, col, next) in columns(text.chars(), col, tab) {
         if c == '\t' {
@@ -1272,6 +1280,10 @@ fn screen_locate(
 ) -> (usize, usize) {
     let (row, col) = lay.locate(doc, pos, tab);
     let (line, seg) = lay.line_of_row(row);
+    // (a very long line is shown in the order of its text)
+    if crate::long_line::is_long(doc, line) {
+        return (row, col);
+    }
     let text = doc.line_text(line);
     if !rtl && text.is_ascii() {
         return (row, col);
@@ -1299,6 +1311,9 @@ fn screen_pos_at(
     rtl: bool,
 ) -> usize {
     let (line, seg) = lay.line_of_row(row);
+    if crate::long_line::is_long(doc, line) {
+        return lay.pos_at(doc, row, col, tab);
+    }
     let text = doc.line_text(line);
     if !rtl && text.is_ascii() {
         return lay.pos_at(doc, row, col, tab);
@@ -1358,13 +1373,13 @@ pub fn offset_at_col(line: &str, col: usize, tab: usize) -> usize {
 /// Position on `line` at visual column `col`, or the line's end when the
 /// line is shorter.
 pub fn pos_at_col(doc: &Document, line: usize, col: usize, tab: usize) -> usize {
-    doc.line_start(line) + offset_at_col(&doc.line_text(line), col, tab)
+    doc.line_start(line) + crate::long_line::offset_at(doc, line, col, tab)
 }
 
 /// Line and visual column of `pos`.
 pub fn line_col(doc: &Document, pos: usize, tab: usize) -> (usize, usize) {
     let line = doc.line_of(pos);
-    let col = col_of(&doc.line_text(line), pos - doc.line_start(line), tab);
+    let col = crate::long_line::col(doc, line, pos - doc.line_start(line), tab);
     (line, col)
 }
 
@@ -1402,8 +1417,7 @@ pub fn fill_rect(doc: &mut Document, r: &RectSel, tab: usize) {
     let short: Vec<(usize, usize)> = r
         .lines()
         .filter_map(|line| {
-            let text = doc.line_text(line);
-            let cols = col_of(&text, text.chars().count(), tab);
+            let cols = crate::long_line::cols(doc, line, tab);
             (cols < left).then(|| (line, left - cols))
         })
         .collect();
@@ -1452,8 +1466,7 @@ fn column_key(doc: &mut Document, view: &mut ViewState, key: Key, page: isize, t
         Key::PageDown => *line = (*line + page as usize).min(last),
         Key::Home => *col = 0,
         Key::End => {
-            let text = doc.line_text(*line);
-            *col = col_of(&text, text.chars().count(), tab);
+            *col = crate::long_line::cols(doc, *line, tab);
         }
         _ => return false,
     }
@@ -1844,8 +1857,7 @@ pub fn column_insert(doc: &mut Document, view: &mut ViewState, what: &ColumnInse
         let last = doc.len_lines() - 1;
         let pieces = what.pieces(last - first + 1);
         for (line, piece) in (first..last + 1).zip(pieces).rev() {
-            let text = doc.line_text(line);
-            let cols = col_of(&text, text.chars().count(), tab);
+            let cols = crate::long_line::cols(doc, line, tab);
             let at = pos_at_col(doc, line, col, tab);
             let fill = " ".repeat(col.saturating_sub(cols));
             doc.replace_range(at, at, &format!("{fill}{piece}"));
@@ -1890,8 +1902,7 @@ fn move_vertical(doc: &mut Document, view: &mut ViewState, delta: isize, extend:
 fn smart_home(doc: &Document) -> usize {
     let line = doc.line_of(doc.sel.caret);
     let start = doc.line_start(line);
-    let indent = doc
-        .line_text(line)
+    let indent = crate::long_line::head(doc, line)
         .chars()
         .take_while(|c| *c == ' ' || *c == '\t')
         .count();
@@ -2184,15 +2195,15 @@ pub fn indent_cols(line: &str, tab: usize) -> Option<usize> {
 /// continues the guides of its neighbours (Scintilla's "look both" mode),
 /// so the guides of a block are not interrupted.
 pub fn guide_extent(doc: &Document, line: usize, tab: usize) -> usize {
-    if let Some(cols) = indent_cols(&doc.line_text(line), tab) {
+    if let Some(cols) = indent_cols(&crate::long_line::head(doc, line), tab) {
         return cols;
     }
     const REACH: usize = 200;
     let before = (line.saturating_sub(REACH)..line)
         .rev()
-        .find_map(|l| indent_cols(&doc.line_text(l), tab));
+        .find_map(|l| indent_cols(&crate::long_line::head(doc, l), tab));
     let after = (line + 1..doc.len_lines().min(line + 1 + REACH))
-        .find_map(|l| indent_cols(&doc.line_text(l), tab));
+        .find_map(|l| indent_cols(&crate::long_line::head(doc, l), tab));
     before.unwrap_or(0).max(after.unwrap_or(0))
 }
 
@@ -2202,8 +2213,14 @@ fn link_at(doc: &Document, pos: usize, style: crate::links::LinkStyle) -> Option
         return None;
     }
     let line = doc.line_of(pos);
-    let col = pos - doc.line_start(line);
-    let chars: Vec<char> = doc.line_text(line).chars().collect();
+    let (mut start, mut end) = (doc.line_start(line), doc.line_end(line));
+    if crate::long_line::is_long(doc, line) {
+        // as much of it as is looked at where it is drawn
+        start = start.max(pos.saturating_sub(LONG_ROW));
+        end = end.min(pos + LONG_ROW);
+    }
+    let col = pos - start;
+    let chars: Vec<char> = doc.slice(start, end).chars().collect();
     crate::links::find(&chars)
         .into_iter()
         .find(|&(a, b)| a <= col && col < b)
@@ -2930,15 +2947,15 @@ fn show_editor(
         };
         // of a very long line, what is on screen of it (chars)
         let shown = |line: usize| {
-            let text = doc.line_text(line);
             if lay.is_wrapped() {
-                let (top, len) = (lay.row_of_line(line), text.chars().count());
+                let (top, len) = (lay.row_of_line(line), crate::long_line::len(doc, line));
                 let segs = lay.row_count(line).max(1);
                 let from = first.saturating_sub(top).min(segs - 1);
                 let to = (last.saturating_sub(top).max(1) - 1).min(segs - 1);
                 lay.segment(line, from, len).0..lay.segment(line, to, len).1
             } else {
-                offset_at_col(&text, on_screen.0, tab)..offset_at_col(&text, on_screen.1, tab)
+                let at = |col| crate::long_line::offset_at(doc, line, col, tab);
+                at(on_screen.0)..at(on_screen.1)
             }
         };
         let mut colored = highlight(doc, view.visible_lines.0, view.visible_lines.1, &shown);
@@ -2987,14 +3004,14 @@ fn show_editor(
         // too (where a column selection may reach)
         let cell = |p: egui::Pos2, doc: &Document| -> (usize, usize) {
             let (line, seg) = lay.line_of_row(row_at(p).min(rows - 1));
-            let text = doc.line_text(line);
-            let (s0, _) = lay.segment(line, seg, text.chars().count());
+            let (s0, _) = lay.segment(line, seg, crate::long_line::len(doc, line));
             let col = ((p.x - origin.x - text_left) / width_at(line) + 0.5)
                 .floor()
                 .max(0.0) as usize;
             (
                 line,
-                col_of(&text, s0, tab) + col.saturating_sub(lay.indent(line, seg)),
+                crate::long_line::col(doc, line, s0, tab)
+                    + col.saturating_sub(lay.indent(line, seg)),
             )
         };
 
@@ -3590,9 +3607,25 @@ fn show_editor(
             let line_row = lay.row_of_line(line);
             let segs = lay.row_count(line);
             let start = doc.line_start(line);
-            let text = doc.line_text(line);
-            let len = text.chars().count();
-            let cols = col_of(&text, len, tab);
+            // Of a very long line only the piece that is drawn is read, for
+            // each row (`piece` below); `text` and `chars` stay empty.
+            // (Live Markdown Editing composes lines as a whole.)
+            let long = live_blocks.is_none() && crate::long_line::is_long(doc, line);
+            let text = if long {
+                String::new()
+            } else {
+                doc.line_text(line)
+            };
+            let len = crate::long_line::len(doc, line);
+            let line_col = |off: usize| match long {
+                true => crate::long_line::col(doc, line, off, tab),
+                false => col_of(&text, off, tab),
+            };
+            let line_offset = |col: usize| match long {
+                true => crate::long_line::offset_at(doc, line, col, tab),
+                false => offset_at_col(&text, col, tab),
+            };
+            let cols = line_col(len);
             view.max_cols = view.max_cols.max(cols);
             let chars: Vec<char> = text.chars().collect();
             let live = live_blocks.as_ref().map(|b| {
@@ -3668,10 +3701,12 @@ fn show_editor(
                 let c0 = if s0 == next_row.0 {
                     next_row.1
                 } else {
-                    col_of(&text, s0, tab)
+                    line_col(s0)
                 };
                 let c1 = if s1 == len {
                     cols
+                } else if long {
+                    line_col(s1)
                 } else {
                     let row = columns(chars[s0..].iter().copied(), c0, tab);
                     row.take(s1 - s0).last().map_or(c0, |(_, _, next)| next)
@@ -3691,25 +3726,17 @@ fn show_editor(
                 // Arabic and Hebrew: the row in the order it is read
                 // (crate::bidi), and the text of char offsets a..b on
                 // screen, a piece for each run
-                let order = crate::bidi::RowMap::new(&chars, s0, s1, tab, rtl);
+                let order = (!long)
+                    .then(|| crate::bidi::RowMap::new(&chars, s0, s1, tab, rtl))
+                    .flatten();
                 let vcol = |off: usize, col: usize| order.as_ref().map_or(col, |m| m.vcol(off));
-                let spans = |a: usize, b: usize| -> Vec<(f32, f32)> {
-                    match &order {
-                        Some(m) => m
-                            .spans(a, b)
-                            .into_iter()
-                            .map(|(x0, x1)| (x_of(x0), x_of(x1)))
-                            .collect(),
-                        None => vec![(x_of(col_of(&text, a, tab)), x_of(col_of(&text, b, tab)))],
-                    }
-                };
                 // A very long row is drawn only where it is on screen: from
                 // char offset `w_at`, columns `w0` to `w1`
                 let narrowed =
                     c1 - c0 > on_screen.1 - on_screen.0 + LONG_ROW && order.is_none() && !rtl;
                 let (w_at, w0, w1) = if narrowed {
-                    let at = offset_at_col(&text, on_screen.0.clamp(c0, c1), tab).clamp(s0, s1);
-                    (at, col_of(&text, at, tab), on_screen.1.clamp(c0, c1))
+                    let at = line_offset(on_screen.0.clamp(c0, c1)).clamp(s0, s1);
+                    (at, line_col(at), on_screen.1.clamp(c0, c1))
                 } else if len > crate::syntax::LONG_LINE {
                     (s0, c0, c1)
                 } else {
@@ -3718,7 +3745,7 @@ fn show_editor(
                 // the chars of the row that are drawn, and some around them
                 // for what is found in the text (links)
                 let w_chars = if narrowed {
-                    w_at..offset_at_col(&text, w1, tab).clamp(w_at, s1)
+                    w_at..line_offset(w1).clamp(w_at, s1)
                 } else {
                     s0..s1
                 };
@@ -3726,6 +3753,33 @@ fn show_editor(
                     w_chars.start.saturating_sub(LONG_ROW)..(w_chars.end + LONG_ROW).min(len)
                 } else {
                     0..len
+                };
+                // the text drawn, which starts at char `base` of the line, and
+                // of a very long line the column of each of its chars
+                let piece: Vec<char>;
+                let mut piece_cols: Vec<usize> = Vec::new();
+                let (chars, base): (&[char], usize) = if long {
+                    let from = near.start;
+                    piece = doc.slice(start + from, start + near.end).chars().collect();
+                    let cells = columns(piece.iter().copied(), line_col(from), tab);
+                    piece_cols.extend(cells.map(|(_, col, _)| col));
+                    (&piece, from)
+                } else {
+                    (&chars, 0)
+                };
+                let col_at = |off: usize| {
+                    let known = off.checked_sub(base).and_then(|i| piece_cols.get(i));
+                    known.copied().unwrap_or_else(|| line_col(off))
+                };
+                let spans = |a: usize, b: usize| -> Vec<(f32, f32)> {
+                    match &order {
+                        Some(m) => m
+                            .spans(a, b)
+                            .into_iter()
+                            .map(|(x0, x1)| (x_of(x0), x_of(x1)))
+                            .collect(),
+                        None => vec![(x_of(col_at(a)), x_of(col_at(b)))],
+                    }
                 };
                 let last_seg = seg + 1 == segs;
                 if seg == 0 {
@@ -4026,7 +4080,8 @@ fn show_editor(
                     .filter(|r| !r.is_empty());
                 if c1 > c0 {
                     let mut cells = row_cells(
-                        &chars,
+                        chars,
+                        base,
                         w_at,
                         runs.map_or(&[][..], |r| &r[..]),
                         tab,
@@ -4173,7 +4228,7 @@ fn show_editor(
                 if pf.links != crate::links::LinkStyle::Off && c1 > c0 {
                     let pointer = ui.input(|i| i.pointer.hover_pos());
                     let link = ui.visuals().hyperlink_color;
-                    for (a, b) in crate::links::find(&chars[near.clone()]) {
+                    for (a, b) in crate::links::find(&chars[near.start - base..near.end - base]) {
                         let (a, b) = (a + near.start, b + near.start);
                         let (a, b) = (a.max(s0), b.min(s1));
                         if a >= b {
@@ -4208,18 +4263,18 @@ fn show_editor(
                 }
 
                 // [[links]] between notes (crate::wiki): underlined
-                if wiki_links && c1 > c0 && chars.len() > 3 {
+                if wiki_links && c1 > c0 && len > 3 {
                     let pointer = ui.input(|i| i.pointer.hover_pos());
                     let link = ui.visuals().hyperlink_color;
-                    for l in crate::wiki::parse_line(&chars[near.clone()]) {
+                    for l in crate::wiki::parse_line(&chars[near.start - base..near.end - base]) {
                         let (a, b) = (near.start + l.start, near.start + l.end);
                         let (a, b) = (a.max(s0), b.min(s1));
                         if a >= b {
                             continue;
                         }
                         let r = Rect::from_min_max(
-                            pos2(x_of(col_of(&text, a, tab)), y),
-                            pos2(x_of(col_of(&text, b, tab)), y + row_h),
+                            pos2(x_of(col_at(a)), y),
+                            pos2(x_of(col_at(b)), y + row_h),
                         );
                         let hovered = pointer.is_some_and(|p| r.contains(p) && clip.contains(p));
                         if hovered {
@@ -4237,7 +4292,13 @@ fn show_editor(
 
                 // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
-                    let cells = columns(chars[w_chars.clone()].iter().copied(), w0, tab);
+                    let cells = columns(
+                        chars[w_chars.start - base..w_chars.end - base]
+                            .iter()
+                            .copied(),
+                        w0,
+                        tab,
+                    );
                     for (i, (c, col, next)) in cells.enumerate() {
                         let vc = vcol(w_chars.start + i, col);
                         let x = x_of(vc);
@@ -4258,7 +4319,13 @@ fn show_editor(
                 }
                 // the abbreviations of invisible characters, in boxes
                 if s.show_npc || s.show_cc {
-                    let cells = columns(chars[w_chars.clone()].iter().copied(), w0, tab);
+                    let cells = columns(
+                        chars[w_chars.start - base..w_chars.end - base]
+                            .iter()
+                            .copied(),
+                        w0,
+                        tab,
+                    );
                     for (i, (c, col, next)) in cells.enumerate() {
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
@@ -4400,7 +4467,7 @@ fn show_editor(
                     continue;
                 }
                 let top = lay.row_of_line(line) + lay.row_count(line);
-                let text = doc.line_text(line);
+                let text = crate::long_line::head(doc, line);
                 // ANNOTATION_INDENTED: under the line's first character
                 let ind = if a.visible == 3 {
                     let lead = text.chars().take_while(|c| *c == ' ' || *c == '\t').count();
@@ -4491,12 +4558,12 @@ fn show_editor(
                 if segs == 0 {
                     continue;
                 }
-                let text = doc.line_text(line);
-                let body = text.trim_end_matches(['\r', '\n']);
-                let len = body.chars().count();
+                let len = crate::long_line::len(doc, line);
                 let seg = segs - 1;
                 let (s0, _) = lay.segment(line, seg, len);
-                let cols = col_of(body, len, tab) - col_of(body, s0, tab) + lay.indent(line, seg);
+                let cols = crate::long_line::cols(doc, line, tab)
+                    - crate::long_line::col(doc, line, s0, tab)
+                    + lay.indent(line, seg);
                 let r = lay.row_of_line(line) + seg;
                 if r < first || r >= last {
                     continue;
@@ -4855,7 +4922,11 @@ fn show_editor(
         // ---- matching braces ------------------------------------------------
         // (Preferences > Performance can turn it off in a large file)
         if let Some(brace) = doc.brace_near(caret).filter(|_| !pf.no_brace_match) {
-            let other = doc.matching_brace(brace);
+            // looked for once: it can be megabytes away
+            let key = (doc.lineage(), doc.revision(), brace);
+            let known = view.brace_match.filter(|(k, _)| *k == key);
+            let (_, other) = known.unwrap_or_else(|| (key, doc.matching_brace(brace)));
+            view.brace_match = Some((key, other));
             // red for a matched pair, dark red for a brace without partner
             let colour = if other.is_some() {
                 k.brace
@@ -5098,7 +5169,7 @@ fn show_editor(
             };
             let chars: Vec<char> = view.preedit.chars().collect();
             let cols = col_of(&view.preedit, chars.len(), tab);
-            let cells = row_cells(&chars, 0, &[], tab, 0, cols, k.fg, &s.font_style);
+            let cells = row_cells(&chars, 0, 0, &[], tab, 0, cols, k.fg, &s.font_style);
             let mut width = |c: char| ui.fonts_mut(|f| f.glyph_width(font, c));
             let mut shape = |s: &str, f: &FontId| {
                 ui.fonts_mut(|x| x.layout_no_wrap(s.to_string(), f.clone(), k.fg))
@@ -5151,14 +5222,14 @@ fn show_editor(
             if (first..last).contains(&caret_row) {
                 let grey = k.fg.gamma_multiply(0.5);
                 let line = doc.line_of(caret);
-                let before = doc.slice(doc.line_start(line), caret);
+                let before = crate::long_line::col(doc, line, caret - doc.line_start(line), tab);
                 let mut lines = g.text.split('\n');
                 let first_line = lines.next().unwrap_or_default();
-                let shown = expand_tabs(&before, first_line, tab);
+                let shown = expand_tabs(before, first_line, tab);
                 if g.over > 0 {
                     // what it takes the place of is not shown twice
                     let over = doc.slice(caret, caret + g.over);
-                    let cols = expand_tabs(&before, &over, tab).chars().count();
+                    let cols = expand_tabs(before, &over, tab).chars().count();
                     let x = caret_x + shown.chars().count() as f32 * char_w;
                     let r =
                         Rect::from_min_size(pos2(x, caret_y), vec2(cols as f32 * char_w, caret_h))
@@ -5180,7 +5251,7 @@ fn show_editor(
                         grey,
                     );
                 }
-                let rest: Vec<String> = lines.map(|l| expand_tabs("", l, tab)).collect();
+                let rest: Vec<String> = lines.map(|l| expand_tabs(0, l, tab)).collect();
                 if !rest.is_empty() {
                     let left = origin.x + text_left;
                     let top = caret_y + caret_h;
@@ -5269,7 +5340,7 @@ fn show_editor(
                 let tail = doc.slice(to, doc.line_end(to_line));
                 let whole = format!("{head}{}{tail}", n.edit.text);
                 let mut lines: Vec<String> =
-                    whole.split('\n').map(|l| expand_tabs("", l, tab)).collect();
+                    whole.split('\n').map(|l| expand_tabs(0, l, tab)).collect();
                 // whole lines put in or taken out: not the line after them
                 if n.edit.text.ends_with('\n') || (n.edit.text.is_empty() && to_line > from_line) {
                     lines.pop();
@@ -5330,9 +5401,12 @@ fn show_editor(
                     painter.rect_filled(r, 3.0, green.gamma_multiply(0.18));
                     // what is new in a single line
                     if single && !n.edit.text.is_empty() {
-                        let head = expand_tabs("", &head, tab);
+                        let head = expand_tabs(0, &head, tab);
                         let c0 = head.chars().count().saturating_sub(shared);
-                        let c1 = c0 + expand_tabs(&head, &n.edit.text, tab).chars().count();
+                        let c1 = c0
+                            + expand_tabs(col_of(&head, usize::MAX, tab), &n.edit.text, tab)
+                                .chars()
+                                .count();
                         let g = &galleys[0];
                         let x = |c: usize| {
                             let c = egui::text::CCursor::new(c);
@@ -5638,7 +5712,7 @@ fn show_editor(
                 let resp = ui
                     .interact(r.intersect(clip), id.with(("sticky", n)), Sense::click())
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
-                let text = doc.line_text(pin.line);
+                let text = crate::long_line::head(doc, pin.line);
                 crate::a11y::button(&resp, text.trim());
                 let bg = if resp.hovered() { k.current_line } else { k.bg };
                 painter.rect_filled(r, 0.0, bg);
@@ -5650,6 +5724,7 @@ fn show_editor(
                 });
                 let mut cells = row_cells(
                     &chars,
+                    0,
                     0,
                     runs.first().map_or(&[][..], |r| &r[..]),
                     tab,
@@ -5966,13 +6041,15 @@ fn split_ligature(cells: &mut [Cell], caret: usize) {
     cells[from..to].iter_mut().for_each(|c| c.alone = true);
 }
 
-/// The cells of columns `c0..c1` of a line (`chars`), read from its char
+/// The cells of columns `c0..c1` of a line (`chars`, which are those from
+/// its char `base` on), read from its char
 /// `from` on (0, or the one at column `c0`), in the colours of
 /// `runs` (char ranges of the line) and the rest in `fg`, bold, italic
 /// and underlined as `font` has them.
 #[allow(clippy::too_many_arguments)]
 fn row_cells(
     chars: &[char],
+    base: usize,
     from: usize,
     runs: &[crate::syntax::Run],
     tab: usize,
@@ -5985,7 +6062,7 @@ fn row_cells(
     let mut out = Vec::new();
     let mut ri = 0;
     let start = if from == 0 { 0 } else { c0 };
-    let cells = columns(chars[from..].iter().copied(), start, tab)
+    let cells = columns(chars[from - base..].iter().copied(), start, tab)
         .enumerate()
         .map(|(i, c)| (from + i, c));
     for (i, (c, col, next)) in cells {
@@ -7033,7 +7110,17 @@ mod tests {
     #[test]
     fn wide_glyphs_sit_on_the_grid() {
         let chars: Vec<char> = "a日b".chars().collect();
-        let cells = row_cells(&chars, 0, &[], 4, 0, 4, Color32::WHITE, &Default::default());
+        let cells = row_cells(
+            &chars,
+            0,
+            0,
+            &[],
+            4,
+            0,
+            4,
+            Color32::WHITE,
+            &Default::default(),
+        );
         let cols: Vec<_> = cells.iter().map(|c| (c.col, c.cols, c.c)).collect();
         assert_eq!(cols, vec![(0, 1, 'a'), (1, 2, '日'), (3, 1, 'b')]);
         let font = FontId::monospace(10.0);
@@ -7150,7 +7237,17 @@ mod tests {
         // Devanagari: a conjunct (ksha) and a vowel sign go to the font
         // together, in the order of the text, centred in their columns
         let chars: Vec<char> = "a क्षि b".chars().collect();
-        let cells = row_cells(&chars, 0, &[], 4, 0, 8, Color32::WHITE, &Default::default());
+        let cells = row_cells(
+            &chars,
+            0,
+            0,
+            &[],
+            4,
+            0,
+            8,
+            Color32::WHITE,
+            &Default::default(),
+        );
         let job = grid_job(
             &cells,
             (0, 8),
@@ -7174,7 +7271,17 @@ mod tests {
         // it in the order of the text to join its letters
         let line: Vec<char> = "x سلام".chars().collect();
         let map = crate::bidi::RowMap::new(&line, 0, line.len(), 4, false).unwrap();
-        let mut cells = row_cells(&line, 0, &[], 4, 0, 6, Color32::WHITE, &Default::default());
+        let mut cells = row_cells(
+            &line,
+            0,
+            0,
+            &[],
+            4,
+            0,
+            6,
+            Color32::WHITE,
+            &Default::default(),
+        );
         for cell in &mut cells {
             let p = map.place(cell.at).unwrap();
             cell.col = p.vcol;
@@ -7200,7 +7307,17 @@ mod tests {
         // viramas still go to the font with their consonants, one word
         let line: Vec<char> = "क्षत्रिय".chars().collect();
         let map = crate::bidi::RowMap::new(&line, 0, line.len(), 4, true).unwrap();
-        let mut cells = row_cells(&line, 0, &[], 4, 0, 8, Color32::WHITE, &Default::default());
+        let mut cells = row_cells(
+            &line,
+            0,
+            0,
+            &[],
+            4,
+            0,
+            8,
+            Color32::WHITE,
+            &Default::default(),
+        );
         for cell in &mut cells {
             let p = map.place(cell.at).unwrap();
             cell.col = p.vcol + cell.col - p.lcol;
@@ -7225,7 +7342,17 @@ mod tests {
     fn marks_without_a_letter_keep_their_size() {
         // Hebrew points at the start of a line: no columns to fit them to
         let chars: Vec<char> = "\u{05B0}\u{05B1}".chars().collect();
-        let cells = row_cells(&chars, 0, &[], 4, 0, 1, Color32::WHITE, &Default::default());
+        let cells = row_cells(
+            &chars,
+            0,
+            0,
+            &[],
+            4,
+            0,
+            1,
+            Color32::WHITE,
+            &Default::default(),
+        );
         assert!(cells.iter().all(|c| c.cols == 0));
         let job = grid_job(
             &cells,
@@ -7260,7 +7387,17 @@ mod tests {
                 assert_eq!(offset_at_col(&line, c, 4), off, "{e} at {c}");
             }
             let chars: Vec<char> = line.chars().collect();
-            let cells = row_cells(&chars, 0, &[], 4, 0, 4, Color32::WHITE, &Default::default());
+            let cells = row_cells(
+                &chars,
+                0,
+                0,
+                &[],
+                4,
+                0,
+                4,
+                Color32::WHITE,
+                &Default::default(),
+            );
             let job = grid_job(
                 &cells,
                 (0, 4),
@@ -7306,7 +7443,17 @@ mod tests {
             let advance = ui.fonts_mut(|f| f.glyph_width(&font, 'm'));
             let chars: Vec<char> = line.chars().collect();
             let n = col_of(line, chars.len(), 4);
-            let cells = row_cells(&chars, 0, &[], 4, 0, n, Color32::WHITE, &Default::default());
+            let cells = row_cells(
+                &chars,
+                0,
+                0,
+                &[],
+                4,
+                0,
+                n,
+                Color32::WHITE,
+                &Default::default(),
+            );
             let job = grid_job(
                 &cells,
                 (0, n),
@@ -7355,7 +7502,17 @@ mod tests {
     fn a_ligature_comes_apart_at_the_caret() {
         let chars: Vec<char> = "a !== b".chars().collect();
         let split = |caret: usize| -> Vec<String> {
-            let mut cells = row_cells(&chars, 0, &[], 4, 0, 7, Color32::WHITE, &Default::default());
+            let mut cells = row_cells(
+                &chars,
+                0,
+                0,
+                &[],
+                4,
+                0,
+                7,
+                Color32::WHITE,
+                &Default::default(),
+            );
             split_ligature(&mut cells, caret);
             let job = grid_job(
                 &cells,
