@@ -365,6 +365,12 @@ impl SessionHost {
         self.listener = None;
     }
 
+    /// Launches no longer hand their files to this window: those that did
+    /// and were not opened yet.
+    pub fn stop_listening(&mut self) -> Vec<nex_session::instance::Request> {
+        self.listener.take().map(|l| l.take()).unwrap_or_default()
+    }
+
     /// Where the session `id` is stored, if it is this window's to write.
     pub fn store_of(&self, id: &str) -> Option<&Store> {
         let claim = self.claim.as_ref()?;
@@ -551,6 +557,22 @@ pub fn let_go(child: std::process::Child) {
     drop(child);
 }
 
+/// Starts NotepadEX again with what a launch handed over.
+pub fn launch_for(request: &nex_session::instance::Request) {
+    if crate::outside::kept_in("new window", &request.files.join("|")) {
+        return;
+    }
+    if let Ok(exe) = crate::appimage::program() {
+        let mut command = std::process::Command::new(exe);
+        command.args(&request.switches);
+        if request.add_folders {
+            command.arg("-openFoldersAsWorkspace");
+        }
+        command.args(&request.files);
+        let _ = crate::vault::start_window(&mut command).map(let_go);
+    }
+}
+
 /// Opens a stored session in a window of its own.
 pub fn reopen(id: &str) {
     if crate::outside::kept_in("new window", id) {
@@ -579,9 +601,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
     }
-    // The window that listened quit: this one takes over.
+    // The window that listened quit: this one takes over, unless it closes.
+    let gone = crate::leaving::gone(app);
     let host = &mut app.session.desktop;
-    if host.listen && host.listener.is_none() {
+    if host.listen && !gone && host.listener.is_none() {
         let now = ctx.input(|i| i.time);
         if now >= host.next_listen_try {
             host.next_listen_try = now + 2.0;

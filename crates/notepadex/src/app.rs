@@ -523,6 +523,9 @@ pub struct App {
     /// This window among the other NotepadEX windows.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub windows: crate::multiwindow::Windows,
+    /// The window is gone, or about to go.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub leaving: crate::leaving::State,
     /// Language menu choices and the language servers.
     pub lsp: crate::lsp::Lsp,
     /// The Python environment of each Python project.
@@ -1631,6 +1634,8 @@ impl App {
             touch: false,
             session: crate::session::Local::new(crate::session::new_id()),
             windows,
+            #[cfg(not(target_arch = "wasm32"))]
+            leaving: Default::default(),
             lsp: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             python_env: Default::default(),
@@ -4582,9 +4587,14 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        // closing that takes long leaves a report, too
-        crate::freeze::closing();
-        crate::note_audio::on_exit(self);
+        // the window goes first, if it is not gone yet
+        crate::leaving::on_exit(self);
+        // First all that the next start reads. One that has begun waits for
+        // it, so nothing here may wait for other programs.
+        // (development hook, and the tests)
+        crate::freeze::on_request("storing");
+        self.mcp.stop();
+        self.clipper.stop();
         crate::quick_note::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
@@ -4596,26 +4606,29 @@ impl eframe::App for App {
         crate::terminal::on_exit(self);
         // Agent Panel: the threads are there again at the next launch
         crate::agent::on_exit(self);
+        let last_sync = crate::cloud::send_last(self);
+        crate::leaving::stored(self);
+
+        // From here on another NotepadEX may have the session and the
+        // settings. It loads its plugins and syncs once these are done.
+        crate::freeze::on_request("working");
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
-        // Everything of the user's is stored. What follows only waits for
-        // other programs to end (the language servers too, when the App is
-        // dropped): nobody has to watch that. (Plugins may look at their
-        // windows until here.)
-        crate::os_window::out_of_sight();
-        crate::freeze::out_of_sight();
+        crate::cloud::wait_for(self, last_sync);
+        crate::leaving::worked(self);
+
         // what was saved last may be on its way to a server still
         crate::sftp::on_exit(self);
+        // a recording that is still made is finished
+        crate::note_audio::on_exit(self);
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is
         // ready once this process is gone
         crate::update::on_exit(self);
         crate::safe_start::on_exit(self);
-        // NotepadEX may be started again meanwhile: it gets the session, and
-        // does not hand its files to this process
-        self.session.desktop.release();
-        // the notebooks' kernels end with us
+        // the notebooks' kernels end with us, and the language servers when
+        // the App is dropped
         crate::repl::on_exit(self);
     }
 }
@@ -4650,8 +4663,6 @@ impl App {
         if !self.is_locked() {
             // files that were saved in the background
             crate::crash::part("saving", || crate::saving::frame(self, &ctx));
-            #[cfg(not(target_arch = "wasm32"))]
-            crate::crash::part("cloud", || crate::cloud::leaving_frame(self, &ctx));
             crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
             crate::crash::part("overwrite", || crate::overwrite::frame(self, &ctx));
             crate::crash::part("drag_open", || crate::drag_open::frame(self, &ctx));
@@ -4662,7 +4673,10 @@ impl App {
             && !crate::tray::intercept_close(self, &ctx)
             && {
                 #[cfg(not(target_arch = "wasm32"))]
-                crate::autosave::before_exit(self);
+                {
+                    crate::leaving::begin(self);
+                    crate::autosave::before_exit(self);
+                }
                 !crate::saving::hold_exit(self, &ctx)
             };
         // Window close button. Unsaved documents stay in the session of the
@@ -4690,9 +4704,7 @@ impl App {
             }
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if close_requested && !self.exit_after_close {
-            crate::cloud::leave(self, &ctx);
-        }
+        crate::leaving::frame(self, &ctx, close_requested && !self.exit_after_close);
 
         // Files dropped onto the window are opened.
         let dropped = ctx.input(|i| i.raw.dropped_files.clone());

@@ -6,13 +6,19 @@
 //!   it, also when NotepadEX was closed in between;
 //! * the copies that were saved and have not got to the server yet. When
 //!   NotepadEX ends before that, killed or closed, the next start sends them.
+//!
+//! A NotepadEX whose window is gone may still send. It holds a mark
+//! meanwhile (crate::leaving), and no other one sends the same files.
 
 use super::Stamp;
+use crate::leaving::{self, Mark};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const FILE: &str = "copies.json";
+/// The kind of the mark, and the folder it is in.
+const SENDING: &str = "sending";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Copy {
@@ -25,6 +31,8 @@ pub struct Kept {
     copies: BTreeMap<PathBuf, Copy>,
     /// How many times each copy is on its way.
     sending: BTreeMap<PathBuf, usize>,
+    /// Held while there are any.
+    mark: Option<Mark>,
     /// Copies that were on their way when it went wrong.
     cut: BTreeSet<PathBuf>,
     /// Copies on their way that an earlier start did not get there.
@@ -64,6 +72,7 @@ impl Kept {
             file,
             copies,
             sending: BTreeMap::new(),
+            mark: None,
             cut: BTreeSet::new(),
             again: BTreeSet::new(),
         }
@@ -85,6 +94,32 @@ impl Kept {
 
     pub fn is_sending(&self) -> bool {
         !self.sending.is_empty()
+    }
+
+    fn marks(&self) -> PathBuf {
+        self.file.with_file_name(SENDING)
+    }
+
+    /// Whether another process sends copies to a server.
+    pub fn others_send(&self) -> bool {
+        leaving::held(&self.marks(), SENDING)
+    }
+
+    /// Another process may have sent some since this one started.
+    pub fn read_again(&mut self) {
+        for (path, copy) in read(&self.file) {
+            if path.is_file() && !self.sending.contains_key(&path) {
+                self.copies.insert(path, copy);
+            }
+        }
+    }
+
+    /// The program ends with copies on their way: they are, until the
+    /// process is gone.
+    pub fn cut_off(&mut self) {
+        if let Some(mark) = self.mark.take() {
+            mark.stays();
+        }
     }
 
     /// The copies that an earlier start did not get to the server.
@@ -132,6 +167,9 @@ impl Kept {
     /// The copy is on its way.
     pub fn begin(&mut self, local: &Path) {
         self.again.remove(local);
+        if self.mark.is_none() {
+            self.mark = Mark::new(&self.marks(), SENDING);
+        }
         *self.sending.entry(local.to_path_buf()).or_default() += 1;
         self.change(local, |c| c.unsent = true);
     }
@@ -154,6 +192,13 @@ impl Kept {
         n == 0
     }
 
+    /// (once the file says what became of them)
+    fn let_go(&mut self) {
+        if self.sending.is_empty() {
+            self.mark = None;
+        }
+    }
+
     /// It has arrived.
     pub fn arrived(&mut self, local: &Path, stamp: Option<Stamp>) {
         let last = self.one_less(local);
@@ -162,6 +207,7 @@ impl Kept {
             c.stamp = stamp;
             c.unsent &= !last;
         });
+        self.let_go();
     }
 
     /// It has not. `told`: a document that is open has it as a change that
@@ -170,6 +216,7 @@ impl Kept {
         let last = self.one_less(local);
         self.cut.insert(local.to_path_buf());
         self.change(local, |c| c.unsent &= !(told && last));
+        self.let_go();
     }
 }
 

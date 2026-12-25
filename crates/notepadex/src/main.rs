@@ -147,6 +147,8 @@ mod kanban;
 mod keymap;
 mod lang_prefs;
 mod leaks;
+#[cfg(not(target_arch = "wasm32"))]
+mod leaving;
 mod links;
 mod live_blocks;
 mod live_images;
@@ -385,6 +387,9 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // one whose window has just gone stores its session first
+    leaving::wait_until_stored();
+    startup::mark("nobody stores a session");
     // a backup to restore (Settings > Restore a Backup...): before anything
     // reads what it replaces
     backup::restore::at_start();

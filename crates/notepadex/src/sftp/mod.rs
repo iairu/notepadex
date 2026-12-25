@@ -121,6 +121,9 @@ pub struct Sftp {
     pub kept: kept::Kept,
     /// What the last start left unsent is on its way.
     left_sent: bool,
+    /// Copies saved before that which another process still sends as they
+    /// were: they go after it. Whether to replace what is there.
+    held: std::collections::BTreeMap<PathBuf, bool>,
     /// Copies just fetched to be opened: not fetched again on the way.
     pub fresh: std::collections::HashSet<PathBuf>,
     /// Files being fetched to be opened, and what to do then.
@@ -147,8 +150,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     {
         conn::poll(app, ctx);
         if !app.sftp.left_sent && app.opening.waiting().is_empty() {
-            app.sftp.left_sent = true;
-            conn::send_left(app);
+            if app.sftp.kept.others_send() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(200));
+            } else {
+                conn::send_left(app);
+            }
         }
         ui::show(app, ctx);
         ui::transfers(app, ctx);

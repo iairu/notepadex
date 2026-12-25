@@ -312,7 +312,8 @@ The web app has none.
 every part whose name begins with `editor`, and `window@30` fails 30 seconds after the launch.
 
 `NOTEPADEX_FREEZE=command:6` makes that part take six seconds, the first time it runs. `closing:6` does so
-when NotepadEX closes.
+when NotepadEX closes, `storing:6` while the session is stored after the window is gone, and `working:6` before
+the plugins end and the last changes are synced (`crates/notepadex/src/leaving.rs`).
 
 The packages have no debug information. `nex-names` (crates/nex-profile) puts a compressed table of the functions
 and lines behind the program when they are made, or on macOS into the application's `Resources`. A program you

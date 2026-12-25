@@ -454,7 +454,6 @@ fn backstage(app: &mut App, ctx: &Context) {
 fn work(app: &mut App, ctx: &Context) {
     app.syntax.receive();
     part("saving", || crate::saving::frame(app, ctx));
-    part("cloud", || crate::cloud::leaving_frame(app, ctx));
     part("autosave", || crate::autosave::frame(app, ctx));
     part("monitoring", || crate::monitor::frame(app, ctx));
     part("mcp", || crate::mcp::frame(app, ctx));

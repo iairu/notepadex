@@ -369,6 +369,11 @@ mod imp {
         end(End::Unseen, "ending");
     }
 
+    /// The window is back: something is to be asked before it closes.
+    pub fn in_sight() {
+        end(End::No, "");
+    }
+
     /// The program ends now, by itself: a freeze is over, too.
     pub fn over() {
         end(End::Over, "");
@@ -672,7 +677,7 @@ mod imp {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use imp::{closing, install, on_request, out_of_sight, over};
+pub use imp::{closing, in_sight, install, on_request, out_of_sight, over};
 pub use imp::{doing, frame};
 
 #[cfg(test)]

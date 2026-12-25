@@ -793,6 +793,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+impl Clipper {
+    /// The program ends: another window may have the port.
+    pub fn stop(&mut self) {
+        self.server = None;
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn receive(app: &mut App, ctx: &egui::Context) {
     let s = app
         .clipper

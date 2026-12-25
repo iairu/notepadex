@@ -285,6 +285,7 @@ fn quitting_keeps_all_text() {
         assert!(ui.window.contains(&"CancelClose".to_string()));
         ui.settle();
         assert!(shows(&ui, "NotepadEX stays open"));
+        assert!(!crate::leaving::gone(ui.app()));
         assert!(ui.dialogs().is_empty());
         ui.shot("locked-unsaved");
 
@@ -294,7 +295,8 @@ fn quitting_keeps_all_text() {
         crate::platform::startup(ui.app(), &egui::Context::default(), &launch);
         close(&mut ui);
         assert!(!ui.window.contains(&"CancelClose".to_string()));
-        ui.app().session.desktop.release();
+        assert!(crate::leaving::gone(ui.app()));
+        eframe::App::on_exit(ui.app(), None);
         let store = nex_session::store::Store::open_default().unwrap();
         let tabs = store.previous().unwrap().tabs;
         assert!(tabs.iter().any(|t| t.text.as_deref() == Some(SECRET)));
