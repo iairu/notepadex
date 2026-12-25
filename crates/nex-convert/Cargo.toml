@@ -20,7 +20,7 @@ ratex-font = "0.1.16"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The size of pictures, and WebP and ICO pictures as PNG (Word shows neither).
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp"] }
-base64 = "0.22"
+base64 = "0.23"
 sha1 = "0.11"
 # Lines up the columns of Markdown tables.
 unicode-width = "0.2"

@@ -10,7 +10,7 @@ nex-core = { path = "../nex-core" }
 serde = { version = "1", features = ["derive"] }
 # The messages between the participants, as bytes.
 postcard = { version = "1", default-features = false, features = ["use-std"] }
-base64 = "0.22"
+base64 = "0.23"
 sha2 = "0.11"
 getrandom = "0.4"
 # Each member of a channel has a key of their own, and signs who is let in.

@@ -8,7 +8,7 @@ license.workspace = true
 [dependencies]
 serde = "1"
 serde_json = "1"
-base64 = "0.22"
+base64 = "0.23"
 
 # Kernels are processes: the desktop only.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
