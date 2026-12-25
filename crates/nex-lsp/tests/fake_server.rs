@@ -164,6 +164,24 @@ fn diagnostics_completion_hover_definition() {
     };
     assert_eq!(locations[0].path, path);
 
+    // nobody looks at it: the change after that is made to the same text
+    m.send(Command::Rest { doc: 7 });
+    m.send(Command::Rest { doc: 7 });
+    m.send(Command::Change {
+        doc: 7,
+        text: "ERR ERR".into(),
+    });
+    m.send(Command::Rest { doc: 7 });
+    m.send(Command::Change {
+        doc: 7,
+        text: "ERR 😀 ERR ERR".into(),
+    });
+    let Event::Diagnostics { items, .. } = next(&m, |e| matches!(e, Event::Diagnostics { .. }))
+    else {
+        unreachable!()
+    };
+    assert_eq!(items.len(), 3);
+
     m.send(Command::Close { doc: 7 });
     drop(m);
     remove_dir(&dir);

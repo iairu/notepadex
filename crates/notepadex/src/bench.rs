@@ -19,9 +19,9 @@
 //! 9. Typing at [`CARETS`] carets at once.
 //! 10. Typing in a document changed in [`EDITS`] places, as after a long
 //!     session or a Replace All.
-//! 11. With several files open: going to the next tab, a tab a frame, and
-//!     then [`LEFT`] seconds in which nothing is done, for the memory of the
-//!     tabs that were left.
+//! 11. With several files open: going to the next tab, a tab a frame.
+//! 12. [`LEFT`] seconds in which nothing is done, for the memory that is left
+//!     of all that.
 //!
 //! With `NOTEPADEX_BENCH_WORK=file` it does the things that can make the
 //! window hang instead, on that file (it is changed). Each is started in
@@ -60,7 +60,7 @@ const CARETS: usize = 100;
 const EDITS: usize = 4000;
 /// Seconds of the rest after typing.
 const REST: f64 = 1.0;
-/// Seconds after going through the tabs.
+/// Seconds nothing is done at the end.
 const LEFT: f64 = 6.0;
 /// What is typed, over and over.
 const TYPED: &str = "let value = compute(index, 42); // note\n";
@@ -379,14 +379,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 // one document: there is no other tab to go to
                 let next = next.filter(|n| *n != Step::Switching || app.tabs.len() > 1);
                 let Some(next) = next else {
-                    if step == Step::Switching {
-                        b.memory("memory_after_mb");
-                        b.next(Step::Left);
-                        wake(ctx, LEFT);
-                        app.bench = Some(b);
-                        return;
-                    }
-                    b.end();
+                    b.memory("memory_after_mb");
+                    b.next(Step::Left);
+                    wake(ctx, LEFT);
+                    app.bench = Some(b);
+                    return;
                 };
                 match next {
                     Step::Erasing => middle(app),

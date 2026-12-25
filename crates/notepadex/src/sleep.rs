@@ -16,6 +16,10 @@
 //! just gets it. That wakes the document, and the more often it happens the
 //! longer it is left awake.
 //!
+//! Work on the tab on screen leaves memory behind too: a long text is parsed
+//! after every key, and the system does not get back by itself what that
+//! took. It does in the first pause ([`QUIET`]).
+//!
 //! `"sleep_tabs_after"` in settings.json is the time in minutes, and
 //! `"tabs_memory_limit"` the limit in megabytes. The web version does
 //! without: a web page never gives memory back.
@@ -39,6 +43,8 @@ const LONGEST: u32 = 64;
 /// Seconds a tab is left awake that something wanted out of sight, also when
 /// there is too much in memory.
 const WANTED: f64 = 5.0;
+/// Seconds without a key or a click after which freed memory is given back.
+const QUIET: f64 = 2.0;
 /// Bytes a document takes for each byte of its text, about.
 const AWAKE: usize = 3;
 /// And for each line, once its rows and folds are known.
@@ -60,6 +66,10 @@ struct Idle {
 pub struct Sleep {
     tabs: HashMap<u64, Idle>,
     looked: f64,
+    /// Work was done last then, and the memory it freed not given back since.
+    worked: Option<f64>,
+    /// How many tabs there were in the last frame, and which was active.
+    were: (usize, usize),
     /// The tabs on screen when they were last looked at.
     shown: HashSet<u64>,
     /// When the next tab is due.
@@ -82,6 +92,12 @@ impl Sleep {
             return self.after;
         }
         crate::settings_json::sleep_tabs_after().map(|minutes| minutes * 60.0)
+    }
+
+    /// Freed memory was not given back yet.
+    #[cfg(test)]
+    pub fn owes(&self) -> bool {
+        self.worked.is_some()
     }
 
     /// Bytes all tabs may take together; None: any number.
@@ -124,10 +140,12 @@ impl Weight {
             + crate::pdf_view::weight(app, id)
             + crate::diagram::weight(app, id)
             + crate::hex_view::weight(app, id)
-            + crate::csv_view::weight(app, id);
+            + crate::csv_view::weight(app, id)
+            + crate::lsp::weight(app, id);
         let (log, freed) = crate::log_viewer::weight(app, id);
         w.loose += freed;
         w.stays += log - freed;
+        w.stays += crate::diagram::model_weight(app, id, len);
         w
     }
 
@@ -164,6 +182,7 @@ fn shown(app: &App) -> HashSet<u64> {
 
 /// Once a frame: frees the memory of tabs, one after the other.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    give_back_in_a_pause(app, ctx);
     let (after, limit) = (app.sleep.after(), app.sleep.limit());
     if after.is_none() && limit.is_none() {
         return;
@@ -184,7 +203,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.sleep.looked = now;
     let open: HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.sleep.tabs.retain(|id, _| open.contains(id));
-    app.sleep.due = f64::INFINITY;
+    app.sleep.due = match app.syntax.poll() {
+        // it counts once it is there
+        true => now + EVERY,
+        false => f64::INFINITY,
+    };
     // the tabs out of sight that have something to free
     let mut hidden: Vec<(usize, Weight)> = Vec::new();
     let mut total = 0;
@@ -333,6 +356,36 @@ fn lay_down(app: &mut App) {
     }
 }
 
+/// Gives freed memory back once nothing was typed, clicked or opened for
+/// [`QUIET`] seconds. That takes some milliseconds in which another thread
+/// that wants memory may have to wait: so not while someone works.
+fn give_back_in_a_pause(app: &mut App, ctx: &egui::Context) {
+    use egui::Event;
+    let (now, input) = ctx.input(|i| {
+        let still = |e: &Event| {
+            matches!(
+                e,
+                Event::PointerMoved(_) | Event::MouseMoved(_) | Event::PointerGone
+            )
+        };
+        (i.time, i.pointer.any_down() || !i.events.iter().all(still))
+    });
+    let tabs = (app.tabs.len(), app.active);
+    if input || std::mem::replace(&mut app.sleep.were, tabs) != tabs {
+        app.sleep.worked = Some(now);
+    }
+    let Some(worked) = app.sleep.worked else {
+        return;
+    };
+    let left = worked + QUIET - now;
+    if left > 0.0 {
+        ctx.request_repaint_after(Duration::from_secs_f64(left));
+    } else {
+        app.sleep.worked = None;
+        give_back();
+    }
+}
+
 /// Drops `what` on another thread, and gives the memory back to the system
 /// once nothing else waits to be dropped.
 fn clear_away(what: impl Send + 'static) {
@@ -340,16 +393,47 @@ fn clear_away(what: impl Send + 'static) {
     WAITING.fetch_add(1, Ordering::Relaxed);
     crate::workers::run(move || {
         drop(what);
-        let _last = WAITING.fetch_sub(1, Ordering::Relaxed) == 1;
-        // glibc keeps freed memory for the program otherwise
-        #[cfg(all(target_os = "linux", target_env = "gnu"))]
-        if _last {
-            // SAFETY: may be called at any time, from any thread
-            unsafe {
-                libc::malloc_trim(0);
-            }
+        let last = WAITING.fetch_sub(1, Ordering::Relaxed) == 1;
+        if last {
+            trim();
         }
     });
+}
+
+/// Gives the freed memory the allocator keeps back to the system.
+fn trim() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: may be called at any time, from any thread
+    unsafe {
+        libc::malloc_trim(0);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        extern "C" {
+            fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+        }
+        // SAFETY: no zone stands for all of them, and 0 for all there is
+        unsafe {
+            malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
+        }
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Memory::HeapSetInformation;
+        /// `HeapOptimizeResources`, and its HEAP_OPTIMIZE_RESOURCES_INFORMATION:
+        /// version 1, no flags.
+        const OPTIMIZE: i32 = 3;
+        let what: [u32; 2] = [1, 0];
+        // SAFETY: no heap stands for all of them; the size is that of `what`
+        unsafe {
+            HeapSetInformation(
+                std::ptr::null_mut(),
+                OPTIMIZE,
+                what.as_ptr().cast(),
+                std::mem::size_of_val(&what),
+            );
+        }
+    }
 }
 
 /// Gives memory that was freed on another thread back to the system.
@@ -367,6 +451,7 @@ fn strip(app: &mut App, i: usize) {
     crate::hex_view::free(app, id);
     crate::csv_view::free(app, id);
     crate::log_viewer::pack(app, id);
+    crate::lsp::rest(app, id);
     let tab = &mut app.tabs[i];
     let syntax = app.syntax.take(tab.id);
     let view = &mut tab.view;
