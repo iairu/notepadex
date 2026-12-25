@@ -26,7 +26,8 @@ use nex_fence::{Folder, Limits};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
+use web_time::Instant;
 
 pub const CMD_RESTRICTED: i32 = 928_130;
 pub const TITLE: &str = "Restricted Mode...";

@@ -6,6 +6,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+# Clocks that work in the web app too.
+web-time = "1"
 # Passwords of proxies.
 base64 = "0.23"
 # What the host of a terminal is told (nex-terminal).
