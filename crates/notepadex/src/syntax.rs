@@ -324,6 +324,15 @@ impl Parser {
         }
     }
 
+    /// About how many bytes it takes for a text of `len`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn weight(&self, len: usize) -> usize {
+        match self {
+            Parser::Tree { doc, .. } => doc.weight(),
+            Parser::Lexer(_) => len,
+        }
+    }
+
     fn set_text(&mut self, text: String) {
         match self {
             Parser::Tree { doc, .. } => doc.set_text(text),
@@ -746,21 +755,39 @@ impl Syntax {
         self.tabs.remove(&tab_id).map(|t| Box::new(t) as _)
     }
 
+    /// Takes the trees made in the background since, also of tabs that are
+    /// out of sight by now: nobody else asks for those. Whether some are
+    /// still being made.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn poll(&mut self) -> bool {
+        let mut pending = false;
+        for tab in self.tabs.values_mut() {
+            let parts = tab.parts.iter_mut().map(|p| &mut p.parser);
+            for parser in std::iter::once(&mut tab.parser).chain(parts) {
+                if let Parser::Tree { doc, .. } = parser {
+                    doc.poll();
+                    pending |= doc.pending();
+                }
+            }
+        }
+        pending
+    }
+
     /// About how many bytes the tree of a tab takes, whose text has `len`.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn weight(&self, tab_id: u64, len: usize) -> usize {
-        /// Bytes of a tree for each byte of code.
-        const TREE: usize = 10;
-        self.tabs.get(&tab_id).map_or(0, |t| match &t.parser {
-            _ if !t.parts.is_empty() => {
-                TREE * t
-                    .parts
-                    .iter()
-                    .map(|p| p.window.end - p.window.start)
+        self.tabs.get(&tab_id).map_or(0, |t| {
+            // (parts also stand in for a tree that is being made: it may be
+            // there by now)
+            let whole = match t.parser {
+                Parser::Lexer(_) if !t.parts.is_empty() => 0,
+                _ => t.parser.weight(len),
+            };
+            let parts = t.parts.iter();
+            whole
+                + parts
+                    .map(|p| p.parser.weight(p.window.end - p.window.start))
                     .sum::<usize>()
-            }
-            Parser::Tree { .. } => TREE * len,
-            Parser::Lexer(_) => len,
         })
     }
 

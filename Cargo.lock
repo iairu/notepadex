@@ -7251,6 +7251,7 @@ dependencies = [
  "flate2",
  "globset",
  "libc",
+ "lz4_flex",
  "lzma-rs",
  "nex-core",
  "nex-fence",

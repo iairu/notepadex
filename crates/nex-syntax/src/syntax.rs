@@ -63,6 +63,18 @@ pub fn drop_behind<T: Send + 'static>(what: T) {
     }
 }
 
+/// About how many bytes a tree takes. Measured: 60 to 145 for each node, the
+/// parts of it without a name included. What the text has to do with it
+/// differs far more, from 15 to 85 bytes for each of its bytes.
+fn tree_weight(config: &HighlightConfig, tree: &Tree) -> usize {
+    let node = match &*config.name {
+        // it keeps the state of its scanner with every token
+        "markdown" => 275,
+        _ => 100,
+    };
+    node * tree.root_node().descendant_count()
+}
+
 /// An injected language and its tree.
 type Injected = (Arc<HighlightConfig>, Tree);
 /// The language and the range (bytes of the document) of an injection.
@@ -176,6 +188,14 @@ impl DocSyntax {
 
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    /// About how many bytes the trees and the text take.
+    pub fn weight(&self) -> usize {
+        let injected = self.injected.values().flatten();
+        let trees = self.tree.iter().map(|t| (&self.config, t));
+        let trees = trees.chain(injected.map(|(c, t)| (c, t)));
+        trees.map(|(c, t)| tree_weight(c, t)).sum::<usize>() + self.text.capacity()
     }
 
     /// Whether the tree is not that of the text yet: a long parse goes on

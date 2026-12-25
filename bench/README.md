@@ -12,8 +12,10 @@ repository, `long files`, three copies of seven of the long documents, and
 `mixed`, 156 live logs, canvases, boards, drawings, pictures,
 tables, notebooks, short and long code files side by side, with the logs being
 written to meanwhile. These also go through the tabs, one a frame
-(`switching`). `memory_after_mb` is the memory right after that, and
-`memory_left_mb` what is left of it 6 seconds later.
+(`switching`).
+
+`memory_after_mb` is the memory right after all steps, and `memory_left_mb`
+what is left of it 6 seconds later.
 
 Two cases do what can make the window hang: `work` (1 MB of code with 13,000
 matches) and `large` (50 MB of text). They open the file, press Find Next 20
