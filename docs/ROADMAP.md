@@ -158,6 +158,7 @@ Principles:
   yesterday's and tomorrow's notes too. Daily Notes Settings chooses the folder, the name
   (a date picture, where `/` makes folders) and the template.
 - File > Scratchpad: one document that saves itself a moment after every change.
+- File > Quick Note: a shortcut that works in every program (Ctrl+Alt+Shift+M, can be changed or turned off) opens a small window; the note goes to the daily note, the Scratchpad or the tasks.
 - File > New from Template: a new document from a file of the templates folder (three
   examples to start with); Save as Template keeps the current document as one. Templates
   fill in `{{date}}`, `{{time}}`, `{{datetime}}`, `{{date:dddd d MMMM yyyy}}`,

@@ -46,6 +46,7 @@
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
@@ -123,6 +124,7 @@ mod plugin_popups;
 mod profiler;
 mod project;
 mod python_env;
+mod quick_note;
 mod raster;
 mod replace_files;
 #[cfg(unix)]

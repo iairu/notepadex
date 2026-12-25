@@ -165,6 +165,9 @@ zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
 # a StatusNotifierItem over D-Bus (ksni), so no GTK is needed.
 tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
+# File > Quick Note: a shortcut that works in every program (RegisterHotKey on
+# Windows, X11 on Linux; Wayland has none).
+global-hotkey = "0.11"
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"

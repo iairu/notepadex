@@ -601,7 +601,7 @@ fn change_doc(
 }
 
 /// Reads a note that is not open.
-fn load(path: &Path) -> Result<nex_core::Document, String> {
+pub(crate) fn load(path: &Path) -> Result<nex_core::Document, String> {
     if crate::platform::IS_WEB && !nex_core::fs::covers(path) {
         let text = crate::notes::read_text(path).ok_or("the note was not found")?;
         Ok(nex_core::Document::from_bytes(text.as_bytes()))
@@ -611,7 +611,7 @@ fn load(path: &Path) -> Result<nex_core::Document, String> {
 }
 
 /// Writes a note that is not open.
-fn save(app: &App, path: &Path, doc: &nex_core::Document) -> Result<(), String> {
+pub(crate) fn save(app: &App, path: &Path, doc: &nex_core::Document) -> Result<(), String> {
     if crate::cmdline::saving_forbidden(app) {
         return Err("NotepadEX was started with -fullReadOnlySavingForbidden".into());
     }
@@ -696,7 +696,7 @@ fn go(app: &mut App, e: &Entry) {
 }
 
 /// Adds a task to the end of the tasks file, or of the document `to`.
-fn add_task(app: &mut App, body: &str, to: Option<usize>) -> Result<String, String> {
+pub(crate) fn add_task(app: &mut App, body: &str, to: Option<usize>) -> Result<String, String> {
     let line = format!("- [ ] {body}");
     let path = app.todo.settings().tasks_file();
     let open = to.or_else(|| {
@@ -727,7 +727,7 @@ fn add_task(app: &mut App, body: &str, to: Option<usize>) -> Result<String, Stri
 }
 
 /// Adds `line` after the last task of the document, or at its end.
-fn append(doc: &mut nex_core::Document, line: &str) {
+pub(crate) fn append(doc: &mut nex_core::Document, line: &str) {
     let n = doc.len_lines();
     let last_task = (0..n)
         .rev()

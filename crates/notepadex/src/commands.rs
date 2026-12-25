@@ -322,6 +322,11 @@ impl App {
             crate::http_client::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::quick_note::handles(id) {
+            crate::quick_note::run(self, ctx, id);
+            return;
+        }
         if crate::notes::handles(id) {
             crate::notes::run(self, ctx, id);
             return;

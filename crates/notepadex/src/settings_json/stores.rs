@@ -189,6 +189,21 @@ pub const STORES: &[Store] = &[
         reload: |a, _| a.todo.reload_settings(),
         private: false,
     },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "quick_note",
+        window: "Quick Note Settings",
+        file: "quicknote.ini",
+        format: Format::Ini,
+        keys: &[
+            ("enabled", "enabled", Bool, "Open Quick Note with a shortcut that works in every program"),
+            ("shortcut", "shortcut", Text, "That shortcut: \"Ctrl+Alt+Shift+M\""),
+            ("target", "target", Kind::Words(crate::quick_note::Target::WORDS), "Where notes go; the last choice is kept"),
+            ("time", "time", Bool, "Write the time before a note in the daily note"),
+        ],
+        reload: |a, _| a.quick_note.reload_settings(),
+        private: false,
+    },
     Store {
         section: "web_clipper",
         window: "Web Clipper",
@@ -490,6 +505,7 @@ mod tests {
         has("agent", &agent.to_string());
         let ai = crate::ai_complete::Settings::default().to_json();
         has("ai_completion", &ai.to_string());
+        has("quick_note", &crate::quick_note::default_text());
         has("to_do", &crate::todo::default_text());
         has("log_viewer", &crate::log_viewer::default_text());
         has("dictation", &crate::dictation::default_text());
