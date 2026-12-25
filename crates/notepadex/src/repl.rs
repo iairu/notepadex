@@ -1284,7 +1284,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
         ctx.request_repaint();
     }
-    load_pictures(app, ctx);
+    if !app.is_locked() {
+        load_pictures(app, ctx);
+    }
 }
 
 /// The Notepad++ language of a notebook's cells.

@@ -38,6 +38,8 @@ pub struct LivePage {
     /// again, its pages in the browser go on.
     again: Option<(PathBuf, (u16, String))>,
     phones: Option<Phones>,
+    /// It goes on when NotepadEX is unlocked.
+    paused: bool,
 }
 
 /// Devices of the local network are let in.
@@ -73,6 +75,26 @@ impl LivePage {
         self.error = None;
         self.sent.clear();
         self.places.clear();
+    }
+
+    /// NotepadEX locks: the browser gets nothing more, and phones stay out
+    /// until they are let in again.
+    pub fn pause(&mut self) {
+        if self.is_on() {
+            self.stop();
+            self.paused = true;
+        }
+    }
+
+    /// The pages in the browser go on by themselves.
+    pub fn resume(&mut self) {
+        if !std::mem::take(&mut self.paused) {
+            return;
+        }
+        if let Some((folder, _)) = self.again.clone() {
+            // (it failed: as if it had been stopped)
+            let _ = self.start(&folder);
+        }
     }
 
     fn let_phones_in(&mut self, on: bool) {
