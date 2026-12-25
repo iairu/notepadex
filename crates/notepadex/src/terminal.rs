@@ -47,7 +47,10 @@ pub use desktop::{
     CONTAINER_STARTING,
 };
 #[cfg(test)]
-pub use desktop::{shown_restricted, shown_size, shown_text, start_shell, task_text, type_there};
+pub use desktop::{
+    shells, shown_restricted, shown_shell, shown_size, shown_text, start_shell, task_text,
+    type_into, type_there,
+};
 #[cfg(not(target_arch = "wasm32"))]
 pub use integration::dir as scripts;
 #[cfg(not(target_arch = "wasm32"))]

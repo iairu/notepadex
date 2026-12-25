@@ -365,6 +365,33 @@ pub fn type_there(app: &mut App, text: &str) {
     pane.session.write(text.as_bytes());
 }
 
+/// The shells that run and go on without NotepadEX, by their hosts.
+#[cfg(test)]
+pub fn shells(app: &mut App) -> Vec<String> {
+    let panes = app.terminal.panes.values_mut();
+    let running = panes.filter_map(|p| match p.session.exited() {
+        true => None,
+        false => Some(p.session.kept()?.to_owned()),
+    });
+    running.collect()
+}
+
+/// The one of them that is typed in.
+#[cfg(test)]
+pub fn shown_shell(app: &mut App) -> Option<String> {
+    let (_, pane) = app.terminal.active_shell()?;
+    (!pane.session.exited()).then(|| pane.session.kept().map(str::to_owned))?
+}
+
+/// Types `text` into the shell of `host`.
+#[cfg(test)]
+pub fn type_into(app: &mut App, host: &str, text: &str) {
+    let mut panes = app.terminal.panes.values_mut();
+    if let Some(p) = panes.find(|p| p.session.kept() == Some(host)) {
+        p.session.write(text.as_bytes());
+    }
+}
+
 /// The terminal shown: its text, the rows above the screen too.
 #[cfg(test)]
 pub fn shown_text(app: &mut App) -> String {

@@ -178,6 +178,8 @@ fn put(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
     let mut f = o.open(&part)?;
     f.write_all(bytes)?;
+    // else a power cut may leave it empty under its new name
+    f.sync_all()?;
     drop(f);
     std::fs::rename(&part, path)
 }

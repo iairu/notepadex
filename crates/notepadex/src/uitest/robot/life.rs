@@ -97,6 +97,8 @@ pub fn run() {
         // (else it is back a little later)
         super::server::reachable(&dir, true);
     }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    let shells = super::shells::left(&dir).unwrap_or_else(|what| fail(&what));
     let mut ui = start(life);
     let old = life
         .checked_sub(1)
@@ -115,6 +117,10 @@ pub fn run() {
     ui.on_frame = Some(|app| journal(|j| j.look(app)));
 
     let mut robot = Robot { ui, life, dir };
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    if let Err(what) = super::shells::back(&mut robot.ui, &shells) {
+        fail(&what);
+    }
     if only_looks {
         robot.arrived(true);
     }
@@ -192,6 +198,8 @@ impl Robot {
         if let Some(wrong) = before.wrong(&mut self.ui, step) {
             fail(&format!("{wrong}\nafter {step:?}"));
         }
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        super::shells::note(&mut self.ui);
     }
 
     /// Unsaved text has to be stored some time after the last key, and what
@@ -220,6 +228,10 @@ impl Robot {
             fail(&format!(
                 "not saved: {name} counts as saved with {text}, which is not in the file"
             ));
+        }
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if let Err(what) = super::shells::all_named(&mut self.ui) {
+            fail(&what);
         }
         self.arrived(false);
     }

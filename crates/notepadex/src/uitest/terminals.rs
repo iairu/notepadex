@@ -5,8 +5,8 @@ use egui::vec2;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-const HOST: &str = "NOTEPADEX_TEST_HOST";
-const ARGS: &str = "uitest::terminals::host --exact --nocapture --include-ignored";
+pub(super) const HOST: &str = "NOTEPADEX_TEST_HOST";
+pub(super) const ARGS: &str = "uitest::terminals::host --exact --nocapture --include-ignored";
 
 /// Not a test: the process that holds a terminal in the others.
 #[test]

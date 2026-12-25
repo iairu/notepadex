@@ -65,6 +65,12 @@ pub enum Step {
     Reachable(bool),
     /// Every answer of the server takes so many milliseconds.
     Slow(u64),
+    /// A new shell in the terminal.
+    Shell,
+    /// A line typed into the shell shown.
+    ShellSays(String),
+    /// A command of the terminal, by its number.
+    ShellEntry(i32),
     /// Undoes up to so many edits and does them again.
     UndoRedo(u32),
     Wait(f32),
@@ -348,6 +354,10 @@ fn other_programs(ui: &mut Ui, rng: &mut Rng) -> Step {
     if is_debugging(ui) && !one_in(rng, 3) {
         let (_, entry) = *pick(rng, crate::debugger::COMMANDS);
         return Step::Debugger(entry.into());
+    }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    if one_in(rng, 4) {
+        return super::shells::choose(ui, rng);
     }
     match rng.below(20) {
         0..=2 => Step::Task(pick(rng, TASK_LABELS).to_string()),
@@ -709,6 +719,12 @@ pub fn perform(ui: &mut Ui, step: &Step) {
         | Step::RemoteFolder
         | Step::Reachable(_)
         | Step::Slow(_) => server_step(ui, step),
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        Step::Shell => super::shells::start(ui),
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        Step::ShellSays(line) => super::shells::says(ui, line),
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        Step::ShellEntry(id) => super::shells::entry(ui, *id),
         Step::UndoRedo(times) => {
             let mut undone = 0;
             for _ in 0..*times {
