@@ -361,6 +361,8 @@ pub struct App {
     pub notes: crate::notes::Notes,
     /// File > Export Markdown and Import as Markdown (crate::convert_ui).
     pub convert: crate::convert_ui::ConvertUi,
+    /// File > Publish Notes as Website (crate::publish).
+    pub publish: crate::publish::Publish,
     /// File > Print's dialog on macOS and Linux (crate::print_ui).
     pub print_ui: crate::print_ui::PrintUi,
     /// File > Open from Server (SFTP) (crate::sftp; desktop only).
@@ -1003,6 +1005,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::publish::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::print_ui::palette_entries() {
         out.push(Entry {
             label,
@@ -1281,6 +1289,9 @@ impl App {
         for (title, id) in crate::convert_ui::palette_entries() {
             command_titles.insert(id, title);
         }
+        for (title, id) in crate::publish::palette_entries() {
+            command_titles.insert(id, title);
+        }
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SESSIONS,
             crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
@@ -1493,6 +1504,7 @@ impl App {
             editor_font: Default::default(),
             editor_font_base: None,
             convert: Default::default(),
+            publish: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
             closed_unsaved: Default::default(),
@@ -5336,6 +5348,7 @@ impl App {
         part("wrap_column", || crate::wrap_column::frame(self, &ctx));
         part("print_ui", || crate::print_ui::frame(self, &ctx));
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
+        part("publish", || crate::publish::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("ssh_trust", || crate::ssh_trust::frame(self, &ctx));

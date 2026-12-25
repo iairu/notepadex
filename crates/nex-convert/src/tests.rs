@@ -275,3 +275,21 @@ fn tables_in_tables_of_a_formula() {
     );
     import(html.as_bytes(), Format::Html).unwrap();
 }
+
+#[test]
+fn notes_keep_their_links() {
+    let md = "[[A b#C|text]] ![[p.png|20]]\n\n| x |\n| - |\n| [[T\\|t]] |\n\n> [!tip] One\n> two\n> three\n";
+    let doc = crate::markdown::read_notes(md);
+    let shown = format!("{:?}", doc.blocks);
+    for has in [
+        "nex-wiki:A%20b%23C\"",
+        "nex-wiki:p%2Epng",
+        "nex-wiki:T\"",
+        "Text(\"[!tip] One\"), Break, Text(\"two three\")",
+    ] {
+        assert!(shown.contains(has), "{has}: {shown}");
+    }
+    let plain = format!("{:?}", crate::markdown::read(md).blocks);
+    assert!(plain.contains("Text(\"text \")"), "{plain}");
+    assert!(plain.contains("[!tip] One two three"), "{plain}");
+}
