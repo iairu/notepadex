@@ -175,7 +175,7 @@ portable-pty = "0.9"
 trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other
 # programs.
-notify = "8"
+notify = "9.0.1"
 # The image viewer: TIFF and TGA, on the desktop only (the web app keeps
 # to the common formats, to stay small).
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }

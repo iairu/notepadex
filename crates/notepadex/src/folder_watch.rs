@@ -39,11 +39,7 @@ pub struct FolderWatch {
     /// The roots being watched (or being set up to be).
     roots: Vec<PathBuf>,
     #[cfg(not(target_arch = "wasm32"))]
-    watcher: Option<notify::RecommendedWatcher>,
-    /// The watcher being made on a thread: watching a big tree recursively
-    /// walks it (inotify), which must not hold the window.
-    #[cfg(not(target_arch = "wasm32"))]
-    pending: Option<std::sync::mpsc::Receiver<Option<notify::RecommendedWatcher>>>,
+    watched: Vec<crate::disk_watch::Subscription>,
     /// Set by the watcher's thread when something under a root changed.
     changed: Arc<AtomicBool>,
     /// The files that changed, and whether each is new, for the language
@@ -69,7 +65,8 @@ impl FolderWatch {
     /// Whether the disk is being watched.
     pub fn watching(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
-        let watching = self.watcher.is_some();
+        let watching = !self.watched.is_empty()
+            && (self.watched.iter()).all(|w| w.state() == crate::disk_watch::State::On);
         #[cfg(target_arch = "wasm32")]
         let watching = false;
         watching
@@ -98,19 +95,6 @@ impl FolderWatch {
             );
             self.start(ctx);
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(rx) = &self.pending {
-            match rx.try_recv() {
-                Ok(w) => {
-                    self.watcher = w;
-                    self.pending = None;
-                    // what changed while it was being set up
-                    self.listings.clear();
-                }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.pending = None,
-                Err(std::sync::mpsc::TryRecvError::Empty) => {}
-            }
-        }
         let changed = self.changed.swap(false, Ordering::AcqRel);
         if changed {
             self.listings.clear();
@@ -130,29 +114,19 @@ impl FolderWatch {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn start(&mut self, ctx: &egui::Context) {
-        self.watcher = None;
-        self.pending = None;
-        if self.roots.is_empty() {
-            return;
+        self.watched.clear();
+        for root in &self.roots {
+            // a remote folder's stand-in is not where its files change
+            if nex_core::ssh::locate(root).is_some() {
+                continue;
+            }
+            let (changed, files) = (self.changed.clone(), self.files.clone());
+            let ctx = ctx.clone();
+            // documents are known by their real path: so should changes be
+            let on_event = move |event: &notify::Event| note(event, &changed, &files, &ctx);
+            self.watched
+                .push(crate::disk_watch::subscribe_real(root, on_event));
         }
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.pending = Some(rx);
-        // a remote folder's stand-in is not where its files change
-        let roots: Vec<PathBuf> = self
-            .roots
-            .iter()
-            .filter(|r| nex_core::ssh::locate(r).is_none())
-            .cloned()
-            .collect();
-        if roots.is_empty() {
-            return;
-        }
-        let changed = self.changed.clone();
-        let files = self.files.clone();
-        let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(make_watcher(&roots, changed, files, ctx));
-        });
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -234,49 +208,19 @@ fn note_files(files: &Changes, event: &notify::Event, ctx: &egui::Context) {
     }
 }
 
+/// Takes in a change on disk, on the watcher's thread.
 #[cfg(not(target_arch = "wasm32"))]
-fn make_watcher(
-    roots: &[PathBuf],
-    changed: Arc<AtomicBool>,
-    files: Changes,
-    ctx: egui::Context,
-) -> Option<notify::RecommendedWatcher> {
-    use notify::{EventKind, RecursiveMode, Watcher};
-    // following links would walk folders that link to each other over and
-    // over; what they lead to is listed again every 30 seconds
-    let config = notify::Config::default().with_follow_symlinks(false);
-    let changes = move |res: notify::Result<notify::Event>| {
-        let Ok(event) = res else {
-            // an overflow: something changed, but not said what
-            changed.store(true, Ordering::Release);
-            ctx.request_repaint();
-            return;
-        };
-        if matches!(event.kind, EventKind::Access(_)) {
-            return;
-        }
-        note_files(&files, &event, &ctx);
-        // contents only: the tree shows names, not what files hold
-        if matches!(
-            event.kind,
-            EventKind::Modify(notify::event::ModifyKind::Data(_))
-        ) {
-            return;
-        }
-        if event.need_rescan() || event.paths.iter().any(|p| shows(p)) {
-            changed.store(true, Ordering::Release);
-            ctx.request_repaint();
-        }
-    };
-    let mut watcher = notify::RecommendedWatcher::new(changes, config).ok()?;
-    let mut any = false;
-    for root in roots {
-        // documents are known by their real path: so should changes be
-        let real = std::fs::canonicalize(root).ok().filter(|_| cfg!(unix));
-        let root = real.as_deref().unwrap_or(root);
-        any |= watcher.watch(root, RecursiveMode::Recursive).is_ok();
+fn note(event: &notify::Event, changed: &AtomicBool, files: &Changes, ctx: &egui::Context) {
+    use notify::event::{EventKind, ModifyKind};
+    note_files(files, event, ctx);
+    // contents only: the tree shows names, not what files hold
+    if matches!(event.kind, EventKind::Modify(ModifyKind::Data(_))) {
+        return;
     }
-    any.then_some(watcher)
+    if event.need_rescan() || event.paths.iter().any(|p| shows(p)) {
+        changed.store(true, Ordering::Release);
+        ctx.request_repaint();
+    }
 }
 
 #[cfg(test)]
@@ -340,6 +284,9 @@ mod tests {
             watch.sync(&ctx, std::slice::from_ref(&dir));
         }
         assert!(watch.watching());
+        // (that it watches now counts as a change)
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        watch.sync(&ctx, std::slice::from_ref(&dir));
         assert!(watch.list(&ctx, &dir).unwrap().is_empty());
         std::fs::write(dir.join("new.txt"), "").unwrap();
         let start = std::time::Instant::now();
