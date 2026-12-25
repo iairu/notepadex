@@ -52,7 +52,7 @@ The code connects to no site unless you allow it. When it tries, a notice names 
 
 - The way out is a proxy that NotepadEX runs, and the usual variables (`HTTPS_PROXY`) point to it. A program that does not know them, such as Java, reaches no site, also not an allowed one. The sites are not decrypted.
 - This computer stays reachable, so that servers, debuggers and notebooks work. A database or another proxy that runs here can be used by the code.
-- **Linux:** needs Linux 5.14 or later. UDP is closed. Before Linux 6.7 a program that means harm can get around the limit, and the window says so. A server that detaches itself, such as the Gradle daemon, may be refused connections.
+- **Linux:** needs Linux 5.13 or later. UDP is closed. Before Linux 6.7 a program that means harm can get around the limit, and the window says so. A server that detaches itself, such as the Gradle daemon, may be refused connections.
 - If sites cannot be limited on a computer, code of folders you do not trust still runs with its files limited. A project you chose yourself does not run until you pick "Any site".
 
 ### Terminals and notebooks
