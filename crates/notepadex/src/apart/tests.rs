@@ -66,22 +66,22 @@ fn pictures_are_the_same_from_the_process() {
     }
 }
 
+/// A picture that crashes its reader, as one made to do so would.
+const ENDS_IT: &[u8] = b"ends the process";
+
+pub(super) fn end_if_asked(bytes: &[u8]) {
+    if bytes == ENDS_IT {
+        std::process::abort();
+    }
+}
+
 #[test]
 fn a_picture_that_ends_the_process_is_only_not_read() {
     let good = png(20);
-    // groups in groups, until the stack is full
-    let deep = 400_000;
-    let bad = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">{}{}</svg>"#,
-        "<g>".repeat(deep),
-        "</g>".repeat(deep)
-    );
     std::thread::scope(|s| {
         for _ in 0..3 {
             s.spawn(|| {
-                let e = read(bad.as_bytes(), How::svg(Scale::Times(1.0)))
-                    .err()
-                    .unwrap();
+                let e = read(ENDS_IT, How::whole()).err().unwrap();
                 assert!(e.contains("reading it failed"), "{e}");
             });
             s.spawn(|| assert!(read(&good, How::whole()).is_ok()));

@@ -38,7 +38,7 @@ pub enum Ask {
     Extras(usize),
     /// What has to go to the end of the file for a change.
     Change {
-        change: Change,
+        change: Box<Change>,
         by: By,
         /// The fonts that come with it.
         fonts: Vec<Font>,
@@ -287,7 +287,7 @@ impl Doc {
             let mut bytes = Vec::new();
             let list = fonts.iter().map(|f| pack(f, &mut bytes)).collect();
             let ask = Ask::Change {
-                change: change.clone(),
+                change: Box::new(change.clone()),
                 by: by.clone(),
                 fonts: list,
             };

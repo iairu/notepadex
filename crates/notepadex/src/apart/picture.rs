@@ -108,7 +108,6 @@ impl Image {
     }
 
     /// To go on working with it.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn into_rgba(self) -> Option<image::RgbaImage> {
         let [w, h] = self.shape.size;
         image::RgbaImage::from_raw(w, h, self.pixels).filter(|_| !self.shape.premultiplied)
@@ -193,6 +192,7 @@ pub(super) fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
 // ----- the fonts of SVG pictures -----------------------------------------------
 
 const LOADED: u8 = 0;
+#[cfg(not(target_arch = "wasm32"))]
 const LACKING: u8 = 1;
 const MISSED: u8 = 2;
 static FONTS: AtomicU8 = AtomicU8::new(LOADED);

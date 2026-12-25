@@ -205,6 +205,11 @@ jobs:
           components: rust-analyzer
       - name: Try the fence with real programs
         run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check
+      # The process that reads pictures and PDFs (crates/nex-cell/tests/cell.rs):
+      # it tries everything it must not be able to do.
+      - name: Try the locked-down process
+        if: ${{ !cancelled() }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-cell
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change

@@ -101,6 +101,8 @@ pub(super) fn serve(fonts: bool) -> i32 {
         let (shelf, busy) = (shelf.clone(), busy.clone());
         busy.fetch_add(1, Ordering::Relaxed);
         let work = move || {
+            #[cfg(test)]
+            super::tests::end_if_asked(&bytes);
             let (answer, bytes) = answer(&shelf, ask, bytes);
             // (written in one piece: the lock is held)
             let mut out = io::stdout().lock();
@@ -288,9 +290,11 @@ impl Link {
 
 // ----- pictures ----------------------------------------------------------------
 
-/// The processes for pictures, without and with fonts, and when they were
-/// last asked.
-static SHARED: [Mutex<Option<(Arc<Link>, Instant)>>; 2] = [const { Mutex::new(None) }; 2];
+/// A process for pictures, if there is one, and when it was last asked.
+type Shared = Mutex<Option<(Arc<Link>, Instant)>>;
+
+/// The processes without and with fonts.
+static SHARED: [Shared; 2] = [const { Mutex::new(None) }; 2];
 
 /// The process that reads pictures, started when there is none.
 fn shared(fonts: bool) -> Result<Arc<Link>, String> {
