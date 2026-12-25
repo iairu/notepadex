@@ -1,5 +1,6 @@
 //! What the participants send each other, and its form in bytes.
 
+use crate::members::{Entry, Key, Proof, State};
 use nex_core::clock::{Global, Lamport};
 use nex_core::text::{self, EditOperation, FullOffset, ReplicaId};
 use serde::{Deserialize, Serialize};
@@ -296,6 +297,17 @@ pub struct Keys {
     pub seal: [u8; 16],
 }
 
+/// Somebody who asks to be let into a channel.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Applicant {
+    pub id: KnockId,
+    /// The name they gave.
+    pub name: String,
+    pub key: Key,
+    /// They see the same one ([`crate::members::code`]).
+    pub code: String,
+}
+
 /// From a participant to the hub.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ToHub {
@@ -333,6 +345,13 @@ pub enum ToHub {
     Watch,
     /// What the participant types in it.
     Type(Vec<u8>),
+    // of channels whose members have keys of their own
+    /// Before Hello: who this is.
+    Prove(Proof),
+    /// What this member knows of the others.
+    Know(State),
+    /// Lets in somebody who waits for it, or sends them away.
+    Admit(KnockId, Option<Entry>),
 }
 
 /// From the hub to a participant.
@@ -389,6 +408,14 @@ pub enum ToPeer {
     /// To the one who shares only: all who wait to be let in, with the
     /// names they gave, the first one first.
     Knocks(Vec<(KnockId, String)>),
+    // of channels whose members have keys of their own
+    /// What is known of the members. The first one has the proof that the
+    /// hub is one, and comes before Welcome.
+    Know(Option<Proof>, State),
+    /// The keys of those who are there.
+    Who(Vec<(PersonId, Key)>),
+    /// All who wait to be let in: any member can do that.
+    Asking(Vec<Applicant>),
 }
 
 pub fn encode<T: Serialize>(message: &T) -> Vec<u8> {
