@@ -1040,8 +1040,11 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .insert("IDC_LIST_DLGTITLE".to_string(), titles);
     let page_state = &mut d.preference_pages[page];
     if title == crate::window_prefs::GENERAL {
-        fill_font_names(page_state);
+        fill_font_names(page_state, ctx);
         crate::native_lang::fill_combo(page_state);
+    }
+    if title == crate::font_prefs::PAGE {
+        crate::font_prefs::sync_fonts(page_state, &app.syntax.editor_font(), ctx);
     }
     crate::prefs::sync_page(title, page_state);
     crate::file_prefs::update_enabled(page_state, title);
@@ -1054,6 +1057,16 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut page_events = dialog::DialogEvents::default();
     let mut reset_to = None;
+    let previews = (title == crate::font_prefs::PAGE).then(|| {
+        crate::font_preview::Preview::new(
+            ctx,
+            &app.syntax,
+            &app.theme,
+            &app.extensions.store,
+            app.settings.font_style,
+            app.editor_font_base,
+        )
+    });
     let page_height = dialog::size_px(sub).y;
     let query = crate::prefs_window::query(&d.preferences);
     let hits = preference_hits(&query);
@@ -1084,6 +1097,9 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         &json_hits,
         |ui, origin, reveal| {
             page_events = dialog::show_controls(ui, sub, origin, page_state, &visible);
+            if let Some(p) = &previews {
+                p.show(ui, sub, origin);
+            }
             mark_settings(ui, sub, origin, &marked, reveal, &visible);
             if title == crate::window_prefs::DARK_MODE {
                 reset_to = reset_menu(ui, sub, origin, page_state);
@@ -1120,22 +1136,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         crate::window_prefs::GENERAL
             if page_events.changed.as_deref() == Some("IDC_COMBO_DIALOG_FONT_NAME") =>
         {
-            let i = page_state
-                .selected
-                .get("IDC_COMBO_DIALOG_FONT_NAME")
-                .copied()
-                .unwrap_or(0);
-            let name = page_state
-                .items
-                .get("IDC_COMBO_DIALOG_FONT_NAME")
-                .and_then(|items| items.get(i))
-                .cloned()
-                .unwrap_or_default();
-            let name = if name == crate::window_prefs::BUILT_IN_FONT {
-                String::new()
-            } else {
-                name
-            };
+            let name = crate::font_prefs::picked(page_state, crate::window_prefs::FONT_LIST);
             page_state.set_text(crate::window_prefs::FONT_CHOSEN, name);
         }
         _ => {}
@@ -1255,24 +1256,11 @@ fn reset_menu(
     picked
 }
 
-/// General > Dialog Font > Name: the fonts of the system, sorted, once
-/// they are known, after the built-in font; the chosen one selected.
-fn fill_font_names(page: &mut DialogState) {
-    const LIST: &str = "IDC_COMBO_DIALOG_FONT_NAME";
-    if page.items.get(LIST).is_some_and(|i| !i.is_empty()) {
-        return;
-    }
-    let Some(names) = crate::window_prefs::system_fonts::names() else {
-        return;
-    };
+/// General > Dialog Font > Name: the built-in font, then those installed,
+/// once they are known; the chosen one selected.
+fn fill_font_names(page: &mut DialogState, ctx: &egui::Context) {
     let chosen = page.text(crate::window_prefs::FONT_CHOSEN).to_string();
-    // first, the font NotepadEX draws with when none is chosen
-    let mut list: Vec<&str> = vec![crate::window_prefs::BUILT_IN_FONT];
-    list.extend(names.iter().map(|s| s.as_str()));
-    let names = list;
-    let sel = names.iter().position(|n| *n == chosen).unwrap_or(0);
-    page.set_items(LIST, &names);
-    page.selected.insert(LIST.to_string(), sel);
+    crate::font_prefs::fill(page, crate::window_prefs::FONT_LIST, &chosen, ctx);
 }
 
 fn show_generic(app: &mut App, ctx: &egui::Context) {

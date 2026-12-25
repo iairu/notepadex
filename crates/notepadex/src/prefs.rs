@@ -188,6 +188,8 @@ pub const COMPUTED: &[&str] = &[
     crate::integrations::COMPUTED[2],
     crate::integrations::COMPUTED[3],
     crate::font_prefs::STATUS,
+    crate::font_prefs::EDITOR,
+    crate::font_prefs::INSTALLED,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],

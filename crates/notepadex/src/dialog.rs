@@ -243,7 +243,7 @@ pub fn size_px(dlg: &Dialog) -> egui::Vec2 {
     )
 }
 
-fn rect_px(origin: Pos2, c: &Control) -> Rect {
+pub fn rect_px(origin: Pos2, c: &Control) -> Rect {
     Rect::from_min_size(
         pos2(
             origin.x + (c.x as f32 * DLU_X).round(),
@@ -663,7 +663,17 @@ pub fn show_controls(
                     c.id,
                     state.items.get(&k).cloned().unwrap_or_default(),
                 );
-                if c.has_style("CBS_DROPDOWNLIST") {
+                if crate::font_picker::is_font_list(&k) {
+                    let mut sel = state.selected.get(&k).copied().unwrap_or(0);
+                    let first = (k == crate::font_prefs::EDITOR)
+                        .then_some(crate::installed_fonts::Kind::Mono);
+                    let salt = (dlg.name.as_str(), k.as_str());
+                    let label = name_of_field.take();
+                    if crate::font_picker::combo(ui, salt, r, label, &items, &mut sel, first) {
+                        events.changed = Some(k.clone());
+                    }
+                    state.selected.insert(k, sel);
+                } else if c.has_style("CBS_DROPDOWNLIST") {
                     let mut sel = state.selected.get(&k).copied().unwrap_or(0);
                     let current = items.get(sel).cloned().unwrap_or_default();
                     let name = name_of_field.take();

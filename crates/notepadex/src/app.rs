@@ -4583,8 +4583,8 @@ impl App {
         self.syntax
             .sync_theme(self.extensions.store.theme(), &self.theme);
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
-        let font = self.syntax.editor_font();
         let fonts = crate::font_prefs::read(self);
+        let font = fonts.spec(self.syntax.editor_font());
         // "Enable smooth font" asks for the opposite
         let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
         let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
@@ -4597,6 +4597,8 @@ impl App {
             custom: self.editor_font.ready(),
             snap: sharp,
             split_at_caret: fonts.split_at_caret,
+            spacing: fonts.spacing,
+            line_height: fonts.line_height,
             ..font.style
         };
 

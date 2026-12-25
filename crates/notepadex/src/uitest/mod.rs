@@ -24,6 +24,7 @@
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
+//! - `fonts` picks the font of the editor from the list, and types to find it.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `leaks` does things again and again, and looks at what is left behind.
@@ -93,6 +94,7 @@ mod driver;
 mod fields;
 mod find_files;
 mod folders;
+mod fonts;
 mod graph;
 mod help;
 #[cfg(unix)]

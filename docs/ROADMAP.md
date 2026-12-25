@@ -204,7 +204,9 @@ local time for Insert Date Time, zoom with Ctrl+Plus/Minus and Ctrl+mouse wheel,
 Above/Below (Ctrl+Alt+Up/Down), Go Back/Forward (Alt+Left/Right), the editor drawn in the
 Style Configurator's font (name, size, bold, italic), `.editorconfig` settings applied to
 the files they cover, and the large-file limits of Preferences > Performance.
-Preferences > Fonts sets programming ligatures, OpenType features, a list of fallback fonts,
+Preferences > Fonts sets an editor font for every theme (size, weight, line height, letter
+spacing), previewed in light and dark, from a list that shows each font in its own letters
+and is searched by typing and filtered by kind. It also sets programming ligatures, OpenType features, a list of fallback fonts,
 colour emoji and text fitted to the pixels of the screen at any display scale.
 
 ### M3: syntax highlighting (done)
