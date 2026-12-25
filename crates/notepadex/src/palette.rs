@@ -234,62 +234,190 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
 /// (case-insensitive, spaces in the query are ignored). Returns a score
 /// (higher is better) and the matched char indices.
 pub fn fuzzy(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
-    let q: Vec<char> = query
-        .chars()
-        .filter(|c| !c.is_whitespace())
-        .flat_map(char::to_lowercase)
-        .collect();
-    if q.is_empty() {
-        return Some((0, Vec::new()));
-    }
-    let t: Vec<char> = text.chars().collect();
-    let lower: Vec<char> = t
-        .iter()
-        .map(|c| c.to_lowercase().next().unwrap_or(*c))
-        .collect();
-    let word_start = |i: usize| {
-        i == 0 || !t[i - 1].is_alphanumeric() || (t[i].is_uppercase() && t[i - 1].is_lowercase())
-    };
+    let mut f = Fuzzy::new(query);
+    f.score(text).map(|score| (score, f.best))
+}
 
-    // Try each possible start and keep the best greedy alignment.
-    let mut best: Option<(i32, Vec<usize>)> = None;
-    for start in (0..lower.len()).filter(|&i| lower[i] == q[0]) {
-        let mut positions = Vec::with_capacity(q.len());
-        let mut score = 0;
-        let mut at = start;
-        let mut ok = true;
-        for (qi, &qc) in q.iter().enumerate() {
-            // prefer a word start for this character when one exists ahead
-            let from = if qi == 0 { start } else { at + 1 };
-            let next_adjacent = (qi > 0 && from < lower.len() && lower[from] == qc).then_some(from);
-            let found = next_adjacent
-                .or_else(|| (from..lower.len()).find(|&i| lower[i] == qc && word_start(i)))
-                .or_else(|| (from..lower.len()).find(|&i| lower[i] == qc));
-            let Some(i) = found else {
-                ok = false;
-                break;
-            };
-            score += 1;
-            if qi > 0 && i == at + 1 {
-                score += 5; // consecutive characters
-            }
-            if word_start(i) {
-                score += 3;
-            }
-            if qi == 0 && i == 0 {
-                score += 2;
-            }
-            positions.push(i);
-            at = i;
-        }
-        if ok {
-            score -= (positions[positions.len() - 1] - positions[0]) as i32 / 8;
-            if best.as_ref().is_none_or(|(s, _)| score > *s) {
-                best = Some((score, positions));
-            }
+/// [`fuzzy`] of one query on many texts.
+struct Fuzzy {
+    query: Vec<char>,
+    /// The query in bytes, when it is ASCII.
+    ascii: Option<Vec<u8>>,
+    /// Of the text at hand: its chars, in lower case, and whether a word
+    /// starts at each.
+    lower: Vec<char>,
+    starts: Vec<bool>,
+    /// The chars matched in the alignment tried, and in the best one.
+    tried: Vec<usize>,
+    best: Vec<usize>,
+}
+
+impl Fuzzy {
+    fn new(query: &str) -> Fuzzy {
+        let query: Vec<char> = query
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .flat_map(char::to_lowercase)
+            .collect();
+        Fuzzy {
+            ascii: (query.iter().all(char::is_ascii))
+                .then(|| query.iter().map(|c| *c as u8).collect()),
+            query,
+            lower: Vec::new(),
+            starts: Vec::new(),
+            tried: Vec::new(),
+            best: Vec::new(),
         }
     }
-    best
+
+    /// Whether `text` cannot match, told quickly.
+    fn misses(&self, text: &str) -> bool {
+        let Some(query) = self.ascii.as_ref().filter(|_| text.is_ascii()) else {
+            return false;
+        };
+        let mut rest = text.bytes().map(|b| b.to_ascii_lowercase());
+        !query.iter().all(|q| rest.any(|b| b == *q))
+    }
+
+    /// The score of `text`; the chars matched are in `best` then.
+    fn score(&mut self, text: &str) -> Option<i32> {
+        self.best.clear();
+        if self.query.is_empty() {
+            return Some(0);
+        }
+        if self.misses(text) {
+            return None;
+        }
+        let (q, lower, starts) = (&self.query, &mut self.lower, &mut self.starts);
+        lower.clear();
+        starts.clear();
+        let mut before: Option<char> = None;
+        for c in text.chars() {
+            lower.push(c.to_lowercase().next().unwrap_or(c));
+            starts
+                .push(before.is_none_or(|b| {
+                    !b.is_alphanumeric() || (c.is_uppercase() && b.is_lowercase())
+                }));
+            before = Some(c);
+        }
+
+        // Try each possible start and keep the best greedy alignment.
+        let mut best: Option<i32> = None;
+        for start in (0..lower.len()).filter(|&i| lower[i] == q[0]) {
+            self.tried.clear();
+            let mut score = 0;
+            let mut at = start;
+            let mut ok = true;
+            for (qi, &qc) in q.iter().enumerate() {
+                // prefer a word start for this character when one exists ahead
+                let from = if qi == 0 { start } else { at + 1 };
+                let next_adjacent =
+                    (qi > 0 && from < lower.len() && lower[from] == qc).then_some(from);
+                let found = next_adjacent
+                    .or_else(|| (from..lower.len()).find(|&i| lower[i] == qc && starts[i]))
+                    .or_else(|| (from..lower.len()).find(|&i| lower[i] == qc));
+                let Some(i) = found else {
+                    ok = false;
+                    break;
+                };
+                score += 1;
+                if qi > 0 && i == at + 1 {
+                    score += 5; // consecutive characters
+                }
+                if starts[i] {
+                    score += 3;
+                }
+                if qi == 0 && i == 0 {
+                    score += 2;
+                }
+                self.tried.push(i);
+                at = i;
+            }
+            if ok {
+                score -= (at - self.tried[0]) as i32 / 8;
+                if best.is_none_or(|s| score > s) {
+                    best = Some(score);
+                    std::mem::swap(&mut self.best, &mut self.tried);
+                }
+            }
+        }
+        best
+    }
+
+    /// The score of a file, and the chars of its name matched. Matches in
+    /// the file name count most.
+    fn file(&mut self, f: &FileEntry) -> Option<i32> {
+        if self.misses(&f.rel) {
+            return None;
+        }
+        let name = f.rel.rfind('/').map_or(0, |i| i + 1);
+        if let Some(score) = self.score(&f.rel[name..]) {
+            return Some(score + 10);
+        }
+        let score = self.score(&f.rel)?;
+        // matched over the path: mark what fell in the name
+        self.best.retain(|&c| c >= f.name_at);
+        self.best.iter_mut().for_each(|c| *c -= f.name_at);
+        Some(score)
+    }
+}
+
+/// The best `most` files for `q`: the best score first, then the shorter
+/// path, then the path itself (with nothing typed: the first files).
+fn best_files(files: &[FileEntry], q: &str, most: usize) -> Vec<usize> {
+    if q.is_empty() {
+        return (0..files.len().min(most)).collect();
+    }
+    let best_of = |from: usize, files: &[FileEntry]| {
+        let mut fuzzy = Fuzzy::new(q);
+        let mut found: Vec<(i32, usize)> = files
+            .iter()
+            .enumerate()
+            .filter_map(|(i, f)| Some((fuzzy.file(f)?, from + i)))
+            .collect();
+        keep_best(&mut found, most, |i| &files[i - from].rel);
+        found
+    };
+    // a big project is matched on every core: this is done at each key
+    #[cfg(not(target_arch = "wasm32"))]
+    let mut found: Vec<(i32, usize)> = {
+        const FEW: usize = 5_000;
+        let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+        let part = files.len().div_ceil(cores).max(FEW);
+        std::thread::scope(|s| {
+            let best_of = &best_of;
+            let mut parts = files.chunks(part).enumerate();
+            let first = parts.next();
+            let others: Vec<_> = parts
+                .map(|(n, files)| s.spawn(move || best_of(n * part, files)))
+                .collect();
+            let mut found = first.map_or_else(Vec::new, |(_, files)| best_of(0, files));
+            for o in others {
+                found.extend(o.join().unwrap_or_default());
+            }
+            found
+        })
+    };
+    #[cfg(target_arch = "wasm32")]
+    let mut found = best_of(0, files);
+    keep_best(&mut found, most, |i| &files[i].rel);
+    found.into_iter().map(|(_, i)| i).collect()
+}
+
+/// Leaves the best `most` of `found` (scores and files), in order.
+fn keep_best<'a>(found: &mut Vec<(i32, usize)>, most: usize, rel: impl Fn(usize) -> &'a String) {
+    let order = |a: &(i32, usize), b: &(i32, usize)| {
+        let (x, y) = (rel(a.1), rel(b.1));
+        b.0.cmp(&a.0)
+            .then(x.len().cmp(&y.len()))
+            .then_with(|| x.cmp(y))
+            .then(a.1.cmp(&b.1))
+    };
+    if found.len() > most && most > 0 {
+        found.select_nth_unstable_by(most - 1, order);
+        found.truncate(most);
+    }
+    found.sort_unstable_by(order);
 }
 
 impl Palette {
@@ -600,49 +728,18 @@ impl Palette {
                 return rows.clone();
             }
         }
-        let mut found: Vec<(i32, usize, Vec<usize>)> = Vec::new();
-        for (i, f) in files.iter().enumerate() {
-            let name: String = f.rel.chars().skip(f.name_at).collect();
-            let hit = fuzzy(q, &name).map(|(s, m)| (s + 10, m)).or_else(|| {
-                // matched over the path: mark what fell in the name
-                fuzzy(q, &f.rel).map(|(s, m)| {
-                    let m = m
-                        .into_iter()
-                        .filter(|&c| c >= f.name_at)
-                        .map(|c| c - f.name_at)
-                        .collect();
-                    (s, m)
-                })
-            });
-            if let Some((score, matched)) = hit {
-                let score = if q.is_empty() { 0 } else { score };
-                found.push((score, i, matched));
-            }
-        }
-        // best score, then the shorter path, then the path itself (with
-        // nothing typed: in the order of their paths)
-        if !q.is_empty() {
-            found.sort_by(|a, b| {
-                b.0.cmp(&a.0)
-                    .then(files[a.1].rel.len().cmp(&files[b.1].rel.len()))
-                    .then(files[a.1].rel.cmp(&files[b.1].rel))
-            });
-        }
-        let rows: Vec<Row> = found
+        let mut fuzzy = Fuzzy::new(q);
+        let rows: Vec<Row> = best_files(files, q, MAX_FILE_ROWS + open.len())
             .into_iter()
-            .filter(|(_, i, _)| {
-                let p = files[*i].path.display().to_string();
-                !open.contains(&p.as_str())
-            })
+            .map(|i| &files[i])
+            .filter(|f| !open.contains(&f.path.display().to_string().as_str()))
             .take(MAX_FILE_ROWS)
-            .map(|(_, i, matched)| {
-                let f = &files[i];
-                let label: String = f.rel.chars().skip(f.name_at).collect();
-                let dir: String = f.rel.chars().take(f.name_at.saturating_sub(1)).collect();
+            .map(|f| {
+                fuzzy.file(f);
                 Row {
-                    label,
-                    matched,
-                    detail: dir,
+                    label: f.rel.chars().skip(f.name_at).collect(),
+                    matched: fuzzy.best.clone(),
+                    detail: f.rel.chars().take(f.name_at.saturating_sub(1)).collect(),
                     action: Some(Action::File(f.path.clone())),
                     separator: false,
                 }
@@ -850,6 +947,35 @@ impl Palette {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Matched on several cores, in the order of one.
+    #[test]
+    fn best_files_of_many() {
+        let files: Vec<FileEntry> = (0..30_000)
+            .map(|i| {
+                let rel = format!(
+                    "d{}/sub/file_{i}{}.rs",
+                    i % 97,
+                    if i % 7 == 0 { "_Net" } else { "" }
+                );
+                FileEntry::new(PathBuf::from(&rel), rel)
+            })
+            .collect();
+        for q in ["net", "d9 file", "file_123", "é"] {
+            let mut all: Vec<(i32, usize)> = files
+                .iter()
+                .enumerate()
+                .filter_map(|(i, f)| {
+                    let name = fuzzy(q, &f.rel[f.name_at..]).map(|(s, _)| s + 10);
+                    Some((name.or_else(|| Some(fuzzy(q, &f.rel)?.0))?, i))
+                })
+                .collect();
+            all.sort_by_key(|(s, i)| (-s, files[*i].rel.len(), &files[*i].rel));
+            let expected: Vec<usize> = all.iter().take(200).map(|f| f.1).collect();
+            assert_eq!(best_files(&files, q, 200), expected, "{q}");
+        }
+        assert_eq!(best_files(&files, "", 3), [0, 1, 2]);
+    }
 
     fn palette() -> Palette {
         Palette::new(

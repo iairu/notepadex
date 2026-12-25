@@ -19,8 +19,15 @@ pub const CMD_CLEAR_RECENT_FOLDERS: i32 = 902_102;
 pub const ID_RECENT_FOLDER: i32 = 902_110;
 pub const MAX_RECENT_FOLDERS: usize = 15;
 
-/// The most files listed: a home folder opened by mistake stays usable.
-const MAX_FILES: usize = 50_000;
+/// The most files Go to File lists: a home folder opened by mistake stays
+/// usable.
+const MAX_FILES: usize = if cfg!(target_arch = "wasm32") {
+    MAX_LISTED
+} else {
+    500_000
+};
+/// The most files listed for what goes through all of them.
+const MAX_LISTED: usize = 50_000;
 /// A list older than this is made again when the palette opens.
 const RESCAN_SECONDS: f64 = 15.0;
 
@@ -49,6 +56,21 @@ pub struct Finder {
     /// The listing under way.
     #[cfg(not(target_arch = "wasm32"))]
     pending: Option<(Vec<PathBuf>, std::sync::mpsc::Receiver<Vec<FileEntry>>)>,
+    /// Find in Files: which files need not be read.
+    #[cfg(not(target_arch = "wasm32"))]
+    index: Option<crate::search_index::SearchIndex>,
+}
+
+/// The search index of the workspace folders.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn index(app: &mut App) -> Option<crate::search_index::SearchIndex> {
+    let make = || {
+        let store = crate::app::local_config_dir().join("search-index");
+        crate::search_index::SearchIndex::new(store)
+    };
+    let index = app.finder.index.get_or_insert_with(make);
+    index.set_roots(&app.panels.folders);
+    Some(index.clone())
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
@@ -164,6 +186,11 @@ pub fn recent_menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 /// Once a frame: keeps the palette's files and recent folders up to date
 /// while it is open on them.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    // (made with the first folder of the workspace, or the first search)
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.finder.index.is_some() || !app.panels.folders.is_empty() {
+        index(app);
+    }
     if !app.palette.open {
         return;
     }
@@ -239,7 +266,7 @@ fn refresh_files(app: &mut App, ctx: &egui::Context) {
         let ctx = ctx.clone();
         let list = roots.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(list_files(&list));
+            let _ = tx.send(list_up_to(&list, MAX_FILES));
             ctx.request_repaint();
         });
         app.finder.pending = Some((roots, rx));
@@ -248,7 +275,7 @@ fn refresh_files(app: &mut App, ctx: &egui::Context) {
     {
         // the web app's folders are listed in the background: what is
         // known so far, and again until they are done
-        set_files(app, Some(list_files(&roots)));
+        set_files(app, Some(list_up_to(&roots, MAX_FILES)));
         app.finder.roots = roots;
         if nex_core::fs::scanning() {
             app.palette.scanning = true;
@@ -269,6 +296,17 @@ fn set_files(app: &mut App, files: Option<Vec<FileEntry>>) {
 /// The files under `roots`, sorted by path, without the folders of
 /// [`SKIPPED`] and hidden folders.
 pub fn list_files(roots: &[PathBuf]) -> Vec<FileEntry> {
+    list_up_to(roots, MAX_LISTED)
+}
+
+/// The files a search goes through.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn list_all(roots: &[PathBuf]) -> Vec<FileEntry> {
+    list_up_to(roots, MAX_FILES)
+}
+
+/// [`list_files`], `most` of them.
+fn list_up_to(roots: &[PathBuf], most: usize) -> Vec<FileEntry> {
     let mut out = Vec::new();
     let several = roots.len() > 1;
     for root in roots {
@@ -284,7 +322,7 @@ pub fn list_files(roots: &[PathBuf]) -> Vec<FileEntry> {
         // a remote folder: `find` on the server
         if let Some((server, path)) = nex_core::ssh::locate(root) {
             if !crate::platform::IS_WEB {
-                remote_files(&mut out, root, &server, &path, &prefix);
+                remote_files(&mut out, root, &server, &path, &prefix, most);
             }
             continue;
         }
@@ -301,7 +339,7 @@ pub fn list_files(roots: &[PathBuf]) -> Vec<FileEntry> {
                     }
                 } else {
                     out.push(FileEntry::new(e.path, format!("{rel}{name}")));
-                    if out.len() >= MAX_FILES {
+                    if out.len() >= most {
                         out.sort_by(|a, b| a.rel.cmp(&b.rel));
                         return out;
                     }
@@ -321,6 +359,7 @@ fn remote_files(
     server: &nex_core::ssh::Server,
     path: &str,
     prefix: &str,
+    most: usize,
 ) {
     let prune: Vec<String> = SKIPPED
         .iter()
@@ -329,7 +368,7 @@ fn remote_files(
     let script = nex_core::ssh::in_dir(
         path,
         &format!(
-            "find . \\( -name '.?*' -o {} \\) -prune -o -type f -print | head -n {MAX_FILES}",
+            "find . \\( -name '.?*' -o {} \\) -prune -o -type f -print | head -n {most}",
             prune.join(" -o ")
         ),
     );
@@ -340,7 +379,7 @@ fn remote_files(
         let Some(rel) = line.strip_prefix("./") else {
             continue;
         };
-        if out.len() >= MAX_FILES {
+        if out.len() >= most {
             break;
         }
         let mut local = root.to_path_buf();
@@ -398,6 +437,15 @@ mod tests {
         let name = root.file_name().unwrap().to_string_lossy().into_owned();
         assert!(files.iter().any(|f| f.rel == format!("{name}/src/main.rs")));
         assert!(files.iter().any(|f| f.rel == "src/main.rs"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn lists_no_more_than_asked() {
+        let root = tree("most");
+        let files = list_up_to(std::slice::from_ref(&root), 3);
+        assert_eq!(files.len(), 3);
+        assert!(files.is_sorted_by(|a, b| a.rel < b.rel));
         let _ = std::fs::remove_dir_all(&root);
     }
 
