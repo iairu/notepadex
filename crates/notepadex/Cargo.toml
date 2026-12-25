@@ -107,6 +107,8 @@ memchr = "2"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Find in Files: which files need not be read.
+nex-index = { path = "../nex-index" }
 # View > Database: SQLite, PostgreSQL and MySQL connections.
 nex-db = { path = "../nex-db" }
 # Search > Search by Meaning: a folder's files without those that
