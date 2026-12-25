@@ -11,6 +11,7 @@ mod a11y_web;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod agent;
 mod ai_complete;
+mod apart;
 mod api_list;
 mod app;
 mod appimage;
@@ -264,6 +265,10 @@ mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    // the process that reads pictures and PDFs: shut in before anything else
+    if let Some(code) = apart::run_if_asked() {
+        std::process::exit(code);
+    }
     #[cfg(target_os = "linux")]
     appimage::start();
     // a Notepad++ plugin in a process of its own

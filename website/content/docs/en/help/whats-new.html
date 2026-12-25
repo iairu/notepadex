@@ -10,6 +10,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <h2 id="v0-6-8" data-en>Version 0.6.8</h2>
 <ul>
 <li><a href="/docs/files/workspace-and-projects/#program-access">Programs are limited to the project</a>: AI agents, MCP servers and language servers no longer open the rest of your files. File &gt; Program Access allows more. On Windows, set it up there first.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Harmful pictures and PDFs are locked in</a>: the desktop app reads them in a separate process that cannot open your files or use the internet.</li>
 <li><a href="/docs/code/language-servers/#memory">A language server cannot use up your memory any more</a>: one that goes too far is stopped, and <b>File &gt; Helper Programs</b> shows what each of them uses.</li>
 <li>Passwords and keys inside ordinary files stay with you: AI models <a href="/docs/ai/agent-panel/#hidden-secrets">get placeholders</a>, and NotepadEX asks before one goes into <a href="/docs/integrations/gist-and-webhooks/">a gist, a chat</a> or <a href="/docs/sync/collaboration/#secrets">a shared session</a>.</li>
 <li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX asks before a save loses characters</a>: text that an older encoding such as ANSI cannot hold is no longer saved as <code>?</code> without a word, and one click saves the file as UTF-8 instead.</li>

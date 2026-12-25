@@ -29,6 +29,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             images: &images,
             diagram: &|_| Err("diagrams are not drawn here".into()),
             svg_to_png: &|_, _| Err("SVG is not drawn here".into()),
+            to_png: &|_| Err("pictures are not converted here".into()),
             fallback_title: "Untitled",
             now: "2026-01-01T00:00:00Z",
         };

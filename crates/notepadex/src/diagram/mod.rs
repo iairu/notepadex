@@ -1207,8 +1207,8 @@ fn insert_picture(app: &mut App, ctx: &egui::Context, _: &mut View) {
 fn add_picture(view: &mut View, data: Vec<u8>, at: Option<P>) -> Result<(), String> {
     let mime = excalidraw::sniff(&data);
     let (w, h) = if mime == "image/svg+xml" {
-        let s = crate::md_images::parse_svg(&data)?.size();
-        (f64::from(s.width()), f64::from(s.height()))
+        let s = crate::apart::svg_size(&data)?;
+        (f64::from(s.x), f64::from(s.y))
     } else {
         let (w, h) = image::ImageReader::new(std::io::Cursor::new(&data))
             .with_guessed_format()
