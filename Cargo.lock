@@ -14,6 +14,8 @@ version = "0.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be"
 dependencies = [
+ "enumn",
+ "serde",
  "uuid",
 ]
 
@@ -385,7 +387,7 @@ dependencies = [
  "base64 0.23.1",
  "bytes",
  "futures-util",
- "gloo-timers",
+ "gloo-timers 0.3.0",
  "hmac",
  "http",
  "http-body",
@@ -2843,6 +2845,7 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.2",
  "curve25519-dalek-derive",
+ "digest 0.11.3",
  "fiat-crypto",
  "rustc_version",
  "subtle",
@@ -3226,6 +3229,29 @@ checksum = "ad0cd7b06ea90f9f9dc0170e86e3965fbef8361954f934dd1eefb0d966e75da5"
 dependencies = [
  "bytemuck",
  "emath",
+ "serde",
+]
+
+[[package]]
+name = "ed25519"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"
+dependencies = [
+ "signature",
+]
+
+[[package]]
+name = "ed25519-dalek"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
+dependencies = [
+ "curve25519-dalek",
+ "ed25519",
+ "sha2 0.11.3",
+ "subtle",
+ "zeroize",
 ]
 
 [[package]]
@@ -3281,6 +3307,7 @@ dependencies = [
  "log",
  "nohash-hasher",
  "profiling",
+ "serde",
  "smallvec",
  "unicode-segmentation",
  "web-sys",
@@ -3454,6 +3481,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "81529a8267210f2d5956e1b248113915992b98046a2815a1e3e9989bf30e2c75"
 dependencies = [
  "bytemuck",
+ "serde",
 ]
 
 [[package]]
@@ -3618,6 +3646,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "enumn"
+version = "0.1.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2f9ed6b3789237c8a0c1c505af1c7eb2c560df6186f01b098c3a1064ea532f38"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "enumset"
 version = "1.1.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3656,6 +3695,7 @@ dependencies = [
  "parking_lot",
  "profiling",
  "self_cell",
+ "serde",
  "skrifa 0.49.0",
  "smallvec",
  "unicode-general-category",
@@ -4070,6 +4110,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "835ae9d781464a79026cde387f9cbc650c9a4909d7cf7e658b127e3c35d2f35d"
 dependencies = [
  "bytemuck",
+ "serde",
 ]
 
 [[package]]
@@ -4103,6 +4144,7 @@ checksum = "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f"
 dependencies = [
  "fontconfig-parser",
  "log",
+ "memmap2",
  "slotmap",
  "tinyvec",
 ]
@@ -4595,6 +4637,18 @@ name = "gloo-timers"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbb143cf96099802033e0d4f4963b19fd2e0b728bcf076cd9cf7f6634f092994"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "gloo-timers"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4460540da666acdb5722b2a62ac47d18f627fcfc0c728d04dc7226b3f6d40a7"
 dependencies = [
  "futures-channel",
  "futures-core",
@@ -6082,9 +6136,9 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libloading"
@@ -6593,9 +6647,9 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
 name = "minisign-verify"
-version = "0.2.5"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22f9645cb765ea72b8111f36c522475d2daa0d22c957a9826437e97534bc4e9e"
+checksum = "beec7eed7f5c4e28fcd0d431e33deda1cc005573e05cf652d00039e7a8877075"
 
 [[package]]
 name = "miniz_oxide"
@@ -6924,14 +6978,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
+name = "nex-cell"
+version = "0.6.0"
+dependencies = [
+ "libc",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "nex-collab"
 version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
+ "ed25519-dalek",
  "futures-channel",
  "futures-util",
  "getrandom 0.4.4",
- "gloo-timers",
+ "gloo-timers 0.4.1",
  "if-addrs",
  "igd-next",
  "ignore",
@@ -6944,6 +7007,7 @@ dependencies = [
  "rustls",
  "rustls-native-certs 0.8.5",
  "serde",
+ "serde_json",
  "sha2 0.11.3",
  "similar",
  "snow",
@@ -7108,6 +7172,7 @@ dependencies = [
 name = "nex-fence"
 version = "0.6.0"
 dependencies = [
+ "base64 0.22.1",
  "libc",
  "serde_json",
  "sha2 0.11.3",
@@ -7494,6 +7559,7 @@ dependencies = [
  "embed-resource",
  "fancy-regex 0.21.0",
  "flate2",
+ "fontdb 0.24.0",
  "fontique 0.14.0",
  "futures-util",
  "getrandom 0.4.4",
@@ -7514,6 +7580,7 @@ dependencies = [
  "minisign-verify",
  "miniz_oxide 0.8.9",
  "mlua",
+ "nex-cell",
  "nex-collab",
  "nex-convert",
  "nex-core",
@@ -7545,6 +7612,7 @@ dependencies = [
  "notify",
  "ocrs",
  "portable-pty",
+ "postcard",
  "pulldown-cmark",
  "ratex-font",
  "ratex-katex-fonts",
@@ -7587,9 +7655,9 @@ dependencies = [
 
 [[package]]
 name = "notify"
-version = "8.2.2"
+version = "9.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c41a04a5f59df9322cc657286dd2d79f90816119b22c5f847607c850110205ab"
+checksum = "e881f5cf1b314c98756a76a7e169f7108228ab74654c749b1c7bcf9127ce257f"
 dependencies = [
  "bitflags 2.13.2",
  "inotify",
@@ -7601,7 +7669,8 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-core-services",
  "walkdir",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -10086,9 +10155,9 @@ dependencies = [
 
 [[package]]
 name = "rustls"
-version = "0.23.48"
+version = "0.23.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
+checksum = "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f"
 dependencies = [
  "aws-lc-rs",
  "log",
@@ -15451,6 +15520,12 @@ name = "xmp-writer"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5a9ad9395d31fa8d98f36d24dd4385da5ddf54e17dfa2a1a95e3cc5036e9b9a2"
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "yansi"

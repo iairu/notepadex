@@ -422,3 +422,38 @@ fn converts_between_the_formats() {
         assert_eq!(ui.app().tab().name(), "Plan 2.uxf");
     });
 }
+
+#[test]
+fn two_side_by_side_scroll_on_their_own() {
+    super::isolated("diagram::two_side_by_side_scroll_on_their_own", || {
+        // (low, so that the properties do not fit)
+        let mut ui = Ui::sized(true, &[], vec2(1400.0, 420.0));
+        command(&mut ui, "File: New Excalidraw Drawing");
+        command(&mut ui, "File: New Excalidraw Drawing");
+        ui.app().tabs.retain(|t| t.name().ends_with(".excalidraw"));
+        ui.app().activate(1);
+        ui.settle();
+        let id = crate::resources::command_id("IDM_VIEW_GOTO_ANOTHER_VIEW").unwrap();
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, id);
+        ui.settle();
+        // the heading at the top of the properties of each drawing
+        let tops = |ui: &Ui| -> Vec<Pos2> {
+            let all = ui
+                .seen()
+                .into_iter()
+                .filter(|s| s.value == "Next shape" || s.label == "Next shape");
+            let mut tops: Vec<Pos2> = all.map(|s| s.rect.min).collect();
+            tops.dedup();
+            tops
+        };
+        let before = tops(&ui);
+        assert_eq!(before.len(), 2, "{before:?}");
+        ui.hover(before[0] + vec2(20.0, 60.0));
+        ui.wheel(-120.0);
+        rest(&mut ui);
+        let after = tops(&ui);
+        assert_ne!(after.first(), before.first(), "the first scrolls");
+        assert_eq!(after.last(), before.last(), "the other stays");
+    });
+}

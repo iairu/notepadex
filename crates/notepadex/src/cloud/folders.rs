@@ -25,8 +25,7 @@ const MAX_READ: u64 = 4 * 1024 * 1024;
 pub struct FolderSync {
     /// The synced folders of this device.
     list: Vec<LocalFolder>,
-    /// Their roots as the paths of tabs are written: without links and, on
-    /// Windows, as `\\?\C:\...`.
+    /// Their roots as the paths of tabs are written: without links.
     roots: Vec<PathBuf>,
     /// The engine was told about `list`.
     sent: bool,
@@ -77,7 +76,7 @@ fn save(list: &[LocalFolder]) {
 
 /// The path with links followed, to compare it with others.
 fn real(path: &Path) -> PathBuf {
-    std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
 fn overlap(a: &Path, b: &Path) -> bool {

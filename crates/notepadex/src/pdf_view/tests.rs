@@ -136,15 +136,15 @@ fn pdf_by_name() {
 
 #[test]
 fn opens_renders_and_reads_text() {
-    let doc = open(sample()).unwrap();
+    let doc = Doc::open(sample()).unwrap();
     assert_eq!(doc.sizes, vec![(612.0, 792.0)]);
     assert_eq!(doc.version, "1.4");
-    let img = render_page(&doc.pdf, 0, 0.5).unwrap();
+    let img = doc.page(0, 0.5).unwrap();
     assert_eq!(img.resolution(), [306, 396]);
     // white paper, some dark text
     assert!(img.pixels().iter().any(|p| p.r() < 100));
     assert!(img.pixels().iter().filter(|p| p.r() > 250).count() > img.pixels().len() / 2);
-    let text = page_text(&doc.pdf, 0);
+    let text = doc.text(0);
     assert_eq!(text.text(0, text.glyphs.len()), "Hello PDF\nSecond line");
     // "Hello" sits 72 points from the top of the page's text, 72 in
     let h = &text.glyphs[0];
@@ -161,7 +161,7 @@ fn opens_renders_and_reads_text() {
     // the pointer over "PDF" picks its glyphs
     let p = text.glyphs[6].rect.center();
     assert_eq!(text.hit(p).map(|h| h.0), Some(6));
-    assert!(open(b"not a pdf".to_vec()).is_err());
+    assert!(Doc::open(b"not a pdf".to_vec()).is_err());
 }
 
 #[test]
@@ -182,8 +182,12 @@ fn zooms() {
 
 #[test]
 fn pdf_strings() {
-    assert_eq!(pdf_string(b"Plain"), "Plain");
-    assert_eq!(pdf_string(&[0xFE, 0xFF, 0, b'H', 0, b'i']), "Hi");
+    assert_eq!(content::pdf_string(b"Plain"), "Plain");
+    assert_eq!(content::pdf_string(&[0xFE, 0xFF, 0, b'H', 0, b'i']), "Hi");
+}
+
+fn pdf(d: &Doc) -> hayro::hayro_syntax::Pdf {
+    hayro::hayro_syntax::Pdf::new(d.data.to_vec()).unwrap()
 }
 
 fn by() -> By {
@@ -197,10 +201,9 @@ fn by() -> By {
 fn after(d: &Doc, added: Result<String, String>) -> Doc {
     let added = added.unwrap();
     assert!(added.is_ascii());
-    let mut bytes = d.pdf.data().as_ref().to_vec();
-    bytes.extend(added.as_bytes());
-    keep_file(&bytes);
-    open(bytes).unwrap()
+    let new = d.with(added.as_bytes()).unwrap();
+    keep_file(&new.data);
+    new
 }
 
 /// For a look with other readers: into the folder `NOTEPADEX_SHOTS`.
@@ -213,12 +216,12 @@ fn keep_file(bytes: &[u8]) {
 }
 
 fn on(d: &Doc, page: usize) -> Extras {
-    content::extras(&d.pdf, &d.places, page)
+    d.extras(page)
 }
 
 #[test]
 fn contents_and_links() {
-    let d = open(report()).unwrap();
+    let d = Doc::open(report()).unwrap();
     assert!(d.wants_outline);
     let titles: Vec<(&str, usize)> = d
         .outline
@@ -265,14 +268,14 @@ fn only_web_and_mail_addresses_open() {
 
 #[test]
 fn marks_and_comments() {
-    let d = open(report()).unwrap();
-    let text = page_text(&d.pdf, 0);
+    let d = Doc::open(report()).unwrap();
+    let text = d.text(0);
     let (s, e) = text.find("every region")[0];
     let lines = text.lines(s, e);
     assert_eq!(lines.len(), 1);
     let (colour, words) = (review::COLOURS[0].1, "Naozaj? (všetky)");
     let places = [(0, lines.clone())];
-    let added = change::mark(&d.pdf, Markup::Highlight, &places, colour, words, &by());
+    let added = change::mark(&pdf(&d), Markup::Highlight, &places, colour, words, &by());
     let d = after(&d, added);
     let n = on(&d, 0).notes[0].clone();
     assert_eq!(n.kind, NoteKind::Mark(Markup::Highlight));
@@ -286,7 +289,7 @@ fn marks_and_comments() {
     // the links are still there
     assert_eq!(on(&d, 0).links.len(), 2);
     // yellow behind the text, which stays black
-    let img = render_page(&d.pdf, 0, 2.0).unwrap();
+    let img = d.page(0, 2.0).unwrap();
     let at = |r: Rect| {
         let [w, _] = img.resolution();
         let mut px = Vec::new();
@@ -302,13 +305,13 @@ fn marks_and_comments() {
     assert!(px.iter().any(|p| p.r() < 60 && p.g() < 60));
 
     // an answer, another colour, other words
-    let d = after(&d, change::reply(&d.pdf, &n, "Yes", &by()));
+    let d = after(&d, change::reply(&pdf(&d), &n, "Yes", &by()));
     let notes = on(&d, 0).notes;
     assert_eq!(notes[1].reply_to, n.id);
     let green = review::COLOURS[1].1;
     let d = after(
         &d,
-        change::change(&d.pdf, &n, Some("ok"), Some(green), &by()),
+        change::change(&pdf(&d), &n, Some("ok"), Some(green), &by()),
     );
     let changed = on(&d, 0).notes[0].clone();
     assert_eq!(changed.text, "ok");
@@ -317,13 +320,13 @@ fn marks_and_comments() {
 
     // a comment on the turned page, near its corner
     let at = pos2(3.0, 300.0);
-    let d = after(&d, change::comment(&d.pdf, 2, at, colour, "here", &by()));
+    let d = after(&d, change::comment(&pdf(&d), 2, at, colour, "here", &by()));
     let sign = on(&d, 2).notes[0].clone();
     assert_eq!(sign.kind, NoteKind::Text);
     assert!(sign.rect.contains(pos2(10.0, 300.0)) && sign.rect.left() >= -0.1);
 
     let ids: Vec<_> = on(&d, 0).notes.iter().filter_map(|n| n.id).collect();
-    let d = after(&d, change::remove(&d.pdf, 0, &ids));
+    let d = after(&d, change::remove(&pdf(&d), 0, &ids));
     assert!(on(&d, 0).notes.is_empty());
     assert_eq!(on(&d, 0).links.len(), 2);
     assert_eq!(on(&d, 2).notes.len(), 1);
@@ -331,7 +334,7 @@ fn marks_and_comments() {
 
 #[test]
 fn fills_in_forms() {
-    let mut d = open(report()).unwrap();
+    let mut d = Doc::open(report()).unwrap();
     let field = |d: &Doc, label: &str| {
         let all = on(d, 1).fields;
         all.into_iter().find(|f| f.label == label).unwrap()
@@ -344,7 +347,7 @@ fn fills_in_forms() {
     );
     let mut fill = |label: &str, value: &str| {
         let f = field(&d, label);
-        d = after(&d, change::fill(&d.pdf, &f, &[value.to_string()]));
+        d = after(&d, change::fill(&pdf(&d), &f, &[value.to_string()]));
         field(&d, label)
     };
     assert_eq!(
@@ -361,7 +364,7 @@ fn fills_in_forms() {
     let on_off: Vec<bool> = on(&d, 1).fields[2..4].iter().map(Field::is_on).collect();
     assert_eq!(on_off, [false, true]);
     // the values are on the page; the choice by its name
-    let text = page_text(&d.pdf, 1);
+    let text = d.text(1);
     let text = text.text(0, text.glyphs.len());
     assert!(
         text.contains("Czechia") && text.contains("Please ring"),
@@ -397,14 +400,14 @@ fn files_with_cross_reference_streams() {
         )
         .as_bytes(),
     );
-    let d = open(out).unwrap();
+    let d = Doc::open(out).unwrap();
     let c = review::COLOURS[2].1;
-    let added = change::comment(&d.pdf, 0, pos2(100.0, 100.0), c, "x", &by()).unwrap();
+    let added = change::comment(&pdf(&d), 0, pos2(100.0, 100.0), c, "x", &by()).unwrap();
     assert!(added.contains("/XRef") && !added.contains("trailer"));
     let d = after(&d, Ok(added));
     let d = after(
         &d,
-        change::comment(&d.pdf, 0, pos2(200.0, 100.0), c, "y", &by()),
+        change::comment(&pdf(&d), 0, pos2(200.0, 100.0), c, "y", &by()),
     );
     let words: Vec<String> = on(&d, 0).notes.into_iter().map(|n| n.text).collect();
     assert_eq!(words, ["x", "y"]);
@@ -414,9 +417,9 @@ fn files_with_cross_reference_streams() {
 fn encrypted_files_are_left_alone() {
     let mut b = String::from_utf8(sample()).unwrap();
     b = b.replace("/Root 1 0 R", "/Root 1 0 R /Encrypt 9 0 R");
-    if let Ok(d) = open(b.into_bytes()) {
+    if let Ok(d) = Doc::open(b.into_bytes()) {
         let c = review::COLOURS[0].1;
-        assert!(change::comment(&d.pdf, 0, pos2(1.0, 1.0), c, "", &by()).is_err());
+        assert!(change::comment(&pdf(&d), 0, pos2(1.0, 1.0), c, "", &by()).is_err());
     }
 }
 
@@ -457,13 +460,13 @@ fn packed() -> Vec<u8> {
 
 #[test]
 fn comments_on_a_packed_page() {
-    let d = open(packed()).unwrap();
+    let d = Doc::open(packed()).unwrap();
     let colour = review::COLOURS[0].1;
-    let added = change::comment(&d.pdf, 0, pos2(100.0, 100.0), colour, "first", &by());
+    let added = change::comment(&pdf(&d), 0, pos2(100.0, 100.0), colour, "first", &by());
     assert!(added.as_ref().unwrap().contains("/XRef"));
     let d = after(&d, added);
     // and once more, on top of the first change
-    let added = change::comment(&d.pdf, 0, pos2(100.0, 300.0), colour, "second", &by());
+    let added = change::comment(&pdf(&d), 0, pos2(100.0, 300.0), colour, "second", &by());
     let d = after(&d, added);
     let words: Vec<_> = on(&d, 0).notes.into_iter().map(|n| n.text).collect();
     assert_eq!(words, ["first", "second"]);
@@ -486,13 +489,13 @@ fn no_other_command_has_the_same_number() {
 /// Reads a damaged file as the viewer does (src/damaged.rs); whether it
 /// could be opened.
 pub fn read_damaged(bytes: &[u8]) -> bool {
-    let Ok(d) = open(bytes.to_vec()) else {
+    let Ok(d) = Doc::open(bytes.to_vec()) else {
         return false;
     };
     for page in 0..d.sizes.len().min(3) {
-        page_text(&d.pdf, page);
-        content::extras(&d.pdf, &d.places, page);
-        render_page(&d.pdf, page, 0.2);
+        d.text(page);
+        d.extras(page);
+        d.page(page, 0.2);
     }
     true
 }

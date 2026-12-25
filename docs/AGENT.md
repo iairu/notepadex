@@ -133,7 +133,7 @@ How the system keeps the fence:
 
 - **Linux:** Landlock, from Linux 5.13 on. Without it programs run as before, and the window says so.
 - **macOS:** a sandbox profile for `sandbox-exec`.
-- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and 41 groups for the folders it may open, of which each program gets only its own. **Remove** deletes them. Until then the programs open everything your account can, and the window says so. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
+- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and 41 groups for the folders it may open, of which each program gets only its own (and one more, with a rule of the Windows Firewall, for [sites](#where-programs-may-connect)). **Remove** deletes them. Until then the programs open everything your account can, and the window says so. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
   - Folders outside your user folder that every user of the computer may read, such as most on a second drive, can still be read. They cannot be changed.
   - Programs from the Microsoft Store (Python, for one) cannot run as another user. Install them from their own website, or let the program that needs them out.
   - Passwords in the Windows Credential Manager are yours alone, so a sign-in that is kept there does not work.
@@ -142,12 +142,45 @@ How the system keeps the fence:
 
 What it does not do:
 
-- It is about files. The programs still use the network, and what a program sends there is not checked.
+- It is about files. The programs connect to any site unless you [limit them to some](#where-programs-may-connect).
 - What a program writes into the project can run later, outside the fence: a script, a git hook, a task.
 - An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
 - Codex has a sandbox of its own for the commands it runs, which may not start inside another one. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
 - An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
 - Terminals, tasks, tests, the debugger, notebooks and formatters are not fenced in, nor are programs on servers, in WSL and in dev containers.
+
+## Where programs may connect
+
+In File > Program Access, each program has a list beside it: **Any site**, or **Only these sites** with one site on each line:
+
+| Written | Allows |
+|---|---|
+| `api.example.com` | this name |
+| `*.example.com` | `example.com` and every name that ends in `.example.com` |
+| `example.com:8080` | this port only |
+| `localhost:3000` | what listens on this port of your computer |
+
+When you choose **Only these sites**, the list starts with the sites the program has connected to so far. An empty list allows none. The program starts again when you turn the limit on or off; a change to the list counts for its next connection, and one that is open already stays open.
+
+When a limited program asks for another site, it is blocked and NotepadEX offers to allow that site.
+
+**File > Program Connections** is the log: which program connected to which site, how often, when, how much it sent and received, and what was blocked. It has the names of sites and their ports, not the addresses of pages and not what was sent. It is `connections.jsonl` in this computer's settings folder (about 2 MB at most, then the oldest go) and is not synced. **Clear Log** deletes it, and "Keep a log of connections" in Program Access turns it off for programs that may connect to any site.
+
+How it works: NotepadEX is a proxy for these programs, on this computer only, with a password for each of them. They learn of it from the usual variables (`HTTPS_PROXY`, `HTTP_PROXY`, `NODE_USE_ENV_PROXY`). Encrypted connections stay encrypted; NotepadEX sees the name of the site. When NotepadEX itself was started with `HTTPS_PROXY` or `HTTP_PROXY`, it connects through that proxy. (A SOCKS proxy is left to the programs. They cannot be limited then.) For a limited program the system closes every other way:
+
+- **Linux:** a network of its own, in which only the proxy is. Where programs may not have one, as on Ubuntu since 23.10, Landlock (from Linux 6.7 on) and a filter for system calls. Landlock knows ports, not addresses: a program made to get around it could still reach a server elsewhere that listens on the port the proxy happens to have.
+- **macOS:** the sandbox profile.
+- **Windows:** a rule of the Windows Firewall, which has to be turned on. If you set up Program Access with an earlier version, press **Set Up Sites** there once. A limited program can still connect to other programs on this computer, and Windows still looks up names for it.
+
+If the system cannot do this, a limited program does not start.
+
+What to know:
+
+- A program that may connect to any site does not have to use the proxy, so the log may miss some of its connections. For a limited one it is complete, apart from the gaps named above.
+- A limited program that does not know proxies cannot connect at all. Java programs are among them.
+- A program that is let out of the fence may connect to any site, whatever its list says.
+- An allowed site can pass on what it gets. Allow a site such as `github.com` only if you would let the program publish there.
+- The limit is for connections a program makes, not for those it accepts, and not for what other programs do for it, such as Docker.
 
 ## Rules
 

@@ -9,8 +9,9 @@ name: NotepadEX
 # CI runs only where it matters, not on every commit or feature PR:
 #
 # - Pull requests from `develop` into `main` run the full suite: formatting,
-#   the tests and Clippy on Windows, the web app (WebAssembly) build and the
-#   Windows release build with its installer tests and app artifacts.
+#   the tests and Clippy on Windows, the web app (WebAssembly) build, the
+#   fence around programs on Windows, Linux and macOS, and the Windows release
+#   build with its installer tests and app artifacts.
 #   New commits do not start it. The pull request stays a draft, which
 #   GitHub does not merge, until its last commit is there; "Ready for review"
 #   confirms that commit and starts the checks on it, once. If another commit
@@ -176,6 +177,40 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
 
+  # File > Program Access: agents, MCP servers, language servers and tools run
+  # inside the fence, and it holds. Each system keeps it in its own way, so it
+  # is tried on all three (crates/nex-fence/examples/check.rs). No build cache:
+  # it compiles only this small crate.
+  fence:
+    name: Fence (${{ matrix.name }})
+    needs: detect
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: Linux
+            os: ubuntu-latest
+          - name: macOS
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: rust-analyzer
+      - name: Try the fence with real programs
+        run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check
+      # The process that reads pictures and PDFs (crates/nex-cell/tests/cell.rs):
+      # it tries everything it must not be able to do.
+      - name: Try the locked-down process
+        if: ${{ !cancelled() }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-cell
+
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change
   # that only compiles on the desktop is caught here and not by a failed
@@ -324,7 +359,7 @@ jobs:
   # packages. .github/scripts/tested-run.sh looks for it.
   tested:
     name: Remember what was checked
-    needs: [detect, fmt, test, web, build]
+    needs: [detect, fmt, test, fence, web, build]
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5

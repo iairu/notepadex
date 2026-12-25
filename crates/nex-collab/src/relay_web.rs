@@ -279,7 +279,7 @@ pub(crate) fn connect(
             sent: Cell::new(js_sys::Date::now()),
         });
         if tx
-            .send(Net::Up(Out(way.clone(), PhantomData), true))
+            .send(Net::Up(Out(way.clone(), PhantomData), true, opener.hash()))
             .is_err()
         {
             return;
@@ -425,10 +425,10 @@ async fn welcome(address: String, core: Weak<Core>) {
         sealer: RefCell::new(sealer),
         sent: Cell::new(js_sys::Date::now()),
     });
-    let Some(id) = core
-        .upgrade()
-        .map(|c| c.connected(Out(way.clone(), PhantomData), c.closed(&secrets[which])))
-    else {
+    let Some(id) = core.upgrade().map(|c| {
+        let closed = c.closed(&secrets[which]);
+        c.connected(Out(way.clone(), PhantomData), closed, opener.hash())
+    }) else {
         return;
     };
     listen(&mut rx, opener, &way, ToPeer::Ping, |message| {
