@@ -1354,13 +1354,18 @@ pub struct ListState {
     /// The pass the panel was last drawn in: shown again, it reloads.
     drawn_pass: u64,
     reload: bool,
-    icons: HashMap<&'static str, egui::TextureHandle>,
+    icons: HashMap<String, egui::TextureHandle>,
     /// Preferences > "Sort functions (A to Z) by default"
     /// (`<GUIConfig name="MISC" sortFunctionList>`).
     pub sort_by_default: bool,
 }
 
 impl ListState {
+    /// The icons are made anew: the icon theme or its colours changed.
+    pub fn forget_icons(&mut self) {
+        self.icons.clear();
+    }
+
     /// The tab `id` closed.
     pub fn forget(&mut self, id: u64) {
         self.files.remove(&id);
@@ -1702,8 +1707,14 @@ impl crate::app::App {
         let list = rows(shown, &view);
         let entries = shown.entries.clone().unwrap_or_default();
         let root_name = shown.root.clone();
+        // the document itself has the icon of its file
+        let file_icon = crate::file_icons::file(
+            ui.ctx(),
+            self.extensions.store.icon_theme(),
+            Path::new(&self.tabs[index].name()),
+        );
         let (root_icon, node_icon, leaf_icon) = (
-            icon(fl, ICON_ROOT),
+            file_icon.map(|t| t.id()).or(icon(fl, ICON_ROOT)),
             icon(fl, ICON_NODE),
             icon(fl, ICON_LEAF),
         );
@@ -1746,7 +1757,9 @@ impl crate::app::App {
                     let left = rect.left() + indent;
                     let arrow =
                         egui::Rect::from_min_size(egui::pos2(left, rect.top()), vec2(16.0, row_h));
-                    if expandable {
+                    if expandable
+                        && !crate::file_icons::chevron(ui.painter(), arrow.center(), expanded)
+                    {
                         let c = arrow.center();
                         let pts = if expanded {
                             vec![
@@ -1849,6 +1862,8 @@ impl crate::app::App {
         if !fl.icons.is_empty() {
             return;
         }
+        use crate::icon_palette::{Hue, Role};
+        let palette = crate::file_icons::look(ctx).palette;
         for set in ["standard", "dark"] {
             for name in [
                 ICON_ROOT,
@@ -1858,12 +1873,25 @@ impl crate::app::App {
                 ICON_RELOAD,
                 ICON_PREFS,
             ] {
-                let path: &'static str = Box::leak(format!("icons/{set}/{name}").into_boxed_str());
-                if let Some(img) = crate::app::load_icon_sized(path, 32) {
-                    fl.icons.insert(
-                        path,
-                        ctx.load_texture(path, img, egui::TextureOptions::LINEAR),
-                    );
+                let path = format!("icons/{set}/{name}");
+                // with an icon theme: the plain shapes, in its colours
+                let img = match palette {
+                    Some(p) => crate::app::load_icon_sized(&format!("icons/dark/{name}"), 32).map(
+                        |mut img| {
+                            let colour = match name {
+                                ICON_NODE => p.role(Role::Hue(Hue::Orange)),
+                                ICON_LEAF => p.role(Role::Hue(Hue::Purple)),
+                                _ => p.neutral,
+                            };
+                            crate::icon_palette::tint(&mut img, colour);
+                            img
+                        },
+                    ),
+                    None => crate::app::load_icon_sized(&path, 32),
+                };
+                if let Some(img) = img {
+                    let tex = ctx.load_texture(&path, img, egui::TextureOptions::LINEAR);
+                    fl.icons.insert(path, tex);
                 }
             }
         }
