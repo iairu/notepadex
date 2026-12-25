@@ -359,8 +359,8 @@ fn huge_files() {
         };
         stored(&mut ui, 0);
         disk::say("begun");
-        for n in 1..TYPED.len() {
-            ui.type_text(TYPED[n]);
+        for (n, typed) in TYPED.iter().enumerate().skip(1) {
+            ui.type_text(typed);
             stored(&mut ui, n);
             if n == 2 {
                 huge::save(&mut ui);
