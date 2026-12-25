@@ -133,7 +133,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("Diagram: Export as PNG", CMD_PNG),
         ("Diagram: Export as PDF", CMD_PDF),
         ("Diagram: Show / Hide Panels", CMD_PANELS),
-        ("Diagram: Light Canvas On / Off", CMD_LIGHT),
+        ("Diagram: Original Colours On / Off", CMD_LIGHT),
         ("Diagram: Zoom to Fit", CMD_ZOOM_FIT),
         ("Diagram: Actual Size", CMD_ZOOM_RESET),
     ]
