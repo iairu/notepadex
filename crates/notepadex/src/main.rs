@@ -431,6 +431,7 @@ fn main() -> eframe::Result {
             Ok(app)
         }),
     );
+    freeze::over();
     if result.is_ok() {
         safe_start::over();
     }

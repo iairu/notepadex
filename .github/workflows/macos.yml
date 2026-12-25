@@ -123,9 +123,9 @@ jobs:
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       - name: Build (Apple silicon)
-        run: cargo build --release --locked -p notepadex --target aarch64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target aarch64-apple-darwin
       - name: Build (Intel)
-        run: cargo build --release --locked -p notepadex --target x86_64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target x86_64-apple-darwin
       - name: Package
         run: .github/scripts/package-macos.sh "${TAG#v}"
       # As ci.yml does it with the Windows installer: the release before
