@@ -49,7 +49,35 @@ fn safe_html(html: &str) -> String {
     }
 }
 
+/// What the address of a `[[wiki link]]` starts with in the documents of
+/// [`read_notes`]; the note's name follows, percent-encoded.
+pub const WIKI: &str = "nex-wiki:";
+
 pub fn read(text: &str) -> Document {
+    read_with(text, false)
+}
+
+/// Like [`read`], for a program that knows the other notes: `[[links]]` and
+/// `![[pictures]]` stay, with addresses that start with [`WIKI`].
+pub fn read_notes(text: &str) -> Document {
+    read_with(text, true)
+}
+
+fn wiki_url(name: &str) -> String {
+    // (in a table the `|` after a name is written `\|`)
+    let name = name.strip_suffix('\\').unwrap_or(name);
+    let mut url = WIKI.to_string();
+    for b in name.bytes() {
+        if b.is_ascii_alphanumeric() {
+            url.push(b as char);
+        } else {
+            url.push_str(&format!("%{b:02X}"));
+        }
+    }
+    url
+}
+
+fn read_with(text: &str, notes: bool) -> Document {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_STRIKETHROUGH
@@ -67,7 +95,27 @@ pub fn read(text: &str) -> Document {
     let mut wiki = false;
     let mut block: Option<String> = None;
     let mut events = Vec::new();
+    // the first line of a quote: `[!tip] Title` ends with its line
+    let mut quote: Option<String> = None;
     for e in Parser::new_ext(text, options) {
+        if notes {
+            match (&e, &mut quote) {
+                (Event::Start(Tag::BlockQuote(None)), _) => quote = Some(String::new()),
+                (Event::Start(Tag::Paragraph), Some(_)) => {}
+                (Event::Text(t), Some(line)) => line.push_str(t),
+                (Event::SoftBreak, Some(line)) => {
+                    let titled = line.starts_with("[!");
+                    quote = None;
+                    if titled {
+                        events.push(Event::HardBreak);
+                        continue;
+                    }
+                }
+                (Event::Start(_) | Event::End(_), Some(line)) if line.is_empty() => quote = None,
+                (Event::End(TagEnd::Paragraph), _) => quote = None,
+                _ => {}
+            }
+        }
         match e {
             Event::Start(Tag::MetadataBlock(_)) => {
                 in_yaml = yaml.is_none();
@@ -75,6 +123,28 @@ pub fn read(text: &str) -> Document {
             }
             Event::End(TagEnd::MetadataBlock(_)) => in_yaml = false,
             Event::Text(t) if in_yaml => yaml.get_or_insert_default().push_str(&t),
+            Event::Start(Tag::Link {
+                link_type: link_type @ LinkType::WikiLink { .. },
+                dest_url,
+                title,
+                id,
+            }) if notes => events.push(Event::Start(Tag::Link {
+                link_type,
+                dest_url: wiki_url(&dest_url).into(),
+                title,
+                id,
+            })),
+            Event::Start(Tag::Image {
+                link_type: link_type @ LinkType::WikiLink { .. },
+                dest_url,
+                title,
+                id,
+            }) if notes => events.push(Event::Start(Tag::Image {
+                link_type,
+                dest_url: wiki_url(&dest_url).into(),
+                title,
+                id,
+            })),
             // a note that is not in the exported file: its name stays
             Event::Start(Tag::Link {
                 link_type: LinkType::WikiLink { .. },

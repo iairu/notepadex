@@ -10,14 +10,16 @@
 //! folder. They hold the names of the files and which sequences of three
 //! characters are in them, not their text.
 
+use crate::disk_watch::Subscription;
 use crate::file_search::{read_text, LARGE};
+use nex_core::fs::SKIPPED;
 use nex_index::{Entry, Folder, Maker, Need, Signature, Stamp, Verdict};
 use std::collections::{HashMap, HashSet};
 use std::fs::Metadata;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{Duration, Instant, SystemTime};
 
 /// The most an index holds: about three gigabytes of source code. What is
@@ -52,6 +54,9 @@ struct Indexed {
     gone: AtomicBool,
     /// Indexed because it was searched, not as a workspace folder.
     searched: bool,
+    /// Tells of changes in a workspace folder. (Another one is left to its
+    /// searches: Linux watches only so many folders.)
+    watch: OnceLock<Subscription>,
 }
 
 impl Indexed {
@@ -63,16 +68,33 @@ impl Indexed {
         self.index.write().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn is_gone(&self) -> bool {
-        self.gone.load(Ordering::Relaxed)
+    /// Tells the thread that indexes of every change in the folder.
+    fn follow(self: &Arc<Indexed>, tell: Sender<Message>) {
+        let (weak, root) = (Arc::downgrade(self), self.root.clone());
+        let hear = move |event: &notify::Event| {
+            let Some(folder) = weak.upgrade() else { return };
+            if event.need_rescan() {
+                let _ = tell.send(Message::Rescan(folder));
+                return;
+            }
+            let changed: Vec<PathBuf> = event
+                .paths
+                .iter()
+                .filter_map(|p| p.strip_prefix(&root).ok())
+                .filter(|rel| !is_passed_over(rel))
+                .map(Path::to_path_buf)
+                .collect();
+            if !changed.is_empty() {
+                let _ = tell.send(Message::Changed(folder, changed));
+            }
+        };
+        let _ = self
+            .watch
+            .set(crate::disk_watch::subscribe(&self.root, hear));
     }
 
-    /// `path`, from this folder.
-    fn rel(&self, path: &Path) -> Option<PathBuf> {
-        path.strip_prefix(&self.root)
-            .or_else(|_| path.strip_prefix(&self.real))
-            .ok()
-            .map(Path::to_path_buf)
+    fn is_gone(&self) -> bool {
+        self.gone.load(Ordering::Relaxed)
     }
 }
 
@@ -107,6 +129,9 @@ enum Message {
     Changed(Arc<Indexed>, Vec<PathBuf>),
     /// Something changed, not said what.
     Rescan(Arc<Indexed>),
+    /// The window is gone. (The watchers hold the other end too, so that
+    /// alone does not end the thread.)
+    Stop,
 }
 
 /// The indexes of one window. Dropped, the indexing ends.
@@ -133,6 +158,7 @@ impl Drop for Inner {
         for f in self.shared.folders() {
             f.gone.store(true, Ordering::Relaxed);
         }
+        let _ = lock(&self.tell).send(Message::Stop);
     }
 }
 
@@ -223,34 +249,14 @@ impl SearchIndex {
             index: RwLock::new((decoder(), Folder::default())),
             gone: AtomicBool::new(false),
             searched,
+            watch: OnceLock::new(),
         });
         folders.push(folder.clone());
         drop(folders);
+        if !searched {
+            folder.follow(lock(&self.0.tell).clone());
+        }
         self.tell(Message::Folder(folder));
-    }
-
-    /// Files (or folders) that were made, changed or deleted.
-    pub fn changed(&self, paths: &[PathBuf]) {
-        for f in self.0.shared.folders() {
-            let here: Vec<PathBuf> = paths
-                .iter()
-                .filter_map(|p| f.rel(p))
-                // hidden folders are indexed only when they are searched
-                .filter(|rel| !is_hidden(rel))
-                .collect();
-            if !here.is_empty() {
-                self.tell(Message::Changed(f, here));
-            }
-        }
-    }
-
-    /// Something under `root` changed, but it is not known what.
-    pub fn rescan(&self, root: &Path) {
-        for f in self.0.shared.folders() {
-            if f.rel(root).is_some() || f.root.starts_with(root) {
-                self.tell(Message::Rescan(f));
-            }
-        }
     }
 
     /// The files a search of `dir` (or of files anywhere) for the regular
@@ -297,6 +303,16 @@ impl SearchIndex {
             unknown: Mutex::default(),
         }
     }
+}
+
+/// Whether changes at `rel` are left to the next search: hidden folders are
+/// indexed only when they are searched, and builds and package managers
+/// write files by the thousand.
+fn is_passed_over(rel: &Path) -> bool {
+    is_hidden(rel)
+        || rel
+            .components()
+            .any(|c| c.as_os_str().to_str().is_some_and(|c| SKIPPED.contains(&c)))
 }
 
 fn is_hidden(rel: &Path) -> bool {
@@ -438,11 +454,14 @@ impl Worker {
                 told.recv().map_err(|_| RecvTimeoutError::Disconnected)
             };
             match message {
+                Ok(Message::Stop) | Err(RecvTimeoutError::Disconnected) => return,
                 Ok(m) => self.take(m),
                 Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return,
             }
             while let Ok(m) = told.try_recv() {
+                if matches!(m, Message::Stop) {
+                    return;
+                }
                 self.take(m);
             }
             self.waiting.retain(|w| !w.folder.is_gone());
@@ -460,6 +479,7 @@ impl Worker {
             }
             Message::Rescan(folder) => (folder, None),
             Message::Changed(folder, paths) => (folder, Some(paths)),
+            Message::Stop => return,
         };
         let mine = |w: &Waiting| Arc::ptr_eq(&w.folder, &folder);
         let at = self.waiting.iter().position(mine).unwrap_or_else(|| {
@@ -796,6 +816,7 @@ fn in_cloud(meta: &Metadata) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::disk_watch::State;
     use crate::file_search::{start, Event, Matcher, Request, Source};
     use crate::find::{Mode, Query};
 
@@ -977,24 +998,33 @@ mod tests {
         });
     }
 
+    /// Without a search.
     #[test]
-    fn follows_the_changes_it_is_told_of() {
+    fn follows_changes_on_disk() {
         let p = Place::new("told");
         p.write("a.txt", "nothing here");
         p.write("gone/b.txt", "nothing here");
         let index = SearchIndex::new(p.store());
         index.set_roots(&[p.root()]);
         wait("indexed", || index.files() == 2);
+        wait("watched", || {
+            let folders = index.0.shared.folders();
+            folders[0]
+                .watch
+                .get()
+                .is_some_and(|w| w.state() == State::On)
+        });
         p.write("made/c.txt", "a needle");
-        p.write(".git/index", "needle");
+        p.write("target/d.txt", "a needle");
         std::fs::remove_file(p.root().join("a.txt")).unwrap();
-        std::fs::remove_dir_all(p.root().join("gone")).unwrap();
-        let told = ["a.txt", "made", ".git/index"].map(|f| p.root().join(f));
-        index.changed(&told);
         wait("followed", || knows(&index, "made/c.txt", "needle"));
-        // a folder that went without a word is noticed when all is looked at
-        index.rescan(&p.root());
-        wait("rescanned", || index.files() == 1);
+        wait("forgotten", || {
+            index.0.shared.folders()[0].read().1.get("a.txt").is_none()
+        });
+        // the thread ends with the last of those who hold the index
+        let folder = Arc::downgrade(&index.0.shared.folders()[0]);
+        drop(index);
+        wait("ended", || folder.upgrade().is_none());
     }
 
     #[test]

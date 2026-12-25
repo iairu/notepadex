@@ -19,6 +19,57 @@ pub mod kept;
 #[cfg(any(test, target_arch = "wasm32"))]
 pub mod mem;
 
+/// `path` as people and other programs write it: `C:\x` for the `\\?\C:\x`
+/// that [`std::fs::canonicalize`] gives on Windows, and `\\server\share` for
+/// `\\?\UNC\server\share`. The paths of tabs are written like this.
+///
+/// It stays as it is when the short form would name something else: Windows
+/// trims dots and spaces at the end of a name, and takes `nul.txt` for a
+/// device. Long paths need no prefix here, as [`std::fs`] adds it.
+pub fn plain(path: PathBuf) -> PathBuf {
+    match path.to_str().and_then(plain_str) {
+        Some(short) => PathBuf::from(short),
+        None => path,
+    }
+}
+
+/// The plain form of `path`, if it has another one.
+fn plain_str(path: &str) -> Option<String> {
+    let rest = path.strip_prefix(r"\\?\")?;
+    let (start, names) = match rest.strip_prefix(r"UNC\") {
+        Some(share) => (r"\\", share),
+        None => {
+            let drive = rest.as_bytes();
+            let is_drive = drive.first()?.is_ascii_alphabetic() && drive[1..].starts_with(b":\\");
+            is_drive.then_some(())?;
+            (&rest[..3], &rest[3..])
+        }
+    };
+    let trailing = names.strip_suffix('\\').unwrap_or(names);
+    let same = trailing.is_empty() || trailing.split('\\').all(is_plain_name);
+    same.then(|| format!("{start}{names}"))
+}
+
+/// Whether Windows finds a file of this name without the `\\?\`.
+fn is_plain_name(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or_default().trim_end();
+    let port = |s: &str| {
+        let n = s
+            .get(..3)
+            .filter(|n| n.eq_ignore_ascii_case("COM") || n.eq_ignore_ascii_case("LPT"));
+        let mut number = s.chars().skip(3);
+        n.is_some()
+            && matches!(number.next(), Some('0'..='9' | '¹' | '²' | '³'))
+            && number.next().is_none()
+    };
+    let device = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
+    !name.is_empty()
+        && !name.ends_with(['.', ' '])
+        && !name.contains('/')
+        && !device.iter().any(|d| stem.eq_ignore_ascii_case(d))
+        && !port(stem)
+}
+
 /// Folders that searches of file names leave out: dependencies and build
 /// output (and version control). The web app reads them only when they are
 /// unfolded.
@@ -166,9 +217,10 @@ mod host {
         true
     }
 
-    /// `path` without links, `.` and `..`.
+    /// `path` without links, `.` and `..`, written as people write it
+    /// ([`super::plain`]).
     pub fn canonicalize(path: &Path) -> io::Result<PathBuf> {
-        std::fs::canonicalize(path)
+        std::fs::canonicalize(path).map(super::plain)
     }
 
     pub fn is_absolute(path: &Path) -> bool {
@@ -330,5 +382,41 @@ mod tests {
             Path::new("/w/img/a.png")
         );
         assert_eq!(tidy(Path::new("a.txt")), Path::new("a.txt"));
+    }
+}
+
+#[cfg(test)]
+mod plain_tests {
+    use super::*;
+
+    #[test]
+    fn paths_are_written_without_the_prefix() {
+        let plain = |p: &str| plain(PathBuf::from(p)).to_str().unwrap().to_string();
+        assert_eq!(plain(r"\\?\C:\Users\me\a.drawio"), r"C:\Users\me\a.drawio");
+        assert_eq!(plain(r"\\?\C:\"), r"C:\");
+        assert_eq!(plain(r"\\?\UNC\srv\share\x"), r"\\srv\share\x");
+        for same in [
+            r"C:\Users\me",
+            r"\\srv\share\x",
+            "/home/me/x",
+            "",
+            // no other way to write these
+            r"\\?\Volume{b75e2c83-0000-0000-0000-602f00000000}\x",
+            r"\\?\C:\x\ends with a dot.",
+            r"\\?\C:\x\ends with a space \y",
+            r"\\?\C:\x\nul.txt",
+            r"\\?\C:\x\COM1",
+        ] {
+            assert_eq!(plain(same), same);
+        }
+        // only like a device
+        assert_eq!(plain(r"\\?\C:\console\com10.txt"), r"C:\console\com10.txt");
+    }
+
+    #[test]
+    fn real_paths_are_plain() {
+        let dir = canonicalize(&std::env::temp_dir()).unwrap();
+        assert!(!dir.to_str().unwrap().starts_with(r"\\?\"), "{dir:?}");
+        assert!(dir.is_dir());
     }
 }

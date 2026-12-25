@@ -13,6 +13,8 @@ postcard = { version = "1", default-features = false, features = ["use-std"] }
 base64 = "0.22"
 sha2 = "0.11"
 getrandom = "0.4"
+# Each member of a channel has a key of their own, and signs who is let in.
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize"] }
 # The Noise protocol (noiseprotocol.org): every connection is encrypted and
 # authenticated with the secret of the invitation.
 snow = { version = "0.10", default-features = false, features = ["std", "use-chacha20poly1305", "use-blake2", "use-curve25519", "use-getrandom"] }
@@ -55,3 +57,5 @@ getrandom = { version = "0.4", features = ["wasm_js"] }
 
 [dev-dependencies]
 nex-relay = { path = "../nex-relay" }
+# Channels as earlier versions stored them.
+serde_json = "1"

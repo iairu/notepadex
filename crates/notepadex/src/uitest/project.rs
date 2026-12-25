@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn a_folder_opens_as_the_project() {
     super::isolated("project::a_folder_opens_as_the_project", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let (one, two, three) = (dir.join("one"), dir.join("two"), dir.join("three"));
         for d in [&one, &two, &three] {
             std::fs::create_dir_all(d).unwrap();
@@ -53,7 +53,7 @@ fn a_folder_opens_as_the_project() {
 #[test]
 fn a_second_launch_keeps_its_switches() {
     super::isolated("project::a_second_launch_keeps_its_switches", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let (a, b) = (dir.join("a.txt"), dir.join("b.txt"));
         let text: String = (1..=200).map(|n| format!("line {n}\n")).collect();
         std::fs::write(&a, &text).unwrap();
@@ -133,7 +133,7 @@ fn pick(ui: &mut Ui, label: &str, sub: Option<&str>, entry: &str) {
 #[test]
 fn a_subfolder_opens_in_a_new_window() {
     super::isolated("project::a_subfolder_opens_in_a_new_window", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let project = dir.join("project");
         std::fs::create_dir_all(project.join("sub")).unwrap();
         let mut ui = Ui::sized(false, std::slice::from_ref(&project), vec2(1000.0, 700.0));
@@ -152,7 +152,7 @@ fn a_subfolder_opens_in_a_new_window() {
 #[test]
 fn the_workspace_widens_to_a_parent_and_back() {
     super::isolated("project::the_workspace_widens_to_a_parent_and_back", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let src = dir.join("outer").join("app").join("src");
         std::fs::create_dir_all(&src).unwrap();
         std::fs::write(src.join("main.txt"), "text").unwrap();
@@ -181,7 +181,7 @@ fn the_workspace_narrows_to_a_folder_and_back() {
     super::isolated(
         "project::the_workspace_narrows_to_a_folder_and_back",
         || {
-            let dir = super::work_dir().canonicalize().unwrap();
+            let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
             let project = dir.join("project");
             std::fs::create_dir_all(project.join("sub")).unwrap();
             std::fs::write(project.join("sub").join("main.txt"), "text").unwrap();
@@ -201,7 +201,7 @@ fn the_workspace_narrows_to_a_folder_and_back() {
 #[test]
 fn a_new_window_keeps_its_own_folders() {
     super::isolated("project::a_new_window_keeps_its_own_folders", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let (one, two) = (dir.join("one"), dir.join("two"));
         for d in [&one, &two] {
             std::fs::create_dir_all(d).unwrap();
