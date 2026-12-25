@@ -962,7 +962,8 @@ mod native {
         payload.help = crate::help::page_of(app, index);
         if keep {
             // a second copy of a file: from the disk, as Notepad++ does
-            if let Some(path) = payload.path.clone() {
+            let there = |p: &PathBuf| crate::drives::answers(p);
+            if let Some(path) = payload.path.clone().filter(there) {
                 if let Ok(doc) = nex_core::Document::load(&path) {
                     payload.text = doc.text();
                     payload.encoding = doc.encoding;
@@ -988,6 +989,9 @@ mod native {
     /// Opens `dir` in a new window, as the only folder of its Folder as
     /// Workspace. This window stays as it is.
     pub fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
+        if crate::drives::refuses(app, dir) {
+            return;
+        }
         if !nex_core::fs::is_dir(dir) {
             app.notify(ctx, format!("\"{}\" doesn't exist anymore", dir.display()));
             return;

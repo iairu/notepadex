@@ -332,12 +332,14 @@ impl Session {
 
     fn spawn(
         ctx: &egui::Context,
-        spec: Spec,
+        mut spec: Spec,
         size: Size,
         name: String,
         before: Option<&str>,
         keep: Option<&Keep>,
     ) -> Result<Session, String> {
+        // (one whose drive does not answer is passed over)
+        spec.dir = spec.dir.filter(|d| crate::drives::is_dir(d) == Some(true));
         let mut first = Vec::new();
         if let Some(text) = before {
             first.extend(format!("{}\x1b[m\r\n", text.replace('\n', "\r\n")).into_bytes());

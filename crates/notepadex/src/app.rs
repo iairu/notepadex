@@ -1295,6 +1295,8 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 
 impl App {
     pub fn new(ctx: &egui::Context, launch: crate::platform::Launch) -> Self {
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::drives::start(ctx);
         ctx.add_plugin(crate::a11y::Outputs::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);

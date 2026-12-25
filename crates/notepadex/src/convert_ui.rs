@@ -509,6 +509,7 @@ fn finish_import(
 #[cfg(not(target_arch = "wasm32"))]
 fn save_import(import: &Import, target: &std::path::Path) -> Result<usize, String> {
     let told = |p: &std::path::Path, e: std::io::Error| format!("{}: {e}", p.display());
+    crate::drives::check(target)?;
     let mut folder = String::new();
     if !import.media.is_empty() {
         let stem = target.file_stem().unwrap_or_default().to_string_lossy();

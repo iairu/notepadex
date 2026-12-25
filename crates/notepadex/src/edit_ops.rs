@@ -221,11 +221,15 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             let Some(path) = file_name_at_cursor(app) else {
                 return true;
             };
+            if crate::drives::refuses(app, &path) {
+                return true;
+            }
             let exists = if id == IDM_EDIT_OPENSELECTEDFILETOEDIT {
-                path.is_file()
+                crate::drives::is_file(&path)
             } else {
-                path.exists()
+                crate::drives::exists(&path)
             };
+            let exists = exists == Some(true);
             if !exists {
                 app.dialogs
                     .message("Open Path", "The path you're trying to open doesn't exist.");
@@ -275,6 +279,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             let Some(path) = app.tab().doc.path.clone() else {
                 return true;
             };
+            if crate::drives::refuses(app, &path) {
+                return true;
+            }
+            crate::drives::forget(&path);
             let result = std::fs::metadata(&path).and_then(|m| {
                 let mut p = m.permissions();
                 let ro = !p.readonly();
@@ -596,7 +604,7 @@ fn file_name_at_cursor(app: &mut App) -> Option<std::path::PathBuf> {
     }
     let name = expand_env(&name);
     let path = std::path::PathBuf::from(&name);
-    if path.is_absolute() || path.exists() {
+    if path.is_absolute() || crate::drives::exists(&path) == Some(true) {
         return Some(path);
     }
     let dir = doc.path.as_ref().and_then(|p| p.parent())?;

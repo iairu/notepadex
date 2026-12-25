@@ -1759,6 +1759,9 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Create { path } => {
+                if !crate::drives::answers(path) {
+                    continue;
+                }
                 if !nex_core::fs::exists(path) {
                     if let Some(dir) = path.parent() {
                         let _ = nex_core::fs::create_dir_all(dir);
@@ -1768,6 +1771,9 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Rename { from, to } => {
+                if !crate::drives::answers(from) || !crate::drives::answers(to) {
+                    continue;
+                }
                 if nex_core::fs::rename(from, to).is_ok() {
                     for t in &mut app.tabs {
                         if t.doc.path.as_deref() == Some(from.as_path()) {
@@ -1779,6 +1785,9 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Delete { path } => {
+                if !crate::drives::answers(path) {
+                    continue;
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 let _ = std::fs::remove_file(path);
                 #[cfg(target_arch = "wasm32")]
@@ -1925,7 +1934,7 @@ fn file_hits(
     let doc: &Document = match tab {
         Some(t) => &t.doc,
         None => {
-            let bytes = nex_core::fs::read(&path).unwrap_or_default();
+            let bytes = crate::drives::read(&path).unwrap_or_default();
             loaded = Document::from_bytes(&bytes);
             &loaded
         }
@@ -2437,7 +2446,7 @@ pub fn file_renamed(app: &mut App, from: &Path, to: &Path) {
     let Some(n) = app.lsp.native.as_mut() else {
         return;
     };
-    let folder = nex_core::fs::is_dir(to);
+    let folder = crate::drives::is_dir(to) == Some(true);
     let (from, to) = (from.to_path_buf(), to.to_path_buf());
     let update = n.features.options.update_imports;
     if update {

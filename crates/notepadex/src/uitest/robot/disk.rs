@@ -209,6 +209,9 @@ fn name_of(fd: c_int) -> String {
 // names do, with the same arguments. `syscall` sets errno.
 
 unsafe fn opened(dir: c_int, path: *const c_char, flags: c_int, mode: mode_t) -> c_int {
+    if super::touch::refused("open", dir, path) {
+        return -1;
+    }
     let open =
         || libc::syscall(libc::SYS_openat, dir, path, flags | libc::O_LARGEFILE, mode) as c_int;
     let writes = flags & libc::O_ACCMODE != libc::O_RDONLY || flags & libc::O_CREAT != 0;
@@ -423,6 +426,11 @@ unsafe extern "C" fn rename(from: *const c_char, to: *const c_char) -> c_int {
     if let Some(at) = count("rename to", || name(to)) {
         super::kill::now(&at);
     }
+    if super::touch::refused("rename", AT_FDCWD, from)
+        || super::touch::refused("rename to", AT_FDCWD, to)
+    {
+        return -1;
+    }
     let call = || libc::syscall(libc::SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 0);
     on_name(AT_FDCWD, from, call, |r, from| {
         let to = r.name(AT_FDCWD, to)?;
@@ -433,6 +441,9 @@ unsafe extern "C" fn rename(from: *const c_char, to: *const c_char) -> c_int {
 unsafe fn removed(dir: c_int, path: *const c_char, flags: c_int) -> c_int {
     if let Some(at) = count("removing", || name(path)) {
         super::kill::now(&at);
+    }
+    if super::touch::refused("remove", dir, path) {
+        return -1;
     }
     let call = || libc::syscall(libc::SYS_unlinkat, dir, path, flags);
     on_name(dir, path, call, |_, path| Some(Op::Remove { path }))
@@ -455,6 +466,9 @@ unsafe extern "C" fn rmdir(path: *const c_char) -> c_int {
 
 #[no_mangle]
 unsafe extern "C" fn mkdir(path: *const c_char, mode: mode_t) -> c_int {
+    if super::touch::refused("mkdir", AT_FDCWD, path) {
+        return -1;
+    }
     let call = || libc::syscall(libc::SYS_mkdirat, AT_FDCWD, path, mode);
     on_name(AT_FDCWD, path, call, |_, path| Some(Op::Folder { path }))
 }

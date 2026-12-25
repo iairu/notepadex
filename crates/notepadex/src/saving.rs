@@ -40,7 +40,9 @@ mod web {
         let lineage = app.tabs.get(index).map(|t| t.doc.lineage());
         lineage.is_some_and(crate::platform::web_fs::is_saving)
     }
-    pub fn before_command(_: &mut App, _: i32) {}
+    pub fn before_command(_: &mut App, _: i32) -> bool {
+        true
+    }
     pub fn wait_all(_: &mut App) {}
     pub fn wait_box(_: &mut App, _: &egui::Context) {}
     pub fn hold_exit(_: &mut App, _: &egui::Context) -> bool {
@@ -57,7 +59,7 @@ mod desktop {
     use nex_core::{FileContent, SaveMark};
     use std::io;
     use std::path::{Path, PathBuf};
-    use std::sync::mpsc::{channel, Receiver, TryRecvError};
+    use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, TryRecvError};
     use std::sync::{Arc, Condvar, Mutex};
     use std::time::{Duration, Instant, SystemTime};
 
@@ -572,10 +574,10 @@ mod desktop {
                     None => return false,
                 }
             }
-            if let (this, Some(ok)) = take(app, k) {
-                if this == id {
-                    return ok;
-                }
+            match take(app, k) {
+                Some((this, Some(ok))) if this == id => return ok,
+                Some(_) => {}
+                None => return false,
             }
         }
     }
@@ -587,33 +589,53 @@ mod desktop {
     }
 
     /// Waits for the `k`th save, which has begun: its number, and whether
-    /// it went well (None: it goes on, see [`finish`]).
-    fn take(app: &mut App, k: usize) -> (u64, Option<bool>) {
-        let job = app.saves.jobs.remove(k);
-        let outcome = match &job.done {
-            Some(done) => done.recv().unwrap_or_else(|_| cut_short()),
-            None => cut_short(),
+    /// it went well (None: it goes on, see [`finish`]). None when its drive
+    /// does not answer any more: the save goes on by itself.
+    fn take(app: &mut App, k: usize) -> Option<(u64, Option<bool>)> {
+        let job = &app.saves.jobs[k];
+        let outcome = loop {
+            let Some(done) = &job.done else {
+                break cut_short();
+            };
+            match done.recv_timeout(SLOW) {
+                Ok(outcome) => break outcome,
+                Err(RecvTimeoutError::Disconnected) => break cut_short(),
+                // (a large file on a slow drive takes its time)
+                Err(RecvTimeoutError::Timeout) if crate::drives::answers(&job.path) => {}
+                Err(RecvTimeoutError::Timeout) => return None,
+            }
         };
+        let job = app.saves.jobs.remove(k);
         let id = job.id;
         let ok = finish(app, k, job, outcome);
         begin_waiting(app);
-        (id, ok)
+        Some((id, ok))
     }
 
-    /// Waits until every save is written, for what reads the files.
+    /// Waits until every save is written, for what reads the files. One
+    /// whose drive does not answer any more is not waited for.
     pub fn wait_all(app: &mut App) {
+        wait_for_all(app);
+    }
+
+    /// The same: whether all are written.
+    fn wait_for_all(app: &mut App) -> bool {
         // (one that nothing comes before has begun)
         while !app.saves.jobs.is_empty() {
-            take(app, 0);
+            if take(app, 0).is_none() {
+                return false;
+            }
         }
+        true
     }
 
     /// Before command `id` runs: waits for the saves unless the command
-    /// has nothing to do with files.
-    pub fn before_command(app: &mut App, id: i32) {
+    /// has nothing to do with files. False when that cannot be waited for,
+    /// and the command must not run.
+    pub fn before_command(app: &mut App, id: i32) -> bool {
         use crate::resources::cmd::*;
         if app.saves.jobs.is_empty() {
-            return;
+            return true;
         }
         let harmless = match id {
             // these wait for the tabs they close, or take the text
@@ -639,9 +661,17 @@ mod desktop {
                     || id >= crate::app::CMD_ACTIVATE_TAB
             }
         };
-        if !harmless {
-            wait_all(app);
+        if harmless || wait_for_all(app) {
+            return true;
         }
+        if let Some(job) = app.saves.jobs.first() {
+            let text = format!(
+                "\"{}\" is still being saved, and its drive does not answer. Try again once it does.",
+                job.path.display()
+            );
+            app.dialogs.message("Save", text);
+        }
+        false
     }
 
     /// Whether the document of tab `index` is being saved.

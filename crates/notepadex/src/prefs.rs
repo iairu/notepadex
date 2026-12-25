@@ -334,7 +334,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn cloud_dir_valid(path: &str) -> bool {
-    !path.trim().is_empty() && std::path::Path::new(path.trim()).is_dir()
+    !path.trim().is_empty()
+        && crate::drives::is_dir(std::path::Path::new(path.trim())) == Some(true)
 }
 
 #[cfg(target_arch = "wasm32")]

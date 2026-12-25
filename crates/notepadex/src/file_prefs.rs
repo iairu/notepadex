@@ -436,7 +436,7 @@ pub fn dialog_dir(app: &mut App) -> Option<PathBuf> {
 /// The Open or Save As dialog ended on `path`: its folder is the last used.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn used_path(app: &mut App, path: &Path) {
-    let dir = if path.is_dir() {
+    let dir = if crate::drives::is_dir(path) == Some(true) {
         Some(path.to_path_buf())
     } else {
         path.parent().map(Path::to_path_buf)
