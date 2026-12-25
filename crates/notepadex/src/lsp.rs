@@ -1065,6 +1065,7 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             if app.tab().id == doc {
                 let start = native(app, ctx).completion.as_ref().map(|c| c.word_start);
                 crate::database::add_names(app, start.unwrap_or(0), &mut items);
+                crate::snippets::add_to(app, start.unwrap_or(usize::MAX), &mut items);
             }
             let labels = find(app, doc)
                 .and_then(|i| crate::ext_labels::for_completions(app, i, &items, ctx));
@@ -1389,12 +1390,19 @@ fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
         && item.additional_edits.is_empty()
         && c.resolved.get(&index) != Some(&true);
     let line = to_lsp(&tab.doc, start).line;
+    let (indent, _) = crate::lang_prefs::active_indent_and_tab(app);
+    let tab = app.tab();
     tab.doc.begin_undo_group();
-    let linked = crate::lsp_ui::linked_begin(&mut tab.doc, &tab.view.lsp);
-    tab.doc.replace_range(start, end, &item.insert_text);
-    let to = start + item.caret.unwrap_or(item.insert_text.chars().count());
-    tab.doc.set_caret(to, false);
-    crate::lsp_ui::linked_end(&mut tab.doc, &mut tab.view.lsp, linked);
+    if let (Some(body), false) = (&item.snippet, tab.doc.has_multiple()) {
+        let t = nex_core::snippet::Template::parse(body);
+        crate::snippets::insert(&mut tab.doc, &mut tab.view, (start, end), &t, indent);
+    } else if tab.doc.has_multiple() {
+        crate::snippets::replace_word(&mut tab.doc, start, end, &item.insert_text);
+    } else {
+        let linked = crate::lsp_ui::linked_begin(&mut tab.doc, &tab.view.lsp);
+        tab.doc.replace_range(start, end, &item.insert_text);
+        crate::lsp_ui::linked_end(&mut tab.doc, &mut tab.view.lsp, linked);
+    }
     if !item.additional_edits.is_empty() {
         // an import is above the word: what was typed did not move it
         let edits: Vec<_> = item
@@ -1403,7 +1411,7 @@ fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
             .filter(|e| from_lsp(&tab.doc, e.range.end) <= start)
             .cloned()
             .collect();
-        crate::lsp_features::apply_text_edits(&mut tab.doc, &edits);
+        crate::lsp_features::apply_beside(&mut tab.doc, &edits);
     }
     tab.doc.end_undo_group();
     tab.view.lsp.completion = None;

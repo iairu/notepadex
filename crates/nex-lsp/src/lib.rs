@@ -43,6 +43,7 @@ mod web;
 
 pub use config::Config;
 pub use features::{Answer, HierarchyItem, Query, Triggers, Way, WorkspaceEdit};
+pub use manager::expand_snippet;
 pub use manager::{
     Command, CompletionItem, Consent, Diagnostic, DocId, Event, Exit, Location, LspManager,
     Position, Range, ServerState, Severity, Text, TextEdit,

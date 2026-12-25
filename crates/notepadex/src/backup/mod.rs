@@ -220,7 +220,7 @@ const NOTES: [&str; 3] = ["notes", "scratchpad.md", "templates"];
 
 /// The names NotepadEX gives in a settings folder, for one that may have
 /// other files too ([`Roots::own`]).
-const KNOWN: [&str; 61] = [
+const KNOWN: [&str; 62] = [
     "agent.json",
     "agentThreads",
     "aiCompletion.json",
@@ -268,6 +268,7 @@ const KNOWN: [&str; 61] = [
     "sftpServers.json",
     "shortcuts.xml",
     "skills",
+    "snippets.json",
     "spellcheck.json",
     "startup.lua",
     "stylers.xml",

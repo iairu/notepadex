@@ -134,6 +134,7 @@ mod session;
 mod settings_json;
 mod sleep;
 mod slow_files;
+mod snippets;
 mod status_bar;
 mod syntax_errors;
 mod tabs;
