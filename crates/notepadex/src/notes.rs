@@ -277,6 +277,19 @@ pub fn stored_in_browser(path: &Path) -> bool {
 
 // ----- reading and writing notes -------------------------------------------------
 
+/// What tells whether a note in the browser's storage changed, in the form of
+/// a file's time and size: a hash of its text and its length.
+#[cfg(target_arch = "wasm32")]
+pub fn stamp(path: &Path) -> Option<(std::time::SystemTime, u64)> {
+    let text = store::read(path)?;
+    // (FNV-1a: the session keeps it)
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    let time = std::time::Duration::from_nanos(hash >> 2);
+    Some((std::time::SystemTime::UNIX_EPOCH + time, text.len() as u64))
+}
+
 /// Writes a note (web: to the browser's storage).
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub fn store_text(path: &Path, text: &str) -> std::io::Result<()> {
@@ -584,7 +597,13 @@ pub(crate) fn open_note(app: &mut App, path: &Path, then: impl FnOnce(&mut App) 
         let open = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
         match app.tabs.iter().position(open) {
             Some(i) => app.activate(i),
-            None => app.open_bytes(&path.display().to_string(), text.as_bytes()),
+            None => {
+                app.open_bytes(&path.display().to_string(), text.as_bytes());
+                // another tab of the browser may change it
+                if let Some(id) = app.tabs.iter().find(|t| open(t)).map(|t| t.id) {
+                    app.watch.synced(id, path.to_path_buf());
+                }
+            }
         }
         then(app);
     } else {
@@ -814,7 +833,6 @@ fn autosave_scratchpad(app: &mut App, ctx: &egui::Context) {
         return;
     };
     // changed by another program: Save asks what to do
-    #[cfg(not(target_arch = "wasm32"))]
     if let Some(held) = app.watch.held(tab.id, &path) {
         let now = crate::app::file_stamp(&path);
         if now.is_some() && now != held {
