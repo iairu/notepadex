@@ -48,7 +48,7 @@ pub enum Step {
     /// The window's close button.
     Close,
     /// The program is killed at its nth step on the disk from now...
-    KillAtDiskStep(u32),
+    KillOnDisk(u32),
     /// ...or after so many microseconds...
     KillAfter(u64),
     /// ...or now.
@@ -475,7 +475,7 @@ pub fn perform(ui: &mut Ui, step: &Step) {
         }
         Step::Wait(seconds) => wait(ui, *seconds),
         Step::Rest | Step::Close => {}
-        Step::KillAtDiskStep(n) => kill::at_disk_step(*n),
+        Step::KillOnDisk(n) => kill::at_disk_step(*n),
         Step::KillAfter(micros) => kill::after(*micros),
         Step::Kill => kill::now("between two steps"),
     }

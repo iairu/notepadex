@@ -106,7 +106,7 @@ impl Robot {
         }
         let end = match rng.below(10) {
             0..=1 => Step::Close,
-            2..=6 => Step::KillAtDiskStep(1 + rng.below(40) as u32),
+            2..=6 => Step::KillOnDisk(1 + rng.below(40) as u32),
             7..=8 => Step::KillAfter(rng.below(400_000) as u64),
             _ => Step::Kill,
         };
