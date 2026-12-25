@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
+mod connects;
 mod network;
 
 const VERSION: u32 = 1;
@@ -88,8 +89,9 @@ pub fn support() -> Result<(), String> {
 
 /// The rules as Landlock keeps them.
 ///
-/// With `port`, that is the only one that may be connected to over TCP.
-fn ruleset(rules: &Rules, port: Option<u16>) -> io::Result<OwnedFd> {
+/// With `closed`, only `port` may be connected to over TCP (from version 4
+/// on).
+fn ruleset(rules: &Rules, closed: bool, port: Option<u16>) -> io::Result<OwnedFd> {
     let v = version();
     let mut handled = EXECUTE | WRITE_FILE | READ_FILE | READ_DIR | CHANGE_DIR;
     if v >= 2 {
@@ -100,7 +102,7 @@ fn ruleset(rules: &Rules, port: Option<u16>) -> io::Result<OwnedFd> {
     }
     let attr = RulesetAttr {
         fs: handled,
-        net: if port.is_some() { CONNECT_TCP } else { 0 },
+        net: if closed { CONNECT_TCP } else { 0 },
         scoped: SCOPES,
     };
     let size: usize = match v {
@@ -193,7 +195,9 @@ struct Hidden {
 }
 
 impl Hidden {
-    fn new() -> Hidden {
+    /// `names`: also what looks up the names of sites for whoever asks. A
+    /// name can carry what a program wants to send.
+    fn new(names: bool) -> Hidden {
         // SAFETY: plain calls without memory.
         let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
         let mut places: Vec<PathBuf> = [
@@ -212,6 +216,16 @@ impl Hidden {
         ]
         .map(PathBuf::from)
         .into();
+        if names {
+            let sockets = [
+                "/run/systemd/resolve/io.systemd.Resolve",
+                "/run/systemd/resolve/io.systemd.Resolve.Monitor",
+                "/run/dbus/system_bus_socket",
+                "/run/nscd/socket",
+                "/run/avahi-daemon/socket",
+            ];
+            places.extend(sockets.map(PathBuf::from));
+        }
         for name in ["tmux", "zellij"] {
             places.push(format!("/tmp/{name}-{uid}").into());
         }
@@ -337,7 +351,7 @@ impl Hidden {
 pub fn hides() -> bool {
     static HIDES: OnceLock<bool> = OnceLock::new();
     *HIDES.get_or_init(|| {
-        let hidden = Hidden::new();
+        let hidden = Hidden::new(false);
         let mut cmd = Command::new("/bin/sh");
         cmd.args(["-c", ":"]);
         // SAFETY: between fork and exec only plain system calls are made.
@@ -362,6 +376,28 @@ pub fn sites_support() -> Result<(), String> {
     }
 }
 
+/// Whether a project's code can be limited to some sites.
+pub fn code_sites_support() -> Result<(), String> {
+    if connects::works() {
+        Ok(())
+    } else {
+        Err("This system does not let NotepadEX decide about the connections of other programs (seccomp and pidfd_getfd).".into())
+    }
+}
+
+/// Whether a program that is made to get around the limit on sites fails,
+/// too.
+pub fn code_sites_hold() -> bool {
+    version() >= 4
+}
+
+/// What a project's code may connect to: this computer, where the proxy is,
+/// and the addresses among its sites.
+fn may(door: &Door) -> connects::May {
+    let door = door.clone();
+    std::sync::Arc::new(move |ip, port| crate::sites::is_here(ip) || door.lets(ip, port))
+}
+
 pub fn command(
     program: &Path,
     rules: &Rules,
@@ -371,6 +407,10 @@ pub fn command(
     command_with(program, rules, only, network::own_works(), hostile)
 }
 
+fn cannot<T>(r: io::Result<T>) -> Result<T, String> {
+    r.map_err(|e| format!("Cannot fence the program in: {e}"))
+}
+
 fn command_with(
     program: &Path,
     rules: &Rules,
@@ -378,6 +418,13 @@ fn command_with(
     own_network: bool,
     hostile: bool,
 ) -> Result<Command, String> {
+    // (its programs talk to each other and to NotepadEX over the network)
+    let asks = only
+        .filter(|_| hostile)
+        .map(|d| code_sites_support().and_then(|_| cannot(connects::Asks::new(may(d)))))
+        .transpose()?;
+    let names = only.is_some();
+    let only = only.filter(|_| !hostile);
     let port = only.map(|d| d.port).filter(|_| !own_network);
     if port.is_some() {
         // (never half of it)
@@ -388,13 +435,12 @@ fn command_with(
     }
     let inside = only
         .filter(|_| own_network)
-        .map(network::Inside::new)
-        .transpose()
-        .map_err(|e| format!("Cannot fence the program in: {e}"))?;
-    let filter = port.map(|_| network::filter());
-    let set = ruleset(rules, port).map_err(|e| format!("Cannot fence the program in: {e}"))?;
+        .map(|d| cannot(network::Inside::new(d)))
+        .transpose()?;
+    let filter = port.map(|_| network::filter(network::Asked::Nothing));
+    let set = cannot(ruleset(rules, port.is_some() || asks.is_some(), port))?;
     let mut cmd = Command::new(program);
-    let hidden = (hostile && hides()).then(Hidden::new);
+    let hidden = (hostile && hides()).then(|| Hidden::new(names));
     if hostile {
         cmd.env_remove("DISPLAY").env_remove("TMUX");
     }
@@ -413,6 +459,9 @@ fn command_with(
                 || libc::syscall(libc::SYS_landlock_restrict_self, set.as_raw_fd(), 0u32) != 0
             {
                 return Err(io::Error::last_os_error());
+            }
+            if let Some(a) = &asks {
+                a.install()?;
             }
             filter.as_deref().map_or(Ok(()), network::install)
         });
@@ -490,5 +539,106 @@ tries("pair", pair)
                 String::from_utf8_lossy(&out.stderr)
             );
         }
+    }
+
+    /// A project's code reaches this computer, itself included, and is
+    /// reached; the rest is asked about.
+    #[test]
+    fn code_reaches_this_computer_only() {
+        let python = std::process::Command::new("python3").arg("-V").output();
+        if python.is_err() || version() == 0 || code_sites_support().is_err() {
+            println!("not here");
+            return;
+        }
+        let outside = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let other = outside.local_addr().unwrap().port();
+        let id = "/code-reaches-this-computer-only";
+        let key = crate::key(crate::Kind::Code, id);
+        crate::set_code_sites(id, Some(vec!["192.0.2.7:81".into()]));
+        let door = door(Client {
+            key,
+            name: "x".into(),
+        })
+        .unwrap();
+        let test = r#"
+import os, socket, subprocess, sys, threading
+other = int(sys.argv[1])
+def tries(name, f):
+    try: f(); print(name, "yes", flush=True)
+    except PermissionError: print(name, "no", flush=True)
+    except OSError as e: print(name, "no answer", flush=True)
+def to(host, port, family=socket.AF_INET, wait=5):
+    s = socket.socket(family)
+    s.settimeout(wait)
+    s.connect((host, port))
+tries("other", lambda: to("127.0.0.1", other))
+def itself():
+    l = socket.create_server(("127.0.0.1", 0))
+    s = socket.socket(); s.connect(l.getsockname())
+    a, _ = l.accept(); s.sendall(b"x"); assert a.recv(1) == b"x"
+tries("itself", itself)
+t = threading.Thread(target=lambda: tries("a thread", itself)); t.start(); t.join()
+tries("internet", lambda: to("192.0.2.1", 443))
+tries("internet, waiting", lambda: to("192.0.2.1", 443, wait=None))
+def mapped():
+    try: socket.socket(socket.AF_INET6).close()
+    except OSError: raise PermissionError() # no such addresses here
+    to("::ffff:192.0.2.1", 443, socket.AF_INET6)
+tries("mapped", mapped)
+tries("a site", lambda: to("192.0.2.7", 81, wait=0.2))
+tries("its other port", lambda: to("192.0.2.7", 82, wait=0.2))
+def udp():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.sendto(b"x", ("192.0.2.1", 53))
+tries("udp", udp)
+def fast():
+    s = socket.socket(); s.sendto(b"x", 0x20000000, ("127.0.0.1", other))
+tries("fast open", fast)
+def file():
+    p = "/tmp/nex-connects-%d" % os.getpid()
+    l = socket.socket(socket.AF_UNIX); l.bind(p); l.listen()
+    s = socket.socket(socket.AF_UNIX); s.connect(p); os.unlink(p)
+tries("a file", file)
+out = subprocess.run([sys.executable, "-c", "import socket; socket.create_connection(('192.0.2.1', 80))"], capture_output=True)
+print("its program", "no" if b"PermissionError" in out.stderr else out.stderr)
+# and it is reached
+l = socket.create_server(("127.0.0.1", 0))
+print("port", l.getsockname()[1], flush=True)
+l.accept()[0].sendall(b"hello")
+"#;
+        let mut rules = Rules::default();
+        rules.open(Path::new("/"), Access::Write);
+        let mut cmd = command(Path::new("python3"), &rules, Some(&door), true).unwrap();
+        cmd.args(["-c", test, &other.to_string()])
+            .stdout(std::process::Stdio::piped());
+        let mut child = cmd.spawn().unwrap();
+        let mut said = Vec::new();
+        for l in std::io::BufRead::lines(std::io::BufReader::new(child.stdout.take().unwrap())) {
+            let l = l.unwrap();
+            if let Some(port) = l.strip_prefix("port ") {
+                let mut s = std::net::TcpStream::connect(("127.0.0.1", port.parse().unwrap()));
+                let mut text = String::new();
+                std::io::Read::read_to_string(s.as_mut().unwrap(), &mut text).unwrap();
+                assert_eq!(text, "hello");
+                break;
+            }
+            said.push(l);
+        }
+        assert!(child.wait().unwrap().success());
+        let want = [
+            "other yes",
+            "itself yes",
+            "a thread yes",
+            "internet no",
+            "internet, waiting no",
+            "mapped no",
+            "a site no answer",
+            "its other port no",
+            "udp no",
+            "fast open no",
+            "a file yes",
+            "its program no",
+        ];
+        assert_eq!(said, want);
     }
 }
