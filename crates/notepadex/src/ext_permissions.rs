@@ -14,6 +14,7 @@
 //! own: those start without a question.
 
 use crate::app::App;
+use crate::ext_review::{one_line, plain};
 use egui::RichText;
 use nex_ext_host::permissions::{text, Access, Request};
 use nex_ext_host::ExtensionInfo;
@@ -106,6 +107,11 @@ fn change(edit: impl FnOnce(&mut Kept)) -> std::io::Result<()> {
     nex_core::safe_write::write(path, to_text(&kept))
 }
 
+/// Whether an extension may do all it asks for.
+pub fn allows_everything(id: &str) -> bool {
+    read().get(id).is_some_and(|a| a.all)
+}
+
 /// An uninstalled extension: another one of that id asks anew.
 pub fn forget(id: &str) {
     if read().contains_key(id) {
@@ -196,30 +202,6 @@ pub fn ask_run(
     let work = crate::ext_host::work_dir(server, info)?;
     let request = nex_ext_host::permissions::run(&work, program, args, env, server);
     ask(info, &request)
-}
-
-/// Text of an extension, without what could make it look like another:
-/// line breaks and marks that turn the direction of writing.
-fn plain(text: &str) -> String {
-    text.chars()
-        .map(|c| match c {
-            '\n' => '\n',
-            '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' => {
-                '\u{fffd}'
-            }
-            c if c.is_control() => ' ',
-            c => c,
-        })
-        .collect()
-}
-
-fn one_line(text: &str, most: usize) -> String {
-    let text = plain(text).replace('\n', " ");
-    let mut out: String = text.chars().take(most).collect();
-    if out.len() < text.len() {
-        out.push('…');
-    }
-    out
 }
 
 /// Every frame: the question and the list.

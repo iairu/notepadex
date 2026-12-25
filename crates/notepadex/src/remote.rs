@@ -642,7 +642,7 @@ impl Tree {
         let (files, bytes) = self.fetch_bytes(q)?;
         let texts = bytes
             .into_iter()
-            .filter_map(|(p, b)| Some((p, crate::find_ops::text_of(&b)?)))
+            .filter_map(|(p, b)| Some((p, crate::find_ops::text_of(b)?)))
             .collect();
         Ok((files, texts))
     }

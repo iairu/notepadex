@@ -10,7 +10,7 @@
 
 use crate::app::App;
 use crate::find::to_chars;
-use crate::find_ops::{FileHits, Hit};
+use crate::hits::{FileHits, Hit};
 use crate::motion::UiExt as _;
 use crate::replace_files::{edit_file, edit_tab};
 use egui::{Align2, Color32, FontId, Sense, Ui};
@@ -856,7 +856,7 @@ fn hit(text: &str, range: &Range<usize>) -> Hit {
     Hit {
         line: text[..start].matches('\n').count(),
         cols: (chars(range.start), chars(range.end)),
-        text: line.to_string(),
+        text: line.into(),
         more: Vec::new(),
     }
 }

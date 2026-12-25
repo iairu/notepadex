@@ -71,6 +71,7 @@ mod ext_host;
 mod ext_labels;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_permissions;
+mod ext_review;
 mod ext_tools;
 mod extensions;
 mod field_keys;
@@ -120,6 +121,7 @@ mod help;
 mod helpers;
 mod hex_view;
 mod hierarchy;
+mod hits;
 mod http_client;
 mod http_net;
 mod http_panel;

@@ -3,13 +3,9 @@
 //! them off the UI thread. The web app sends the requests itself.
 
 use crate::manifest::Provides;
-#[cfg(not(target_arch = "wasm32"))]
-use crate::store::Store;
 use serde::Deserialize;
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Read;
-#[cfg(not(target_arch = "wasm32"))]
-use std::path::PathBuf;
 
 /// The registry. `NOTEPADEX_EXTENSIONS_API` overrides it (for tests and
 /// mirrors).
@@ -128,18 +124,12 @@ pub fn search(filter: &str, provides: Option<Provides>) -> Result<Vec<Entry>, St
     parse_search(&text)
 }
 
-/// Downloads the newest compatible build of an extension and installs it
-/// into `store`. Returns its id.
+/// The most that is downloaded for an extension.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn install(store: &mut Store, id: &str) -> Result<String, String> {
-    let bytes = download(id)?;
-    let dir = unpack(store, id, &bytes)?;
-    let result = store.install_dir(&dir, false);
-    let _ = std::fs::remove_dir_all(&dir);
-    result
-}
+const MAX_BYTES: u64 = 256 * 1024 * 1024;
 
-/// The `.tar.gz` of an extension.
+/// The `.tar.gz` of the newest compatible build of an extension, for
+/// [`crate::Store::prepare`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn download(id: &str) -> Result<Vec<u8>, String> {
     let resp = agent()
@@ -148,25 +138,13 @@ pub fn download(id: &str) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())?;
     let mut bytes = Vec::new();
     resp.into_reader()
-        .take(512 * 1024 * 1024)
+        .take(MAX_BYTES + 1)
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err("the extension is too large".into());
+    }
     Ok(bytes)
-}
-
-/// Unpacks a downloaded archive next to the installed extensions; tar
-/// refuses entries that would land outside the directory.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn unpack(store: &Store, id: &str, archive: &[u8]) -> Result<PathBuf, String> {
-    crate::store::check_id(id)?;
-    let dir = store.root.join(format!("download-{id}"));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let gz = flate2::read::GzDecoder::new(archive);
-    tar::Archive::new(gz)
-        .unpack(&dir)
-        .map_err(|e| format!("unpacking {id}: {e}"))?;
-    Ok(dir)
 }
 
 #[cfg(test)]

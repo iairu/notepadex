@@ -903,6 +903,7 @@ mod tests {
                 hidden: true,
             },
             open: HashMap::new(),
+            one_per_line: false,
             index: index.cloned(),
         };
         let (progress, events) = start(request, || {});

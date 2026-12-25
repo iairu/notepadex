@@ -8,7 +8,8 @@
 //! as Zed's references and diagnostics multibuffers do; a problem's
 //! message shows under its excerpt.
 
-use crate::find_ops::{FileHits, Search};
+use crate::find_ops::Search;
+use crate::hits::FileHits;
 use nex_core::Document;
 use std::path::PathBuf;
 
@@ -276,7 +277,7 @@ pub fn locate(lines: &[String], hint: usize, block: &[String]) -> Option<usize> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::find_ops::Hit;
+    use crate::hits::Hit;
 
     fn hit(line: usize, cols: (usize, usize), text: &str) -> Hit {
         Hit {
@@ -303,7 +304,7 @@ mod tests {
             name: name.into(),
             path: Some(PathBuf::from(name)),
             tab: None,
-            hits,
+            hits: hits.into(),
             collapsed: false,
             notes: Vec::new(),
         }
