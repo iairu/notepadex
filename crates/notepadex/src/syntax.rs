@@ -564,6 +564,8 @@ pub struct Syntax {
     sql_backslash: bool,
     /// How often the theme changed.
     theme_changes: u64,
+    /// What the theme makes of the colours of diagrams.
+    hues: crate::tint::Hues,
 }
 
 impl Default for Syntax {
@@ -588,6 +590,7 @@ impl Syntax {
             extensions_seen: Vec::new(),
             sql_backslash: false,
             theme_changes: 0,
+            hues: Default::default(),
         }
     }
 
@@ -738,6 +741,20 @@ impl Syntax {
             Some(_) if !self.zed_sheet => None,
             _ => Some(self.style_sheet(theme.is_dark(), extension_theme)),
         };
+        // the styles in use, then the theme's named colours
+        let mut lists: Vec<Vec<[u8; 3]>> = Vec::new();
+        lists.extend(self.sheet.as_ref().map(StyleSheet::colors));
+        if let Some(def) = extension_theme {
+            let rgb = |c: &nex_ext::Rgba| [c.r, c.g, c.b];
+            let named = ["red", "green", "yellow", "blue", "magenta", "cyan"];
+            let named = named.iter().filter_map(|n| {
+                let key = format!("terminal.ansi.{n}");
+                def.style.get(&key).map(rgb)
+            });
+            lists.push(named.collect());
+            lists.push(def.syntax.values().map(rgb).collect());
+        }
+        self.hues = crate::tint::Hues::of(&lists);
     }
 
     /// The Notepad++ theme in use: the one being changed, the extension
@@ -774,6 +791,11 @@ impl Syntax {
     /// Reads the theme again on the next frame.
     pub fn reload(&mut self) {
         self.palette_for = None;
+    }
+
+    /// The colours diagrams are shown in, on the editor's `colors`.
+    pub fn tint(&self, colors: &EditorColors) -> crate::tint::Tint {
+        crate::tint::Tint::new(colors, self.hues)
     }
 
     /// How often the theme changed: what was read from it is out of date

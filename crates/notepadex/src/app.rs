@@ -4425,14 +4425,22 @@ impl eframe::App for App {
         crate::agent::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
-        // the notebooks' kernels end with us
-        crate::repl::on_exit(self);
+        // Everything of the user's is stored. What follows only waits for
+        // other programs to end (the language servers too, when the App is
+        // dropped): nobody has to watch that. (Plugins may look at their
+        // windows until here.)
+        crate::os_window::out_of_sight();
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is
         // ready once this process is gone
         crate::update::on_exit(self);
         crate::safe_start::on_exit(self);
+        // NotepadEX may be started again meanwhile: it gets the session, and
+        // does not hand its files to this process
+        self.session.desktop.release();
+        // the notebooks' kernels end with us
+        crate::repl::on_exit(self);
     }
 }
 
@@ -4454,6 +4462,8 @@ impl App {
 
         // files that were saved in the background
         crate::crash::part("saving", || crate::saving::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::crash::part("cloud", || crate::cloud::leaving_frame(self, &ctx));
         crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
         crate::crash::part("overwrite", || crate::overwrite::frame(self, &ctx));
 
@@ -4480,8 +4490,8 @@ impl App {
             self.request_close(ids);
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if ctx.input(|i| i.viewport().close_requested()) && !self.exit_after_close {
-            crate::cloud::flush(self);
+        if close_requested && !self.exit_after_close {
+            crate::cloud::leave(self, &ctx);
         }
 
         // Files dropped onto the window are opened.

@@ -297,7 +297,7 @@ fn part_of(root: Root, rel: &str) -> Option<Part> {
     let config_of_plugins = top == "plugins" && second == Some("Config");
     match root {
         Root::Extensions => match (top, second) {
-            ("installed", Some(_)) | ("state.json", None) => Some(Part::Plugins),
+            ("installed", Some(_)) | ("state.json" | "receipts.json", None) => Some(Part::Plugins),
             _ => None,
         },
         Root::Local => match (top, second) {
