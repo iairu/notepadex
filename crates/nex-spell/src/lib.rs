@@ -136,6 +136,10 @@ pub fn display_name(code: &str) -> String {
 }
 
 /// The bundled dictionary's `.aff` and `.dic` text.
+///
+/// Not inlined: the web app loads the dictionary with this function, after
+/// it has started (docs/WEB_PARTS.md).
+#[inline(never)]
 pub fn bundled_files() -> (String, String) {
     let unpack = |packed: &[u8]| {
         let bytes = miniz_oxide::inflate::decompress_to_vec(packed).unwrap_or_default();

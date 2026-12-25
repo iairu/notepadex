@@ -6,7 +6,7 @@
 //! columns with tabs expanded.
 
 use crate::editing_prefs::WrapIndent;
-use crate::editor::{col_of, columns, offset_at_col};
+use crate::editor::{col_of, columns};
 use nex_core::Document;
 
 #[derive(Debug, Default)]
@@ -30,6 +30,8 @@ struct Wrapped {
     /// Per line: how many columns in its second, third, ... rows start
     /// (Preferences > Editing 1 > Line Wrap). Empty when none do.
     indent: Vec<usize>,
+    /// The very long lines ([`crate::long_line`]) and their characters.
+    long: Vec<(usize, usize)>,
     /// Per line: the rows of a plugin's annotation under it
     /// (`SCI_ANNOTATIONSETTEXT`), after its text's rows. Empty when no
     /// line has one.
@@ -45,26 +47,48 @@ pub fn breaks(text: &str, width: usize, tab: usize) -> Vec<usize> {
 /// Where a line of `text` breaks for rows of `width` columns when the
 /// rows after the first start `indent` columns in.
 pub fn breaks_indented(text: &str, width: usize, indent: usize, tab: usize) -> Vec<usize> {
+    let mut out = Vec::new();
+    break_rows(text.chars(), (0, 0), width, indent, tab, |at| {
+        out.push(at);
+        true
+    });
+    out
+}
+
+/// Gives `row` where each row starts of the text `chars`, which itself starts
+/// a row, at char `from.0` and column `from.1` of its line, until it says
+/// false.
+fn break_rows(
+    chars: impl Iterator<Item = char>,
+    from: (usize, usize),
+    width: usize,
+    indent: usize,
+    tab: usize,
+    mut row: impl FnMut(usize) -> bool,
+) {
     let first_width = width.max(1);
     let rest_width = width.saturating_sub(indent).max(1);
-    let mut width = first_width;
-    let mut out = Vec::new();
-    let (mut seg_start, mut seg_col) = (0usize, 0usize);
+    let mut width = if from.0 == 0 { first_width } else { rest_width };
+    let (mut seg_start, mut seg_col) = from;
     // just after the last space of the current row: the preferred break
     let mut after_space: Option<(usize, usize)> = None;
-    for (i, (c, col, next)) in columns(text.chars(), 0, tab).enumerate() {
+    for (i, (c, col, next)) in (from.0..).zip(columns(chars, from.1, tab)) {
         if next - seg_col > width && i > seg_start {
             let (at, at_col) = match after_space {
                 Some((o, oc)) if o > seg_start && o <= i => (o, oc),
                 _ => (i, col),
             };
-            out.push(at);
+            if !row(at) {
+                return;
+            }
             (seg_start, seg_col) = (at, at_col);
             width = rest_width;
             after_space = None;
             // the words after the space may not fit either
             if next - seg_col > width && i > seg_start {
-                out.push(i);
+                if !row(i) {
+                    return;
+                }
                 (seg_start, seg_col) = (i, col);
             }
         }
@@ -72,7 +96,59 @@ pub fn breaks_indented(text: &str, width: usize, indent: usize, tab: usize) -> V
             after_space = Some((i + 1, next));
         }
     }
-    out
+}
+
+/// How a very long line wrapped before a change inside of it.
+struct Before {
+    line: usize,
+    /// Its characters.
+    len: usize,
+    breaks: Vec<usize>,
+    indent: usize,
+    change: nex_core::Change,
+}
+
+impl Before {
+    /// Where the line breaks now: only the rows from the change on, up to one
+    /// that starts where a row did before, are made again.
+    fn breaks(&self, doc: &Document, width: usize, tab: usize) -> Vec<usize> {
+        let line = self.line;
+        let start = doc.line_start(line);
+        let len = crate::long_line::len(doc, line);
+        let char_at = |byte: usize| doc.offset_to_char(byte).saturating_sub(start);
+        let (from, to) = (char_at(self.change.start), char_at(self.change.new_end));
+        // a row before the change may end later now, when its last word got
+        // shorter
+        let same = self.breaks.partition_point(|&b| b <= from);
+        let mut out = self.breaks[..same.saturating_sub(3)].to_vec();
+        let at = out.last().copied().unwrap_or(0);
+        let tabs = crate::long_line::has_tab(doc, line, tab);
+        let mut rest = None;
+        let text = doc.rope().chars_at(doc.char_to_offset(start + at));
+        let col = crate::long_line::col(doc, line, at, tab);
+        break_rows(
+            text.take(len - at),
+            (at, col),
+            width,
+            self.indent,
+            tab,
+            |b| {
+                out.push(b);
+                if b >= to && !tabs {
+                    if let Ok(i) = self.breaks.binary_search(&(self.len.wrapping_sub(len - b))) {
+                        rest = Some(i + 1);
+                        return false;
+                    }
+                }
+                true
+            },
+        );
+        if let Some(rest) = rest {
+            let moved = self.breaks[rest..].iter().map(|b| len - (self.len - b));
+            out.extend(moved);
+        }
+        out
+    }
 }
 
 /// Columns the rows after the first of a wrapped line start at: under
@@ -184,20 +260,44 @@ impl Layout {
         }
         // how the lines that did not change wrap; `None` for the others
         let mut kept: Vec<Option<(Vec<usize>, usize)>> = Vec::new();
+        // of the very long ones: those that did not change, and the one that
+        // all of the change is in
+        let mut long: Vec<(usize, usize)> = Vec::new();
+        let mut before: Option<Before> = None;
         if let Some((old, change)) = old.filter(|(o, _)| wrap.is_some() && o.wraps) {
             // the last one to hold it, unless something else draws it too
             let old = std::sync::Arc::try_unwrap(old).map_or_else(
                 |shared| match &shared.wrapped {
-                    Some(w) => (w.breaks.clone(), w.indent.clone()),
+                    Some(w) => (w.breaks.clone(), w.indent.clone(), w.long.clone()),
                     None => Default::default(),
                 },
                 |own| {
                     own.wrapped
-                        .map(|w| (w.breaks, w.indent))
+                        .map(|w| (w.breaks, w.indent, w.long))
                         .unwrap_or_default()
                 },
             );
-            let (breaks, indent) = old;
+            let (mut breaks, indent, was_long) = old;
+            for (l, len) in was_long {
+                match change.map_or(Some(l), |c| c.line_now(l)) {
+                    Some(now) => long.push((now, len)),
+                    None => {
+                        let inside = change.filter(|c| {
+                            let ends = (c.old_end_point.0, c.new_end_point.0);
+                            c.start_point.0 == l && ends == (l, l)
+                        });
+                        if let (Some(change), true) = (inside, live.is_none()) {
+                            before = Some(Before {
+                                line: l,
+                                len,
+                                breaks: std::mem::take(&mut breaks[l]),
+                                indent: indent.get(l).copied().unwrap_or(0),
+                                change,
+                            });
+                        }
+                    }
+                }
+            }
             kept = breaks
                 .into_iter()
                 .enumerate()
@@ -230,6 +330,7 @@ impl Layout {
                 Vec::new()
             },
             indent: Vec::new(),
+            long,
             notes,
         };
         let indents = wrap.is_some() && indent != WrapIndent::Fixed;
@@ -259,13 +360,22 @@ impl Layout {
                     b
                 }
                 Some(width) => {
-                    let text = doc.line_text(line);
+                    let is_long = crate::long_line::is_long(doc, line);
                     let ind = if indents {
+                        let text = crate::long_line::head(doc, line);
                         continuation_indent(&text, width, tab, indent)
                     } else {
                         0
                     };
-                    let b = breaks_indented(&text, width, ind, tab);
+                    let b = match before.take_if(|b| b.line == line) {
+                        Some(before) if is_long && before.indent == ind => {
+                            before.breaks(doc, width, tab)
+                        }
+                        _ => breaks_indented(&doc.line_text(line), width, ind, tab),
+                    };
+                    if is_long {
+                        w.long.push((line, crate::long_line::len(doc, line)));
+                    }
                     if ind > 0 && !b.is_empty() {
                         w.indent.resize(line + 1, 0);
                         w.indent[line] = ind;
@@ -395,27 +505,27 @@ impl Layout {
     /// Row and column (within the row) of position `pos`.
     pub fn locate(&self, doc: &Document, pos: usize, tab: usize) -> (usize, usize) {
         let line = doc.line_of(pos);
-        let text = doc.line_text(line);
+        let col_at = |off| crate::long_line::col(doc, line, off, tab);
         let off = pos - doc.line_start(line);
         let seg = match &self.wrapped {
             Some(w) => w.breaks[line].partition_point(|&b| b <= off),
             None => 0,
         };
-        let (start, _) = self.segment(line, seg, text.chars().count());
+        let (start, _) = self.segment(line, seg, crate::long_line::len(doc, line));
         (
             self.row_of_line(line) + seg,
-            col_of(&text, off, tab) - col_of(&text, start, tab) + self.indent(line, seg),
+            col_at(off) - col_at(start) + self.indent(line, seg),
         )
     }
 
     /// The position nearest to column `col` of `row`.
     pub fn pos_at(&self, doc: &Document, row: usize, col: usize, tab: usize) -> usize {
         let (line, seg) = self.line_of_row(row);
-        let text = doc.line_text(line);
-        let len = text.chars().count();
+        let len = crate::long_line::len(doc, line);
         let (start, end) = self.segment(line, seg, len);
         let col = col.saturating_sub(self.indent(line, seg));
-        let off = offset_at_col(&text, col_of(&text, start, tab) + col, tab);
+        let col = crate::long_line::col(doc, line, start, tab) + col;
+        let off = crate::long_line::offset_at(doc, line, col, tab);
         // A row that continues on the next one ends before its break: the
         // break position itself is shown at the start of the next row.
         let last = if seg + 1 < self.row_count(line) {

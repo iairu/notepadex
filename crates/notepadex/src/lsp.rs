@@ -211,11 +211,9 @@ pub fn is_word_char(c: char) -> bool {
 
 /// Start of the word that ends at `pos`.
 pub fn word_start(doc: &Document, pos: usize) -> usize {
-    let line_start = doc.line_start(doc.line_of(pos));
-    let before = doc.slice(line_start, pos);
-    let word = before
-        .chars()
-        .rev()
+    let word = doc
+        .rope()
+        .reversed_chars_at(doc.char_to_offset(pos))
         .take_while(|c| is_word_char(*c))
         .count();
     pos - word
