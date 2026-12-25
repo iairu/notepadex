@@ -46,7 +46,24 @@ new: 0.6.8
 <li>The names of your files, and what you save to files yourself, are not encrypted. For that there are <a href="/docs/files/password-protected-files/">password-protected files</a>.</li>
 <li>Without a keyring (on Linux: <code>secret-tool</code> and a running keyring), and in a settings folder chosen with <code>-settingsDir</code>, which may move between computers, the text is not encrypted.</li>
 </ul>
-<p>The encrypted text opens only on the computer that stored it. Before you move to a new computer or reinstall the system, save your unsaved documents.</p>
+<p>The encrypted text opens only on the computer that stored it. To take it to a new computer, or to keep it when you reinstall the system, <a href="#move">make a backup</a>.</p>
+
+<h2 id="move" data-en>Move to a new computer</h2>
+<p><b>Settings &gt; Back Up NotepadEX...</b> writes everything NotepadEX keeps for you to one file, encrypted with a password you choose. You pick what goes in:</p>
+<ul>
+<li><b>Settings:</b> preferences, shortcuts, macros, themes, languages, profiles, scripts, agent chats and channels.</li>
+<li><b>Sessions, unsaved text and notes:</b> your windows and tabs, text you never saved, and the notes in the settings folder.</li>
+<li><b>Plugins and extensions</b>, with their settings.</li>
+<li><b>Passwords and API keys</b> of AI models, databases, GitHub, GitLab, Jupyter and MCP servers.</li>
+</ul>
+<p>On the new computer, install NotepadEX, choose <b>Settings &gt; Restore a Backup...</b> and restart. Sessions are added to those already there. Settings are replaced, and the old ones are kept in <code>before-restore</code> in the settings folder.</p>
+<ul>
+<li>Your own files are not in the backup, only which ones are open. Copy them yourself, to the same place in your home folder, before you restart.</li>
+<li>Without the password nobody can open the backup.</li>
+<li>Sign in to <a href="/docs/sync/dropbox-sync/">Cloud Sync</a> again on the new computer. Language servers and speech models are downloaded again.</li>
+<li>Restore only backups you made yourself: they bring scripts and plugins that run.</li>
+</ul>
+<p>The web app has no backup.</p>
 
 <h2 id="background-save" data-en>Saving in the background</h2>
 <p>When you save, NotepadEX takes the text as it is at that moment and writes it while you keep typing, so a large file or a slow network drive does not hold you up. The tab stays marked as modified until the file is written. If you close the tab or the window meanwhile, it closes once the file is saved; if the save fails, it stays open and tells you why.</p>

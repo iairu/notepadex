@@ -109,7 +109,7 @@ its own. The records of [huge files](#huge-files), changed Excel workbooks that 
 - An earlier version can't read encrypted text. It leaves the files, and the text comes back as
   "recovered 1" and so on when a newer version opens the session.
 - The key is only on this computer. A copy of the settings folder on another one doesn't open the
-  text, so save unsaved documents before you move.
+  text. A [backup](BACKUP.md) brings the key along, so use that to move.
 - Texts in `recovered` and `saves`, which are there to be opened by hand or for a moment only, are not
   encrypted, nor are file names.
 

@@ -328,6 +328,8 @@ pub struct App {
     /// The window of a safe start (crate::safe_start).
     #[cfg(not(target_arch = "wasm32"))]
     pub safe_start: crate::safe_start::State,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub backup: crate::backup::State,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -752,6 +754,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SESSIONS_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::backup::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::profiles::palette_entries() {
         out.push(Entry {
             label,
@@ -1440,6 +1449,8 @@ impl App {
             crash: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             safe_start: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            backup: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
@@ -1572,6 +1583,8 @@ impl App {
         crate::crash::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::startup(&mut app, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::backup::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::replace_files::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
@@ -2603,7 +2616,7 @@ impl App {
                     }
                 }
                 MenuItem::Popup { text, items } => {
-                    let settings_menu = text == "&Settings";
+                    let settings_menu = text == "Se&ttings";
                     let plugins_menu = text == "&Plugins";
                     let macro_menu = text == "&Macro";
                     let view_menu = text == "&View";
@@ -2670,6 +2683,8 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
+                            #[cfg(not(target_arch = "wasm32"))]
+                            crate::backup::menu(self, ui, clicked);
                         }
                         if search_menu {
                             // Beyond Notepad++: Replace in Files is undone as
@@ -5470,6 +5485,8 @@ impl App {
         part("crash reports", || crate::crash::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("safe start", || crate::safe_start::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("backup", || crate::backup::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {
