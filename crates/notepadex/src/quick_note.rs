@@ -1126,8 +1126,11 @@ mod tests {
             add(&first, &["three"], Some("10:00")),
             "# Day\n\n## Notes\n\n- 09:05 one\n  two\n- 10:00 three\n"
         );
-        assert_eq!(add("", &["a", "", "b"], None), "a\n\nb\n");
-        assert_eq!(add("a", &["b"], None), "a\n\nb\n");
+        // no line break yet: those of the system
+        let new = nex_core::Eol::platform_default().as_str();
+        let own = format!("a{new}{new}b{new}");
+        assert_eq!(add("", &["a", "", "b"], None), own);
+        assert_eq!(add("a", &["b"], None), own);
         assert_eq!(add("a\r\n", &["b"], None), "a\r\n\r\nb\r\n");
         assert_eq!(add("a\n\n\n\n", &["b"], Some("08:00")), "a\n\n- 08:00 b\n");
     }

@@ -116,8 +116,12 @@ impl Listener {
     }
 }
 
-fn until(what: &str, mut is: impl FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(10);
+fn until(what: &str, is: impl FnMut() -> bool) {
+    until_within(10, what, is);
+}
+
+fn until_within(seconds: u64, what: &str, mut is: impl FnMut() -> bool) {
+    let end = Instant::now() + Duration::from_secs(seconds);
     while !is() {
         assert!(Instant::now() < end, "{what}");
         std::thread::sleep(Duration::from_millis(10));
@@ -299,7 +303,9 @@ fn pages_are_told_what_changes() {
     assert_eq!(get(&p, "/sub/new.js").text(), "1");
     assert!(p.missing().is_empty());
     drop(l);
-    until("the page is gone", || p.viewers() == (0, 0));
+    // The server finds out when it writes, every 5 seconds. Windows may only
+    // tell it at the second time.
+    until_within(20, "the page is gone", || p.viewers() == (0, 0));
 }
 
 #[test]

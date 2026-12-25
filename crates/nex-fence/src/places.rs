@@ -728,11 +728,17 @@ mod tests {
         let r = rules(Kind::Plugin, "Some", &program, &needs, &setup, &[]);
         let open: Vec<_> = r.openings().into_iter().map(|o| o.place).collect();
         assert_eq!(r.access(&base.join("app/lib.dll")), Read);
-        assert_eq!(r.access(&base.join("servers/x")), Closed);
-        assert_eq!(r.access(&base.join("letter.txt")), Closed);
+        // (on Windows the account of the program closes what nothing opens)
+        let closed = |p: &Path| match cfg!(windows) {
+            true => !open.iter().any(|o| p.starts_with(o)),
+            false => r.access(p) == Closed,
+        };
+        assert!(closed(&base.join("servers/x")));
+        assert!(closed(&base.join("letter.txt")));
         assert_eq!(r.access(&base.join("plugins/Some/Some.dll")), Read);
         assert_eq!(r.access(&base.join("plugins/Config/Some.ini")), Write);
         assert_eq!(r.access(&base.join("project/a.txt")), Write);
+        let home = crate::rules::real(&home).unwrap();
         assert!(!open.iter().any(|p| p.starts_with(home.join(".cargo"))));
         std::fs::remove_dir_all(&base).unwrap();
     }

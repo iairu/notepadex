@@ -384,6 +384,8 @@ mod tests {
     impl T {
         fn new(text: &str, body: &str) -> T {
             let mut doc = Document::from_bytes(text.as_bytes());
+            // (that of a new document is the system's)
+            doc.eol = nex_core::Eol::Unix;
             let end = doc.len_chars();
             doc.set_caret(end, false);
             let mut view = ViewState::default();

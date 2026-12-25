@@ -39,7 +39,8 @@ fn typed(ui: &mut Ui, text: &str) {
     }
 }
 
-/// The text with the selections in brackets.
+/// The text with the selections in brackets, and with LF: new documents have
+/// the line breaks of the system.
 fn shown(ui: &mut Ui) -> String {
     let doc = ui.app().doc();
     let mut t: Vec<char> = doc.text().chars().collect();
@@ -47,7 +48,7 @@ fn shown(ui: &mut Ui) -> String {
         t.insert(s.end(), ']');
         t.insert(s.start(), '[');
     }
-    t.into_iter().collect()
+    String::from_iter(t).replace("\r\n", "\n")
 }
 
 fn session(ui: &mut Ui) -> bool {
@@ -206,7 +207,8 @@ fn of_extensions() {
         ui.key(NONE, Key::Tab);
         typed(&mut ui, " any!");
         ui.key(NONE, Key::Tab);
-        assert_eq!(ui.text(), "<a href=\"u\">text</a> one\ntwo");
+        let text = ui.text().replace("\r\n", "\n");
+        assert_eq!(text, "<a href=\"u\">text</a> one\ntwo");
         // a copy of the user's own comes first
         window(&mut ui);
         click(&mut ui, "Any any!");

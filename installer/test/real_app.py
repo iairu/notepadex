@@ -18,6 +18,7 @@ it. On Windows it needs an elevated shell.
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import hashlib
 import http.client
 import json
@@ -30,6 +31,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -48,6 +50,11 @@ KILLED = "Not saved when it was killed: Ω\n"
 
 class Failed(Exception):
     pass
+
+
+# For what may leave a program running: that must not hold the output of this
+# script, for which GitHub waits.
+APART = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
 
 
 # What a request to a program that starts or ends can come to.
@@ -89,7 +96,9 @@ class Windows:
 
     def msiexec(self, option: str, package: Path, log: str) -> None:
         command = ["msiexec.exe", option, str(package), "/qn", "/norestart"]
-        done = subprocess.run([*command, "/l*v", str(self.out / log)], timeout=300)
+        began = time.monotonic()
+        done = subprocess.run([*command, "/l*v", str(self.out / log)], timeout=300, **APART)
+        print(f"msiexec {option} {package.name} took {time.monotonic() - began:.0f} s")
         if done.returncode != 0:
             raise Failed(f"msiexec {option} {package.name}: {done.returncode}, see {log}")
 
@@ -456,7 +465,7 @@ def picture(app: App, tmp: Path) -> None:
     shown.write_text('fn main() {\n    println!("Hello");\n}\n' * 10)
     env = {"NOTEPADEX_CONFIG_DIR": str(tmp / "picture"), "NOTEPADEX_SCREENSHOT": str(file)}
     command = [str(app.system.exe), "-multiInst", str(shown)]
-    subprocess.run(command, env=os.environ | env, timeout=120, check=True)
+    subprocess.run(command, env=os.environ | env, timeout=120, check=True, **APART)
     size = file.stat().st_size if file.exists() else 0
     check(size > 20_000, f"it draws its window ({size // 1000} KB)")
 
@@ -478,7 +487,7 @@ def keep_traces(app: App) -> None:
     else:
         command = ["true"]
     try:
-        subprocess.run(command, timeout=60)
+        subprocess.run(command, timeout=60, **APART)
         if app.process and (MAC or app.running()):
             print("processes were left running; ending them")
             app.kill()
@@ -492,12 +501,34 @@ def keep_traces(app: App) -> None:
         print(f"not all settings could be kept: {e}")
 
 
+def give_up_after(seconds: float, app: App) -> None:
+    """Ends this script when it takes that long, with what it was doing:
+    GitHub ends a step without its traces, and has kept no log of one that
+    hung on Windows."""
+
+    def end() -> None:
+        faulthandler.dump_traceback(file=sys.stdout, all_threads=True)
+        what = f"The real app: not done after {seconds:.0f} seconds"
+        print(f"::error::{what}" if ON_GITHUB else f"FAILED: {what}")
+        # (that can hang too)
+        traces = threading.Thread(target=keep_traces, args=(app,), daemon=True)
+        traces.start()
+        traces.join(60)
+        sys.stdout.flush()
+        os._exit(1)
+
+    timer = threading.Timer(seconds, end)
+    timer.daemon = True
+    timer.start()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Tries the packages of a release.")
     parser.add_argument("--old", type=Path, required=True, help="the package of the release before")
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
+    parser.add_argument("--limit", type=float, default=480, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
@@ -521,6 +552,7 @@ def main() -> None:
                 else:
                     sys.exit(f"{path} is there already: this would replace your NotepadEX")
         app = App(system, args.out)
+        give_up_after(args.limit, app)
         try:
             try_it(app, args, tmp)
             if args.dmg:
