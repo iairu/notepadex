@@ -44,6 +44,7 @@ mod runs;
 
 use crate::app::App;
 use serde_json::Value;
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -448,6 +449,7 @@ pub const RESTRICTED: &str = "NOTEPADEX_RESTRICTED";
 /// Fills in `$NAME`, `${NAME}` and `${NAME:default}` from `vars`, then
 /// from the environment. `None` when a variable has no value and no
 /// default (the task is then not offered). `$$` is a `$`.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn substitute(s: &str, vars: &Context) -> Option<String> {
     fill(s, vars, &Cell::new(false))
 }
@@ -1763,7 +1765,7 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
     };
     // (filled in before Restricted Mode was turned on)
     if limits.is_some() && task.secret {
-        return Err("The task has a key of your environment in it, which Restricted Mode keeps from it. Choose it in Run > Spawn Task again.".into());
+        return Err("The task has a key of your environment in it, which Restricted Mode keeps from it. Choose it in Run > Run Task again.".into());
     }
     let (id, new) = crate::terminal::spawn_task(
         app,
@@ -2167,6 +2169,24 @@ mod tests {
             ..Default::default()
         };
         assert!(resolve(&d, &v).is_none());
+    }
+
+    #[test]
+    fn keys_stay_out_of_restricted_tasks() {
+        std::env::set_var("NEX_TEST_TASK_TOKEN", "t0p");
+        let def = TaskDef {
+            command: "a$NEX_TEST_TASK_TOKEN".into(),
+            args: vec!["${NEX_TEST_TASK_TOKEN:none}".into()],
+            ..Default::default()
+        };
+        let mut v = Context::new();
+        let t = resolve(&def, &v).unwrap();
+        assert_eq!((t.command.as_str(), t.args[0].as_str()), ("at0p", "t0p"));
+        assert!(t.secret);
+        v.insert(RESTRICTED.into(), "1".into());
+        let t = resolve(&def, &v).unwrap();
+        assert_eq!((t.command.as_str(), t.args[0].as_str()), ("a", "none"));
+        assert!(!t.secret);
     }
 
     #[test]
