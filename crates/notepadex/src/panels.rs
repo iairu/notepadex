@@ -880,16 +880,19 @@ impl App {
                         Color32::from_rgb(0x3A, 0x7B, 0xD5)
                     };
                     // the file's icon of the extension icon theme, if any
-                    let themed = crate::file_icons::file(
-                        ui.ctx(),
-                        self.extensions.store.icon_theme(),
-                        Path::new(&tab.name()),
-                    );
-                    if let Some(tex) = themed {
-                        crate::file_icons::paint(ui, &tex, icon);
-                        if tab.doc.is_dirty() {
-                            ui.painter().circle_filled(icon.right_bottom(), 3.0, colour);
-                        }
+                    if let Some(theme) = self.extensions.store.icon_theme() {
+                        let r = Rect::from_center_size(icon.center(), vec2(16.0, 16.0));
+                        crate::file_icons::paint_file(ui, theme, Path::new(&tab.name()), r, &t);
+                        let view = &tab.view;
+                        let state = (tab.doc.is_dirty(), view.read_only, view.monitoring);
+                        let behind = if i == self.active {
+                            t.selection
+                        } else if resp.hovered() {
+                            t.hot_bg
+                        } else {
+                            t.bg
+                        };
+                        crate::file_icons::badge(ui.painter(), r, state, behind);
                     } else {
                         ui.painter().rect_filled(icon, 1.5, colour);
                     }

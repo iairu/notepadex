@@ -31,6 +31,7 @@ description: List, run and debug the tests of a project in NotepadEX in Rust, Py
 <li>Select a test for its message, its output and a link to the line that failed. That line shows the message in the editor too.</li>
 <li>Tests made while running, such as parameter sets, <code>test.each</code>, data sets and Go subtests, appear under their test after the first run.</li>
 </ul>
+<p>In a folder you have not trusted, tests run in <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>. A test that needs a file elsewhere or a website fails there until you allow it.</p>
 
 <h2 id="on-save" data-en>Tests on every save</h2>
 <p>Turn on <b>Run &gt; Tests &gt; Run Affected Tests on Save</b>, or the <b>On Save</b> button of the Test Explorer. Each time you save a file, the tests in it run, and so do the tests in files that use it, directly or by way of other files. The results appear in the margin and in the panel. A message appears only when tests begin to fail or pass again.</p>

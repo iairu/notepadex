@@ -59,6 +59,7 @@
 //! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `slow_files` opens files of a drive that does not answer for a while.
 //! - `status_bar` shows a message of several lines in the status bar.
+//! - `styles` changes a Zed theme in the Style Configurator and saves it.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
@@ -107,6 +108,7 @@ mod help;
 #[cfg(unix)]
 mod helpers;
 mod huge_edits;
+mod icon_themes;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
@@ -144,6 +146,7 @@ mod sleep;
 mod slow_files;
 mod snippets;
 mod status_bar;
+mod styles;
 mod syntax_errors;
 mod tabs;
 mod toolbar;

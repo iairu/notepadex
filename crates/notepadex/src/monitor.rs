@@ -51,7 +51,8 @@ struct Question {
     stamp: Stamp,
     revision: u64,
     encoding: Encoding,
-    text: FrozenText,
+    /// None: the document sleeps (crate::sleep).
+    text: Option<FrozenText>,
     place: Option<Place>,
 }
 
@@ -108,7 +109,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 stamp: t.view.monitor_stamp,
                 revision: t.doc.revision(),
                 encoding: t.doc.encoding,
-                text: t.doc.frozen_text(),
+                text: (!t.doc.is_asleep()).then(|| t.doc.frozen_text()),
                 place: read.get(&t.id).cloned(),
             })
         })
@@ -179,6 +180,8 @@ fn take_news(app: &mut App) {
         tab.view.monitor_stamp = n.stamp;
         let changed = match n.change {
             Change::None => false,
+            // (it sleeps on)
+            Change::Added(text) if tab.doc.append_asleep(&text) => true,
             Change::Added(text) => {
                 let end = tab.doc.len_chars();
                 tab.doc.replace_range(end, end, &text);
@@ -259,7 +262,7 @@ fn added(path: &Path, place: &Place, encoding: Encoding) -> Option<(Place, Strin
 }
 
 /// The file read whole, against the text `old`.
-fn whole(path: &Path, old: FrozenText) -> Option<(Place, Change)> {
+fn whole(path: &Path, old: Option<FrozenText>) -> Option<(Place, Change)> {
     let bytes = nex_core::fs::read(path).ok()?;
     if nex_core::age::is_encrypted(&bytes) {
         return None;
@@ -273,7 +276,11 @@ fn whole(path: &Path, old: FrozenText) -> Option<(Place, Change)> {
         head: bytes[..bytes.len().min(MARK)].to_vec(),
         last: bytes[bytes.len().saturating_sub(MARK)..].to_vec(),
     };
-    let (old, new) = (old.into_text(), doc.text());
+    let new = doc.text();
+    let Some(old) = old else {
+        return Some((place, Change::Text(new)));
+    };
+    let old = old.into_text();
     let change = match new.strip_prefix(old.as_str()) {
         Some("") => Change::None,
         Some(more) if !old.is_empty() && !old.ends_with('\r') => Change::Added(more.to_owned()),
@@ -320,7 +327,7 @@ mod tests {
                 stamp: self.stamp,
                 revision: self.doc.revision(),
                 encoding: self.doc.encoding,
-                text: self.doc.frozen_text(),
+                text: Some(self.doc.frozen_text()),
                 place: self.place.clone(),
             })?;
             match &news.change {
