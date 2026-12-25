@@ -21,7 +21,7 @@ pub mod html_out;
 pub mod markdown;
 pub mod markdown_out;
 pub mod math;
-mod package;
+pub mod package;
 pub mod picture;
 
 use std::collections::{HashMap, HashSet};
@@ -433,7 +433,7 @@ pub fn plain(v: &[Inline]) -> String {
 
 /// Heading names, as GitHub makes them.
 #[derive(Default)]
-pub(crate) struct Slugs(HashSet<String>);
+pub struct Slugs(HashSet<String>);
 
 impl Slugs {
     pub fn next(&mut self, text: &str) -> String {
@@ -467,7 +467,7 @@ pub(crate) fn rtl(s: &str) -> bool {
 }
 
 /// `s` for XML and HTML text.
-pub(crate) fn esc(s: &str) -> String {
+pub fn esc(s: &str) -> String {
     let mut o = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
@@ -483,7 +483,7 @@ pub(crate) fn esc(s: &str) -> String {
 }
 
 /// `s` for an attribute in double quotes.
-pub(crate) fn attr_esc(s: &str) -> String {
+pub fn attr_esc(s: &str) -> String {
     esc(s).replace('"', "&quot;").replace('\n', "&#10;")
 }
 

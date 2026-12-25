@@ -1,0 +1,47 @@
+<!--
+title: Publish notes as a website
+nav: Publish as a website
+seo: Turn a notes folder into a website
+description: Make a website of your Markdown notes in NotepadEX, with working links, search, a graph and diagrams, as plain files for any web host. No account needed.
+new: 0.6.8
+-->
+<p>NotepadEX turns a folder of notes into a website: every note becomes a page, with its links, pictures, formulas, code and diagrams. The website has a search, a tree of the notes and a graph. It is a folder of plain files, so any web host can have it, and it also works from your disk.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="A website made of notes: the tree of notes on the left, the note Garden, and search results for compost"><figcaption>A published note, with a search for “compost”.</figcaption></figure>
+
+<h2>Make the website</h2>
+<ol>
+<li>Choose <b>File &gt; Publish Notes as Website...</b></li>
+<li>Check the notes folder and the folder for the website. Without a change, the website of <code>Field notes</code> goes to <code>Field notes website</code> beside it.</li>
+<li>Click <b>Publish</b>, then <b>Open Website</b> to look at it.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="The window Publish Notes as Website with the notes folder, the website folder, the title, the front page and the button Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
+<p>Nothing is sent anywhere. To put the website online, upload the folder to a web host, for example GitHub Pages, Netlify or your own server.</p>
+<p>After you change notes, publish again to the same folder. NotepadEX updates the pages and removes those whose notes are gone. It never changes or removes files that it did not make.</p>
+<p>In the web app, <b>Download</b> saves the website as a zip archive.</p>
+
+<h2 id="choose">Choose what is published</h2>
+<p>All notes of the folder are published, except those with this <a href="/docs/files/note-properties-and-queries/">property</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>To publish only some notes, turn on <b>Only notes with the property publish: true</b> and add that property to them.</p>
+<p>These stay with you:</p>
+<ul>
+<li>pictures and other files, unless a published note links to them</li>
+<li>text between <code>%%</code> and <code>%%</code></li>
+<li>the properties of notes, except title, date, description, authors and tags</li>
+<li>hidden files and folders.</li>
+</ul>
+<p>A link to a note that is not published becomes plain text, so its name or the words of the link can still be read.</p>
+
+<h2 id="contents">What the website has</h2>
+<ul>
+<li><b>Links</b>: <code>[[wiki links]]</code>, links to headings and embedded notes work, and every page lists the notes that link to it.</li>
+<li><b>Search</b> in the text of all notes, as you type.</li>
+<li><b>Graph</b>: all notes and their links. Click a note to open it.</li>
+<li><b>Tags</b>, and a list of all notes.</li>
+<li><b>Diagrams</b>: Mermaid in notes, and <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> and <a href="/docs/files/umlet-diagrams/">UMLet</a> files. <a href="/docs/notes/canvas/">Canvas boards</a> become pages whose links work.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="The page Graph of the website: colored dots for the notes, joined by lines for their links"><figcaption>The graph of the website.</figcaption></figure>
+<p>Pages are light or dark as the reader's system is, and fit phones. The website loads nothing from other places, apart from web pictures that your notes themselves show.</p>
+<p>The front page is the note you choose under <b>Front page</b>. <b>Automatic</b> takes a note called <code>index</code>, <code>Home</code> or <code>README</code>, or else shows the list of all notes.</p>

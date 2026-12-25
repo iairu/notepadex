@@ -539,7 +539,7 @@ impl Stat {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn of(m: &std::fs::Metadata, utc_offset: i64) -> Stat {
+    pub(crate) fn of(m: &std::fs::Metadata, utc_offset: i64) -> Stat {
         let secs = |t: std::io::Result<std::time::SystemTime>| {
             let t = t.ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
             Some(t.as_secs() as i64 + utc_offset)

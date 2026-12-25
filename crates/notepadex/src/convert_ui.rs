@@ -70,6 +70,9 @@ pub fn file_menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
         });
     });
     item(ui, IMPORT_TITLE.to_string(), CMD_IMPORT).on_hover_text(IMPORT_TIP);
+    // a folder of notes as a website (crate::publish)
+    let publish = format!("{}...", crate::publish::TITLE);
+    item(ui, publish, crate::publish::CMD_PUBLISH);
 }
 
 /// What the work beside the window ends with.

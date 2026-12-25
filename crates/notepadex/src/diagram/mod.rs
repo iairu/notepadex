@@ -517,7 +517,7 @@ impl View {
 
 /// What a file is by its name: `Some(true)` for draw.io, `Some(false)` for
 /// Excalidraw.
-fn kind_of(name: &str) -> Option<bool> {
+pub fn kind_of(name: &str) -> Option<bool> {
     let name = name.to_ascii_lowercase();
     let is = |ends: &[&str]| ends.iter().any(|e| name.ends_with(e));
     if is(&[".drawio", ".dio", ".drawio.xml"]) {
@@ -1034,6 +1034,23 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
         }
         _ => {}
     }
+}
+
+/// The pages of the diagram file `text` as SVG, without the empty ones.
+pub fn svgs(text: &str, drawio: bool) -> Result<Vec<String>, String> {
+    let fonts: Fonts = std::sync::Arc::new(fonts::Widths::new(None));
+    let mut doc = Doc::parse(text, drawio, fonts.clone())?;
+    let mut out = Vec::new();
+    for page in 0..doc.get().pages().len().max(1) {
+        doc.edit().show_page(page);
+        if !doc.get().shapes().is_empty() {
+            out.push(picture(doc.get(), &fonts, &[])?);
+        }
+    }
+    if out.is_empty() {
+        return Err("the diagram is empty".into());
+    }
+    Ok(out)
 }
 
 /// The diagram (or `ids` of it, and what belongs to them) as SVG.

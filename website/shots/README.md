@@ -21,7 +21,7 @@ It needs Linux with git, Node, Pillow, and for some scenes the Python
 packages `debugpy`, `reportlab` and `matplotlib`, the language servers `gopls` and
 `rust-analyzer`, and the internet for the Zed extensions. Services such as
 GitHub and the AI models are played by the small servers in `files/`; no scene
-signs in anywhere. `web.cjs` needs Playwright.
+signs in anywhere. `web.cjs` and the scene `publish` need Playwright.
 
 Three pictures are not made here: `installer-wizard.webp` needs Windows,
 `dictation.webp` needs a microphone, and `dev-container.webp` needs Docker.
