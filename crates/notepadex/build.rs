@@ -104,10 +104,16 @@ fn main() {
 
     // The nativeLang translations and the function lists of the
     // auto-completion, deflated: 10 MB of XML becomes about 2.5 MB in the
-    // program, and only what is used is inflated.
+    // program, and only what is used is inflated. Each has a function that
+    // gives it: the web app loads later what no function of its start gives
+    // (docs/WEB_PARTS.md).
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     for (constant, dir) in [("NATIVE_LANGS", "nativeLang"), ("API_LISTS", "APIs")] {
-        writeln!(out, "pub const {constant}: &[(&str, &[u8])] = &[").unwrap();
+        writeln!(
+            out,
+            "pub static {constant}: &[(&str, fn() -> &'static [u8])] = &["
+        )
+        .unwrap();
         for f in files
             .iter()
             .filter(|f| ext(f, "xml") && rel(f).starts_with(&format!("{dir}/")))
@@ -124,7 +130,7 @@ fn main() {
             };
             writeln!(
                 out,
-                "    ({key:?}, include_bytes!({:?})),",
+                "    ({key:?}, || include_bytes!({:?})),",
                 dest.display().to_string()
             )
             .unwrap();

@@ -39,7 +39,7 @@ def longest(limit):
 def main():
     print(squares(5_000_000))
     print(longest(30_000))
-    print(report(40_000))
+    print(sum(report(400) for _ in range(400)))
 
 
 if __name__ == '__main__':

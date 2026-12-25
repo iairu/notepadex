@@ -100,6 +100,8 @@ python3 -m http.server -d dist    # then open http://localhost:8000/app/
 
 You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`) and compares it with the checksum in the script. When the script has no checksum for that version yet, Cargo builds the tool instead. If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
 
+When Chrome or Chromium is installed, the script takes the app apart: what it needs to start stays in `notepadex_bg.wasm`, and the rest goes to `parts/`, which loads when the editor is there. [docs/WEB_PARTS.md](../docs/WEB_PARTS.md) explains how. Without Chrome the app stays in one piece.
+
 The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
 
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.

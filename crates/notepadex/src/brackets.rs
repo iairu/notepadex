@@ -429,11 +429,44 @@ fn too_long(chars: usize) -> bool {
 }
 
 /// Goes through the lines of `doc` from `first` on, until `each` says
-/// false: their characters without the line ending. Much faster than
+/// false: their characters without the line ending, or `None` for a line
+/// that is [`too_long`]. Much faster than
 /// [`Document::line_text`] for each.
-fn each_line(doc: &Document, first: usize, mut each: impl FnMut(&[char]) -> bool) {
+fn each_line(doc: &Document, first: usize, mut each: impl FnMut(Option<&[char]>) -> bool) {
     let rope = doc.rope();
-    let start = rope.point_to_offset(nex_core::text::Point::new(first as u32, 0));
+    let place = |row: usize| rope.point_to_offset(nex_core::text::Point::new(row as u32, 0));
+    let mut row = first;
+    let lines = doc.len_lines();
+    // the very long ones are passed over, not read
+    while row < lines {
+        if too_long(crate::long_line::len(doc, row)) {
+            if !each(None) {
+                return;
+            }
+            row += 1;
+            continue;
+        }
+        let (read, more) = each_short_line(doc, place(row), &mut each);
+        if !more {
+            return;
+        }
+        // (what is not counted as a line is a very long one)
+        if read == 0 && !each(None) {
+            return;
+        }
+        row += read.max(1);
+    }
+}
+
+/// [`each_line`] from byte `start` on, up to a line that is [`too_long`]:
+/// how many lines there were, and whether to go on.
+fn each_short_line(
+    doc: &Document,
+    start: usize,
+    each: &mut impl FnMut(Option<&[char]>) -> bool,
+) -> (usize, bool) {
+    let rope = doc.rope();
+    let mut read = 0;
     let mut line: Vec<char> = Vec::new();
     let end = |line: &mut Vec<char>| {
         if line.last() == Some(&'\r') {
@@ -444,17 +477,22 @@ fn each_line(doc: &Document, first: usize, mut each: impl FnMut(&[char]) -> bool
         for c in chunk.chars() {
             if c != '\n' {
                 line.push(c);
+                // (one more may be the CR of its ending)
+                if too_long(line.len() - 1) {
+                    return (read, true);
+                }
                 continue;
             }
             end(&mut line);
-            if !each(&line) {
-                return;
+            read += 1;
+            if !each(Some(&line)) {
+                return (read, false);
             }
             line.clear();
         }
     }
     end(&mut line);
-    each(&line);
+    (read + 1, each(Some(&line)))
 }
 
 impl Rainbow {
@@ -489,10 +527,9 @@ impl Rainbow {
             let starts = &mut self.starts;
             each_line(doc, starts.len() - 1, |chars| {
                 let prev = starts[starts.len() - 1];
-                starts.push(if too_long(chars.len()) {
-                    prev
-                } else {
-                    scan_line(chars, prev, lp, |_| {})
+                starts.push(match chars {
+                    Some(chars) => scan_line(chars, prev, lp, |_| {}),
+                    None => prev,
                 });
                 starts.len() <= line && began.elapsed() <= budget
             });
@@ -529,7 +566,7 @@ impl Rainbow {
         let mut out = Vec::with_capacity(last - first);
         each_line(doc, first, |chars| {
             let mut found = Vec::new();
-            if !too_long(chars.len()) {
+            if let Some(chars) = chars {
                 state = scan_line(chars, state, lp, |b| found.push(b));
             }
             out.push(found);

@@ -227,6 +227,10 @@ fn over_the_limit_the_oldest_go_first() {
         assert_eq!(freed(&mut ui), [true; 3]);
 
         // the logs go on being written to, and sleep on
+        wait(&mut ui, "the log packed", |ui| {
+            crate::log_viewer::weight(ui.app(), log_id).0 > 0
+        });
+        let packed = crate::log_viewer::weight(ui.app(), log_id).0;
         let more = lines(30_000, 50);
         for f in &files[2..4] {
             let file = std::fs::OpenOptions::new().append(true).open(f);
@@ -235,6 +239,10 @@ fn over_the_limit_the_oldest_go_first() {
         let len = log.len() + more.len();
         wait(&mut ui, "the new lines", |ui| {
             ui.app().tabs[3].doc.len_bytes() == len
+        });
+        // (the Log Viewer reads its file on its own, twice a second)
+        wait(&mut ui, "the new lines of the log", |ui| {
+            crate::log_viewer::weight(ui.app(), log_id).0 > packed
         });
         assert_eq!(asleep(&mut ui)[2..4], [true, true]);
         assert!(crate::sleep::weight(ui.app()) < all);
