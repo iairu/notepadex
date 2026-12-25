@@ -63,6 +63,7 @@ mod dialogs;
 mod dictation;
 mod doc_sources;
 mod dock;
+mod drag_open;
 mod edit_ops;
 mod editing_prefs;
 mod editor;
@@ -204,6 +205,7 @@ mod overwrite;
 mod pace;
 mod palette;
 mod palette_live;
+mod palette_rank;
 mod panels;
 mod passwords;
 mod pdf_view;
@@ -490,6 +492,7 @@ fn main() -> eframe::Result {
 fn main() {
     use wasm_bindgen::JsCast as _;
 
+    platform::parts::start();
     // ANSI files are read in the code page of the browser's language
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);

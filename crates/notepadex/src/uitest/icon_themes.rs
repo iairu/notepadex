@@ -92,6 +92,12 @@ fn every_icon_follows() {
         let store = &mut ui.app().extensions.store;
         store.install_dir(&work.join("toy"), false).unwrap();
         ui.settle();
+        // Material Icon Theme is there from the first start
+        let now = ui.app().extensions.store.icon_theme().unwrap();
+        assert_eq!(now.name, nex_ext::material::NAME);
+        assert!(crate::file_icons::look(&ctx).palette.is_some());
+        ui.shot("icon-theme-default");
+        choose(&mut ui, "Icon Theme: None (document state icons)");
         let before = [RED, BLUE, GREEN].map(|c| count(&ui, c));
 
         choose(&mut ui, "Icon Theme: Toy Light");

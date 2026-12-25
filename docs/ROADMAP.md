@@ -68,6 +68,9 @@ Principles:
   click opens it, `>` runs any menu command (fuzzy search, shortcuts shown, recently used
   first), plain text switches between open documents, `:` goes to a line, `?` lists the
   modes. `Ctrl+Shift+P` is therefore no longer "Playback" of the Macro menu.
+- One order for all the palette's results (`crates/notepadex/src/palette_rank.rs`): how well
+  they match, then what was used before (kept in `file_history.txt`), then how important they
+  are; nothing typed: recently used, commonly used, all others.
 - The palette lists everything: every main menu command, the entries of the editor and
   tab context menus ("Editor Context Menu: ...", "Tab Context Menu: ..."), the tray icon
   menu, and every Preferences page and control ("Preferences: Page: Group: Setting").

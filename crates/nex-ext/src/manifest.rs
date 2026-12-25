@@ -351,9 +351,8 @@ impl Manifest {
     }
 
     /// Reads the manifest of the extension in `dir`: `extension.toml`, or
-    /// else `extension.json`. Themes and languages that the manifest does
-    /// not list but that sit in the usual `themes/` and `languages/`
-    /// folders are added, as zedex does when it builds an extension.
+    /// else `extension.json`. Themes, icon themes and languages that the
+    /// manifest does not list but that sit in their usual folders are added, as zedex does when it builds an extension.
     pub fn load(dir: &Path) -> Result<Manifest, ManifestError> {
         let id = dir
             .file_name()
@@ -371,6 +370,11 @@ impl Manifest {
         };
         if manifest.themes.is_empty() {
             manifest.themes = list(dir, "themes", |p| {
+                p.extension().is_some_and(|e| e == "json")
+            });
+        }
+        if manifest.icon_themes.is_empty() {
+            manifest.icon_themes = list(dir, "icon_themes", |p| {
                 p.extension().is_some_and(|e| e == "json")
             });
         }
