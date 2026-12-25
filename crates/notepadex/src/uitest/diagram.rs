@@ -457,3 +457,103 @@ fn two_side_by_side_scroll_on_their_own() {
         assert_eq!(after.last(), before.last(), "the other stays");
     });
 }
+
+const FLOW: &str = r##"<mxfile><diagram id="a" name="Page-1"><mxGraphModel grid="1" gridSize="10"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="p" value="Plain" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="120" height="60" as="geometry"/></mxCell>
+<mxCell id="b" value="Blue" style="whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="180" y="0" width="120" height="60" as="geometry"/></mxCell>
+<mxCell id="g" value="Green" style="whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="0" y="100" width="120" height="60" as="geometry"/></mxCell>
+<mxCell id="r" value="Red" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="180" y="100" width="120" height="60" as="geometry"/></mxCell>
+<mxCell id="y" value="Yellow" style="whiteSpace=wrap;html=1;fillColor=#FFFF00;" vertex="1" parent="1"><mxGeometry x="0" y="200" width="120" height="60" as="geometry"/></mxCell>
+<mxCell id="s" value="Strong" style="whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1"><mxGeometry x="180" y="200" width="120" height="60" as="geometry"/></mxCell>
+<mxCell id="e" value="to" style="endArrow=classic;html=1;" edge="1" parent="1" source="p" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>"##;
+
+fn sketch() -> String {
+    let mut all = Vec::new();
+    for (k, (line, fill, style)) in [
+        ("#1e1e1e", "transparent", "solid"),
+        ("#e03131", "#ffc9c9", "solid"),
+        ("#2f9e44", "#b2f2bb", "hachure"),
+        ("#1971c2", "#a5d8ff", "solid"),
+        ("#f08c00", "#ffec99", "cross-hatch"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        all.push(serde_json::json!({
+            "id": format!("r{k}"), "type": "rectangle", "seed": k + 1, "version": 1,
+            "x": (k % 3) as f64 * 180.0, "y": (k / 3) as f64 * 110.0, "width": 140.0, "height": 70.0,
+            "angle": 0, "strokeColor": line, "backgroundColor": fill, "fillStyle": style,
+            "strokeWidth": 2, "strokeStyle": "solid", "roughness": 1, "opacity": 100,
+            "groupIds": [], "isDeleted": false, "boundElements": [], "locked": false,
+        }));
+    }
+    serde_json::json!({
+        "type": "excalidraw", "version": 2, "source": "test", "elements": all,
+        "appState": {"viewBackgroundColor": "#ffffff"}, "files": {},
+    })
+    .to_string()
+}
+
+#[test]
+fn diagrams_have_the_colours_of_the_theme() {
+    super::isolated("diagram::diagrams_have_the_colours_of_the_theme", || {
+        let dir = super::work_dir();
+        let uml = {
+            let mut d = nex_umlet::Diagram::default();
+            for (k, bg) in ["", "bg=yellow", "bg=#3355ff\nfg=red", "bg=white"]
+                .iter()
+                .enumerate()
+            {
+                let r = nex_umlet::Rect::new(20.0 + 160.0 * k as f64, 20.0, 140.0, 80.0);
+                let text = format!("*Shape {k}*\n--\narea()\n{bg}");
+                d.elements
+                    .push(nex_umlet::Element::new("UMLClass", r, &text));
+            }
+            d.to_xml()
+        };
+        let files = [
+            ("a.drawio", FLOW.to_string()),
+            ("b.excalidraw", sketch()),
+            ("c.uxf", uml),
+        ];
+        for (name, text) in &files {
+            std::fs::write(dir.join(name), text).unwrap();
+        }
+        let paths: Vec<_> = files.iter().map(|(n, _)| dir.join(n)).collect();
+        for dark in [false, true] {
+            let mut ui = Ui::sized(dark, &paths, SIZE);
+            for (k, (name, text)) in files.iter().enumerate() {
+                let tab = |t: &crate::app::Tab| t.name() == *name;
+                let index = ui.app().tabs.iter().position(tab).unwrap();
+                ui.app().activate(index);
+                ui.settle();
+                rest(&mut ui);
+                let mode = if dark { "dark" } else { "light" };
+                ui.shot(&format!("themed-{k}-{mode}"));
+                // the ground is that of every other document
+                let colors = ui.app().settings.colors;
+                assert_ne!(colors.bg, egui::Color32::WHITE);
+                let count = |ui: &Ui, c: egui::Color32| {
+                    let all = ui.picture().px;
+                    all.iter().filter(|p| **p == c.to_array()).count()
+                };
+                let ground = count(&ui, colors.bg);
+                assert!(ground > 200_000, "{name} {mode}: {ground}");
+                // looking at it changes nothing
+                assert!(!ui.app().tab().doc.is_dirty());
+                assert_eq!(ui.app().tab().doc.text(), *text);
+                // the colours of the file
+                let own = if k == 2 {
+                    "UMLet: White Background On / Off"
+                } else {
+                    "Diagram: Original Colours On / Off"
+                };
+                command(&mut ui, own);
+                assert!(count(&ui, egui::Color32::WHITE) > 200_000, "{name} {mode}");
+                command(&mut ui, own);
+                assert_eq!(ui.app().tab().doc.text(), *text);
+            }
+        }
+    });
+}

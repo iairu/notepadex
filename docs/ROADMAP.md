@@ -148,6 +148,10 @@ Principles:
   search asks the disk for the size and times of every file and reads those that changed, so its
   results never depend on a file watcher. The indexes are in `search-index/` in this computer's
   settings folder. Desktop only.
+- Millions of results (`crates/notepadex/src/hits.rs`): a word most files have is found by reading
+  them, so a file is read in one go, its lines are worked out from the bytes, and the hits of a
+  file share one copy of their lines. The Search results window works out the lines in view and
+  lists none of the others, wrapped or not. It shows 2,048 characters of a line, as Notepad++.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
 - Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
