@@ -7,9 +7,9 @@
 //! merge the two texts, save over the file all the same, save under another
 //! name, or not at all. A tab or window that closes waits for the answer.
 //!
-//! The web app does not look: a browser tells of a change only later.
-
-#![cfg_attr(target_arch = "wasm32", allow(dead_code, unused_variables))]
+//! In the web app the browser looks, in the same step in which it writes
+//! (`platform/web_fs.rs`). A note in the browser's storage is looked at too:
+//! another tab of the browser may have changed it.
 
 use crate::app::App;
 use crate::file_watch::Stamp;
@@ -20,12 +20,14 @@ struct Question {
     /// [`nex_core::Document::lineage`]: a document can move to another tab.
     lineage: u64,
     path: PathBuf,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     backs_up: bool,
     /// The file as it is now. Changed once more, it is asked about again.
     stamp: Stamp,
     /// Its text, when Compare and Merge can show it.
     theirs: Option<Document>,
     /// The window was to close after the save.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     exits: bool,
 }
 
@@ -78,7 +80,6 @@ pub fn has_saved_text(doc: &Document, bytes: &[u8]) -> bool {
 
 /// Asks about the document of tab `index`, which was to be saved to `path`.
 /// `there`: what the file has now, when it was read.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn ask(
     app: &mut App,
     index: usize,
@@ -132,7 +133,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     let q = &app.overwrites.0[0];
     let readable = q.theirs.is_some();
-    let when = q.stamp.and_then(|(time, _)| {
+    // (a note in the browser's storage has no time)
+    let dated = q
+        .stamp
+        .filter(|_| !crate::notes::stored_in_browser(&q.path));
+    let when = dated.and_then(|(time, _)| {
         let since = time
             .duration_since(std::time::SystemTime::UNIX_EPOCH)
             .ok()?;
@@ -206,7 +211,19 @@ fn go_on(app: &mut App, index: usize, q: Question, answer: Answer) -> bool {
         Answer::Cancel => false,
         Answer::SaveAs => app.save_in_background(index, true),
         #[cfg(target_arch = "wasm32")]
-        _ => false,
+        Answer::Overwrite => {
+            let id = app.tabs[index].id;
+            // what the user has seen may be written over
+            app.watch.hold(id, q.path, q.stamp, false);
+            app.save_in_background(index, false) || crate::lossy_save::asks(app, index)
+        }
+        #[cfg(target_arch = "wasm32")]
+        Answer::Compare => {
+            if let Some(theirs) = q.theirs {
+                crate::compare::compare_with_file_text(app, q.path, theirs.text());
+            }
+            false
+        }
         #[cfg(not(target_arch = "wasm32"))]
         Answer::Overwrite => {
             if app.tabs[index].doc.is_outside() {
@@ -223,7 +240,6 @@ fn go_on(app: &mut App, index: usize, q: Question, answer: Answer) -> bool {
             crate::compare::compare_with_file(app, q.path);
             false
         }
-        #[cfg(not(target_arch = "wasm32"))]
         Answer::Merge => {
             let tab = &app.tabs[index];
             let id = tab.id;

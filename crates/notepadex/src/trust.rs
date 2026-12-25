@@ -779,6 +779,17 @@ enum Refused {
     Unknown(String),
 }
 
+/// Whether `git args` changes nothing.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn only_reads(args: &[&str]) -> bool {
+    let mut args = args;
+    while let ["-c", _, rest @ ..] = args {
+        args = rest;
+    }
+    args.split_first()
+        .is_some_and(|(command, rest)| reads(command, rest))
+}
+
 fn guarded(
     args: &[&str],
     run: impl Fn(&[&str]) -> Result<String, String>,
