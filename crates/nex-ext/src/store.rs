@@ -131,9 +131,13 @@ pub struct State {
     /// default themes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub built_in: bool,
-    /// The chosen icon theme, by name; None for no file icons.
+    /// The chosen icon theme, by name; None for the default one (Material
+    /// Icon Theme), or for no file icons when `no_file_icons`.
     #[serde(default)]
     pub icon_theme: Option<String>,
+    /// "None (document state icons)" was chosen.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_file_icons: bool,
     /// The icon theme was chosen for the other mode (a dark one in light
     /// mode), so it is used in both.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -152,6 +156,7 @@ impl State {
             out.theme = own.theme.clone();
             out.built_in = own.built_in;
             out.icon_theme = own.icon_theme.clone();
+            out.no_file_icons = own.no_file_icons;
             out.icon_theme_fixed = own.icon_theme_fixed;
         }
         out
@@ -493,9 +498,17 @@ impl Store {
     /// gives way to the dark one of its extension in dark mode, and the
     /// other way round.
     pub fn icon_theme(&self) -> Option<&IconTheme> {
-        let name = self.state.icon_theme.as_deref()?;
+        if self.state.no_file_icons {
+            return None;
+        }
         let all = self.icon_themes();
-        let (ext, chosen) = all.iter().find(|(_, t)| t.name == name)?;
+        let named = |name: &str| all.iter().find(|(_, t)| t.name == name);
+        let picked = self.state.icon_theme.as_deref().and_then(named);
+        let Some((ext, chosen)) = picked else {
+            // none was chosen, or it is not there any more; the default one
+            // is drawn for both modes
+            return named(crate::material::NAME).map(|(_, t)| *t);
+        };
         let wanted = if self.icons_dark {
             Appearance::Dark
         } else {
@@ -519,13 +532,14 @@ impl Store {
         Some(best.map_or(*chosen, |(_, t)| t))
     }
 
-    /// Chooses an icon theme by name, or none.
+    /// Chooses an icon theme by name, or (None) the document state icons.
     pub fn set_icon_theme(&mut self, name: Option<&str>) -> std::io::Result<()> {
         let all = self.icon_themes();
         let look = name.and_then(|n| all.iter().find(|(_, t)| t.name == n)?.1.shown_for());
         self.state.icon_theme_fixed =
             look.is_some_and(|a| (a == Appearance::Dark) != self.icons_dark);
         self.state.icon_theme = name.map(str::to_string);
+        self.state.no_file_icons = name.is_none();
         self.save_state()
     }
 
