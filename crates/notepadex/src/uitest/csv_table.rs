@@ -395,6 +395,162 @@ fn many_rows() {
     });
 }
 
+/// The table takes the place of the text in its own tab only, and the text
+/// comes back at the cell that was selected.
+#[test]
+fn in_the_tab_of_the_file() {
+    super::isolated("csv_table::in_the_tab_of_the_file", || {
+        use crate::resources::cmd::*;
+        let mut ui = open(false, TEXT);
+        let ctx = ui.h.ctx.clone();
+        let first = ui.app().active;
+        let shows = |ui: &mut Ui, i: usize| crate::csv_view::shows(ui.app(), i);
+        assert!(ui.app().command_checked(CMD_TABLE_VIEW));
+        // the keyboard is in the cells at once
+        ui.key(NONE, Key::ArrowDown);
+        ui.key(NONE, Key::ArrowDown);
+        ui.key(NONE, Key::ArrowRight);
+        assert!(name(&ui, "B3"));
+        ui.shot("in-its-tab");
+        // another document is not a table, and this one stays one
+        ui.app().new_document();
+        ui.settle();
+        let new = ui.app().active;
+        assert!(!shows(&mut ui, new) && shows(&mut ui, first));
+        assert!(!ui.app().command_checked(CMD_TABLE_VIEW));
+        assert!(!ui.seen().iter().any(|s| is(s, "Column A")));
+        ui.app().activate(first);
+        ui.settle();
+        assert!(name(&ui, "B3"));
+        // what is typed in a cell is kept by a command, and by another tab
+        ui.type_text("5");
+        ui.app().run_command(&ctx, IDM_FILE_SAVE);
+        ui.settle();
+        let file = super::work_dir().join("prices.csv");
+        let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(saved.contains("\nink,5,2\n"), "{saved}");
+        ui.type_text("6");
+        ui.app().activate(new);
+        ui.settle();
+        assert_eq!(ui.text(), "");
+        ui.app().activate(first);
+        ui.settle();
+        assert!(ui.text().contains("\nink,6,2\n"), "{}", ui.text());
+        // a search selects the cell it finds
+        let at = ui.text().find("pen").unwrap();
+        ui.app().tab().doc.select(at, at + 3);
+        ui.settle();
+        assert!(name(&ui, "A2"));
+        // nothing is deleted from a text that is not seen
+        let pivot = seen(&ui, "Pivot Table").rect.center();
+        ui.click_at(pivot);
+        let before = ui.text();
+        ui.app().run_command(&ctx, IDM_EDIT_SELECTALL);
+        ui.app().run_command(&ctx, IDM_EDIT_DELETE);
+        ui.settle();
+        assert_eq!(ui.text(), before);
+        ui.shot("pivot-in-its-tab");
+        let cells = seen(&ui, "Table").rect.center();
+        ui.click_at(cells);
+        click(&mut ui, "C4");
+        // the text again
+        let text = seen(&ui, "Open as Text").rect.center();
+        ui.click_at(text);
+        assert!(!shows(&mut ui, first));
+        let doc = ui.app().doc();
+        assert!(doc.slice(0, doc.sel.caret).ends_with("\"cap, red\",2.25,"));
+        ui.type_text("1");
+        assert!(ui.text().ends_with(",2.25,14\n"), "{}", ui.text());
+    });
+}
+
+/// A clone in another view has the text beside the table, or a table of its
+/// own.
+#[test]
+fn a_clone_has_the_text_beside_the_table() {
+    super::isolated("csv_table::a_clone_has_the_text_beside_the_table", || {
+        use crate::resources::cmd::IDM_VIEW_CLONE_TO_ANOTHER_VIEW;
+        let mut ui = open(true, TEXT);
+        let ctx = ui.h.ctx.clone();
+        let table = ui.app().active;
+        let table = ui.app().tabs[table].id;
+        ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+        ui.settle();
+        assert!(!ui.app().command_checked(CMD_TABLE_VIEW));
+        let on = |ui: &mut Ui| {
+            let app = ui.app();
+            let i = app.tabs.iter().position(|t| t.id == table).unwrap();
+            crate::csv_view::shows(app, i)
+        };
+        assert!(on(&mut ui));
+        // typed in the text, seen in the table
+        ui.app().tab().doc.insert("blue ");
+        ui.settle();
+        seen(&ui, "blue item");
+        ui.shot("beside-its-text");
+        // and the other way round
+        click(&mut ui, "B2");
+        ui.type_text("7");
+        ui.key(NONE, Key::Enter);
+        assert!(ui.text().contains("\npen,7,10\n"), "{}", ui.text());
+        // two tables, each with a selection of its own
+        ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+        ui.settle();
+        ui.app().run_command(&ctx, CMD_TABLE_VIEW);
+        ui.settle();
+        let columns = ui.seen().iter().filter(|s| is(s, "Column A")).count();
+        assert_eq!(columns, 2);
+        ui.shot("two-tables");
+    });
+}
+
+/// The bars are there from the start, and are dragged to any row and column.
+#[test]
+fn scroll_bars() {
+    super::isolated("csv_table::scroll_bars", || {
+        let line = |i: usize| {
+            let cells: Vec<String> = (0..26).map(|c| format!("value {i} {c}")).collect();
+            cells.join(",") + "\n"
+        };
+        let text: String = (0..2000).map(line).collect();
+        let mut ui = open(false, &text);
+        ui.shot("scroll-bars");
+        let corner = |ui: &Ui| {
+            let seen = ui.seen();
+            let cells = seen
+                .iter()
+                .filter(|s| s.role == Role::Label && s.value.starts_with("value "));
+            cells.fold(egui::Rect::NOTHING, |r, s| r.union(s.rect)).max
+        };
+        let end = corner(&ui);
+        let drag = |ui: &mut Ui, from: Pos2, to: Pos2| {
+            ui.hover(from);
+            button(ui, from, true, NONE);
+            ui.hover(to);
+            button(ui, to, false, NONE);
+        };
+        let top = seen(&ui, "Row 2").rect.top();
+        let right = pos2(end.x + 6.0, top + 5.0);
+        drag(&mut ui, right, pos2(right.x, end.y + 200.0));
+        seen(&ui, "Row 2000");
+        seen(&ui, "New Row");
+        let left = seen(&ui, "Column A").rect.left();
+        drag(
+            &mut ui,
+            pos2(left + 5.0, end.y + 6.0),
+            pos2(1499.0, end.y + 6.0),
+        );
+        seen(&ui, "New Column");
+        assert!(!ui.seen().iter().any(|s| is(s, "Column A")));
+        ui.shot("scrolled-to-the-end");
+        // nothing was selected by that
+        assert!(name(&ui, "A1"));
+        ui.key(CTRL, Key::Home);
+        seen(&ui, "Column A");
+        seen(&ui, "Row 2");
+    });
+}
+
 /// Changes of two sheets of a workbook outlive a restart, and are in the
 /// file once it is saved.
 #[test]

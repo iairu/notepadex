@@ -37,8 +37,6 @@ pub enum Panel {
     Properties,
     /// Beyond Notepad++: View > To-Do (crate::todo).
     Todo,
-    /// Beyond Notepad++: View > CSV Table View.
-    TableView,
     /// Beyond Notepad++: View > Data Tree (crate::data_view).
     DataTree,
     /// Beyond Notepad++: View > Database (crate::database).
@@ -93,7 +91,6 @@ impl Panel {
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::Properties => crate::note_props::TITLE,
             Panel::Todo => crate::todo::TITLE,
-            Panel::TableView => crate::csv_view::TITLE,
             Panel::DataTree => crate::data_view::TITLE,
             Panel::Database => crate::database::TITLE,
             Panel::Semantic => crate::semantic::TITLE,
@@ -127,7 +124,6 @@ impl Panel {
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::Todo => crate::todo::CMD_TODO,
-            Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
             Panel::DataTree => crate::data_view::CMD_DATA_TREE,
             Panel::Database => crate::database::CMD_DATABASE,
             Panel::Semantic => crate::semantic::CMD_SEMANTIC,
@@ -164,7 +160,6 @@ impl Panel {
             Panel::Tags,
             Panel::Properties,
             Panel::Todo,
-            Panel::TableView,
             Panel::DataTree,
             Panel::Database,
             Panel::Semantic,
@@ -208,7 +203,7 @@ impl Panel {
             Place::Left
         } else if matches!(
             self,
-            Panel::TableView | Panel::Database | Panel::ScriptConsole | Panel::Profiler
+            Panel::Database | Panel::ScriptConsole | Panel::Profiler
         ) {
             // wide rather than tall
             Place::Bottom
@@ -623,8 +618,7 @@ impl App {
             ];
             let size = match (side, shown) {
                 (_, Panel::Npp(_)) => self.npp.docking.size(side.index()),
-                (Place::Top | Place::Bottom, Panel::TableView | Panel::Http | Panel::Help) => 280.0,
-                (_, Panel::TableView) => 420.0,
+                (Place::Top | Place::Bottom, Panel::Http | Panel::Help) => 280.0,
                 (Place::Top | Place::Bottom, Panel::Database | Panel::Profiler) => 320.0,
                 (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
@@ -780,7 +774,6 @@ impl App {
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::Properties => crate::note_props::panel_ui(self, ui),
                 Panel::Todo => crate::todo::panel_ui(self, ui),
-                Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::DataTree => crate::data_view::panel_ui(self, ui),
                 Panel::Database => crate::database::panel_ui(self, ui),
                 Panel::Semantic => crate::semantic::panel_ui(self, ui),

@@ -226,6 +226,7 @@ mod safe_start;
 mod saving;
 mod script_fonts;
 mod scripts;
+mod scroll_bar;
 mod scroll_menu;
 #[cfg(not(target_arch = "wasm32"))]
 mod search_index;
