@@ -65,6 +65,7 @@ fn moves_everything() {
         put(at(&a, "sync.json"), "{}");
         put(at(&a, "trust.json"), "{}");
         put(at(&a, "lsp-servers/big"), "download");
+        put(at(&a, "ai-models/big"), "download");
         put(at(&a, "wasm-plugins/one/plugin.wasm"), "wasm 2");
         put(at(&a, "extensions/installed/zig/extension.toml"), "zig");
         put(at(&a, "extensions/work/zig/zls"), "download");
@@ -132,6 +133,7 @@ fn moves_everything() {
             "connections.jsonl",
             "sync.json",
             "trust.json",
+            "ai-models",
             "lsp-servers",
             "extensions/work",
         ] {

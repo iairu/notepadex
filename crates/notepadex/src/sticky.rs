@@ -231,6 +231,19 @@ fn end() {
         }
     }
 
+    /// Many selected lines were typed over: the levels are still those of
+    /// the text before.
+    #[test]
+    fn levels_of_a_longer_text() {
+        let (_, levels) = doc(RUST);
+        let mut short = Document::new();
+        short.insert("impl Point {\n    fn long(\n");
+        for wrap in [None, Some(80)] {
+            let lay = Layout::new(&short, wrap, 4);
+            pins(&short, &levels, &lay, 10.0, 10.0, 3, &lang(), 4);
+        }
+    }
+
     #[test]
     fn blocks_are_named_by_their_statement() {
         let (d, l) = doc(RUST);

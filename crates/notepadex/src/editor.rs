@@ -829,6 +829,11 @@ impl ViewState {
                 *h = true;
             }
         }
+        // the lines around the hidden ones were deleted: one stays, or there
+        // would be nothing to click on
+        if !hidden.is_empty() && hidden.iter().all(|h| *h) {
+            hidden[0] = false;
+        }
         hidden
     }
 
@@ -5973,7 +5978,7 @@ fn grid_job(
             };
             let room = base.cols as f32 * char_w;
             let natural = shape(&s, emoji.as_ref().unwrap_or(font));
-            let scale = if natural > room + 0.01 {
+            let scale = if room > 0.0 && natural > room + 0.01 {
                 room / natural
             } else {
                 1.0
@@ -6016,7 +6021,8 @@ fn grid_job(
             };
             let room = (hi - lo) as f32 * char_w;
             let natural = shape(&s, if paint.bold { &bold } else { font });
-            let scale = if natural > room + 0.5 {
+            // (marks without a letter have no columns to be fitted to)
+            let scale = if room > 0.0 && natural > room + 0.5 {
                 room / natural
             } else {
                 1.0
@@ -7060,6 +7066,26 @@ mod tests {
         );
         let parts = job_parts(&job);
         assert_eq!(parts, vec![("क्षत्रिय".to_string(), 3.0)]);
+    }
+
+    #[test]
+    fn marks_without_a_letter_keep_their_size() {
+        // Hebrew points at the start of a line: no columns to fit them to
+        let chars: Vec<char> = "\u{05B0}\u{05B1}".chars().collect();
+        let cells = row_cells(&chars, 0, &[], 4, 0, 1, Color32::WHITE, &Default::default());
+        assert!(cells.iter().all(|c| c.cols == 0));
+        let job = grid_job(
+            &cells,
+            (0, 1),
+            true,
+            6.0,
+            |_| 6.0,
+            |_: &str, _: &FontId| 5.0,
+            &FontId::monospace(10.0),
+            None,
+        );
+        assert!(!job.sections.is_empty());
+        assert!(job.sections.iter().all(|s| s.format.font_id.size == 10.0));
     }
 
     #[test]

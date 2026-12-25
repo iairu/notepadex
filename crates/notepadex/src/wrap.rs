@@ -349,11 +349,12 @@ impl Layout {
     }
 
     /// How many rows of text `line` takes (an annotation's rows not
-    /// counted).
+    /// counted). None after the last line: what is known of the blocks may be
+    /// of the text before the last key.
     pub fn row_count(&self, line: usize) -> usize {
         match &self.wrapped {
             Some(w) if w.is_hidden(line) => 0,
-            Some(w) => 1 + w.breaks[line].len(),
+            Some(w) => w.breaks.get(line).map_or(0, |b| 1 + b.len()),
             None => 1,
         }
     }
