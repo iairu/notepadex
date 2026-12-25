@@ -256,6 +256,7 @@ const KNOWN: &[&str] = &[
     "http-client.private.env.json",
     "jupyter-servers.json",
     "keybindings.json",
+    "lock.ini",
     "logviewer.json",
     "nativeLang.xml",
     "notes",

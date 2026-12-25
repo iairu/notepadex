@@ -93,6 +93,20 @@ new: 0.6.8
 <p><b>Nobody can recover a forgotten password.</b> <b>Forgot the password?</b> lets you start over: your files are not affected, but unsaved text and passwords that were encrypted with it cannot be opened any more.</p>
 <p>The web app has no master password.</p>
 
+<h2 id="lock" data-en>Lock NotepadEX when you are away</h2>
+<p>With a master password, NotepadEX locks after 10 minutes without a key or the mouse, or at once with <b>File &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). It hides your files, their names and all its windows until you enter the password. All NotepadEX windows lock and unlock together.</p>
+<p>To change the time or turn it off, open <b>Preferences &gt; Backup &gt; Master Password...</b>. If you have no master password yet, <b>Lock NotepadEX</b> asks you to set one.</p>
+<p>Nothing you typed is lost, and work goes on behind the lock: AI agents, tasks, sync and shared documents. While it is locked:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> does not open. What you typed in it is there after you unlock.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Reminders</a> still come, but only say how many tasks are due.</li>
+<li><a href="/docs/files/live-preview/">Live preview</a> pauses and goes on by itself. A page that is open in the browser stays on the screen, and phones have to be let in again.</li>
+<li>Files with <a href="#automatic-saving">automatic saving</a> are saved when it locks.</li>
+<li>AI assistants connected through the <a href="/docs/integrations/claude-mcp/">MCP server</a> cannot read your documents.</li>
+<li>You can quit. If there are unsaved changes that cannot be kept for the next start, NotepadEX stays open and says so.</li>
+</ul>
+<p>The lock is for people who pass by your computer. It does not protect your files from other programs, so lock Windows, macOS or Linux as well when you leave.</p>
+
 <h2 id="background-save" data-en>Saving in the background</h2>
 <p>When you save, NotepadEX takes the text as it is at that moment and writes it while you keep typing, so a large file or a slow network drive does not hold you up. The tab stays marked as modified until the file is written. If you close the tab or the window meanwhile, it closes once the file is saved; if the save fails, it stays open and tells you why.</p>
 
