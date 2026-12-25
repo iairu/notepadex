@@ -435,7 +435,7 @@ fn folder_targets(
         .filter_map(|t| Some((t.path.clone()?, t)))
         .collect();
     let mut out = Vec::new();
-    for f in crate::file_finder::list_files(&[dir.to_path_buf()]) {
+    for f in crate::file_finder::list_all(&[dir.to_path_buf()]) {
         let name = f
             .path
             .file_name()

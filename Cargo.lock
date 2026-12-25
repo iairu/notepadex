@@ -7255,6 +7255,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-index"
+version = "0.6.0"
+dependencies = [
+ "crc32fast",
+ "fancy-regex 0.21.0",
+ "regex-syntax",
+]
+
+[[package]]
 name = "nex-kernel"
 version = "0.6.0"
 dependencies = [
@@ -7655,6 +7664,7 @@ dependencies = [
  "nex-grammar",
  "nex-helpers",
  "nex-http",
+ "nex-index",
  "nex-kernel",
  "nex-log",
  "nex-lsp",

@@ -192,3 +192,29 @@ int main(void) {
         assert!(notes(&mut ui).iter().any(|n| n.0 == 10));
     });
 }
+
+/// What runs in Restricted Mode is not recorded, and does not run without.
+#[test]
+fn not_in_restricted_mode() {
+    super::isolated("profiler::not_in_restricted_mode", || {
+        nex_fence::configure(nex_fence::Setup {
+            data: super::work_dir().join("fence"),
+            read: Vec::new(),
+            log: None,
+        });
+        if let Err(e) = nex_fence::support() {
+            eprintln!("not tried: {e}");
+            return;
+        }
+        let config = crate::app::local_config_dir();
+        std::fs::create_dir_all(&config).unwrap();
+        std::fs::write(config.join("restricted.json"), r#"{ "when": "always" }"#).unwrap();
+        let (mut ui, _) = open("slow.py", TEXT, false);
+        command(&mut ui, p::CMD_AT_CARET);
+        ui.settle();
+        let problem = ui.app().profiler.problem.clone().unwrap();
+        assert!(problem.text.contains("Restricted Mode"), "{problem:?}");
+        assert!(crate::terminal::running_tasks(ui.app()).is_empty());
+        assert!(ui.app().profiler.status().is_none());
+    });
+}
