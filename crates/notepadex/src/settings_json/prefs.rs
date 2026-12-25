@@ -238,6 +238,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Bool,
             ),
             ("word_wrap_by_default", "IDC_CHECK_WORDWRAPBYDEFAULT", Bool),
+            (
+                "sticky_scroll_by_default",
+                "IDC_CHECK_STICKYSCROLLBYDEFAULT",
+                Bool,
+            ),
         ],
     ),
     (
