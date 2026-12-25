@@ -4,8 +4,8 @@ name: Release
 # the macOS universal .dmg and .zip, the Linux .tar.gz, .AppImage and .deb, the
 # web app .zip, a .sha256 for each and notes: the merged pull requests, and a
 # thank you to every contributor (.github/scripts/release-notes.sh).
-# The macOS packages are optional: without a macOS runner the release goes
-# out without them.
+# The macOS packages come later: GitHub has few Macs, and a release does not
+# wait for one. Once it is out, it starts macos.yml, which adds them.
 #
 # It runs in three ways:
 #
@@ -41,9 +41,9 @@ name: Release
 # a commit. Dependabot (.github/dependabot.yml) proposes the newer ones.
 #
 # If the release for the tag already exists (made by hand with gh, or by an
-# earlier run whose macOS package was cancelled), the publish step adds the
-# package files it is missing and changes nothing else.
-# macos.yml, started by hand, adds only the macOS ones.
+# earlier run that failed), the publish step adds the package files it is
+# missing and changes nothing else. macos.yml adds only the macOS ones, and
+# can be started by hand too.
 
 on:
   workflow_run:
@@ -371,13 +371,12 @@ jobs:
             dist/*.deb
             dist/*.sha256
 
-  # Optional: when no macOS runner is free (or the build or the fence fails)
-  # the release is published without the macOS packages; macos.yml adds them
-  # later. Not on an Intel Mac: that takes more than twice as long, and the
-  # release waits for it.
+  # Only for packages that are not published: macos.yml makes those of a
+  # release.
   macos:
     name: Package (macOS universal)
     needs: plan
+    if: needs.plan.outputs.publish != 'true'
     runs-on: macos-latest
     timeout-minutes: 80
     continue-on-error: true
@@ -461,8 +460,7 @@ jobs:
   release:
     name: Publish release
     # The tests job is skipped for automatic releases, so look at the results
-    # instead of the default "every needed job succeeded". macOS is optional:
-    # its packages are left out when its job fails or never gets a runner.
+    # instead of the default "every needed job succeeded".
     # The Windows and web jobs are skipped when CI built their packages.
     if: >-
       always() && needs.plan.outputs.publish == 'true' &&
@@ -472,7 +470,7 @@ jobs:
       (needs.package.result == 'success' && needs.web.result == 'success')) &&
       (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') &&
       (needs.test.result == 'success' || needs.test.result == 'skipped')
-    needs: [plan, packages, test, package, sign-windows, linux, macos, web]
+    needs: [plan, packages, test, package, sign-windows, linux, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -522,9 +520,8 @@ jobs:
             files+=("packages/$old#Windows x64 .$ext, for the updater of NotepadEX 0.6.7 and older")
           done
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # A re-run after a package job failed or was cancelled (often the
-            # macOS one) adds the packages the release is missing and leaves
-            # the ones it has, and the notes, as they are.
+            # A re-run adds the packages the release is missing and leaves the
+            # ones it has, and the notes, as they are.
             have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
             missing=()
             for f in "${files[@]}"; do
@@ -548,6 +545,31 @@ jobs:
             --target "$SHA" \
             --title "NotepadEX ${TAG#v}" \
             --notes-file notes.md $prerelease
+
+  # A run of its own: the next release does not wait for a Mac either.
+  start-macos:
+    name: Start the macOS packages
+    needs: [plan, release]
+    if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # to start a workflow
+      actions: write
+      contents: read
+    steps:
+      - name: Start macos.yml for this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if grep -q 'macos-universal\.dmg$' <<<"$have" && grep -q 'macos-universal\.zip$' <<<"$have"; then
+            echo "The release $TAG has its macOS packages already."
+          else
+            gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f "tag=$TAG" -f runner=macos-latest
+          fi
 
   # notepadex.com reads the releases from GitHub when it is built, so a new
   # build puts this release on its pages.

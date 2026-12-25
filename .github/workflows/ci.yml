@@ -182,7 +182,7 @@ jobs:
   # File > Program Access: agents, MCP servers, language servers and tools run
   # inside the fence, and it holds (crates/nex-fence/examples/check.rs). Each
   # system keeps it in its own way, so no other can stand in for macOS: there
-  # it is tried before the macOS packages are built (release.yml, macos.yml),
+  # it is tried before the macOS packages of a release are built (macos.yml),
   # because GitHub has too few Macs for every pull request. No build cache: it
   # compiles only this small crate.
   fence:
