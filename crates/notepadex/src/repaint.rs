@@ -646,15 +646,15 @@ pub struct Repaint {
     changed: Arc<Mutex<Changed>>,
 }
 
-/// Turns it on, where OpenGL can do it.
-pub fn install(cc: &eframe::CreationContext<'_>) {
-    let Some(gl) = &cc.gl else { return };
+/// The plugin that does it, where OpenGL can.
+pub fn prepare(cc: &eframe::CreationContext<'_>) -> Option<Repaint> {
+    let gl = cc.gl.as_ref()?;
     // Development hook: NOTEPADEX_REPAINT=all is the usual way of eframe, to
     // compare with, =copy the way with a graphics card, and =check looks
     // whether each picture is right
     let way = std::env::var("NOTEPADEX_REPAINT").unwrap_or_default();
     if gl.version().major < 3 || way == "all" {
-        return;
+        return None;
     }
     CHECK.store(way == "check", Ordering::Relaxed);
     let kept = if way != "copy" && window_keeps(cc, gl) {
@@ -662,11 +662,11 @@ pub fn install(cc: &eframe::CreationContext<'_>) {
     } else {
         Kept::Copy
     };
-    cc.egui_ctx.add_plugin(Repaint {
+    Some(Repaint {
         kept,
         viewport: ViewportId::ROOT,
         changed: Arc::default(),
-    });
+    })
 }
 
 /// Whether what was drawn in a window is still there for the next frame.

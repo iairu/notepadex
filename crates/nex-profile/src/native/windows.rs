@@ -4,12 +4,12 @@
 //! goes on. That needs no administrator, unlike the system's own traces.
 
 use super::symbols::{self, At, Kind};
+use super::unwind::{self, Sections};
 use crate::profile::{Clock, Raw};
-use framehop::{CacheNative, ExplicitModuleSectionInfo, Module, UnwinderNative};
-use object::{Object as _, ObjectSection as _};
+use framehop::{CacheNative, UnwinderNative};
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -25,9 +25,10 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows_sys::Win32::System::Memory::{VirtualQueryEx, MEMORY_BASIC_INFORMATION};
 use windows_sys::Win32::System::Threading::{
-    GetCurrentThread, GetExitCodeProcess, GetThreadTimes, IsWow64Process, OpenProcess, OpenThread,
-    ResumeThread, SuspendThread, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, THREAD_GET_CONTEXT,
-    THREAD_QUERY_INFORMATION, THREAD_SUSPEND_RESUME,
+    GetCurrentProcess, GetCurrentThread, GetCurrentThreadId, GetExitCodeProcess, GetThreadTimes,
+    IsWow64Process, OpenProcess, OpenThread, ResumeThread, SuspendThread,
+    PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, THREAD_GET_CONTEXT, THREAD_QUERY_INFORMATION,
+    THREAD_SUSPEND_RESUME,
 };
 use windows_sys::Win32::System::WindowsProgramming::QueryThreadCycleTime;
 
@@ -37,8 +38,6 @@ const EVERY: Duration = Duration::from_millis(2);
 const LOOK: Duration = Duration::from_millis(50);
 /// The most of a stack that is copied.
 const STACK: usize = 128 << 10;
-/// The most calls in a stack.
-const DEEP: usize = 512;
 /// The most stacks of a process that wait for its files: beyond, their time
 /// counts for the last one.
 const WAITING: usize = 1000;
@@ -111,17 +110,6 @@ struct Files {
 /// The seconds and the number of samples of each stack.
 type Stacks = HashMap<Vec<Option<At>>, (f64, u64)>;
 
-/// A part of a program: its name, where it is and its bytes.
-type Section = (String, u64, Arc<[u8]>);
-
-/// Where a program wants to be in memory, and the parts that say how its
-/// functions leave the stack.
-#[derive(Default, Clone)]
-struct Sections {
-    base: u64,
-    parts: Vec<Section>,
-}
-
 impl Files {
     fn new() -> Files {
         let (ask, asked) = channel::<PathBuf>();
@@ -159,30 +147,6 @@ impl Files {
         while all && self.sections.len() < self.paths.len() {
             self.sections.push(self.answers.recv().unwrap_or_default());
         }
-    }
-}
-
-impl Sections {
-    fn read(path: &Path) -> Option<Sections> {
-        let data = object::ReadCache::new(std::fs::File::open(path).ok()?);
-        let file = object::File::parse(&data).ok()?;
-        let wanted = [
-            ".text",
-            ".pdata",
-            ".rdata",
-            ".xdata",
-            ".eh_frame",
-            ".eh_frame_hdr",
-        ];
-        let parts = file.sections().filter_map(|s| {
-            let name = s.name().ok()?;
-            let bytes = wanted.contains(&name).then(|| s.data().ok())??;
-            Some((name.to_string(), s.address(), bytes.into()))
-        });
-        Some(Sections {
-            base: file.relative_address_base(),
-            parts: parts.collect(),
-        })
     }
 }
 
@@ -237,7 +201,7 @@ fn threads(of: &HashMap<u32, Process>) -> Vec<(u32, u32)> {
 }
 
 /// The files in a process's memory: start, size and path.
-fn modules(pid: u32) -> Vec<(u64, u64, PathBuf)> {
+pub fn modules(pid: u32) -> Vec<(u64, u64, PathBuf)> {
     let mut out = Vec::new();
     // SAFETY: as in [`processes`].
     unsafe {
@@ -311,27 +275,9 @@ impl Process {
         }
         let read = |m: &mut (u64, u64, usize)| m.2 < files.sections.len();
         for (start, end, i) in self.unread.extract_if(.., read) {
-            let s = &files.sections[i];
-            let mut info = ExplicitModuleSectionInfo {
-                base_svma: s.base,
-                ..Default::default()
-            };
-            for (name, at, bytes) in &s.parts {
-                let range = Some(*at..*at + bytes.len() as u64);
-                let bytes = Some(bytes.clone());
-                match name.as_str() {
-                    ".text" => (info.text_svma, info.text) = (range, bytes),
-                    ".pdata" => info.pdata = bytes,
-                    ".rdata" => (info.rdata_svma, info.rdata) = (range, bytes),
-                    ".xdata" => (info.xdata_svma, info.xdata) = (range, bytes),
-                    ".eh_frame" => (info.eh_frame_svma, info.eh_frame) = (range, bytes),
-                    ".eh_frame_hdr" => (info.eh_frame_hdr_svma, info.eh_frame_hdr) = (range, bytes),
-                    _ => {}
-                }
-            }
             let name = files.paths[i].display().to_string();
             self.unwinder
-                .add_module(Module::new(name, start..end, start, info));
+                .add_module(files.sections[i].module(name, start..end));
         }
         if !self.unread.is_empty() {
             return;
@@ -404,7 +350,12 @@ fn computed(t: &mut Thread, rate: f64) -> Option<f64> {
 }
 
 /// Holds a thread and copies its registers and stack into `stack`.
-fn copy(process: HANDLE, thread: HANDLE, stack: &mut Vec<u8>) -> Option<Box<Registers>> {
+fn copy(
+    process: HANDLE,
+    thread: HANDLE,
+    stack: &mut Vec<u8>,
+    room: usize,
+) -> Option<Box<Registers>> {
     // SAFETY: the structures are of the sizes the calls are told, and
     // `stack` has the room it is read into. The thread goes on whatever
     // happens in between; nothing is allocated while it is held, as it may
@@ -413,7 +364,7 @@ fn copy(process: HANDLE, thread: HANDLE, stack: &mut Vec<u8>) -> Option<Box<Regi
         let mut registers: Box<Registers> = Box::new(std::mem::zeroed());
         registers.0.ContextFlags = FLAGS;
         let mut region: MEMORY_BASIC_INFORMATION = std::mem::zeroed();
-        stack.resize(STACK, 0);
+        stack.resize(room, 0);
         let mut read = 0;
         if SuspendThread(thread) == u32::MAX {
             return None;
@@ -426,7 +377,7 @@ fn copy(process: HANDLE, thread: HANDLE, stack: &mut Vec<u8>) -> Option<Box<Regi
             // up to the end of the stack
             if VirtualQueryEx(process, at, &mut region, size) != 0 {
                 let end = region.BaseAddress as u64 + region.RegionSize as u64;
-                let n = (end.saturating_sub(sp) as usize).min(STACK);
+                let n = (end.saturating_sub(sp) as usize).min(room);
                 let to = stack.as_mut_ptr().cast();
                 ok = ReadProcessMemory(process, at, to, n, &mut read) != 0;
             } else {
@@ -484,23 +435,38 @@ fn registers(c: &CONTEXT) -> (u64, framehop::UnwindRegsNative) {
 /// The calls of a thread that was copied, the outermost first.
 fn calls(p: &mut Process, c: &CONTEXT, stack: &[u8]) -> Vec<u64> {
     let (ip, regs) = registers(c);
-    let sp = stack_pointer(c);
-    let mut read = |a: u64| -> Result<u64, ()> {
-        let i = a.checked_sub(sp).ok_or(())? as usize;
-        let bytes = stack.get(i..i.checked_add(8).ok_or(())?).ok_or(())?;
-        Ok(u64::from_le_bytes(bytes.try_into().map_err(|_| ())?))
-    };
-    let mut out = Vec::new();
-    let mut frames = p.unwinder.iter_frames(ip, regs, &mut p.cache, &mut read);
-    while let Ok(Some(f)) = frames.next() {
-        // (of a caller, the address of its call)
-        out.push(f.address_for_lookup());
-        if out.len() == DEEP {
-            break;
-        }
-    }
+    let mut out = unwind::calls(&p.unwinder, &mut p.cache, ip, regs, stack_pointer(c), stack);
     out.reverse();
     out
+}
+
+/// A thread of this program that another one looks at.
+pub struct Watched(Owned);
+
+// SAFETY: a handle may be used from every thread.
+unsafe impl Send for Watched {}
+
+impl Watched {
+    pub fn this_thread() -> Option<Watched> {
+        let rights = THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION;
+        // SAFETY: plain calls; the handle is closed when it is dropped.
+        Owned::new(unsafe { OpenThread(rights, 0, GetCurrentThreadId()) }).map(Watched)
+    }
+
+    pub fn copy(&self, room: usize) -> Option<crate::stack::Copied> {
+        let mut stack = Vec::new();
+        // SAFETY: a plain call; its handle needs no closing.
+        let own = unsafe { GetCurrentProcess() };
+        let c = copy(own, self.0 .0, &mut stack, room)?;
+        stack.shrink_to_fit();
+        let (ip, regs) = registers(&c.0);
+        Some(crate::stack::Copied {
+            ip,
+            regs,
+            sp: stack_pointer(&c.0),
+            stack,
+        })
+    }
 }
 
 /// Looks at process `root` and all it starts, until `stop`.
@@ -589,7 +555,8 @@ pub fn watch(root: u32, stop: &AtomicBool) -> Result<Raw, String> {
                 busy.extend(computed(t, rate).map(|seconds| (*tid, seconds)));
             }
             for (tid, seconds) in busy {
-                let Some(registers) = copy(p.handle.0, p.threads[&tid].handle.0, &mut stack) else {
+                let Some(registers) = copy(p.handle.0, p.threads[&tid].handle.0, &mut stack, STACK)
+                else {
                     continue;
                 };
                 // a library may have been loaded since

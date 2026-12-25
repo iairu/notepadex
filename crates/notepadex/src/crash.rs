@@ -35,8 +35,13 @@ const LIMIT: usize = 3;
 const BURST: Duration = Duration::from_secs(10);
 /// A stopped part that has no "Try Again" button starts again by itself.
 const REST: Duration = Duration::from_secs(30);
-/// Reports kept on the disk.
+/// Reports of failures kept on the disk.
 const KEPT: usize = 20;
+/// Reports of freezes kept besides: there may be many short ones, and they
+/// must not push out the others.
+const KEPT_FREEZES: usize = 10;
+/// In the name of a report of a freeze.
+const FREEZE: &str = "-freeze";
 /// Reports written by one run.
 const PER_RUN: usize = 10;
 /// The end of the name of a report nobody was told about: the failure
@@ -712,9 +717,13 @@ pub mod report {
     pub struct Details {
         /// What ran most of the time.
         pub part: String,
+        /// The function that hung, with its file and line.
+        pub place: String,
         pub documents: String,
         /// All that ran, a line each.
         pub running: String,
+        /// The call stack with its title, or empty.
+        pub stack: String,
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -723,7 +732,7 @@ pub mod report {
         pub fn new(n: usize) -> Option<Freeze> {
             let dir = writer(|w| w.dir.clone())?;
             let name = format!(
-                "crash-{}-{}-freeze{n}",
+                "crash-{}-{}{FREEZE}{n}",
                 crate::file_prefs::stamp(nex_session::now_ms() as i64 / 1000),
                 std::process::id(),
             );
@@ -750,19 +759,22 @@ pub mod report {
                  Running for: {} seconds\n\
                  Part: {}\n\
                  Error: {error}\n\
+                 Place: {}\n\
                  Documents: {}\n\
                  Last commands: {}\n\
                  \n\
-                 What was running:\n{}",
+                 What was running:\n{}\n{}",
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS,
                 std::env::consts::ARCH,
                 self.began,
                 crate::startup::uptime().as_secs(),
                 d.part,
+                d.place,
                 d.documents,
                 commands.unwrap_or_default(),
                 d.running,
+                d.stack,
             );
             let closed = PathBuf::from(format!("{}{CLOSED}", self.path));
             let _ = std::fs::create_dir_all(&self.dir);
@@ -778,7 +790,7 @@ pub mod report {
 
     /// The time now (UTC), as "2026-12-22 17:11:36".
     #[cfg(not(target_arch = "wasm32"))]
-    fn time() -> String {
+    pub fn time() -> String {
         let s = crate::file_prefs::stamp(nex_session::now_ms() as i64 / 1000);
         match s.split_once('_') {
             Some((d, t)) if t.len() == 6 => format!("{d} {}:{}:{}", &t[..2], &t[2..4], &t[4..]),
@@ -844,7 +856,12 @@ pub mod report {
     }
 
     fn prune(dir: &Path) {
-        for old in files(dir).into_iter().skip(KEPT) {
+        let (freezes, failures): (Vec<_>, Vec<_>) = files(dir).into_iter().partition(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().contains(FREEZE))
+        });
+        let old = failures.into_iter().skip(KEPT);
+        for old in old.chain(freezes.into_iter().skip(KEPT_FREEZES)) {
             let _ = std::fs::remove_file(old);
         }
     }
@@ -1111,9 +1128,13 @@ pub mod report {
                 std::fs::write(dir.join(format!("crash-{i:03}{CLOSED}")), "x").unwrap();
             }
             std::fs::write(dir.join("mine.txt"), "x").unwrap();
+            for i in 0..KEPT_FREEZES + 3 {
+                std::fs::write(dir.join(format!("crash-9{i:02}{FREEZE}0.txt")), "x").unwrap();
+            }
             prune(&dir);
-            let found = files(&dir);
-            assert_eq!(found.len(), KEPT);
+            let mut found = files(&dir);
+            assert_eq!(found.len(), KEPT + KEPT_FREEZES);
+            found.drain(..KEPT_FREEZES);
             assert!(found[0].ends_with(format!("crash-{:03}{CLOSED}", KEPT + 2)));
             let to = seen(&found[0]);
             assert!(to.is_file() && !to.to_string_lossy().contains("closed"));

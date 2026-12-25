@@ -68,6 +68,9 @@ pub enum Kind {
     Mcp,
     /// A language server.
     Server,
+    /// A Notepad++ plugin in a process of its own (on Windows). It gets
+    /// what [`Needs`] says and the system, none of the user's tools.
+    Plugin,
     /// A project's own code ([`Limits`]), which the settings here say
     /// nothing about.
     Code,
@@ -75,7 +78,7 @@ pub enum Kind {
 
 impl Kind {
     /// Those of the settings.
-    pub const ALL: [Kind; 3] = [Kind::Agent, Kind::Mcp, Kind::Server];
+    pub const ALL: [Kind; 4] = [Kind::Agent, Kind::Mcp, Kind::Server, Kind::Plugin];
 
     /// Its name in the settings.
     pub fn key(self) -> &'static str {
@@ -83,6 +86,7 @@ impl Kind {
             Kind::Agent => "agents",
             Kind::Mcp => "mcpServers",
             Kind::Server => "languageServers",
+            Kind::Plugin => "plugins",
             Kind::Code => "projectCode",
         }
     }

@@ -61,3 +61,23 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 <h2 id="separate" data-en>When a Notepad++ plugin crashes</h2>
 <p>Each plugin runs in a process of its own, so a crash of it does not close NotepadEX. NotepadEX tells you, goes on without the plugin, and loads it again at the next start. A plugin that needs to be inside NotepadEX, such as HexEditor, runs there. When NotepadEX finds another one that does, it asks you to restart.</p>
 <p>If a plugin misses something or is slow with large documents, choose it on the <b>Installed</b> tab, click <b>Run Inside</b> and restart. A crash of that plugin then closes NotepadEX, too. <b>Run Separately</b> undoes this.</p>
+
+<h2 id="limits" data-en>Limit what a plugin can open</h2>
+<p>On Windows, NotepadEX can keep a plugin to your workspace and the plugins' own folders. Your other documents, SSH keys, saved passwords and browsers stay closed to it. This uses the same Windows user as <a href="/docs/files/workspace-and-projects/#program-access">Program Access</a>: choose <b>File &gt; Program Access...</b> and press <b>Set Up...</b> once.</p>
+<ul>
+<li><b>Plugins you already have are not limited.</b> To limit one, tick its box in <b>File &gt; Program Access...</b> and restart NotepadEX.</li>
+<li><b>Plugins you add after Set Up are limited</b>, and NotepadEX says so when one starts for the first time. Plugins that are known to need your other files or programs, such as NppExec, PythonScript, Explorer and ComparePlus, are left out.</li>
+<li>If a limited plugin misses something, clear its box, or open one more folder to it with <b>Allow a Folder...</b>, and restart.</li>
+<li>When a limited plugin asks NotepadEX to open or save a file somewhere else, NotepadEX asks you first.</li>
+<li>To limit where a plugin connects, choose <b>Only these sites</b> beside it. An empty list allows none. Until then it may connect to any site.</li>
+</ul>
+<p>What to know:</p>
+<ul>
+<li>A plugin that runs inside NotepadEX, such as HexEditor, cannot be limited.</li>
+<li>A limited plugin runs as another Windows user. Its file dialogs start in that user's folders, and it does not find settings that it kept in your part of the registry.</li>
+<li>It opens the folders that were in your workspace when NotepadEX started. For a folder you add later, restart.</li>
+<li>All plugins share one settings folder, so a limited plugin can read what another one saved there.</li>
+<li>A plugin that is limited to some sites and does not know proxies cannot connect at all.</li>
+<li>Limited plugins do not start while NotepadEX runs as administrator.</li>
+<li>The limits protect your files from a plugin's mistakes and curiosity. They do not stop a plugin made to do harm: it sees the documents you have open, and it can use NotepadEX's menus and keys as you do.</li>
+</ul>

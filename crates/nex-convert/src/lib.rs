@@ -24,13 +24,33 @@ pub mod math;
 pub mod package;
 pub mod picture;
 
+use serde::{Deserialize, Deserializer, Serialize};
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
 /// What an imported document's pictures are called until the program says
 /// where it put them: `nex-media:image1.png`.
 pub const MEDIA: &str = "nex-media:";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The deepest that blocks or styles may lie in each other in a document
+/// that is taken from another process. (No reader makes deeper ones, see
+/// `dom::MAX_DEPTH`, but one that was taken over by a file could.)
+const MAX_NESTED: usize = 256;
+
+/// Deserializes what is inside a block or a style, down to [`MAX_NESTED`].
+fn nested<'de, D: Deserializer<'de>, T: Deserialize<'de>>(from: D) -> Result<T, D::Error> {
+    thread_local!(static DEPTH: Cell<usize> = const { Cell::new(0) });
+    let depth = DEPTH.get();
+    if depth >= MAX_NESTED {
+        return Err(serde::de::Error::custom("nested too deeply"));
+    }
+    DEPTH.set(depth + 1);
+    let done = T::deserialize(from);
+    DEPTH.set(depth);
+    done
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Format {
     Docx,
     Epub,
@@ -58,7 +78,7 @@ impl Format {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Meta {
     pub title: Option<String>,
     pub authors: Vec<String>,
@@ -69,7 +89,7 @@ pub struct Meta {
     pub cover: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Document {
     pub meta: Meta,
     pub blocks: Vec<Block>,
@@ -77,7 +97,7 @@ pub struct Document {
     pub notes: Vec<(String, Vec<Block>)>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Block {
     Heading {
         level: u8,
@@ -92,6 +112,7 @@ pub enum Block {
     Quote {
         /// `note`, `tip`, `important`, `warning` or `caution`.
         alert: Option<String>,
+        #[serde(deserialize_with = "nested")]
         blocks: Vec<Block>,
     },
     List {
@@ -99,27 +120,28 @@ pub enum Block {
         start: Option<u64>,
         /// No space between the items.
         tight: bool,
+        #[serde(deserialize_with = "nested")]
         items: Vec<Item>,
     },
-    Table(Table),
+    Table(#[serde(deserialize_with = "nested")] Table),
     /// A formula on its own, in LaTeX.
     Math(String),
     /// A Mermaid diagram.
     Diagram(String),
     Rule,
     /// Terms and their definitions.
-    Defs(Vec<(Vec<Inline>, Vec<Vec<Block>>)>),
-    Center(Vec<Block>),
+    Defs(#[serde(deserialize_with = "nested")] Vec<(Vec<Inline>, Vec<Vec<Block>>)>),
+    Center(#[serde(deserialize_with = "nested")] Vec<Block>),
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Item {
     /// A task, and whether it is done.
     pub task: Option<bool>,
     pub blocks: Vec<Block>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum Align {
     #[default]
     None,
@@ -128,7 +150,7 @@ pub enum Align {
     Right,
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Table {
     pub align: Vec<Align>,
     /// The first row, the header.
@@ -147,7 +169,7 @@ impl Table {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Style {
     Strong,
     Emph,
@@ -159,14 +181,15 @@ pub enum Style {
     Kbd,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Inline {
     Text(String),
-    Style(Style, Vec<Inline>),
+    Style(Style, #[serde(deserialize_with = "nested")] Vec<Inline>),
     Code(String),
     Link {
         url: String,
         title: String,
+        #[serde(deserialize_with = "nested")]
         text: Vec<Inline>,
     },
     Image(Image),
@@ -181,7 +204,7 @@ pub enum Inline {
     Anchor(String),
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Image {
     pub src: String,
     pub alt: String,

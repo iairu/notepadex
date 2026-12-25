@@ -439,6 +439,21 @@ impl Palette {
         }
     }
 
+    /// The commands with an id in `ids` are now these.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn replace_commands(
+        &mut self,
+        ids: std::ops::Range<i32>,
+        now: impl Iterator<Item = (String, i32)>,
+    ) {
+        self.entries
+            .retain(|e| !matches!(e.action, Action::Command(id) if ids.contains(&id)));
+        self.entries.extend(now.map(|(label, id)| Entry {
+            label,
+            action: Action::Command(id),
+        }));
+    }
+
     pub fn show(&mut self, prefix: &str) {
         self.open = true;
         self.query = prefix.to_string();

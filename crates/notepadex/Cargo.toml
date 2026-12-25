@@ -53,7 +53,7 @@ nex-redraw = { path = "../nex-redraw" }
 lyon_tessellation = "1"
 # Clocks that work in the web app too.
 web-time = "1"
-eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
 # "serde": places on a page, as the process that reads PDFs tells them.
 egui = { version = "0.38", features = ["serde"] }
 serde_json = "1"
@@ -185,6 +185,9 @@ resvg = { version = "0.51", default-features = false, features = ["text", "fontd
 fontdb = { version = "0.24", features = ["memmap"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
+# Fonts of the system for characters the built-in ones lack
+# (src/found_fonts.rs, in place of eframe's "system_fonts").
+egui_system_font_provider = "0.38"
 # Run > Profiler: records programs and tests.
 nex-profile = { path = "../nex-profile" }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
@@ -222,8 +225,12 @@ windows-sys = { version = "0.101", features = [
     "Win32_Globalization",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinInet",
+    "Win32_Security",
     "Win32_Security_Credentials",
     "Win32_Storage_Xps",
+    "Win32_System_Com_Urlmon",
     "Win32_System_Console",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
@@ -261,8 +268,6 @@ registry = ["nex-ext/net"]
 [dev-dependencies]
 # Files damaged on purpose (src/damaged.rs).
 nex-damaged = { path = "../nex-damaged" }
-# the fonts of the system, in the pictures of the documentation
-egui_system_font_provider = "0.38"
 # What a screen reader makes of the tree (src/a11y_text_tests.rs), in the
 # version egui_kittest has.
 accesskit_consumer = "0.39"
