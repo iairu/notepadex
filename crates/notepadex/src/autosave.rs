@@ -28,7 +28,7 @@ pub const TITLE: &str = "Automatic Saving...";
 pub const FILE: &str = "autosave.json";
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    [("Automatic Saving".to_string(), CMD_SETTINGS)].into_iter()
+    [("File: Automatic Saving".to_string(), CMD_SETTINGS)].into_iter()
 }
 
 // ----- the settings -------------------------------------------------------------
