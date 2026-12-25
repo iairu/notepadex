@@ -7385,6 +7385,7 @@ dependencies = [
  "hmac",
  "libc",
  "nex-core",
+ "nex-fence",
  "rustls",
  "rustls-native-certs 0.8.5",
  "serde",

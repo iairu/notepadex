@@ -36,7 +36,7 @@ What uses a file is read from the code: imports in Rust, Python, Go, JavaScript 
 
 ## Restricted Mode
 
-In a folder you do not trust, tests, tasks and the programs you debug run in a fence that the operating system keeps. They open the project, the repository around it, the system, and the tools and caches in the home folder (the list is in `crates/nex-fence/src/places.rs`). The rest of the home folder, other users' folders and other drives are closed, and variables that look like keys (`GITHUB_TOKEN`, `AWS_SECRET_ACCESS_KEY`) are taken out. **Run > Restricted Mode** turns this on for every folder or a single one, where it covers formatters too, and opens more folders to a project. The choices are in `restricted.json` in this computer's settings folder and are not synced.
+In a folder you do not trust, tests, tasks, the programs you debug, terminals and notebooks run in a fence that the operating system keeps. They open the project, the repository around it, the system, and the tools and caches in the home folder (the list is in `crates/nex-fence/src/places.rs`). The rest of the home folder, other users' folders and other drives are closed, and variables that look like keys (`GITHUB_TOKEN`, `AWS_SECRET_ACCESS_KEY`) are taken out. **Run > Restricted Mode** turns this on for every folder or a single one, where it covers formatters too, and opens more folders and sites to a project. The choices are in `restricted.json` in this computer's settings folder and are not synced.
 
 It is the fence of [agents and language servers](AGENT.md#what-programs-may-open), made narrower:
 
@@ -46,7 +46,22 @@ It is the fence of [agents and language servers](AGENT.md#what-programs-may-open
 - **macOS:** launchd, `open`, Docker, ssh-agent and tmux are closed.
 - **Windows:** it uses the Windows user of File > Program Access. A task in the terminal gets a console of that user.
 
-It does not close the network. The code can change the project, its `.git` folder included, and the caches that projects share, such as `~/.cargo/registry`. What it leaves there can run later outside the fence.
+### Sites
+
+The code connects to no site unless you allow it. When it tries, a notice names the site: **Allow** lets it through from then on, also for what runs already. The list of a project is in Run > Restricted Mode, where "Any site" lifts the limit, and File > Program Connections shows every attempt.
+
+- The way out is a proxy that NotepadEX runs, and the usual variables (`HTTPS_PROXY`) point to it. A program that does not know them, such as Java, reaches no site, also not an allowed one. The sites are not decrypted.
+- This computer stays reachable, so that servers, debuggers and notebooks work. A database or another proxy that runs here can be used by the code.
+- **Linux:** needs Linux 5.14 or later. UDP is closed. Before Linux 6.7 a program that means harm can get around the limit, and the window says so. A server that detaches itself, such as the Gradle daemon, may be refused connections.
+- If sites cannot be limited on a computer, code of folders you do not trust still runs with its files limited. A project you chose yourself does not run until you pick "Any site".
+
+### Terminals and notebooks
+
+**Restricted** in the caption of the terminal shows that it is limited. Your own startup files and history are not used there, and `sudo` and SSH keys do not work. A terminal that is open stays as it was: open a new one after you trust the folder. "For terminals and notebooks too" in Run > Restricted Mode turns this off. On Windows a limited notebook cannot be interrupted, only restarted, and shells that Windows Terminal opens are not limited.
+
+### What it does not cover
+
+Programs on servers, in WSL and in dev containers are not limited. The code can change the project, its `.git` folder included, and the caches that projects share, such as `~/.cargo/registry`. What it leaves there can run later outside the fence.
 
 ## Remote folders, containers and WSL
 

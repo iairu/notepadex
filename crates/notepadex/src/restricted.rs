@@ -1,6 +1,7 @@
 //! Restricted Mode: a project's own code (its tasks, tests, formatters and
-//! what is debugged) opens the project and the installed tools, not the
-//! rest of the user's files. The system keeps it to that
+//! what is debugged), and the terminals and notebooks opened in it, open the
+//! project and the installed tools, not the rest of the user's files, and
+//! connect to no site the user did not allow. The system keeps it to that
 //! ([`nex_fence::Limits`]).
 //!
 //! * It holds in folders that are not trusted (crate::trust), or in all, or
@@ -9,13 +10,15 @@
 //! * Where the system cannot do it, code of a folder that is just not
 //!   trusted runs without, as the user started it by hand. Where the user
 //!   chose Restricted Mode, it does not run then.
+//! * The same for the sites, where the system can do the one and not the
+//!   other. When the code asks for a site, a notice offers to allow it
+//!   (crate::connections).
 //! * What the project's files say never opens anything: not a task's
 //!   folder, program or variables.
 //! * The choices are in `restricted.json` in this computer's settings
 //!   folder, never in a synced one.
 //!
-//! Terminals and notebooks are not restricted, nor is what runs on servers,
-//! in WSL and in dev containers.
+//! What runs on servers, in WSL and in dev containers is not restricted.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;
@@ -23,17 +26,17 @@ use nex_fence::{Folder, Limits};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 pub const CMD_RESTRICTED: i32 = 928_130;
 pub const TITLE: &str = "Restricted Mode...";
 
 /// Said of what runs restricted.
 pub const ABOUT: &str =
-    "Runs restricted: it opens the project and installed tools, not your other files.";
+    "Runs restricted: it opens the project and installed tools, not your other files, and asks before it connects to a site.";
 /// And when it failed.
 pub const HINT: &str =
-    "It ran restricted, without your other files. If it needs them, see Run > Restricted Mode.";
+    "It ran restricted, without your other files and without sites you did not allow. If it needs them, see Run > Restricted Mode.";
 pub const HINT_AFTER: &str = " (it ran restricted: see Run > Restricted Mode)";
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -72,12 +75,28 @@ struct Choice {
     restricted: Option<bool>,
     /// What else its code may open.
     open: Vec<Folder>,
+    /// Whether it may connect to any site.
+    any_site: Option<bool>,
+    /// The sites it may connect to, each as [`nex_fence::site`] gives it.
+    sites: Vec<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Choices {
     when: When,
+    /// Whether it is also about terminals and notebooks.
+    typed: bool,
     folders: BTreeMap<PathBuf, Choice>,
+}
+
+impl Default for Choices {
+    fn default() -> Choices {
+        Choices {
+            when: When::default(),
+            typed: true,
+            folders: BTreeMap::new(),
+        }
+    }
 }
 
 /// Why a folder's code runs restricted.
@@ -107,6 +126,21 @@ impl Choices {
         let choices = folder.ancestors().filter_map(|a| self.folders.get(a));
         choices.flat_map(|c| c.open.iter().cloned()).collect()
     }
+
+    /// The sites the code of `folder` may connect to, `None` for any.
+    fn sites(&self, folder: &Path) -> Option<Vec<String>> {
+        let choices = || folder.ancestors().filter_map(|a| self.folders.get(a));
+        if choices().find_map(|c| c.any_site) == Some(true) {
+            return None;
+        }
+        let mut sites: Vec<String> = Vec::new();
+        for s in choices().flat_map(|c| &c.sites) {
+            if !sites.contains(s) {
+                sites.push(s.clone());
+            }
+        }
+        Some(sites)
+    }
 }
 
 fn parse(text: &str) -> Choices {
@@ -125,11 +159,16 @@ fn parse(text: &str) -> Choices {
     };
     Choices {
         when: when.map(|w| w.0).unwrap_or_default(),
+        typed: v["terminalsAndNotebooks"].as_bool().unwrap_or(true),
         folders: folders
             .map(|(k, v)| {
                 let choice = Choice {
                     restricted: v["restricted"].as_bool(),
                     open: open(v),
+                    any_site: v["anySite"].as_bool(),
+                    sites: (v["sites"].as_array().into_iter().flatten())
+                        .filter_map(|s| nex_fence::site(s.as_str()?))
+                        .collect(),
                 };
                 (PathBuf::from(k), choice)
             })
@@ -144,11 +183,14 @@ fn to_text(c: &Choices) -> String {
             let open: Vec<Value> = (c.open.iter())
                 .map(|f| json!({ "path": f.path.to_string_lossy(), "write": f.write }))
                 .collect();
-            let v = json!({ "restricted": c.restricted, "open": open });
+            let v = json!({
+                "restricted": c.restricted, "open": open, "anySite": c.any_site, "sites": c.sites,
+            });
             (k.to_string_lossy().into_owned(), v)
         })
         .collect();
-    serde_json::to_string_pretty(&json!({ "when": when, "folders": folders })).unwrap_or_default()
+    let all = json!({ "when": when, "terminalsAndNotebooks": c.typed, "folders": folders });
+    serde_json::to_string_pretty(&all).unwrap_or_default()
 }
 
 fn file() -> PathBuf {
@@ -183,6 +225,8 @@ pub fn limits(
     let choices = load()?;
     let mut limits = Limits::default();
     let mut why = None;
+    // the folder whose sites count
+    let mut of = None;
     let mut trusted = true;
     for (i, place) in places.iter().enumerate() {
         // (what is on a server runs there)
@@ -199,6 +243,7 @@ pub fn limits(
         if about.is_some() {
             trusted &= trusts;
             why = why.filter(|w| *w == Why::Chosen).or(about);
+            of.get_or_insert_with(|| key.clone());
         }
         // the project itself, and another folder when its code runs there
         if i == 0 || about.is_some() {
@@ -217,6 +262,24 @@ pub fn limits(
             )),
         };
     }
+    let sites = of.and_then(|key| choices.sites(&key).map(|list| (key, list)));
+    if let Some((key, list)) = sites {
+        match (nex_fence::code_sites_support(), why) {
+            (Ok(()), _) => {
+                limits.sites = Some(nex_fence::Sites {
+                    name: name_of(&key),
+                    id: key.to_string_lossy().into_owned(),
+                    list,
+                });
+            }
+            (Err(_), Why::NotTrusted) => {}
+            (Err(e), Why::Chosen) => {
+                return Err(format!(
+                    "This project's code may only connect to the sites you allow, which cannot be kept up here: {e} To run it all the same, choose Any site in Run > Restricted Mode."
+                ))
+            }
+        }
+    }
     // (a project can name any folder as its tools')
     if trusted {
         limits.tools = tools
@@ -226,6 +289,48 @@ pub fn limits(
             .collect();
     }
     Ok(Some(limits))
+}
+
+/// The same for a terminal or a notebook in `place`.
+pub fn limits_typed(
+    app: &App,
+    place: &Path,
+    tools: &[(String, String)],
+) -> Result<Option<Limits>, String> {
+    if !load()?.typed || nex_core::wsl::locate(place).is_some() {
+        return Ok(None);
+    }
+    // the home folder is no project: all of it would be open
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+    let folder = crate::trust::real(&crate::trust::folder_of(app, place));
+    if home.is_some_and(|h| crate::trust::real(Path::new(&h)).starts_with(folder)) {
+        return Ok(None);
+    }
+    limits(app, &[place], tools)
+}
+
+/// What the code of a project is called in the log of connections.
+fn name_of(folder: &Path) -> String {
+    let name = folder.file_name().unwrap_or(folder.as_os_str());
+    format!("Code of {}", name.to_string_lossy())
+}
+
+/// Has the code of project `id` ([`nex_fence::Sites::id`]) connect to
+/// `site` from now on.
+pub fn allow_site(app: &mut App, ctx: &egui::Context, id: &str, site: String) {
+    change(app, ctx, |c| {
+        let sites = &mut c.folders.entry(id.into()).or_default().sites;
+        if !sites.contains(&site) {
+            sites.push(site);
+        }
+    });
+}
+
+/// Tells the code that runs which sites it may connect to now.
+fn publish(choices: &Choices) {
+    for id in nex_fence::code_projects() {
+        nex_fence::set_code_sites(&id, choices.sites(Path::new(&id)));
+    }
 }
 
 /// Whether the code of the project in `place` runs restricted now.
@@ -252,7 +357,16 @@ pub struct Window {
     folder: Option<PathBuf>,
     /// The choices as last read, and when: other windows change them too.
     read: Option<(Instant, Choices)>,
+    /// The sites as they are being typed.
+    typed: String,
+    /// When the file was looked at for what other windows changed, and its
+    /// time then.
+    checked: Option<Instant>,
+    modified: Option<SystemTime>,
 }
+
+/// How often the file is looked at while code may be running.
+const RECHECK: Duration = Duration::from_secs(2);
 
 pub fn run(app: &mut App, ctx: &egui::Context) {
     if crate::platform::IS_WEB {
@@ -263,7 +377,7 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
     app.restricted = Window {
         open: true,
         folder: folder.filter(|f| nex_core::ssh::locate(f).is_none()),
-        read: None,
+        ..Default::default()
     };
 }
 
@@ -272,12 +386,13 @@ fn change(app: &mut App, ctx: &egui::Context, with: impl FnOnce(&mut Choices)) {
     let path = file();
     let written = load().and_then(|mut c| {
         with(&mut c);
-        c.folders
-            .retain(|_, c| c.restricted.is_some() || !c.open.is_empty());
+        c.folders.retain(|_, c| *c != Choice::default());
         path.parent()
             .map_or(Ok(()), std::fs::create_dir_all)
             .and_then(|_| nex_core::safe_write::write(path.clone(), to_text(&c)))
-            .map_err(|e| format!("{}: {e}", path.display()))
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        publish(&c);
+        Ok(())
     });
     if let Err(e) = written {
         app.notify(ctx, e);
@@ -288,14 +403,38 @@ fn change(app: &mut App, ctx: &egui::Context, with: impl FnOnce(&mut Choices)) {
 /// What was clicked in the window.
 enum Act {
     When(When),
+    Typed(bool),
     /// For a folder: restricted, not, or as the others.
     Folder(PathBuf, Option<bool>),
     Open(PathBuf, Vec<Folder>),
     AddFolder(PathBuf),
+    AnySite(PathBuf, bool),
+    Sites(PathBuf, Vec<String>),
     Access,
+    Connections,
+}
+
+/// Follows what other windows changed, for code that runs.
+fn follow(app: &mut App) {
+    let of = &mut app.restricted;
+    if of.checked.is_some_and(|t| t.elapsed() < RECHECK) {
+        return;
+    }
+    of.checked = Some(Instant::now());
+    if nex_fence::code_projects().is_empty() {
+        return;
+    }
+    let modified = std::fs::metadata(file()).and_then(|m| m.modified()).ok();
+    if modified != of.modified {
+        of.modified = modified;
+        if let Ok(c) = load() {
+            publish(&c);
+        }
+    }
 }
 
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    follow(app);
     if !app.restricted.open {
         return;
     }
@@ -313,18 +452,26 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let choices = app.restricted.read.clone().map(|r| r.1).unwrap_or_default();
     let folder = app.restricted.folder.clone();
     let mut open = true;
+    let typed = &mut app.restricted.typed;
     let act = crate::os_window::simple(
         ctx,
         "restricted-mode",
         "Restricted Mode",
         560.0,
         &mut open,
-        |ui| contents(ui, &choices, folder.as_deref()),
+        |ui| contents(ui, &choices, folder.as_deref(), typed),
     );
     app.restricted.open = open;
     match act.flatten() {
         None => {}
         Some(Act::When(w)) => change(app, ctx, |c| c.when = w),
+        Some(Act::Typed(on)) => change(app, ctx, |c| c.typed = on),
+        Some(Act::AnySite(f, any)) => change(app, ctx, |c| {
+            c.folders.entry(f).or_default().any_site = Some(any);
+        }),
+        Some(Act::Sites(f, list)) => change(app, ctx, |c| {
+            c.folders.entry(f).or_default().sites = list;
+        }),
         Some(Act::Folder(f, restricted)) => change(app, ctx, |c| {
             c.folders.entry(f).or_default().restricted = restricted;
         }),
@@ -345,12 +492,18 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             });
         }
         Some(Act::Access) => crate::fence::run(app, ctx),
+        Some(Act::Connections) => crate::connections::run(app, ctx),
     }
 }
 
-fn contents(ui: &mut egui::Ui, choices: &Choices, folder: Option<&Path>) -> Option<Act> {
+fn contents(
+    ui: &mut egui::Ui,
+    choices: &Choices,
+    folder: Option<&Path>,
+    typed: &mut String,
+) -> Option<Act> {
     let mut act = None;
-    ui.label("In Restricted Mode, a project's tasks, tests and formatters, and the programs you debug, open the project and the tools installed on this computer. The rest of your files stays closed to them.");
+    ui.label("In Restricted Mode, a project's tasks, tests and formatters, and the programs you debug, open the project and the tools installed on this computer. The rest of your files stays closed to them, and so does every site you did not allow.");
     ui.add_space(6.0);
     match nex_fence::support() {
         Err(_) if cfg!(windows) => {
@@ -368,12 +521,35 @@ fn contents(ui: &mut egui::Ui, choices: &Choices, folder: Option<&Path>) -> Opti
         }
         Ok(()) => {}
     }
+    let can_limit = nex_fence::code_sites_support();
+    if nex_fence::support().is_ok() {
+        match &can_limit {
+            Err(why) => {
+                ui.label("Sites cannot be limited on this computer. Code of folders you do not trust connects to any.");
+                ui.label(why);
+                if cfg!(windows) && ui.button("Set Up in Program Access...").clicked() {
+                    act = Some(Act::Access);
+                }
+            }
+            Ok(()) if !nex_fence::code_sites_hold() => {
+                ui.label("On this computer, code that is made to get around the limit on sites can do so. That takes Linux 6.7 or later to prevent.");
+            }
+            Ok(()) => {}
+        }
+    }
     ui.add_space(10.0);
     ui.strong("Use Restricted Mode");
     for (when, _, label) in When::ALL {
         if ui.radio(choices.when == when, label).clicked() {
             act = Some(Act::When(when));
         }
+    }
+    let mut on = choices.typed;
+    if ui
+        .checkbox(&mut on, "For terminals and notebooks too")
+        .changed()
+    {
+        act = Some(Act::Typed(on));
     }
     if let Some(folder) = folder {
         let key = crate::trust::real(folder);
@@ -426,7 +602,37 @@ fn contents(ui: &mut egui::Ui, choices: &Choices, folder: Option<&Path>) -> Opti
             act = Some(Act::Open(key.clone(), list));
         }
         if ui.button("Allow a Folder...").clicked() {
-            act = Some(Act::AddFolder(key));
+            act = Some(Act::AddFolder(key.clone()));
+        }
+        ui.add_space(6.0);
+        let any = choices.sites(&key).is_none();
+        let mut now = any;
+        ui.horizontal(|ui| {
+            ui.label("It may connect to:");
+            let title = |any| if any { "Any site" } else { "Only these sites" };
+            let list = egui::ComboBox::from_id_salt("code sites")
+                .selected_text(title(any))
+                .show_ui(ui, |ui| {
+                    for any in [false, true] {
+                        ui.selectable_value(&mut now, any, title(any));
+                    }
+                });
+            crate::a11y::rename(&list.response, "Sites of this project's code");
+            if ui.button(crate::connections::TITLE).clicked() {
+                act = Some(Act::Connections);
+            }
+        });
+        if now != any {
+            act = Some(Act::AnySite(key, now));
+        } else if !any {
+            let mut list = own.sites.clone();
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::fence::sites(ui, "this project's code", &mut list, typed);
+            #[cfg(target_arch = "wasm32")]
+            let _ = (typed, &mut list);
+            if list != own.sites {
+                act = Some(Act::Sites(key, list));
+            }
         }
     }
     let chosen = choices.folders.iter();
@@ -472,6 +678,7 @@ mod tests {
         assert_eq!(parse(""), Choices::default());
         let mut c = Choices {
             when: When::Never,
+            typed: false,
             ..Default::default()
         };
         let choice = Choice {
@@ -480,10 +687,31 @@ mod tests {
                 path: "/data".into(),
                 write: true,
             }],
+            any_site: Some(false),
+            sites: vec!["*.example.com".into()],
         };
         c.folders.insert("/p".into(), choice);
         c.folders.insert("/q".into(), Choice::default());
         assert_eq!(parse(&to_text(&c)), c);
+    }
+
+    #[test]
+    fn sites_add_up() {
+        let mut c = Choices::default();
+        let p = Path::new("/a/b");
+        assert_eq!(c.sites(p), Some(vec![]));
+        let of = |any_site, sites: &[&str]| Choice {
+            any_site,
+            sites: sites.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        c.folders.insert("/a".into(), of(None, &["x.org", "y.org"]));
+        c.folders.insert("/a/b".into(), of(None, &["y.org"]));
+        assert_eq!(c.sites(p), Some(vec!["y.org".into(), "x.org".into()]));
+        c.folders.insert("/a".into(), of(Some(true), &[]));
+        assert_eq!(c.sites(p), None);
+        c.folders.insert("/a/b".into(), of(Some(false), &[]));
+        assert_eq!(c.sites(p), Some(vec![]));
     }
 
     #[test]
