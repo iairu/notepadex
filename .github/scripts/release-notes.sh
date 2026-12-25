@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Prints the notes of a release: the list GitHub makes of the merged pull
 # requests, then a thank you that names every person who contributed (not
-# Claude, dependabot or other bots). A summary replaces
-# the list later (.github/release-notes/README.md).
+# the owner of the repository, Claude, dependabot or other bots). A summary
+# replaces the list later (.github/release-notes/README.md).
 #
 #   .github/scripts/release-notes.sh <tag> <commit>
 #
@@ -18,17 +18,17 @@ sha="${2:?usage: release-notes.sh <tag> <commit>}"
 changes=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
   -f tag_name="$tag" -f target_commitish="$sha" --jq .body)
 
-# People are mentioned, so GitHub shows their pictures on the release. Claude
-# and bots such as dependabot are not named.
+# People are mentioned, so GitHub shows their pictures on the release. The owner
+# of the repository, Claude and bots such as dependabot are not named.
 names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/contributors?per_page=100" \
-  --jq '.[] | select(.type != "Bot" and .login != "claude") | "@\(.login)"')
-if [ -z "$names" ]; then
-  echo "error: GitHub listed no people who contributed to $GITHUB_REPOSITORY" >&2
-  exit 1
-fi
-# a, b and c
-names=$(awk '{ n[NR] = $0 }
-  END { for (i = 1; i <= NR; i++) printf "%s%s", n[i], i == NR ? "" : i == NR - 1 ? " and " : ", " }' <<<"$names")
+  --jq '.[] | select(.type != "Bot") | .login' |
+  awk -v owner="${GITHUB_REPOSITORY%%/*}" '$0 != owner && $0 != "claude" { print "@" $0 }')
 
-# The summary keeps this line.
-printf '%s\n\n## Thank you\n\nThank you to everyone who contributed to NotepadEX: %s.\n' "$changes" "$names"
+printf '%s\n' "$changes"
+if [ -n "$names" ]; then
+  # a, b and c
+  names=$(awk '{ n[NR] = $0 }
+    END { for (i = 1; i <= NR; i++) printf "%s%s", n[i], i == NR ? "" : i == NR - 1 ? " and " : ", " }' <<<"$names")
+  # The summary keeps this line.
+  printf '\n## Thank you\n\nThank you to everyone who contributed to NotepadEX: %s.\n' "$names"
+fi

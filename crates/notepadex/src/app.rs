@@ -4331,6 +4331,7 @@ impl eframe::App for App {
         crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
+        crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
