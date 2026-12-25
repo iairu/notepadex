@@ -1098,17 +1098,19 @@ fn start(app: &mut App, ctx: &egui::Context) {
     // the toolchains of the active file's project
     let path = app.tab().doc.path.clone();
     let activated = crate::toolchains::activated_for(app, path.as_deref());
-    let limits = match root(app).filter(|_| there.is_none()) {
-        Some(root) => match crate::restricted::limits(app, &[&root], &activated) {
-            Ok(l) => l,
-            Err(e) => {
-                let state = &mut app.debugger.state;
-                state.window_open = true;
-                state.status = e;
-                return;
-            }
-        },
-        None => None,
+    let limits = match (root(app), &there) {
+        (Some(root), Some((server, _))) => crate::restricted::limits_there(app, server, &[&root]),
+        (Some(root), None) => crate::restricted::limits(app, &[&root], &activated),
+        (None, _) => Ok(None),
+    };
+    let limits = match limits {
+        Ok(l) => l,
+        Err(e) => {
+            let state = &mut app.debugger.state;
+            state.window_open = true;
+            state.status = e;
+            return;
+        }
     };
     let mut vars = crate::tasks::context(app, app.active);
     if limits.is_some() {
@@ -1189,11 +1191,13 @@ fn start(app: &mut App, ctx: &egui::Context) {
             }
         }
     };
-    let name = match &there {
+    let mut name = match &there {
         Some((server, _)) => format!("{name} on {}", nex_core::there::label(server)),
-        None if limits.is_some() => format!("{name} (restricted)"),
         None => name,
     };
+    if limits.is_some() {
+        name.push_str(" (restricted)");
+    }
     // ended sessions make room
     let selected = state.run().map(|r| r as *const Run);
     state.runs.retain(|r| !r.ended);

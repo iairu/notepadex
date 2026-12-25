@@ -122,6 +122,10 @@ jobs:
         run: cargo test --locked -p nex-cell
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
+      # What keeps up Restricted Mode on servers, which each build carries.
+      - name: Build the fence for servers
+        if: hashFiles('.github/scripts/build-fence.sh') != ''
+        run: .github/scripts/build-fence.sh
       - name: Build (Apple silicon)
         run: cargo build --release --locked -p notepadex -p nex-profile --target aarch64-apple-darwin
       - name: Build (Intel)

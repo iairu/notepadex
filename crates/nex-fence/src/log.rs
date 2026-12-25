@@ -43,7 +43,7 @@ fn before(file: &Path) -> PathBuf {
     file.with_extension("old.jsonl")
 }
 
-fn append(file: &Path, line: &Value) {
+pub(crate) fn append(file: &Path, line: &Value) {
     let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     if std::fs::metadata(file).is_ok_and(|m| m.len() > FULL) {
         let _ = std::fs::rename(file, before(file));
@@ -88,6 +88,27 @@ pub(crate) fn now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
+/// A connection that began, as [`begin`] notes it.
+pub(crate) fn parse(v: &Value) -> Option<Connection> {
+    let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
+    let outcome = if v["refused"] == true {
+        Outcome::Refused
+    } else if let Some(e) = v["failed"].as_str() {
+        Outcome::Failed(e.into())
+    } else {
+        Outcome::Connected
+    };
+    v.is_object().then(|| Connection {
+        time: v["time"].as_u64().unwrap_or(0),
+        key: text("program"),
+        name: text("name"),
+        host: text("host"),
+        port: v["port"].as_u64().unwrap_or(0) as u16,
+        outcome,
+        traffic: None,
+    })
+}
+
 /// The connections in the log, the newest first.
 pub(crate) fn read(file: &Path) -> Vec<Connection> {
     let mut all: Vec<Connection> = Vec::new();
@@ -105,24 +126,10 @@ pub(crate) fn read(file: &Path) -> Vec<Connection> {
                 }
                 continue;
             }
-            let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
-            let outcome = if v["refused"] == true {
-                Outcome::Refused
-            } else if let Some(e) = v["failed"].as_str() {
-                Outcome::Failed(e.into())
-            } else {
-                Outcome::Connected
-            };
-            at.insert(id.into(), all.len());
-            all.push(Connection {
-                time: v["time"].as_u64().unwrap_or(0),
-                key: text("program"),
-                name: text("name"),
-                host: text("host"),
-                port: v["port"].as_u64().unwrap_or(0) as u16,
-                outcome,
-                traffic: None,
-            });
+            if let Some(c) = parse(&v) {
+                at.insert(id.into(), all.len());
+                all.push(c);
+            }
         }
     }
     all.reverse();

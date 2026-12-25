@@ -12,6 +12,13 @@ cargo build --release
 
 The program is written to `target/release/`. On Windows the NotepadEX icon is built into `notepadex.exe`. On Linux, `packaging/linux/install.sh` adds the launcher entry and icon; on macOS, `packaging/macos/make-app.sh` makes `NotepadEX.app` (see [packaging/README.md](../packaging/README.md)).
 
+[Restricted Mode](TESTS.md#restricted-mode) needs a small Linux program on SSH servers, in WSL and in dev containers, which the releases carry in them. To build it into your own NotepadEX, run `.github/scripts/build-fence.sh` first (in Git Bash on Windows), and give its folder to the build. Without it, everything else works, and code on servers runs without limits.
+
+```sh
+.github/scripts/build-fence.sh
+NOTEPADEX_FENCE="$PWD/target/fence" cargo build --release
+```
+
 To run the same checks as the build server before sending a change:
 
 ```sh

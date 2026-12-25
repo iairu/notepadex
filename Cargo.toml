@@ -117,6 +117,17 @@ strip = "none"
 [profile.release.package."*"]
 debug = false
 
+# The program that NotepadEX copies to servers for Restricted Mode
+# (.github/scripts/build-fence.sh): it is in every package, twice.
+[profile.there]
+inherits = "release"
+debug = false
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
 # The web app (website/build-app.sh): small first, it is downloaded on phones.
 [profile.web]
 inherits = "release"

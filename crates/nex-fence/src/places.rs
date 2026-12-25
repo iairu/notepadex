@@ -198,6 +198,8 @@ const SECRETS: &[&str] = &[
     ".thunderbird",
     ".local/share/keyrings",
     ".local/share/kwalletd",
+    // the program that keeps up the fence on a server (there.rs)
+    crate::there::FOLDER,
     ".cache/mozilla",
     ".cache/thunderbird",
     ".cache/google-chrome",
@@ -238,6 +240,8 @@ const SECRETS: &[&str] = &[
 /// Programs and settings in what [`TOOLS`] opens for writing, which run
 /// later, outside the fence. A project's code only reads them.
 const RUN_LATER: &[&str] = &[
+    // debug adapters and extensions that NotepadEX copied to a server
+    ".cache/notepadex",
     ".cabal/bin",
     ".cabal/config",
     ".dotnet/tools",
@@ -349,6 +353,17 @@ pub(crate) fn home() -> Option<PathBuf> {
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })?;
     let home = PathBuf::from(home);
     (home.is_absolute() && home.parent().is_some()).then_some(home)
+}
+
+/// Whether `path` is on a drive of Windows, as WSL shows it. Its folders are
+/// on the `PATH` there, but a program of Windows would run outside the fence.
+fn of_windows(path: &Path) -> bool {
+    if !cfg!(target_os = "linux") || std::env::var_os("WSL_DISTRO_NAME").is_none() {
+        return false;
+    }
+    let drive = path.strip_prefix("/mnt").ok();
+    let drive = drive.and_then(|p| p.components().next());
+    drive.is_some_and(|d| d.as_os_str().len() == 1)
 }
 
 /// The files an agent keeps for itself in the home folder: its sign-in,
@@ -497,6 +512,8 @@ pub(crate) fn rules(
             r.open(Path::new(p), Write);
         }
         r.open(&std::env::temp_dir(), Write);
+        // (what /etc/resolv.conf leads to in WSL)
+        r.open(Path::new("/mnt/wsl/resolv.conf"), Read);
         if let Some(h) = home {
             r.close(h);
         }
@@ -540,7 +557,7 @@ pub(crate) fn rules(
     let var = |name: &str| std::env::var_os(name).filter(|v| with_tools && !v.is_empty());
     let wide = |p: &Path| p.parent().is_none() || home.is_some_and(|h| h.starts_with(p));
     let open_tool = |r: &mut Rules, p: &Path, access: Access| {
-        if p.is_absolute() && !wide(p) {
+        if p.is_absolute() && !wide(p) && !of_windows(p) {
             r.open(p, access);
         }
     };

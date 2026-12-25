@@ -59,9 +59,20 @@ The code connects to no site unless you allow it. When it tries, a notice names 
 
 **Restricted** in the caption of the terminal shows that it is limited. Your own startup files and history are not used there, and `sudo` and SSH keys do not work. A terminal that is open stays as it was: open a new one after you trust the folder. "For terminals and notebooks too" in Run > Restricted Mode turns this off. On Windows a limited notebook cannot be interrupted, only restarted, and shells that Windows Terminal opens are not limited.
 
+### On servers, in WSL and in dev containers
+
+The same limits hold where the code runs elsewhere. NotepadEX copies a small Linux program (under 1 MB) to `~/.local/share/notepadex/fence` there, which starts the code inside the fence and answers for its sites. The home folder that is closed is the one there. Run > Restricted Mode is about the server's project then, and says what the server can do. **Allow** opens a site to what runs there already.
+
+- It needs Linux on an x64 or ARM64 processor, 5.13 or later. On other servers, such as a Mac, code of folders you do not trust runs without limits and says so, and a project you chose yourself does not run.
+- Current WSL 2 systems can do all of it. The programs of Windows on the `PATH` do not start there.
+- Docker and Podman do not let NotepadEX close every way around the limit on sites, and the window says so. A dev container only starts in a folder you trust, so its code is limited only if you choose that for the folder or for every folder.
+- A terminal or notebook of the home folder itself is not limited, as on your computer.
+- Tasks in a folder of a WSL distro run on Windows, with the limits there. A PowerShell or Command Prompt opened in such a folder is not limited.
+- Language servers and agents on servers are not limited.
+
 ### What it does not cover
 
-Programs on servers, in WSL and in dev containers are not limited. The code can change the project, its `.git` folder included, and the caches that projects share, such as `~/.cargo/registry`. What it leaves there can run later outside the fence.
+The code can change the project, its `.git` folder included, and the caches that projects share, such as `~/.cargo/registry`. What it leaves there can run later outside the fence.
 
 ## Remote folders, containers and WSL
 

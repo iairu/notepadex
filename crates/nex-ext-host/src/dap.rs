@@ -50,8 +50,8 @@ pub struct AdapterStart {
     /// and the address are that server's then, and so are the paths in the
     /// session's configuration.
     pub server: Option<Server>,
-    /// What the adapter, and the program it debugs, may open on this
-    /// computer; everything without.
+    /// What the adapter, and the program it debugs, may open where they
+    /// run; everything without.
     pub limits: Option<nex_fence::Limits>,
 }
 
@@ -1615,15 +1615,16 @@ fn run(
                 }
             }
             In::Reverse(seq, command, args) => {
+                let limits = start.adapter.limits.as_ref();
                 let answer = match command.as_str() {
                     "runInTerminal" => match &start.adapter.server {
                         Some(server) => {
-                            there::run_in_terminal(server, &args, &tx).map(|(p, pid)| {
+                            there::run_in_terminal(server, &args, limits, &tx).map(|(p, pid)| {
                                 programs.push(p);
                                 json!({"processId": pid})
                             })
                         }
-                        None => run_in_terminal(&args, start.adapter.limits.as_ref()),
+                        None => run_in_terminal(&args, limits),
                     },
                     "startDebugging" => {
                         let mut adapter = start.adapter.clone();

@@ -34,12 +34,21 @@ const ABOUT: u8 = 9;
 const STDERR: u8 = 8;
 
 /// `args` of a program in folder `dir` on `server`, with the PATH of a
-/// terminal there.
-pub(crate) fn command(server: &Server, dir: Option<&str>, script: &str) -> Command {
+/// terminal there, within `limits` when there are some.
+pub(crate) fn command(
+    server: &Server,
+    dir: Option<&str>,
+    script: &str,
+    limits: Option<&nex_fence::Limits>,
+) -> Command {
     let script = match dir {
         // (a folder that is gone is no reason not to run)
         Some(d) => format!("cd {} 2>/dev/null; {script}", quote(d)),
         None => script.to_string(),
+    };
+    let script = match limits {
+        Some(l) => l.there(&script),
+        None => script,
     };
     ssh::command(server, &ssh::login_shell(server, &sh(&script)))
 }
@@ -63,11 +72,32 @@ fn wake(server: &Server) -> Result<(), String> {
 }
 
 /// The kernels of `server`, those of the project folder `dir` is in first,
-/// and the built-in REPLs it has the interpreters for.
-pub fn discover(server: &Server, dir: Option<&str>) -> Result<Vec<KernelSpec>, String> {
+/// and the built-in REPLs it has the interpreters for. With `limits`, the
+/// project's own environment is looked at within them, and only that: what it
+/// says of others is not to be trusted.
+pub fn discover(
+    server: &Server,
+    dir: Option<&str>,
+    limits: Option<&nex_fence::Limits>,
+) -> Result<Vec<KernelSpec>, String> {
+    if limits.is_none() {
+        return ask(server, dir, None);
+    }
+    let mut all = ask(server, dir, limits)?;
+    all.retain(KernelSpec::is_environment);
+    let installed = ask(server, None, None)?;
+    all.extend(installed.into_iter().filter(|k| !k.is_environment()));
+    Ok(all)
+}
+
+fn ask(
+    server: &Server,
+    dir: Option<&str>,
+    limits: Option<&nex_fence::Limits>,
+) -> Result<Vec<KernelSpec>, String> {
     let there = |e: String| format!("{}: {e}", label(server));
     wake(server).map_err(there)?;
-    let out = command(server, dir, &python(DISCOVER))
+    let out = command(server, dir, &python(DISCOVER), limits)
         .stdin(Stdio::null())
         .output()
         .map_err(|e| there(ssh::cannot_start(&e)))?;
@@ -251,6 +281,7 @@ pub(crate) fn run(
     env: BTreeMap<String, String>,
     interrupt_message: bool,
     cwd: Option<PathBuf>,
+    limits: Option<nex_fence::Limits>,
     cmds: Receiver<Cmd>,
     emit: Emit,
 ) {
@@ -259,7 +290,7 @@ pub(crate) fn run(
         return died(e);
     }
     let dir = cwd.map(|d| d.to_string_lossy().into_owned());
-    let child = command(server, dir.as_deref(), &python(BRIDGE))
+    let child = command(server, dir.as_deref(), &python(BRIDGE), limits.as_ref())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -287,7 +318,10 @@ pub(crate) fn run(
         server: server.clone(),
     };
     let key = crate::jupyter::random_hex(32);
-    let about = json!({"argv": argv, "env": env, "key": key, "name": name}).to_string();
+    let about = json!({
+        "argv": argv, "env": env, "key": key, "name": name, "limited": limits.is_some(),
+    })
+    .to_string();
     let (tx, inbox) = channel::<In>();
     let made = connect(&up, &about, stdout, &key, &tail, &exit, &tx);
     drop(up);

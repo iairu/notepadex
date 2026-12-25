@@ -153,7 +153,7 @@ pub(crate) fn run(
                 words.join(" ")
             );
             let dir = cwd.as_ref().map(|d| d.to_string_lossy());
-            crate::remote::command(s, dir.as_deref(), &script)
+            crate::remote::command(s, dir.as_deref(), &script, limits.as_ref())
         }
         None => {
             let mut cmd = match crate::kernel::command(program, limits.as_ref()) {

@@ -6,6 +6,8 @@ use super::screen::Screen;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::shells::{Kind, Shell};
 #[cfg(not(target_arch = "wasm32"))]
+use nex_core::ssh::Server;
+#[cfg(not(target_arch = "wasm32"))]
 use portable_pty::{CommandBuilder, MasterPty, PtySize};
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::{Read, Write};
@@ -53,7 +55,7 @@ pub struct Session {
     name: String,
     run: Run,
     /// It cannot open the user's other files (crate::restricted).
-    pub restricted: bool,
+    restricted: bool,
 }
 
 /// Where the program runs.
@@ -83,6 +85,10 @@ struct Program {
     distro: Option<String>,
     /// The command that ends what runs in a dev container's terminal.
     hang_up: Option<Vec<String>>,
+    /// The folder on a server that its shell was opened for.
+    folder: Option<PathBuf>,
+    /// What a program on a server may open there.
+    there: Option<(Server, nex_fence::Limits)>,
     tap: Arc<Mutex<Option<Tap>>>,
 }
 
@@ -114,6 +120,27 @@ impl Input {
         self.waiting.fetch_add(bytes.len(), Ordering::Relaxed);
         let _ = self.to.send(bytes.to_vec());
     }
+}
+
+/// The script of a shell on a server that cannot open the user's files, in
+/// folder `dir` unless that is empty: the user's shell, without the startup
+/// files that are closed to it, which keeps nothing of what is typed.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn limited_shell(dir: &str) -> String {
+    let cd = match dir {
+        "" => String::new(),
+        d => format!("cd {} 2>/dev/null; ", nex_core::ssh::quote(d)),
+    };
+    format!(
+        r#"{cd}export {}=1 HISTFILE= fish_history=; s=${{SHELL:-/bin/sh}}
+case ${{s##*/}} in
+bash) export PS1='\u@\h:\w\$ '; exec "$s" --noprofile --norc;;
+zsh) export PS1='%n@%m:%~%# '; exec "$s" -f;;
+fish) exec "$s" --no-config;;
+*) unset ENV; exec "$s";;
+esac"#,
+        crate::tasks::RESTRICTED
+    )
 }
 
 /// What to start in a terminal.
@@ -214,7 +241,8 @@ impl Session {
 
     /// A shell, marked by its script (crate::terminal::integration) when
     /// `marked`, with the variables `env`, restricted to `limits` when there
-    /// are some. `before` is what an earlier shell left on the screen.
+    /// are some (those of the distro, for a shell of WSL). `before` is what
+    /// an earlier shell left on the screen.
     #[allow(clippy::too_many_arguments)]
     pub fn shell(
         ctx: &egui::Context,
@@ -287,6 +315,15 @@ impl Session {
             .filter(|d| !d.is_empty())
             .unwrap_or_else(|| "~".into());
         c.args(["--cd", &cd]);
+        if let Some(limits) = limits {
+            // (the login shell sets the PATH that the limits go by)
+            let script = nex_core::there::sh(&limits.there(&limited_shell("")));
+            let script = format!(
+                "exec \"${{SHELL:-/bin/sh}}\" -lc {}",
+                nex_core::ssh::quote(&script)
+            );
+            c.args(["-e", "/bin/sh", "-c", &script]);
+        }
         // hand these on into the distro
         let mut list = std::env::var("WSLENV").unwrap_or_default();
         for v in ["TERM", "COLORTERM", "TERM_PROGRAM"] {
@@ -390,6 +427,8 @@ impl Session {
                 dir,
                 distro: None,
                 hang_up: None,
+                folder: None,
+                there: None,
                 tap,
             }),
             restricted: false,
@@ -401,6 +440,16 @@ impl Session {
             Run::Here(p) => p,
             Run::Elsewhere(_) => unreachable!("it was just started here"),
         }
+    }
+
+    /// The program runs on `server`, within `limits`.
+    pub fn restricted_on(&mut self, server: Server, limits: nex_fence::Limits) {
+        self.program_mut().there = Some((server, limits));
+    }
+
+    /// Its shell was opened for `folder`, which is on a server.
+    pub fn opened_for(&mut self, folder: PathBuf) {
+        self.program_mut().folder = Some(folder);
     }
 
     /// Has `tap` hear what the program writes, or nobody.
@@ -435,6 +484,19 @@ impl Session {
             run: Run::Elsewhere(Vec::new()),
             restricted: false,
         }
+    }
+
+    /// Whether it cannot open the user's other files, as far as is known.
+    pub fn is_restricted(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Run::Here(Program {
+            there: Some((server, limits)),
+            ..
+        }) = &self.run
+        {
+            return !crate::restricted::ran_free(server, limits);
+        }
+        self.restricted
     }
 
     pub fn is_elsewhere(&self) -> bool {
@@ -560,6 +622,10 @@ impl Session {
 #[cfg(not(target_arch = "wasm32"))]
 impl Program {
     fn cwd(&self, told: Option<String>) -> Option<PathBuf> {
+        // (what a server's shell tells is no folder here)
+        if self.folder.is_some() {
+            return self.folder.clone();
+        }
         if let Some(d) = told {
             return Some(match &self.distro {
                 Some(n) if d.starts_with('/') => nex_core::wsl::Distro::new(n).windows_path(&d),

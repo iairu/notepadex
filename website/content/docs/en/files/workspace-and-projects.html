@@ -80,7 +80,7 @@ new: 0.6.7
 <p>What it does not do:</p>
 <ul>
 <li>The code can change the project itself and the download caches of tools such as cargo and npm. What it leaves there can run later without limits.</li>
-<li>Everything on servers, in WSL and in dev containers runs without these limits.</li>
+<li>On SSH servers, in WSL and in dev containers it holds too, if they run Linux 5.13 or later on an x64 or ARM64 processor. On another server, such as a Mac, code of folders you do not trust runs without limits. In a dev container, code that means harm can get around the limit on sites. Language servers and agents that run there have no limits.</li>
 <li>A restricted terminal does not use your own startup files and history, and <code>sudo</code> and SSH keys do not work in it. A terminal that is already open keeps its limits: open a new one after you trust the folder.</li>
 <li>A program that cannot use a proxy, such as one written in Java, reaches no site, not even an allowed one.</li>
 <li>On Windows, a restricted notebook can be restarted but not interrupted.</li>
