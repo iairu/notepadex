@@ -16,8 +16,9 @@ pub struct LineText {
     to: u32,
 }
 
-/// What a [`LineText`] can reach.
-const MOST: usize = u32::MAX as usize;
+/// What a [`LineText`] reaches at most (in the web app too, where a `usize`
+/// is no larger than a `u32`).
+const MOST: usize = i32::MAX as usize;
 
 impl Deref for LineText {
     type Target = str;
