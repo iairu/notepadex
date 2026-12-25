@@ -77,12 +77,10 @@ jobs:
     runs-on: ${{ inputs.runner }}
     # an Intel Mac takes about two hours
     timeout-minutes: 180
-    permissions:
-      # for has-cache.sh
-      actions: read
-      contents: read
     env:
       TAG: ${{ inputs.tag }}
+      # as in build-caches.json, to use what is cached
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,25 +90,11 @@ jobs:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
           components: rust-analyzer
-      - id: rust
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUNNER_NAMED: ${{ inputs.runner }}
-        # A cache is saved only where main and develop have none (has-cache.sh
-        # says why; runs on main can use both), and only of the Macs that build
-        # the releases.
-        run: |
-          date=$(curl -fsSL --retry 5 https://static.rust-lang.org/dist/channel-rust-stable-date.txt)
-          save=false
-          if [ "$RUNNER_NAMED" = macos-latest ] && [ -f .github/scripts/has-cache.sh ] &&
-            [ "$(.github/scripts/has-cache.sh main "v0-rust-macos-$date-macos-")" = false ] &&
-            [ "$(.github/scripts/has-cache.sh develop "v0-rust-macos-$date-macos-")" = false ]; then save=true; fi
-          echo "date=$date" >> "$GITHUB_OUTPUT"
-          echo "save=$save" >> "$GITHUB_OUTPUT"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        # (the cache is of an Apple silicon Mac; older tags have no such action)
+        if: inputs.runner == 'macos-latest' && hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          key: macos-${{ steps.rust.outputs.date }}
-          save-if: ${{ steps.rust.outputs.save == 'true' }}
+          name: macos-release
       # The fence around programs and the locked-down process, as ci.yml tries
       # them on Windows and Linux. Here because Macs are few: a failure keeps
       # back only the macOS packages.

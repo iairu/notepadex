@@ -31,6 +31,8 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # as in build-caches.json, to use what is cached
+  CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_NET_RETRY: 5
   NEX_ROBOT_MINUTES: ${{ inputs.minutes }}
   NEX_ROBOT_SEED: ${{ inputs.seed || format('{0}00000', github.run_number) }}
@@ -50,10 +52,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
         with:
-          # the caches of ci.yml and release.yml need the space
-          save-if: false
+          name: linux-test
       - name: Use, kill and start NotepadEX
         run: cargo test -p notepadex --locked robot::no_text_is_lost -- --nocapture
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
