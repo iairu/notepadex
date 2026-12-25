@@ -74,9 +74,10 @@ mod imp {
         let Some(note) = note(name) else {
             return false;
         };
-        let text = match vault::seal(password.as_bytes()) {
-            Some(sealed) => format!("{SEALED}{}", STANDARD.encode(sealed)),
-            None => format!("{PLAIN}{}", STANDARD.encode(password)),
+        let text = match vault::seal_or_refuse(password.as_bytes()) {
+            Ok(Some(sealed)) => format!("{SEALED}{}", STANDARD.encode(sealed)),
+            Ok(None) => format!("{PLAIN}{}", STANDARD.encode(password)),
+            Err(_) => return false,
         };
         vault::write_note(&note, &text).is_ok()
             && vault::read_note(&note).as_deref() == Some(text.as_str())
@@ -84,6 +85,16 @@ mod imp {
 
     pub fn remove(name: &str) -> bool {
         note(name).is_none_or(|n| vault::remove_note(&n))
+    }
+
+    /// Encrypts the passwords that are stored readable, now that there is a
+    /// key.
+    pub fn seal_all() {
+        for name in vault::notes() {
+            if let Some(name) = name.strip_prefix("password-") {
+                read(name);
+            }
+        }
     }
 
     pub fn new_name() -> Option<String> {
@@ -117,6 +128,9 @@ mod imp {
         "the browser"
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use imp::seal_all;
 
 /// What is kept under `name`. May wait for the credential store, once.
 pub fn read(name: &str) -> Kept {

@@ -102,7 +102,7 @@ fn read() -> Result<Vec<Kept>, String> {
 fn write(list: &[Kept]) -> std::io::Result<()> {
     let text = serde_json::to_string_pretty(list).unwrap_or_default();
     #[cfg(not(target_arch = "wasm32"))]
-    if sealed::write(&text) {
+    if sealed::write(&text)? {
         return Ok(());
     }
     crate::app::write_config(CONFIG, &text)?;
@@ -146,24 +146,35 @@ mod sealed {
 
     /// Stores the list encrypted in the place of the readable file; false
     /// when that cannot be done. The settings folder of a cloud service is
-    /// shared by computers that do not have this one's keys.
-    pub fn write(text: &str) -> bool {
+    /// shared by computers that do not have this one's keys. An error when the list must not be stored readable instead.
+    pub fn write(text: &str) -> std::io::Result<bool> {
         if config_dir() != local_config_dir() {
-            return false;
+            return Ok(false);
         }
-        let Some(sealed) = vault::seal(text.as_bytes()) else {
-            return false;
+        let Some(sealed) = vault::seal_or_refuse(text.as_bytes())? else {
+            return Ok(false);
         };
         let stored = std::fs::create_dir_all(local_config_dir())
             .and_then(|()| nex_core::safe_write::write(path(), sealed));
-        if stored.is_err() {
-            return false;
+        if let Err(e) = stored {
+            // where a master password is set, nothing goes on readable
+            return match vault::master() {
+                vault::Master::NotSet => Ok(false),
+                _ => Err(e),
+            };
         }
         let plain = config_dir().join(crate::profiles::resolve(CONFIG));
-        match std::fs::remove_file(&plain) {
+        Ok(match std::fs::remove_file(&plain) {
             Ok(()) => true,
             // left there, it would count
             Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+        })
+    }
+
+    /// The list of a forgotten master password makes room for a new one.
+    pub fn set_aside() {
+        if let Ok(Opened::Damaged) = std::fs::read(path()).map(vault::open) {
+            let _ = std::fs::rename(path(), path().with_extension("sealed.forgotten"));
         }
     }
 
@@ -177,9 +188,23 @@ mod sealed {
             return;
         }
         if let Ok(text) = serde_json::to_string_pretty(list) {
-            write(&text);
+            let _ = write(&text);
         }
     }
+}
+
+/// Encrypts the list, now that there is a master password.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn seal_stored() {
+    if let Ok(list) = read() {
+        sealed::upgrade(&list);
+    }
+}
+
+/// The master password was forgotten, and with it the list.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_aside_forgotten() {
+    sealed::set_aside();
 }
 
 /// Changes the list and keeps it. Another window may have changed it, too:

@@ -141,6 +141,8 @@ mod lsp_features;
 mod lsp_ui;
 mod macros;
 mod markdown;
+#[cfg(not(target_arch = "wasm32"))]
+mod master_password;
 mod mcp;
 mod md_bar;
 mod md_format;
@@ -355,6 +357,14 @@ fn main() -> eframe::Result {
     });
 
     let stored = config::read();
+    // a driver's OpenGL may be what ended the last start
+    let wanted_graphics = (launch.cmdline.graphics.clone())
+        .or_else(|| safe_start::on().then(|| "directx".to_owned()));
+    // before anything reads what it protects
+    if !master_password::at_start(&mut launch, &stored, wanted_graphics.as_deref()) {
+        safe_start::over();
+        return Ok(());
+    }
     // Preferences > MISC. > Disable all animations
     motion::startup(&stored);
     let mut viewport = egui::ViewportBuilder::default()
@@ -395,9 +405,6 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     startup::mark("window icon");
-    // a driver's OpenGL may be what ended the last start
-    let wanted_graphics = (launch.cmdline.graphics.clone())
-        .or_else(|| safe_start::on().then(|| "directx".to_owned()));
     let result = graphics::run(
         options,
         wanted_graphics.as_deref(),

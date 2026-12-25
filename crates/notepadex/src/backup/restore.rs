@@ -8,7 +8,7 @@
 //! rest the next time.
 
 use super::archive::{drain, open, read_manifest};
-use super::{clean_rel, home, part_of, Manifest, Part, Progress, Root, Roots, KEYS};
+use super::{clean_rel, home, part_of, Manifest, Part, Progress, Root, Roots, KEYS, LOCKED};
 use crate::vault;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -40,6 +40,9 @@ pub fn prepare(
     parts: &BTreeSet<Part>,
     progress: &Progress,
 ) -> Result<Prepared, String> {
+    if vault::locked() {
+        return Err(LOCKED.into());
+    }
     let staging = roots.staging();
     // what an earlier one left
     clear(&staging).map_err(|e| e.to_string())?;

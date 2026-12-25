@@ -151,6 +151,14 @@ pub(super) fn from_plain() -> Result<(), String> {
     r
 }
 
+/// The master password was set or entered: keys in the file are encrypted
+/// with it, and may be readable now.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn master_opened() {
+    file::seal_all();
+    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 // ----- other secrets (the passwords of crate::database) -------------------------
 
 /// How a password is written in the store: as Base64, because the command
@@ -262,6 +270,60 @@ mod file {
     use serde_json::{Map, Value};
 
     const NAME: &str = "apiKeys.json";
+    /// Begins a key that is encrypted with the master password
+    /// ([`crate::vault`]).
+    const SEALED: &str = "sealed:";
+
+    /// How a key is written: encrypted when there is a master password,
+    /// unless the user allowed plain keys, or the file is in a cloud folder,
+    /// where other computers read it too.
+    fn written(key: &str) -> Result<String, String> {
+        use base64::Engine;
+        let shared = crate::app::config_dir() != crate::app::local_config_dir();
+        if shared || !super::file_only() {
+            return Ok(key.to_owned());
+        }
+        let sealed = crate::vault::seal_or_refuse(key.as_bytes())
+            .map_err(|e| format!("The key could not be saved: {e}."))?;
+        Ok(match sealed {
+            Some(s) => {
+                let text = base64::engine::general_purpose::STANDARD.encode(s);
+                format!("{SEALED}{text}")
+            }
+            None => key.to_owned(),
+        })
+    }
+
+    fn opened(text: &str) -> Option<String> {
+        use base64::Engine;
+        let Some(sealed) = text.strip_prefix(SEALED) else {
+            return Some(text.to_owned());
+        };
+        let sealed = base64::engine::general_purpose::STANDARD.decode(sealed);
+        match crate::vault::open(sealed.ok()?) {
+            crate::vault::Opened::Content(key) => String::from_utf8(key).ok(),
+            _ => None,
+        }
+    }
+
+    /// Encrypts the keys that are readable, now that there is a master
+    /// password.
+    pub fn seal_all() {
+        let mut map = load();
+        let mut changed = false;
+        for value in map.values_mut() {
+            let Some(key) = value.as_str().filter(|k| !k.starts_with(SEALED)) else {
+                continue;
+            };
+            if let Ok(text) = written(key) {
+                changed |= text != key;
+                *value = Value::String(text);
+            }
+        }
+        if changed {
+            let _ = store(&map);
+        }
+    }
 
     fn load() -> Map<String, Value> {
         crate::app::read_raw(NAME)
@@ -296,15 +358,13 @@ mod file {
     }
 
     pub fn read(account: &str) -> Option<String> {
-        load()
-            .get(account)
-            .and_then(Value::as_str)
-            .map(str::to_string)
+        load().get(account).and_then(Value::as_str).and_then(opened)
     }
 
     pub fn write(account: &str, key: &str) -> Result<(), String> {
+        let key = written(key)?;
         let mut map = load();
-        map.insert(account.to_string(), Value::String(key.to_string()));
+        map.insert(account.to_string(), Value::String(key));
         store(&map)
     }
 

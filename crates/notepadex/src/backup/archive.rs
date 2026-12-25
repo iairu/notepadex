@@ -1,8 +1,8 @@
 //! Writing a backup, and reading one.
 
 use super::{
-    clean_rel, part_of, Manifest, Part, Progress, Root, Roots, CANCELLED, KEYS, KNOWN, MANIFEST,
-    NO_BACKUP,
+    clean_rel, part_of, Manifest, Part, Progress, Root, Roots, CANCELLED, KEYS, KNOWN, LOCKED,
+    MANIFEST, NO_BACKUP,
 };
 use crate::vault;
 use nex_core::age;
@@ -125,6 +125,9 @@ pub fn write(
     password: &str,
     progress: &Progress,
 ) -> Result<Report, String> {
+    if vault::locked() {
+        return Err(LOCKED.into());
+    }
     let mut part = dest.as_os_str().to_owned();
     part.push(".part");
     let part = PathBuf::from(part);

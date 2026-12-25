@@ -400,6 +400,10 @@ impl Manifest {
     }
 }
 
+/// Why there is no backup and no restore while [`crate::vault::locked`]: the
+/// keys could not be read, and none could be kept.
+const LOCKED: &str = "Enter the master password first: choose \"Password Protection: Master Password\" in the command palette.";
+
 const NO_BACKUP: &str = "This is not a NotepadEX backup.";
 
 fn home() -> Option<PathBuf> {

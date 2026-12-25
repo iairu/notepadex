@@ -225,6 +225,9 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_WEBPICTURES 27314\n",
     // Backup > Keep documents closed without saving (see closed_unsaved.rs)
     "#define IDC_CHECK_KEEPCLOSED 27315\n",
+    // Backup > Master Password... (see master_password.rs)
+    "#define IDC_MASTERPASSWORD_BUTTON 27316\n",
+    "#define IDC_MASTERPASSWORD_STATIC 27317\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -442,6 +445,8 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         "Keep documents closed without saving for 7 days, encrypted",IDC_CHECK_KEEPCLOSED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,92,270,10
+    PUSHBUTTON      "Master Password...",IDC_MASTERPASSWORD_BUTTON,85,186,90,14
+    LTEXT           "Encrypts unsaved text and saved passwords, also without a system keyring.",IDC_MASTERPASSWORD_STATIC,181,189,200,8
 END
 
 IDD_PREFERENCE_SUB_CLOUD_LINK DIALOGEX 115, 10, 460, 205

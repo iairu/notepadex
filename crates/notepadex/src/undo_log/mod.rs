@@ -102,7 +102,7 @@ impl Open {
             // a window that starts right now may look at it for a moment
             file.lock()?;
             let key: Key = vault::random().ok_or_else(|| Error::other("no random numbers"))?;
-            let sealed = vault::seal(&key);
+            let sealed = vault::seal_or_refuse(&key)?;
             file.write_all(MAGIC)?;
             write_frame(&mut file, sealed.as_deref().unwrap_or_default())?;
             Ok(sealed.map(|_| key))

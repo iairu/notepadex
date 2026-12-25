@@ -224,3 +224,53 @@ fn a_missing_file() {
         assert_eq!(seen(ui.app(), i).rows[0], "typed 0123456789");
     });
 }
+
+/// Whether the key in the file is sealed.
+fn is_sealed() -> bool {
+    let files = files();
+    let bytes = std::fs::read(&files[0]).unwrap_or_default();
+    files.len() == 1 && bytes.get(12..20) == Some(b"NEXSEAL1")
+}
+
+#[test]
+fn behind_a_master_password() {
+    super::isolated("huge_edits::behind_a_master_password", || {
+        crate::vault::install();
+        let (mut ui, _) = start("secret.txt");
+        ui.type_text("typed ");
+        until(&mut ui, "kept", |_| files().len() == 1);
+        assert!(!is_sealed());
+
+        // set while the program runs
+        crate::vault::set_master("words").unwrap();
+        crate::session::store_anew(ui.app());
+        until(&mut ui, "sealed", |_| is_sealed());
+        let mut ui = crash(ui);
+        assert_eq!(rows(&mut ui)[0], "typed 0123456789");
+
+        // written without one, and found after it was set
+        crate::vault::remove_master("words").unwrap();
+        crate::session::store_anew(ui.app());
+        until(&mut ui, "readable", |_| !files().is_empty() && !is_sealed());
+        crate::vault::set_master("words").unwrap();
+        let mut ui = crash(ui);
+        until(&mut ui, "sealed", |_| is_sealed());
+        assert_eq!(rows(&mut ui)[0], "typed 0123456789");
+
+        // not entered: the session waits, and nothing readable is written
+        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
+        kept::flush(ui.app());
+        crate::vault::forget();
+        ui.type_text("more ");
+        crate::session::store_anew(ui.app());
+        for _ in 0..20 {
+            ui.frame();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(is_sealed());
+        drop(ui);
+        let store = Store::open_default().unwrap();
+        assert!(store.previous().is_none());
+        assert_eq!(store.locked().len(), 1);
+    });
+}
