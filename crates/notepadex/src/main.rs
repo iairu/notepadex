@@ -253,6 +253,7 @@ mod terminal;
 mod test_explorer;
 mod textops;
 mod theme;
+mod tint;
 mod todo;
 mod tool_panels;
 mod toolbar;
