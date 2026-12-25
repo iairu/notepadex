@@ -1,0 +1,47 @@
+name: Reuse compiled packages
+description: >-
+  Gets the packages of others that build-cache.yml has compiled, so that a job
+  compiles only NotepadEX's own crates and what changed since. Use it after
+  the Rust toolchain is installed and before Cargo.toml is changed. It saves
+  nothing. Without a cache the job compiles everything, as before.
+
+inputs:
+  name:
+    description: A cache of .github/build-caches.json
+    required: true
+
+outputs:
+  key:
+    description: The name of the cache that fits exactly
+    value: ${{ steps.names.outputs.key }}
+
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+        "$python" .github/scripts/cargo-cache.py date
+        echo "key=$("$python" .github/scripts/cargo-cache.py key)" >> "$GITHUB_OUTPUT"
+    - id: names
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+        KEY: ${{ steps.key.outputs.key }}
+      # The second name matches the newest cache with other versions of the
+      # packages: cargo uses those that are still the same.
+      run: |
+        echo "key=cargo-$NAME-$KEY" >> "$GITHUB_OUTPUT"
+        echo "older=cargo-$NAME-${KEY%-*}-" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        # as in build-cache.yml: GitHub finds a cache only with the same paths
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          ~/.cargo/git/checkouts
+          target
+        key: ${{ steps.names.outputs.key }}
+        restore-keys: ${{ steps.names.outputs.older }}

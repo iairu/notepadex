@@ -1,0 +1,138 @@
+name: Build caches
+
+# Compiles the packages of others that NotepadEX uses, for every other
+# workflow: they get them with .github/actions/cargo-cache and then compile
+# only NotepadEX's own crates. .github/build-caches.json lists the caches.
+#
+# It runs after each run of ci.yml that passed, so nobody waits for it, and
+# can be started by hand on develop. It looks which caches are out of date
+# (another Rust, or other packages in Cargo.lock) and makes only those again,
+# from the old ones. When all are up to date it takes half a minute.
+#
+# No other workflow saves a cache, for two reasons:
+# - A run can read the caches of its own branch, of the branch that its pull
+#   request goes into, and of develop, the default branch. Only those of
+#   develop are there for everybody.
+# - The caches of a repository may take 10 GB together. Beyond that, GitHub
+#   deletes those that were not used for the longest time. So there is one of
+#   each kind, and only with what is needed (.github/scripts/cargo-cache.py).
+
+on:
+  workflow_run:
+    workflows: [NotepadEX]
+    types: [completed]
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: build-cache
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+
+jobs:
+  plan:
+    name: Look which are out of date
+    if: github.ref == 'refs/heads/develop' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      caches: ${{ steps.plan.outputs.caches }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          key=$(python3 .github/scripts/cargo-cache.py key)
+          caches='[]'
+          for name in $(jq -r 'keys[]' .github/build-caches.json); do
+            count=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/caches" -f ref=refs/heads/develop \
+              -f key="cargo-$name-$key" --jq '.actions_caches | length')
+            if [ "$count" = 0 ]; then
+              echo "$name is out of date"
+              caches=$(jq -c --arg name "$name" --slurpfile all .github/build-caches.json \
+                '. + [$all[0][$name] + {name: $name}]' <<<"$caches")
+            fi
+          done
+          echo "caches=$caches" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.cache.name }}
+    needs: plan
+    if: needs.plan.outputs.caches != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        cache: ${{ fromJSON(needs.plan.outputs.caches) }}
+    runs-on: ${{ matrix.cache.runner }}
+    timeout-minutes: 90
+    permissions:
+      # to delete the cache before this one
+      actions: write
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          targets: ${{ matrix.cache.targets }}
+          components: clippy
+      - name: Install the build libraries
+        if: matrix.cache.apt
+        env:
+          PACKAGES: ${{ matrix.cache.apt }}
+        run: |
+          sudo apt-get update
+          # shellcheck disable=SC2086
+          sudo apt-get install -y $PACKAGES
+      - id: old
+        uses: ./.github/actions/cargo-cache
+        with:
+          name: ${{ matrix.cache.name }}
+      - name: Compile the packages of others
+        env:
+          NAME: ${{ matrix.cache.name }}
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          "$python" .github/scripts/cargo-cache.py build "$NAME"
+          du -sh target ~/.cargo/registry/{index,cache} ~/.cargo/git/{db,checkouts}
+      - name: Delete the cache before this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ matrix.cache.name }}
+        run: |
+          for id in $(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/caches" -f ref=refs/heads/develop \
+            -f key="cargo-$NAME-" -F per_page=100 --jq '.actions_caches[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+          done
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          # smaller, for half a minute more
+          ZSTD_CLEVEL: 10
+        with:
+          # as in .github/actions/cargo-cache
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.cargo/git/checkouts
+            target
+          key: ${{ steps.old.outputs.key }}

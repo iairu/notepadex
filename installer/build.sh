@@ -2,6 +2,7 @@
 # Builds the NotepadEX .msi installer from an already built NotepadEX.
 #
 #   installer/build.sh <target triple> <version>
+#   installer/build.sh --tools     only installs WiX
 #
 # Run it on Windows (Git Bash) from the repository root, after
 # "cargo build --workspace --release --target <target triple>". It needs the
@@ -13,11 +14,32 @@
 # inside the package is <version> without any pre-release suffix, or the
 # version in Cargo.toml when <version> is not a number (for example "dev").
 # NEX_MSI_VERSION overrides it (the tests use it to build an older package).
+#
+# Two can be built at the same time when WiX is there already (--tools) and
+# each has its own NEX_INSTALLER_WORK, the folder for what is in between
+# (target/installer).
 set -euo pipefail
+
+wix_version=5.0.2
+
+# WiX 5 targets .NET 6; let it run on whichever newer runtime is installed.
+export DOTNET_ROLL_FORWARD=Major
+export DOTNET_NOLOGO=1
+export PATH="$PATH:$HOME/.dotnet/tools"
+install_wix() {
+  if ! wix --version 2>/dev/null | grep -q "^$wix_version"; then
+    dotnet tool uninstall --global wix >/dev/null 2>&1 || true
+    dotnet tool install --global wix --version "$wix_version"
+  fi
+  wix extension add --global "WixToolset.UI.wixext/$wix_version" "WixToolset.Util.wixext/$wix_version"
+}
+if [ "${1:-}" = --tools ]; then
+  install_wix
+  exit
+fi
 
 target="${1:?usage: build.sh <target triple> <version>}"
 version="${2:?usage: build.sh <target triple> <version>}"
-wix_version=5.0.2
 
 case "$target" in
   x86_64-*)  arch=x64 ;;
@@ -43,18 +65,11 @@ for file in notepadex.exe notepadex_shell.dll; do
   fi
 done
 
-# WiX 5 targets .NET 6; let it run on whichever newer runtime is installed.
-export DOTNET_ROLL_FORWARD=Major
-export DOTNET_NOLOGO=1
-export PATH="$PATH:$HOME/.dotnet/tools"
-if ! wix --version 2>/dev/null | grep -q "^$wix_version"; then
-  dotnet tool uninstall --global wix >/dev/null 2>&1 || true
-  dotnet tool install --global wix --version "$wix_version"
-fi
-wix extension add --global "WixToolset.UI.wixext/$wix_version" "WixToolset.Util.wixext/$wix_version"
+# With a folder of its own another one may be running: --tools came before.
+if [ -z "${NEX_INSTALLER_WORK:-}" ]; then install_wix; fi
 
 mkdir -p dist
-work="target/installer"
+work="${NEX_INSTALLER_WORK:-target/installer}"
 mkdir -p "$work"
 
 # The licence page shows rich text: escape the plain text and end every line
