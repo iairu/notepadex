@@ -256,7 +256,14 @@ impl std::fmt::Debug for Encryption {
 
 /// A line that follows edits: see [`Document::line_mark`].
 #[derive(Clone, Debug)]
-pub struct LineMark(Arc<Mutex<Anchor>>);
+pub struct LineMark {
+    at: Arc<Mutex<Anchor>>,
+    /// The document it was made in, and where. In the document that took
+    /// its place (a file read again) nothing else is known of it.
+    lineage: u64,
+    pos: usize,
+    line: usize,
+}
 
 /// See [`Document::places`].
 #[derive(Clone)]
@@ -1034,6 +1041,15 @@ impl Document {
     /// they last stored or sent it.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// This document takes the place of `old`, read again from its file for
+    /// one. Its revisions go on from there: whoever compares them sees that
+    /// the text is another one.
+    pub fn goes_on_from(&mut self, old: &Document) {
+        self.revision = self.revision.max(old.revision) + 1;
+        self.marks_revision = self.marks_revision.max(old.marks_revision) + 1;
+        self.fold_revision = self.fold_revision.max(old.fold_revision) + 1;
     }
 
     /// Whether the last change of the text was made by undoing or redoing.
@@ -2533,23 +2549,39 @@ impl Document {
     /// as bookmarks do (the debugger's breakpoints use them).
     pub fn line_mark(&self, line: usize) -> LineMark {
         let line = line.min(self.len_lines().saturating_sub(1));
-        self.settled.add_mark(self.line_anchor(line))
+        self.mark_at(self.line_anchor(line), self.line_start(line), line)
     }
 
     /// A mark at char `pos` that moves with the text before it.
     pub fn text_mark(&self, pos: usize) -> LineMark {
-        let at = self.char_to_offset(pos.min(self.len_chars()));
-        self.settled.add_mark(self.buffer.anchor_before(at))
+        let pos = pos.min(self.len_chars());
+        let anchor = self.buffer.anchor_before(self.char_to_offset(pos));
+        self.mark_at(anchor, pos, self.line_of(pos))
+    }
+
+    fn mark_at(&self, anchor: Anchor, pos: usize, line: usize) -> LineMark {
+        LineMark {
+            at: self.settled.add_mark(anchor),
+            lineage: self.lineage,
+            pos,
+            line,
+        }
     }
 
     /// The char a [`text_mark`](Self::text_mark) is at now.
     pub fn pos_of_mark(&self, mark: &LineMark) -> usize {
-        self.anchor_pos(&history::lock(&mark.0))
+        if mark.lineage != self.lineage {
+            return mark.pos.min(self.len_chars());
+        }
+        self.anchor_pos(&history::lock(&mark.at))
     }
 
     /// The line a [`line_mark`](Self::line_mark) is on now.
     pub fn line_of_mark(&self, mark: &LineMark) -> usize {
-        self.anchor_line(&history::lock(&mark.0))
+        if mark.lineage != self.lineage {
+            return mark.line.min(self.len_lines().saturating_sub(1));
+        }
+        self.anchor_line(&history::lock(&mark.at))
     }
 
     /// Bookmarked lines in ascending order.
@@ -4110,6 +4142,13 @@ mod tests {
         d.replace_range(start, start, "\n");
         assert_eq!(d.line_of_mark(&m), 3);
         assert_eq!(d.line_of_mark(&d.line_mark(99)), 4);
+        // the file was read again: another text, which may be shorter
+        let (last, end) = (d.line_mark(99), d.text_mark(99));
+        let mut again = Document::from_bytes(b"a\nb");
+        again.goes_on_from(&d);
+        assert!(again.revision() > d.revision());
+        assert_eq!(again.line_of_mark(&last), 1);
+        assert_eq!(again.pos_of_mark(&end), 3);
     }
 
     #[test]

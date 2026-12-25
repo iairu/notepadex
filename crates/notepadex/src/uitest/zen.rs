@@ -50,6 +50,25 @@ fn full_screen(ui: &Ui) -> Option<bool> {
     last.map(|w| w == "Fullscreen(true)")
 }
 
+/// The command palette opens below the title bar, and these have none.
+#[test]
+fn the_palette_without_a_title_bar() {
+    use crate::resources::cmd::{IDM_VIEW_DISTRACTIONFREE, IDM_VIEW_POSTIT};
+    super::isolated("zen::the_palette_without_a_title_bar", || {
+        let mut ui = open();
+        for mode in [IDM_VIEW_POSTIT, IDM_VIEW_DISTRACTIONFREE] {
+            run(&mut ui, mode);
+            ui.app().palette.show(">Zen");
+            rest(&mut ui);
+            let seen = ui.seen().into_iter().find(|s| s.label.contains("Zen Mode"));
+            let at = seen.expect("the palette is shown").rect;
+            assert!(at.top() < 200.0 && at.left() > 100.0, "{at:?}");
+            ui.key(Modifiers::NONE, Key::Escape);
+            run(&mut ui, mode);
+        }
+    });
+}
+
 #[test]
 fn typewriter() {
     super::isolated("zen::typewriter", || {

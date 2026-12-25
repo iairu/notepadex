@@ -592,9 +592,10 @@ impl App {
         if let Some(before) = pdf {
             crate::pdf_view::keep(self, ctx, before);
         }
-        if let Some((tab_id, revision, doc)) = guard {
+        if let Some((tab_id, revision, mut doc)) = guard {
             if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == tab_id) {
                 if tab.doc.revision() != revision {
+                    doc.goes_on_from(&tab.doc);
                     tab.doc = doc;
                     self.notify(ctx, "The document is read-only");
                 }

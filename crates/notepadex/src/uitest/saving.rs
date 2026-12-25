@@ -206,6 +206,53 @@ fn reload_asks_before_changes_are_lost() {
     });
 }
 
+/// The rows of the wrapped text are of what is there now.
+#[test]
+fn reloaded_text_wraps_anew() {
+    isolated("saving::reloaded_text_wraps_anew", || {
+        let (mut ui, files) = open(&["a.txt"]);
+        ui.app().settings.word_wrap = true;
+        ui.app().settings.show_npc = true;
+        std::fs::write(&files[0], "word ".repeat(200)).unwrap();
+        run(&mut ui, IDM_FILE_RELOAD);
+        assert_eq!(ui.text(), "word ".repeat(200));
+        let rows = |ui: &mut Ui| {
+            let app = ui.app();
+            let tab = &mut app.tabs[app.active];
+            tab.view.layout(&tab.doc, 4).rows()
+        };
+        assert!(rows(&mut ui) > 3);
+        std::fs::write(&files[0], "short").unwrap();
+        run(&mut ui, IDM_FILE_RELOAD);
+        assert_eq!(ui.text(), "short");
+        assert_eq!(rows(&mut ui), 1);
+    });
+}
+
+/// A breakpoint stays on its line when the file is read again.
+#[test]
+fn a_breakpoint_in_a_reloaded_file() {
+    isolated("saving::a_breakpoint_in_a_reloaded_file", || {
+        let (mut ui, files) = open(&["a.py"]);
+        std::fs::write(&files[0], "long line\n".repeat(100)).unwrap();
+        run(&mut ui, IDM_FILE_RELOAD);
+        let path = ui.app().doc().path.clone().unwrap();
+        let bp = crate::debugger::Breakpoint::default();
+        crate::debugger::set_breakpoint(ui.app(), &path, 2, Some(bp));
+        ui.settle();
+        std::fs::write(&files[0], "1\n2\n3\n4\n").unwrap();
+        run(&mut ui, IDM_FILE_RELOAD);
+        let lines = |ui: &mut Ui| -> Vec<usize> {
+            let all = &ui.app().debugger.breakpoints;
+            all[&path].keys().copied().collect()
+        };
+        assert_eq!(lines(&mut ui), [2]);
+        // and it goes on with the text
+        ui.type_text("0\n");
+        assert_eq!(lines(&mut ui), [3]);
+    });
+}
+
 #[test]
 fn another_encoding_is_a_change() {
     isolated("saving::another_encoding_is_a_change", || {

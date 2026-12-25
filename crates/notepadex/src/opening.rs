@@ -321,7 +321,6 @@ impl Opening {
     }
 
     /// The names of the files on their way.
-    #[cfg(test)]
     pub fn waiting(&self) -> Vec<PathBuf> {
         let files = self.groups.iter().flat_map(|g| &g.files);
         files

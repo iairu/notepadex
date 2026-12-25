@@ -4604,6 +4604,8 @@ impl eframe::App for App {
         // windows until here.)
         crate::os_window::out_of_sight();
         crate::freeze::out_of_sight();
+        // what was saved last may be on its way to a server still
+        crate::sftp::on_exit(self);
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is

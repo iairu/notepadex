@@ -224,7 +224,7 @@ impl Settled {
         }
     }
 
-    pub(super) fn add_mark(&self, anchor: Anchor) -> LineMark {
+    pub(super) fn add_mark(&self, anchor: Anchor) -> Arc<Mutex<Anchor>> {
         let mark = Arc::new(Mutex::new(anchor));
         let mut marks = lock(&self.marks);
         if marks.len() == marks.capacity() {
@@ -234,7 +234,7 @@ impl Settled {
             marks.reserve(room);
         }
         marks.push(Arc::downgrade(&mark));
-        LineMark(mark)
+        mark
     }
 }
 

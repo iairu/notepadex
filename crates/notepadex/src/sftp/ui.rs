@@ -527,7 +527,7 @@ fn save_here(app: &mut App, ctx: &egui::Context) {
     }
     let id = app.tabs[index].id;
     app.watch.synced(id, local.clone());
-    app.sftp.stamps.remove(&local);
+    app.sftp.kept.set_stamp(&local, None);
     conn::upload(app, server, remote, local, true);
     app.sftp.ui.open = false;
     app.sftp.ui.password.clear();
