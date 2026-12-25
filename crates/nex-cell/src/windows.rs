@@ -19,7 +19,9 @@ use windows_sys::Win32::Security::Authorization::{
     GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN,
     TRUSTEE_W,
 };
-use windows_sys::Win32::Security::Isolation::DeriveAppContainerSidFromAppContainerName;
+use windows_sys::Win32::Security::Isolation::{
+    CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
+};
 use windows_sys::Win32::Security::{
     GetTokenInformation, TokenIsAppContainer, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE,
     PSECURITY_DESCRIPTOR, PSID, SECURITY_CAPABILITIES, TOKEN_QUERY,
@@ -44,22 +46,41 @@ use windows_sys::Win32::System::Threading::{
     STARTF_USESTDHANDLES, STARTUPINFOEXW,
 };
 
-/// The container's name. Its identity follows from it, so nothing has to be
-/// registered.
+/// The container's name. Its identity follows from it, but Windows starts a
+/// process only in a container the user has registered ("the system cannot
+/// find the file specified").
 const NAME: &str = "NotepadEX.Reader";
 
 fn wide(s: &OsStr) -> Vec<u16> {
     s.encode_wide().chain([0]).collect()
 }
 
-/// The container's identity. It is kept as long as the program runs.
+/// What [`CreateAppContainerProfile`] says when the container is there.
+const REGISTERED: i32 = 0x8007_00B7_u32 as i32;
+
+/// The container's identity. It is registered the first time, which needs no
+/// administrator: a key and an empty folder of the user. It is kept as long as the program runs.
 fn container() -> io::Result<PSID> {
     static SID: OnceLock<Result<usize, i32>> = OnceLock::new();
     let sid = SID.get_or_init(|| {
         let mut sid: PSID = null_mut();
-        // SAFETY: the name is a C string; Windows allocates the identity.
+        let name = wide(OsStr::new(NAME));
+        let about = wide(OsStr::new("Reads pictures and PDFs for NotepadEX"));
+        // SAFETY: the texts are C strings, there are no capabilities, and
+        // Windows allocates the identity.
         let r = unsafe {
-            DeriveAppContainerSidFromAppContainerName(wide(OsStr::new(NAME)).as_ptr(), &mut sid)
+            let r = CreateAppContainerProfile(
+                name.as_ptr(),
+                name.as_ptr(),
+                about.as_ptr(),
+                null(),
+                0,
+                &mut sid,
+            );
+            match r {
+                REGISTERED => DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid),
+                r => r,
+            }
         };
         if r >= 0 {
             Ok(sid as usize)
@@ -276,13 +297,23 @@ pub fn start(
 }
 
 /// Lets the container read and run the file `program`, as it already may
-/// under `C:\Program Files`. Once for each start of NotepadEX.
+/// under `C:\Program Files`. Once for each start of NotepadEX: whoever comes
+/// later, or waited here meanwhile, learns whether it can by now.
 pub fn open_program(program: &Path) -> io::Result<()> {
-    static TRIED: Mutex<bool> = Mutex::new(false);
+    static TRIED: Mutex<Option<bool>> = Mutex::new(None);
     let mut tried = TRIED.lock().unwrap_or_else(|e| e.into_inner());
-    if std::mem::replace(&mut *tried, true) {
-        return Err(io::ErrorKind::AlreadyExists.into());
+    match *tried {
+        Some(true) => Ok(()),
+        Some(false) => Err(io::ErrorKind::PermissionDenied.into()),
+        None => {
+            let done = let_in(program);
+            *tried = Some(done.is_ok());
+            done
+        }
     }
+}
+
+fn let_in(program: &Path) -> io::Result<()> {
     let sid = container()?;
     let name = wide(program.as_os_str());
     let code = |c: u32| match c {

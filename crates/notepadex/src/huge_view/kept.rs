@@ -96,7 +96,13 @@ impl Write for Open {
 
 impl Open {
     /// Writes a new file with `edits` in the place of the one at `path`.
-    fn create(path: &Path, head: &Head, edits: &[Edit], old: Option<Open>) -> io::Result<Open> {
+    fn create(
+        folder: &Folder,
+        path: &Path,
+        head: &Head,
+        edits: &[Edit],
+        old: Option<Open>,
+    ) -> io::Result<Open> {
         let key: Key = vault::random().ok_or_else(|| io::Error::other("no random numbers"))?;
         let sealed = vault::seal_or_refuse(&key)?;
         let tmp = path.with_extension("edits.tmp");
@@ -105,7 +111,7 @@ impl Open {
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
         let written = (|| {
-            let mut file = options.open(&tmp)?;
+            let mut file = folder.with(|| options.open(&tmp))?;
             file.write_all(MAGIC)?;
             let first = put_frame(&mut file, sealed.as_deref().unwrap_or(&key))?;
             let mut open = Open {
@@ -235,6 +241,7 @@ enum Job {
     /// Writes the file anew.
     Start {
         file: u64,
+        folder: Folder,
         path: PathBuf,
         head: Box<Head>,
         edits: Vec<Edit>,
@@ -268,6 +275,7 @@ fn work(jobs: Receiver<Job>) {
         match job {
             Ok(Job::Start {
                 file,
+                folder,
                 path,
                 head,
                 edits,
@@ -275,7 +283,7 @@ fn work(jobs: Receiver<Job>) {
                 stale,
             }) => {
                 let old = files.remove(&file).map(|f| f.0);
-                match Open::create(&path, &head, &edits, old) {
+                match Open::create(&folder, &path, &head, &edits, old) {
                     Ok(open) => {
                         shared.first.store(open.len, Ordering::Relaxed);
                         shared.len.store(open.len, Ordering::Relaxed);
@@ -480,27 +488,49 @@ impl State {
             retry_at: None,
             anew: false,
         };
-        let made = folder.store.edits_dir(&folder.id);
-        match (head, made) {
-            (Some(head), Ok(_)) => self.send(Job::Start {
+        match head {
+            Some(head) => self.send(Job::Start {
                 file,
+                folder: folder.clone(),
                 path,
                 head: Box::new(head),
                 edits,
                 shared: mine.shared.clone(),
                 stale,
             }),
-            _ => mine.shared.how.store(FAILED, Ordering::Release),
+            None => mine.shared.how.store(FAILED, Ordering::Release),
         }
         self.mine.insert(tab, mine);
     }
 }
 
 /// Where the changes are kept.
+#[derive(Clone)]
 struct Folder {
     store: Store,
     id: String,
     path: PathBuf,
+}
+
+impl Folder {
+    /// Makes a file in the folder, which is made too. A session that is
+    /// stored meanwhile removes the folder while it is empty: then again.
+    fn with<T>(&self, make: impl Fn() -> io::Result<T>) -> io::Result<T> {
+        let mut tries = 0;
+        loop {
+            match self.store.edits_dir(&self.id).and_then(|_| make()) {
+                Err(e) if is_removed(&e) && tries < 20 => tries += 1,
+                made => return made,
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// Windows denies access to a folder that is about to be gone.
+fn is_removed(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::NotFound
+        || cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied
 }
 
 /// None when unsaved text is not kept (Preferences > Backup, `-nosession`).
