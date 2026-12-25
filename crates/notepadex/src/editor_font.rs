@@ -61,6 +61,10 @@ pub struct Style {
     /// The characters of a ligature are drawn one by one while the caret
     /// is on it.
     pub split_at_caret: bool,
+    /// Points added between the characters.
+    pub spacing: f32,
+    /// The height of a row, in percent of the font's; 0: the font's.
+    pub line_height: u16,
 }
 
 impl Spec {
@@ -102,6 +106,8 @@ impl Spec {
                 custom: false,
                 snap: false,
                 split_at_caret: false,
+                spacing: 0.0,
+                line_height: 0,
             },
         }
     }
@@ -138,12 +144,23 @@ impl Style {
     /// The width of a column of text in `font`, whose characters are
     /// `advance` wide: with [`Style::snap`] rounded to whole pixels of the
     /// screen, whatever its scale, so that every character starts on a
-    /// pixel and looks the same wherever it stands.
+    /// pixel and looks the same wherever it stands. The letter spacing of
+    /// Preferences > Fonts is added to it.
     pub fn column(&self, ui: &egui::Ui, font: &FontId, advance: f32) -> f32 {
+        // never so narrow that the characters pile up
+        let advance = (advance + self.spacing).max(advance * 0.5);
         if !self.snap || (self.custom && joins_glyphs(ui, font)) {
             return advance;
         }
         snapped(advance, ui.ctx().pixels_per_point())
+    }
+
+    /// The height of a row whose font is `natural` high.
+    pub fn row(&self, natural: f32) -> f32 {
+        match self.line_height {
+            0 | 100 => natural.ceil(),
+            percent => (natural * f32::from(percent) / 100.0).ceil().max(1.0),
+        }
     }
 }
 
@@ -193,6 +210,8 @@ pub fn pixels(points: f32) -> f32 {
 pub struct Wanted {
     /// The family of the editor's font; empty: the built-in one.
     pub name: String,
+    /// The weight of the regular face, from 100 to 900; 0: 400.
+    pub weight: u16,
     /// Families for the characters it lacks, the first that has one wins.
     pub fallbacks: Vec<String>,
     pub features: crate::font_features::Features,
@@ -439,8 +458,13 @@ mod loader {
             }
             Some(data)
         };
-        let regular = Arc::new(face(FontWeight::NORMAL)?);
-        let bold = face(FontWeight::BOLD)
+        let weight = match wanted.weight {
+            0 => 400.0,
+            w => f32::from(w),
+        };
+        let regular = Arc::new(face(FontWeight::new(weight))?);
+        // bolder than the regular face, however heavy that is
+        let bold = face(FontWeight::new((weight + 200.0).clamp(700.0, 900.0)))
             .map(Arc::new)
             .unwrap_or_else(|| regular.clone());
         Some(Faces { regular, bold })

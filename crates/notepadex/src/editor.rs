@@ -2239,7 +2239,10 @@ fn show_editor(
         col: char_w,
         advance,
     };
-    let row_h = row_h.ceil();
+    let natural_h = row_h.ceil();
+    let row_h = s.font_style.row(row_h);
+    // Preferences > Fonts > Line height: the text in the middle of its row
+    let lead = ((row_h - natural_h) / 2.0).round();
     let tab = s.tab_width.max(1);
     // the boxes of the control and non-printing characters take columns
     let repr = Representations {
@@ -4039,7 +4042,7 @@ fn show_editor(
                         // the cells carry the composition's room themselves
                         origin.x + text_left + ind + (w0 - c0) as f32 * char_w
                     };
-                    painter.galley(pos2(at, y), galley, k.fg);
+                    painter.galley(pos2(at, y + lead), galley, k.fg);
                     // Live Markdown Editing, a font without a bold face:
                     // drawn twice, as the rendered lines are
                     if live_looks.is_some()
@@ -4061,7 +4064,7 @@ fn show_editor(
                             None,
                         );
                         let again = painter.layout_job(job);
-                        painter.galley(pos2(at + 0.6, y), again, k.fg);
+                        painter.galley(pos2(at + 0.6, y + lead), again, k.fg);
                     }
                     // Apply custom color to selected text foreground: the
                     // selected text in one colour, drawn over in its place
@@ -4080,7 +4083,7 @@ fn show_editor(
                         for r in &selected {
                             let over = painter.with_clip_rect(r.intersect(clip));
                             over.rect_filled(*r, 0.0, k.selection);
-                            over.galley(pos2(at, y), galley.clone(), k.selected_fg);
+                            over.galley(pos2(at, y + lead), galley.clone(), k.selected_fg);
                         }
                     }
                 }
@@ -4320,7 +4323,7 @@ fn show_editor(
                             b,
                         );
                     }
-                    painter.galley(pos2(x, y), g, run.fore);
+                    painter.galley(pos2(x, y + lead), g, run.fore);
                     x += w;
                 }
                 x
@@ -4683,7 +4686,7 @@ fn show_editor(
                     }
                     if (first..last).contains(&row) {
                         let r = painter.text(
-                            pos2(x, y + font.size * 0.05),
+                            pos2(x, y + lead + font.size * 0.05),
                             Align2::LEFT_TOP,
                             text,
                             small.clone(),
@@ -4715,7 +4718,7 @@ fn show_editor(
                             x = r.right() + char_w * 0.6;
                         }
                         let r = painter.text(
-                            pos2(x, y + font.size * 0.05),
+                            pos2(x, y + lead + font.size * 0.05),
                             Align2::LEFT_TOP,
                             how.label(),
                             small.clone(),
@@ -4802,9 +4805,15 @@ fn show_editor(
                 painter.rect_filled(cell, 0.0, bg);
                 let ch = doc.slice(pos, pos + 1);
                 // drawn twice, one pixel apart: the bold of the brace style
-                painter.text(pos2(x, y), Align2::LEFT_TOP, &ch, font.clone(), colour);
                 painter.text(
-                    pos2(x + 0.6, y),
+                    pos2(x, y + lead),
+                    Align2::LEFT_TOP,
+                    &ch,
+                    font.clone(),
+                    colour,
+                );
+                painter.text(
+                    pos2(x + 0.6, y + lead),
                     Align2::LEFT_TOP,
                     &ch,
                     font.clone(),
@@ -4924,7 +4933,7 @@ fn show_editor(
                     );
                     if let Some(ch) = ch.filter(|c| c != "\t") {
                         painter.text(
-                            pos2(x + cell_w / 2.0, y),
+                            pos2(x + cell_w / 2.0, y + lead),
                             Align2::CENTER_TOP,
                             &ch,
                             crate::editor_font::emoji_of(font)
@@ -5035,7 +5044,7 @@ fn show_editor(
                 // no room was made: over the text
                 painter.rect_filled(r, 0.0, k.bg);
             }
-            painter.galley(r.min, galley, k.fg);
+            painter.galley(r.min + vec2(0.0, lead), galley, k.fg);
             let under = r.bottom() - 1.0;
             painter.line_segment(
                 [pos2(r.left(), under), pos2(r.right(), under)],
@@ -5082,7 +5091,7 @@ fn show_editor(
                 }
                 if !shown.is_empty() {
                     painter.text(
-                        pos2(caret_x, caret_y),
+                        pos2(caret_x, caret_y + lead),
                         Align2::LEFT_TOP,
                         shown,
                         match live_band {
@@ -5109,7 +5118,7 @@ fn show_editor(
                     );
                     for (n, l) in rest.iter().enumerate() {
                         painter.text(
-                            pos2(left, top + n as f32 * row_h),
+                            pos2(left, top + n as f32 * row_h + lead),
                             Align2::LEFT_TOP,
                             l,
                             font.clone(),
@@ -5255,7 +5264,7 @@ fn show_editor(
                     }
                     painter.rect_stroke(r, 3.0, Stroke::new(1.0, green), egui::StrokeKind::Inside);
                     for (i, g) in galleys.into_iter().enumerate() {
-                        painter.galley(at + vec2(4.0, i as f32 * row_h), g, k.fg);
+                        painter.galley(at + vec2(4.0, i as f32 * row_h + lead), g, k.fg);
                     }
                     chip(pos2(r.right() + 4.0, r.top() + 1.0), hint.to_string());
                 }
@@ -5496,7 +5505,7 @@ fn show_editor(
             }
             if number_w > 0.0 {
                 painter.text(
-                    pos2(gx + number_w - 4.0, y),
+                    pos2(gx + number_w - 4.0, y + lead),
                     Align2::RIGHT_TOP,
                     (line + 1).to_string(),
                     font.clone(),
@@ -5603,7 +5612,7 @@ fn show_editor(
                 if rtl {
                     x += (c1 - c0) as f32 * char_w - galley.size().x;
                 }
-                painter.galley(pos2(x, r.top()), galley, k.fg);
+                painter.galley(pos2(x, r.top() + lead), galley, k.fg);
                 // its line number, over the margins
                 let margin = Rect::from_min_size(r.min, vec2(fold_left, row_h));
                 painter.rect_filled(margin, 0.0, k.margin_bg);
@@ -5611,7 +5620,7 @@ fn show_editor(
                 painter.rect_filled(fold, 0.0, k.fold_margin);
                 if number_w > 0.0 {
                     painter.text(
-                        pos2(gx + number_w - 4.0, r.top()),
+                        pos2(gx + number_w - 4.0, r.top() + lead),
                         Align2::RIGHT_TOP,
                         (pin.line + 1).to_string(),
                         font.clone(),

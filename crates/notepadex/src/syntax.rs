@@ -772,6 +772,17 @@ impl Syntax {
         self.palette_for = None;
     }
 
+    /// How often the theme changed: what was read from it is out of date
+    /// when this is another number.
+    pub fn theme_changes(&self) -> u64 {
+        self.theme_changes
+    }
+
+    /// The Notepad++ theme in use; None: an extension theme's own colours.
+    pub fn sheet(&self) -> Option<&StyleSheet> {
+        self.sheet.as_ref()
+    }
+
     /// The editor colours of the picked Notepad++ theme (its Global
     /// Styles), over those of `base`.
     pub fn editor_colors(&self, base: EditorColors) -> EditorColors {

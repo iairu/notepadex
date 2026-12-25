@@ -371,7 +371,7 @@ fn show_style(s: &mut DialogState, node: &StyleNode, lexer: &str, user_ext: &str
         },
     );
     let font = node.get("fontName").unwrap_or_default().to_string();
-    let mut fonts: Vec<String> = FONTS.iter().map(|f| f.to_string()).collect();
+    let mut fonts = crate::font_picker::with_installed(&FONTS, None);
     if !fonts.contains(&font) {
         fonts.push(font.clone());
     }
@@ -446,7 +446,8 @@ fn description(style: &str, global: bool) -> String {
                 .into()
         }
         "Default Style" => {
-            "The style of the text that no language styles, and the base of every other style."
+            "The style of the text that no language styles, and the base of every other style. \
+             Preferences > Fonts can set one editor font for every theme, which wins over this one."
                 .into()
         }
         "Current line background colour" => {

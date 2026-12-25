@@ -101,7 +101,9 @@ mod quick_find;
 // The browser has no installed fonts to build features into.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod font_features;
+mod font_picker;
 mod font_prefs;
+mod font_preview;
 mod formatters;
 mod freeze;
 mod front_matter;
@@ -125,6 +127,7 @@ mod http_script;
 mod huge_view;
 mod image_view;
 mod ink;
+mod installed_fonts;
 mod integrations;
 mod kanban;
 mod keymap;
