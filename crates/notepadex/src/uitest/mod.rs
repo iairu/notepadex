@@ -109,6 +109,7 @@ mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
 mod live_markdown;
+mod live_page;
 mod macros;
 mod many;
 mod master_password;

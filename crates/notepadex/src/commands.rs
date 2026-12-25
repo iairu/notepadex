@@ -360,6 +360,11 @@ impl App {
             crate::helpers::run(self);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::live_page::CMD_LIVE_PAGE {
+            crate::live_page::run(self, ctx);
+            return;
+        }
         if crate::trust::handles(id) {
             crate::trust::run(self, ctx, id);
             return;

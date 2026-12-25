@@ -122,6 +122,9 @@ ignore = "0.4"
 nex-ext-host = { path = "../nex-ext-host" }
 # The process that reads pictures and PDFs: no files, no network.
 nex-cell = { path = "../nex-cell" }
+# View > Live Preview in Browser: its web server, and the QR code for phones.
+nex-live-page = { path = "../nex-live-page" }
+qrcodegen = "1.8"
 # File > Helper Programs: what language servers, agents and MCP servers use.
 nex-helpers = { path = "../nex-helpers" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
