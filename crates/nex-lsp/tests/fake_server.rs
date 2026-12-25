@@ -19,13 +19,16 @@ fn manager() -> LspManager {
 }
 
 fn next(m: &LspManager, want: impl Fn(&Event) -> bool) -> Event {
+    let mut others = Vec::new();
     loop {
-        let e = m
-            .wait(Duration::from_secs(10))
-            .unwrap_or_else(|| panic!("no answer in 10 s; running: {:?}", nex_helpers::usage()));
+        let e = m.wait(Duration::from_secs(10)).unwrap_or_else(|| {
+            let running = nex_helpers::usage();
+            panic!("no answer in 10 s, only {others:?}; running: {running:?}")
+        });
         if want(&e) {
             return e;
         }
+        others.push(e);
     }
 }
 
