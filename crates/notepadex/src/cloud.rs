@@ -511,6 +511,18 @@ fn credential_store() -> Option<nex_sync::host::Vault> {
     })
 }
 
+/// The web app's: encrypted in the browser.
+#[cfg(target_arch = "wasm32")]
+fn credential_store() -> nex_sync::host::Vault {
+    use crate::agent::secrets::sync;
+    nex_sync::host::Vault {
+        read: sync::read,
+        write: sync::write,
+        delete: sync::delete,
+        stored: crate::platform::web_settings::secrets_stored,
+    }
+}
+
 /// Where the size limit of synced files is kept.
 const MAX_MB_NAME: &str = "max-file-mb";
 
@@ -560,10 +572,7 @@ impl Cloud {
         let ctx = ctx.clone();
         self.active = Some(client.provider);
         let wake = move || ctx.request_repaint();
-        #[cfg(not(target_arch = "wasm32"))]
         let host = Host::with_client(client, credential_store(), wake);
-        #[cfg(target_arch = "wasm32")]
-        let host = Host::with_client(client, wake);
         sessions::start(self, &host);
         settings::start(self, &host);
         #[cfg(not(target_arch = "wasm32"))]

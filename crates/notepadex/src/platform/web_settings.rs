@@ -18,6 +18,10 @@ extern "C" {
     pub async fn secret_save(account: String, secret: String) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(js_name = secretRemove)]
     pub fn secret_remove(account: &str);
+    #[wasm_bindgen(js_name = secretsStored)]
+    pub fn secrets_stored() -> js_sys::Promise;
+    #[wasm_bindgen(js_name = secretsWatch)]
+    pub fn secrets_watch(changed: &JsValue);
 }
 
 /// The texts of a JavaScript list, or None when it failed.
