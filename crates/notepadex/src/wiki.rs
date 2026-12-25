@@ -576,7 +576,7 @@ pub struct Index {
 }
 
 /// The path a tab opened at `path` gets (`App::open_path`): links are
-/// followed, and on Windows it starts with `\\?\`. Folders keep the path
+/// followed. Folders keep the path
 /// they were opened with, which may be another one for the same place.
 pub(crate) fn tab_path(path: &Path) -> PathBuf {
     // a remote folder is no folder here
@@ -1850,7 +1850,7 @@ mod tests {
             .collect();
         assert_eq!(back, vec!["notes/Plan.md"]);
         // a folder opened by another path: the notes have their tabs' paths
-        let real = std::fs::canonicalize(&dir).unwrap();
+        let real = nex_core::fs::canonicalize(&dir).unwrap();
         for root in [dir.clone(), dir.join("notes").join("..")] {
             let index = scan(std::slice::from_ref(&root));
             assert_eq!((&index.roots[0], &index.real_roots[0]), (&root, &real));

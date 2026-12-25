@@ -1104,7 +1104,8 @@ impl Git {
                     None => match nex_core::ssh::locate(&dir) {
                         // the server's, with a path there
                         Some((server, _)) => nex_core::ssh::local_of(&server, &r),
-                        None => std::fs::canonicalize(&r).unwrap_or_else(|_| PathBuf::from(r)),
+                        None => nex_core::fs::canonicalize(Path::new(&r))
+                            .unwrap_or_else(|_| PathBuf::from(r)),
                     },
                 });
             Reply::Root(dir, root)

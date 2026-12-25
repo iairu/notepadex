@@ -305,7 +305,8 @@ pub fn startup(app: &mut App) {
     if crate::safe_start::on() {
         return;
     }
-    for u in nex_core::safe_write::unfinished(&saves_dir()) {
+    for mut u in nex_core::safe_write::unfinished(&saves_dir()) {
+        u.path = nex_core::fs::plain(u.path);
         let index = match app
             .tabs
             .iter()

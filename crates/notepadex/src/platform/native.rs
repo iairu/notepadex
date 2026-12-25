@@ -162,7 +162,8 @@ impl Launch {
             }
         }
         let abs = |a: std::ffi::OsString| {
-            nex_core::wsl::normalize(&nex_session::instance::absolute(std::path::Path::new(&a)))
+            let path = nex_session::instance::absolute(std::path::Path::new(&a));
+            nex_core::wsl::normalize(&nex_core::fs::plain(path))
         };
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
@@ -236,7 +237,9 @@ impl Launch {
                 _ => {
                     let path = PathBuf::from(&arg);
                     let path = std::path::absolute(&path).unwrap_or(path);
-                    launch.files.push(nex_core::wsl::normalize(&path));
+                    launch
+                        .files
+                        .push(nex_core::wsl::normalize(&nex_core::fs::plain(path)));
                 }
             }
         }

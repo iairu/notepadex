@@ -52,7 +52,9 @@ fn names(ui: &mut Ui) -> Vec<String> {
 #[test]
 fn a_folder_is_shared_with_somebody() {
     super::isolated("collab::a_folder_is_shared_with_somebody", || {
-        let dir = super::work_dir().canonicalize().unwrap().join("engine");
+        let dir = nex_core::fs::canonicalize(&super::work_dir())
+            .unwrap()
+            .join("engine");
         std::fs::create_dir_all(dir.join("src")).unwrap();
         let main = dir.join("src/main.rs");
         std::fs::write(&main, "fn main() {\n    start();\n}\n").unwrap();
