@@ -211,7 +211,8 @@ fn write_state(path: &Path, state: &State) -> std::io::Result<()> {
         std::fs::create_dir_all(dir)?;
     }
     let text = serde_json::to_string_pretty(state).map_err(std::io::Error::other)?;
-    std::fs::write(path, text)
+    // whole or not at all: the installer may end the program meanwhile
+    nex_core::safe_write::write(path, text)
 }
 
 impl Store {
