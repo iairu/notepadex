@@ -95,6 +95,21 @@ class Windows:
         # Credential Manager, and that has to outlive an update too.
         self.settings = Path(os.environ["APPDATA"]) / "NotepadEX"
         self.env = {}
+        if ON_GITHUB:
+            self.close_no_programs()
+
+    def close_no_programs(self) -> None:
+        """While an update removes the old version, Windows Installer closes
+        the programs that have its files open. On GitHub's machines that can
+        be GitHub's own provjobd.exe, which looks into programs that start.
+        Without it the machine is lost: nothing on it answers any more, and the
+        job hangs until it is cancelled."""
+        import winreg
+
+        policies = r"Software\Policies\Microsoft\Windows\Installer"
+        with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, policies) as key:
+            name = "DisableAutomaticApplicationShutdown"
+            winreg.SetValueEx(key, name, 0, winreg.REG_DWORD, 1)
 
     def msiexec(self, option: str, package: Path, log: str) -> None:
         command = ["msiexec.exe", option, str(package), "/qn", "/norestart"]
