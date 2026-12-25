@@ -4435,6 +4435,7 @@ impl App {
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 crate::update::status(self, ui);
+                crate::lsp_features::install_field(self, ui);
                 let rest = ui.available_rect_before_wrap();
                 let id = egui::Id::unique("status-field-first");
                 let resp = ui.interact(rest, id, Sense::hover());
