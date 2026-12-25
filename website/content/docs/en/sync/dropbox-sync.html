@@ -24,7 +24,7 @@ new: 0.6.7
 <ul>
 <li>Opening a document uploads it. Editing it uploads the new text about a second after your last key.</li>
 <li><b>Closing a document deletes it from Dropbox</b> and closes it on the other devices.</li>
-<li>Quitting NotepadEX, closing the browser or reloading the page is not closing: the documents stay in Dropbox and are open again next time, here or elsewhere.</li>
+<li>Quitting NotepadEX, closing the browser or reloading the page is not closing: the documents stay in Dropbox and are open again next time, here or elsewhere. When you quit, NotepadEX sends the last changes first. If that takes a moment, a window says so; <b>Close Now</b> does not wait, and the changes are sent at the next start.</li>
 <li>Only the open documents are uploaded. NotepadEX can see only its own folder, <code>Dropbox/Apps/NotepadEX</code>, and nothing else in your account.</li>
 <li>An untouched, empty <b>new 1</b> is not synced. A document larger than <b>Largest file to sync</b> (in the same window, in MB) stays on the device that has it.</li>
 <li>Other devices' changes are fetched every few seconds. <b>Sync now</b> fetches them at once.</li>
