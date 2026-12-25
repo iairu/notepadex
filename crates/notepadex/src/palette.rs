@@ -180,8 +180,11 @@ pub struct Palette {
     pub recent_folders: Vec<PathBuf>,
     /// The file rows of the last query: matching thousands of paths each
     /// frame would be slow. Keyed by query and `files_generation`.
-    file_rows: RefCell<Option<(String, u64, Vec<(i32, Row)>)>>,
+    file_rows: RefCell<Option<(String, u64, RankedRows)>>,
 }
+
+/// Rows with their ranks, the higher the sooner.
+type RankedRows = Vec<(i32, Row)>;
 
 /// Go to File lists at most this many files.
 const MAX_FILE_ROWS: usize = 200;
@@ -246,7 +249,8 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
 /// Fuzzy match: every character of `query` must appear in `text` in order
 /// (case-insensitive, spaces in the query are ignored). Returns a score
 /// (higher is better) and the matched char indices.
-pub fn fuzzy(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
+#[cfg(test)]
+fn fuzzy(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
     let mut f = Fuzzy::new(query);
     f.score(text).map(|score| (score, f.best))
 }
@@ -410,7 +414,7 @@ fn points(n: i32) -> i32 {
 }
 
 /// The rows by rank, those ranked the same in their order.
-fn ranked(mut rows: Vec<(i32, Row)>) -> Vec<Row> {
+fn ranked(mut rows: RankedRows) -> Vec<Row> {
     rows.sort_by_key(|(rank, _)| std::cmp::Reverse(*rank));
     rows.into_iter().map(|(_, row)| row).collect()
 }
@@ -685,7 +689,7 @@ impl Palette {
             Mode::Documents => {
                 let q = self.query.trim();
                 let mut fuzzy = Fuzzy::new(q);
-                let mut rows: Vec<(i32, Row)> = Vec::new();
+                let mut rows: RankedRows = Vec::new();
                 for (i, (name, path)) in documents.iter().enumerate() {
                     let Some(rank) = fuzzy.rank(name) else {
                         continue;
@@ -753,7 +757,7 @@ impl Palette {
             Mode::RecentFolders => {
                 let q = self.query[1..].trim();
                 let mut fuzzy = Fuzzy::new(q);
-                let mut rows: Vec<(i32, Row)> = Vec::new();
+                let mut rows: RankedRows = Vec::new();
                 for (i, dir) in self.recent_folders.iter().enumerate() {
                     let name = dir
                         .file_name()
@@ -817,7 +821,7 @@ impl Palette {
                 // are matched here and keep their order when nothing is typed
                 let used = self.symbol_history.places();
                 let mut fuzzy = Fuzzy::new(q);
-                let mut rows: Vec<(i32, Row)> = Vec::new();
+                let mut rows: RankedRows = Vec::new();
                 for (i, s) in symbols.iter().enumerate() {
                     let name = s.label.trim_start();
                     let indent = s.label.chars().count() - name.chars().count();
@@ -878,7 +882,7 @@ impl Palette {
     /// Go to File: the workspace's files matching `q` (a file name or a
     /// path) with their ranks, best first, leaving out the open documents (`open`: their
     /// full paths). Matches in the file name count most.
-    fn file_rows(&self, q: &str, open: &[&str]) -> Vec<(i32, Row)> {
+    fn file_rows(&self, q: &str, open: &[&str]) -> RankedRows {
         let Some(files) = &self.files else {
             return Vec::new();
         };
@@ -889,7 +893,7 @@ impl Palette {
         }
         let mut fuzzy = Fuzzy::new(q);
         let recent = RecentFiles::new(&self.recent_files);
-        let rows: Vec<(i32, Row)> = best_files(files, q, &recent, MAX_FILE_ROWS + open.len())
+        let rows: RankedRows = best_files(files, q, &recent, MAX_FILE_ROWS + open.len())
             .into_iter()
             .map(|(rank, i)| (rank, &files[i]))
             .filter(|(_, f)| !open.contains(&f.path.display().to_string().as_str()))
@@ -977,7 +981,7 @@ impl Palette {
         }
         let used = self.history.places();
         let mut fuzzy = Fuzzy::new(name);
-        let mut rows: Vec<(i32, Row)> = Vec::new();
+        let mut rows: RankedRows = Vec::new();
         for (i, c) in self.slash.iter().enumerate() {
             let label = format!("/{}", c.name);
             if let Some(mut rank) = fuzzy.rank(&c.name) {
@@ -1064,7 +1068,7 @@ impl Palette {
             return vec![plain("Looking for tasks…".into())];
         };
         let mut fuzzy = Fuzzy::new(q);
-        let mut rows: Vec<(i32, Row)> = Vec::new();
+        let mut rows: RankedRows = Vec::new();
         for (i, t) in tasks.iter().enumerate() {
             if let Some(mut rank) = fuzzy.rank(&t.label) {
                 let recent = i < self.tasks_recent;
@@ -1459,8 +1463,10 @@ mod tests {
     fn documents_and_files_by_history() {
         let doc = |n: &str| (n.to_string(), format!("/p/{n}"));
         let docs = [doc("a.rs"), doc("my_animation.rs"), doc("b.rs")];
-        let mut p = Palette::default();
-        p.documents_shown = vec!["/p/a.rs".into(), "/p/b.rs".into()];
+        let mut p = Palette {
+            documents_shown: vec!["/p/a.rs".into(), "/p/b.rs".into()],
+            ..Default::default()
+        };
         p.files = Some(
             ["domain.rs", "main.rs", "src/main.rs", "z/main.rs"]
                 .iter()
@@ -1490,13 +1496,15 @@ mod tests {
             label: label.into(),
             detail: detail.into(),
         };
-        let mut p = Palette::default();
-        p.symbols = Some(vec![
-            entry("  load_all", "variable"),
-            entry("load_file", "function"),
-            entry("Loader", "struct"),
-            entry("reload", "function"),
-        ]);
+        let mut p = Palette {
+            symbols: Some(vec![
+                entry("  load_all", "variable"),
+                entry("load_file", "function"),
+                entry("Loader", "struct"),
+                entry("reload", "function"),
+            ]),
+            ..Default::default()
+        };
         p.query = "@".into();
         assert_eq!(labels(&p, &[])[0], "  load_all"); // the outline's order
         p.query = "@load".into();
