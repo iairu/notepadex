@@ -4,11 +4,12 @@
 use crate::icon_theme::{IconTheme, IconThemeFamily};
 use crate::language::LanguageConfig;
 use crate::manifest::Manifest;
+use crate::receipts::Receipts;
 use crate::snippets::{self, Snippet};
 use crate::theme::{ThemeDef, ThemeFamily};
 use nex_core::fs;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// An installed extension, read from its directory.
@@ -182,6 +183,10 @@ pub struct Store {
     pub dark: bool,
     /// The settings profile in use, unless it is the default one.
     pub profile: Option<ProfileChoices>,
+    /// What was installed (`receipts.json`, crate::receipts).
+    pub(crate) receipts: Receipts,
+    /// The versions there is a way back to ([`Store::go_back`]), by id.
+    pub previous: BTreeMap<String, Manifest>,
 }
 
 fn read_state(path: &Path) -> State {
@@ -219,33 +224,6 @@ impl Store {
         };
         store.reload();
         store
-    }
-
-    /// Puts the files of a downloaded `archive` in place, in the web app.
-    /// [`Store::reload`] then finds the extension. Returns its id.
-    #[cfg(target_arch = "wasm32")]
-    pub fn put_archive(&mut self, archive: &[u8]) -> Result<String, String> {
-        let files = crate::archive::files(archive)?;
-        let staging = self.root.join("unpacked");
-        let clear = |dir: &Path| fs::kept(|k| k.remove(dir));
-        clear(&staging);
-        fs::kept(|k| {
-            for (path, bytes) in &files {
-                k.put(staging.join(path), bytes.clone());
-            }
-        });
-        let manifest = Manifest::load(&staging);
-        clear(&staging);
-        let id = manifest.map_err(|e| e.to_string())?.id;
-        check_id(&id)?;
-        let dir = self.installed_dir().join(&id);
-        clear(&dir);
-        fs::kept(|k| {
-            for (path, bytes) in files {
-                k.put(dir.join(path), bytes);
-            }
-        });
-        Ok(id)
     }
 
     /// The store in `root`, read from disk.
@@ -303,10 +281,13 @@ impl Store {
         }
         self.extensions.clear();
         self.broken.clear();
+        self.receipts = self.read_receipts();
+        self.previous = self.read_previous();
         let mut dirs: Vec<PathBuf> = fs::list(&self.installed_dir())
             .unwrap_or_default()
             .into_iter()
-            .filter(|e| e.dir)
+            // (hidden: one that an earlier version was installing)
+            .filter(|e| e.dir && !e.name.starts_with('.'))
             .map(|e| e.path)
             .collect();
         dirs.sort();
@@ -380,27 +361,16 @@ impl Store {
     }
 
     /// Copies the extension in `src` (a directory with an
-    /// `extension.toml`) into the store, replacing an earlier copy of it.
-    /// Returns its id.
+    /// `extension.toml`) into the store, replacing an earlier copy of it,
+    /// which is kept to go back to ([`Store::go_back`]). Returns its id.
     pub fn install_dir(&mut self, src: &Path, dev: bool) -> Result<String, String> {
         let manifest = Manifest::load(src).map_err(|e| e.to_string())?;
         let id = manifest.id.clone();
         check_id(&id)?;
-        let dest = self.installed_dir().join(&id);
-        let staging = self.installed_dir().join(format!(".{id}.installing"));
+        let staging = self.pending_dir(&id);
         let _ = std::fs::remove_dir_all(&staging);
         copy_dir(src, &staging).map_err(|e| format!("copying {}: {e}", src.display()))?;
-        if dest.exists() {
-            std::fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
-        }
-        std::fs::rename(&staging, &dest).map_err(|e| e.to_string())?;
-        if dev {
-            self.state.dev.insert(id.clone());
-        } else {
-            self.state.dev.remove(&id);
-        }
-        self.save_state().map_err(|e| e.to_string())?;
-        self.reload();
+        self.put_folder(&id, &staging, dev)?;
         Ok(id)
     }
 
@@ -413,6 +383,7 @@ impl Store {
         if dir.exists() {
             std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
         }
+        self.forget_versions(id)?;
         self.state.disabled.remove(id);
         self.state.dev.remove(id);
         self.save_state().map_err(|e| e.to_string())?;
