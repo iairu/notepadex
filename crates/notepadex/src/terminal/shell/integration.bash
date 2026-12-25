@@ -1,7 +1,10 @@
 # NotepadEX's terminal: marks each prompt, command and result (OSC 133) and
 # says which folder the shell is in. bash reads this in place of ~/.bashrc,
-# which it reads itself first.
-if [ -n "${NEX_SHELL_LOGIN-}" ]; then
+# which it reads itself first. In Restricted Mode the user's own files are
+# closed: they often hold keys.
+if [ -n "${NOTEPADEX_RESTRICTED-}" ]; then
+	unset NEX_SHELL_LOGIN
+elif [ -n "${NEX_SHELL_LOGIN-}" ]; then
 	unset NEX_SHELL_LOGIN
 	[ -r /etc/profile ] && . /etc/profile
 	if [ -r ~/.bash_profile ]; then

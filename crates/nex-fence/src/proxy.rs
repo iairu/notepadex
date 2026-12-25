@@ -45,6 +45,34 @@ impl Door {
         base64::engine::general_purpose::STANDARD.encode(text)
     }
 
+    /// Whether the program may connect to this address without the proxy; it
+    /// is noted.
+    #[cfg(target_os = "linux")]
+    pub fn lets(&self, ip: std::net::IpAddr, port: u16) -> bool {
+        let host = plain_host(&ip.to_string());
+        let may = crate::allowed_sites(&self.client.key).is_none_or(|s| allowed(&s, &host, port));
+        let note = Connection {
+            time: log::now(),
+            key: self.client.key.clone(),
+            name: self.client.name.clone(),
+            host,
+            port,
+            outcome: if may {
+                Outcome::Connected
+            } else {
+                Outcome::Refused
+            },
+            traffic: None,
+        };
+        if let Some(f) = crate::log_file() {
+            log::begin(&f, &note);
+        }
+        if !may {
+            crate::refused(note);
+        }
+        may
+    }
+
     /// Serves what arrives at `listener`.
     fn serve(&self, listener: &TcpListener) {
         loop {

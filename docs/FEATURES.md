@@ -8,7 +8,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 
 - **Everywhere:** a web app that opens and saves your folders in place, WSL support, and opening and saving files over SFTP/SSH.
 - **Trusted folders:** a project's own files (its formatter settings, build files, git filters and hooks) start no program until you trust its folder.
-- **Restricted Mode:** tasks, tests and debugging in a folder you do not trust run without access to your other files, on Linux and macOS, and on Windows once you set it up. **Run > Restricted Mode** turns it on for any project. See [Restricted Mode](TESTS.md#restricted-mode).
+- **Restricted Mode:** tasks, tests, debugging, terminals and notebooks in a folder you do not trust run without access to your other files and to sites you did not allow, on Linux and macOS, and on Windows once you set it up. **Run > Restricted Mode** turns it on for any project. See [Restricted Mode](TESTS.md#restricted-mode).
 - **Limited programs:** on Linux and macOS, and on Windows once you set it up, external agents, MCP servers and language servers open the project and their own files, not the rest of your home folder. See [What programs may open](AGENT.md#what-programs-may-open).
 - **Works without good graphics:** on Windows without a working OpenGL driver (remote desktops, virtual machines, old drivers) the window is drawn with DirectX 12, if need be without a graphics card.
 - **Helper programs:** what each language server, agent and MCP server uses, and a limit that stops one before it slows down the computer.
@@ -19,6 +19,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](PROFILES.md).
 - **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer. See [docs/BACKUP.md](BACKUP.md).
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out; HTTP/2, WebSocket connections, gRPC calls, and scripts that check the answers. See [docs/HTTP_CLIENT.md](HTTP_CLIENT.md).
+- **Web pages:** an HTML page in your browser updates as you type, with its CSS and JavaScript, and opens on your phone when you allow it.
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.
 - **Tables:** CSV files as a spreadsheet with formulas, a filter for each column, pivot tables and charts, and Excel workbooks that open, change and save with their formatting, charts and macros kept.
 - **GitHub and GitLab:** the repository's pull or merge requests and issues in a panel: comments on lines, reviews, checks, checking out, creating, merging, closing and labels.

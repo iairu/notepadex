@@ -11,8 +11,8 @@
 //! are is decided when one is first loaded ([`crate::npp::limit`]). A choice
 //! about one counts from the next start of NotepadEX on.
 //!
-//! A project's own code has a fence of its own (crate::restricted). Not
-//! fenced in: terminals, notebooks, and programs on servers, in WSL and in
+//! A project's own code, terminals and notebooks have a fence of their own
+//! (crate::restricted). Not fenced in: programs on servers, in WSL and in
 //! dev containers.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
@@ -148,6 +148,8 @@ pub fn start() {
     for tools in ["lsp-servers", "debug-adapters"] {
         read.extend(crate::lsp::config_dir().map(|d| d.join(tools)));
     }
+    // the scripts of the shells in Restricted Mode
+    read.push(crate::terminal::scripts());
     read.extend(
         std::env::current_exe()
             .ok()
@@ -390,7 +392,7 @@ fn used_sites(key: &str) -> Vec<String> {
 
 /// The sites of a limited program, one on each line.
 #[cfg(not(target_arch = "wasm32"))]
-fn sites(ui: &mut egui::Ui, name: &str, list: &mut Vec<String>, typed: &mut String) {
+pub fn sites(ui: &mut egui::Ui, name: &str, list: &mut Vec<String>, typed: &mut String) {
     let read = |text: &str| -> Vec<String> { text.lines().filter_map(nex_fence::site).collect() };
     // (also when a site was allowed in the other window)
     if read(typed) != *list {

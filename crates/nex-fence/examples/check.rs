@@ -541,6 +541,61 @@ fn main() {
             failed += 1;
         }
     }
+    // and only to the sites the user allowed, but to this computer
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let there = server.local_addr().unwrap().to_string();
+    println!("sites of code: {:?}", nex_fence::code_sites_support());
+    println!("they hold: {}", nex_fence::code_sites_hold());
+    let fetch = "fetch('https://registry.npmjs.org/itoa').then(a=>process.exit(a.status==200?0:1),e=>{console.log(e);process.exit(1)})";
+    let itself = "const n=require('net');const s=n.createServer(c=>c.end('hi')).listen(0,'127.0.0.1',()=>n.connect(s.address().port,'127.0.0.1').on('data',()=>process.exit(0)).on('error',e=>{console.log(e);process.exit(1)}))";
+    for site in [None, Some("registry.npmjs.org")] {
+        let limits = Limits {
+            sites: Some(nex_fence::Sites {
+                id: project.to_string_lossy().into_owned(),
+                name: "Code of project".into(),
+                list: site.iter().map(|s| s.to_string()).collect(),
+            }),
+            ..limits.clone()
+        };
+        let run = |program: &Path, args: &[&str]| -> (bool, String) {
+            let cmd = limits.command(program).and_then(|mut c| {
+                c.args(args)
+                    .current_dir(&project)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .map_err(|e| e.to_string())
+            });
+            match cmd {
+                Ok(c) => finish(c),
+                Err(e) => (false, e),
+            }
+        };
+        let (_, out) = run(&exe, &["direct", &there]);
+        println!("--- a project's code, limited to {site:?}, without the proxy\n{out}");
+        for (n, want) in [
+            ("reach the internet", false),
+            ("ask a name server", false),
+            ("reach this computer", true),
+        ] {
+            if !out.contains(&format!("{n}={want}")) {
+                println!("WRONG: {n} should be {want}");
+                failed += 1;
+            }
+        }
+        let Some(node) = on_path("node") else {
+            continue;
+        };
+        for (name, script, want) in [("a site", fetch, site.is_some()), ("itself", itself, true)] {
+            let (ok, out) = run(&node, &["-e", script]);
+            println!("--- Node.js, a project's code, reaches {name}: {ok}");
+            if ok != want {
+                println!("WRONG: it should be {want}\n{out}");
+                failed += 1;
+            }
+        }
+    }
     let began = Instant::now();
     match in_terminal(&limits, &project) {
         Ok((text, 7)) if text.contains("terminal=true") && text.contains("typed <hello>") => {
