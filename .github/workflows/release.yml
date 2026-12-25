@@ -371,10 +371,10 @@ jobs:
             dist/*.deb
             dist/*.sha256
 
-  # Optional: when no macOS runner is free (or the build fails) the release
-  # is published without the macOS packages; macos.yml adds them later. Not
-  # on an Intel Mac: that takes more than twice as long, and the release
-  # waits for it.
+  # Optional: when no macOS runner is free (or the build or the fence fails)
+  # the release is published without the macOS packages; macos.yml adds them
+  # later. Not on an Intel Mac: that takes more than twice as long, and the
+  # release waits for it.
   macos:
     name: Package (macOS universal)
     needs: plan
@@ -389,11 +389,19 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+          components: rust-analyzer
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
           key: macos-${{ needs.plan.outputs.rust_date }}
           save-if: ${{ needs.plan.outputs.save_macos == 'true' }}
+      # The fence around programs and the locked-down process, as ci.yml tries
+      # them on Windows and Linux. Here because Macs are few: a failure keeps
+      # back only the macOS packages.
+      - name: Try the fence with real programs
+        run: cargo run --locked -p nex-fence --example check
+      - name: Try the locked-down process
+        run: cargo test --locked -p nex-cell
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash

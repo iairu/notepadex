@@ -62,12 +62,22 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+          components: rust-analyzer
       - id: rust
         run: echo "date=$(curl -fsSL --retry 5 https://static.rust-lang.org/dist/channel-rust-stable-date.txt)" >> "$GITHUB_OUTPUT"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: macos-${{ steps.rust.outputs.date }}
           save-if: false
+      # The fence around programs and the locked-down process, as ci.yml tries
+      # them on Windows and Linux. Here because Macs are few: a failure keeps
+      # back only the macOS packages.
+      - name: Try the fence with real programs
+        if: hashFiles('crates/nex-fence/examples/check.rs') != ''
+        run: cargo run --locked -p nex-fence --example check
+      - name: Try the locked-down process
+        if: hashFiles('crates/nex-cell/tests/cell.rs') != ''
+        run: cargo test --locked -p nex-cell
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       - name: Build (Apple silicon)
