@@ -188,7 +188,7 @@ fn it_locks_when_nobody_is_there() {
 fn what_works_outside_the_window() {
     isolated("away::what_works_outside_the_window", || {
         let page = file("site/page.html", "<p>Hello</p>\n");
-        let mut ui = start(&[page.clone()]);
+        let mut ui = start(std::slice::from_ref(&page));
         // Live Preview
         run(&mut ui, crate::live_page::CMD_LIVE_PAGE);
         assert!(ui.app().live_page.is_on());
