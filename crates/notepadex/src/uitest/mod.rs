@@ -57,6 +57,7 @@
 //! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `slow_files` opens files of a drive that does not answer for a while.
 //! - `status_bar` shows a message of several lines in the status bar.
+//! - `submenus` opens sub-menus at the right edge of the window.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
@@ -139,6 +140,7 @@ mod settings_json;
 mod sleep;
 mod slow_files;
 mod status_bar;
+mod submenus;
 mod syntax_errors;
 mod tabs;
 mod toolbar;

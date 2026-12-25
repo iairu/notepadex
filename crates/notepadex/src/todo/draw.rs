@@ -5,6 +5,7 @@ use super::date::{self, Day};
 use super::item::{Meta, Priority};
 use super::scan::Entry;
 use super::Action;
+use crate::scroll_menu::UiExt as _;
 use crate::theme::Theme;
 use egui::text::{LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Rect, Stroke, Ui};
@@ -206,7 +207,7 @@ pub fn change_menu(ui: &mut Ui, e: &Entry, today: Day, t: &Theme, out: &mut Opti
         *out = Some(Action::Edit(e.clone()));
         ui.close();
     }
-    ui.menu_button("Priority", |ui| {
+    ui.scroll_menu_button("Priority", |ui| {
         for p in Priority::ALL {
             let text = match priority_colour(p, t) {
                 Some(c) => egui::RichText::new(format!("⚑ {}", p.name())).color(c),
@@ -218,7 +219,7 @@ pub fn change_menu(ui: &mut Ui, e: &Entry, today: Day, t: &Theme, out: &mut Opti
             }
         }
     });
-    ui.menu_button("Due", |ui| {
+    ui.scroll_menu_button("Due", |ui| {
         let week = today - date::weekday(today) as i64 + 7;
         for (name, day) in [
             ("Today", Some(today)),
@@ -238,7 +239,7 @@ pub fn change_menu(ui: &mut Ui, e: &Entry, today: Day, t: &Theme, out: &mut Opti
         }
     });
     if e.item.is_task() {
-        ui.menu_button("Status", |ui| {
+        ui.scroll_menu_button("Status", |ui| {
             for (name, status) in [
                 ("To do", ' '),
                 ("In progress", '/'),
