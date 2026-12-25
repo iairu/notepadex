@@ -727,6 +727,24 @@ impl Syntax {
         self.tabs.remove(&tab_id).map(|t| Box::new(t) as _)
     }
 
+    /// About how many bytes the tree of a tab takes, whose text has `len`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn weight(&self, tab_id: u64, len: usize) -> usize {
+        /// Bytes of a tree for each byte of code.
+        const TREE: usize = 10;
+        self.tabs.get(&tab_id).map_or(0, |t| match &t.parser {
+            _ if !t.parts.is_empty() => {
+                TREE * t
+                    .parts
+                    .iter()
+                    .map(|p| p.window.end - p.window.start)
+                    .sum::<usize>()
+            }
+            Parser::Tree { .. } => TREE * len,
+            Parser::Lexer(_) => len,
+        })
+    }
+
     /// Makes the palette fit the theme.
     pub fn sync_theme(&mut self, extension_theme: Option<&nex_ext::ThemeDef>, theme: &Theme) {
         let key = (

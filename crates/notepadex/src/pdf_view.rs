@@ -10,8 +10,8 @@
 //! Text" shows the file's bytes in the editor, as Notepad++ does;
 //! View > PDF Viewer turns the viewer off altogether.
 //!
-//! For reviewing: a panel with the table of contents and the comments
-//! ([`side`]); links, marks, comments and form fields over the pages
+//! For reviewing: a panel with the table of contents, the comments and
+//! small pictures of the pages ([`side`]); links, marks, comments and form fields over the pages
 //! ([`review`]). A change goes to the end of the file as the format has it
 //! ([`write`]) and is an edit of the document like any other: it is saved
 //! with Ctrl+S, and Ctrl+Z undoes it.
@@ -24,6 +24,7 @@ mod review;
 mod side;
 #[cfg(test)]
 pub mod tests;
+mod thumbs;
 mod write;
 
 use crate::app::App;
@@ -64,10 +65,11 @@ pub const CMD_PDF_COMMENT: i32 = 933_105;
 pub const CMD_PDF_NEXT_COMMENT: i32 = 933_106;
 pub const CMD_PDF_PREV_COMMENT: i32 = 933_107;
 pub const CMD_PDF_BACK: i32 = 933_108;
+pub const CMD_PDF_THUMBNAILS: i32 = 933_109;
 
 pub fn handles(id: i32) -> bool {
     (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
-        || (CMD_PDF_CONTENTS..=CMD_PDF_BACK).contains(&id)
+        || (CMD_PDF_CONTENTS..=CMD_PDF_THUMBNAILS).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -90,6 +92,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("PDF: Select All Text", CMD_PDF_SELECT_ALL),
         ("PDF: Table of Contents", CMD_PDF_CONTENTS),
         ("PDF: List of Comments", CMD_PDF_COMMENTS),
+        ("PDF: Page Thumbnails", CMD_PDF_THUMBNAILS),
         ("PDF: Highlight", CMD_PDF_HIGHLIGHT),
         ("PDF: Underline", CMD_PDF_UNDERLINE),
         ("PDF: Strikethrough", CMD_PDF_STRIKEOUT),
@@ -309,6 +312,9 @@ enum Target {
 struct View {
     revision: u64,
     doc: Result<Doc, String>,
+    /// The file was closed while the tab is not on screen, and had so many
+    /// pages.
+    closed: Option<usize>,
     zoom: Zoom,
     /// What it came to last frame.
     resolved: f32,
@@ -359,6 +365,8 @@ struct View {
     next_field: Option<ObjectIdentifier>,
     /// The document's text gives the file's bytes back.
     exact: bool,
+    /// The small pictures in the panel.
+    thumbs: thumbs::Thumbs,
 }
 
 /// A file that is being opened, of a revision of the document.
@@ -383,7 +391,7 @@ pub struct Pdfs {
     views: HashMap<u64, View>,
     /// Those being opened.
     opening: HashMap<u64, Opening>,
-    /// Whether the panel with the contents and the comments is open. None:
+    /// Whether the panel with the contents, comments and thumbnails is open. None:
     /// where the file asks for it.
     pub sidebar: Option<bool>,
     side: Side,
@@ -401,7 +409,7 @@ impl Default for Pdfs {
             opening: HashMap::new(),
             sidebar: None,
             side: Side::Contents,
-            side_width: 230.0,
+            side_width: 280.0,
             colour: 0,
         }
     }
@@ -469,7 +477,8 @@ fn opened(app: &mut App, index: usize, id: u64, rev: u64) -> Option<Result<Doc, 
 fn ensure(app: &mut App, index: usize) {
     let tab = &app.tabs[index];
     let (id, rev) = (tab.id, tab.doc.revision());
-    if app.pdfs.views.get(&id).is_some_and(|v| v.revision == rev) {
+    let view = app.pdfs.views.get(&id);
+    if view.is_some_and(|v| v.revision == rev && v.closed.is_none()) {
         return;
     }
     let Some(doc) = opened(app, index, id, rev) else {
@@ -477,9 +486,14 @@ fn ensure(app: &mut App, index: usize) {
     };
     let mut old = app.pdfs.views.remove(&id);
     if let (Some(v), Ok(new)) = (&mut old, &doc) {
-        if v.page_count() == new.sizes.len() {
+        if v.closed.unwrap_or_else(|| v.page_count()) == new.sizes.len() {
             // changed, undone or written anew: all else stays as it was
             let mut v = old.unwrap();
+            if v.closed.take().is_some() && v.revision == rev {
+                v.doc = doc;
+                app.pdfs.views.insert(id, v);
+                return;
+            }
             v.renew(doc.unwrap_or_else(|_| unreachable!()), None);
             v.revision = rev;
             app.pdfs.views.insert(id, v);
@@ -502,6 +516,7 @@ fn ensure(app: &mut App, index: usize) {
         View {
             revision: rev,
             doc,
+            closed: None,
             zoom: old.as_ref().map(|v| v.zoom).unwrap_or(Zoom::Auto),
             resolved: 1.0,
             pages: HashMap::new(),
@@ -531,8 +546,25 @@ fn ensure(app: &mut App, index: usize) {
             typing: None,
             next_field: None,
             exact: false,
+            thumbs: Default::default(),
         },
     );
+}
+
+/// How many bytes [`free`] would give back of tab `id`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn weight(app: &App, id: u64) -> usize {
+    app.pdfs.views.get(&id).map_or(0, View::weight)
+}
+
+/// Lets go of the pages of tab `id`, which is not on screen, and closes its
+/// file (crate::sleep). It is opened again where it was.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn free(app: &mut App, id: u64) {
+    let clean = app.tabs.iter().any(|t| t.id == id && !t.doc.is_dirty());
+    if let Some(v) = app.pdfs.views.get_mut(&id) {
+        v.free(clean);
+    }
 }
 
 /// The top of each page and the content's size, in screen points, at
@@ -550,6 +582,38 @@ fn layout(sizes: &[(f32, f32)], zoom: f32) -> (Vec<f32>, egui::Vec2) {
 }
 
 impl View {
+    /// Whether nothing is being written or marked in it.
+    fn rests(&self) -> bool {
+        self.card.is_none() && self.typing.is_none() && self.selection.is_none()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn weight(&self) -> usize {
+        let pages = self.pages.values();
+        let pictures: usize = pages
+            .map(|r| 4 * r.texture.resolution()[0] * r.texture.resolution()[1])
+            .sum();
+        // twice: the process that reads it has the file too
+        let file = self.doc.as_ref().map_or(0, |d| 2 * d.data.len());
+        pictures + self.thumbs.weight() + if self.rests() { file } else { 0 }
+    }
+
+    fn free(&mut self, close: bool) {
+        self.pages.clear();
+        self.pending.clear();
+        self.thumbs = Default::default();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            // those being drawn come too late
+            self.done = std::sync::mpsc::channel();
+        }
+        if close && self.rests() && self.doc.is_ok() {
+            self.closed = Some(self.page_count());
+            self.doc = Err(String::new());
+            self.text.fill_with(|| None);
+        }
+    }
+
     fn page_count(&self) -> usize {
         self.doc.as_ref().map(|d| d.sizes.len()).unwrap_or(0)
     }
@@ -573,6 +637,7 @@ impl View {
         // being drawn come too late
         self.pending.clear();
         self.unreadable.clear();
+        self.thumbs.changed(page);
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.done = std::sync::mpsc::channel();
@@ -883,6 +948,7 @@ impl View {
         let Some(&(p, s, e)) = self.matches.get(self.match_index) else {
             return;
         };
+        self.read_text(p);
         self.selection = Some(((p, s), (p, e)));
         self.current = p;
         self.page_field = (p + 1).to_string();
@@ -932,11 +998,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     };
     match id {
         _ if n == 0 => {}
-        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS => {
-            let side = match id {
-                CMD_PDF_CONTENTS => Side::Contents,
-                _ => Side::Comments,
-            };
+        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS | CMD_PDF_THUMBNAILS => {
+            let side = Side::of_command(id);
             let open = Pdfs::side_open(app.pdfs.sidebar, v);
             app.pdfs.sidebar = Some(!open || app.pdfs.side != side);
             app.pdfs.side = side;
@@ -1150,6 +1213,16 @@ pub fn sidebar_setting(app: &App) -> &'static str {
     }
 }
 
+/// What that panel shows, for the settings: "contents", "comments" or
+/// "thumbnails".
+pub fn side_setting(app: &App) -> &'static str {
+    app.pdfs.side.name()
+}
+
+pub fn set_side(app: &mut App, name: &str) {
+    app.pdfs.side = Side::named(name);
+}
+
 /// The Notepad++ command `id` as the PDF viewer has it, when the active
 /// tab shows a PDF: Find, Copy, Select All, Go To, Zoom.
 pub fn translate(app: &App, id: i32) -> Option<i32> {
@@ -1176,11 +1249,8 @@ pub fn checked(app: &App, id: i32) -> bool {
             .tabs
             .get(app.active)
             .is_some_and(|t| app.pdfs.as_text.contains(&t.id)),
-        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS => {
-            let side = match id {
-                CMD_PDF_CONTENTS => Side::Contents,
-                _ => Side::Comments,
-            };
+        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS | CMD_PDF_THUMBNAILS => {
+            let side = Side::of_command(id);
             active(app)
                 && app.pdfs.side == side
                 && app
@@ -1202,6 +1272,7 @@ pub fn frame(app: &mut App) {
     app.pdfs.views.retain(|id, _| ids.contains(id));
     app.pdfs.opening.retain(|id, _| ids.contains(id));
     app.pdfs.as_text.retain(|id| ids.contains(id));
+    app.pdfs.views.values_mut().for_each(|v| v.thumbs.tidy());
 }
 
 /// Asks for page `i` drawn at `scale`.
@@ -1350,7 +1421,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         // (looked for again)
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
     }
-    let Some(v) = app.pdfs.views.get_mut(&tab_id) else {
+    let view = app.pdfs.views.get_mut(&tab_id);
+    let Some(v) = view.filter(|v| v.closed.is_none()) else {
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
@@ -1391,6 +1463,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         match side::show(ui, v, &mut app.pdfs.side, rect, &t, tab_id) {
             Some(Picked::Goal(g)) => did.goal = Some(g),
             Some(Picked::Note(page, id)) => v.show_note(page, id),
+            Some(Picked::Page(page)) => v.go_to_page(page),
             None => {}
         }
     }
@@ -1413,7 +1486,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 Some((info, title)) => {
                     if ui
                         .selectable_label(sidebar, "Contents")
-                        .on_hover_text("Table of contents and list of comments")
+                        .on_hover_text("Table of contents, list of comments and page thumbnails")
                         .clicked()
                     {
                         app.pdfs.sidebar = Some(!sidebar);
@@ -1884,6 +1957,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         });
     });
     v.scroll = out.state.clamped_offset();
+    // the small pictures come after the pages
+    if let (true, Ok(doc)) = (v.pending.is_empty(), &v.doc) {
+        v.thumbs.draw(&ctx, doc);
+    }
 
     if let Some(a) = drag_from {
         v.selection = Some((a, a));

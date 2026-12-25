@@ -95,6 +95,21 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let Some(mut view) = app.logs.views.remove(&tab_id) else {
         return;
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    if !view.wake_soon(ui.ctx()) {
+        let full = ui.available_rect_before_wrap();
+        ui.allocate_rect(full, Sense::hover());
+        ui.painter().rect_filled(full, 0.0, app.theme.bg);
+        ui.painter().text(
+            full.center(),
+            egui::Align2::CENTER_CENTER,
+            "Opening the log…",
+            FontId::proportional(14.0),
+            app.theme.dim_text,
+        );
+        app.logs.views.insert(tab_id, view);
+        return;
+    }
     let is_active = active_doc(app) == index;
     let active_tab = app.active.min(app.tabs.len() - 1);
     let take_focus = is_active && std::mem::take(&mut app.tabs[active_tab].view.focus);

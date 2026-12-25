@@ -1,6 +1,7 @@
 //! Icon themes of zedex extensions (`icon_themes/*.json`): file and folder
 //! icons, looked up the way zedex's `file_icons` crate does.
 
+use crate::icon_types;
 use crate::theme::Appearance;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -16,8 +17,26 @@ struct FamilyJson {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 struct DirectoryIcons {
-    collapsed: Option<String>,
-    expanded: Option<String>,
+    collapsed: Option<IconPath>,
+    expanded: Option<IconPath>,
+}
+
+/// A path, also when it is written as that of a file icon is
+/// (`{"path": "..."}`), which some themes do.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum IconPath {
+    Plain(String),
+    Definition(IconDefinition),
+}
+
+impl IconPath {
+    fn path(&self) -> &str {
+        match self {
+            IconPath::Plain(p) => p,
+            IconPath::Definition(d) => &d.path,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -63,6 +82,45 @@ pub struct IconTheme {
     pub file_stems: HashMap<String, String>,
     pub file_suffixes: HashMap<String, String>,
     pub file_icons: HashMap<String, PathBuf>,
+    /// The stems and suffixes in lower case, for names written otherwise
+    /// (README.MD, dockerfile).
+    folded: HashMap<String, String>,
+}
+
+/// The types of files a theme knows: zedex's own, and the theme's over them.
+fn types(own: &[(&str, &[&str])], theme: HashMap<String, String>) -> HashMap<String, String> {
+    let mut all: HashMap<String, String> = own
+        .iter()
+        .flat_map(|(typ, files)| files.iter().map(|f| (f.to_string(), typ.to_string())))
+        .collect();
+    all.extend(theme);
+    all
+}
+
+/// The same with the names in lower case. One that is written in lower case
+/// already goes before the others.
+fn folded(
+    suffixes: &HashMap<String, String>,
+    stems: &HashMap<String, String>,
+) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for map in [suffixes, stems] {
+        let mut names: Vec<_> = map.iter().collect();
+        names.sort();
+        out.extend(
+            names
+                .into_iter()
+                .map(|(k, v)| (k.to_lowercase(), v.clone())),
+        );
+    }
+    out
+}
+
+/// The words of a theme's name.
+fn words(name: &str) -> impl Iterator<Item = String> + '_ {
+    name.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
 }
 
 /// An icon path of the theme, inside the extension `dir`.
@@ -80,8 +138,8 @@ impl IconThemeFamily {
         let f: FamilyJson = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let pair = |d: &DirectoryIcons| {
             (
-                d.collapsed.as_deref().and_then(|p| resolve(dir, p)),
-                d.expanded.as_deref().and_then(|p| resolve(dir, p)),
+                d.collapsed.as_ref().and_then(|p| resolve(dir, p.path())),
+                d.expanded.as_ref().and_then(|p| resolve(dir, p.path())),
             )
         };
         Ok(IconThemeFamily {
@@ -90,7 +148,13 @@ impl IconThemeFamily {
             themes: f
                 .themes
                 .into_iter()
+                .map(|mut t| {
+                    t.file_stems = types(icon_types::STEMS, t.file_stems);
+                    t.file_suffixes = types(icon_types::SUFFIXES, t.file_suffixes);
+                    t
+                })
                 .map(|t| IconTheme {
+                    folded: folded(&t.file_suffixes, &t.file_stems),
                     name: t.name,
                     appearance: match t.appearance.as_deref() {
                         Some("light") => Some(Appearance::Light),
@@ -122,16 +186,46 @@ impl IconTheme {
         self.file_icons.get(typ).map(PathBuf::as_path)
     }
 
+    /// The mode the theme is made for. Its name goes first: some themes
+    /// call their light half dark.
+    pub fn shown_for(&self) -> Option<Appearance> {
+        let mut named = words(&self.name).filter_map(|w| match w.as_str() {
+            "light" => Some(Appearance::Light),
+            "dark" => Some(Appearance::Dark),
+            _ => None,
+        });
+        named.next().or(self.appearance)
+    }
+
+    /// How much the name is like another one: the words of it that are in
+    /// both, less those that are not.
+    pub(crate) fn alike(&self, other: &str) -> i32 {
+        let other: Vec<String> = words(other).collect();
+        words(&self.name)
+            .map(|w| if other.contains(&w) { 1 } else { -1 })
+            .sum()
+    }
+
     /// The icon of a file, as zedex's `FileIcons::get_icon` finds it: the
     /// whole name, then each suffix after a dot, the first part of the
-    /// name, the extension, and last the `default` icon.
+    /// name, the extension; then the same with upper and lower case alike,
+    /// and last the `default` icon.
     pub fn file_icon(&self, path: &Path) -> Option<&Path> {
-        let by = |key: &str| {
+        self.find_icon(path, |key| {
             self.file_stems
                 .get(key)
                 .or_else(|| self.file_suffixes.get(key))
-                .and_then(|typ| self.icon_for_type(typ))
-        };
+        })
+        .or_else(|| self.find_icon(path, |key| self.folded.get(&key.to_lowercase())))
+        .or_else(|| self.icon_for_type("default"))
+    }
+
+    fn find_icon<'a>(
+        &'a self,
+        path: &Path,
+        typ: impl Fn(&str) -> Option<&'a String>,
+    ) -> Option<&'a Path> {
+        let by = |key: &str| typ(key).and_then(|typ| self.icon_for_type(typ));
         if let Some(mut name) = path.file_name().and_then(|n| n.to_str()) {
             if let Some(p) = by(name) {
                 return Some(p);
@@ -151,7 +245,7 @@ impl IconTheme {
         if let Some(p) = path.extension().and_then(|e| e.to_str()).and_then(by) {
             return Some(p);
         }
-        self.icon_for_type("default")
+        None
     }
 
     /// The icon of a folder: its own by name, or the theme's folder icon.
@@ -166,7 +260,11 @@ impl IconTheme {
         }
         path.file_name()
             .and_then(|n| n.to_str())
-            .and_then(|n| self.named_folders.get(n.trim()))
+            .map(str::trim)
+            .and_then(|n| {
+                let folders = &self.named_folders;
+                folders.get(n).or_else(|| folders.get(&n.to_lowercase()))
+            })
             .and_then(|p| pick(p, expanded))
             .or_else(|| pick(&self.folder, expanded))
     }
@@ -195,6 +293,28 @@ mod tests {
       }]
     }"#;
 
+    /// Many themes only have the icons, and count on zedex to know the files.
+    #[test]
+    fn a_theme_without_file_types() {
+        let json = r#"{"name": "T", "themes": [{"name": "T", "appearance": "dark",
+          "directory_icons": {"collapsed": {"path": "./f.svg"}, "expanded": null},
+          "file_suffixes": {"yml": "mine"},
+          "file_icons": {"python": {"path": "p.svg"}, "docker": {"path": "d.svg"},
+            "yaml": {"path": "y.svg"}, "mine": {"path": "m.svg"}}}]}"#;
+        let dir = Path::new("/ext");
+        let t = IconThemeFamily::parse(json, dir).unwrap().themes.remove(0);
+        let icon = |p: &str| t.file_icon(Path::new(p)).map(|p| p.to_path_buf());
+        assert_eq!(icon("a.py"), Some(dir.join("p.svg")));
+        assert_eq!(icon("Dockerfile"), Some(dir.join("d.svg")));
+        assert_eq!(icon("a.yaml"), Some(dir.join("y.svg")));
+        // the theme's own come first
+        assert_eq!(icon("a.yml"), Some(dir.join("m.svg")));
+        // no icon for the type, and no `default`
+        assert_eq!(icon("a.rs"), None);
+        let folder = t.folder_icon(Path::new("/x"), true);
+        assert_eq!(folder, Some(dir.join("f.svg").as_path()));
+    }
+
     #[test]
     fn icons_are_found_like_zedex_finds_them() {
         let dir = Path::new("/ext");
@@ -207,6 +327,8 @@ mod tests {
         assert_eq!(icon("Makefile"), Some(dir.join("icons/make.svg")));
         assert_eq!(icon("a.tar.gz"), Some(dir.join("icons/zip.svg")));
         assert_eq!(icon("x.d.ts"), Some(dir.join("icons/dts.svg")));
+        assert_eq!(icon("MAIN.RS"), Some(dir.join("icons/rust.svg")));
+        assert_eq!(icon("makefile"), Some(dir.join("icons/make.svg")));
         assert_eq!(icon("notes.txt"), Some(dir.join("icons/file.svg")));
         // paths that leave the extension are dropped
         assert!(!t.file_icons.contains_key("evil"));

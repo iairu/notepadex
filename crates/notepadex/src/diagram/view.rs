@@ -2,6 +2,7 @@
 
 use super::shelf::Make;
 use super::*;
+use crate::scroll_menu::UiExt as _;
 use crate::theme::Theme;
 use crate::tint::Tint;
 use egui::{pos2, vec2, Color32, Key, Modifiers, Painter, Pos2, Rect, Sense, Stroke, Ui, Vec2};
@@ -2133,8 +2134,8 @@ fn toolbar(
                 ui.menu_button("More", |ui| {
                     if tiny {
                         ui.add_enabled_ui(read, |ui| {
-                            ui.menu_button("Insert", |ui| insert_menu(ui, after));
-                            ui.menu_button("Export", |ui| export_menu(ui, after));
+                            ui.scroll_menu_button("Insert", |ui| insert_menu(ui, after));
+                            ui.scroll_menu_button("Export", |ui| export_menu(ui, after));
                             after.extend(crate::redraw::button(ui, format_of(view)));
                         });
                         entries.push(("Find", "Find text (Ctrl+F)", CMD_FIND, false));
@@ -2295,7 +2296,7 @@ fn menu(
         entry(ui, some && n > 1, "Group (Ctrl+G)", CMD_GROUP);
         entry(ui, some && grouped, "Ungroup (Ctrl+Shift+G)", CMD_UNGROUP);
         ui.add_enabled_ui(some && n > 1, |ui| {
-            ui.menu_button("Align", |ui| {
+            ui.scroll_menu_button("Align", |ui| {
                 for (i, (name, _)) in LINES.iter().enumerate() {
                     entry(ui, true, name, CMD_LINE_UP + i as i32);
                 }
@@ -2308,7 +2309,7 @@ fn menu(
         let layers = m.map_or(Vec::new(), |m| m.layers());
         if layers.len() > 1 {
             ui.add_enabled_ui(some, |ui| {
-                ui.menu_button("Move to Layer", |ui| {
+                ui.scroll_menu_button("Move to Layer", |ui| {
                     for (i, layer) in layers.iter().enumerate().rev() {
                         if ui.button(&layer.name).clicked() {
                             *to_layer = Some(i);
@@ -2334,7 +2335,7 @@ fn menu(
         entry(ui, can_edit && locked, "Unlock Everything", CMD_UNLOCK_ALL);
     }
     ui.separator();
-    ui.menu_button("Export", |ui| export_menu(ui, after));
+    ui.scroll_menu_button("Export", |ui| export_menu(ui, after));
     after.extend(crate::redraw::button(ui, format_of(view)));
 }
 

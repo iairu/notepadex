@@ -121,6 +121,7 @@ impl Bundle {
             b.extensions.theme = choices.theme.clone();
             b.extensions.built_in = choices.built_in;
             b.extensions.icon_theme = choices.icon_theme.clone();
+            b.extensions.icon_theme_fixed = choices.icon_theme_fixed;
             // the picked theme, when it is a file of the user's own, and the
             // changes made to the extension theme
             let picked = b.files.get(crate::syntax::CHOICE_FILE).cloned();
@@ -156,6 +157,7 @@ impl Bundle {
                 "theme": self.extensions.theme,
                 "builtInTheme": self.extensions.built_in,
                 "iconTheme": self.extensions.icon_theme,
+                "iconThemeFixed": self.extensions.icon_theme_fixed,
                 "installed": installed,
             },
             "themes": self.themes,
@@ -235,6 +237,7 @@ impl Bundle {
                 theme: ext.get("theme").and_then(text_of),
                 built_in: ext.get("builtInTheme").and_then(Value::as_bool) == Some(true),
                 icon_theme: ext.get("iconTheme").and_then(text_of),
+                icon_theme_fixed: ext.get("iconThemeFixed").and_then(Value::as_bool) == Some(true),
             },
             installed: list("installed")
                 .filter_map(|e| {
