@@ -2242,6 +2242,7 @@ fn show_editor(
         col: char_w,
         advance,
     };
+    let font_h = row_h;
     let natural_h = row_h.ceil();
     let row_h = s.font_style.row(row_h);
     // Preferences > Fonts > Line height: the text in the middle of its row
@@ -2703,12 +2704,19 @@ fn show_editor(
             }
             let (kind, text) = (l.blocks.kind(line), doc.line_text(line));
             let scale = crate::live_markdown::raw_scale(kind, &text, view.wrap_cols, tab);
-            (scale > 1.0).then(|| LiveBand {
+            if scale <= 1.0 {
+                return None;
+            }
+            let big = FontId::new(font.size * scale, font.family.clone());
+            let big_h = ui.fonts_mut(|f| f.row_height(&big));
+            Some(LiveBand {
                 line,
                 row: lay.row_of_line(line),
                 scale,
-                // in the middle of its two rows, as it is shown rendered
-                dy: ((2.0 - scale) * row_h / 2.0).max(0.0),
+                // its text in the middle of its two rows, on the very pixel
+                // where it is shown rendered (live_markdown::paint)
+                dy: ((2.0 * row_h - big_h) / 2.0 - lead).max(0.0),
+                font_h: big_h,
             })
         });
     let live_font = FontId::new(
@@ -3605,6 +3613,15 @@ fn show_editor(
                 Some(_) => (&live_font, live_grid),
                 None => (&font, grid),
             };
+            // one height for all of the text: an emoji or a bold word of
+            // another font does not push the rest of its row down
+            let font_h = band.map_or(font_h, |b| b.font_h);
+            let level = |mut job: egui::text::LayoutJob| {
+                for s in &mut job.sections {
+                    s.format.line_height = Some(font_h);
+                }
+                job
+            };
 
             // where the next row of the line starts (offset and column)
             let mut next_row = (0, 0);
@@ -3703,7 +3720,9 @@ fn show_editor(
                         x: origin.x + text_left,
                         y: origin.y + line_row as f32 * row_h,
                         rows: segs + live_blocks.as_ref().is_some_and(|b| b.is_tall(line)) as usize,
+                        row: line_row,
                         row_h,
+                        lead,
                         char_w,
                         font,
                         fg: k.fg,
@@ -4049,7 +4068,7 @@ fn show_editor(
                         font,
                         None,
                     );
-                    let galley = painter.layout_job(job);
+                    let galley = painter.layout_job(level(job));
                     // mirrored as a whole below: placed so that its right
                     // edge lands on the left of the row's columns
                     let at = if rtl {
@@ -4079,7 +4098,7 @@ fn show_editor(
                             font,
                             None,
                         );
-                        let again = painter.layout_job(job);
+                        let again = painter.layout_job(level(job));
                         painter.galley(pos2(at + 0.6, y + lead), again, k.fg);
                     }
                     // Apply custom color to selected text foreground: the
@@ -4095,7 +4114,7 @@ fn show_editor(
                             font,
                             Some(k.selected_fg),
                         );
-                        let galley = painter.layout_job(job);
+                        let galley = painter.layout_job(level(job));
                         for r in &selected {
                             let over = painter.with_clip_rect(r.intersect(clip));
                             over.rect_filled(*r, 0.0, k.selection);
@@ -4517,7 +4536,9 @@ fn show_editor(
                     x: origin.x + text_left,
                     y: origin.y + top as f32 * row_h,
                     rows: n + !raw as usize,
+                    row: top,
                     row_h,
+                    lead,
                     char_w,
                     font: &font,
                     fg: k.fg,
@@ -5864,6 +5885,8 @@ struct LiveBand {
     scale: f32,
     /// The room above it, in its two rows.
     dy: f32,
+    /// The height of its font.
+    font_h: f32,
 }
 
 /// The widths of the grid the text is drawn on.
