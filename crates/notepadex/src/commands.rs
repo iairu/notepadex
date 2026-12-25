@@ -230,6 +230,11 @@ impl App {
             crate::profiles::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::backup::handles(id) {
+            crate::backup::run(self, ctx, id);
+            return;
+        }
         if crate::nexplugins::handles(id) {
             crate::nexplugins::run(self, ctx, id);
             return;

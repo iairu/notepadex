@@ -16,6 +16,8 @@ mod app;
 mod appimage;
 mod autocomplete;
 mod autoscroll;
+#[cfg(not(target_arch = "wasm32"))]
+mod backup;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
@@ -320,6 +322,9 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // a backup to restore (Settings > Restore a Backup...): before anything
+    // reads what it replaces
+    backup::restore::at_start();
     // the last start failed: how to start this time
     if safe_start::begin(&mut launch) {
         return Ok(());

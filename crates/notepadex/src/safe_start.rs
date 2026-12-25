@@ -300,6 +300,14 @@ pub fn leaving(app: &App) -> bool {
     app.safe_start.next.is_some()
 }
 
+/// NotepadEX quits, asking about what is not saved as always, and starts
+/// again.
+pub fn restart(app: &mut App) {
+    app.safe_start.next = Some((Next::Normally, false));
+    app.pending_commands
+        .push(crate::resources::cmd::IDM_FILE_EXIT);
+}
+
 /// Once the window is made.
 pub fn startup(app: &mut App, ctx: &egui::Context) {
     if !on() {

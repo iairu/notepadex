@@ -514,6 +514,11 @@ fn open_read(app: &mut App, mut read: Read) -> Option<u64> {
         }
         // a password-protected file asks for its password first
         What::Locked(bytes) => {
+            #[cfg(not(target_arch = "wasm32"))]
+            if crate::backup::is_backup(&path) {
+                crate::backup::open(app, path);
+                return None;
+            }
             crate::encryption::queue(app, path, bytes);
             return None;
         }

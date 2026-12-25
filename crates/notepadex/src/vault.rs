@@ -44,7 +44,7 @@ pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn from_hex<const N: usize>(text: &str) -> Option<[u8; N]> {
+pub fn from_hex<const N: usize>(text: &str) -> Option<[u8; N]> {
     let text = text.trim();
     if text.len() != 2 * N || !text.is_ascii() {
         return None;
@@ -146,10 +146,25 @@ static KEYS: Mutex<Option<Keys>> = Mutex::new(None);
 
 impl Keys {
     fn get(&mut self, id: KeyId) -> Option<Key> {
-        *self
-            .known
-            .entry(id)
-            .or_insert_with(|| from_hex(&read_secret(&account(&id))?))
+        *self.known.entry(id).or_insert_with(|| {
+            let kept = read_note(&account(&id)).and_then(|t| from_hex(&t));
+            kept.or_else(|| from_hex(&read_secret(&account(&id))?))
+        })
+    }
+
+    /// Keeps a key of another computer: in the credential store, or where
+    /// nothing is encrypted anyway in a file only the user can read.
+    fn keep(&mut self, id: KeyId, key: Key) -> bool {
+        if self.get(id) == Some(key) {
+            return true;
+        }
+        let kept = (!stays_plain()
+            && store_secret(&account(&id), &hex(&key), "NotepadEX unsaved text"))
+            || write_note(&account(&id), &hex(&key)).is_ok();
+        if kept {
+            self.known.insert(id, Some(key));
+        }
+        kept
     }
 
     fn current(&mut self) -> Option<(KeyId, Key)> {
@@ -192,10 +207,32 @@ pub enum Opened {
     Damaged,
 }
 
+/// Nothing is encrypted in this run: a settings folder chosen with
+/// `-settingsDir`, and the tests.
+fn stays_plain() -> bool {
+    cfg!(test) || std::env::var_os("NOTEPADEX_CONFIG_DIR").is_some_and(|d| !d.is_empty())
+}
+
+/// The key `id`, for a backup that is to open on another computer.
+pub fn export_key(id: KeyId) -> Option<Key> {
+    keys(|k| k.get(id))
+}
+
+/// Keeps a key from the backup of another computer. The key that new content
+/// is sealed with stays the one it was.
+pub fn import_key(id: KeyId, key: Key) -> bool {
+    keys(|k| k.keep(id, key))
+}
+
+/// The keys are read again, as after a start.
+#[cfg(test)]
+pub fn forget() {
+    *KEYS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 /// The content sealed; none when it has to be stored as it is.
 pub fn seal(content: &[u8]) -> Option<Vec<u8>> {
-    let chosen = std::env::var_os("NOTEPADEX_CONFIG_DIR").is_some_and(|d| !d.is_empty());
-    if cfg!(test) || chosen {
+    if stays_plain() {
         return None;
     }
     let (id, key) = keys(|k| k.current())?;
