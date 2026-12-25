@@ -1,8 +1,7 @@
 //! The settings, the folders in use, the panel's search and the agent's.
 
-use super::embed::{self, Embedder};
+use super::embed::{self, Embedder, Host};
 use super::folder::{self, Answer, Folder};
-use crate::agent::providers::Provider;
 use crate::app::App;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -29,7 +28,7 @@ const SCOPE_EVERY: Duration = Duration::from_secs(2);
 /// in the one shared between computers: the consent is for this one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
-    pub provider: Provider,
+    pub host: Host,
     /// Empty: the first embedding model Ollama has.
     pub model: String,
     /// The notes folder is searched besides the workspace folders.
@@ -44,7 +43,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            provider: Provider::Ollama,
+            host: Host::OLLAMA,
             model: String::new(),
             notes: true,
             agent: true,
@@ -57,7 +56,7 @@ impl Settings {
     pub fn from_json(v: &Value) -> Settings {
         let d = Settings::default();
         Settings {
-            provider: Provider::from_id(v["provider"].as_str().unwrap_or_default()),
+            host: Host::from_id(v["provider"].as_str().unwrap_or_default()),
             model: v["model"].as_str().unwrap_or_default().to_string(),
             notes: v["notes"].as_bool().unwrap_or(d.notes),
             agent: v["agent"].as_bool().unwrap_or(d.agent),
@@ -72,7 +71,7 @@ impl Settings {
 
     pub fn to_json(&self) -> Value {
         json!({
-            "provider": self.provider.id(),
+            "provider": self.host.id(),
             "model": self.model,
             "notes": self.notes,
             "agent": self.agent,
@@ -183,7 +182,7 @@ impl Semantic {
         let url = self.url.clone();
         let s = self.settings();
         (!s.model.is_empty()).then(|| Embedder {
-            provider: s.provider,
+            host: s.host,
             url,
             model: s.model.clone(),
         })
@@ -214,12 +213,17 @@ impl Semantic {
         self.scope_at = None;
     }
 
-    pub fn choose(&mut self, provider: Provider, model: &str) {
+    pub fn choose(&mut self, host: Host, model: &str) {
         let s = self.settings();
-        (s.provider, s.model) = (provider, model.to_string());
+        (s.host, s.model) = (host, model.to_string());
         self.store_settings();
         self.answer = None;
         self.looked = None;
+    }
+
+    /// The model inside NotepadEX was downloaded: it is the one to use.
+    pub fn built_in_ready(&mut self) {
+        self.choose(Host::BuiltIn, embed::BUILT_IN.id);
     }
 
     pub fn download(&mut self, ctx: &egui::Context, model: &str) {
@@ -381,7 +385,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                     .find(|m| m.starts_with("embeddinggemma"))
                     .or(models.first());
                 if let Some(m) = first {
-                    s.choose(Provider::Ollama, m);
+                    s.choose(Host::OLLAMA, m);
                 }
             }
         }
@@ -391,7 +395,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let model = s.pull.take().map(|p| p.model).unwrap_or_default();
         match r {
             Ok(()) => {
-                s.choose(Provider::Ollama, &model);
+                s.choose(Host::OLLAMA, &model);
                 s.refresh_models(ctx);
             }
             Err(e) => s.pull_error = Some(e),
@@ -543,10 +547,11 @@ fn for_agent(a: &Answer, roots: &[PathBuf]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::agent::providers::Provider;
 
-    fn embedder(provider: Provider, url: &str) -> Embedder {
+    fn embedder(host: Host, url: &str) -> Embedder {
         Embedder {
-            provider,
+            host,
             url: url.into(),
             model: "m".into(),
         }
@@ -555,9 +560,9 @@ mod tests {
     #[test]
     fn consent_is_for_a_folder_and_a_place() {
         let mut s = Settings::default();
-        let here = embedder(Provider::Ollama, "http://127.0.0.1:11434");
-        let there = embedder(Provider::Ollama, "http://192.168.1.20:11434");
-        let hosted = embedder(Provider::OpenAi, "");
+        let here = embedder(Host::OLLAMA, "http://127.0.0.1:11434");
+        let there = embedder(Host::OLLAMA, "http://192.168.1.20:11434");
+        let hosted = embedder(Host::At(Provider::OpenAi), "");
         let (a, b) = (Path::new("/a"), Path::new("/b"));
         assert!(!s.allows(a, &here));
         s.allow(a, &here);

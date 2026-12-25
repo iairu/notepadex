@@ -174,6 +174,8 @@ mod notes;
 mod notes_graph;
 mod npp;
 mod ocr;
+#[cfg(not(target_arch = "wasm32"))]
+mod offline;
 mod opening;
 mod os_window;
 #[cfg(not(target_arch = "wasm32"))]
