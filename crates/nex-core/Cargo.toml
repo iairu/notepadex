@@ -14,10 +14,10 @@ chardetng = "1.0"
 
 # The zedex editing core (iairu/zedex, the Zed fork): the SumTree rope and the
 # CRDT text buffer with anchors, transactions and undo history.
-text = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
+text = { git = "https://github.com/iairu/zedex", rev = "da9069330956c8d5a13b8b4c1be46c3d30a01dfb" }
 # The version vectors of that buffer (real-time collaboration, nex-collab).
-sum_tree = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
-clock = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
+sum_tree = { git = "https://github.com/iairu/zedex", rev = "da9069330956c8d5a13b8b4c1be46c3d30a01dfb" }
+clock = { git = "https://github.com/iairu/zedex", rev = "da9069330956c8d5a13b8b4c1be46c3d30a01dfb" }
 
 # Password-protected files: the age format (age-encryption.org/v1) with a
 # passphrase (scrypt), written in nex-core so that the web app gets it too

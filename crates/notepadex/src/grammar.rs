@@ -687,6 +687,7 @@ pub fn prepare(
         doc.revision(),
         doc.lineage(),
         syntax.trees(tab.id),
+        syntax.loaded(),
         language.name,
         s.comments,
         first,

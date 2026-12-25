@@ -35,6 +35,34 @@ pub const SHORT: usize = 32 << 10;
 /// than a part of a long one.
 pub const LONG: usize = 256 << 10;
 
+/// An edit that reaches over this many bytes of a long text (Replace All,
+/// or its undo) leaves nothing of the tree to go on from, and moving the
+/// tree along takes as long as a parse. The text is parsed anew then.
+#[cfg(not(target_arch = "wasm32"))]
+const WIDE: usize = 128 << 10;
+
+/// Drops `what` on another thread: the tree or the outline of a long text
+/// is so many pieces that this takes longer than a frame.
+pub fn drop_behind<T: Send + 'static>(what: T) {
+    #[cfg(target_arch = "wasm32")]
+    drop(what);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::sync::mpsc::{channel, Sender};
+        type Waste = Box<dyn std::any::Any + Send>;
+        static WASTE: std::sync::OnceLock<Sender<Waste>> = std::sync::OnceLock::new();
+        let waste = WASTE.get_or_init(|| {
+            let (send, waste) = channel::<Waste>();
+            // without the thread it is dropped here: nobody receives it
+            let _ = std::thread::Builder::new()
+                .name("drop".into())
+                .spawn(move || waste.into_iter().for_each(drop));
+            send
+        });
+        let _ = waste.send(Box::new(what));
+    }
+}
+
 /// An injected language and its tree.
 type Injected = (Arc<HighlightConfig>, Tree);
 /// The language and the range (bytes of the document) of an injection.
@@ -183,10 +211,15 @@ impl DocSyntax {
                 self.parser = parser;
             }
             if let Some(mut tree) = tree {
+                if edits.iter().any(|e| self.is_wide(e)) {
+                    drop_behind((tree, self.tree.take()));
+                    self.parse();
+                    return;
+                }
                 for e in &edits {
                     tree.edit(e);
                 }
-                self.tree = Some(tree);
+                drop_behind(self.tree.replace(tree));
                 self.trees += 1;
                 if !edits.is_empty() {
                     self.parse();
@@ -314,13 +347,23 @@ impl DocSyntax {
     }
 
     /// [`set_text`](Self::set_text), but the first tree of a long text is
-    /// made in the background: see [`beginning`](Self::beginning).
+    /// made in the background: see [`beginning`](Self::beginning). So are
+    /// the later ones, as after an [`edit`](Self::edit).
     pub fn begin(&mut self, text: String) {
         #[cfg(not(target_arch = "wasm32"))]
-        if text.len() >= LONG && self.tree.is_none() && !self.pending() {
-            self.text = Arc::new(text);
-            let _ = self.parser.set_language(&self.config.language);
-            self.parse_behind();
+        if text.len() >= LONG {
+            self.poll();
+            if self.tree.is_some() || self.pending() {
+                if text != *self.text {
+                    let edit = diff(&self.text, &text);
+                    self.text = Arc::new(text);
+                    self.edited(&edit);
+                    self.parse();
+                }
+            } else {
+                self.text = Arc::new(text);
+                self.parse();
+            }
             return;
         }
         self.set_text(text);
@@ -353,8 +396,19 @@ impl DocSyntax {
         true
     }
 
-    /// Moves the trees along with an edit of the text.
+    /// See [`WIDE`].
+    #[cfg(not(target_arch = "wasm32"))]
+    fn is_wide(&self, edit: &InputEdit) -> bool {
+        self.text.len() >= LONG && edit.old_end_byte - edit.start_byte >= WIDE
+    }
+
+    /// Moves the trees along with an edit of the text, which is made
+    /// already.
     fn edited(&mut self, edit: &InputEdit) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.is_wide(edit) {
+            drop_behind(self.tree.take());
+        }
         if let Some(tree) = &mut self.tree {
             tree.edit(edit);
         }
@@ -400,7 +454,7 @@ impl DocSyntax {
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if self.text.len() >= SHORT && self.tree.is_some() {
+        if self.text.len() >= LONG || (self.text.len() >= SHORT && self.tree.is_some()) {
             let _ = self.parser.set_language(&self.config.language);
             self.parse_behind();
             return;
@@ -450,6 +504,7 @@ impl DocSyntax {
     }
 
     /// The [`highlights`](Self::highlights) there are without waiting for
+    /// the grammar of an injection (see [`Registry::loaded`]), nor for
     /// a long injection (a code block that is not closed takes all that is
     /// after it): that is parsed in the background, and is another of the
     /// [`trees`](Self::trees) when done. Whether nothing is missing.
@@ -481,11 +536,17 @@ impl DocSyntax {
         let mut whole = true;
         let spans = spans_of(&config, &tree, &text, range, keep, &mut |place, text| {
             if !self.injected.contains_key(place) {
-                if !wait && self.inject_behind(registry, place, text) {
+                // asked for again when its grammar has loaded
+                let Ok(config) = registry.injected(&place.0, wait) else {
+                    whole = false;
+                    return None;
+                };
+                self.languages.insert(place.0.clone(), config.clone());
+                if !wait && self.inject_behind(&config, place, text) {
                     whole = false;
                     return None;
                 }
-                let parsed = self.parse_injection(registry, &place.0, text);
+                let parsed = config.and_then(|c| self.parse_injection(registry, c, text));
                 self.injected.insert(place.clone(), parsed);
             }
             self.injected.get(place).cloned().flatten()
@@ -497,15 +558,18 @@ impl DocSyntax {
     /// already. False when it is to be parsed at once: it is short, or its
     /// language is none or one of an extension.
     #[allow(unused_variables)]
-    fn inject_behind(&mut self, registry: &mut Registry, place: &Place, text: &str) -> bool {
+    fn inject_behind(
+        &mut self,
+        config: &Option<Arc<HighlightConfig>>,
+        place: &Place,
+        text: &str,
+    ) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
         if text.len() >= SHORT {
             if self.injecting.iter().any(|i| i.place == *place) {
                 return true;
             }
-            let config = registry.by_name(&place.0);
-            self.languages.insert(place.0.clone(), config.clone());
-            let Some(config) = config.filter(|c| !c.wasm) else {
+            let Some(config) = config.clone().filter(|c| !c.wasm) else {
                 return false;
             };
             let (send, done) = std::sync::mpsc::channel();
@@ -614,12 +678,9 @@ impl DocSyntax {
     fn parse_injection(
         &mut self,
         registry: &mut Registry,
-        lang: &str,
+        config: Arc<HighlightConfig>,
         text: &str,
     ) -> Option<Injected> {
-        let config = registry.by_name(lang);
-        self.languages.insert(lang.to_string(), config.clone());
-        let config = config?;
         let mut parser = if config.wasm {
             registry.parser(&config)
         } else {

@@ -293,8 +293,22 @@ impl Document {
     /// step is open. `typing` goes on in the last undo step, which is only
     /// cut in two when it has grown very long.
     pub(super) fn settle_if_heavy(&mut self, typing: bool) {
+        if self.is_heavy(typing) {
+            self.settle();
+        }
+    }
+
+    /// The same right before an edit, after which nothing can be redone:
+    /// the steps that could are not settled, only dropped.
+    pub(super) fn settle_before_edit(&mut self, typing: bool) {
+        if self.is_heavy(typing) {
+            self.settle_and(false);
+        }
+    }
+
+    fn is_heavy(&self, typing: bool) -> bool {
         if self.open_groups > 0 {
-            return;
+            return false;
         }
         let (limit, mut at) = self.settled.limits();
         let steps =
@@ -307,13 +321,16 @@ impl Document {
             at = at.max(limit);
         }
         // (many marks take a while to move, so that is done less often)
-        if self.settled.weight >= at && self.settled.weight / ANCHOR_WEIGHT >= self.anchors() {
-            self.settle();
-        }
+        self.settled.weight >= at && self.settled.weight / ANCHOR_WEIGHT >= self.anchors()
     }
 
     /// Starts a new buffer over the same text, see the module.
     pub(super) fn settle(&mut self) {
+        self.settle_and(true);
+    }
+
+    /// `redo`: what was undone can still be done again.
+    fn settle_and(&mut self, redo: bool) {
         debug_assert_eq!(self.open_groups, 0);
         let now = self.buffer.snapshot().clone();
 
@@ -327,7 +344,7 @@ impl Document {
             let sel = self.steps.remove(&id);
             undone.push(Step::new(id, sel, patch, self.buffer.as_rope()));
         }
-        if waiting.is_some() {
+        if redo && waiting.is_some() {
             let mut found = false;
             while let Some((id, _)) = self.buffer.redo() {
                 let patch = edits.consume().into_inner().into_iter();
@@ -338,7 +355,7 @@ impl Document {
                 }
             }
         }
-        if !redone.is_empty() {
+        if !redo || !redone.is_empty() {
             self.settled.forget_redo();
         }
         let cost = |steps: &[Step]| steps.iter().map(Step::cost).sum::<usize>();
@@ -383,6 +400,7 @@ impl Document {
         let small = self.settled.weight <= at.saturating_mul(8);
         self.settled.before = small.then_some(now);
         self.settled.epoch += 1;
+        lock(&self.since).clear();
         self.settled.weight = 0;
         self.settled.remote = false;
     }
