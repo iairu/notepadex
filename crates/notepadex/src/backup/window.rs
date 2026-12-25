@@ -246,7 +246,8 @@ fn bar(ui: &mut Ui, what: &str, progress: &Progress) -> bool {
 fn left_out(app: &App) -> Vec<String> {
     let kept = app.session.persist && crate::file_prefs::snapshot_mode(app);
     let is_out = |t: &&crate::app::Tab| {
-        t.doc.is_dirty() && (!kept || t.doc.is_encrypted() || t.doc.is_outside())
+        let is_lost = t.doc.is_outside() && !crate::huge_view::kept::is_kept(app, t.id);
+        t.doc.is_dirty() && (!kept || t.doc.is_encrypted() || is_lost)
     };
     app.tabs.iter().filter(is_out).map(|t| t.name()).collect()
 }
@@ -407,6 +408,7 @@ fn start_back_up(app: &mut App, ctx: &egui::Context, w: &mut BackUp, dest: PathB
         w.error = Some("The open documents could not be stored, so they would be missing.".into());
         return;
     }
+    crate::huge_view::kept::flush(app);
     w.dest = dest.clone();
     let parts = w.parts.clone();
     let mut password = w.password.clone();

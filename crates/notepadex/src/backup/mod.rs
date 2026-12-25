@@ -161,9 +161,11 @@ impl Roots {
 /// What the settings folder has that is of the computer, not of the user:
 /// downloads, caches, locks, the link to the cloud (each device has its own),
 /// what was trusted here, and tools found here.
-const NOT_CARRIED: [&str; 27] = [
+const NOT_CARRIED: [&str; 29] = [
     "before-restore",
     "cloud",
+    "connections.jsonl",
+    "connections.old.jsonl",
     "crashes",
     "debug-adapters",
     "extension-permissions.json",

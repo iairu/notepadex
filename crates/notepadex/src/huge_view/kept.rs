@@ -570,6 +570,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// The unsaved changes of `tab` are in a file, or on their way to it.
+pub fn is_kept(app: &App, tab: u64) -> bool {
+    let mine = app.huge.kept.mine.get(&tab);
+    mine.is_some_and(|m| m.shared.how.load(Ordering::Acquire) == FINE)
+}
+
 /// Waits until the changes so far are on the disk.
 pub fn flush(app: &App) {
     app.huge.kept.sync();

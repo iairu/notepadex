@@ -17,6 +17,9 @@ another one. Both are in the desktop app only.
   the new computer, so copy the files to the same place there before you restart.
 - Unsaved changes to password-protected documents, and all unsaved changes when the session snapshot is off
   in Preferences > Backup. The window lists such documents.
+- Unsaved changes of huge files are in it, but they only fit the same file at the same path. If the file is not
+  there after the move they are kept until it is. If it is another version, what you typed opens as a document
+  of its own.
 - The link of Cloud Sync, trusted folders, permissions of extensions, and tools found on the computer.
 - Downloads: language servers, debug adapters, speech and OCR models, the index of Search by Meaning.
 - Tokens of GitHub Enterprise and self-hosted GitLab servers.

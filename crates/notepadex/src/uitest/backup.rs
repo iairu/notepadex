@@ -74,6 +74,19 @@ fn moves_everything() {
         let key_file = format!("text-key-{}", vault::hex(&id));
         vault::write_note(&key_file, &vault::hex(&key)).unwrap();
         put(at(&a, &format!("sessions/{ID}/{TEXT}.sealed")), &sealed);
+        // the changes of a huge file: their key is inside, sealed with another
+        let (id2, key2) = (*b"key no 2", [9u8; 32]);
+        let key_file2 = format!("text-key-{}", vault::hex(&id2));
+        vault::write_note(&key_file2, &vault::hex(&key2)).unwrap();
+        let mut edits = b"NEXEDIT1\0\0\0\0".to_vec();
+        assert_eq!(edits.len(), nex_session::store::EDITS_KEY);
+        edits.extend(seal::seal(&id2, &key2, &[3; 32]).unwrap());
+        put(at(&a, &format!("sessions/{ID}/{ID}.edits")), &edits);
+        put(
+            at(&a, &format!("sessions/{ID}/{ID}.edits.tmp")),
+            "cut short",
+        );
+        put(at(&a, "connections.jsonl"), "{}");
         let name = a.local.join("a.txt").display().to_string();
         let tabs = json!([{ "name": name, "untitled": "", "dirty": true, "text_file": TEXT }]);
         put(at(&a, &format!("sessions/{ID}.json")), session(ID, tabs));
@@ -87,7 +100,7 @@ fn moves_everything() {
             let parts = Part::ALL.into();
             archive::write(&a, &parts, &file, PASSWORD, &Progress::default()).unwrap();
             // on the other computer the key is not there
-            assert!(vault::remove_note(&key_file));
+            assert!(vault::remove_note(&key_file) && vault::remove_note(&key_file2));
             vault::forget();
             assert_eq!(vault::export_key(id), None);
             assert!(prepare(&b, &file, "another", &parts, &Progress::default()).is_err());
@@ -115,7 +128,13 @@ fn moves_everything() {
         // a plugin is replaced as a whole
         assert_eq!(read(at(&b, "wasm-plugins/one/plugin.wasm")), "wasm 2");
         assert!(!at(&b, "wasm-plugins/one/old-file").exists());
-        for not in ["sync.json", "trust.json", "lsp-servers", "extensions/work"] {
+        for not in [
+            "connections.jsonl",
+            "sync.json",
+            "trust.json",
+            "lsp-servers",
+            "extensions/work",
+        ] {
             assert!(!at(&b, not).exists(), "{not}");
         }
         // what was replaced is kept
@@ -133,6 +152,10 @@ fn moves_everything() {
             vault::Opened::Content(text) => assert_eq!(text, b"secret text"),
             _ => panic!("the text does not open"),
         }
+        let moved = at(&b, &format!("sessions/{ID}/{ID}.edits"));
+        assert_eq!(std::fs::read(&moved).unwrap(), edits);
+        assert_eq!(vault::export_key(id2), Some(key2));
+        assert!(!moved.with_extension("edits.tmp").exists());
     });
 }
 
