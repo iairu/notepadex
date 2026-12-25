@@ -207,6 +207,19 @@ pub const STORES: &[Store] = &[
         reload: |a, _| a.quick_note.reload_settings(),
         private: false,
     },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "lock",
+        window: "Master Password",
+        file: "lock.ini",
+        format: Format::Ini,
+        keys: &[
+            ("when_away", "when_away", Bool, "With a master password: lock NotepadEX when nobody uses it"),
+            ("minutes", "minutes", Number(1, crate::away::MAX_MINUTES as i64), "After how many minutes without a key or the mouse"),
+        ],
+        reload: |a, _| a.away.reload_settings(),
+        private: false,
+    },
     Store {
         section: "web_clipper",
         window: "Web Clipper",
@@ -526,6 +539,7 @@ mod tests {
         let ai = crate::ai_complete::Settings::default().to_json();
         has("ai_completion", &ai.to_string());
         has("quick_note", &crate::quick_note::default_text());
+        has("lock", &crate::away::default_text());
         has("to_do", &crate::todo::default_text());
         has("log_viewer", &crate::log_viewer::default_text());
         has("dictation", &crate::dictation::default_text());

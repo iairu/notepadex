@@ -39,6 +39,7 @@
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
+//! - `away` locks NotepadEX, and looks for what still shows of the files.
 //! - `master_password` sets, enters, changes, removes and forgets the master
 //!   password.
 //! - `motion` turns the animations off, and looks for any left.
@@ -87,6 +88,7 @@
 mod agent;
 mod autosave;
 mod autoscroll;
+mod away;
 mod backup;
 mod build_errors;
 mod cases;

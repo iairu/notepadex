@@ -281,6 +281,11 @@ impl App {
             self.master_password.open();
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::away::CMD_LOCK {
+            crate::away::run(self, ctx);
+            return;
+        }
         if crate::replace_files::handles(id) {
             crate::replace_files::run(self, ctx, id);
             return;
