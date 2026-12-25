@@ -276,7 +276,7 @@ impl Cache {
                 continue;
             }
             let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
-            let new = segments(&doc.line_text(line), runs, tab);
+            let new = segments(&crate::long_line::head(doc, line), runs, tab);
             if self.lines.get(&line).is_some_and(|old| *old != new) {
                 self.lines.clear();
             }
@@ -304,7 +304,7 @@ impl Cache {
             let colored = highlight(doc, first, last, &|_| 0..MAX_COLS);
             for line in first..last {
                 let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
-                let segs = segments(&doc.line_text(line), runs, tab);
+                let segs = segments(&crate::long_line::head(doc, line), runs, tab);
                 self.lines.insert(line, segs);
             }
         }
@@ -316,7 +316,7 @@ impl Cache {
             .flatten();
         match kept {
             Some(s) => s.into(),
-            None => segments(&doc.line_text(line), &[], tab).into(),
+            None => segments(&crate::long_line::head(doc, line), &[], tab).into(),
         }
     }
 }
@@ -610,16 +610,14 @@ pub fn paint(
         let head = lay.row_of_line(line);
         let count = lay.row_count(line);
         let text = if count > 1 {
-            doc.line_text(line)
+            crate::long_line::head(doc, line)
         } else {
             String::new()
         };
-        let chars = text.chars().count();
-        for part in 0..count {
+        let chars = crate::long_line::len(doc, line);
+        let parts = rows.start.saturating_sub(head)..count.min(rows.end.saturating_sub(head));
+        for part in parts {
             let row = head + part;
-            if !rows.contains(&row) {
-                continue;
-            }
             // the columns of the line on this row
             let (c0, c1) = if count > 1 {
                 let (a, b) = lay.segment(line, part, chars);
@@ -630,6 +628,10 @@ pub fn paint(
             } else {
                 (0, usize::MAX)
             };
+            // nothing is kept of what is further to the right
+            if c0 >= MAX_COLS {
+                break;
+            }
             let c1 = c1.min(c0 + cols);
             let x = left + lay.indent(line, part) as f32 * COL;
             let y = geo.y(row);
