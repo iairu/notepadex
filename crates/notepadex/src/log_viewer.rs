@@ -908,7 +908,9 @@ fn file_of(app: &App, index: usize) -> Option<PathBuf> {
     if crate::platform::IS_WEB || doc.is_dirty() || doc.is_encrypted() {
         return None;
     }
-    doc.path.clone().filter(|p| p.is_file())
+    doc.path
+        .clone()
+        .filter(|p| crate::drives::is_file(p) == Some(true))
 }
 
 /// Shows the document of tab `index` as a log.
@@ -927,7 +929,7 @@ fn open(app: &mut App, ctx: &egui::Context, index: usize) {
         view.stamp = if tab.view.monitoring {
             tab.view.monitor_stamp
         } else {
-            crate::app::file_stamp(p)
+            crate::drives::stamp(p)
         };
         if !tab.view.monitoring {
             tab.view.monitoring = true;
@@ -962,7 +964,7 @@ fn close(app: &mut App, index: usize) {
     let is_file = view.feeds.first().is_some_and(|f| {
         !matches!(f.origin, Origin::Text { .. }) && f.path.is_some() && f.path == tab.doc.path
     });
-    let now = tab.doc.path.as_deref().and_then(crate::app::file_stamp);
+    let now = tab.doc.path.as_deref().and_then(crate::drives::stamp);
     if is_file && !tab.view.monitoring && now.is_some() && now != view.stamp {
         crate::file_watch::reload(app, index, true);
     }
@@ -1227,7 +1229,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 .doc
                 .path
                 .as_deref()
-                .and_then(crate::app::file_stamp)
+                .and_then(crate::drives::stamp)
                 .map_or_else(now, |s| unix_seconds(s.0));
             (t.id, t.doc.revision(), t.doc.text(), modified)
         })

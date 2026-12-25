@@ -447,6 +447,13 @@ pub fn indent_lines(doc: &mut Document, outdent: bool, ind: Indent) {
     doc.select(a, b);
 }
 
+/// Whether `sel` is a caret after some of the indent of its line, and before
+/// its text.
+pub fn in_indent(doc: &Document, sel: nex_core::Selection) -> bool {
+    let line = doc.line_of(sel.caret);
+    sel.is_empty() && sel.caret > doc.line_start(line) && sel.caret <= indent_end(doc, line)
+}
+
 /// The Backspace key: with "Backspace key unindents" and the caret in
 /// the indent, the line loses one level of indent.
 pub fn backspace(doc: &mut Document, ind: Indent) {

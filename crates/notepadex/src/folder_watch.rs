@@ -32,6 +32,10 @@ pub struct Entry {
 
 type Changes = Arc<std::sync::Mutex<HashMap<PathBuf, bool>>>;
 
+/// By folder: the generation it was asked in, and the answer once it is there.
+#[cfg(not(target_arch = "wasm32"))]
+type Late = Arc<std::sync::Mutex<HashMap<PathBuf, (u64, Option<std::io::Result<Vec<Entry>>>)>>>;
+
 /// The most changed files kept for the language servers.
 #[cfg(not(target_arch = "wasm32"))]
 const MAX_CHANGED: usize = 10_000;
@@ -50,6 +54,12 @@ pub struct FolderWatch {
     files: Changes,
     /// The listings read, by folder, with the time each was read.
     listings: HashMap<PathBuf, (f64, Vec<Entry>)>,
+    /// Goes up when the listings are forgotten.
+    generation: u64,
+    /// The listings of a drive that took its time, and the folders it has
+    /// not listed yet.
+    #[cfg(not(target_arch = "wasm32"))]
+    late: Late,
     /// The folders of servers (crate::remote), listed over SFTP.
     pub remote: crate::remote::Listings,
     /// The watches of the folders on servers, each with its folders.
@@ -109,6 +119,7 @@ impl FolderWatch {
         if self.roots != roots {
             self.roots = roots.to_vec();
             self.listings.clear();
+            self.generation += 1;
             nex_core::ssh::set_roots(
                 roots
                     .iter()
@@ -120,14 +131,23 @@ impl FolderWatch {
         }
         let changed = self.changed.swap(false, Ordering::AcqRel);
         if changed {
-            self.listings.clear();
+            self.stale();
         }
         changed
     }
 
-    /// Forgets every listing: the tree reads the folders again.
+    /// The folders are read again. Until then the listings stay as they are:
+    /// a drive may not answer.
+    fn stale(&mut self) {
+        self.generation += 1;
+        for (at, _) in self.listings.values_mut() {
+            *at = f64::NEG_INFINITY;
+        }
+    }
+
+    /// Every folder is read again for the tree.
     pub fn invalidate(&mut self) {
-        self.listings.clear();
+        self.stale();
         #[cfg(target_arch = "wasm32")]
         for root in &self.roots {
             nex_core::fs::with(|f| f.refresh(root, true));
@@ -231,11 +251,62 @@ impl FolderWatch {
             .get(dir)
             .is_some_and(|(at, _)| now - *at < keep);
         if !fresh {
-            let entries = read_dir(dir)?;
-            self.listings.insert(dir.to_path_buf(), (now, entries));
+            match self.read(dir) {
+                Some(Ok(entries)) => {
+                    self.listings.insert(dir.to_path_buf(), (now, entries));
+                }
+                Some(Err(e)) => {
+                    self.listings.remove(dir);
+                    return Err(e);
+                }
+                // (the drive does not answer now)
+                None if self.listings.contains_key(dir) => {}
+                None => return Err(std::io::ErrorKind::WouldBlock.into()),
+            }
         }
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(keep.max(POLL)));
         Ok(&self.listings[dir].1)
+    }
+}
+
+impl FolderWatch {
+    #[cfg(target_arch = "wasm32")]
+    fn read(&mut self, dir: &Path) -> Option<std::io::Result<Vec<Entry>>> {
+        Some(read_dir(dir))
+    }
+
+    /// The entries of `dir`; None while its drive does not answer. What it
+    /// answers later is there for the next call.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read(&mut self, dir: &Path) -> Option<std::io::Result<Vec<Entry>>> {
+        let lock = |late: &Late| late.lock().unwrap_or_else(|e| e.into_inner()).remove(dir);
+        match lock(&self.late) {
+            Some((asked, Some(answer))) if asked == self.generation => return Some(answer),
+            // (asked for before something changed: once more)
+            Some((_, Some(_))) | None => {}
+            Some(waits) => {
+                let mut late = self.late.lock().unwrap_or_else(|e| e.into_inner());
+                late.insert(dir.to_path_buf(), waits);
+                return None;
+            }
+        }
+        let (folder, name) = (dir.to_path_buf(), dir.to_path_buf());
+        let (late, generation) = (self.late.clone(), self.generation);
+        let put = move |answer| {
+            let mut late = late.lock().unwrap_or_else(|e| e.into_inner());
+            late.insert(name, (generation, answer));
+        };
+        let waits = put.clone();
+        waits(None);
+        let answer = crate::drives::ask_or_later(
+            dir,
+            move || read_dir(&folder),
+            move |answer| put(Some(answer)),
+        );
+        if answer.is_some() {
+            lock(&self.late);
+        }
+        answer
     }
 }
 

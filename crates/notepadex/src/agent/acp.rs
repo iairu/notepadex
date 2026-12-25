@@ -554,6 +554,7 @@ pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
             Some(dir),
             env,
             None,
+            None,
             crate::tasks::Reveal::Always,
             crate::tasks::Hide::Never,
             false,

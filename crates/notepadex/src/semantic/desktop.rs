@@ -334,7 +334,7 @@ impl Semantic {
 fn scope(app: &mut App) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let mut add = |dir: PathBuf| {
-        if dir.is_dir() && !out.iter().any(|d| dir.starts_with(d)) {
+        if crate::drives::is_dir(&dir) == Some(true) && !out.iter().any(|d| dir.starts_with(d)) {
             out.push(dir);
         }
     };

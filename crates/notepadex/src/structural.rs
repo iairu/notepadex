@@ -404,6 +404,7 @@ fn job(app: &mut App, query: &Query) -> Result<Job, String> {
         if nex_core::ssh::locate(&dir).is_some() {
             return Err("Folders on a server are not searched by structure yet".into());
         }
+        crate::drives::check(&dir)?;
         if !dir.is_dir() {
             return Err("Choose a folder to search".into());
         }

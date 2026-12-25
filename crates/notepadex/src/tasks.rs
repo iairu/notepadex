@@ -682,12 +682,14 @@ pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
 /// What runs on `server` for a task of a remote folder: its command line in
 /// folder `dir` there, with `env`. The paths filled in from the document
 /// are stand-ins here ([`nex_core::ssh`]), and the server's own there.
+/// `limits`: what it may open there (crate::restricted).
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn remote_script(
     server: &nex_core::ssh::Server,
     dir: &str,
     r: &Resolved,
     env: &[(String, String)],
+    limits: Option<&nex_fence::Limits>,
 ) -> String {
     use nex_core::ssh::{in_dir, login_shell, quote};
     let there = |s: &str| nex_core::there::text_on(server, s);
@@ -708,7 +710,11 @@ pub fn remote_script(
         }
         None => line.push_str(&command_line(&task, false)),
     }
-    login_shell(server, &in_dir(dir, &format!("{{ {line}\n}}")))
+    let script = in_dir(dir, &format!("{{ {line}\n}}"));
+    match limits {
+        Some(l) => login_shell(server, &nex_core::there::sh(&l.there(&script))),
+        None => login_shell(server, &script),
+    }
 }
 
 // ---- what the active document offers ----------------------------------------
@@ -718,6 +724,12 @@ pub fn remote_script(
 pub fn project_root(app: &App, path: Option<&Path>) -> Option<PathBuf> {
     let path = path?;
     known_root(app, path).or_else(|| find_root(path))
+}
+
+/// [`project_root`] for what is kept: None when the drive does not answer
+/// now.
+pub fn sure_root(app: &App, path: &Path) -> Option<PathBuf> {
+    known_root(app, path).or_else(|| look_for_root(path)?)
 }
 
 /// The same as far as it is known without looking at the disk.
@@ -736,6 +748,16 @@ pub fn known_root(app: &App, path: &Path) -> Option<PathBuf> {
 
 /// A folder above `path` with a .zed or .git folder, else its own.
 pub fn find_root(path: &Path) -> Option<PathBuf> {
+    look_for_root(path).unwrap_or_else(|| path.parent().map(Path::to_path_buf))
+}
+
+/// The same; None when the drive does not answer now.
+fn look_for_root(path: &Path) -> Option<Option<PathBuf>> {
+    let file = path.to_path_buf();
+    crate::drives::ask(path, move || root_above(&file))
+}
+
+fn root_above(path: &Path) -> Option<PathBuf> {
     let mut dir = path.parent();
     while let Some(d) = dir {
         if d.join(".zed").is_dir() || d.join(".git").exists() {
@@ -795,7 +817,13 @@ pub fn context(app: &mut App, index: usize) -> Context {
                 }
             }
         }
-        language_context(path, &mut v);
+        let file = path.clone();
+        let of_language = move || {
+            let mut v = Context::new();
+            language_context(&file, &mut v);
+            v
+        };
+        v.extend(crate::drives::ask(path, of_language).unwrap_or_default());
     } else if let Some(r) = root {
         v.insert("ZED_WORKTREE_ROOT".into(), r.display().to_string());
     } else if crate::platform::IS_WEB {
@@ -1264,7 +1292,7 @@ pub fn file_tasks(app: &App, root: Option<&Path>) -> (Vec<TaskDef>, Vec<String>)
         return (tasks, errors);
     }
     for (path, vscode) in task_files(app, root) {
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        let Some(text) = crate::drives::read_to_string(&path) else {
             continue;
         };
         let source = path.display().to_string();
@@ -1750,27 +1778,28 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
     // a task of a remote folder runs on its server
     let mut program = argv(task, windows);
     let mut cwd = task.cwd.clone();
-    if let Some((server, dir)) = cwd.as_deref().and_then(nex_core::ssh::locate) {
-        if crate::terminal::container_starting(cwd.as_deref()) {
-            return Err(crate::terminal::CONTAINER_STARTING.into());
-        }
-        let script = remote_script(&server, &dir, task, &env);
-        program = crate::terminal::remote_argv(&server, &script);
-        (cwd, env) = (None, Vec::new());
+    let there = cwd.as_deref().and_then(nex_core::ssh::locate);
+    if there.is_some() && crate::terminal::container_starting(cwd.as_deref()) {
+        return Err(crate::terminal::CONTAINER_STARTING.into());
     }
     let places = [task.project.as_deref(), cwd.as_deref()];
     let places: Vec<&Path> = places.into_iter().flatten().collect();
-    // (one that runs on a server does not run here)
-    let limits = match &cwd {
-        Some(_) => {
+    let limits = match (&there, &cwd) {
+        (Some((server, _)), _) => crate::restricted::limits_there(app, server, &places)?,
+        (None, Some(_)) => {
             let tools = match &task.project {
                 Some(p) => crate::toolchains::activated(app, p),
                 None => Vec::new(),
             };
             crate::restricted::limits(app, &places, &tools)?
         }
-        None => None,
+        (None, None) => None,
     };
+    if let Some((server, dir)) = &there {
+        let script = remote_script(server, dir, task, &env, limits.as_ref());
+        program = crate::terminal::remote_argv(server, &script);
+        (cwd, env) = (None, Vec::new());
+    }
     // (filled in before Restricted Mode was turned on)
     if limits.is_some() && task.secret {
         return Err("The task has a key of your environment in it, which Restricted Mode keeps from it. Choose it in Run > Run Task again.".into());
@@ -1793,6 +1822,7 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
         cwd,
         env,
         limits,
+        there.map(|(server, _)| server),
         task.reveal,
         task.hide,
         task.use_new_terminal,
@@ -1933,6 +1963,9 @@ pub fn run_runnable_at(app: &mut App, ctx: &egui::Context, index: usize, line: u
 
 /// Opens (or makes) a `tasks.json` with an example task.
 fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
+    if crate::drives::refuses(app, &path) {
+        return;
+    }
     if !path.exists() {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
@@ -2102,7 +2135,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             );
             app.palette.tasks_recent = recent;
             app.tasks.offered = list;
-            app.tasks.offered_for = Some(key);
+            // (the tasks of a drive that does not answer yet come later)
+            let path = app.tabs[di].doc.path.as_deref();
+            let silent = path.is_some_and(crate::drives::is_silent);
+            app.tasks.offered_for = (!silent).then_some(key);
         }
     } else {
         app.tasks.offered_for = None;

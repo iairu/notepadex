@@ -377,10 +377,7 @@ struct Opening {
 
 /// How long the window waits for a file to open before it says that it does.
 #[cfg(not(target_arch = "wasm32"))]
-const PATIENCE: std::time::Duration = match cfg!(test) {
-    true => std::time::Duration::from_secs(60),
-    false => std::time::Duration::from_millis(250),
-};
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// The viewer's state: on or off, the tabs shown as text, and each tab's
 /// document.
@@ -432,15 +429,19 @@ pub fn active(app: &App) -> bool {
         )
 }
 
-fn bytes_of(app: &App, index: usize) -> Vec<u8> {
+/// Reads the bytes of tab `index`, on any thread: the file can be on a slow
+/// drive.
+fn source(app: &App, index: usize) -> impl FnOnce() -> Vec<u8> + Send + 'static {
     let doc = &app.tabs[index].doc;
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(p) = doc.path.as_ref().filter(|_| !doc.is_dirty()) {
-        if let Ok(b) = std::fs::read(p) {
-            return b;
-        }
+    let (text, encoding) = (doc.frozen_text(), doc.encoding);
+    let path = doc.path.clone().filter(|_| !doc.is_dirty());
+    move || {
+        #[cfg(test)]
+        path.iter().for_each(|p| crate::opening::tests::be_slow(p));
+        let on_disk = path.filter(|_| !crate::platform::IS_WEB);
+        let read = on_disk.and_then(|p| std::fs::read(p).ok());
+        read.unwrap_or_else(|| nex_core::encode(&text.into_text(), encoding))
     }
-    doc.to_bytes()
 }
 
 /// The file of tab `index`, opened at once, or on a thread when it takes
@@ -450,9 +451,9 @@ fn opened(app: &mut App, index: usize, id: u64, rev: u64) -> Option<Result<Doc, 
     let new = known.is_none_or(|o| o.revision != rev);
     if new {
         let (send, doc) = std::sync::mpsc::channel();
-        let bytes = bytes_of(app, index);
+        let bytes = source(app, index);
         let work = move || {
-            let _ = send.send(Doc::open(bytes));
+            let _ = send.send(Doc::open(bytes()));
         };
         #[cfg(target_arch = "wasm32")]
         work();
@@ -460,10 +461,12 @@ fn opened(app: &mut App, index: usize, id: u64, rev: u64) -> Option<Result<Doc, 
         std::thread::spawn(work);
         app.pdfs.opening.insert(id, Opening { revision: rev, doc });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    let patience = app.opening.patience(PATIENCE);
     let doc = &app.pdfs.opening[&id].doc;
     #[cfg(not(target_arch = "wasm32"))]
     let doc = match new {
-        true => doc.recv_timeout(PATIENCE).ok(),
+        true => doc.recv_timeout(patience).ok(),
         false => doc.try_recv().ok(),
     };
     #[cfg(target_arch = "wasm32")]

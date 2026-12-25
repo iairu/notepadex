@@ -142,7 +142,7 @@ impl App {
         // Command palette box in the middle; it shows the window title.
         // With the palette disabled, the title alone.
         let field = palette_box(bar);
-        if self.palette_disabled() {
+        if self.palette_disabled() || self.is_locked() {
             let colour = if focused { t.text } else { t.dim_text };
             let font = FontId::proportional(12.5);
             let mut title = self.window_title();
@@ -243,6 +243,25 @@ impl App {
                 });
             }
         }
+    }
+
+    /// What frames the window while it is locked.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn lock_bar(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        // Zen Mode and the like have none
+        if self.sync_decorations(&ctx) {
+            return;
+        }
+        egui::Panel::top("titlebar")
+            .exact_size(TITLEBAR_H)
+            .frame(egui::Frame::new())
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                let bar = ui.max_rect();
+                self.titlebar(ui, bar);
+            });
+        self.window_edges(&ctx);
     }
 
     /// The open palette: an input over the title bar's box with the
@@ -888,6 +907,9 @@ impl App {
 
     /// Title shown in the title bar and given to the system (taskbar).
     pub fn window_title(&self) -> String {
+        if self.is_locked() {
+            return format!("Locked - {APP_NAME}");
+        }
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         // Preferences > MISC. > "Show only filename in title bar"
         let short = self

@@ -257,7 +257,13 @@ fn window(app: &mut App, ctx: &egui::Context) {
     let running = app.publish.running.clone();
     let folders: Vec<String> = app.panels.folders.iter().map(|p| plain_path(p)).collect();
     if w.tops.0 != w.choice.folder {
-        w.tops = (w.choice.folder.clone(), tops(&w.choice.folder));
+        let folder = w.choice.folder.clone();
+        let of = folder.clone();
+        // (a drive that does not answer is asked again)
+        w.tops = match crate::drives::ask(Path::new(folder.trim()), move || tops(&of)) {
+            Some(names) => (folder, names),
+            None => Default::default(),
+        };
     }
     let mut browse = None;
     let (mut start, mut close, mut show) = (false, false, None);

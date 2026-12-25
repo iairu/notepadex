@@ -600,6 +600,10 @@ mod native {
             /// Where on the screen it was dropped.
             screen: Option<Pos2>,
         },
+        /// File > Lock NotepadEX in another window.
+        Lock,
+        /// Another window was unlocked, and proves it with this.
+        Unlock(String),
     }
 
     /// This window in the registry, and its listener.
@@ -674,6 +678,11 @@ mod native {
             });
             w.incoming = Some(rx);
             w
+        }
+
+        /// The folder all windows share.
+        pub fn dir(&self) -> &Path {
+            &self.dir
         }
 
         fn file(&self) -> PathBuf {
@@ -751,6 +760,8 @@ mod native {
                 screen,
             },
             "hover" => Incoming::Hover(screen?),
+            "lock" => Incoming::Lock,
+            "unlock" => Incoming::Unlock(v.get("word")?.as_str()?.to_owned()),
             _ => return None,
         };
         // the sender lets go of the tab only once it is here
@@ -778,6 +789,17 @@ mod native {
         BufReader::new(stream).read_line(&mut answer).is_ok() && answer.trim() == "ok"
     }
 
+    /// Sends all other windows a message, made for each from its token.
+    /// Does not wait for them.
+    pub fn tell_others(app: &App, message: impl Fn(&str) -> Value + Send + 'static) {
+        let dir = app.windows.dir.clone();
+        crate::workers::run(move || {
+            for entry in others(&dir) {
+                send(&entry, message(&entry.token));
+            }
+        });
+    }
+
     /// Called once per frame: takes in tabs sent by other windows and keeps
     /// the registry up to date.
     pub fn poll(app: &mut App, ctx: &egui::Context) {
@@ -792,6 +814,11 @@ mod native {
         let msgs: Vec<Incoming> = rx.try_iter().collect();
         for msg in msgs {
             match msg {
+                Incoming::Lock => crate::away::lock_asked(app, ctx),
+                Incoming::Unlock(word) => {
+                    let token = app.windows.entry.as_ref().map(|e| e.token.clone());
+                    crate::away::unlock_asked(app, ctx, &word, &token.unwrap_or_default());
+                }
                 Incoming::Hover(screen) => app.windows.hover = Some((screen, Instant::now())),
                 Incoming::Tab { payload, screen } => {
                     app.windows.hover = None;
@@ -825,6 +852,9 @@ mod native {
 
     /// Shows where the tab of another window goes if it is dropped now.
     fn show_hover(app: &mut App, ctx: &egui::Context) {
+        if app.is_locked() {
+            app.windows.hover = None;
+        }
         let Some((screen, at)) = app.windows.hover else {
             return;
         };
@@ -932,7 +962,8 @@ mod native {
         payload.help = crate::help::page_of(app, index);
         if keep {
             // a second copy of a file: from the disk, as Notepad++ does
-            if let Some(path) = payload.path.clone() {
+            let there = |p: &PathBuf| crate::drives::answers(p);
+            if let Some(path) = payload.path.clone().filter(there) {
                 if let Ok(doc) = nex_core::Document::load(&path) {
                     payload.text = doc.text();
                     payload.encoding = doc.encoding;
@@ -958,6 +989,9 @@ mod native {
     /// Opens `dir` in a new window, as the only folder of its Folder as
     /// Workspace. This window stays as it is.
     pub fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
+        if crate::drives::refuses(app, dir) {
+            return;
+        }
         if !nex_core::fs::is_dir(dir) {
             app.notify(ctx, format!("\"{}\" doesn't exist anymore", dir.display()));
             return;

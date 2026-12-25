@@ -97,9 +97,18 @@ pub fn detection(app: &App) -> Option<Detection> {
 impl Watch {
     /// The document of `tab` was just written to or read from `path`.
     pub fn synced(&mut self, tab: u64, path: PathBuf) {
-        let stamp = file_stamp(&path);
-        self.hold(tab, path, stamp, true);
+        let file = path.clone();
+        let stamp = crate::drives::ask(&path, move || file_stamp(&file));
         self.restored.remove(&tab);
+        crate::drives::forget(&path);
+        match stamp {
+            Some(stamp) => self.hold(tab, path, stamp, true),
+            // the next look finds out
+            None => {
+                self.known.remove(&tab);
+                self.held.remove(&tab);
+            }
+        }
     }
 
     /// The document of `tab` goes with `path` as it was with `stamp`.

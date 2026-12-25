@@ -37,6 +37,8 @@ pub mod power;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod server;
 mod steps;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub mod touch;
 mod trace;
 
 use nex_damaged::Rng;

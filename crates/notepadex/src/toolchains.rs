@@ -82,11 +82,15 @@ impl Toolchains {
 
     /// What the project's file asks for, and the installed version that is.
     fn pinned(&mut self, lang: Lang, root: &Path) -> Option<(Pin, Option<Toolchain>)> {
-        let pin = self
-            .pins
-            .entry((lang, root.to_path_buf()))
-            .or_insert_with(|| toolchain::pin(lang, root))
-            .clone()?;
+        let key = (lang, root.to_path_buf());
+        if !self.pins.contains_key(&key) {
+            let dir = key.1.clone();
+            // (a question for each language)
+            let asked = root.join(lang.id());
+            let pin = crate::drives::ask(&asked, move || toolchain::pin(lang, &dir))?;
+            self.pins.insert(key.clone(), pin);
+        }
+        let pin = self.pins[&key].clone()?;
         let found = toolchain::pinned(&pin, self.installed(lang)).cloned();
         Some((pin, found))
     }
@@ -165,8 +169,11 @@ fn of_tab(app: &mut App, index: usize) -> Option<(Lang, PathBuf)> {
     if let Some(r) = app.toolchains.roots.get(&key) {
         return Some((lang, r.clone()));
     }
-    let top = crate::tasks::project_root(app, Some(&path)).unwrap_or_else(|| key.1.clone());
-    let root = topmost_marked(lang, &key.1, &top).unwrap_or(top);
+    let top = crate::tasks::sure_root(app, &path)?;
+    let dir = key.1.clone();
+    let root = crate::drives::ask(&path, move || {
+        topmost_marked(lang, &dir, &top).unwrap_or(top)
+    })?;
     app.toolchains.roots.insert(key, root.clone());
     Some((lang, root))
 }
@@ -182,7 +189,7 @@ pub fn activated(app: &mut App, dir: &Path) -> Vec<(String, String)> {
     let mut vars = Vec::new();
     // Projects are named by the paths of tabs, without links. A terminal's
     // folder may not be.
-    let real = nex_core::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let real = crate::drives::real(dir);
     for t in app.toolchains.holding(dir, &real) {
         let new = t.env_vars(toolchain::path_of(&vars));
         toolchain::set_vars(&mut vars, new);
@@ -198,7 +205,7 @@ pub fn activated(app: &mut App, dir: &Path) -> Vec<(String, String)> {
 /// written.
 pub fn python_of(app: &mut App, dir: &Path) -> Option<nex_lsp::python::PythonEnv> {
     crate::python_env::for_dir(app, dir).or_else(|| {
-        let real = nex_core::fs::canonicalize(dir).ok()?;
+        let real = crate::drives::real(dir);
         crate::python_env::for_dir(app, &real)
     })
 }

@@ -44,8 +44,7 @@ pub struct Host {
 
 /// Its real name, as the tabs have it.
 fn real(dir: &Path) -> PathBuf {
-    let real = nex_core::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
-    nex_core::wsl::normalize(&real)
+    nex_core::wsl::normalize(&crate::drives::real(dir))
 }
 
 /// Shares `dir` with the session that is there.

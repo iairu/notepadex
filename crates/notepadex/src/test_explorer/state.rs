@@ -499,10 +499,9 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
         _ => String::new(),
     };
     let env = crate::toolchains::activated(app, &s.dir);
-    let limits = if elsewhere(&s.dir) {
-        Ok(None)
-    } else {
-        crate::restricted::limits(app, &[&s.dir], &env)
+    let limits = match nex_core::there::locate(&s.dir) {
+        Some((server, _)) => crate::restricted::limits_there(app, &server, &[&s.dir]),
+        None => crate::restricted::limits(app, &[&s.dir], &env),
     };
     let limits = match limits {
         Ok(l) => l,
@@ -885,17 +884,21 @@ fn search(app: &mut App, ctx: &egui::Context) {
     let known = app.tests.roots_of.as_ref() == Some(&of);
     if (!known || app.tests.roots.is_none()) && app.tests.searching.is_none() {
         let mut roots: Vec<PathBuf> = of.0.clone();
-        roots.extend(
-            of.1.iter()
-                .filter(|p| !elsewhere(p))
-                .filter_map(|p| project_folder(p)),
-        );
+        let mut silent = false;
+        for path in of.1.iter().filter(|p| !elsewhere(p)) {
+            let file = path.clone();
+            match crate::drives::ask(path, move || project_folder(&file)) {
+                Some(root) => roots.extend(root),
+                None => silent = true,
+            }
+        }
         // a folder in another is searched with it
         let all = roots.clone();
         roots.retain(|r| !all.iter().any(|o| o != r && r.starts_with(o)));
         roots.sort();
         roots.dedup();
-        app.tests.roots_of = Some(of);
+        // (a drive that does not answer is asked again)
+        app.tests.roots_of = (!silent).then_some(of);
         if app.tests.roots.as_ref() != Some(&roots) {
             app.tests.roots = Some(roots.clone());
             let (tx, rx) = channel();

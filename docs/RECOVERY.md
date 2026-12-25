@@ -142,7 +142,20 @@ where there is no credential store.
   while nobody can enter a password. Neither are the terminals that come back after a restart.
 - The web app has no master password.
 
-`crates/notepadex/src/master_password.rs` and `crates/nex-core/src/master.rs` have the details.
+#### Lock
+
+With a master password that was entered, all windows lock after 10 minutes without a key or the mouse, or with
+**File > Lock NotepadEX** (Ctrl+Shift+F12). The time is set beside the master password, or with `lock` in
+`settings.json`. A locked window draws the password field and nothing else.
+
+- Agents, tasks, sync, sessions and shared documents go on. Their questions wait.
+- Quick Note does not open, reminders come without the text of the task, the Live Preview pauses, and the MCP
+  server refuses. Files with Automatic Saving are saved as it locks.
+- Quitting stores unsaved text in the session, encrypted. Where the session cannot keep it, NotepadEX stays open.
+- The keys and the text stay in the memory of the program. The lock keeps people who come by from reading, not
+  programs that run as the same user.
+
+`crates/notepadex/src/away.rs` has the details, `crates/notepadex/src/master_password.rs` and `crates/nex-core/src/master.rs` have the details.
 
 ## Replace in Files
 

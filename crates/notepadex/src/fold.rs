@@ -126,14 +126,20 @@ impl Levels {
 }
 
 /// Documents from this size on are folded in the background.
-const WAITS: usize = 1 << 20;
+const WAITS: usize = 128 << 10;
+/// So are those from this size on that have folded lines. In a smaller one
+/// the lines that are hidden would show for a moment.
+const FOLDED_WAITS: usize = 1 << 20;
 /// Documents above this size have no folds: making them takes many times
 /// the size of the text.
 const MAX_BYTES: usize = 256 << 20;
 
 /// Whether the fold levels of `doc` are made in the background.
 pub fn waits(doc: &Document) -> bool {
-    cfg!(not(target_arch = "wasm32")) && doc.len_bytes() >= WAITS
+    let len = doc.len_bytes();
+    cfg!(not(target_arch = "wasm32"))
+        && len >= WAITS
+        && (len >= FOLDED_WAITS || doc.folded_lines().is_empty())
 }
 
 /// Fold levels being made on another thread.

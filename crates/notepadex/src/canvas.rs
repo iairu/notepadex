@@ -977,7 +977,7 @@ fn roots(app: &App, index: usize) -> Vec<PathBuf> {
         }
     }
     for dir in path.ancestors().skip(1) {
-        if nex_core::fs::is_dir(&dir.join(".obsidian")) {
+        if crate::drives::is_dir(&dir.join(".obsidian")) == Some(true) {
             out.push(dir.to_path_buf());
             break;
         }
@@ -1001,7 +1001,7 @@ fn resolve(file: &str, roots: &[PathBuf]) -> Option<PathBuf> {
         .iter()
         .map(|r| r.join(p))
         .filter(may)
-        .find(|c| nex_core::fs::exists(c))
+        .find(|c| crate::drives::exists(c) == Some(true))
     {
         return Some(found);
     }
@@ -1026,10 +1026,14 @@ fn preview(app: &App, view: &mut View, path: &Path) -> Option<String> {
     {
         return None;
     }
-    view.previews
-        .entry(path.to_path_buf())
-        .or_insert_with(|| read_start(path))
-        .clone()
+    if let Some(known) = view.previews.get(path) {
+        return known.clone();
+    }
+    // (one whose drive does not answer is asked for again)
+    let asked = path.to_path_buf();
+    let start = crate::drives::ask(path, move || read_start(&asked))?;
+    view.previews.insert(path.to_path_buf(), start.clone());
+    start
 }
 
 #[cfg(not(target_arch = "wasm32"))]

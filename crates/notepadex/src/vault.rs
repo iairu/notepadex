@@ -325,6 +325,7 @@ impl Keys {
             self.known.insert(id, Some(key));
         }
         MISSED.store(false, Relaxed);
+        ENTERED.store(true, Relaxed);
     }
 
     /// The keys of the master password, when it was entered.
@@ -363,6 +364,8 @@ fn keys<R>(f: impl FnOnce(&mut Keys) -> R) -> R {
 /// Something was to be sealed, and the master password was not entered:
 /// another window has set it.
 static MISSED: AtomicBool = AtomicBool::new(false);
+
+static ENTERED: AtomicBool = AtomicBool::new(false);
 
 pub fn missed() -> bool {
     MISSED.load(Relaxed)
@@ -470,6 +473,50 @@ pub fn unlock(password: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the master password was entered in this run. Does not look at
+/// the disk: another window may have removed it since.
+pub fn entered() -> bool {
+    ENTERED.load(Relaxed)
+}
+
+/// What asks for the master password again in a run that has the keys
+/// ([`crate::away`]). It holds what it needs: a file that is deleted or put
+/// in the place of the right one while NotepadEX is locked opens nothing.
+#[derive(Clone)]
+pub struct Check {
+    ring: Ring,
+    file: Locked,
+}
+
+/// None when no master password is set, or it was not entered.
+pub fn check() -> Option<Check> {
+    let Held::Is(file) = held() else { return None };
+    let ring = keys(|k| k.ring())?;
+    Some(Check { ring, file })
+}
+
+impl Check {
+    /// Takes seconds: not in the thread of the window.
+    pub fn passes(&self, password: &str) -> Result<(), String> {
+        let file = match held() {
+            // it may have been changed in another window
+            Held::Is(now) if now.ids == self.file.ids => now,
+            // removed there: the one that was asked for until then
+            _ => self.file.clone(),
+        };
+        let ring = file.open(password).map_err(|e| e.to_string())?;
+        (ring == self.ring).then_some(()).ok_or(DAMAGED.into())
+    }
+
+    /// Only a window that has the same keys can say it to the window with
+    /// the secret `token`.
+    pub fn word(&self, token: &str) -> String {
+        use sha2::Digest;
+        let text = format!("notepadex unlock\n{token}\n{}", self.ring.to_text());
+        hex(&sha2::Sha256::digest(text.as_bytes()))
+    }
+}
+
 /// Another password on the same keys.
 pub fn change_master(old: &str, new: &str) -> Result<(), String> {
     let _alone = alone()?;
@@ -557,6 +604,7 @@ pub fn start_window(command: &mut std::process::Command) -> std::io::Result<std:
 /// As in a new run.
 #[cfg(test)]
 pub fn forget() {
+    ENTERED.store(false, Relaxed);
     keys(|k| *k = Keys::default());
 }
 

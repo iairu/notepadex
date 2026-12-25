@@ -856,7 +856,7 @@ fn read_scenarios(app: &mut App) {
                 .get(&root)
                 .and_then(|files| files.iter().find(|(p, _)| *p == path))
                 .map(|(_, text)| text.clone()),
-            None => std::fs::read_to_string(&path).ok(),
+            None => crate::drives::read_to_string(&path),
         };
         let Some(text) = text else {
             continue;
@@ -965,6 +965,9 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         None => crate::app::config_dir().join("debug.json"),
     };
     let there = nex_core::ssh::locate(&path);
+    if there.is_none() && crate::drives::refuses(app, &path) {
+        return;
+    }
     if there.is_some() || !path.exists() {
         let adapter = adapters(app)
             .first()
@@ -1104,17 +1107,19 @@ fn start(app: &mut App, ctx: &egui::Context) {
     // the toolchains of the active file's project
     let path = app.tab().doc.path.clone();
     let activated = crate::toolchains::activated_for(app, path.as_deref());
-    let limits = match root(app).filter(|_| there.is_none()) {
-        Some(root) => match crate::restricted::limits(app, &[&root], &activated) {
-            Ok(l) => l,
-            Err(e) => {
-                let state = &mut app.debugger.state;
-                state.window_open = true;
-                state.status = e;
-                return;
-            }
-        },
-        None => None,
+    let limits = match (root(app), &there) {
+        (Some(root), Some((server, _))) => crate::restricted::limits_there(app, server, &[&root]),
+        (Some(root), None) => crate::restricted::limits(app, &[&root], &activated),
+        (None, _) => Ok(None),
+    };
+    let limits = match limits {
+        Ok(l) => l,
+        Err(e) => {
+            let state = &mut app.debugger.state;
+            state.window_open = true;
+            state.status = e;
+            return;
+        }
     };
     let mut vars = crate::tasks::context(app, app.active);
     if limits.is_some() {
@@ -1195,11 +1200,13 @@ fn start(app: &mut App, ctx: &egui::Context) {
             }
         }
     };
-    let name = match &there {
+    let mut name = match &there {
         Some((server, _)) => format!("{name} on {}", nex_core::there::label(server)),
-        None if limits.is_some() => format!("{name} (restricted)"),
         None => name,
     };
+    if limits.is_some() {
+        name.push_str(" (restricted)");
+    }
     // ended sessions make room
     let selected = state.run().map(|r| r as *const Run);
     state.runs.retain(|r| !r.ended);
@@ -1437,7 +1444,7 @@ fn reveal(app: &mut App, path: &Path, line: usize) {
     let known = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
     // a file of a server is fetched
     let there = nex_core::ssh::locate(path).is_some();
-    if !app.tabs.iter().any(known) && !there && !path.is_file() {
+    if !app.tabs.iter().any(known) && !there && crate::drives::is_file(path) != Some(true) {
         return;
     }
     app.open_path_then(path, move |app| {

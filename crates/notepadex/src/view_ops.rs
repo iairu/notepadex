@@ -331,7 +331,7 @@ pub fn character_set(id: i32) -> Option<u16> {
 fn reinterpret(app: &mut App, cp: u16) {
     let doc = app.doc();
     let bytes = match &doc.path {
-        Some(p) if !doc.is_dirty() && p.exists() => std::fs::read(p).ok(),
+        Some(p) if !doc.is_dirty() => crate::drives::read(p),
         _ => None,
     }
     .unwrap_or_else(|| doc.to_bytes());
@@ -426,9 +426,15 @@ fn commafy(n: usize) -> String {
 pub fn summary(app: &mut App) -> String {
     let doc = &app.tab().doc;
     let mut out = String::new();
-    if let Some(path) = doc.path.as_ref().filter(|p| p.exists()) {
+    let there = |p: &&std::path::PathBuf| crate::drives::exists(p) == Some(true);
+    if let Some(path) = doc.path.as_ref().filter(there) {
         out.push_str(&format!("Full file path: {}\n", path.display()));
-        let meta = std::fs::metadata(path).ok();
+        let asked = path.clone();
+        let times = move || {
+            let m = std::fs::metadata(&asked).ok()?;
+            Some((m.created().ok(), m.modified().ok()))
+        };
+        let times = crate::drives::ask(path, times).flatten();
         let fmt = |t: Option<std::time::SystemTime>| {
             t.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| {
@@ -443,11 +449,11 @@ pub fn summary(app: &mut App) -> String {
         };
         out.push_str(&format!(
             "Created: {}\n",
-            fmt(meta.as_ref().and_then(|m| m.created().ok()))
+            fmt(times.and_then(|(created, _)| created))
         ));
         out.push_str(&format!(
             "Modified: {}\n",
-            fmt(meta.as_ref().and_then(|m| m.modified().ok()))
+            fmt(times.and_then(|(_, modified)| modified))
         ));
     }
     let text = doc.text();
@@ -512,8 +518,8 @@ fn sort_tabs(app: &mut App, id: i32) {
         t.doc
             .path
             .as_ref()
-            .and_then(|p| std::fs::metadata(p).ok())
-            .and_then(|m| m.modified().ok())
+            .and_then(|p| crate::drives::stamp(p))
+            .map(|(modified, _)| modified)
     };
     match id {
         IDM_WINDOW_SORT_FN_ASC | IDM_WINDOW_SORT_FN_DSC => {

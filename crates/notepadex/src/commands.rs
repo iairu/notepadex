@@ -192,6 +192,8 @@ impl App {
         if crate::npp::intercept(self, id) {
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let _patiently = crate::drives::patiently();
         crate::crash::part("command", || self.run_command_unguarded(ctx, id));
     }
 
@@ -205,7 +207,9 @@ impl App {
             return;
         }
         crate::ink::before_command(self, ctx, id);
-        crate::saving::before_command(self, id);
+        if !crate::saving::before_command(self, id) {
+            return;
+        }
         if id == crate::toolbar::CMD_CUSTOMIZE {
             self.bar.window.open = true;
             return;
@@ -275,6 +279,11 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         if id == crate::master_password::CMD_MASTER_PASSWORD {
             self.master_password.open();
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::away::CMD_LOCK {
+            crate::away::run(self, ctx);
             return;
         }
         if crate::replace_files::handles(id) {
@@ -1037,7 +1046,7 @@ impl App {
                     // follows its end, like tail -f.
                     tab.view.monitoring = true;
                     tab.view.read_only = true;
-                    tab.view.monitor_stamp = crate::app::file_stamp(&path);
+                    tab.view.monitor_stamp = crate::drives::stamp(&path);
                     let end = tab.doc.len_chars();
                     tab.doc.set_caret(end, false);
                 } else {

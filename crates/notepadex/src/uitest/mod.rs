@@ -16,6 +16,7 @@
 //! - `closing` closes the window while the cloud has not got everything.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `dead_drive` uses the menus while the drive of the files does not answer.
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
@@ -38,6 +39,7 @@
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
+//! - `away` locks NotepadEX, and looks for what still shows of the files.
 //! - `master_password` sets, enters, changes, removes and forgets the master
 //!   password.
 //! - `motion` turns the animations off, and looks for any left.
@@ -86,6 +88,7 @@
 mod agent;
 mod autosave;
 mod autoscroll;
+mod away;
 mod backup;
 mod build_errors;
 mod cases;
@@ -100,6 +103,8 @@ mod connections;
 mod copilot;
 mod csv_table;
 mod database;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod dead_drive;
 mod debugger;
 mod diagram;
 mod dialogs;

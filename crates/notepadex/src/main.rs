@@ -20,6 +20,8 @@ mod autocomplete;
 mod autosave;
 mod autoscroll;
 #[cfg(not(target_arch = "wasm32"))]
+mod away;
+#[cfg(not(target_arch = "wasm32"))]
 mod backup;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]
@@ -62,6 +64,7 @@ mod dictation;
 mod doc_sources;
 mod dock;
 mod drag_open;
+mod drives;
 mod edit_ops;
 mod editing_prefs;
 mod editor;
@@ -303,6 +306,16 @@ mod wrap_column;
 mod zed_theme;
 mod zen;
 
+/// glibc puts the small pieces of memory that are freed aside, and joins all
+/// of them the next time something large is freed. After the syntax trees of
+/// a few long documents that takes 30 to 50 ms, on whatever thread it hits.
+/// Without that they are joined one by one, and less memory is held.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn small_pieces_are_freed_at_once() {
+    // SAFETY: only sets a number of the allocator
+    unsafe { libc::mallopt(libc::M_MXFAST, 0) };
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     // the process that reads pictures, PDFs and Office files: shut in before anything else
@@ -347,6 +360,8 @@ fn main() -> eframe::Result {
     if let Some(code) = update::helper() {
         std::process::exit(code);
     }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    small_pieces_are_freed_at_once();
     startup::begin();
     // on Windows this program also starts the limited ones (File > Program
     // Access)
