@@ -371,6 +371,9 @@ pub struct App {
     pub devcontainers: crate::devcontainer::DevContainers,
     pub trust: crate::trust::Trust,
     pub fence: crate::fence::Access,
+    /// File > Program Connections (crate::connections).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub connections: crate::connections::Connections,
     /// File > Helper Programs (crate::helpers).
     #[cfg(not(target_arch = "wasm32"))]
     pub helpers: crate::helpers::Helpers,
@@ -723,6 +726,10 @@ fn vk_display(vk: &str) -> String {
 
 /// A file's modification time and size, to tell when it changed.
 pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
+    #[cfg(target_arch = "wasm32")]
+    if crate::notes::stored_in_browser(path) {
+        return crate::notes::stamp(path);
+    }
     let meta = nex_core::fs::metadata(path).ok()?;
     Some((meta.modified?, meta.len))
 }
@@ -967,6 +974,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::trust::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::connections::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1391,6 +1405,8 @@ impl App {
             devcontainers: Default::default(),
             trust: Default::default(),
             fence: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            connections: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             helpers: Default::default(),
             leaks: Default::default(),
@@ -2219,9 +2235,13 @@ impl App {
                         if a == SaveOrNot::YesToAll {
                             self.close_all_answer = Some(SaveOrNot::Yes);
                         }
+                        // closed once it is written
+                        if crate::saving::of_tab(self, i) {
+                            continue;
+                        }
                         self.close_queue.pop_front();
                         self.close_tab(id);
-                    } else if crate::lossy_save::asks(self, i) {
+                    } else if crate::lossy_save::asks(self, i) || crate::overwrite::asks(self, i) {
                         return;
                     } else {
                         crate::platform::close_once_saved(id);
@@ -2329,7 +2349,8 @@ impl App {
             }
             let saved = crate::platform::save_tab(self, index, ask);
             crate::npp::saving(self, index, Some(saved));
-            if saved {
+            // (what the browser is writing is saved once it says so)
+            if saved && !crate::saving::of_tab(self, index) {
                 self.saved(index);
             }
             saved
@@ -2516,6 +2537,10 @@ impl App {
                         // and what the programs NotepadEX starts may open
                         if !crate::platform::IS_WEB && ui.button(crate::fence::TITLE).clicked() {
                             *clicked = Some(crate::fence::CMD_ACCESS);
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if ui.button(crate::connections::TITLE).clicked() {
+                            *clicked = Some(crate::connections::CMD_SHOW);
                         }
                         #[cfg(not(target_arch = "wasm32"))]
                         if ui.button(crate::helpers::TITLE).clicked() {
@@ -5342,6 +5367,8 @@ impl App {
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
         part("fence", || crate::fence::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("connections", || crate::connections::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("helpers", || crate::helpers::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

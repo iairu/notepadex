@@ -157,6 +157,12 @@ pub(crate) fn can_ask() -> bool {
     state().window.is_some() && asks_programs() && listener().is_some()
 }
 
+/// Whether this is the thread that shows the questions.
+pub(crate) fn on_window() -> bool {
+    let here = std::thread::current().id();
+    state().window.as_ref().is_some_and(|w| w.thread == here)
+}
+
 /// Whether `ssh` is one that asks `SSH_ASKPASS` and never a terminal or a
 /// console that nobody sees.
 fn asks_programs() -> bool {
@@ -222,8 +228,7 @@ pub(crate) fn env(server: &str) -> Vec<(String, String)> {
         (ASKER_ENV.to_string(), format!("{port} {token}")),
         (SERVER_ENV.to_string(), server.to_string()),
     ];
-    let here = std::thread::current().id();
-    if state().window.as_ref().is_some_and(|w| w.thread == here) {
+    if on_window() {
         env.push((NO_WAIT_ENV.to_string(), "1".to_string()));
     }
     env

@@ -517,6 +517,10 @@ pub struct Git {
     /// The repositories watched for changes.
     #[cfg(not(target_arch = "wasm32"))]
     watches: HashMap<PathBuf, watch::Watch>,
+    /// What had been found on servers when the status was asked for last
+    /// ([`crate::folder_watch::FolderWatch::reports_on_server`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    reports: Option<u64>,
     /// When `poll_now` last cleared `polled`.
     forced: f64,
     /// Commands running.
@@ -682,6 +686,9 @@ fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<
         for a in args {
             line.push(' ');
             line.push_str(&nex_core::ssh::quote(a));
+        }
+        if crate::trust::only_reads(args) {
+            return nex_core::ssh::read(&server, &line, input);
         }
         return nex_core::ssh::run_input(&server, &line, input).map(String::into_bytes);
     }
@@ -1027,12 +1034,13 @@ fn make_link(
 #[cfg(not(target_arch = "wasm32"))]
 fn operation(root: &Path) -> Option<&'static str> {
     if let Some((server, remote)) = nex_core::ssh::locate(root) {
-        // one round trip: the files git leaves while it is stopped
+        // the files git leaves while it is stopped, in one round trip
         let script = format!(
             "d=$(git -C {} rev-parse --absolute-git-dir) || exit 1; for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do [ -e \"$d/$f\" ] && echo $f; done; exit 0",
             nex_core::ssh::quote(&remote)
         );
-        let found = nex_core::ssh::run(&server, &script).ok()?;
+        let found = nex_core::ssh::read(&server, &script, None).ok()?;
+        let found = String::from_utf8_lossy(&found);
         return operation_of(found.lines().map(str::trim));
     }
     let dir = git(root, &["rev-parse", "--absolute-git-dir"]).ok()?;
@@ -1181,8 +1189,8 @@ impl Git {
     /// Asks for the status of repository `root` when it may have changed: of
     /// the files that did, or of all when it is not known which, and where
     /// the disk cannot be watched every `every` seconds. A git that takes
-    /// long is asked less often.
-    fn keep_status(&mut self, ctx: &egui::Context, root: &Path, now: f64, every: f64) {
+    /// long is asked less often. Returns whether all were asked about.
+    fn keep_status(&mut self, ctx: &egui::Context, root: &Path, now: f64, every: f64) -> bool {
         use std::time::{Duration, Instant};
         let clock = Instant::now();
         if !self.watches.contains_key(root) {
@@ -1197,11 +1205,11 @@ impl Git {
             (self.watches).insert(root.to_path_buf(), watch::Watch::new(root, ctx));
         }
         let Some(w) = self.watches.get_mut(root) else {
-            return;
+            return false;
         };
         w.used = clock;
         if self.asked.contains(&format!("status {}", root.display())) {
-            return;
+            return false;
         }
         let polled = self.polled.get(root).copied();
         let on = w.on();
@@ -1215,7 +1223,7 @@ impl Git {
             let _ = w.dirty().take();
             self.polled.insert(root.to_path_buf(), now);
             self.ask_status(ctx, root);
-            return;
+            return true;
         }
         let mut again = Duration::from_secs_f64(left);
         let wait = w.dirty().wait(clock).filter(|_| on);
@@ -1228,14 +1236,16 @@ impl Git {
                     watch::Ask::All => {
                         self.polled.insert(root.to_path_buf(), now);
                         self.ask_status(ctx, root);
+                        return true;
                     }
                     watch::Ask::Paths(paths) => self.ask_part(ctx, root, paths),
                 }
-                return;
+                return false;
             }
             again = again.min(wait);
         }
         ctx.request_repaint_after(again);
+        false
     }
 
     /// Asks for the status of these files alone.
@@ -1545,14 +1555,24 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         // the active repository's status: as its files change, or where they
         // cannot be watched every few seconds
         if let Some(root) = current_root(app) {
-            let every = if app.panels.is_open(crate::panels::Panel::Git)
+            // a folder watched on its server: when something changed there
+            let reports = app.panels.watch.reports_on_server(&root);
+            let news = reports.is_some() && app.git.reports != reports;
+            let every = if news {
+                1.0
+            } else if reports.is_some() {
+                30.0
+            } else if app.panels.is_open(crate::panels::Panel::Git)
                 || app.panels.is_open(crate::panels::Panel::GitHub)
             {
                 3.0
             } else {
                 10.0
             };
-            app.git.keep_status(ctx, &root, now, every);
+            let asked = app.git.keep_status(ctx, &root, now, every);
+            if asked {
+                app.git.reports = reports;
+            }
         }
         // the committed texts of the documents in a repository: those of the
         // documents on screen first, the others wait in line behind them

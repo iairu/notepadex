@@ -1640,7 +1640,9 @@ impl Worker {
                                 && s.watched.iter().any(|w| w.is_match(name))
                         })
                         .map(|(p, new)| {
-                            let kind = match (p.exists(), new) {
+                            // one on a server has at most a copy here
+                            let there = p.exists() || nex_core::ssh::locate(p).is_some();
+                            let kind = match (there, new) {
                                 (false, _) => 3,
                                 (true, true) => 1,
                                 (true, false) => 2,

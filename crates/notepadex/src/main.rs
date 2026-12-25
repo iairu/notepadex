@@ -80,6 +80,8 @@ mod file_watch;
 mod find;
 // its options by name are for scripts, which the web app has not
 #[cfg(not(target_arch = "wasm32"))]
+mod connections;
+#[cfg(not(target_arch = "wasm32"))]
 mod disk_watch;
 mod fence;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
