@@ -31,7 +31,10 @@
 //! A project's own code (its tasks, tests...) runs inside a narrower fence,
 //! [`Limits`]: such a program may mean harm, so what the project's files
 //! name is not opened, and it gets none of the keys in the environment. It
-//! is also kept from the services that start programs for whoever asks.
+//! is also kept from the services that start programs for whoever asks, and
+//! it can be limited to some sites too ([`Sites`]). It still reaches other
+//! programs on this computer, and is reached by them: on Linux NotepadEX
+//! decides about each of its connections (`linux/connects.rs`).
 
 mod log;
 mod places;
@@ -192,6 +195,8 @@ type Wake = Arc<dyn Fn() + Send + Sync>;
 struct State {
     setup: Option<Setup>,
     settings: Settings,
+    /// The sites of each project's code ([`set_code_sites`]), by [`key`].
+    code_sites: BTreeMap<String, Option<Vec<String>>>,
     seen: Vec<Seen>,
     /// Connections that were refused, until [`refusals`] takes them.
     refused: Vec<Connection>,
@@ -201,6 +206,7 @@ struct State {
 static STATE: Mutex<State> = Mutex::new(State {
     setup: None,
     settings: Settings::new(),
+    code_sites: BTreeMap::new(),
     seen: Vec::new(),
     refused: Vec::new(),
     wake: None,
@@ -313,9 +319,51 @@ fn refused(c: Connection) {
     }
 }
 
-/// The sites that program `key` is limited to now.
-fn allowed_sites(key: &str) -> Option<Vec<String>> {
-    state().settings.sites_of(key).cloned()
+/// The sites that program `key` ([`key`]) is limited to now; `None`: it is not.
+pub fn allowed_sites(key: &str) -> Option<Vec<String>> {
+    let s = state();
+    let code = key
+        .strip_prefix(Kind::Code.key())
+        .is_some_and(|rest| rest.starts_with(':'));
+    if code {
+        // (one nobody said anything about gets nowhere)
+        return s.code_sites.get(key).cloned().unwrap_or(Some(Vec::new()));
+    }
+    s.settings.sites_of(key).cloned()
+}
+
+/// The sites that the code of project `id` ([`Sites::id`]) may connect to
+/// from now on, that which runs already included; `None` for any.
+pub fn set_code_sites(id: &str, sites: Option<Vec<String>>) {
+    state().code_sites.insert(key(Kind::Code, id), sites);
+}
+
+/// The projects whose code was limited to some sites since NotepadEX runs,
+/// by [`Sites::id`].
+pub fn code_projects() -> Vec<String> {
+    let s = state();
+    let ids = s.code_sites.keys().filter_map(|k| k.split_once(':'));
+    ids.map(|(_, id)| id.to_string()).collect()
+}
+
+/// Whether this system can limit a project's code to some sites
+/// ([`Limits::sites`]), or why not.
+pub fn code_sites_support() -> Result<(), String> {
+    support()?;
+    proxy::Outer::from_env()
+        .map_err(|e| format!("This computer uses {e}, which NotepadEX cannot use."))?;
+    #[cfg(target_os = "linux")]
+    return linux::code_sites_support();
+    #[cfg(not(target_os = "linux"))]
+    sites_support()
+}
+
+/// Whether that also holds a program that is made to get around it.
+pub fn code_sites_hold() -> bool {
+    #[cfg(target_os = "linux")]
+    return linux::code_sites_hold();
+    #[cfg(not(target_os = "linux"))]
+    true
 }
 
 /// Makes the Windows account that fenced programs run as. Windows asks for
@@ -431,6 +479,18 @@ fn way_out(kind: Kind, id: &str, name: &str, limited: bool) -> Result<Option<pro
     }
 }
 
+/// The sites a project's code may connect to. Programs on this computer can
+/// always be reached: tests and debuggers need that.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Sites {
+    /// Names the project in the log and for [`set_code_sites`].
+    pub id: String,
+    /// What the user is told that it is called.
+    pub name: String,
+    /// Each as [`site`] gives it.
+    pub list: Vec<String>,
+}
+
 /// What a project's own code may open, besides the system and the tools.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Limits {
@@ -441,6 +501,8 @@ pub struct Limits {
     /// Variables that name tools (`PATH`, `VIRTUAL_ENV`). Only such as the
     /// user chose: what they name is opened.
     pub tools: Vec<(String, String)>,
+    /// Where it may connect; anywhere without.
+    pub sites: Option<Sites>,
 }
 
 impl Limits {
@@ -457,13 +519,31 @@ impl Limits {
             ..Default::default()
         };
         let rules = places::rules(Kind::Code, "", program, &needs, &setup, &self.folders);
-        let mut cmd = fence(program, &rules, None, &setup.data, true)?;
+        let door = self.sites.as_ref().map(Self::way_out).transpose()?;
+        let mut cmd = fence(program, &rules, door.as_ref(), &setup.data, true)?;
+        // (what is on this computer is reached without the proxy)
+        for (name, value) in door.iter().flat_map(|d| proxy::variables(d, false)) {
+            match value {
+                Some(v) => cmd.env(name, v),
+                None => cmd.env_remove(name),
+            };
+        }
         for (name, _) in std::env::vars_os() {
             if name.to_str().is_none_or(is_secret) {
                 cmd.env_remove(name);
             }
         }
         Ok(cmd)
+    }
+
+    fn way_out(sites: &Sites) -> Result<proxy::Door, String> {
+        code_sites_support().map_err(|e| format!("Its connections cannot be limited. {e}"))?;
+        set_code_sites(&sites.id, Some(sites.list.clone()));
+        proxy::door(proxy::Client {
+            key: key(Kind::Code, &sites.id),
+            name: sites.name.clone(),
+        })
+        .map_err(|e| format!("Its connections cannot be limited: {e}"))
     }
 }
 

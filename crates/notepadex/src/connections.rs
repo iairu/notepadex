@@ -1,6 +1,7 @@
 //! File > Program Connections: which sites external agents, MCP servers and
-//! language servers connected to, from the log that crate nex-fence keeps.
-//! When a program limited to some sites (File > Program Access) asks for
+//! language servers connected to, and the code of projects in Restricted
+//! Mode, from the log that crate nex-fence keeps. When one that is limited
+//! to some sites (File > Program Access, Run > Restricted Mode) asks for
 //! another one, a notice offers to allow it.
 
 use crate::app::App;
@@ -115,16 +116,25 @@ fn size(bytes: u64) -> String {
 }
 
 /// Whether program `key` is limited and may not connect there now.
-fn is_closed(settings: &nex_fence::Settings, c: &Connection) -> bool {
-    let site = site_of(c);
+fn is_closed(c: &Connection) -> bool {
     c.outcome == Outcome::Refused
-        && settings
-            .sites
-            .get(&c.key)
-            .is_some_and(|s| site.is_some_and(|site| !s.contains(&site)))
+        && nex_fence::allowed_sites(&c.key)
+            .is_some_and(|s| site_of(c).is_some_and(|site| !s.contains(&site)))
+}
+
+/// The project whose code it is (crate::restricted).
+fn project_of(c: &Connection) -> Option<&str> {
+    c.key
+        .strip_prefix(nex_fence::Kind::Code.key())?
+        .strip_prefix(':')
 }
 
 fn allow(app: &mut App, ctx: &egui::Context, c: &Connection) {
+    if let (Some(project), Some(site)) = (project_of(c), site_of(c)) {
+        crate::restricted::allow_site(app, ctx, project, site.clone());
+        app.notify(ctx, format!("{} may connect to {site} now", c.name));
+        return;
+    }
     let mut s = nex_fence::settings();
     let (Some(list), Some(site)) = (s.sites.get_mut(&c.key), site_of(c)) else {
         return;
@@ -155,8 +165,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 
 fn notice(app: &mut App, ctx: &egui::Context) {
     // (it may have been allowed meanwhile)
-    let settings = nex_fence::settings();
-    app.connections.notices.retain(|c| is_closed(&settings, c));
+    app.connections.notices.retain(is_closed);
     let Some(c) = app.connections.notices.first().cloned() else {
         return;
     };
@@ -218,7 +227,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
         760.0,
         &mut open,
         |ui| {
-            ui.label("Where external agents, MCP servers and language servers connected to. The log has the names of sites, not what was sent, and stays on this computer.");
+            ui.label("Where external agents, MCP servers and language servers connected to, and the code of projects in Restricted Mode. The log has the names of sites, not what was sent, and stays on this computer.");
             if !settings.log {
                 ui.weak("The log is turned off in Program Access. Only programs that are limited to some sites are in it.");
             }
@@ -247,7 +256,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     "Nothing fits."
                 });
             } else {
-                table(ui, &of.rows, &settings, &mut permit);
+                table(ui, &of.rows, &mut permit);
             }
             ui.add_space(6.0);
             ui.weak("A program that may connect to any site can also do so in ways that are not listed. The system holds one that is limited to its sites.");
@@ -271,12 +280,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-fn table(
-    ui: &mut egui::Ui,
-    rows: &[Row],
-    settings: &nex_fence::Settings,
-    permit: &mut Option<Connection>,
-) {
+fn table(ui: &mut egui::Ui, rows: &[Row], permit: &mut Option<Connection>) {
     const COLUMNS: [(&str, f32); 6] = [
         ("Program", 150.0),
         ("Site", 230.0),
@@ -333,7 +337,7 @@ fn table(
                         }
                     };
                     next(ui, crate::cloud::ago(c.time * 1000).into());
-                    if is_closed(settings, c) {
+                    if is_closed(c) {
                         let button = ui.button("Allow");
                         let label = format!("Allow {} to connect to {}", c.name, c.host);
                         crate::a11y::rename(&button, &label);

@@ -18,6 +18,10 @@ pub fn support() -> Result<(), String> {
 pub fn command(program: &Path, rules: &Rules, only: Option<u16>, hostile: bool) -> Command {
     let mut profile = profile(rules, only);
     if hostile {
+        if only.is_some() {
+            // its programs, its debugger and its tests talk to each other
+            profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
+        }
         profile.push_str(SERVICES);
     }
     let mut cmd = Command::new(PROGRAM);

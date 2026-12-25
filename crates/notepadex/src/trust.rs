@@ -16,9 +16,9 @@
 //! * Answers are kept in `trust.json` in this computer's settings folder,
 //!   never in a synced one. File > Trusted Folders lists them.
 //!
-//! What the user starts by hand runs: tasks, debug scenarios and tests
-//! without access to the user's other files (crate::restricted), a cell as
-//! in any folder. The web app starts no programs and asks nothing.
+//! What the user starts by hand runs: tasks, debug scenarios, tests,
+//! terminals and cells without access to the user's other files and to
+//! sites (crate::restricted). The web app starts no programs and asks nothing.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;
@@ -479,7 +479,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
             ui.set_max_width(440.0);
             ui.add(egui::Label::new(egui::RichText::new(key.display().to_string()).strong()).wrap());
             ui.add_space(6.0);
-            ui.label("Its own files can start programs on this computer. Trust it only if you know where it comes from. Until then you can read and edit everything in it, and its tasks and tests run without access to your other files, where this computer can do that.");
+            ui.label("Its own files can start programs on this computer. Trust it only if you know where it comes from. Until then you can read and edit everything in it, and its tasks, tests, terminals and notebooks run without access to your other files and the internet, where this computer can do that.");
             if !what.is_empty() {
                 ui.add_space(6.0);
                 ui.label("Waiting for your answer:");
