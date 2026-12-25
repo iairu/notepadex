@@ -4414,6 +4414,8 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // closing that takes long leaves a report, too
+        crate::freeze::closing();
         crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
@@ -4431,6 +4433,7 @@ impl eframe::App for App {
         // dropped): nobody has to watch that. (Plugins may look at their
         // windows until here.)
         crate::os_window::out_of_sight();
+        crate::freeze::out_of_sight();
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is

@@ -872,7 +872,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
             for dll in npp_ids.iter().filter_map(|f| npp_dll(f)) {
                 app.plugins_admin.status = Some(match npp_set_apart(&dll, b == APART) {
                     Ok(()) if b == APART => "From the next start on, a crash of this plugin does not close NotepadEX. If the plugin then misses something, choose Run Inside again.".into(),
-                    Ok(()) => "From the next start on, this plugin runs inside NotepadEX. A crash of it closes NotepadEX, too.".into(),
+                    Ok(()) => "From the next start on, this plugin runs inside NotepadEX. A crash of it closes NotepadEX, too, and File > Program Access cannot limit it.".into(),
                     Err(e) => e.to_string(),
                 });
             }

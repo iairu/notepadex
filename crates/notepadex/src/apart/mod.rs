@@ -1,4 +1,4 @@
-//! Pictures and PDFs are read in a process of their own that has no files
+//! Pictures, PDFs, and Word, EPUB, HTML and Excel files are read in a process of their own that has no files
 //! and no network (nex-cell). They come from anywhere, their formats are
 //! intricate, and a file made to take over its reader should get nothing
 //! but itself. A reader that crashes or never ends does not take NotepadEX
@@ -14,17 +14,21 @@
 //! so are the places and addresses of a PDF (crate::pdf_view::reader).
 //!
 //! All pictures share a process, which goes when there is nothing to read.
-//! Every open PDF has its own.
+//! Every open PDF has its own. An office file gets a new one each time it is
+//! read or written ([`office`]).
 //!
 //! NotepadEX's own drawings are not read this way: diagrams that it lays out
 //! itself, its icons, and those of installed extensions.
 
 #[cfg(not(target_arch = "wasm32"))]
 mod link;
+pub mod office;
 mod picture;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub use link::{refuse_for_tests, Apart};
 #[cfg(not(target_arch = "wasm32"))]
 pub use link::{refused, run_if_asked, without_protection};
 #[cfg(not(target_arch = "wasm32"))]
@@ -56,6 +60,7 @@ pub enum Ask {
         version: u32,
         ask: pdf::Ask,
     },
+    Office(office::Ask),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -69,6 +74,7 @@ pub enum Answer {
     Opened(pdf::About),
     Closed,
     Pdf(pdf::Answer),
+    Office(office::Answer),
 }
 
 type Reply = Result<(Answer, Vec<u8>), String>;
@@ -121,6 +127,10 @@ fn answer(shelf: &Shelf, ask: Ask, bytes: Vec<u8>) -> (Answer, Vec<u8>) {
             Ask::Pdf { version, ask } => {
                 let (answer, pixels) = shelf.get(version)?.answer(ask, bytes);
                 (Answer::Pdf(answer), pixels)
+            }
+            Ask::Office(ask) => {
+                let (answer, bytes) = office::answer(ask, bytes)?;
+                (Answer::Office(answer), bytes)
             }
         })
     };
@@ -275,6 +285,10 @@ pub fn refused() -> bool {
 #[cfg(target_arch = "wasm32")]
 pub fn without_protection() {}
 
+/// What a button to read without the process does.
+const WITHOUT: &str = "Reads pictures, PDFs and Office files inside NotepadEX itself until you \
+                       close it. Do this only for files you trust.";
+
 /// Where a picture or PDF would be, when it cannot be read for want of the
 /// process: a button to read it all the same. True when it was pressed; what
 /// failed has to be read again then.
@@ -286,10 +300,7 @@ pub fn offer(ui: &mut egui::Ui, area: egui::Rect) -> bool {
     let at = egui::Rect::from_center_size(area.center() + egui::vec2(0.0, 36.0), size);
     let pressed = ui
         .put(at, egui::Button::new("Open Without Protection"))
-        .on_hover_text(
-            "Reads pictures and PDFs inside NotepadEX itself until you close it. \
-             Do this only for files you trust.",
-        )
+        .on_hover_text(WITHOUT)
         .clicked();
     if pressed {
         without_protection();
