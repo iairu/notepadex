@@ -96,24 +96,87 @@ pub fn handles(id: i32) -> bool {
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    #[cfg(not(target_arch = "wasm32"))]
-    let distros = nex_core::wsl::distros();
-    #[cfg(target_arch = "wasm32")]
-    let distros: Vec<String> = Vec::new();
     MENU.iter()
         .map(|(t, id)| (format!("Terminal: {t}"), *id))
-        .chain(
-            distros
-                .into_iter()
-                .take(MAX_DISTROS as usize)
-                .enumerate()
-                .map(|(i, d)| {
-                    (
-                        format!("Terminal: New WSL Terminal ({d})"),
-                        CMD_TERMINAL_WSL_DISTRO + i as i32,
-                    )
-                }),
-        )
+        .chain(distros::entries(distros::known()))
+}
+
+/// The WSL distros in the command palette.
+///
+/// `wsl.exe` can take seconds to list them, when Windows has to start WSL
+/// first. So the start goes by the list of the last run, and another thread
+/// asks for that of now.
+pub mod distros {
+    use super::{CMD_TERMINAL_WSL_DISTRO, MAX_DISTROS};
+
+    /// The commands of `list`.
+    pub fn entries(list: Vec<String>) -> impl Iterator<Item = (String, i32)> {
+        (0..MAX_DISTROS).zip(list).map(|(i, d)| {
+            let title = format!("Terminal: New WSL Terminal ({d})");
+            (title, CMD_TERMINAL_WSL_DISTRO + i)
+        })
+    }
+
+    #[cfg(not(windows))]
+    pub fn known() -> Vec<String> {
+        Vec::new()
+    }
+
+    #[cfg(windows)]
+    pub use windows::{frame, known, look};
+
+    #[cfg(windows)]
+    mod windows {
+        use super::*;
+        use crate::app::App;
+        use std::sync::Mutex;
+
+        /// In this computer's settings folder: a name a line.
+        const FILE: &str = "wsl-distros.txt";
+        static KNOWN: Mutex<Option<Vec<String>>> = Mutex::new(None);
+        /// They are others than in the last run.
+        static CHANGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+        fn file() -> std::path::PathBuf {
+            crate::app::local_config_dir().join(FILE)
+        }
+
+        /// As far as is known now.
+        pub fn known() -> Vec<String> {
+            let mut known = KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+            known
+                .get_or_insert_with(|| {
+                    let text = std::fs::read_to_string(file()).unwrap_or_default();
+                    text.lines().map(str::to_owned).collect()
+                })
+                .clone()
+        }
+
+        /// Asks which there are now.
+        pub fn look(ctx: &egui::Context) {
+            let ctx = ctx.clone();
+            let _ = std::thread::Builder::new()
+                .name("WSL distros".into())
+                .spawn(move || {
+                    let now = nex_core::wsl::distros();
+                    if now == known() {
+                        return;
+                    }
+                    let _ = std::fs::write(file(), now.join("\n"));
+                    *KNOWN.lock().unwrap_or_else(|e| e.into_inner()) = Some(now);
+                    CHANGED.store(true, std::sync::atomic::Ordering::Release);
+                    ctx.request_repaint();
+                });
+        }
+
+        /// Every frame: takes others into the palette.
+        pub fn frame(app: &mut App) {
+            if CHANGED.swap(false, std::sync::atomic::Ordering::Acquire) {
+                let range = CMD_TERMINAL_WSL_DISTRO..CMD_TERMINAL_WSL_DISTRO + MAX_DISTROS;
+                app.palette.replace_commands(range, entries(known()));
+            }
+        }
+    }
 }
 
 /// The id the terminal typed in has the keyboard focus under.

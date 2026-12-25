@@ -894,6 +894,7 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     let caret = doc.sel.caret;
     let key = hash_of((
         doc.revision(),
+        syntax.trees(doc_tab.id),
         first,
         last,
         spell.generation,
@@ -939,6 +940,7 @@ fn all_misses(app: &mut App) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let lines = tab.doc.len_lines();
     let mut first = 0;
+    syntax.patient = true;
     while first < lines {
         let last = (first + 1000).min(lines);
         misses_in(
@@ -946,6 +948,7 @@ fn all_misses(app: &mut App) -> Vec<(usize, usize)> {
         );
         first = last;
     }
+    syntax.patient = false;
     out
 }
 
