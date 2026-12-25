@@ -3,12 +3,15 @@
 //! starts, without special rights.
 
 use crate::proxy::Door;
+use crate::rules::real;
 use crate::{Access, Rules};
+use std::ffi::{CStr, CString};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
 
@@ -177,6 +180,180 @@ fn ruleset(rules: &Rules, port: Option<u16>) -> io::Result<OwnedFd> {
     Ok(set)
 }
 
+/// What starts programs for whoever asks over a socket, which Landlock does
+/// not close: a mount namespace of its own puts something empty there.
+struct Hidden {
+    /// Folders, and files.
+    places: Vec<(CString, bool)>,
+    /// The display's socket (Wayland), which stays: the folders to make for
+    /// it, and itself.
+    display: Option<(Vec<CString>, CString)>,
+    uids: String,
+    gids: String,
+}
+
+impl Hidden {
+    fn new() -> Hidden {
+        // SAFETY: plain calls without memory.
+        let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
+        let mut places: Vec<PathBuf> = [
+            // the desktop's services, systemd, keyrings
+            "/run/user",
+            "/run/docker.sock",
+            "/run/containerd",
+            "/run/crio",
+            "/run/podman",
+            "/run/libvirt",
+            "/run/screen",
+            "/run/tmux",
+            // programs of an X server can type into each other
+            "/tmp/.X11-unix",
+            "/tmp/.ICE-unix",
+        ]
+        .map(PathBuf::from)
+        .into();
+        for name in ["tmux", "zellij"] {
+            places.push(format!("/tmp/{name}-{uid}").into());
+        }
+        if let Some(h) = crate::places::home() {
+            for p in [
+                ".docker/desktop",
+                ".docker/run",
+                ".colima",
+                ".local/share/containers/podman/machine",
+            ] {
+                places.push(h.join(p));
+            }
+        }
+        for name in ["SSH_AUTH_SOCK", "XDG_RUNTIME_DIR", "TMUX_TMPDIR"] {
+            places.extend(std::env::var_os(name).map(PathBuf::from));
+        }
+        let text = |p: &Path| CString::new(p.as_os_str().as_bytes()).ok();
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+        let display = runtime.and_then(|dir| {
+            let socket = dir.join(std::env::var_os("WAYLAND_DISPLAY")?);
+            // (elsewhere it is not hidden)
+            if !socket.starts_with("/run/user") || !socket.exists() {
+                return None;
+            }
+            let up = socket.ancestors().skip(1);
+            let mut dirs: Vec<_> = up
+                .take_while(|p| *p != Path::new("/run/user"))
+                .filter_map(text)
+                .collect();
+            dirs.reverse();
+            Some((dirs, text(&socket)?))
+        });
+        places.retain(|p| p.is_absolute() && p.parent().is_some());
+        let mut places: Vec<PathBuf> = places.iter().filter_map(|p| real(p)).collect();
+        // (what is in a hidden folder is gone with it)
+        places.sort();
+        places.dedup_by(|b, a| b.starts_with(a));
+        // a home folder or all temporary files are too much to lose
+        let kept = [crate::places::home(), Some(std::env::temp_dir())];
+        let kept: Vec<PathBuf> = kept.into_iter().flatten().collect();
+        places.retain(|p| !kept.iter().any(|k| k.starts_with(p)));
+        Hidden {
+            places: places
+                .iter()
+                .filter_map(|p| Some((text(p)?, p.is_dir())))
+                .collect(),
+            display,
+            uids: format!("{uid} {uid} 1"),
+            gids: format!("{gid} {gid} 1"),
+        }
+    }
+
+    /// Hides them from this process and what it starts.
+    ///
+    /// # Safety
+    /// Only between fork and exec: it makes plain system calls only.
+    unsafe fn hide(&self) -> bool {
+        if libc::unshare(libc::CLONE_NEWUSER | libc::CLONE_NEWNS) != 0 {
+            return false;
+        }
+        let write = |file: &CStr, text: &str| {
+            let fd = libc::open(file.as_ptr(), libc::O_WRONLY | libc::O_CLOEXEC);
+            let n = libc::write(fd, text.as_ptr().cast(), text.len());
+            libc::close(fd);
+            n == text.len() as isize
+        };
+        // the user stays who they are
+        let _ = write(c"/proc/self/setgroups", "deny");
+        if !write(c"/proc/self/uid_map", &self.uids) || !write(c"/proc/self/gid_map", &self.gids) {
+            return false;
+        }
+        let mount = |from: &CStr, to: &CStr, kind: *const libc::c_char, flags: libc::c_ulong| {
+            libc::mount(from.as_ptr(), to.as_ptr(), kind, flags, std::ptr::null()) == 0
+        };
+        let none = std::ptr::null();
+        let private = libc::MS_REC | libc::MS_PRIVATE;
+        if !mount(c"none", c"/", none, private) {
+            return false;
+        }
+        let display = self.display.as_ref().map(|(dirs, socket)| {
+            let fd = libc::open(socket.as_ptr(), libc::O_PATH | libc::O_CLOEXEC);
+            (dirs, socket, fd)
+        });
+        for (place, folder) in &self.places {
+            let done = if *folder {
+                let flags = libc::MS_NOSUID | libc::MS_NODEV;
+                mount(c"tmpfs", place, c"tmpfs".as_ptr(), flags)
+            } else {
+                mount(c"/dev/null", place, none, libc::MS_BIND)
+            };
+            if !done {
+                return false;
+            }
+        }
+        if let Some((dirs, socket, fd)) = display {
+            for d in dirs {
+                libc::mkdir(d.as_ptr(), 0o700);
+            }
+            let flags = libc::O_CREAT | libc::O_WRONLY | libc::O_CLOEXEC;
+            libc::close(libc::open(socket.as_ptr(), flags, 0o600));
+            // (without it, programs with windows do not start)
+            let mut from = *b"/proc/self/fd/\0\0\0\0\0\0\0\0\0\0\0\0";
+            let mut digits = [0u8; 10];
+            let (mut n, mut left) = (0, fd.max(0));
+            while n == 0 || left > 0 {
+                digits[n] = b'0' + (left % 10) as u8;
+                (n, left) = (n + 1, left / 10);
+            }
+            for i in 0..n {
+                from[14 + i] = digits[n - 1 - i];
+            }
+            if let Ok(from) = CStr::from_bytes_until_nul(&from) {
+                mount(from, socket, none, libc::MS_BIND);
+            }
+            libc::close(fd);
+        }
+        true
+    }
+}
+
+/// Whether this system lets [`Hidden`] hide something. Ubuntu, for one, does
+/// not allow it to programs it does not know.
+pub fn hides() -> bool {
+    static HIDES: OnceLock<bool> = OnceLock::new();
+    *HIDES.get_or_init(|| {
+        let hidden = Hidden::new();
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", ":"]);
+        // SAFETY: between fork and exec only plain system calls are made.
+        unsafe {
+            cmd.pre_exec(move || {
+                if hidden.hide() {
+                    Ok(())
+                } else {
+                    Err(io::Error::from_raw_os_error(libc::EPERM))
+                }
+            });
+        }
+        cmd.status().is_ok_and(|s| s.success())
+    })
+}
+
 pub fn sites_support() -> Result<(), String> {
     if network::own_works() || (version() >= 4 && network::FILTER_WORKS) {
         Ok(())
@@ -185,8 +362,13 @@ pub fn sites_support() -> Result<(), String> {
     }
 }
 
-pub fn command(program: &Path, rules: &Rules, only: Option<&Door>) -> Result<Command, String> {
-    command_with(program, rules, only, network::own_works())
+pub fn command(
+    program: &Path,
+    rules: &Rules,
+    only: Option<&Door>,
+    hostile: bool,
+) -> Result<Command, String> {
+    command_with(program, rules, only, network::own_works(), hostile)
 }
 
 fn command_with(
@@ -194,6 +376,7 @@ fn command_with(
     rules: &Rules,
     only: Option<&Door>,
     own_network: bool,
+    hostile: bool,
 ) -> Result<Command, String> {
     let port = only.map(|d| d.port).filter(|_| !own_network);
     if port.is_some() {
@@ -211,9 +394,17 @@ fn command_with(
     let filter = port.map(|_| network::filter());
     let set = ruleset(rules, port).map_err(|e| format!("Cannot fence the program in: {e}"))?;
     let mut cmd = Command::new(program);
+    let hidden = (hostile && hides()).then(Hidden::new);
+    if hostile {
+        cmd.env_remove("DISPLAY").env_remove("TMUX");
+    }
     // SAFETY: between fork and exec only plain system calls are made.
     unsafe {
         cmd.pre_exec(move || {
+            // (Landlock allows no mounts after it)
+            if hidden.as_ref().is_some_and(|h| !h.hide()) {
+                return Err(io::Error::from_raw_os_error(libc::EPERM));
+            }
             // (before the files are closed: it writes to /proc)
             if let Some(i) = &inside {
                 i.enter()?;
@@ -285,7 +476,8 @@ tries("pair", pair)
             }
             let mut rules = Rules::default();
             rules.open(Path::new("/"), Access::Write);
-            let mut cmd = command_with(Path::new("python3"), &rules, Some(&door), own).unwrap();
+            let mut cmd =
+                command_with(Path::new("python3"), &rules, Some(&door), own, false).unwrap();
             let out = cmd
                 .args(["-c", test, &door.port.to_string(), &other.to_string()])
                 .output()
