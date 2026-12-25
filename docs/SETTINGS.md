@@ -74,7 +74,7 @@ The list is a valid `settings.json`, so parts of it can be copied over.
 | --- | --- |
 | `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `misc` | The pages of Preferences |
 | `view`, `search_results` | The View menu and the Search results window's menu |
-| `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer`, `automatic_saving` | Their windows |
+| `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `quick_note`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer`, `automatic_saving` | Their windows |
 
 - What is in `settings.json` wins. When you change such a setting in Preferences, in a menu
   or in its window, the new value is written into `settings.json`, and comments and layout

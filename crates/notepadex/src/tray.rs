@@ -101,6 +101,25 @@ pub fn intercept_close(app: &mut App, ctx: &Context) -> bool {
     true
 }
 
+/// Sets whether closing the window leaves NotepadEX in the tray (Quick Note
+/// Settings), in Preferences > MISC.; what minimizing does stays.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn set_on_close(app: &mut App, stays: bool) {
+    let now = action(app);
+    if now.on_close() == stays {
+        return;
+    }
+    let choice = match (now.on_minimize(), stays) {
+        (false, false) => 0,
+        (true, false) => 1,
+        (false, true) => 2,
+        (true, true) => 3,
+    };
+    let page = app.dialogs.preference_page_mut("MISC.");
+    let id = "IDC_COMBO_SYSTRAY_ACTION_CHOICE".to_string();
+    page.selected.insert(id, choice);
+}
+
 /// Hides the window and shows the icon.
 fn hide(app: &mut App, ctx: &Context) {
     if !show_icon(app, ctx) {
@@ -160,6 +179,9 @@ pub fn poll(app: &mut App, ctx: &Context) {
         match id {
             IDM_SYSTRAYPOPUP_CLOSE => close_icon(app, ctx),
             IDM_SYSTRAYPOPUP_ACTIVATE => restore(app, ctx),
+            // a window of its own: this one stays where it is
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::quick_note::CMD_QUICK_NOTE => crate::quick_note::open(app, ctx),
             id => {
                 // the window has to be there to run the command
                 restore(app, ctx);
@@ -223,6 +245,13 @@ pub fn menu_items() -> Vec<Option<(String, i32)>> {
         &crate::resources::menu("IDR_SYSTRAYPOPUP_MENU").items,
         &mut out,
     );
+    // beyond Notepad++: before the separator over Close Tray Icon
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let end = out.iter().rposition(Option::is_none).unwrap_or(out.len());
+        let item = ("Quick Note".to_string(), crate::quick_note::CMD_QUICK_NOTE);
+        out.insert(end, Some(item));
+    }
     out
 }
 
@@ -335,6 +364,7 @@ mod tests {
                 "New and Paste",
                 "Open...",
                 "Find in Files...",
+                "Quick Note",
                 "-",
                 "Close Tray Icon"
             ]

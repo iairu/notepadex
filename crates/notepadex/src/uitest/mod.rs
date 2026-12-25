@@ -46,6 +46,7 @@
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
@@ -132,6 +133,7 @@ mod power_cuts;
 mod profiler;
 mod project;
 mod python_env;
+mod quick_note;
 mod raster;
 mod reminders;
 mod replace_files;
