@@ -99,9 +99,6 @@ jobs:
     outputs:
       # the CI run whose Windows and web packages are published, if any
       ci_run: ${{ steps.reuse.outputs.ci_run }}
-      rust_date: ${{ steps.caches.outputs.rust_date }}
-      save_linux: ${{ steps.caches.outputs.save_linux }}
-      save_macos: ${{ steps.caches.outputs.save_macos }}
       sha: ${{ steps.plan.outputs.sha }}
       version: ${{ steps.plan.outputs.version }}
       stamp: ${{ steps.plan.outputs.stamp }}
@@ -155,20 +152,6 @@ jobs:
             echo "ci_run=$run" >> "$GITHUB_OUTPUT"
             echo "::notice::The Windows packages and the web app come from CI run $run."
           fi
-      # A cache is saved only where develop has none (has-cache.sh says why).
-      - name: Look for the build caches of develop
-        id: caches
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          date=$(.github/scripts/rust-date.sh)
-          echo "rust_date=$date" >> "$GITHUB_OUTPUT"
-          for job in linux macos; do
-            save=false
-            if [ "$GITHUB_REF" = refs/heads/develop ] &&
-              [ "$(.github/scripts/has-cache.sh develop "v0-rust-$job-$date-$job-")" = false ]; then save=true; fi
-            echo "save_$job=$save" >> "$GITHUB_OUTPUT"
-          done
 
   # Looks for known vulnerabilities in the packages of the release. It takes
   # about a minute, while the packages are built. When it finds something, or
@@ -201,9 +184,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          save-if: false
+          name: windows-test
       - name: Check the tag matches the version in Cargo.toml
         if: startsWith(github.ref, 'refs/tags/v')
         run: .github/scripts/check-version.sh "${GITHUB_REF_NAME#v}"
@@ -241,6 +226,11 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
+        with:
+          name: windows-release
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
@@ -255,10 +245,13 @@ jobs:
       - name: Build the installer
         timeout-minutes: 5
         run: |
-          installer/build.sh "${{ matrix.target }}" "$version"
-          # An older package, for the upgrade test.
-          mkdir -p target/installer
-          NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
+          installer/build.sh --tools
+          # and an older package, for the upgrade tests, at the same time
+          NEX_MSI_VERSION=0.0.1 NEX_INSTALLER_WORK=target/installer/old-work \
+            installer/build.sh "${{ matrix.target }}" old > old.log 2>&1 &
+          old=$!
+          NEX_INSTALLER_WORK=target/installer/work installer/build.sh "${{ matrix.target }}" "$version"
+          wait "$old" || { cat old.log; exit 1; }
           mv dist/NotepadEX-old-* target/installer/
       - name: Test the installer (silent install, upgrade, removal)
         timeout-minutes: 5
@@ -357,11 +350,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          cache-on-failure: true
-          key: linux-${{ needs.plan.outputs.rust_date }}
-          save-if: ${{ needs.plan.outputs.save_linux == 'true' }}
+          name: linux-release
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
@@ -396,6 +389,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 80
     continue-on-error: true
+    env:
+      # as in build-caches.json, to use what is cached
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -405,11 +401,11 @@ jobs:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
           components: rust-analyzer
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          cache-on-failure: true
-          key: macos-${{ needs.plan.outputs.rust_date }}
-          save-if: ${{ needs.plan.outputs.save_macos == 'true' }}
+          name: macos-release
       # The fence around programs and the locked-down process, as ci.yml tries
       # them on Windows and Linux. Here because Macs are few: a failure keeps
       # back only the macOS packages.
@@ -453,6 +449,11 @@ jobs:
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
+        with:
+          name: web
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash

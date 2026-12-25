@@ -164,7 +164,7 @@ impl Job {
             levels: Default::default(),
         };
         let (levels, rope, udl) = (job.levels.clone(), doc.rope().clone(), udl.cloned());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let made = if rope.len() > MAX_BYTES {
                 Levels::default()
             } else {

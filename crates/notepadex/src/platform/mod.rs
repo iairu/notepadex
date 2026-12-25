@@ -13,6 +13,15 @@ pub use native::*;
 mod web;
 #[cfg(target_arch = "wasm32")]
 pub use web::*;
+/// Does `work` beside the window's own thread. The web app has only that one
+/// and does it at once; `std::thread::spawn` would stop it there.
+pub fn on_thread(work: impl FnOnce() + Send + 'static) {
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::spawn(work);
+    #[cfg(target_arch = "wasm32")]
+    work();
+}
+
 #[cfg(target_arch = "wasm32")]
 pub mod web_extensions;
 #[cfg(target_arch = "wasm32")]
