@@ -601,11 +601,7 @@ const NOT_IN_PALETTE: &[(&str, &str)] = &[
         "NPP Plug-Ins > DSpellCheck > Change Current Language > More Languages...",
         "Manage Dictionaries...",
     ),
-    (
-        "Zed Extensions > Icon Theme > No extension icon themes installed",
-        "says so",
-    ),
-    ("Zed Extensions > 1 extension(s) installed", "says so"),
+    ("Zed Extensions > 2 extension(s) installed", "says so"),
 ];
 
 /// Every command of the menus is in the command palette under the name it
