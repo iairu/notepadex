@@ -202,8 +202,12 @@ impl Tab {
                 match done.try_recv() {
                     Ok(items) => {
                         if *of == revision {
-                            self.outline = Some((revision, Arc::new(items.outline)));
-                            self.runnables = Some((revision, Arc::new(items.runnables)));
+                            let outline = Some((revision, Arc::new(items.outline)));
+                            let runnables = Some((revision, Arc::new(items.runnables)));
+                            nex_syntax::drop_behind((
+                                std::mem::replace(&mut self.outline, outline),
+                                std::mem::replace(&mut self.runnables, runnables),
+                            ));
                         }
                         self.making = None;
                     }
@@ -241,22 +245,24 @@ impl Tab {
     }
 
     /// The highlights of `range` (bytes of the document), from its first
-    /// part when it is `large`.
+    /// part when it is `large`. Without `wait` a long injection has none
+    /// until it is parsed.
     fn spans(
         &mut self,
         registry: &mut Registry,
         large: bool,
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
+        wait: bool,
     ) -> Vec<nex_syntax::Span> {
         if !large {
-            return self.parser.highlights(registry, range, keep);
+            return self.parser.highlights(registry, range, keep, wait);
         }
         let Some(Part { window, parser, .. }) = self.parts.first_mut() else {
             return Vec::new();
         };
         let inside = window.inside(range.start)..window.inside(range.end);
-        let mut spans = parser.highlights(registry, inside, keep);
+        let mut spans = parser.highlights(registry, inside, keep, wait);
         for s in &mut spans {
             (s.start, s.end) = (window.outside(s.start), window.outside(s.end));
         }
@@ -378,8 +384,10 @@ impl Parser {
         registry: &mut Registry,
         range: std::ops::Range<usize>,
         keep: &dyn Fn(u32) -> bool,
+        wait: bool,
     ) -> Vec<nex_syntax::Span> {
         match self {
+            Parser::Tree { doc, .. } if !wait => doc.highlights_soon(registry, range, keep).0,
             Parser::Tree { doc, .. } => doc.highlights(registry, range, keep),
             Parser::Lexer(doc) => doc.highlights(registry, range, keep),
         }
@@ -537,6 +545,10 @@ pub struct Syntax {
     pub enabled: bool,
     /// [`MAX_BYTES`]; less in the tests.
     limit: usize,
+    /// Long injections are waited for too in
+    /// [`capture_ranges`](Self::capture_ranges): a command reads all of
+    /// the text.
+    pub patient: bool,
     registry: Registry,
     tabs: HashMap<u64, Tab>,
     /// Style key to how it is drawn; `None` inside: not drawn.
@@ -560,6 +572,8 @@ pub struct Syntax {
     sql_backslash: bool,
     /// How often the theme changed.
     theme_changes: u64,
+    /// What the theme makes of the colours of diagrams.
+    hues: crate::tint::Hues,
 }
 
 impl Default for Syntax {
@@ -573,6 +587,7 @@ impl Syntax {
         Syntax {
             enabled: true,
             limit: MAX_BYTES,
+            patient: false,
             registry: Registry::new(),
             tabs: HashMap::new(),
             palette: Vec::new(),
@@ -584,6 +599,7 @@ impl Syntax {
             extensions_seen: Vec::new(),
             sql_backslash: false,
             theme_changes: 0,
+            hues: Default::default(),
         }
     }
 
@@ -627,6 +643,21 @@ impl Syntax {
     pub fn set_wake(&mut self, ctx: &egui::Context) {
         let ctx = ctx.clone();
         self.registry.set_wake(move || ctx.request_repaint());
+    }
+
+    /// Takes the grammars compiled in the background, once a frame.
+    pub fn receive(&mut self) {
+        self.registry.receive();
+    }
+
+    /// See [`Registry::loading`].
+    pub fn loading(&self) -> bool {
+        self.registry.loading()
+    }
+
+    /// See [`Registry::loaded`].
+    pub fn loaded(&self) -> usize {
+        self.registry.loaded()
     }
 
     /// Starts compiling the grammar of a document in the background, so
@@ -715,6 +746,24 @@ impl Syntax {
         self.tabs.remove(&tab_id).map(|t| Box::new(t) as _)
     }
 
+    /// About how many bytes the tree of a tab takes, whose text has `len`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn weight(&self, tab_id: u64, len: usize) -> usize {
+        /// Bytes of a tree for each byte of code.
+        const TREE: usize = 10;
+        self.tabs.get(&tab_id).map_or(0, |t| match &t.parser {
+            _ if !t.parts.is_empty() => {
+                TREE * t
+                    .parts
+                    .iter()
+                    .map(|p| p.window.end - p.window.start)
+                    .sum::<usize>()
+            }
+            Parser::Tree { .. } => TREE * len,
+            Parser::Lexer(_) => len,
+        })
+    }
+
     /// Makes the palette fit the theme.
     pub fn sync_theme(&mut self, extension_theme: Option<&nex_ext::ThemeDef>, theme: &Theme) {
         let key = (
@@ -734,6 +783,20 @@ impl Syntax {
             Some(_) if !self.zed_sheet => None,
             _ => Some(self.style_sheet(theme.is_dark(), extension_theme)),
         };
+        // the styles in use, then the theme's named colours
+        let mut lists: Vec<Vec<[u8; 3]>> = Vec::new();
+        lists.extend(self.sheet.as_ref().map(StyleSheet::colors));
+        if let Some(def) = extension_theme {
+            let rgb = |c: &nex_ext::Rgba| [c.r, c.g, c.b];
+            let named = ["red", "green", "yellow", "blue", "magenta", "cyan"];
+            let named = named.iter().filter_map(|n| {
+                let key = format!("terminal.ansi.{n}");
+                def.style.get(&key).map(rgb)
+            });
+            lists.push(named.collect());
+            lists.push(def.syntax.values().map(rgb).collect());
+        }
+        self.hues = crate::tint::Hues::of(&lists);
     }
 
     /// The Notepad++ theme in use: the one being changed, the extension
@@ -770,6 +833,22 @@ impl Syntax {
     /// Reads the theme again on the next frame.
     pub fn reload(&mut self) {
         self.palette_for = None;
+    }
+
+    /// The colours diagrams are shown in, on the editor's `colors`.
+    pub fn tint(&self, colors: &EditorColors) -> crate::tint::Tint {
+        crate::tint::Tint::new(colors, self.hues)
+    }
+
+    /// How often the theme changed: what was read from it is out of date
+    /// when this is another number.
+    pub fn theme_changes(&self) -> u64 {
+        self.theme_changes
+    }
+
+    /// The Notepad++ theme in use; None: an extension theme's own colours.
+    pub fn sheet(&self) -> Option<&StyleSheet> {
+        self.sheet.as_ref()
     }
 
     /// The editor colours of the picked Notepad++ theme (its Global
@@ -890,7 +969,24 @@ impl Syntax {
         last: usize,
         shown: &Shown,
     ) -> Vec<Vec<Run>> {
-        let last = last.min(doc.len_lines());
+        let lines = first..last;
+        self.lines_or_wait(tab_id, lang, doc, extension_theme, lines, shown, true)
+    }
+
+    /// [`lines`](Self::lines); without `wait` a part in another language has
+    /// no colours until its grammar has loaded and it is parsed.
+    #[allow(clippy::too_many_arguments)]
+    fn lines_or_wait(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+        lines: Range<usize>,
+        shown: &Shown,
+        wait: bool,
+    ) -> Vec<Vec<Run>> {
+        let (first, last) = (lines.start, lines.end.min(doc.len_lines()));
         if !self.enabled || first >= last {
             return Vec::new();
         }
@@ -920,7 +1016,7 @@ impl Syntax {
         };
         let mut spans = Vec::new();
         for r in stretches {
-            spans.extend(tab.spans(&mut self.registry, large, r, &keep));
+            spans.extend(tab.spans(&mut self.registry, large, r, &keep, wait));
         }
         self.resolve(extension_theme);
         self.runs(doc, &spans, first, last)
@@ -928,7 +1024,8 @@ impl Syntax {
 
     /// [`lines`](Self::lines) for a document that is typed in: those of a
     /// long one are highlighted in the background, and until that is done
-    /// the colours there are move along with the text.
+    /// the colours there are move along with the text. A part in another
+    /// language has no colours until its grammar has loaded.
     #[allow(clippy::too_many_arguments)]
     pub fn lines_soon(
         &mut self,
@@ -960,7 +1057,9 @@ impl Syntax {
                     }
                     let palette = &self.palette;
                     let keep = || palette.iter().map(|p| !matches!(p, Some(None))).collect();
-                    let look = (self.theme_changes, palette.len());
+                    // (both only grow)
+                    let known = palette.len() + self.registry.loaded();
+                    let look = (self.theme_changes, known);
                     let tab = self.tabs.get_mut(&tab_id).expect("just made");
                     if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
                         let registry = &mut self.registry;
@@ -973,7 +1072,15 @@ impl Syntax {
                 }
             }
         }
-        self.lines(tab_id, lang, doc, extension_theme, first, last, shown)
+        self.lines_or_wait(
+            tab_id,
+            lang,
+            doc,
+            extension_theme,
+            first..last,
+            shown,
+            false,
+        )
     }
 
     /// The runs of lines `first..last` of a long document that is parsed for
@@ -996,7 +1103,7 @@ impl Syntax {
         let palette = &self.palette;
         let keep = |k: u32| !matches!(palette.get(k as usize), Some(None));
         let tab = self.tabs.get_mut(&tab_id).expect("just made");
-        let spans = tab.spans(&mut self.registry, true, start..end, &keep);
+        let spans = tab.spans(&mut self.registry, true, start..end, &keep, false);
         self.resolve(extension_theme);
         self.runs(doc, &spans, first, last)
     }
@@ -1069,6 +1176,18 @@ impl Syntax {
         true
     }
 
+    /// A number that changes when more of tab `tab_id` was parsed:
+    /// [`capture_ranges`](Self::capture_ranges) then has more to tell.
+    pub fn trees(&mut self, tab_id: u64) -> u64 {
+        match self.tabs.get_mut(&tab_id).map(|t| &mut t.parser) {
+            Some(Parser::Tree { doc, .. }) => {
+                doc.poll();
+                doc.trees()
+            }
+            _ => 0,
+        }
+    }
+
     /// The char ranges of lines `first..last` that a highlight name
     /// matching `wanted` covers ("comment", "string"...), one list a line,
     /// for the spell checker. Lines longer than [`LONG_LINE`] have none.
@@ -1107,7 +1226,7 @@ impl Syntax {
         let tab = self.tabs.get_mut(&tab_id)?;
         let mut spans = Vec::new();
         for r in stretches(doc, first, last, &|_| 0..0) {
-            spans.extend(tab.spans(&mut self.registry, large, r, &|_| true));
+            spans.extend(tab.spans(&mut self.registry, large, r, &|_| true, self.patient));
         }
         let mut out = Vec::with_capacity(last - first);
         let mut si = 0;
@@ -1308,7 +1427,7 @@ impl Syntax {
             Some(Some(p)) => p.is_some(),
             _ => true,
         };
-        let spans = tab.spans(&mut self.registry, true, range, &keep);
+        let spans = tab.spans(&mut self.registry, true, range, &keep, true);
         self.resolve(extension_theme);
         let paint =
             |s: nex_syntax::Span| Some((s.start..s.end, (*self.palette.get(s.key as usize)?)??));
@@ -1343,7 +1462,7 @@ impl Syntax {
         }
         match change {
             Some(c) => tab.move_items(&c),
-            None => (tab.outline, tab.runnables) = (None, None),
+            None => nex_syntax::drop_behind((tab.outline.take(), tab.runnables.take())),
         }
         tab.at = Some(doc.text_state());
     }

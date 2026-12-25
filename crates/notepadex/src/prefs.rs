@@ -188,6 +188,8 @@ pub const COMPUTED: &[&str] = &[
     crate::integrations::COMPUTED[2],
     crate::integrations::COMPUTED[3],
     crate::font_prefs::STATUS,
+    crate::font_prefs::EDITOR,
+    crate::font_prefs::INSTALLED,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],
@@ -469,6 +471,8 @@ pub struct State {
     pub huge: Option<std::path::PathBuf>,
     /// The file the user agreed to open.
     pub huge_ok: Option<std::path::PathBuf>,
+    /// Office files waiting for "Continue Without Protection".
+    pub unprotected: crate::apart::office::Unprotected,
     /// The cloud folder last written to the cloud choice (None inside:
     /// no cloud); None until the page was first looked at.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -500,6 +504,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     huge_file_question(app, ctx);
+    crate::apart::office::question(app, ctx);
     restore_panels(app);
     #[cfg(not(target_arch = "wasm32"))]
     store_cloud_choice(app);
@@ -811,7 +816,6 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::GitHub
         | Panel::MarkdownPreview
         | Panel::Agent
-        | Panel::TableView
         | Panel::DataTree
         | Panel::Database
         | Panel::Semantic
@@ -837,6 +841,8 @@ pub fn panels_value(app: &App) -> String {
     app.panels
         .open
         .iter()
+        // Zen Mode gives them back when it ends
+        .chain(&app.zen.panels.open)
         // their plugins open these (crate::nexplugins, crate::npp)
         .filter(|p| {
             use crate::panels::Panel;

@@ -83,19 +83,39 @@ fn shows(ui: &Ui, text: &str) -> bool {
 fn wait(ui: &mut Ui, text: &str) {
     let started = Instant::now();
     while !shows(ui, text) {
-        assert!(started.elapsed() < Duration::from_secs(60), "no {text:?}");
+        if started.elapsed() >= Duration::from_secs(60) {
+            let seen: Vec<String> = ui.seen().into_iter().map(|s| s.label + &s.value).collect();
+            panic!("no {text:?} in {seen:#?}");
+        }
         std::thread::sleep(Duration::from_millis(5));
         ui.settle();
     }
 }
 
 fn press(ui: &mut Ui, label: &str) {
-    let at = ui
-        .seen()
-        .into_iter()
-        .find(|s| s.role == Role::Button && s.label == label && s.enabled)
-        .unwrap_or_else(|| panic!("no button {label:?}"));
-    ui.click_at(at.rect.center());
+    let find = |ui: &Ui| {
+        ui.seen()
+            .into_iter()
+            .find(|s| s.role == Role::Button && s.label == label && s.enabled)
+            .unwrap_or_else(|| panic!("no button {label:?}"))
+            .rect
+    };
+    // (the thread may still be scrolling to its end)
+    let mut at = find(ui);
+    let started = Instant::now();
+    loop {
+        ui.settle();
+        let now = find(ui);
+        if now == at {
+            break;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(60),
+            "{label:?} moves"
+        );
+        at = now;
+    }
+    ui.click_at(at.center());
     ui.settle();
 }
 

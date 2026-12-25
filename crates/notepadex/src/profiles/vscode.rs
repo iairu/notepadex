@@ -873,7 +873,7 @@ fn parse_vscode_key(key: &str) -> Option<KeyboardShortcut> {
 }
 
 /// VS Code's commands: Notepad++'s, by the name of their id.
-const MENU: [(&str, &str); 60] = [
+const MENU: [(&str, &str); 59] = [
     ("workbench.action.files.newUntitledFile", "IDM_FILE_NEW"),
     ("workbench.action.files.openFile", "IDM_FILE_OPEN"),
     ("workbench.action.files.openFileFolder", "IDM_FILE_OPEN"),
@@ -977,7 +977,6 @@ const MENU: [(&str, &str); 60] = [
         "workbench.action.toggleFullScreen",
         "IDM_VIEW_FULLSCREENTOGGLE",
     ),
-    ("workbench.action.toggleZenMode", "IDM_VIEW_DISTRACTIONFREE"),
     (
         "workbench.action.splitEditor",
         "IDM_VIEW_CLONE_TO_ANOTHER_VIEW",
@@ -988,7 +987,8 @@ const MENU: [(&str, &str); 60] = [
 ];
 
 /// VS Code's commands: NotepadEX's own.
-const OWN: [(&str, i32); 36] = [
+const OWN: [(&str, i32); 37] = [
+    ("workbench.action.toggleZenMode", crate::zen::CMD_ZEN),
     ("editor.action.deleteLines", crate::keymap::CMD_DELETE_LINE),
     ("expandLineSelection", crate::keymap::CMD_SELECT_LINE),
     (

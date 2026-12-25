@@ -179,6 +179,9 @@ pub const STORES: &[Store] = &[
             ("file", "file", Text, "The file new tasks go to; empty: Tasks.md in the notes folder"),
             ("marks", "marks", Text, "The words in comments that make a task: \"TODO, FIXME\""),
             ("stamp", "stamp", Bool, "Write the date beside a ticked task"),
+            ("remind", "remind", Bool, "Show a notification when a task with a time is due"),
+            ("today", "today", Bool, "List what is due today when NotepadEX starts"),
+            ("snooze", "snooze", Number(1, 1440), "Minutes that Snooze waits"),
             ("notes", "notes", Bool, "List the tasks of your notes"),
             ("tasks", "tasks", Bool, "List check boxes"),
             ("comments", "comments", Bool, "List TODO comments"),
@@ -187,6 +190,21 @@ pub const STORES: &[Store] = &[
             ("show", "show", Kind::Words(&["Open", "Done", "All"]), "Which tasks are listed"),
         ],
         reload: |a, _| a.todo.reload_settings(),
+        private: false,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "quick_note",
+        window: "Quick Note Settings",
+        file: "quicknote.ini",
+        format: Format::Ini,
+        keys: &[
+            ("enabled", "enabled", Bool, "Open Quick Note with a shortcut that works in every program"),
+            ("shortcut", "shortcut", Text, "That shortcut: \"Ctrl+Alt+Shift+M\""),
+            ("target", "target", Kind::Words(crate::quick_note::Target::WORDS), "Where notes go; the last choice is kept"),
+            ("time", "time", Bool, "Write the time before a note in the daily note"),
+        ],
+        reload: |a, _| a.quick_note.reload_settings(),
         private: false,
     },
     Store {
@@ -247,6 +265,23 @@ pub const STORES: &[Store] = &[
         ],
         reload: |a, _| a.logs.reload_settings(),
         private: false,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "automatic_saving",
+        window: "Automatic Saving",
+        file: crate::autosave::FILE,
+        format: Format::Json,
+        keys: &[
+            ("enabled", "enabled", Bool, "Files save themselves"),
+            ("after_pause", "afterPause", Bool, "Save after a pause in the typing"),
+            ("pause_seconds", "pauseSeconds", Number(1, crate::autosave::MAX_PAUSE as i64), "How long the pause is"),
+            ("when_switching", "whenSwitching", Bool, "Save when you go to another tab or program"),
+            ("folders", "folders", Any, "Whether the files in a folder save themselves: { \"C:\\\\work\": true }"),
+        ],
+        reload: |a, _| a.autosave.reload_settings(),
+        // the folders are this computer's
+        private: true,
     },
 ];
 
@@ -490,9 +525,11 @@ mod tests {
         has("agent", &agent.to_string());
         let ai = crate::ai_complete::Settings::default().to_json();
         has("ai_completion", &ai.to_string());
+        has("quick_note", &crate::quick_note::default_text());
         has("to_do", &crate::todo::default_text());
         has("log_viewer", &crate::log_viewer::default_text());
         has("dictation", &crate::dictation::default_text());
+        has("automatic_saving", &crate::autosave::default_text());
         // its passwords do not belong in settings.json
         assert!(store("web_clipper").keys.iter().all(|k| k.1 != "key"));
     }

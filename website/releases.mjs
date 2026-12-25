@@ -8,6 +8,8 @@
 // files. Without either, the site is built from content/downloads/ alone.
 // NOTEPADEX_OFFLINE=1 skips the network.
 
+import { stripTags } from "./html.mjs";
+
 const API = "https://api.github.com/repos/iairu/notepadex/releases?per_page=100";
 const FEED = "https://github.com/iairu/notepadex/releases.atom";
 
@@ -120,7 +122,7 @@ export function notesToHtml(md) {
 // The feed has the notes already as HTML: keep the headings, the lists without
 // the mentions, and the paragraphs, all as plain text.
 function cleanFeedHtml(html) {
-  const text = (s) => s.replace(/<[^>]+>/g, "").trim();
+  const text = (s) => stripTags(s).trim();
   let out = "";
   for (const [, tag, inner] of html.matchAll(/<(h[1-6]|li|p)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
     if (tag === "li") {
@@ -136,6 +138,30 @@ function cleanFeedHtml(html) {
 }
 
 const older = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;
+
+// The versions that are out but not offered yet: the macOS packages come some
+// time after the others (macos.yml), and until they are there the website keeps
+// offering the release before. Older releases without them stay as they are.
+export async function waitingForMac(releases) {
+  const names = (v) => PACKAGES.filter((p) => p.key.startsWith("macos-")).map((p) => p.file(v));
+  const waiting = new Set();
+  for (const r of [...releases].sort((a, b) => (older(a.version, b.version) ? 1 : -1))) {
+    const there = await Promise.all(names(r.version).map((n) => (r.assets ? r.assets.has(n) : exists(`${REPO}/releases/download/v${r.version}/${n}`))));
+    if (there.every(Boolean)) return waiting;
+    waiting.add(r.version);
+  }
+  // no release has them
+  return new Set();
+}
+
+// For the feed fallback, which does not list the files. No answer counts as no.
+async function exists(url) {
+  try {
+    return (await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(20000) })).ok;
+  } catch {
+    return false;
+  }
+}
 
 // The packages a release has. Unknown files (feed fallback): all that were
 // made at its time (`since`: the first version with that package).

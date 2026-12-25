@@ -48,8 +48,8 @@ fn text(outs: &[Output]) -> String {
 
 /// `interruptible`: the built-in REPL is interrupted with SIGINT, which
 /// Windows does not have; there it says so instead.
-fn check_python(spec: &KernelSpec, interruptible: bool) {
-    let mut k = Kernel::start(spec, None, Arc::new(|| {}));
+fn check_python(spec: &KernelSpec, interruptible: bool, limits: Option<nex_fence::Limits>) {
+    let mut k = Kernel::start_within(spec, None, limits, Arc::new(|| {}));
     let a = k.execute("x = 20\nprint('hello')\nx + 22");
     let (outs, ok) = wait_done(&k, a);
     assert!(ok);
@@ -83,6 +83,21 @@ fn check_python(spec: &KernelSpec, interruptible: bool) {
     assert!(text(&outs).contains("KeyboardInterrupt"), "{outs:?}");
 }
 
+/// Limits for a kernel, as Restricted Mode has them, where the system can
+/// keep to them.
+#[cfg(unix)]
+fn limits() -> Option<nex_fence::Limits> {
+    nex_fence::configure(nex_fence::Setup {
+        data: std::env::temp_dir().join(format!("nex-kernels-{}", std::process::id())),
+        ..Default::default()
+    });
+    nex_fence::code_sites_support().ok()?;
+    Some(nex_fence::Limits {
+        sites: Some(nex_fence::Sites::default()),
+        ..Default::default()
+    })
+}
+
 #[test]
 fn builtin_python() {
     let Some(spec) = kernelspec::builtins()
@@ -91,7 +106,9 @@ fn builtin_python() {
     else {
         return;
     };
-    check_python(&spec, cfg!(unix));
+    check_python(&spec, cfg!(unix), None);
+    #[cfg(unix)]
+    check_python(&spec, true, limits());
     // a restarted kernel's runs are not taken for those of the one before
     let run = || Kernel::start(&spec, None, Arc::new(|| {})).execute("1");
     assert_ne!(run(), run());
@@ -142,7 +159,9 @@ fn jupyter_ipykernel() {
         dir: None,
         place: Default::default(),
     };
-    check_python(&spec, true);
+    check_python(&spec, true, None);
+    #[cfg(unix)]
+    check_python(&spec, true, limits());
     // rich output: a display_data with a picture
     let mut k = Kernel::start(&spec, None, Arc::new(|| {}));
     let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";

@@ -1614,6 +1614,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
         || crate::hex_view::shows(app, doc_index)
         || crate::huge_view::shows(app, doc_index)
         || crate::log_viewer::shows(app, doc_index)
+        || crate::csv_view::shows(app, index)
         || crate::pdf_view::shows(app, doc_index)
     {
         return;
@@ -1678,6 +1679,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
     if fx.dismiss {
         view.lsp.close_completion();
         view.lsp.calltip = None;
+        view.snippets.session = None;
         view.popups.cancel();
     }
     if let Some(t) = fx.copy.take() {

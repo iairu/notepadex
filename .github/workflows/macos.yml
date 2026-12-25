@@ -1,8 +1,11 @@
 name: macOS packages of a release
 
-# Builds the macOS universal .dmg and .zip of a release that went out without
-# them, because no macOS runner was free, and adds them to it. Runs only when
-# started by hand (Actions > macOS packages of a release > Run workflow).
+# Builds the macOS universal .dmg and .zip of a release that is out, and adds
+# them to it. release.yml starts it after every release, which so does not
+# wait for one of GitHub's few Macs. When it fails or gets no Mac, start it by
+# hand (Actions > macOS packages of a release > Run workflow > main).
+# It runs only on main, and builds the files of the release's tag, which have
+# to be on main: what is only in develop never gets into a release.
 # The Intel Macs are a pool of their own, slower but mostly free;
 # macos-latest is an Apple silicon one, as in release.yml.
 # Files that the release has stay as they are.
@@ -47,13 +50,37 @@ env:
   NOTEPADEX_RELAY: ${{ vars.NOTEPADEX_RELAY }}
 
 jobs:
+  # Before a Mac is taken. (The form to start it by hand offers develop first.)
+  check:
+    name: Check that this is main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Start this on main, not on $GITHUB_REF_NAME."
+            exit 1
+          fi
+          # main compared with the release: nothing in it that main lacks
+          ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$TAG" --jq .ahead_by)
+          if [ "$ahead" != 0 ]; then
+            echo "::error::$TAG has $ahead commit(s) that are not on main."
+            exit 1
+          fi
+
   macos:
     name: Package (macOS universal)
+    needs: check
     runs-on: ${{ inputs.runner }}
     # an Intel Mac takes about two hours
     timeout-minutes: 180
     env:
       TAG: ${{ inputs.tag }}
+      # as in build-caches.json, to use what is cached
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,20 +89,46 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - id: rust
-        run: echo "date=$(curl -fsSL --retry 5 https://static.rust-lang.org/dist/channel-rust-stable-date.txt)" >> "$GITHUB_OUTPUT"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+          components: rust-analyzer
+      - uses: ./.github/actions/cargo-cache
+        # (the cache is of an Apple silicon Mac; older tags have no such action)
+        if: inputs.runner == 'macos-latest' && hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          key: macos-${{ steps.rust.outputs.date }}
-          save-if: false
+          name: macos-release
+      # The fence around programs and the locked-down process, as ci.yml tries
+      # them on Windows and Linux. Here because Macs are few: a failure keeps
+      # back only the macOS packages.
+      - name: Try the fence with real programs
+        if: hashFiles('crates/nex-fence/examples/check.rs') != ''
+        run: cargo run --locked -p nex-fence --example check
+      - name: Try the locked-down process
+        if: hashFiles('crates/nex-cell/tests/cell.rs') != ''
+        run: cargo test --locked -p nex-cell
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       - name: Build (Apple silicon)
-        run: cargo build --release --locked -p notepadex --target aarch64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target aarch64-apple-darwin
       - name: Build (Intel)
-        run: cargo build --release --locked -p notepadex --target x86_64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target x86_64-apple-darwin
       - name: Package
         run: .github/scripts/package-macos.sh "${TAG#v}"
+      # As ci.yml does it with the Windows installer: the release before
+      # updates itself to this one, which is then used, killed and started
+      # again. A failure keeps back only the macOS packages.
+      - name: Test the real app (open, use, update, kill)
+        if: hashFiles('installer/test/real_app.py') != ''
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=$(.github/scripts/release-before.sh "${TAG#v}" -macos-universal.zip target/before)
+          python3 installer/test/real_app.py --old "$old" --new dist/*.zip --dmg dist/*.dmg --version "${TAG#v}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: real-app-macos
+          if-no-files-found: ignore
+          path: dist/real-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-macos-universal
@@ -111,8 +164,9 @@ jobs:
             fi
           done
 
-  # notepadex.com reads the releases from GitHub when it is built, so a new
-  # build puts the packages on its pages.
+  # notepadex.com reads the releases from GitHub when it is built, and offers
+  # one only once these packages are there (website/releases.mjs): this is what
+  # puts a new release on it.
   website:
     name: Publish notepadex.com
     needs: add
@@ -120,3 +174,43 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/website.yml
+
+  # Until the packages are there, notepadex.com offers the release before. Nobody
+  # gets a mail about a failed run that a workflow started, so an issue says it.
+  # The run that adds them closes it.
+  report:
+    name: Say when they are missing
+    needs: [check, macos, add]
+    if: always() && needs.check.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ADDED: ${{ needs.add.result == 'success' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The macOS packages of $TAG are missing"
+          api="repos/$GITHUB_REPOSITORY/issues"
+          number=$(gh api "$api?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ "$ADDED" = true ]; then
+            if [ -n "$number" ]; then
+              gh api "$api/$number/comments" -f body="They are there now: $RUN" --silent
+              gh api -X PATCH "$api/$number" -f state=closed --silent
+            fi
+            exit 0
+          fi
+          body="The macOS packages of $TAG were not built or not added: $RUN
+
+          Windows and Linux have the release. notepadex.com goes on offering the release before, until the packages are there or a newer release has them.
+
+          To try again: Actions > macOS packages of a release > Run workflow, with the branch main and the release $TAG. When no Mac was free, choose an Intel one."
+          if [ -n "$number" ]; then
+            gh api "$api/$number/comments" -f body="$body" --silent
+          else
+            gh api "$api" -f title="$title" -f body="$body" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
+          fi

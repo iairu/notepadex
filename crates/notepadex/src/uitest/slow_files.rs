@@ -300,3 +300,42 @@ fn the_last_session_in_views() {
         assert_eq!(top.left(), main.left());
     });
 }
+
+/// The only file of the last session takes long: its outline is in its place
+/// meanwhile, not an empty document to type in.
+#[test]
+fn the_outline_of_the_last_session() {
+    isolated("slow_files::the_outline_of_the_last_session", || {
+        let (_, slow) = folders();
+        let path = slow.join("note.md");
+        std::fs::write(&path, "# Title\n\nText\n").unwrap();
+        let session = Session {
+            tabs: vec![TabState {
+                name: Some(path.display().to_string()),
+                encoding: "utf8".into(),
+                eol: "lf".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut ui = Ui::sized(false, &[], vec2(1000.0, 700.0));
+        assert!(!crate::session::is_coming(ui.app()));
+        set_slow(Some(slow));
+        crate::session::apply(ui.app(), &session);
+        ui.frame();
+        assert!(crate::session::is_coming(ui.app()));
+        ui.type_text("lost?");
+        ui.frame();
+        assert!(crate::session::is_coming(ui.app()), "nothing was typed");
+        // another document can be written in meanwhile
+        ui.app().new_document();
+        ui.frame();
+        assert!(!crate::session::is_coming(ui.app()));
+        ui.app().tabs.pop();
+        ui.app().active = 0;
+        set_slow(None);
+        wait(&mut ui, "the file", |ui| front(ui) == "note.md");
+        assert!(!crate::session::is_coming(ui.app()));
+        assert_eq!(names(&mut ui), ["note.md"]);
+    });
+}

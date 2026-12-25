@@ -2,6 +2,10 @@
 # says which folder the shell is in. Read after the profile, for
 # PowerShell 7 and Windows PowerShell.
 if (-not (Test-Path variable:global:__NexPrompt)) {
+    if ($env:NOTEPADEX_RESTRICTED) {
+        # its file is closed in Restricted Mode
+        try { Set-PSReadLineOption -HistorySaveStyle SaveNothing } catch { }
+    }
     $Global:__NexPrompt = $function:prompt
     $Global:__NexLast = -1
     $Global:__NexStarted = $false

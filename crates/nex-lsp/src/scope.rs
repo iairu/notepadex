@@ -13,7 +13,8 @@ use crate::servers;
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 /// Where a server runs for a file.
 #[derive(Debug, Clone, PartialEq, Eq)]

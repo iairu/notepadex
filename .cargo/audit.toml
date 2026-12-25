@@ -1,22 +1,7 @@
 # cargo-audit (.github/workflows/package-scan.yml) reads this file.
 #
-# These advisories were looked into and do not concern NotepadEX. Say why for
-# each one, and take it out when the package that needs the old version has a
-# newer one.
+# An advisory that was looked into and does not concern NotepadEX goes here.
+# Say why for each one, and take it out when the package that needs the old
+# version has a newer one.
 [advisories]
-ignore = [
-    # zip before 9.0. NotepadEX itself reads and writes .zip files with zip 9.
-    # Two packages bring an old one for something NotepadEX never does:
-    # - harper-core (zip 8.6), to load and save packs of grammar rules
-    #   (harper_core::weirpack). nex-grammar uses only the built-in rules.
-    # - candle-core (zip 7.4), to load PyTorch and NumPy files. It comes with
-    #   harper-core too, whose model is not such a file.
-    "RUSTSEC-2026-0367",
-    "RUSTSEC-2026-0368",
-    "RUSTSEC-2026-0369",
-    "RUSTSEC-2026-0429",
-    "RUSTSEC-2026-0545",
-    "RUSTSEC-2026-0546",
-    "RUSTSEC-2026-0547",
-    "RUSTSEC-2026-0548",
-]
+ignore = []

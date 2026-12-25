@@ -21,6 +21,8 @@ pub enum Source {
     Words,
     Both,
     Path,
+    /// The choices of a place in a snippet: typing closes the list.
+    Choices,
 }
 
 #[derive(Debug, Default)]
@@ -84,7 +86,7 @@ impl Scan {
         };
         let (found, stop) = (scan.found.clone(), scan.stop.clone());
         let (rope, prefix) = (doc.rope().clone(), scan.prefix.clone());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let text = rope.to_string();
             drop(rope);
             if let Some(words) = words_in(&text, &prefix, ignore_numbers, &stop) {
@@ -399,6 +401,9 @@ fn entries(app: &mut App, source: Source, wait: bool) -> (usize, Vec<Entry>) {
             None => (caret, Vec::new()),
         };
     }
+    if source == Source::Choices {
+        return (caret, Vec::new());
+    }
     let start = crate::lsp::word_start(doc, caret);
     let prefix = doc.slice(start, caret);
     let names = crate::database::suggest(app);
@@ -430,6 +435,16 @@ fn entries(app: &mut App, source: Source, wait: bool) -> (usize, Vec<Entry>) {
     // of a word and a function the function stays
     list.sort_by_cached_key(|(w, kind, _)| (w.to_lowercase(), w.clone(), kind.unwrap_or(u32::MAX)));
     list.dedup_by(|b, a| a.0 == b.0);
+    if source != Source::Words
+        && !app.tabs[app.active.min(app.tabs.len() - 1)]
+            .doc
+            .has_multiple()
+    {
+        // after a function of the same name
+        let view = &app.tabs[app.active.min(app.tabs.len() - 1)].view;
+        list.extend(crate::snippets::entries(view, &prefix));
+        list.sort_by_cached_key(|e| e.0.to_lowercase());
+    }
     if let Some(n) = names.filter(|n| n.start == start) {
         let mut all = n.entries();
         let known: std::collections::HashSet<String> =
@@ -496,6 +511,11 @@ pub fn frame(app: &mut App) {
     let index = app.active.min(app.tabs.len() - 1);
     // Preferences > Performance > "Allow Auto-Completion" in a large file
     if crate::prefs::large_file(app, index).is_some_and(|l| !l.auto_completion) {
+        return;
+    }
+    if std::mem::take(&mut app.tabs[index].view.snippets.choosing) {
+        app.autocomplete.source = Source::Choices;
+        app.autocomplete.listed = Some(state_of(app));
         return;
     }
     let tab_id = app.tabs[index].id;
@@ -624,6 +644,15 @@ fn accept(app: &mut App, i: usize) {
     };
     let caret = tab.doc.sel.caret;
     let start = list.word_start.min(caret);
+    if entry.kind == Some(crate::snippets::KIND) {
+        let name = entry.detail.as_deref();
+        if let Some(t) = crate::snippets::chosen(&tab.view, &entry.label, name) {
+            let (indent, _) = crate::lang_prefs::active_indent_and_tab(app);
+            let tab = app.tab();
+            crate::snippets::insert(&mut tab.doc, &mut tab.view, (start, caret), &t, indent);
+        }
+        return;
+    }
     // a name in quotes brings its closing one, which may be there already
     let mut end = caret;
     let quoted = entry.label.starts_with(['"', '`']);
@@ -637,9 +666,7 @@ fn accept(app: &mut App, i: usize) {
             end += 1;
         }
     }
-    tab.doc.replace_range(start, end, &entry.label);
-    let to = start + entry.label.chars().count();
-    tab.doc.set_caret(to, false);
+    crate::snippets::replace_word(&mut tab.doc, start, end, &entry.label);
     tab.view.reveal_caret = true;
 }
 

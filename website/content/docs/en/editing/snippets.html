@@ -1,0 +1,56 @@
+<!--
+title: Snippets
+seo: Snippets: text blocks from a short word
+description: Type a short word, press Tab and get a whole block of text with places to fill in. Make snippets for all files or one language, or use a Zed extension's.
+new: 0.6.10
+-->
+<p>A snippet is a block of text behind a short word: a function, an email reply, a table. Type the word, press <kbd>Tab</kbd>, and the block takes its place. <kbd>Tab</kbd> then goes from one place to fill in to the next.</p>
+<figure><img src="/docs-img/snippets.webp" alt="The Snippets window with the list of snippets on the left and the short word, name, language and text of one on the right"><figcaption>Settings &gt; Snippets.</figcaption></figure>
+
+<h2>Make a snippet</h2>
+<ol>
+<li>Open <b>Settings &gt; Snippets...</b> and press <b>New</b>. If text is selected in the document, the snippet starts with it.</li>
+<li>Type a <b>Short word</b>, or several separated by commas.</li>
+<li>Choose a <b>Language</b>, or <b>All languages</b>. A new snippet is for the language of the document.</li>
+<li>Write the <b>Text</b>. Select a part of it and press <b>Add Place</b> to make it a place to fill in, and press <b>Add End</b> where the caret should end up.</li>
+</ol>
+<p>Changes are saved as you make them. <b>Import...</b> adds the snippets of a VS Code or Zed snippet file; it is not in the web app.</p>
+
+<h2>Insert it</h2>
+<table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> after a short word</td><td>Inserts the snippet, indented like the line it is on</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Goes to the next place, and at last to the end</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Goes back to the place before</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Leaves the snippet; so does moving the caret out of its places</td></tr>
+</tbody>
+</table>
+<p>One <b>Undo</b> takes the whole block back. Snippets are also in the <a href="/docs/editing/auto-completion/">completion list</a> and, as <b>Snippet: name</b>, in the command palette, which can put one around the selected text.</p>
+<p>Everywhere else <kbd>Tab</kbd> does what it did before. When the completion list is open, <kbd>Tab</kbd> takes an entry you went to with the arrow keys. If you did not, a complete short word becomes its snippet. An AI completion shown at the caret comes first.</p>
+<p>If several snippets have the same word, yours comes before an extension's, and one for the language before one for all.</p>
+
+<h2 id="text">What the text can hold</h2>
+<table>
+<thead><tr><th>Write</th><th>To get</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Places to fill in, in this order</td></tr>
+<tr><td><code>${1:name}</code></td><td>A place with a text to keep or type over</td></tr>
+<tr><td><code>$1</code> again</td><td>What is typed in the first one, repeated as you type</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>A place with a list to choose from</td></tr>
+<tr><td><code>$0</code></td><td>Where the caret ends up; without it, at the end</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>The document's file name, with and without its extension, its folder and its path</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>The text that was selected, or is on the clipboard</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>The line, the word at the caret, and the line's number from 1 or from 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>The date and time in digits; also <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, their <code>_SHORT</code> forms, <code>$CURRENT_YEAR_SHORT</code> and <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>A new identifier, six random digits, six random hexadecimal digits</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>A dollar sign, a brace or a backslash as it is</td></tr>
+</tbody>
+</table>
+<p>Other names after a dollar sign, such as <code>$this</code>, stay as they are. Changes to a value, such as <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> in VS Code, are left out: the value itself is inserted.</p>
+
+<h2>Snippets of extensions</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed extensions</a> can bring snippets, which work the same way as soon as the extension is installed. The window lists them under the extension's name. <b>Copy to My Snippets</b> makes one of your own that you can change.</p>
+
+<h2>Where they are kept</h2>
+<p>In <code>snippets.json</code> in the settings folder, in the format of VS Code's <code>.code-snippets</code> files. <a href="/docs/sync/settings-sync/">Settings Sync</a> carries them with the keyboard shortcuts, and a backup has them too. All profiles share them.</p>

@@ -15,9 +15,9 @@ extern "C" {
 /// through, for the threads.
 const PROFILE: &CStr = c"(version 1)\n(deny default)\n(allow sysctl-read)\n";
 
-pub fn shut() -> Result<(), String> {
+pub fn shut(memory: u64) -> Result<(), String> {
     crate::unix::close_others();
-    crate::unix::limit();
+    crate::unix::limit(memory);
     let mut error = std::ptr::null_mut();
     // SAFETY: the profile is a C string; the message is freed after it was
     // copied.

@@ -22,6 +22,7 @@
 pub mod board;
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use crate::todo::{date, draw, Action};
 use board::{At, Board, Card, Sort};
 use egui::{pos2, vec2, Align2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui};
@@ -895,7 +896,7 @@ fn lane_menu(
     {
         done = Some(Do::Completes(l, on));
     }
-    ui.menu_button("Card Limit", |ui| {
+    ui.scroll_menu_button("Card Limit", |ui| {
         for n in [None, Some(1), Some(2), Some(3), Some(5), Some(8), Some(10)] {
             let name = n.map_or("No limit".to_string(), |n| n.to_string());
             if ui.selectable_label(limit == n, name).clicked() {
@@ -903,7 +904,7 @@ fn lane_menu(
             }
         }
     });
-    ui.menu_button("Sort Cards", |ui| {
+    ui.scroll_menu_button("Sort Cards", |ui| {
         for (name, by) in [
             ("By Due Date", Sort::Due),
             ("By Priority", Sort::Priority),
@@ -1064,7 +1065,7 @@ fn card_menu(
     if let Some(a) = action {
         done = Some(Do::Task(a, at));
     }
-    ui.menu_button("Move to", |ui| {
+    ui.scroll_menu_button("Move to", |ui| {
         for (l, lane) in view.board.lanes.iter().enumerate() {
             let here = l == at.0;
             if ui

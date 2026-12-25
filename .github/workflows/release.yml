@@ -4,8 +4,8 @@ name: Release
 # the macOS universal .dmg and .zip, the Linux .tar.gz, .AppImage and .deb, the
 # web app .zip, a .sha256 for each and notes: the merged pull requests, and a
 # thank you to every contributor (.github/scripts/release-notes.sh).
-# The macOS packages are optional: without a macOS runner the release goes
-# out without them.
+# The macOS packages come later: GitHub has few Macs, and a release does not
+# wait for one. Once it is out, it starts macos.yml, which adds them.
 #
 # It runs in three ways:
 #
@@ -41,9 +41,9 @@ name: Release
 # a commit. Dependabot (.github/dependabot.yml) proposes the newer ones.
 #
 # If the release for the tag already exists (made by hand with gh, or by an
-# earlier run whose macOS package was cancelled), the publish step adds the
-# package files it is missing and changes nothing else.
-# macos.yml, started by hand, adds only the macOS ones.
+# earlier run that failed), the publish step adds the package files it is
+# missing and changes nothing else. macos.yml adds only the macOS ones, and
+# can be started by hand too.
 
 on:
   workflow_run:
@@ -99,9 +99,6 @@ jobs:
     outputs:
       # the CI run whose Windows and web packages are published, if any
       ci_run: ${{ steps.reuse.outputs.ci_run }}
-      rust_date: ${{ steps.caches.outputs.rust_date }}
-      save_linux: ${{ steps.caches.outputs.save_linux }}
-      save_macos: ${{ steps.caches.outputs.save_macos }}
       sha: ${{ steps.plan.outputs.sha }}
       version: ${{ steps.plan.outputs.version }}
       stamp: ${{ steps.plan.outputs.stamp }}
@@ -155,20 +152,6 @@ jobs:
             echo "ci_run=$run" >> "$GITHUB_OUTPUT"
             echo "::notice::The Windows packages and the web app come from CI run $run."
           fi
-      # A cache is saved only where develop has none (has-cache.sh says why).
-      - name: Look for the build caches of develop
-        id: caches
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          date=$(.github/scripts/rust-date.sh)
-          echo "rust_date=$date" >> "$GITHUB_OUTPUT"
-          for job in linux macos; do
-            save=false
-            if [ "$GITHUB_REF" = refs/heads/develop ] &&
-              [ "$(.github/scripts/has-cache.sh develop "v0-rust-$job-$date-$job-")" = false ]; then save=true; fi
-            echo "save_$job=$save" >> "$GITHUB_OUTPUT"
-          done
 
   # Looks for known vulnerabilities in the packages of the release. It takes
   # about a minute, while the packages are built. When it finds something, or
@@ -201,9 +184,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          save-if: false
+          name: windows-test
       - name: Check the tag matches the version in Cargo.toml
         if: startsWith(github.ref, 'refs/tags/v')
         run: .github/scripts/check-version.sh "${GITHUB_REF_NAME#v}"
@@ -241,6 +226,11 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
+        with:
+          name: windows-release
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
@@ -255,15 +245,34 @@ jobs:
       - name: Build the installer
         timeout-minutes: 5
         run: |
-          installer/build.sh "${{ matrix.target }}" "$version"
-          # An older package, for the upgrade test.
-          mkdir -p target/installer
-          NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
+          installer/build.sh --tools
+          # and an older package, for the upgrade tests, at the same time
+          NEX_MSI_VERSION=0.0.1 NEX_INSTALLER_WORK=target/installer/old-work \
+            installer/build.sh "${{ matrix.target }}" old > old.log 2>&1 &
+          old=$!
+          NEX_INSTALLER_WORK=target/installer/work installer/build.sh "${{ matrix.target }}" "$version"
+          wait "$old" || { cat old.log; exit 1; }
           mv dist/NotepadEX-old-* target/installer/
       - name: Test the installer (silent install, upgrade, removal)
         timeout-minutes: 5
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName
+      # As in ci.yml. Only for what is published: other packages can have an
+      # older version than the newest release, which then does not update.
+      - name: Test the real app (open, use, update, kill)
+        if: needs.plan.outputs.publish == 'true'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=$(.github/scripts/release-before.sh "$version" -windows-x64.msi target/before)
+          python installer/test/real_app.py --old "$old" --new dist/*.msi --version "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: real-app-${{ matrix.target }}
+          if-no-files-found: ignore
+          path: dist/real-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
@@ -341,11 +350,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          cache-on-failure: true
-          key: linux-${{ needs.plan.outputs.rust_date }}
-          save-if: ${{ needs.plan.outputs.save_linux == 'true' }}
+          name: linux-release
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
@@ -355,7 +364,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev squashfs-tools
       - name: Build
-        run: cargo build --release --locked -p notepadex
+        run: cargo build --release --locked -p notepadex -p nex-profile
       - name: Name the packages
         shell: bash
         run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
@@ -371,16 +380,18 @@ jobs:
             dist/*.deb
             dist/*.sha256
 
-  # Optional: when no macOS runner is free (or the build fails) the release
-  # is published without the macOS packages; macos.yml adds them later. Not
-  # on an Intel Mac: that takes more than twice as long, and the release
-  # waits for it.
+  # Only for packages that are not published: macos.yml makes those of a
+  # release.
   macos:
     name: Package (macOS universal)
     needs: plan
+    if: needs.plan.outputs.publish != 'true'
     runs-on: macos-latest
     timeout-minutes: 80
     continue-on-error: true
+    env:
+      # as in build-caches.json, to use what is cached
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -389,19 +400,27 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+          components: rust-analyzer
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          cache-on-failure: true
-          key: macos-${{ needs.plan.outputs.rust_date }}
-          save-if: ${{ needs.plan.outputs.save_macos == 'true' }}
+          name: macos-release
+      # The fence around programs and the locked-down process, as ci.yml tries
+      # them on Windows and Linux. Here because Macs are few: a failure keeps
+      # back only the macOS packages.
+      - name: Try the fence with real programs
+        run: cargo run --locked -p nex-fence --example check
+      - name: Try the locked-down process
+        run: cargo test --locked -p nex-cell
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
         run: .github/scripts/stamp-version.sh "${{ needs.plan.outputs.version }}"
       - name: Build (Apple silicon)
-        run: cargo build --release --locked -p notepadex --target aarch64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target aarch64-apple-darwin
       - name: Build (Intel)
-        run: cargo build --release --locked -p notepadex --target x86_64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target x86_64-apple-darwin
       - name: Name the packages
         shell: bash
         run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
@@ -430,6 +449,11 @@ jobs:
         with:
           toolchain: stable
           targets: wasm32-unknown-unknown
+      - uses: ./.github/actions/cargo-cache
+        # (a release made before there was one)
+        if: hashFiles('.github/actions/cargo-cache/action.yml') != ''
+        with:
+          name: web
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash
@@ -453,8 +477,7 @@ jobs:
   release:
     name: Publish release
     # The tests job is skipped for automatic releases, so look at the results
-    # instead of the default "every needed job succeeded". macOS is optional:
-    # its packages are left out when its job fails or never gets a runner.
+    # instead of the default "every needed job succeeded".
     # The Windows and web jobs are skipped when CI built their packages.
     if: >-
       always() && needs.plan.outputs.publish == 'true' &&
@@ -464,7 +487,7 @@ jobs:
       (needs.package.result == 'success' && needs.web.result == 'success')) &&
       (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') &&
       (needs.test.result == 'success' || needs.test.result == 'skipped')
-    needs: [plan, packages, test, package, sign-windows, linux, macos, web]
+    needs: [plan, packages, test, package, sign-windows, linux, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -514,9 +537,8 @@ jobs:
             files+=("packages/$old#Windows x64 .$ext, for the updater of NotepadEX 0.6.7 and older")
           done
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # A re-run after a package job failed or was cancelled (often the
-            # macOS one) adds the packages the release is missing and leaves
-            # the ones it has, and the notes, as they are.
+            # A re-run adds the packages the release is missing and leaves the
+            # ones it has, and the notes, as they are.
             have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
             missing=()
             for f in "${files[@]}"; do
@@ -541,12 +563,29 @@ jobs:
             --title "NotepadEX ${TAG#v}" \
             --notes-file notes.md $prerelease
 
-  # notepadex.com reads the releases from GitHub when it is built, so a new
-  # build puts this release on its pages.
-  website:
-    name: Publish notepadex.com
-    needs: release
+  # A run of its own, on main: the next release does not wait for a Mac either.
+  # It also publishes notepadex.com, which offers a release once the macOS
+  # packages are there.
+  start-macos:
+    name: Start the macOS packages
+    needs: [plan, release]
     if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      contents: write
-    uses: ./.github/workflows/website.yml
+      # to start a workflow
+      actions: write
+      contents: read
+    steps:
+      - name: Start macos.yml for this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if grep -q 'macos-universal\.dmg$' <<<"$have" && grep -q 'macos-universal\.zip$' <<<"$have"; then
+            echo "The release $TAG has its macOS packages already."
+            gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main
+          else
+            gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref main -f "tag=$TAG" -f runner=macos-latest
+          fi

@@ -6,8 +6,9 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::file_search::{Matcher, Progress};
-use crate::find::{find_chars, replacement_at, replacements, Query};
+use crate::find::{replacement_at, replacements, to_byte, Query};
 use crate::find_macro::{Button, FindStep};
+use crate::hits::{hits_at, FileHits, Hit};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
@@ -17,72 +18,13 @@ use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
 use egui::{Color32, FontId, Sense, Stroke, Ui};
 use nex_core::SearchText;
+use std::cmp::Ordering;
+use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::path::Path;
 use std::path::PathBuf;
 
 // ----- search results -------------------------------------------------------
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Hit {
-    /// Line (from 0) and the char columns of the match in it.
-    pub line: usize,
-    pub cols: (usize, usize),
-    /// The line's text.
-    pub text: String,
-    /// More matches on the same line, when Preferences > Searching shows
-    /// one entry per found line.
-    pub more: Vec<(usize, usize)>,
-}
-
-impl Hit {
-    /// Matches this entry stands for.
-    pub fn count(&self) -> usize {
-        1 + self.more.len()
-    }
-}
-
-impl FileHits {
-    pub fn count(&self) -> usize {
-        self.hits.iter().map(Hit::count).sum()
-    }
-}
-
-/// Preferences > Searching > "Search Result window: show only one entry
-/// per found line if possible": hits on one line become one entry.
-pub fn one_entry_per_line(hits: Vec<Hit>) -> Vec<Hit> {
-    let mut out: Vec<Hit> = Vec::with_capacity(hits.len());
-    for h in hits {
-        match out.last_mut() {
-            Some(last) if last.line == h.line => last.more.push(h.cols),
-            _ => out.push(h),
-        }
-    }
-    out
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct FileHits {
-    /// The file's path, or the tab's name for a document without a file.
-    pub name: String,
-    pub path: Option<PathBuf>,
-    pub tab: Option<u64>,
-    pub hits: Vec<Hit>,
-    /// Folded in the Search results window.
-    pub collapsed: bool,
-    /// Messages on lines of the file (a language server's diagnostics),
-    /// shown under their lines when the results are edited.
-    pub notes: Vec<crate::multibuffer::Note>,
-}
-
-impl FileHits {
-    /// The file's path; the tab's name for a document without a file.
-    pub fn full_path(&self) -> String {
-        self.path
-            .as_ref()
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| self.name.clone())
-    }
-}
 
 /// Whether a search is over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -135,7 +77,8 @@ impl Search {
     }
 }
 
-/// A line of the Search results window.
+/// A line of the Search results window. They compare as they are listed: a
+/// search, its first file, the hits of that.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Row {
     /// `Search "x" (...)`
@@ -144,6 +87,108 @@ pub enum Row {
     File(usize, usize),
     /// `\tLine n: text`
     Hit(usize, usize, usize),
+}
+
+impl Row {
+    fn place(self) -> (usize, Option<usize>, Option<usize>) {
+        match self {
+            Row::Search(s) => (s, None, None),
+            Row::File(s, f) => (s, Some(f), None),
+            Row::Hit(s, f, h) => (s, Some(f), Some(h)),
+        }
+    }
+}
+
+impl PartialOrd for Row {
+    fn partial_cmp(&self, other: &Row) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Row {
+    fn cmp(&self, other: &Row) -> Ordering {
+        self.place().cmp(&other.place())
+    }
+}
+
+/// The lines of the Search results window. A common word gives millions:
+/// only the headers are listed here, and how many hits follow each.
+#[derive(Debug, Default)]
+pub struct Rows {
+    /// The headers in order, each with the number of its line.
+    headers: Vec<(usize, Row)>,
+    len: usize,
+}
+
+impl Rows {
+    fn add(&mut self, header: Row, hits: usize) {
+        self.headers.push((self.len, header));
+        self.len += 1 + hits;
+    }
+
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// Line `i`.
+    pub fn get(&self, i: usize) -> Option<Row> {
+        self.range(i..self.len).next()
+    }
+
+    /// The number of line `row`; 0 when it is not there.
+    fn position(&self, row: Row) -> usize {
+        let (header, below) = match row {
+            Row::Hit(s, f, h) => (Row::File(s, f), h + 1),
+            header => (header, 0),
+        };
+        self.headers
+            .binary_search_by(|(_, r)| r.cmp(&header))
+            .map_or(0, |i| self.headers[i].0 + below)
+            .min(self.len.saturating_sub(1))
+    }
+
+    /// The lines `range`, in order.
+    pub fn range(&self, range: Range<usize>) -> impl Iterator<Item = Row> + '_ {
+        let end = range.end.min(self.len);
+        // the header at or before the first line
+        let mut k = self
+            .headers
+            .partition_point(|(at, _)| *at <= range.start)
+            .saturating_sub(1);
+        (range.start..end).map(move |i| {
+            if self.headers.get(k + 1).is_some_and(|(at, _)| *at <= i) {
+                k += 1;
+            }
+            let (at, header) = self.headers[k];
+            match header {
+                Row::File(s, f) if i > at => Row::Hit(s, f, i - at - 1),
+                header => header,
+            }
+        })
+    }
+
+    /// A number that is another one when other lines are listed.
+    fn shape(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::hash::DefaultHasher::new();
+        self.len.hash(&mut h);
+        self.headers.iter().for_each(|(at, _)| at.hash(&mut h));
+        h.finish()
+    }
+
+    /// The last line below the header that is line `i`.
+    fn last_below(&self, i: usize) -> usize {
+        let k = self.headers.partition_point(|(at, _)| *at <= i) - 1;
+        let next = match self.headers[k].1 {
+            Row::Search(s) => self.headers.partition_point(|(_, r)| r.place().0 <= s),
+            _ => k + 1,
+        };
+        self.headers.get(next).map_or(self.len, |(at, _)| *at) - 1
+    }
 }
 
 /// One Search results window: the one of the Find dialog, or one made by
@@ -170,16 +215,29 @@ pub struct Finder {
 
 impl Finder {
     /// Every line, folded ones too, as Scintilla holds them.
-    pub fn rows(&self) -> Vec<Row> {
-        let mut out = Vec::new();
+    pub fn rows(&self) -> Rows {
+        self.list_rows(true)
+    }
+
+    /// The lines not folded away.
+    fn shown_rows(&self) -> Rows {
+        self.list_rows(false)
+    }
+
+    fn list_rows(&self, folded: bool) -> Rows {
+        let mut rows = Rows::default();
         for (s, search) in self.searches.iter().enumerate() {
-            out.push(Row::Search(s));
+            rows.add(Row::Search(s), 0);
+            if search.collapsed && !folded {
+                continue;
+            }
+            rows.headers.reserve(search.files.len());
             for (f, file) in search.files.iter().enumerate() {
-                out.push(Row::File(s, f));
-                out.extend((0..file.hits.len()).map(|h| Row::Hit(s, f, h)));
+                let below = folded || !file.collapsed;
+                rows.add(Row::File(s, f), if below { file.hits.len() } else { 0 });
             }
         }
-        out
+        rows
     }
 
     /// The text of a line, as Notepad++ writes it.
@@ -209,35 +267,17 @@ impl Finder {
 
     /// The lines of the selection, first and last (indices in
     /// [`Finder::rows`]); the caret's line when nothing is selected.
-    fn sel_lines(&self, rows: &[Row]) -> Option<(usize, usize)> {
+    fn sel_lines(&self, rows: &Rows) -> Option<(usize, usize)> {
         if rows.is_empty() {
             return None;
         }
-        let at = |r: Row| rows.iter().position(|x| *x == r).unwrap_or(0);
         Some(match self.sel {
             Some((a, c)) => {
-                let (a, c) = (at(a), at(c));
+                let (a, c) = (rows.position(a), rows.position(c));
                 (a.min(c), a.max(c))
             }
             None => (0, 0),
         })
-    }
-
-    /// The last line of the group a header line starts.
-    fn last_child(&self, rows: &[Row], i: usize) -> usize {
-        let mut j = i;
-        while j + 1 < rows.len() {
-            let inside = match (rows[i], rows[j + 1]) {
-                (Row::Search(s), Row::File(t, _) | Row::Hit(t, _, _)) => s == t,
-                (Row::File(s, f), Row::Hit(t, g, _)) => s == t && f == g,
-                _ => false,
-            };
-            if !inside {
-                break;
-            }
-            j += 1;
-        }
-        j
     }
 
     /// Copy: the selected text, line by line.
@@ -248,9 +288,8 @@ impl Finder {
         let rows = self.rows();
         let (a, b) = self.sel_lines(&rows)?;
         Some(
-            rows[a..=b]
-                .iter()
-                .map(|r| self.row_text(*r))
+            rows.range(a..b + 1)
+                .map(|r| self.row_text(r))
                 .collect::<Vec<_>>()
                 .join("\r\n"),
         )
@@ -261,25 +300,32 @@ impl Finder {
     pub fn copy_lines(&self) -> Option<String> {
         let rows = self.rows();
         let (from, mut to) = self.sel_lines(&rows)?;
-        if (!self.has_selection() || from == to) && !matches!(rows[from], Row::Hit(..)) {
-            to = self.last_child(&rows, from);
-            if !matches!(rows[to], Row::Hit(..)) {
+        let is_hit = |rows: &Rows, i| matches!(rows.get(i), Some(Row::Hit(..)));
+        if (!self.has_selection() || from == to) && !is_hit(&rows, from) {
+            to = rows.last_below(from);
+            if !is_hit(&rows, to) {
                 // a search with no hit: nothing to copy
                 return None;
             }
         }
-        let mut lines = Vec::new();
-        let mut previous = String::new();
-        for r in &rows[from..=to] {
-            if let Row::Hit(s, f, h) = *r {
-                let line = self.row_text(*r);
-                if line != previous {
-                    previous = line;
-                    lines.push(self.searches[s].files[f].hits[h].text.clone());
+        let mut lines = String::new();
+        let mut previous: Option<&Hit> = None;
+        for r in rows.range(from..to + 1) {
+            if let Row::Hit(s, f, h) = r {
+                let hit = &self.searches[s].files[f].hits[h];
+                if previous.is_none_or(|p| p.line != hit.line || p.text != hit.text) {
+                    lines.push_str(&hit.text);
+                    lines.push_str("\r\n");
                 }
+                previous = Some(hit);
             }
         }
-        Some(lines.join("\r\n") + "\r\n")
+        // (without a hit, an empty line)
+        Some(if previous.is_none() {
+            "\r\n".into()
+        } else {
+            lines
+        })
     }
 
     /// The files of the selected lines (of every line with `all`), each
@@ -295,17 +341,22 @@ impl Finder {
             return Vec::new();
         };
         let mut out: Vec<String> = Vec::new();
-        for (i, r) in rows.iter().enumerate().take(to + 1).skip(from) {
-            let file = match *r {
+        let mut seen = HashSet::new();
+        let mut last = None;
+        for (i, r) in (from..).zip(rows.range(from..to + 1)) {
+            let file = match r {
                 Row::Hit(s, f, _) => Some((s, f)),
                 Row::File(s, f) if i == to => Some((s, f)),
                 _ => None,
             };
-            if let Some((s, f)) = file {
-                let name = self.searches[s].files[f].full_path();
-                if !out.contains(&name) {
-                    out.push(name);
-                }
+            // (hits come by the thousand for one file)
+            let Some((s, f)) = file.filter(|_| file != last) else {
+                continue;
+            };
+            last = file;
+            let name = self.searches[s].files[f].full_path();
+            if seen.insert(name.clone()) {
+                out.push(name);
             }
         }
         out
@@ -324,8 +375,8 @@ impl Finder {
     /// Select all.
     pub fn select_all(&mut self) {
         let rows = self.rows();
-        if let (Some(a), Some(b)) = (rows.first(), rows.last()) {
-            self.sel = Some((*a, *b));
+        if let (Some(a), Some(b)) = (rows.get(0), rows.get(rows.len().wrapping_sub(1))) {
+            self.sel = Some((a, b));
         }
     }
 
@@ -342,9 +393,11 @@ impl Finder {
         let Some((_, caret)) = self.sel else {
             return;
         };
-        let Some(line) = self.rows().iter().position(|r| *r == caret) else {
+        let rows = self.rows();
+        let line = rows.position(caret);
+        if rows.get(line) != Some(caret) {
             return;
-        };
+        }
         match caret {
             Row::Search(s) => {
                 self.searches.remove(s);
@@ -361,7 +414,7 @@ impl Finder {
         let rows = self.rows();
         self.sel = rows
             .get(line.min(rows.len().saturating_sub(1)))
-            .map(|r| (*r, *r));
+            .map(|r| (r, r));
     }
 }
 
@@ -512,25 +565,6 @@ pub struct Incremental {
     focus: bool,
 }
 
-pub fn hits_of(doc: &nex_core::Document, ranges: &[(usize, usize)]) -> Vec<Hit> {
-    ranges
-        .iter()
-        .map(|&(a, b)| {
-            let line = doc.line_of(a);
-            let start = doc.line_start(line);
-            Hit {
-                line,
-                cols: (a - start, b.min(doc.line_end(line).max(a)) - start),
-                text: doc
-                    .line_text(line)
-                    .trim_end_matches(['\r', '\n'])
-                    .to_string(),
-                more: Vec::new(),
-            }
-        })
-        .collect()
-}
-
 /// Lists places a language server found (references, calls, problems) in
 /// the Search results panel, as a search would.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -578,12 +612,7 @@ pub fn show_results_editable(app: &mut App, title: String, files: Vec<FileHits>)
     true
 }
 
-fn add_search(app: &mut App, mut search: Search) {
-    if crate::prefs::searching(app).one_entry_per_line {
-        for f in &mut search.files {
-            f.hits = one_entry_per_line(std::mem::take(&mut f.hits));
-        }
-    }
+fn add_search(app: &mut App, search: Search) {
     close_find_after(app, search.hits());
     list_search(app, search);
 }
@@ -948,10 +977,11 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
     if q.text.is_empty() {
         return;
     }
-    if q.regex().is_err() {
+    let Ok(matcher) = Matcher::new(&q) else {
         app.notify(ctx, "Find: Invalid Regular Expression");
         return;
-    }
+    };
+    let one_per_line = crate::prefs::searching(app).one_entry_per_line;
     let indices: Vec<usize> = if all_tabs {
         (0..app.tabs.len())
             .filter(|&i| !app.tabs[i].split.shadow)
@@ -965,11 +995,11 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
         let tab = &app.tabs[i];
         let text = tab.doc.text();
         let (lo, hi) = if in_sel && !all_tabs {
-            (lo, hi)
+            (to_byte(&text, lo), to_byte(&text, hi))
         } else {
-            (0, tab.doc.len_chars())
+            (0, text.len())
         };
-        let found = find_chars(&q, &text, lo, hi).unwrap_or_default();
+        let found = matcher.find(&text, lo, hi);
         if found.is_empty() {
             continue;
         }
@@ -977,7 +1007,7 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
             name: tab.full_name(),
             path: tab.doc.path.clone(),
             tab: Some(tab.id),
-            hits: hits_of(&tab.doc, &found),
+            hits: hits_at(&text, &found, one_per_line),
             collapsed: false,
             notes: Vec::new(),
         });
@@ -1246,7 +1276,7 @@ fn with_folder(app: &mut App, then: impl FnOnce(&mut App) + 'static) -> bool {
 }
 
 fn read_text(path: &Path) -> Option<String> {
-    text_of(&nex_core::fs::read(path).ok()?)
+    text_of(nex_core::fs::read(path).ok()?)
 }
 
 /// Files larger than this are not searched.
@@ -1254,16 +1284,17 @@ pub const MAX_SEARCHED: u64 = 100 * 1024 * 1024;
 
 /// The text Find in Files searches in a file's bytes: none for a binary
 /// or password-protected file.
-pub fn text_of(bytes: &[u8]) -> Option<String> {
+pub fn text_of(bytes: Vec<u8>) -> Option<String> {
     // binary files are left out, as Notepad++ does
-    if bytes.len() as u64 > MAX_SEARCHED || bytes.iter().take(8000).any(|b| *b == 0) {
+    let head = &bytes[..bytes.len().min(8000)];
+    if bytes.len() as u64 > MAX_SEARCHED || memchr::memchr(0, head).is_some() {
         return None;
     }
     // password-protected files: nothing to search without the password
-    if nex_core::age::is_encrypted(bytes) {
+    if nex_core::age::is_encrypted(&bytes) {
         return None;
     }
-    Some(nex_core::decode(bytes).0)
+    Some(nex_core::decode_vec(bytes).0)
 }
 
 /// Find in Files / Find in Projects: in the background, the documents
@@ -1347,6 +1378,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
             matcher,
             source,
             open,
+            one_per_line: crate::prefs::searching(app).one_entry_per_line,
             index: crate::file_finder::index(app),
         };
         stop_search(app, ctx);
@@ -1405,11 +1437,6 @@ fn show_found(app: &mut App, mut files: Vec<FileHits>) {
             return;
         }
         list_running(app);
-    }
-    if crate::prefs::searching(app).one_entry_per_line {
-        for f in &mut files {
-            f.hits = one_entry_per_line(std::mem::take(&mut f.hits));
-        }
     }
     match running_search(app) {
         Some(search) => {
@@ -1511,6 +1538,7 @@ fn search_in_browser(
     files: Vec<PathBuf>,
 ) {
     let on_disk = crate::prefs::searching(app).prefer_disk;
+    let one_per_line = crate::prefs::searching(app).one_entry_per_line;
     stop_search(app, ctx);
     let number = app.find_results.runs + 1;
     app.find_results.runs = number;
@@ -1541,9 +1569,11 @@ fn search_in_browser(
                 .find(|t| !t.split.shadow && t.doc.path.as_deref() == Some(path));
             let text = match tab {
                 Some(t) if !on_disk => Some(t.doc.text()),
-                _ => bytes.ok().and_then(|b| text_of(&b)),
+                _ => bytes.ok().and_then(text_of),
             };
-            let hits = text.map(|t| matcher.hits(&t)).unwrap_or_default();
+            let hits = text
+                .map(|t| matcher.hits(&t, one_per_line))
+                .unwrap_or_default();
             let hits = (!hits.is_empty()).then(|| FileHits {
                 name: path.display().to_string(),
                 path: Some(path.to_path_buf()),
@@ -1861,7 +1891,6 @@ fn go_to(app: &mut App, k: usize, s: usize, f: usize, h: usize) {
         .finder(k)
         .and_then(|x| x.searches.get(s))
         .and_then(|x| x.files.get(f))
-        .cloned()
     else {
         return;
     };
@@ -1901,26 +1930,32 @@ fn step(app: &mut App, forward: bool) {
     let Some(search) = app.find_results.main.searches.first() else {
         return;
     };
-    let flat: Vec<(usize, usize)> = search
-        .files
-        .iter()
-        .enumerate()
-        .flat_map(|(f, file)| (0..file.hits.len()).map(move |h| (f, h)))
-        .collect();
-    if flat.is_empty() {
-        return;
-    }
+    let files = &search.files;
+    // the first hit of a file, or the last
+    let of = |f: usize, last: bool| {
+        let n = files[f].hits.len();
+        (n > 0).then(|| (f, if last { n - 1 } else { 0 }))
+    };
+    let first = || (0..files.len()).find_map(|f| of(f, false));
+    let last = || (0..files.len()).rev().find_map(|f| of(f, true));
     let at = match app.find_results.main.current {
-        Some((0, f, h)) => flat.iter().position(|x| *x == (f, h)),
+        Some((0, f, h)) if files.get(f).is_some_and(|x| h < x.hits.len()) => Some((f, h)),
         _ => None,
     };
     let next = match at {
-        Some(i) if forward => (i + 1) % flat.len(),
-        Some(i) => (i + flat.len() - 1) % flat.len(),
-        None if forward => 0,
-        None => flat.len() - 1,
+        Some((f, h)) if forward => (h + 1 < files[f].hits.len())
+            .then_some((f, h + 1))
+            .or_else(|| (f + 1..files.len()).find_map(|f| of(f, false)))
+            .or_else(first),
+        Some((f, h)) => h
+            .checked_sub(1)
+            .map(|h| (f, h))
+            .or_else(|| (0..f).rev().find_map(|f| of(f, true)))
+            .or_else(last),
+        None if forward => first(),
+        None => last(),
     };
-    let (f, h) = flat[next];
+    let Some((f, h)) = next else { return };
     go_to(app, 0, 0, f, h);
 }
 
@@ -2592,26 +2627,24 @@ fn find_in_finder(
     if q.text.is_empty() {
         return;
     }
-    if q.regex().is_err() {
+    let Ok(matcher) = Matcher::new(q) else {
         app.notify(ctx, "Find: Invalid Regular Expression");
         return;
-    }
+    };
     let Some(src) = app.find_results.finder(source) else {
         return;
     };
     // the files, each once, with the lines found in them
-    let mut files: Vec<(FileHits, Vec<usize>)> = Vec::new();
-    for search in &src.searches {
-        for file in &search.files {
-            let name = file.full_path();
-            let lines = file.hits.iter().map(|h| h.line);
-            match files.iter_mut().find(|(f, _)| f.full_path() == name) {
-                Some((_, l)) => l.extend(lines),
-                None => files.push((file.clone(), lines.collect())),
-            }
+    let mut files: Vec<(&FileHits, HashSet<usize>)> = Vec::new();
+    let mut place = HashMap::new();
+    for file in src.searches.iter().flat_map(|s| &s.files) {
+        let at = *place.entry(file.full_path()).or_insert(files.len());
+        if at == files.len() {
+            files.push((file, HashSet::new()));
         }
+        files[at].1.extend(file.hits.iter().map(|h| h.line));
     }
-    let ignore_unsaved = crate::prefs::searching(app).prefer_disk;
+    let searching = crate::prefs::searching(app);
     let mut out = Vec::new();
     let searched = files.len();
     for (file, lines) in files {
@@ -2620,15 +2653,11 @@ fn find_in_finder(
                 || (file.path.is_some() && t.doc.path.as_ref() == file.path.as_ref())
         });
         let text = match tab {
-            Some(t) if !ignore_unsaved || t.doc.path.is_none() => Some(t.doc.text()),
+            Some(t) if !searching.prefer_disk || t.doc.path.is_none() => Some(t.doc.text()),
             _ => file.path.as_deref().and_then(read_text),
         };
         let Some(text) = text else { continue };
-        let Ok(found) = find_chars(q, &text, 0, text.chars().count()) else {
-            continue;
-        };
-        let doc = nex_core::Document::from_bytes(text.as_bytes());
-        let mut hits = hits_of(&doc, &found);
+        let mut hits = matcher.hits(&text, searching.one_entry_per_line);
         if only_found_lines {
             hits.retain(|h| lines.contains(&h.line));
         }
@@ -2644,7 +2673,7 @@ fn find_in_finder(
             notes: Vec::new(),
         });
     }
-    let mut search = Search {
+    let search = Search {
         title: None,
         needle: q.text.clone(),
         files: out,
@@ -2652,11 +2681,6 @@ fn find_in_finder(
         collapsed: false,
         status: Status::Done,
     };
-    if crate::prefs::searching(app).one_entry_per_line {
-        for f in &mut search.files {
-            f.hits = one_entry_per_line(std::mem::take(&mut f.hits));
-        }
-    }
     let r = &mut app.find_results;
     let finder = Finder {
         searches: vec![search],
@@ -2854,12 +2878,10 @@ impl App {
             let finder = self.find_results.finder_mut(k).expect("a window");
             let font = FontId::monospace(12.0);
             let current = finder.current;
-            let rows = finder.rows();
-            let selected: Option<(usize, usize)> = finder.has_selection().then(|| {
-                let at = |r: Row| rows.iter().position(|x| *x == r).unwrap_or(0);
-                let (a, c) = finder.sel.expect("a selection");
-                (at(a).min(at(c)), at(a).max(at(c)))
-            });
+            let selected = finder
+                .sel
+                .filter(|(a, c)| a != c)
+                .map(|(a, c)| (a.min(c), a.max(c)));
             let caret = finder.sel.map(|(_, c)| c);
             let wrap = finder.wrap;
             let mut clicked: Option<(Row, bool)> = None;
@@ -2877,26 +2899,13 @@ impl App {
                 .id_salt(("search_results", k))
                 .auto_shrink([false, false]);
             let finder = self.find_results.finder(k).expect("a window");
-            // the lines not folded away, with their place in `rows`
-            let shown: Vec<(usize, Row)> = rows
-                .iter()
-                .copied()
-                .enumerate()
-                .filter(|(_, r)| match *r {
-                    Row::Search(_) => true,
-                    Row::File(s, _) => !finder.searches[s].collapsed,
-                    Row::Hit(s, f, _) => {
-                        let search = &finder.searches[s];
-                        !search.collapsed && !search.files[f].collapsed
-                    }
-                })
-                .collect();
-            let in_sel = |i: usize| selected.is_some_and(|(a, b)| (a..=b).contains(&i));
-            let mut draw = |ui: &mut Ui, (i, row): (usize, Row)| {
-                let job = match row {
+            let shown = finder.shown_rows();
+            let in_sel = |r: Row| selected.is_some_and(|(a, b)| (a..=b).contains(&r));
+            let text_of = |row: Row| -> egui::WidgetText {
+                match row {
                     Row::Search(s) => {
                         let search = &finder.searches[s];
-                        let bg = if in_sel(i) {
+                        let bg = if in_sel(row) {
                             sel_bg
                         } else if t.is_dark() {
                             Color32::from_rgb(0x30, 0x30, 0x48)
@@ -2926,21 +2935,23 @@ impl App {
                         ))
                         .font(font.clone())
                         .color(Color32::from_rgb(0x00, 0xA0, 0x00));
-                        if in_sel(i) {
+                        if in_sel(row) {
                             text = text.background_color(sel_bg);
                         }
                         text.into()
                     }
                     Row::Hit(s, f, h) => {
-                        let line_bg = if in_sel(i) {
+                        let line_bg = if in_sel(row) {
                             sel_bg
                         } else {
                             Color32::TRANSPARENT
                         };
                         hit_job(&finder.searches[s].files[f].hits[h], &font, t, line_bg).into()
                     }
-                };
-                let resp = ui.add(egui::Label::new(job).sense(Sense::click()));
+                }
+            };
+            let mut draw = |ui: &mut Ui, row: Row, text: egui::WidgetText| {
+                let resp = ui.add(egui::Label::new(text).sense(Sense::click()));
                 if let Row::Hit(s, f, h) = row {
                     if current == Some((s, f, h)) {
                         ui.painter().rect_stroke(
@@ -2967,12 +2978,29 @@ impl App {
                 );
             };
             if wrap {
-                scroll.show(ui, |ui| {
-                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-                    for row in &shown {
-                        draw(ui, *row);
+                let growing = k == 0 && self.find_results.running.is_some();
+                let measure = |r: Row| match r {
+                    Row::Hit(s, f, h) => {
+                        let text = &finder.searches[s].files[f].hits[h].text;
+                        text.len().min(LONGEST) + LINE_PREFIX
                     }
-                });
+                    Row::File(s, f) => finder.searches[s].files[f].name.len() + LINE_PREFIX,
+                    Row::Search(s) => finder.searches[s].needle.len() + 2 * LINE_PREFIX,
+                };
+                let id = egui::Id::unique(("search_results_wrapped", k));
+                show_wrapped(
+                    ui,
+                    scroll,
+                    id,
+                    &font,
+                    &shown,
+                    growing,
+                    measure,
+                    |ui, row| {
+                        let text = text_of(row);
+                        draw(ui, row, text);
+                    },
+                );
             } else {
                 // every line is as high as the next: only those in view
                 // are laid out, however many there are
@@ -2981,14 +3009,14 @@ impl App {
                 // change how far the lines scroll sideways
                 let id = egui::Id::unique(("search_results_width", k));
                 let mut width: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);
-                if rows.is_empty() {
+                if shown.is_empty() {
                     width = 0.0;
                 }
                 scroll.show_rows(ui, height, shown.len(), |ui, range| {
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
                     ui.set_min_width(width);
-                    for row in &shown[range] {
-                        draw(ui, *row);
+                    for row in shown.range(range) {
+                        draw(ui, row, text_of(row));
                     }
                     width = ui.min_rect().width();
                 });
@@ -3256,6 +3284,147 @@ fn mark_caret(ui: &Ui, resp: &egui::Response, on: bool, color: Color32) {
     }
 }
 
+/// Chars of a found line that are shown, as many as in Notepad++
+/// (`SC_SEARCHRESULT_LINEBUFFERMAXLENGTH`). Copy gives the whole line.
+const LONGEST: usize = 2048;
+/// About the chars before a line's text.
+const LINE_PREFIX: usize = 20;
+
+/// About how high the lines of a wrapped list are, in lines of text: known
+/// without laying them out. Kept from frame to frame.
+#[derive(Clone, Default)]
+struct Heights {
+    /// What they were made for: the chars across, and the lines.
+    of: (usize, u64),
+    len: usize,
+    /// The height before every [`Heights::BLOCK`]th line, and of all.
+    before: std::sync::Arc<Vec<u64>>,
+}
+
+impl Heights {
+    const BLOCK: usize = 256;
+
+    fn new(of: (usize, u64), rows: &Rows, height: impl Fn(Row) -> usize) -> Heights {
+        let mut before = Vec::with_capacity(rows.len() / Heights::BLOCK + 2);
+        let mut sum = 0;
+        for (i, r) in rows.range(0..rows.len()).enumerate() {
+            if i % Heights::BLOCK == 0 {
+                before.push(sum);
+            }
+            sum += height(r) as u64;
+        }
+        before.push(sum);
+        Heights {
+            of,
+            len: rows.len(),
+            before: before.into(),
+        }
+    }
+
+    fn all(&self) -> u64 {
+        self.before.last().copied().unwrap_or(0)
+    }
+
+    /// Whether they will do for a list `len` lines long that gets more
+    /// lines every moment: worked out for each of them, they would hold up
+    /// the search.
+    fn near(&self, len: usize) -> bool {
+        self.len <= len && len - self.len <= self.len / 4
+    }
+
+    /// The line at height `y`, and how much of it is above `y` (0 to 1).
+    fn at(&self, y: f64, rows: &Rows, height: impl Fn(Row) -> usize) -> (usize, f32) {
+        let whole = y.max(0.0) as u64;
+        let block = self.before.partition_point(|b| *b <= whole).max(1) - 1;
+        let from = block * Heights::BLOCK;
+        let mut top = self.before.get(block).copied().unwrap_or(0);
+        for (i, r) in (from..).zip(rows.range(from..rows.len())) {
+            let high = height(r) as u64;
+            if top + high > whole {
+                return (i, ((y - top as f64) / high as f64).clamp(0.0, 1.0) as f32);
+            }
+            top += high;
+        }
+        (rows.len(), 0.0)
+    }
+}
+
+/// The lines wrapped, each as high as it needs to be. Only those in view
+/// are laid out: how far the list is scrolled says at which line it
+/// begins, by [`Heights`]. A long list can be scrolled until its last line
+/// is on top, since the heights are not exact. `growing`: a search adds to
+/// them.
+#[allow(clippy::too_many_arguments)]
+fn show_wrapped(
+    ui: &mut Ui,
+    scroll: egui::ScrollArea,
+    id: egui::Id,
+    font: &FontId,
+    rows: &Rows,
+    growing: bool,
+    chars: impl Fn(Row) -> usize,
+    mut draw: impl FnMut(&mut Ui, Row),
+) {
+    /// As many are laid out all at once.
+    const FEW: usize = 500;
+    if rows.len() <= FEW {
+        scroll.show(ui, |ui| {
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+            for row in rows.range(0..rows.len()) {
+                draw(ui, row);
+            }
+        });
+        return;
+    }
+    let (high, wide) = ui
+        .ctx()
+        .fonts_mut(|f| (f.row_height(font), f.glyph_width(font, '0')));
+    let high = high + ui.spacing().item_spacing.y;
+    let across = ((ui.available_width() / wide) as usize).max(10);
+    let height = |r: Row| chars(r).div_ceil(across).max(1);
+    let of = (across, rows.shape());
+    let heights = ui
+        .data(|d| d.get_temp::<Heights>(id))
+        .filter(|h| h.of == of || (growing && h.of.0 == across && h.near(rows.len())))
+        .unwrap_or_else(|| Heights::new(of, rows, height));
+    ui.data_mut(|d| d.insert_temp(id, heights.clone()));
+    scroll.show_viewport(ui, |ui, view| {
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+        let all = heights.all() + rows.len().saturating_sub(heights.len) as u64;
+        let all = all as f64 * f64::from(high) + f64::from(view.height() - high);
+        ui.set_height(all as f32);
+        let (first, above) = heights.at(f64::from(view.min.y / high), rows, height);
+        let place = egui::Rect::from_min_size(
+            ui.max_rect().min + egui::vec2(0.0, view.min.y),
+            egui::vec2(ui.available_width(), view.height()),
+        );
+        // the first line is laid out twice: once to know how high it is
+        let id = id.with("first");
+        let mut lines = rows.range(first..rows.len());
+        let Some(row) = lines.next() else { return };
+        let was: f32 = ui
+            .data(|d| d.get_temp::<(usize, usize, f32)>(id))
+            .filter(|w| (w.0, w.1) == (first, across))
+            .map_or(high, |w| w.2);
+        let top = place.min - egui::vec2(0.0, above * was);
+        let area = egui::Rect::from_min_max(top, place.max);
+        // (a child that takes no room: the list's height is set already)
+        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(area));
+        draw(ui, row);
+        let now = ui.cursor().top() - top.y;
+        if (now - was).abs() > 0.5 {
+            ui.data_mut(|d| d.insert_temp(id, (first, across, now)));
+            ui.ctx().request_discard("the height of a wrapped line");
+        }
+        for row in lines {
+            if ui.cursor().top() > place.max.y {
+                break;
+            }
+            draw(ui, row);
+        }
+    });
+}
+
 /// `\tLine n: text`, the matches in red on yellow.
 fn hit_job(
     hit: &Hit,
@@ -3271,7 +3440,12 @@ fn hit_job(
         background: bg,
         ..Default::default()
     };
-    let chars: Vec<char> = hit.text.chars().collect();
+    // (a line of a minified file can be megabytes)
+    let mut chars: Vec<char> = hit.text.chars().take(LONGEST + 1).collect();
+    if chars.len() > LONGEST {
+        chars.truncate(LONGEST - 3);
+        chars.extend("...".chars());
+    }
     job.append(&prefix, 0.0, fmt(t.dim_text, line_bg));
     let mut ranges: Vec<(usize, usize)> = std::iter::once(hit.cols)
         .chain(hit.more.iter().copied())
@@ -3338,7 +3512,8 @@ mod tests {
                         text: "x".into(),
                         more: Vec::new(),
                     },
-                ],
+                ]
+                .into(),
                 collapsed: false,
                 notes: Vec::new(),
             }],
@@ -3347,25 +3522,6 @@ mod tests {
             status: Status::Done,
         };
         assert_eq!(s.header(), "Search \"x\" (2 hits in 1 file of 3 searched)");
-        let doc = nex_core::Document::from_bytes(b"ab\ncxd");
-        assert_eq!(
-            hits_of(&doc, &[(4, 5)]),
-            vec![Hit {
-                line: 1,
-                cols: (1, 2),
-                text: "cxd".into(),
-                more: Vec::new(),
-            }]
-        );
-        // one entry per found line keeps the count of matches
-        let doc = nex_core::Document::from_bytes(
-            b"x x
-x",
-        );
-        let merged = one_entry_per_line(hits_of(&doc, &[(0, 1), (2, 3), (4, 5)]));
-        assert_eq!(merged.len(), 2);
-        assert_eq!(merged[0].more, vec![(2, 3)]);
-        assert_eq!(merged.iter().map(Hit::count).sum::<usize>(), 3);
     }
 
     fn finder() -> Finder {
@@ -3379,7 +3535,7 @@ x",
             name: name.into(),
             path: Some(PathBuf::from(name)),
             tab: None,
-            hits,
+            hits: hits.into(),
             collapsed: false,
             notes: Vec::new(),
         };
@@ -3465,6 +3621,92 @@ x",
         assert_eq!(f.searches[0].files.len(), 1);
         f.clear();
         assert!(f.searches.is_empty() && f.sel.is_none());
+    }
+
+    /// The lines worked out from the headers are those of a full list.
+    #[test]
+    fn rows_are_not_listed_one_by_one() {
+        let mut f = finder();
+        let search = f.searches[0].clone();
+        f.searches.push(search);
+        let file = f.searches[0].files[1].clone();
+        f.searches[2].files.insert(1, file);
+        f.searches[2].files[1].collapsed = true;
+        for folded in [true, false] {
+            let mut all = Vec::new();
+            for (s, search) in f.searches.iter().enumerate() {
+                all.push(Row::Search(s));
+                if search.collapsed && !folded {
+                    continue;
+                }
+                for (n, file) in search.files.iter().enumerate() {
+                    all.push(Row::File(s, n));
+                    if folded || !file.collapsed {
+                        all.extend((0..file.hits.len()).map(|h| Row::Hit(s, n, h)));
+                    }
+                }
+            }
+            let rows = f.list_rows(folded);
+            assert_eq!(rows.len(), all.len());
+            assert!(all.is_sorted());
+            for a in 0..=all.len() {
+                assert_eq!(rows.get(a), all.get(a).copied());
+                for b in a..=all.len() {
+                    assert_eq!(rows.range(a..b).collect::<Vec<_>>(), all[a..b]);
+                }
+            }
+            for (i, r) in all.iter().enumerate() {
+                assert_eq!(rows.position(*r), i);
+            }
+        }
+        let rows = f.rows();
+        // the first search, its first file, the search without files
+        let last = |r: Row| rows.get(rows.last_below(rows.position(r)));
+        assert_eq!(last(Row::Search(0)), Some(Row::Hit(0, 1, 0)));
+        assert_eq!(last(Row::File(0, 0)), Some(Row::Hit(0, 0, 2)));
+        assert_eq!(last(Row::Search(1)), Some(Row::Search(1)));
+        assert_eq!(last(Row::Search(2)), Some(Row::Hit(2, 2, 0)));
+        assert!(Finder::default().rows().get(0).is_none());
+    }
+
+    #[test]
+    fn heights_say_which_line_is_on_top() {
+        let mut f = finder();
+        let hits = f.searches[0].files[0].hits.to_vec();
+        f.searches[0].files[0].hits = hits.iter().cycle().take(5000).cloned().collect();
+        let rows = f.rows();
+        let height = |r: Row| match r {
+            Row::Hit(_, _, h) => h % 3 + 1,
+            _ => 1,
+        };
+        let heights = Heights::new((80, rows.shape()), &rows, height);
+        let mut top = 0;
+        for (i, r) in rows.range(0..rows.len()).enumerate() {
+            let high = height(r);
+            assert_eq!(heights.at(top as f64, &rows, height), (i, 0.0));
+            let (line, above) = heights.at(top as f64 + high as f64 / 2.0, &rows, height);
+            assert_eq!((line, above), (i, 0.5));
+            top += high;
+        }
+        assert_eq!(heights.all(), top as u64);
+        assert!(heights.near(rows.len()) && heights.near(rows.len() + 1000));
+        assert!(!heights.near(rows.len() - 1) && !heights.near(rows.len() * 2));
+        assert_eq!(heights.at(top as f64 + 9.0, &rows, height).0, rows.len());
+    }
+
+    #[test]
+    fn a_very_long_line_is_shown_in_part() {
+        let hit = Hit {
+            line: 0,
+            cols: (1, 3),
+            text: "\u{17e}".repeat(1_000_000).into(),
+            more: vec![(900_000, 900_002)],
+        };
+        let theme = crate::theme::Theme::new(crate::theme::Mode::Light);
+        let job = hit_job(&hit, &FontId::monospace(12.0), theme, Color32::TRANSPARENT);
+        let shown = job.text.strip_prefix("\tLine 1: ").unwrap();
+        assert_eq!(shown.chars().count(), LONGEST);
+        assert!(shown.ends_with("\u{17e}..."));
     }
 
     #[test]

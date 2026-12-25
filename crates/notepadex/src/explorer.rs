@@ -721,6 +721,9 @@ fn tool_button(ui: &mut Ui, r: Rect, id: Id, g: Glyph, tip: &str, t: &crate::the
 
 /// The ▸ / ▾ of a folder or section.
 pub fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
+    if crate::file_icons::chevron(p, centre, open) {
+        return;
+    }
     let s = Stroke::new(1.3, c);
     if open {
         p.add(egui::Shape::line(
@@ -743,11 +746,13 @@ pub fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
     }
 }
 
-/// The icon of a file or folder without an icon theme.
+/// The icon of a file or folder without an icon theme, or one the icon
+/// theme has no icon for: then in the colours of that theme.
 pub fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme::Theme) {
     let c = r.center();
+    let palette = crate::file_icons::look(p.ctx()).palette;
     if dir {
-        let colour = Color32::from_rgb(0xDC, 0xB6, 0x7A);
+        let colour = palette.map_or(Color32::from_rgb(0xDC, 0xB6, 0x7A), |p| p.folder);
         let body = Rect::from_min_max(c + vec2(-7.0, -3.5), c + vec2(7.0, 5.5));
         p.rect_filled(
             Rect::from_min_max(c + vec2(-7.0, -5.5), c + vec2(-1.0, -2.0)),
@@ -765,7 +770,7 @@ pub fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme:
             p.rect_filled(body, 1.0, colour);
         }
     } else {
-        let s = Stroke::new(1.1, t.dim_text);
+        let s = Stroke::new(1.1, palette.map_or(t.dim_text, |p| p.neutral));
         p.add(egui::Shape::line(
             vec![
                 c + vec2(-4.5, -6.5),

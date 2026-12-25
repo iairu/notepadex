@@ -126,6 +126,38 @@ pub fn report() -> Vec<u8> {
     ])
 }
 
+/// So many pages, each with its number in large type; every fifth lies on
+/// its side.
+pub fn book(pages: usize) -> Vec<u8> {
+    let kids: Vec<String> = (0..pages).map(|i| format!("{} 0 R", 4 + 2 * i)).collect();
+    let mut objects = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        format!(
+            "<< /Type /Pages /Kids [{}] /Count {pages} >>",
+            kids.join(" ")
+        ),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
+    ];
+    for i in 0..pages {
+        let size = if i % 5 == 4 { "792 612" } else { "612 792" };
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {size}] /Contents {} 0 R \
+             /Resources << /Font << /F1 3 0 R >> >> >>",
+            5 + 2 * i
+        ));
+        objects.push(stream(&format!(
+            "BT /F1 200 Tf 150 300 Td ({}) Tj ET",
+            i + 1
+        )));
+    }
+    build(&objects)
+}
+
+/// How many small pictures of pages there are, of all tabs.
+pub fn small_pictures(app: &App) -> usize {
+    app.pdfs.views.values().map(|v| v.thumbs.count()).sum()
+}
+
 #[test]
 fn pdf_by_name() {
     assert!(is_pdf(Path::new("a.PDF")));

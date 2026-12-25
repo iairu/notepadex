@@ -363,7 +363,7 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
         _ => &[],
     };
     let mut out: Vec<String> = known.iter().map(|s| s.to_string()).collect();
-    if matches!(kind, Kind::Server | Kind::Code) {
+    if matches!(kind, Kind::Server | Kind::Code | Kind::Plugin) {
         return out;
     }
     // others: the folders named like the program, where there are some
@@ -468,6 +468,8 @@ pub(crate) fn rules(
     let mut r = Rules::default();
     let home = home();
     let home = home.as_deref();
+    // a plugin works on what it is given, with no tools of the user's
+    let with_tools = kind != Kind::Plugin;
 
     // the system is read; the users' folders and other drives are closed
     if !cfg!(windows) {
@@ -505,17 +507,17 @@ pub(crate) fn rules(
             r.close(&h.join(s));
         }
         let cache = h.join(".cache");
-        if cfg!(target_os = "linux") && cache.is_dir() {
+        if cfg!(target_os = "linux") && with_tools && cache.is_dir() {
             for name in MADE_BEFORE {
                 let _ = std::fs::create_dir(cache.join(name));
             }
         }
-        if cfg!(windows) && h.join("AppData/Local").is_dir() {
+        if cfg!(windows) && with_tools && h.join("AppData/Local").is_dir() {
             for p in MADE_ON_WINDOWS {
                 let _ = std::fs::create_dir_all(h.join("AppData").join(p));
             }
         }
-        for (p, access) in TOOLS {
+        for (p, access) in TOOLS.iter().filter(|_| with_tools) {
             r.open(&h.join(p), *access);
         }
         r.for_one = true;
@@ -535,7 +537,7 @@ pub(crate) fn rules(
         }
     }
     // tools in unusual places
-    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
+    let var = |name: &str| std::env::var_os(name).filter(|v| with_tools && !v.is_empty());
     let wide = |p: &Path| p.parent().is_none() || home.is_some_and(|h| h.starts_with(p));
     let open_tool = |r: &mut Rules, p: &Path, access: Access| {
         if p.is_absolute() && !wide(p) {
@@ -587,7 +589,7 @@ pub(crate) fn rules(
 
     r.for_one = false;
     r.insist(&setup.data, Write);
-    for p in &setup.read {
+    for p in setup.read.iter().filter(|_| with_tools) {
         r.insist(p, Read);
     }
     r.for_one = true;
@@ -602,7 +604,7 @@ pub(crate) fn rules(
     for p in &needs.write {
         r.insist(p, Write);
         // a folder of a repository: git reads all of it
-        if let Some(repo) = repository(p) {
+        if let Some(repo) = repository(p).filter(|_| with_tools) {
             if !wide(&repo) {
                 r.insist(&repo, Read);
                 let git = if kind == Kind::Agent { Write } else { Read };
@@ -636,6 +638,7 @@ pub(crate) fn rules(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use Access::Closed;
 
     #[test]
     fn paths_in_arguments() {
@@ -691,5 +694,52 @@ mod tests {
         assert!(!antigravity.contains(&".gemini/".to_string()));
         assert_eq!(of("custom:x", "npx"), Vec::<String>::new());
         assert!(!of("custom:x", "gh").contains(&".config/gh".to_string()));
+        // a plugin's program is NotepadEX, whose settings are not its own
+        let plugin = own_files(Kind::Plugin, "Some", Path::new("notepadex"));
+        assert!(plugin.is_empty());
+    }
+
+    #[test]
+    fn plugins_open_what_they_are_given() {
+        // (the folder for temporary files is open)
+        let Some(home) = home() else { return };
+        let base = home.join(format!("nex-fence-plugin-{}", std::process::id()));
+        for d in [
+            "app",
+            "plugins/Some",
+            "plugins/Config",
+            "servers",
+            "project",
+        ] {
+            std::fs::create_dir_all(base.join(d)).unwrap();
+        }
+        let base = crate::rules::real(&base).unwrap();
+        let setup = Setup {
+            data: base.join("fence"),
+            read: vec![base.join("servers")],
+            log: None,
+        };
+        let needs = Needs {
+            read: vec![base.join("plugins")],
+            write: vec![base.join("plugins/Config"), base.join("project")],
+            ..Default::default()
+        };
+        let program = base.join("app/notepadex");
+        let r = rules(Kind::Plugin, "Some", &program, &needs, &setup, &[]);
+        let open: Vec<_> = r.openings().into_iter().map(|o| o.place).collect();
+        assert_eq!(r.access(&base.join("app/lib.dll")), Read);
+        // (on Windows the account of the program closes what nothing opens)
+        let closed = |p: &Path| match cfg!(windows) {
+            true => !open.iter().any(|o| p.starts_with(o)),
+            false => r.access(p) == Closed,
+        };
+        assert!(closed(&base.join("servers/x")));
+        assert!(closed(&base.join("letter.txt")));
+        assert_eq!(r.access(&base.join("plugins/Some/Some.dll")), Read);
+        assert_eq!(r.access(&base.join("plugins/Config/Some.ini")), Write);
+        assert_eq!(r.access(&base.join("project/a.txt")), Write);
+        let home = crate::rules::real(&home).unwrap();
+        assert!(!open.iter().any(|p| p.starts_with(home.join(".cargo"))));
+        std::fs::remove_dir_all(&base).unwrap();
     }
 }

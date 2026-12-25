@@ -210,6 +210,10 @@ impl App {
             self.bar.window.open = true;
             return;
         }
+        if crate::snippets::handles(id) {
+            crate::snippets::run(self, id);
+            return;
+        }
         // Undo, Copy, Save... on the other side of a comparison
         if crate::compare::run_beside(self, ctx, id) {
             return;
@@ -322,6 +326,16 @@ impl App {
             crate::http_client::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::quick_note::handles(id) {
+            crate::quick_note::run(self, ctx, id);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::autosave::CMD_SETTINGS {
+            crate::autosave::run(self);
+            return;
+        }
         if crate::notes::handles(id) {
             crate::notes::run(self, ctx, id);
             return;
@@ -358,6 +372,11 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         if id == crate::helpers::CMD_SHOW {
             crate::helpers::run(self);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::live_page::CMD_LIVE_PAGE {
+            crate::live_page::run(self, ctx);
             return;
         }
         if crate::trust::handles(id) {
@@ -502,6 +521,10 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::zen::handles(id) {
+            crate::zen::run(self, ctx, id);
+            return;
+        }
         if crate::minimap::handles(id) {
             crate::minimap::run(self, id);
             return;
@@ -523,7 +546,7 @@ impl App {
             return;
         }
         if crate::csv_view::handles(id) {
-            self.panels.toggle(crate::panels::Panel::TableView);
+            crate::csv_view::toggle(self, ctx);
             return;
         }
         if crate::data_view::handles(id) {

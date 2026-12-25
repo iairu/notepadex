@@ -32,13 +32,18 @@ const answers = (files) => {
   };
 };
 
+/** The text without its `|`, the first one, and where that was (-1: nowhere). */
+function unmark(marked) {
+  const offset = marked.indexOf("|");
+  return { offset, text: offset < 0 ? marked : marked.slice(0, offset) + marked.slice(offset + 1) };
+}
+
 /**
  * A server with one document; `|` in its text is where questions are asked.
  * With `files` it is in the opened folder /w, which has them.
  */
 async function open(server, uri, languageId, marked, settings, files) {
-  const offset = marked.indexOf("|");
-  const text = marked.replace("|", "");
+  const { offset, text } = unmark(marked);
   const before = text.slice(0, Math.max(offset, 0)).split("\n");
   const position = { line: before.length - 1, character: before.at(-1).length };
   const waiting = new Map();
@@ -335,7 +340,8 @@ test("TOML tree: dotted keys, arrays of tables and dates", () => {
 test("TOML context", () => {
   assert.deepEqual(splitKey('a . "b.c".\'d\''), ["a", "b.c", "d"]);
   const at = (marked) => {
-    const c = contextAt(marked.replace("|", ""), marked.indexOf("|"));
+    const { offset, text } = unmark(marked);
+    const c = contextAt(text, offset);
     return [c.mode, c.path?.join("/")];
   };
   assert.deepEqual(at("[a.b]\nc = [\n  1, |"), ["value", "a/b/c/[]"]);
@@ -377,10 +383,10 @@ test("SCSS: variables, mixins and partials", async () => {
   const at = (character, line = 1) => s.ask("definition", { position: { line, character } });
   assert.deepEqual(places(await s.ask("definition")), ["_vars.scss:1"]);
   assert.deepEqual(places(await at(32)), ["_vars.scss:2"]);
-  assert.deepEqual(places(await at(text.split("\n")[1].replace("|", "").indexOf("%box") + 1)), ["_vars.scss:3"]);
+  assert.deepEqual(places(await at(unmark(text.split("\n")[1]).text.indexOf("%box") + 1)), ["_vars.scss:3"]);
   assert.deepEqual(places(await at(8, 0)), ["_vars.scss:1"]);
   // `$r` is this rule's own
-  assert.deepEqual(places(await at(text.split("\n")[1].replace("|", "").lastIndexOf("$r") + 1)), ["main.scss:2"]);
+  assert.deepEqual(places(await at(unmark(text.split("\n")[1]).text.lastIndexOf("$r") + 1)), ["main.scss:2"]);
   const c = await open(css, "file:///w/main.scss", "scss", "a { @include r| }", undefined, files);
   assert.ok(labels(await c.ask("completion")).includes("round"));
 });
@@ -478,4 +484,12 @@ test("files that change are read again", async () => {
   s.notify("nex/changed", {});
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.deepEqual(places(await s.ask("definition")), ["c.css:2"]);
+});
+
+test("a method that every object has is not a method of the server", async () => {
+  const s = await open(json, "file:///a.json", "json", "{}");
+  for (const method of ["constructor", "toString", "__proto__"]) {
+    await assert.rejects(s.request(method, {}), { message: `${method} is not supported` });
+    s.notify(method, {});
+  }
 });

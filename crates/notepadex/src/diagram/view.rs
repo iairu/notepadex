@@ -2,7 +2,9 @@
 
 use super::shelf::Make;
 use super::*;
+use crate::scroll_menu::UiExt as _;
 use crate::theme::Theme;
+use crate::tint::Tint;
 use egui::{pos2, vec2, Color32, Key, Modifiers, Painter, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nex_diagram::geom::{r, Align, Fill, Path};
 use nex_diagram::model::{End, New, Shape, Value};
@@ -1188,9 +1190,10 @@ fn draw(
     let own = egui::UiBuilder::new().id_salt(("diagram_view", app.tabs[index].split.view));
     let ui = &mut ui.new_child(own.max_rect(full));
     let painter = ui.painter_at(full);
-    let dark = t.is_dark() && !side.light;
+    let theirs = app.syntax.tint(&app.settings.colors);
+    let tint = if side.light { Tint::OWN } else { theirs };
     let paper = view.model().and_then(|m| m.background());
-    let back = draw::color(paper.unwrap_or(Color::WHITE), dark);
+    let back = draw::color(paper.unwrap_or(Color::WHITE), &tint);
     painter.rect_filled(full, 0.0, back);
     let header = Rect::from_min_size(full.min, vec2(full.width(), 34.0));
     painter.rect_filled(header, 0.0, t.bg);
@@ -1201,6 +1204,7 @@ fn draw(
     let mut area = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);
     let looks = panels::Looks {
         theme: &t,
+        tint,
         fonts,
         can_edit,
         tab: tab_id,
@@ -1234,18 +1238,14 @@ fn draw(
     if view.fit && area.width() > 10.0 {
         view.fit_now();
     }
-    toolbar(ui, header, view, side, can_edit, after, &t);
+    toolbar(ui, header, view, side, after, &looks, !theirs.is_own());
     if let Err(e) = &view.doc {
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
             format!("This diagram could not be read: {e}\nUse Open as Text to look at the file."),
             egui::FontId::proportional(14.0),
-            if dark {
-                Color32::GRAY
-            } else {
-                Color32::DARK_GRAY
-            },
+            tint.color([0x80, 0x80, 0x80, 255]),
         );
         return;
     }
@@ -1366,7 +1366,7 @@ fn draw(
             if let Some(s) = over {
                 let look = Look {
                     fonts,
-                    dark,
+                    tint,
                     hide: &[],
                     faint: &[],
                 };
@@ -1432,9 +1432,9 @@ fn draw(
 
     // --- drawing --------------------------------------------------------
     if view.drawio {
-        grid(&clip, view, dark);
+        grid(&clip, view, &tint);
     }
-    paint(&clip, view, fonts, dark, &t);
+    paint(&clip, view, fonts, tint, &t);
     let held = if can_edit && view.typing.is_none() && view.clicks.is_none() {
         grips(view)
     } else {
@@ -1455,14 +1455,10 @@ fn draw(
             egui::Align2::CENTER_CENTER,
             tip,
             egui::FontId::proportional(14.0),
-            if dark {
-                Color32::GRAY
-            } else {
-                Color32::DARK_GRAY
-            },
+            tint.color([0x80, 0x80, 0x80, 255]),
         );
     }
-    typing(ui, view, fonts, area, dark, tab_id);
+    typing(ui, view, fonts, area, &tint, tab_id);
 
     // --- keys -----------------------------------------------------------
     let focused = Some(index) == active_index(app) && !app.palette.open;
@@ -1595,7 +1591,7 @@ fn typing_id(tab: u64) -> egui::Id {
 }
 
 /// The field to type a text in, where the text is.
-fn typing(ui: &mut Ui, view: &mut View, fonts: &Fonts, area: Rect, dark: bool, tab: u64) {
+fn typing(ui: &mut Ui, view: &mut View, fonts: &Fonts, area: Rect, tint: &Tint, tab: u64) {
     let at = view.at();
     let ready = fonts::Ready::now(ui.ctx());
     let Some(t) = &mut view.typing else {
@@ -1631,7 +1627,7 @@ fn typing(ui: &mut Ui, view: &mut View, fonts: &Fonts, area: Rect, dark: bool, t
         vec2((spot.width() + more).max(size), spot.height().max(size)),
     );
     let (family, _) = ready.family(span.face, span.bold);
-    let ink = draw::color(span.color.unwrap_or(style.color), dark);
+    let ink = draw::color(span.color.unwrap_or(style.color), tint);
     let align = match style.h {
         Align::Start => egui::Align::Min,
         Align::Middle => egui::Align::Center,
@@ -1692,7 +1688,7 @@ fn typing(ui: &mut Ui, view: &mut View, fonts: &Fonts, area: Rect, dark: bool, t
 }
 
 /// Draws the shapes, and what is selected.
-fn paint(clip: &Painter, view: &mut View, fonts: &Fonts, dark: bool, t: &Theme) {
+fn paint(clip: &Painter, view: &mut View, fonts: &Fonts, tint: Tint, t: &Theme) {
     let at = view.at();
     let Ok(doc) = &view.doc else {
         return;
@@ -1716,7 +1712,7 @@ fn paint(clip: &Painter, view: &mut View, fonts: &Fonts, dark: bool, t: &Theme) 
     }
     let look = Look {
         fonts,
-        dark,
+        tint,
         hide: &hide,
         faint: &faint,
     };
@@ -1912,7 +1908,7 @@ fn cursor(
 }
 
 /// The dots shapes snap to.
-fn grid(clip: &Painter, view: &View, dark: bool) {
+fn grid(clip: &Painter, view: &View, tint: &Tint) {
     let step = view.model().map_or(0.0, |m| m.grid()) as f32;
     if step <= 0.0 {
         return;
@@ -1921,8 +1917,7 @@ fn grid(clip: &Painter, view: &View, dark: bool) {
     while s < 12.0 {
         s *= 2.0;
     }
-    let ink = if dark { Color32::WHITE } else { Color32::BLACK };
-    let dot = ink.gamma_multiply(0.16);
+    let dot = tint.ink().gamma_multiply(0.16);
     let (area, origin) = (view.area, view.at().origin);
     let first = |from: f32, origin: f32| origin + ((from - origin) / s).ceil() * s;
     // one mesh: there are thousands
@@ -2043,10 +2038,11 @@ fn toolbar(
     header: Rect,
     view: &mut View,
     side: &panels::Side,
-    can_edit: bool,
     after: &mut Vec<i32>,
-    t: &Theme,
+    looks: &panels::Looks,
+    tinted: bool,
 ) {
+    let (t, can_edit) = (looks.theme, looks.can_edit);
     let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
     hui.set_clip_rect(header.intersect(ui.clip_rect()));
     let read = view.doc.is_ok();
@@ -2120,10 +2116,10 @@ fn toolbar(
                     !side.hidden,
                 ),
             ];
-            if t.is_dark() {
+            if tinted {
                 entries.push((
-                    "Light",
-                    "The diagram's own colours, as it is exported and printed",
+                    "Original",
+                    "The colours in the file, as it is exported and printed",
                     CMD_LIGHT,
                     side.light,
                 ));
@@ -2138,8 +2134,8 @@ fn toolbar(
                 ui.menu_button("More", |ui| {
                     if tiny {
                         ui.add_enabled_ui(read, |ui| {
-                            ui.menu_button("Insert", |ui| insert_menu(ui, after));
-                            ui.menu_button("Export", |ui| export_menu(ui, after));
+                            ui.scroll_menu_button("Insert", |ui| insert_menu(ui, after));
+                            ui.scroll_menu_button("Export", |ui| export_menu(ui, after));
                             after.extend(crate::redraw::button(ui, format_of(view)));
                         });
                         entries.push(("Find", "Find text (Ctrl+F)", CMD_FIND, false));
@@ -2300,7 +2296,7 @@ fn menu(
         entry(ui, some && n > 1, "Group (Ctrl+G)", CMD_GROUP);
         entry(ui, some && grouped, "Ungroup (Ctrl+Shift+G)", CMD_UNGROUP);
         ui.add_enabled_ui(some && n > 1, |ui| {
-            ui.menu_button("Align", |ui| {
+            ui.scroll_menu_button("Align", |ui| {
                 for (i, (name, _)) in LINES.iter().enumerate() {
                     entry(ui, true, name, CMD_LINE_UP + i as i32);
                 }
@@ -2313,7 +2309,7 @@ fn menu(
         let layers = m.map_or(Vec::new(), |m| m.layers());
         if layers.len() > 1 {
             ui.add_enabled_ui(some, |ui| {
-                ui.menu_button("Move to Layer", |ui| {
+                ui.scroll_menu_button("Move to Layer", |ui| {
                     for (i, layer) in layers.iter().enumerate().rev() {
                         if ui.button(&layer.name).clicked() {
                             *to_layer = Some(i);
@@ -2339,7 +2335,7 @@ fn menu(
         entry(ui, can_edit && locked, "Unlock Everything", CMD_UNLOCK_ALL);
     }
     ui.separator();
-    ui.menu_button("Export", |ui| export_menu(ui, after));
+    ui.scroll_menu_button("Export", |ui| export_menu(ui, after));
     after.extend(crate::redraw::button(ui, format_of(view)));
 }
 

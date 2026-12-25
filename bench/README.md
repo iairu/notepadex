@@ -11,7 +11,8 @@ Three cases have many files open: `200 files` and `1000 files` in a git
 repository, and `mixed`, 156 live logs, canvases, boards, drawings, pictures,
 tables, notebooks, short and long code files side by side, with the logs being
 written to meanwhile. These also go through the tabs, one a frame
-(`switching`).
+(`switching`). `memory_after_mb` is the memory right after that, and
+`memory_left_mb` what is left of it 6 seconds later.
 
 Two cases do what can make the window hang: `work` (1 MB of code with 13,000
 matches) and `large` (50 MB of text). They open the file, press Find Next 20
@@ -25,6 +26,12 @@ python3 bench/run.py --exe target/release/notepadex --runs 3 --save before.json
 # change something, build again
 python3 bench/run.py --exe target/release/notepadex --runs 3 --compare before.json
 ```
+
+To see what a long frame did, set `NOTEPADEX_BENCH_FRAMES=file`: each frame
+of 15 ms or more is written there with its step, its number, when it ended
+(on Linux on the clock of `perf record -k CLOCK_MONOTONIC`, in seconds) and
+its milliseconds. The samples of a profile between its start and its end
+are what it was spent on.
 
 `--case NAME` runs one document only. Settings and plugins of your own are not
 used or changed. On Linux without a display it needs `xvfb-run` and

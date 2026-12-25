@@ -7,6 +7,7 @@
 //! Notepad++ ships with (crate::bundled_plugins).
 
 use crate::app::App;
+use crate::ext_review::{self, Review};
 use crate::motion::UiExt as _;
 use crate::scroll_menu::UiExt as _;
 use crate::theme::{Mode, Theme};
@@ -69,14 +70,43 @@ enum Page {
     Browse,
 }
 
+/// What came of extensions that were downloaded.
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
+#[derive(Default)]
+struct Arrived {
+    installed: Vec<String>,
+    /// Those that change something: the user looks at it first.
+    reviews: Vec<Review>,
+    failed: Vec<String>,
+}
+
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
+impl Arrived {
+    fn take(&mut self, store: &mut Store, id: &str, name: String, got: Result<Vec<u8>, String>) {
+        let pending = got.and_then(|archive| prepare(store, Some(id), archive));
+        let done = pending.and_then(|p| match Review::install(Box::new(p)) {
+            Ok(review) => {
+                self.reviews.push(review);
+                Ok(false)
+            }
+            Err(new) => apply(store, *new).map(|()| true),
+        });
+        match done {
+            Ok(true) => self.installed.push(name),
+            Ok(false) => {}
+            Err(e) => self.failed.push(format!("{name} was not installed: {e}")),
+        }
+    }
+}
+
 #[cfg(any(target_arch = "wasm32", feature = "registry"))]
 enum Done {
     Search(Result<Vec<nex_ext::registry::Entry>, String>),
     #[cfg(not(target_arch = "wasm32"))]
-    Install(String, Result<String, String>),
-    /// The archives of extensions, by name (the web app).
+    Install(Arrived),
+    /// The archives of extensions, by id and name (the web app).
     #[cfg(target_arch = "wasm32")]
-    Download(String, Vec<(String, Result<Vec<u8>, String>)>),
+    Download(Vec<(String, String, Result<Vec<u8>, String>)>),
 }
 
 pub struct Extensions {
@@ -95,6 +125,10 @@ pub struct Extensions {
     busy: Option<String>,
     /// The last outcome, and whether it is an error.
     message: Option<(String, bool)>,
+    /// Updates that wait for the user's answer, the one shown first.
+    reviews: Vec<Review>,
+    /// The extension whose details are shown, and they.
+    details: Option<(String, Vec<(String, bool)>)>,
     /// The theme that was last applied: extension theme name and mode.
     applied: Option<(Option<String>, Mode)>,
     /// The choices last written to the browser's storage (the web app).
@@ -112,11 +146,10 @@ fn web_store() -> Store {
 /// The installed extensions, with the choices of the profile in use.
 #[cfg(not(target_arch = "wasm32"))]
 fn open_store(root: std::path::PathBuf) -> Store {
-    let mut store = Store {
-        root,
-        profile: crate::profiles::store_choices(),
-        ..Store::default()
-    };
+    let mut store = Store::default();
+    store.root = root;
+    store.profile = crate::profiles::store_choices();
+    store.tidy();
     store.reload();
     store
 }
@@ -161,12 +194,33 @@ impl Extensions {
             job: None,
             busy: None,
             message: None,
+            reviews: Vec::new(),
+            details: None,
             applied: None,
         }
     }
 
-    fn set_message(&mut self, text: impl Into<String>, error: bool) {
+    pub(crate) fn set_message(&mut self, text: impl Into<String>, error: bool) {
         self.message = Some((text.into(), error));
+        // they may be of another version now
+        self.details = None;
+    }
+
+    /// Takes the question to show.
+    pub(crate) fn next_review(&mut self) -> Option<Review> {
+        (!self.reviews.is_empty()).then(|| self.reviews.remove(0))
+    }
+
+    /// Puts it back: there is no answer yet.
+    pub(crate) fn keep_review(&mut self, review: Review) {
+        self.reviews.insert(0, review);
+    }
+
+    /// Asks about an extension; an older question about it is void.
+    fn ask(&mut self, review: Review) {
+        // (its files are gone already: the new ones took their place)
+        self.reviews.retain(|r| r.id() != review.id());
+        self.reviews.push(review);
     }
 }
 
@@ -512,11 +566,14 @@ pub fn install_dev(app: &mut App, ctx: &egui::Context) {
                     })
                     .collect();
                 let store = &mut app.extensions.store;
-                let done = nex_ext::archive::pack(&files).and_then(|a| install_archive(store, &a));
+                let done = nex_ext::archive::pack(&files).and_then(|a| {
+                    let pending = prepare(store, None, a)?;
+                    let id = pending.id.clone();
+                    apply(store, pending.dev())?;
+                    Ok(id)
+                });
                 match done {
                     Ok(id) => {
-                        store.state.dev.insert(id.clone());
-                        store.reload();
                         let name = store.get(&id).map_or(id, |e| e.manifest.name.clone());
                         let text = format!("Installed {name} from {}", root.display());
                         app.extensions.set_message(text, false);
@@ -591,41 +648,18 @@ fn search(ext: &mut Extensions, ctx: &egui::Context) {
 }
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
-fn install(ext: &mut Extensions, ctx: &egui::Context, id: String, name: String) {
+fn install(ext: &mut Extensions, ctx: &egui::Context, wanted: Vec<(String, String)>) {
     let root = ext.store.root.clone();
-    start(ext, ctx, format!("Installing {name}..."), move || {
+    let names: Vec<&str> = wanted.iter().map(|(_, name)| name.as_str()).collect();
+    let busy = format!("Downloading {}...", names.join(", "));
+    start(ext, ctx, busy, move || {
         let mut store = Store::open(root);
-        let result = nex_ext::registry::install(&mut store, &id);
-        Done::Install(name, result)
-    });
-}
-
-/// Installs the extensions an imported profile was used with.
-#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
-pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, String)>) {
-    let ext = &mut app.extensions;
-    if wanted.is_empty() || !ext.available || ext.job.is_some() {
-        return;
-    }
-    let root = ext.store.root.clone();
-    let names: Vec<String> = wanted.iter().map(|(_, name)| name.clone()).collect();
-    let names = names.join(", ");
-    ext.window_open = true;
-    start(ext, ctx, format!("Installing {names}..."), move || {
-        let mut store = Store::open(root);
-        let failed: Vec<String> = wanted
-            .iter()
-            .filter_map(|(id, name)| {
-                let e = nex_ext::registry::install(&mut store, id).err()?;
-                Some(format!("{name}: {e}"))
-            })
-            .collect();
-        let result = if failed.is_empty() {
-            Ok(String::new())
-        } else {
-            Err(failed.join("; "))
-        };
-        Done::Install(names, result)
+        let mut arrived = Arrived::default();
+        for (id, name) in wanted {
+            let got = nex_ext::registry::download(&id);
+            arrived.take(&mut store, &id, name, got);
+        }
+        Done::Install(arrived)
     });
 }
 
@@ -638,6 +672,16 @@ pub fn find(
     done: impl FnOnce(Result<Vec<nex_ext::registry::Entry>, String>) + Send + 'static,
 ) {
     std::thread::spawn(move || done(nex_ext::registry::search(query, filter)));
+}
+
+/// Downloads extensions (id, name) and installs them; updates wait for the
+/// user's answer.
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
+pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, String)>) {
+    let ext = &mut app.extensions;
+    if !wanted.is_empty() && ext.available && ext.job.is_none() {
+        install(ext, ctx, wanted);
+    }
 }
 
 #[cfg(not(any(target_arch = "wasm32", feature = "registry")))]
@@ -682,39 +726,25 @@ fn search(ext: &mut Extensions, ctx: &egui::Context) {
     ext.message = None;
 }
 
-#[cfg(target_arch = "wasm32")]
-fn install(ext: &mut Extensions, ctx: &egui::Context, id: String, name: String) {
-    download(ext, ctx, vec![(id, name)]);
-}
-
-/// Installs the extensions an imported profile was used with.
-#[cfg(target_arch = "wasm32")]
-pub fn install_all(app: &mut App, ctx: &egui::Context, wanted: Vec<(String, String)>) {
-    if !wanted.is_empty() && app.extensions.job.is_none() {
-        download(&mut app.extensions, ctx, wanted);
-    }
-}
-
 /// Downloads extensions (id, name) at the same time, and installs them
 /// once all have arrived.
 #[cfg(target_arch = "wasm32")]
-fn download(ext: &mut Extensions, ctx: &egui::Context, wanted: Vec<(String, String)>) {
+fn install(ext: &mut Extensions, ctx: &egui::Context, wanted: Vec<(String, String)>) {
     use std::cell::RefCell;
     use std::rc::Rc;
     let names: Vec<&str> = wanted.iter().map(|(_, n)| n.as_str()).collect();
-    let names = names.join(", ");
+    ext.busy = Some(format!("Downloading {}...", names.join(", ")));
     let (tx, rx) = std::sync::mpsc::channel();
     let arrived = Rc::new(RefCell::new(Vec::new()));
     let count = wanted.len();
-    ext.busy = Some(format!("Installing {names}..."));
     ext.message = None;
     ext.job = Some(rx);
     for (id, name) in wanted {
-        let (arrived, tx, names, wake) = (arrived.clone(), tx.clone(), names.clone(), ctx.clone());
+        let (arrived, tx, wake, wanted) = (arrived.clone(), tx.clone(), ctx.clone(), id.clone());
         let got = move |r| {
-            arrived.borrow_mut().push((name, r));
+            arrived.borrow_mut().push((wanted, name, r));
             if arrived.borrow().len() == count {
-                let _ = tx.send(Done::Download(names, arrived.take()));
+                let _ = tx.send(Done::Download(arrived.take()));
                 wake.request_repaint();
             }
         };
@@ -725,20 +755,66 @@ fn download(ext: &mut Extensions, ctx: &egui::Context, wanted: Vec<(String, Stri
     }
 }
 
-/// Installs an extension from its archive, and keeps that for the next
-/// visits. Returns its id.
+/// Unpacks an archive and compares it with what is installed.
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
+fn prepare(
+    store: &Store,
+    wanted: Option<&str>,
+    archive: Vec<u8>,
+) -> Result<nex_ext::Pending, String> {
+    let pending = store.prepare(wanted, &archive)?;
+    #[cfg(target_arch = "wasm32")]
+    ARCHIVES.with(|a| a.borrow_mut().insert(pending.id.clone(), archive));
+    Ok(pending)
+}
+
+/// Installs what [`prepare`] unpacked.
+pub(crate) fn apply(store: &mut Store, pending: nex_ext::Pending) -> Result<(), String> {
+    let id = pending.id.clone();
+    let kept = store.apply(pending)?;
+    changed(&id);
+    #[cfg(target_arch = "wasm32")]
+    if let Some(archive) = ARCHIVES.with(|a| a.borrow_mut().remove(&id)) {
+        // for the next visits
+        crate::platform::web_extensions::keep(&id, &archive, kept, not_stored);
+    }
+    let _ = kept;
+    Ok(())
+}
+
+/// Throws away what [`prepare`] unpacked.
+pub(crate) fn discard(store: &Store, pending: &nex_ext::Pending) {
+    store.discard(pending);
+    #[cfg(target_arch = "wasm32")]
+    ARCHIVES.with(|a| a.borrow_mut().remove(&pending.id));
+}
+
+/// Swaps an extension with its previous version.
+pub(crate) fn go_back(store: &mut Store, id: &str) -> Result<(), String> {
+    store.go_back(id)?;
+    changed(id);
+    #[cfg(target_arch = "wasm32")]
+    crate::platform::web_extensions::swap(id, not_stored);
+    Ok(())
+}
+
+/// The code of an extension that is replaced must not go on running.
+fn changed(id: &str) {
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::ext_host::unload(id);
+    let _ = id;
+}
+
 #[cfg(target_arch = "wasm32")]
-fn install_archive(store: &mut Store, archive: &[u8]) -> Result<String, String> {
-    let id = store.put_archive(archive)?;
-    crate::platform::web_extensions::keep(&id, archive, |why| {
-        web_sys::console::warn_1(&format!("NotepadEX: the extension is not stored: {why}").into());
-        STORE_FAILED.with(|f| *f.borrow_mut() = Some(why));
-    });
-    Ok(id)
+fn not_stored(why: String) {
+    web_sys::console::warn_1(&format!("NotepadEX: the extension is not stored: {why}").into());
+    STORE_FAILED.with(|f| *f.borrow_mut() = Some(why));
 }
 
 #[cfg(target_arch = "wasm32")]
 thread_local! {
+    /// What was downloaded and is not installed yet, by extension id.
+    static ARCHIVES: std::cell::RefCell<std::collections::HashMap<String, Vec<u8>>> = Default::default();
     /// Why the browser did not store an extension.
     static STORE_FAILED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
 }
@@ -748,16 +824,17 @@ pub fn uninstall(store: &mut Store, id: &str) -> Result<(), String> {
     #[cfg(target_arch = "wasm32")]
     crate::platform::web_extensions::forget(id);
     store.uninstall(id)?;
+    changed(id);
     #[cfg(not(target_arch = "wasm32"))]
     crate::ext_permissions::forget(id);
     Ok(())
 }
 
 /// What came of the installs under way, once they are done.
-#[cfg(target_arch = "wasm32")]
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
 pub fn finished(app: &mut App) -> Option<String> {
     poll(&mut app.extensions);
-    match app.extensions.job {
+    match &app.extensions.job {
         Some(_) => None,
         None => Some(app.extensions.message.clone().unwrap_or_default().0),
     }
@@ -785,30 +862,34 @@ fn poll(ext: &mut Extensions) {
         Done::Search(Ok(list)) => ext.results = Some(list),
         Done::Search(Err(e)) => ext.set_message(format!("The registry did not answer: {e}"), true),
         #[cfg(not(target_arch = "wasm32"))]
-        Done::Install(name, Ok(_)) => {
-            ext.store.reload();
-            ext.set_message(format!("Installed {name}."), false);
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        Done::Install(name, Err(e)) => {
-            ext.store.reload();
-            ext.set_message(format!("{name} was not installed: {e}"), true)
-        }
+        Done::Install(arrived) => take_arrived(ext, arrived),
         #[cfg(target_arch = "wasm32")]
-        Done::Download(names, archives) => {
-            let mut failed = Vec::new();
-            for (name, archive) in archives {
-                if let Err(e) = archive.and_then(|a| install_archive(&mut ext.store, &a)) {
-                    failed.push(format!("{name} was not installed: {e}"));
-                }
+        Done::Download(archives) => {
+            let mut arrived = Arrived::default();
+            for (id, name, got) in archives {
+                arrived.take(&mut ext.store, &id, name, got);
             }
-            ext.store.reload();
-            if failed.is_empty() {
-                ext.set_message(format!("Installed {names}."), false);
-            } else {
-                ext.set_message(failed.join("\n"), true);
-            }
+            take_arrived(ext, arrived);
         }
+    }
+}
+
+/// Says what was installed, and asks about the rest.
+#[cfg(any(target_arch = "wasm32", feature = "registry"))]
+fn take_arrived(ext: &mut Extensions, arrived: Arrived) {
+    ext.store.reload();
+    let mut said = Vec::new();
+    if !arrived.installed.is_empty() {
+        said.push(format!("Installed {}.", arrived.installed.join(", ")));
+    }
+    if !arrived.reviews.is_empty() {
+        said.push("Look at what changes before it is installed.".into());
+    }
+    let error = !arrived.failed.is_empty();
+    said.extend(arrived.failed);
+    ext.set_message(said.join("\n"), error);
+    for review in arrived.reviews {
+        ext.ask(review);
     }
 }
 
@@ -854,6 +935,8 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
     let filter = ext.filter;
     let mut toggle = None;
     let mut remove = None;
+    let mut back = None;
+    let mut details = None;
     let mut theme = None;
     let current_theme = ext.store.theme().map(|t| t.name.clone());
     let mut icon_theme = None;
@@ -910,6 +993,15 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                         if ui.button(label).clicked() {
                             toggle = Some((m.id.clone(), !e.enabled));
                         }
+                        let shown = ext.details.as_ref().is_some_and(|(id, _)| *id == m.id);
+                        if !e.builtin
+                            && ui
+                                .selectable_label(shown, "Details")
+                                .on_hover_text("When and from where it was installed, and whether its files are still the same")
+                                .clicked()
+                        {
+                            details = Some((!shown).then(|| m.id.clone()));
+                        }
                     });
                 });
                 if !m.authors.is_empty() {
@@ -919,6 +1011,12 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                     ui.label(d);
                 }
                 chips(ui, &m.provides());
+                if ext_review::previous(ui, e, &ext.store) {
+                    back = Some(m.id.clone());
+                }
+                if let Some((_, lines)) = ext.details.as_ref().filter(|(id, _)| *id == m.id) {
+                    ext_review::show_details(ui, lines);
+                }
                 if e.enabled {
                     for fam in &e.themes {
                         ui.horizontal_wrapped(|ui| {
@@ -1008,6 +1106,18 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
             ext.set_message(e.to_string(), true);
         }
     }
+    if let Some(shown) = details {
+        ext.details = shown.map(|id| {
+            let lines = ext_review::details(&ext.store, &id);
+            (id, lines)
+        });
+    }
+    if let Some(id) = back {
+        match ext.store.review_back(&id) {
+            Ok(changes) => ext.ask(Review::back(changes)),
+            Err(e) => ext.set_message(e, true),
+        }
+    }
     if let Some(id) = remove {
         let name = ext
             .store
@@ -1088,7 +1198,7 @@ fn browse_page(app: &mut App, ui: &mut Ui, ctx: &egui::Context) {
             }
         });
     if let Some((id, name)) = chosen {
-        install(ext, ctx, id, name);
+        install(ext, ctx, vec![(id, name)]);
     }
 }
 
@@ -1097,10 +1207,16 @@ fn browse_page(_app: &mut App, ui: &mut Ui, _ctx: &egui::Context) {
     ui.label("Browsing the Zed extension registry is available in the desktop app.");
 }
 
-/// The Zed Extensions Manager window.
+/// The Zed Extensions Manager window, and the questions before an update.
 pub fn show(app: &mut App, ctx: &egui::Context) {
     #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     poll(&mut app.extensions);
+    manager(app, ctx);
+    // over the manager
+    ext_review::frame(app, ctx);
+}
+
+fn manager(app: &mut App, ctx: &egui::Context) {
     if !app.extensions.window_open {
         return;
     }

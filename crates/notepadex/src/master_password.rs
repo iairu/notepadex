@@ -419,24 +419,15 @@ fn ask(stored: &crate::config::Values, graphics: Option<&str>) -> Option<Done> {
         viewport,
         centered: true,
         dithering: crate::repaint::DITHERING,
+        system_font_fallback: false,
         ..Default::default()
     };
     let result = crate::graphics::run(
         options,
         graphics,
         Box::new(move |cc| {
-            let mut dialogs = crate::dialogs::Dialogs::new();
-            crate::config::apply_dialogs(&mut dialogs, stored);
-            let ctx = &cc.egui_ctx;
-            let dark = ctx.system_theme() != Some(egui::Theme::Light);
-            // as the main window will look (extensions::sync_theme)
-            let mode = dialogs.theme_mode(dark);
-            let mut store = crate::extensions::Extensions::new().store;
-            store.dark = mode != crate::theme::Mode::Light;
-            let theme = store.theme().map(crate::theme::Theme::from_extension);
-            theme
-                .unwrap_or_else(|| crate::theme::Theme::new(mode))
-                .apply(ctx);
+            crate::found_fonts::install(&cc.egui_ctx);
+            crate::boot::theme(&cc.egui_ctx, stored).apply(&cc.egui_ctx);
             Ok(Box::new(Before {
                 form: Form::now(true),
                 done,

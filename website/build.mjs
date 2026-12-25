@@ -22,9 +22,10 @@ import { fileURLToPath } from "node:url";
 import { brandPages } from "./brand.mjs";
 import { withPolicy } from "./csp.mjs";
 import { buildDocs } from "./docs.mjs";
+import { stripTags } from "./html.mjs";
 import { LANGS } from "./langs.mjs";
 import { existsSync, readFileSync } from "node:fs";
-import { PACKAGES, downloadTable, fetchReleases, generatedPage, packagesOf } from "./releases.mjs";
+import { PACKAGES, downloadTable, fetchReleases, generatedPage, packagesOf, waitingForMac } from "./releases.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 // NOTEPADEX_OUT builds somewhere else than dist/, e.g. to check a translation.
@@ -91,8 +92,7 @@ const esc = (s) =>
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 
 const text = (html) =>
-  html
-    .replace(/<[^>]+>/g, "")
+  stripTags(html)
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
@@ -287,7 +287,7 @@ ${body}
   <footer class="foot">
     <p class="small">${fillIn(esc(T.license), { gpl: `<a href="${REPO}/blob/main/LICENSE">${esc(T.gpl)}</a>`, github: `<a href="${REPO}">GitHub</a>` })}</p>
     <p class="small">${fillIn(esc(T.help), { issue: `<a href="${REPO}/issues/new/choose">${esc(T.openIssue)}</a>` })}</p>
-    <p class="small"><a href="/code-signing-policy/" hreflang="en">Code signing policy</a> · <a href="/privacy/" hreflang="en">Privacy policy</a></p>
+    <p class="small"><a href="/code-signing-policy/" hreflang="en">Code signing policy</a> · <a href="/privacy/" hreflang="en">Privacy policy</a> · <a href="/terms/" hreflang="en">Terms of service</a></p>
     <p class="theme"><span class="label" id="theme-label">${esc(T.theme)}</span>
       <button type="button" class="theme-button" data-set-theme="night" aria-describedby="theme-label">${esc(T.night)}</button><button type="button" class="theme-button" data-set-theme="day" aria-describedby="theme-label">${esc(T.day)}</button>
     </p>
@@ -336,7 +336,10 @@ for (const r of written) {
 }
 // The releases on GitHub. A hand-written page wins over a generated one; the
 // files GitHub lists are used for the download buttons and tables either way.
-const published = await fetchReleases();
+const everything = await fetchReleases();
+const waiting = await waitingForMac(everything);
+if (waiting.size) console.log(`Not offered until the macOS packages are there: ${[...waiting].join(", ")}`);
+const published = everything.filter((r) => !waiting.has(r.version));
 const releases = [
   ...written.map((r) => {
     const gh = published.find((g) => `v${g.version}` === r.name);
@@ -344,6 +347,7 @@ const releases = [
   }),
   ...published.filter((g) => !written.some((r) => r.name === `v${g.version}`)).map((g) => ({ ...generatedPage(REPO, g), version: g.version, assets: g.assets, published: true })),
 ]
+  .filter((r) => !waiting.has(r.version))
   .map((r) => ({ ...r, url: `/downloads/v${r.version}/` }))
   .sort((a, b) => compareVersions(b.version, a.version));
 // The newest stable release whose files are out. Without an answer from
@@ -539,6 +543,9 @@ if (latest) {
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NotepadEX ${esc(latest.version)}</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${latest.url}"><link rel="canonical" href="${siteUrl}${latest.url}"></head><body><p><a href="${latest.url}">NotepadEX ${esc(latest.version)}</a></p><ul>${links.join("")}</ul></body></html>\n`,
   );
 }
+
+// build-app.sh takes the web app of the same release.
+if (latest && published.length) await writeFile(path.join(out, "downloads", "latest", "version.txt"), `${latest.version}\n`);
 
 // The brand book: docs/brand/README.md, one page per chapter, with its files.
 {

@@ -13,6 +13,8 @@
 //!   comes back in a new tab.
 //! * A file that another program changed since it was read is not written
 //!   over: the user is asked first ([`crate::overwrite`]).
+//! * A save that nobody asked for ([`crate::autosave`]) that fails says so
+//!   in the status bar, unless something waits for it.
 //! * What needs the file on the disk (Run, a macro's next step, a plugin
 //!   that saves, Reload, Rename...) waits for it: [`wait_all`].
 //!
@@ -98,6 +100,8 @@ mod desktop {
         asked: Instant,
         /// The status bar says that it is being saved.
         told: bool,
+        /// Nobody asked for it ([`crate::autosave`]).
+        by_itself: bool,
         /// None: waits for an earlier one.
         done: Option<Receiver<Outcome>>,
     }
@@ -177,14 +181,20 @@ mod desktop {
 
     /// `held`: the stamp the file has when nobody else changed it, if that
     /// is known.
+    /// `by_itself`: a file that is gone is not made again.
     fn write(
         content: &FileContent,
         path: &Path,
         backup: Option<Backup>,
         held: Option<Stamp>,
+        by_itself: bool,
     ) -> Outcome {
         #[cfg(test)]
         let _disk = SLOW_DISK.lock().unwrap_or_else(|e| e.into_inner());
+        if by_itself && held.flatten().is_some() && crate::app::file_stamp(path).is_none() {
+            let gone = "the file is no longer there";
+            return Outcome::Failed(io::Error::new(io::ErrorKind::NotFound, gone));
+        }
         if let Some(outcome) = held.and_then(|held| changed(content, path, held)) {
             return outcome;
         }
@@ -217,6 +227,7 @@ mod desktop {
             job.done = Some(rx);
             let content = job.content.clone();
             let (path, backup) = (job.path.clone(), job.backup.clone());
+            let by_itself = job.by_itself;
             // (known only now: an earlier save may just have written it; the
             // Save As dialog has asked already)
             let held = job.over.or_else(|| {
@@ -230,7 +241,7 @@ mod desktop {
             let started = std::thread::Builder::new()
                 .name("save".into())
                 .spawn(move || {
-                    let outcome = write(&content, &path, backup, held);
+                    let outcome = write(&content, &path, backup, held, by_itself);
                     drop(writing);
                     let _ = answer.send(outcome);
                     // (a panic is an answer too: the channel is closed)
@@ -292,7 +303,7 @@ mod desktop {
         becomes: bool,
         backs_up: bool,
     ) -> Option<u64> {
-        begin(app, index, path, becomes, backs_up, None)
+        begin(app, index, path, becomes, backs_up, None, false)
     }
 
     /// Saves tab `index` over its file `path`, which another program
@@ -304,7 +315,25 @@ mod desktop {
         backs_up: bool,
         stamp: Stamp,
     ) -> Option<u64> {
-        begin(app, index, path, false, backs_up, Some(stamp))
+        begin(app, index, path, false, backs_up, Some(stamp), false)
+    }
+
+    /// Begins to save tab `index` to its file, which nobody asked for: what
+    /// goes wrong is said without a message box. `typing`: the user may go
+    /// on in the same word.
+    pub fn start_by_itself(
+        app: &mut App,
+        index: usize,
+        typing: bool,
+        backs_up: bool,
+    ) -> Option<u64> {
+        let path = app.tabs[index].doc.path.clone()?;
+        if typing {
+            crate::editorconfig::before_save_while_typing(app, index, &path);
+        } else {
+            crate::editorconfig::before_save(app, index, &path);
+        }
+        begin(app, index, path, false, backs_up, None, true)
     }
 
     fn begin(
@@ -314,10 +343,20 @@ mod desktop {
         becomes: bool,
         backs_up: bool,
         over: Option<Stamp>,
+        by_itself: bool,
     ) -> Option<u64> {
         let taken = crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.begin_save());
         let (content, mark) = match taken {
             Ok(taken) => taken,
+            Err(e) if by_itself => {
+                let why = match nex_core::Lost::is_reason(&e) {
+                    true => "its encoding cannot hold all characters".to_string(),
+                    false => e.to_string(),
+                };
+                let ctx = app.saves.ctx.clone();
+                crate::autosave::give_up(app, &ctx, index, why);
+                return None;
+            }
             Err(e) if nex_core::Lost::is_reason(&e) => {
                 let then = crate::lossy_save::Then::Save {
                     path,
@@ -328,14 +367,26 @@ mod desktop {
                 return None;
             }
             Err(e) => {
-                failed(app, &path, &e);
+                use crate::apart::office::{ask_without, Again};
+                let again = Again::Save {
+                    tab: app.tabs[index].id,
+                    path: path.clone(),
+                    becomes,
+                    backs_up,
+                };
+                let excel = crate::csv_view::excel::is_excel(&path);
+                if !excel || !ask_without(app, &e.to_string(), again) {
+                    failed(app, &path, &e);
+                }
                 return None;
             }
         };
         // Ctrl+S pressed twice
         let same = |j: &&Job| j.path == path && j.mark == mark && j.over == over;
-        if let Some(j) = app.saves.jobs.iter().find(same) {
-            return Some(j.id);
+        if let Some(k) = app.saves.jobs.iter().position(|j| same(&j)) {
+            let job = &mut app.saves.jobs[k];
+            job.by_itself &= by_itself;
+            return Some(job.id);
         }
         // Preferences > Backup: Backup on save
         let backup = (backs_up && app.tabs[index].doc.path.is_some())
@@ -358,6 +409,7 @@ mod desktop {
             over,
             asked: Instant::now(),
             told: false,
+            by_itself,
             done: None,
         });
         begin_waiting(app);
@@ -376,6 +428,9 @@ mod desktop {
         let lineage = job.mark.lineage();
         // (a document can move between the two tabs that show it)
         let index = app.tabs.iter().position(|t| t.doc.lineage() == lineage);
+        // nothing waits for it, and its text is still in a tab
+        let quiet =
+            job.by_itself && index.is_some() && app.close_queue.is_empty() && !app.saves.exit;
         let error = match outcome {
             Outcome::Saved(stamp) => {
                 let Some(i) = index else {
@@ -397,6 +452,7 @@ mod desktop {
                     let ctx = app.saves.ctx.clone();
                     app.notify(&ctx, format!("Saved \"{}\"", name(&job.path)));
                 }
+                crate::autosave::saved(app, lineage, job.by_itself);
                 crate::npp::saving(app, i, Some(true));
                 app.after_save(i);
                 return Some(true);
@@ -429,6 +485,10 @@ mod desktop {
                         return None;
                     }
                 }
+                if job.by_itself {
+                    // asked once, not at every pause
+                    crate::autosave::hold(app, lineage, "another program changed the file");
+                }
                 let exits = std::mem::take(&mut app.saves.exit);
                 let i = index.unwrap_or_else(|| {
                     // closed meanwhile
@@ -439,6 +499,12 @@ mod desktop {
                 let backs_up = job.backup.is_some();
                 crate::overwrite::ask(app, i, job.path, backs_up, stamp, there, exits);
                 return Some(false);
+            }
+            Outcome::NoBackup(target) if quiet => {
+                let to = target.display();
+                Some(io::Error::other(format!(
+                    "no backup could be made at \"{to}\""
+                )))
             }
             Outcome::NoBackup(target) => {
                 let go_on = rfd::MessageDialog::new()
@@ -460,6 +526,14 @@ mod desktop {
             }
             Outcome::Failed(e) => Some(e),
         };
+        if let (true, Some(i), Some(e)) = (quiet, index, &error) {
+            let ctx = app.saves.ctx.clone();
+            crate::autosave::give_up(app, &ctx, i, e.to_string());
+            return Some(false);
+        }
+        if job.by_itself {
+            crate::autosave::hold(app, lineage, "it could not be saved");
+        }
         // nothing closes with text that is in no file
         app.stop_closing();
         app.saves.exit = false;

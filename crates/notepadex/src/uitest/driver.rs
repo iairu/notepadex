@@ -68,7 +68,7 @@ impl Ui {
                 egui::Theme::Light
             })
             .renderer(textures.clone())
-            .build_eframe(|cc| App::new(cc, launch));
+            .build_eframe(|cc| App::new(&cc.egui_ctx, launch));
         let mut ui = Ui {
             h,
             textures,

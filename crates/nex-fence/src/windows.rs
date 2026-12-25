@@ -37,6 +37,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
+use std::mem::MaybeUninit;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
@@ -287,11 +288,12 @@ unsafe fn holds(acl: *const ACL, sid: &Sid, rights: u32) -> bool {
         return false;
     }
     for i in 0..u32::from((*acl).AceCount) {
-        let mut ace = null_mut();
-        if GetAce(acl, i, &mut ace) == 0 {
+        let mut ace = MaybeUninit::uninit();
+        if GetAce(acl, i, ace.as_mut_ptr()) == 0 {
             continue;
         }
-        let ace: *const ACCESS_ALLOWED_ACE = ace.cast();
+        // (Windows has written it: the call went well)
+        let ace: *const ACCESS_ALLOWED_ACE = ace.assume_init().cast();
         // ACCESS_ALLOWED_ACE_TYPE is 0
         if (*ace).Header.AceType == 0
             && u32::from((*ace).Header.AceFlags) & INHERIT_ONLY_ACE == 0

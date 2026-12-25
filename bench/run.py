@@ -363,12 +363,12 @@ LIMITS = {
 # long the window hangs.
 WORK_LIMITS = {
     "work": {
-        "opening": 250,
-        "finding": 200,
-        "replacing": 300,
-        "undoing": 400,
-        "saving": 350,
-        "comparing": 450,
+        "opening": 150,
+        "finding": 150,
+        "replacing": 250,
+        "undoing": 200,
+        "saving": 200,
+        "comparing": 200,
     },
     "large": {
         "opening": 300,

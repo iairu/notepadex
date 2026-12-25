@@ -21,7 +21,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
-| `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures and PDFs in it (`notepadex/src/apart`) | none: beyond Notepad++ |
+| `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures, PDFs, and Word, EPUB, HTML and Excel files in it (`notepadex/src/apart`) | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
@@ -77,7 +77,9 @@ Principles:
   `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
   flashes it; the page shown marks every matching setting.
 - Tabs unused for 10 minutes sleep: their text is packed in memory and unpacked when it is
-  wanted (`sleep_tabs_after` in `settings.json`).
+  wanted (`sleep_tabs_after` in `settings.json`). They sleep earlier when all tabs together
+  take more than 256 MB (`tabs_memory_limit`), the one seen longest ago first. Pictures,
+  PDFs, drawings and logs are freed too, and are back when their tab is shown.
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
@@ -146,6 +148,10 @@ Principles:
   search asks the disk for the size and times of every file and reads those that changed, so its
   results never depend on a file watcher. The indexes are in `search-index/` in this computer's
   settings folder. Desktop only.
+- Millions of results (`crates/notepadex/src/hits.rs`): a word most files have is found by reading
+  them, so a file is read in one go, its lines are worked out from the bytes, and the hits of a
+  file share one copy of their lines. The Search results window works out the lines in view and
+  lists none of the others, wrapped or not. It shows 2,048 characters of a line, as Notepad++.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
 - Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
@@ -154,6 +160,7 @@ Principles:
   yesterday's and tomorrow's notes too. Daily Notes Settings chooses the folder, the name
   (a date picture, where `/` makes folders) and the template.
 - File > Scratchpad: one document that saves itself a moment after every change.
+- File > Quick Note: a shortcut that works in every program (Ctrl+Alt+Shift+M, can be changed or turned off) opens a small window; the note goes to the daily note, the Scratchpad or the tasks.
 - File > New from Template: a new document from a file of the templates folder (three
   examples to start with); Save as Template keeps the current document as one. Templates
   fill in `{{date}}`, `{{time}}`, `{{datetime}}`, `{{date:dddd d MMMM yyyy}}`,
@@ -204,7 +211,9 @@ local time for Insert Date Time, zoom with Ctrl+Plus/Minus and Ctrl+mouse wheel,
 Above/Below (Ctrl+Alt+Up/Down), Go Back/Forward (Alt+Left/Right), the editor drawn in the
 Style Configurator's font (name, size, bold, italic), `.editorconfig` settings applied to
 the files they cover, and the large-file limits of Preferences > Performance.
-Preferences > Fonts sets programming ligatures, OpenType features, a list of fallback fonts,
+Preferences > Fonts sets an editor font for every theme (size, weight, line height, letter
+spacing), previewed in light and dark, from a list that shows each font in its own letters
+and is searched by typing and filtered by kind. It also sets programming ligatures, OpenType features, a list of fallback fonts,
 colour emoji and text fitted to the pixels of the screen at any display scale.
 
 ### M3: syntax highlighting (done)

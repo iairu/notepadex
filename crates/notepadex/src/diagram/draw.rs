@@ -4,6 +4,7 @@
 //! milliseconds' worth in each frame.
 
 use super::fonts::Ready;
+use crate::tint::Tint;
 use crate::umlet::paint::convex;
 use egui::epaint::{TessellationOptions, Tessellator, TextShape};
 use egui::{pos2, vec2, Color32, FontId, Mesh, Painter, Pos2, Rect, Shape as EShape, Stroke, Vec2};
@@ -42,9 +43,8 @@ impl At {
     }
 }
 
-pub fn color(c: Color, dark: bool) -> Color32 {
-    let [r, g, b, a] = if dark { c.dark().0 } else { c.0 };
-    Color32::from_rgba_unmultiplied(r, g, b, a)
+pub fn color(c: Color, tint: &Tint) -> Color32 {
+    tint.color(c.0)
 }
 
 /// Text smaller than this on the screen is a bar.
@@ -88,7 +88,7 @@ pub struct Cache {
     /// A text laid out in each frame: when it is another one, egui has
     /// thrown its letters away, and ours with them.
     probe: Option<Arc<egui::Galley>>,
-    dark: bool,
+    tint: Option<Tint>,
     ready: Ready,
     scale: f32,
     zoom: f32,
@@ -101,8 +101,8 @@ pub struct Cache {
 #[derive(Clone, Copy)]
 pub struct Look<'a> {
     pub fonts: &'a Fonts,
-    /// On a dark canvas.
-    pub dark: bool,
+    /// The theme's colours, or the diagram's own.
+    pub tint: Tint,
     /// Their text is not drawn: it is being edited.
     pub hide: &'a [Id],
     /// Drawn faint: about to be erased.
@@ -124,9 +124,9 @@ impl Cache {
         });
         let same = self.probe.as_ref().is_some_and(|p| Arc::ptr_eq(p, &probe));
         self.probe = Some(probe);
-        if !same || self.dark != look.dark || self.ready != ready || self.scale != scale {
+        if !same || self.tint != Some(look.tint) || self.ready != ready || self.scale != scale {
             self.drawn.clear();
-            (self.dark, self.ready, self.scale) = (look.dark, ready, scale);
+            (self.tint, self.ready, self.scale) = (Some(look.tint), ready, scale);
         }
         if self.zoom != at.zoom {
             self.zoom = at.zoom;
@@ -216,6 +216,29 @@ impl Cache {
         }
     }
 
+    /// About how many bytes it takes.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn size(&self) -> usize {
+        let pieces = self.drawn.values().flat_map(|d| &d.pieces);
+        let triangles: usize = pieces
+            .map(|p| match p {
+                Piece::Mesh(m) => {
+                    m.vertices.capacity() * size_of::<egui::epaint::Vertex>()
+                        + m.indices.capacity() * size_of::<u32>()
+                }
+                // (mostly the letters' triangles)
+                Piece::Text(t, _) => 200 * t.galley.job.text.len(),
+            })
+            .sum();
+        let pictures: usize = (self.pictures.values())
+            .map(|p| match &p.1 {
+                Picture::Ready(t) => 4 * t.resolution()[0] * t.resolution()[1],
+                _ => 0,
+            })
+            .sum();
+        triangles + pictures
+    }
+
     /// The colour image of `data`, once it is read.
     fn picture(&mut self, ctx: &egui::Context, data: &Arc<Vec<u8>>) -> &Picture {
         let key = Arc::as_ptr(data) as usize;
@@ -241,7 +264,7 @@ impl Cache {
         let mut maker = Maker {
             tess: tessellator(ctx),
             zoom,
-            dark: look.dark,
+            tint: look.tint,
             mesh: Mesh::default(),
             pieces: Vec::new(),
         };
@@ -418,7 +441,7 @@ type Flat = Vec<(Vec<Pos2>, bool)>;
 struct Maker {
     tess: Tessellator,
     zoom: f32,
-    dark: bool,
+    tint: Tint,
     mesh: Mesh,
     pieces: Vec<Piece>,
 }
@@ -451,7 +474,7 @@ impl Maker {
 
     /// `edge`: nothing is drawn over the edge, so it is made smooth.
     fn fill(&mut self, flat: &Flat, fill: &Fill, edge: bool) {
-        let from = color(fill.color, self.dark);
+        let from = color(fill.color, &self.tint);
         if from.a() == 0 && fill.to.is_none() {
             return;
         }
@@ -468,7 +491,7 @@ impl Maker {
             let (a, b) = (self.pos(*a), self.pos(*b));
             let along = b - a;
             let long = along.length_sq().max(1e-6);
-            let to = color(*to, self.dark);
+            let to = color(*to, &self.tint);
             let (from, to) = (egui::Rgba::from(from), egui::Rgba::from(to));
             // (as sRGB values, as every other program mixes them)
             let mix = |t: f32| {
@@ -486,7 +509,7 @@ impl Maker {
     }
 
     fn line(&mut self, flat: &Flat, line: &Line) {
-        let ink = color(line.color, self.dark);
+        let ink = color(line.color, &self.tint);
         if ink.a() == 0 || line.width <= 0.0 {
             return;
         }
@@ -602,11 +625,11 @@ impl Maker {
         let size = |w: f64, h: f64| vec2(w as f32, h as f32) * z;
         if let Some(c) = t.background.filter(|_| !laid.runs.is_empty()) {
             let a = laid.area;
-            let c = color(c, self.dark);
+            let c = color(c, &self.tint);
             self.bar(self.pos(a.min()), size(a.w, a.h), c, turn, pivot);
         }
         for (a, w) in &laid.rules {
-            let c = color(t.color, self.dark);
+            let c = color(t.color, &self.tint);
             let thick = z.max(0.7);
             self.bar(self.pos(*a), vec2(*w as f32 * z, thick), c, turn, pivot);
         }
@@ -614,10 +637,10 @@ impl Maker {
             .then(|| Rect::from_min_size(self.pos(t.area.min()), size(t.area.w, t.area.h)));
         let mut texts = Vec::new();
         for run in &laid.runs {
-            let ink = color(run.color, self.dark);
+            let ink = color(run.color, &self.tint);
             if let Some(c) = run.background {
                 let at = self.pos(p(run.at.x, run.line.0));
-                let c = color(c, self.dark);
+                let c = color(c, &self.tint);
                 self.bar(at, size(run.width, run.line.1), c, turn, pivot);
             }
             for (a, b, w) in run.marks() {

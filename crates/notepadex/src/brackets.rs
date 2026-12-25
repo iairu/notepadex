@@ -417,16 +417,57 @@ pub struct Rainbow {
 /// lines on screen.
 pub const MAX_CHARS: usize = 8 << 20;
 
-/// Line `line` is too long to be scanned with every edit of it: its
-/// brackets keep the colours of the language.
-fn too_long(doc: &Document, line: usize) -> bool {
-    doc.line_end(line) - doc.line_start(line) > crate::syntax::LONG_LINE
+/// How long the lines above those on screen are scanned in a frame. When
+/// that is not enough (a jump far down in a long document) the next frame
+/// goes on, and the brackets get their colours a moment later.
+const BUDGET: std::time::Duration = std::time::Duration::from_millis(8);
+
+/// A line of so many characters is too long to be scanned with every edit
+/// of it: its brackets keep the colours of the language.
+fn too_long(chars: usize) -> bool {
+    chars > crate::syntax::LONG_LINE
+}
+
+/// Goes through the lines of `doc` from `first` on, until `each` says
+/// false: their characters without the line ending. Much faster than
+/// [`Document::line_text`] for each.
+fn each_line(doc: &Document, first: usize, mut each: impl FnMut(&[char]) -> bool) {
+    let rope = doc.rope();
+    let start = rope.point_to_offset(nex_core::text::Point::new(first as u32, 0));
+    let mut line: Vec<char> = Vec::new();
+    let end = |line: &mut Vec<char>| {
+        if line.last() == Some(&'\r') {
+            line.pop();
+        }
+    };
+    for chunk in rope.chunks_in_range(start..rope.len()) {
+        for c in chunk.chars() {
+            if c != '\n' {
+                line.push(c);
+                continue;
+            }
+            end(&mut line);
+            if !each(&line) {
+                return;
+            }
+            line.clear();
+        }
+    }
+    end(&mut line);
+    each(&line);
 }
 
 impl Rainbow {
     /// The state line `line` starts in, scanning the lines before it that
-    /// were not yet.
-    fn start_of(&mut self, doc: &Document, lp: &LangPairs, line: usize) -> LineState {
+    /// were not yet. `None` when that takes longer than `budget`: the next
+    /// call goes on.
+    fn start_of(
+        &mut self,
+        doc: &Document,
+        lp: &LangPairs,
+        line: usize,
+        budget: std::time::Duration,
+    ) -> Option<LineState> {
         let key = (doc.revision(), *lp);
         if self.key != Some(key) {
             // the lines before a change start as they did
@@ -443,45 +484,58 @@ impl Rainbow {
         if self.starts.is_empty() {
             self.starts.push(LineState::default());
         }
-        while self.starts.len() <= line && self.starts.len() <= doc.len_lines() {
-            let n = self.starts.len() - 1;
-            let prev = self.starts[n];
-            let next = if too_long(doc, n) {
-                prev
-            } else {
-                let chars: Vec<char> = doc.line_text(n).chars().collect();
-                scan_line(&chars, prev, lp, |_| {})
-            };
-            self.starts.push(next);
+        if self.starts.len() <= line {
+            let began = web_time::Instant::now();
+            let starts = &mut self.starts;
+            each_line(doc, starts.len() - 1, |chars| {
+                let prev = starts[starts.len() - 1];
+                starts.push(if too_long(chars.len()) {
+                    prev
+                } else {
+                    scan_line(chars, prev, lp, |_| {})
+                });
+                starts.len() <= line && began.elapsed() <= budget
+            });
         }
-        self.starts[line.min(self.starts.len() - 1)]
+        self.starts.get(line).copied()
     }
 
-    /// The brackets of lines `first..last`, one list per line.
+    /// The brackets of lines `first..last`, one list per line. `None` when
+    /// the lines before them are not all scanned yet: ask again in the next
+    /// frame.
     pub fn lines(
         &mut self,
         doc: &Document,
         lp: &LangPairs,
         first: usize,
         last: usize,
-    ) -> Vec<Vec<Bracket>> {
+    ) -> Option<Vec<Vec<Bracket>>> {
+        self.lines_within(doc, lp, first, last, BUDGET)
+    }
+
+    fn lines_within(
+        &mut self,
+        doc: &Document,
+        lp: &LangPairs,
+        first: usize,
+        last: usize,
+        budget: std::time::Duration,
+    ) -> Option<Vec<Vec<Bracket>>> {
         let last = last.min(doc.len_lines());
         if first >= last {
-            return Vec::new();
+            return Some(Vec::new());
         }
-        let mut state = self.start_of(doc, lp, first);
+        let mut state = self.start_of(doc, lp, first, budget)?;
         let mut out = Vec::with_capacity(last - first);
-        for line in first..last {
+        each_line(doc, first, |chars| {
             let mut found = Vec::new();
-            if too_long(doc, line) {
-                out.push(found);
-                continue;
+            if !too_long(chars.len()) {
+                state = scan_line(chars, state, lp, |b| found.push(b));
             }
-            let chars: Vec<char> = doc.line_text(line).chars().collect();
-            state = scan_line(&chars, state, lp, |b| found.push(b));
             out.push(found);
-        }
-        out
+            out.len() < last - first
+        });
+        Some(out)
     }
 }
 
@@ -593,6 +647,7 @@ mod tests {
         let doc = Document::from_bytes(text.as_bytes());
         let mut r = Rainbow::default();
         r.lines(&doc, lp, 0, doc.len_lines())
+            .unwrap()
             .into_iter()
             .enumerate()
             .flat_map(|(line, list)| {
@@ -723,10 +778,36 @@ mod tests {
         let lp = lang_pairs("cpp");
         let mut doc = Document::from_bytes(b"{\n{\n}\n}");
         let mut r = Rainbow::default();
-        assert_eq!(r.lines(&doc, &lp, 2, 3)[0][0].depth, Some(1));
+        let depth = |r: &mut Rainbow, doc: &Document| r.lines(doc, &lp, 2, 3).unwrap()[0][0].depth;
+        assert_eq!(depth(&mut r, &doc), Some(1));
         doc.set_caret(0, false);
         doc.type_text("(");
-        assert_eq!(r.lines(&doc, &lp, 2, 3)[0][0].depth, Some(2));
+        assert_eq!(depth(&mut r, &doc), Some(2));
+    }
+
+    #[test]
+    fn a_long_way_is_scanned_over_several_frames() {
+        let lp = lang_pairs("cpp");
+        let doc = Document::from_bytes("{ // (\r\n\"é\" [\r\n".repeat(50).as_bytes());
+        let mut at_once = Rainbow::default();
+        let all = at_once.lines(&doc, &lp, 98, 101).unwrap();
+        // a brace and a bracket stay open in each pair of lines
+        let one = |at, depth| {
+            let depth = Some(depth);
+            vec![Bracket { at, depth }]
+        };
+        assert_eq!(all, [one(0, 98), one(4, 99), vec![]]);
+        let mut slow = Rainbow::default();
+        let mut frames = 1;
+        let got = loop {
+            // a line a frame
+            match slow.lines_within(&doc, &lp, 98, 101, std::time::Duration::ZERO) {
+                Some(got) => break got,
+                None => frames += 1,
+            }
+        };
+        assert_eq!(got, all);
+        assert!((2..=99).contains(&frames), "{frames}");
     }
 
     #[test]

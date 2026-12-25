@@ -53,7 +53,7 @@ nex-redraw = { path = "../nex-redraw" }
 lyon_tessellation = "1"
 # Clocks that work in the web app too.
 web-time = "1"
-eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
 # "serde": places on a page, as the process that reads PDFs tells them.
 egui = { version = "0.38", features = ["serde"] }
 serde_json = "1"
@@ -82,7 +82,7 @@ mermaid-rs-renderer = { version = "0.3.1", default-features = false }
 # Draws the math and the diagrams (SVG, with their text) into textures.
 tiny-skia = "0.12"
 ttf-parser = "0.25"
-resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "raster-images"] }
 # View > Live Markdown Editing: the inline Markdown of each line.
 pulldown-cmark = { version = "0.13", default-features = false }
 # View > CSV Table View: the grid of a CSV or TSV file.
@@ -122,6 +122,9 @@ ignore = "0.4"
 nex-ext-host = { path = "../nex-ext-host" }
 # The process that reads pictures and PDFs: no files, no network.
 nex-cell = { path = "../nex-cell" }
+# View > Live Preview in Browser: its web server, and the QR code for phones.
+nex-live-page = { path = "../nex-live-page" }
+qrcodegen = "1.8"
 # File > Helper Programs: what language servers, agents and MCP servers use.
 nex-helpers = { path = "../nex-helpers" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
@@ -165,6 +168,9 @@ zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
 # a StatusNotifierItem over D-Bus (ksni), so no GTK is needed.
 tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
+# File > Quick Note: a shortcut that works in every program (RegisterHotKey on
+# Windows, X11 on Linux; Wayland has none).
+global-hotkey = "0.11"
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"
@@ -176,12 +182,15 @@ mlua = { version = "0.12", features = ["lua54", "vendored"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.
-resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts", "raster-images"] }
 # The version resvg has: keeps the fonts open for the process that reads
 # pictures, which cannot open files.
 fontdb = { version = "0.24", features = ["memmap"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
+# Fonts of the system for characters the built-in ones lack
+# (src/found_fonts.rs, in place of eframe's "system_fonts").
+egui_system_font_provider = "0.38"
 # Run > Profiler: records programs and tests.
 nex-profile = { path = "../nex-profile" }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
@@ -203,6 +212,9 @@ libc = "0.2"
 # What kind of display the window is on (src/repaint.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 raw-window-handle = "0.6"
+# Notifications of the desktop (src/notices.rs), over D-Bus as the icon in
+# the tray.
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 
 [target.'cfg(windows)'.dependencies]
 # DirectX 12, where there is no OpenGL (src/graphics.rs): remote desktops,
@@ -212,13 +224,20 @@ raw-window-handle = "0.6"
 # `windows` as wgpu-hal: it accepts older ones, which do not build.)
 eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
 wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
+# The installed fonts: DirectWrite looks for new ones (src/installed_fonts.rs).
+# "UI_Notifications": the notifications of reminders (src/notices.rs).
+windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinInet",
+    "Win32_Security",
     "Win32_Security_Credentials",
     "Win32_Storage_Xps",
+    "Win32_System_Com_Urlmon",
     "Win32_System_Console",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
@@ -256,8 +275,6 @@ registry = ["nex-ext/net"]
 [dev-dependencies]
 # Files damaged on purpose (src/damaged.rs).
 nex-damaged = { path = "../nex-damaged" }
-# the fonts of the system, in the pictures of the documentation
-egui_system_font_provider = "0.38"
 # What a screen reader makes of the tree (src/a11y_text_tests.rs), in the
 # version egui_kittest has.
 accesskit_consumer = "0.39"

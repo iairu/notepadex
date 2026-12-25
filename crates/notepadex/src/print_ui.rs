@@ -183,7 +183,7 @@ pub fn job(app: &mut App) -> Job {
         bold: p.checked(bold),
         italic: p.checked(italic),
     };
-    let spec = app.syntax.editor_font();
+    let spec = crate::font_prefs::read(app).spec(app.syntax.editor_font());
     let options = Options {
         line_numbers: p.checked("IDC_CHECK_PRINTLINENUM"),
         margins_mm: [

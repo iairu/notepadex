@@ -721,6 +721,14 @@ pub fn late(app: &App) -> Vec<TabState> {
     app.session.waiting.clone()
 }
 
+/// All that is open is the empty document that gives way to those of the
+/// session, which are still being read.
+pub fn is_coming(app: &App) -> bool {
+    !app.session.waiting.is_empty()
+        && crate::opening::any(app)
+        && matches!(&app.tabs[..], [tab] if is_blank(tab) && !tab.doc.is_dirty())
+}
+
 /// A file of `session` is there after all: its document opens (and its clone,
 /// if it has one) among the `tabs` of the others.
 fn came_late(app: &mut App, session: &Session, tabs: &mut Vec<(usize, u64)>, read: Read) {
@@ -1276,6 +1284,8 @@ fn store_open(app: &mut App) -> Option<bool> {
 /// The session as it is now, with the documents that wait for an answer.
 #[cfg(not(target_arch = "wasm32"))]
 fn unwritten(app: &App) -> crate::platform::Unwritten {
+    #[cfg(test)]
+    crate::uitest::stores(app);
     let mut frozen = Vec::new();
     let mut session = snapshot_with(app, |doc| {
         frozen.push(((doc.lineage(), doc.revision()), doc.frozen_text()));
@@ -1347,7 +1357,6 @@ pub fn new_id() -> String {
 }
 
 /// A document without a file and without text.
-#[cfg(target_arch = "wasm32")]
 fn is_blank(tab: &crate::app::Tab) -> bool {
     tab.doc.path.is_none() && !tab.doc.is_outside() && tab.doc.len_chars() == 0
 }

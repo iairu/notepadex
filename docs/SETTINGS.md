@@ -44,6 +44,7 @@ file shared with Zed works as is.
 | `buffer_font_features` | OpenType features of the editor's font, such as `{ "calt": false, "zero": true, "cv05": 2 }` (global file only) |
 | `buffer_font_fallbacks` | Fonts tried in order for characters the editor's font lacks, such as `["Noto Sans JP"]` (global file only) |
 | `sleep_tabs_after` | Minutes after which a tab that is out of sight and unchanged frees its memory (default 10, `0` never; global file only) |
+| `tabs_memory_limit` | Megabytes all open tabs may take together, about (default 256, `0` for no limit; global file only). Past it, the tabs seen longest ago free their memory first, without waiting for `sleep_tabs_after` |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
 | `terminal.warn_before_paste` | `false` pastes into the terminal without asking, even text that runs at once or has hidden characters (global file only) |
@@ -73,7 +74,7 @@ The list is a valid `settings.json`, so parts of it can be copied over.
 | --- | --- |
 | `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `misc` | The pages of Preferences |
 | `view`, `search_results` | The View menu and the Search results window's menu |
-| `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer` | Their windows |
+| `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `quick_note`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer`, `automatic_saving` | Their windows |
 
 - What is in `settings.json` wins. When you change such a setting in Preferences, in a menu
   or in its window, the new value is written into `settings.json`, and comments and layout
@@ -86,7 +87,7 @@ The list is a valid `settings.json`, so parts of it can be copied over.
   apart from the settings (see [Passwords and keys](#passwords-and-keys)). Neither is the settings folder of Preferences > Cloud & Link, where `settings.json`
   itself is found.
 - An exported profile leaves out `agent`, `ai_completion`, `web_clipper`, `collaboration`,
-  `mcp_server`, `integrations` and folders of this computer, and so does an import.
+  `automatic_saving`, `mcp_server`, `integrations` and folders of this computer, and so does an import.
 - The web app does not read `settings.json`.
 
 ### Passwords and keys

@@ -13,6 +13,7 @@
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `closing` closes the window while the cloud has not got everything.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
@@ -21,11 +22,15 @@
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `extensions` updates a Zed extension from a stand-in for the registry,
+//!   and goes back.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
+//! - `fonts` picks the font of the editor from the list, and types to find it.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
 //! - `macros` records searches in the Find dialog and plays them.
@@ -42,6 +47,8 @@
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
+//! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
@@ -53,6 +60,9 @@
 //! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `slow_files` opens files of a drive that does not answer for a while.
 //! - `status_bar` shows a message of several lines in the status bar.
+//! - `sticky` has sticky scroll off, and turns it on for new documents.
+//! - `submenus` opens sub-menus at the right edge of the window.
+//! - `styles` changes a Zed theme in the Style Configurator and saves it.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
@@ -71,12 +81,14 @@
 //! file boxes are kept in ([`outside`], crate `nex-dialogs`).
 
 mod agent;
+mod autosave;
 mod autoscroll;
 mod backup;
 mod build_errors;
 mod cases;
 mod cells;
 mod clones;
+mod closing;
 mod collab;
 mod compare;
 mod completion;
@@ -90,18 +102,23 @@ mod diagram;
 mod dialogs;
 mod docs;
 mod driver;
+mod extensions;
 mod fields;
 mod find_files;
 mod folders;
+mod fonts;
 mod graph;
 mod help;
 #[cfg(unix)]
 mod helpers;
 mod huge_edits;
+mod icon_themes;
+mod install_offer;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
 mod live_markdown;
+mod live_page;
 mod macros;
 mod many;
 mod master_password;
@@ -112,11 +129,16 @@ mod note_links;
 mod notes_media;
 mod offline;
 mod pdf;
+mod plugin_access;
 mod plugin_popups;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod power_cuts;
 mod profiler;
 mod project;
 mod python_env;
+mod quick_note;
 mod raster;
+mod reminders;
 mod replace_files;
 #[cfg(unix)]
 mod restricted;
@@ -127,13 +149,18 @@ mod session;
 mod settings_json;
 mod sleep;
 mod slow_files;
+mod snippets;
 mod status_bar;
+mod sticky;
+mod styles;
+mod submenus;
 mod syntax_errors;
 mod tabs;
 mod toolbar;
 mod toolchains;
 mod umlet;
 mod update;
+mod zen;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -154,6 +181,11 @@ pub fn ran(id: i32) {
 /// Called before `bytes` are written into the file `path`, from any thread.
 pub fn writes(path: &std::path::Path, bytes: &[u8]) {
     robot::writes(path, bytes);
+}
+
+/// Called before the session is stored as `app` is now.
+pub fn stores(app: &crate::app::App) {
+    robot::stores(app);
 }
 
 /// Whether this process runs an interface test.

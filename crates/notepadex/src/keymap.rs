@@ -165,6 +165,7 @@ fn bindings(p: Preset) -> Vec<(To, &'static str)> {
             (Menu("IDM_EDIT_SPLIT_LINES"), ""),
             (Menu("IDM_EDIT_SORTLINES_LEXICOGRAPHIC_ASCENDING"), "F9"),
             (Menu("IDM_VIEW_DISTRACTIONFREE"), "Shift+F11"),
+            (Id(crate::zen::CMD_ZEN), ""),
             (Menu("IDM_VIEW_POSTIT"), ""),
             (Menu("IDM_FILE_RELOAD"), ""),
             (lsp(crate::lsp::CMD_LSP_DOCUMENT_SYMBOLS), "Ctrl+R"),

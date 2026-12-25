@@ -241,6 +241,9 @@ impl General {
     }
 }
 
+/// General > Dialog Font > Name.
+pub const FONT_LIST: &str = "IDC_COMBO_DIALOG_FONT_NAME";
+
 /// The dialog font the user picked from the list (the list is filled in
 /// later, from the fonts of the system).
 pub const FONT_CHOSEN: &str = "IDC_COMBO_DIALOG_FONT_NAME#chosen";
@@ -329,6 +332,12 @@ impl Toolbar {
             complete: d.radio("IDC_RADIO_COMPLETE") == "IDC_RADIO_COMPLETE",
             colour,
         }
+    }
+
+    /// The Fluent icons as they come: no other colour and no other set was
+    /// chosen, so an icon theme may give them its colours.
+    pub fn is_default_look(&self) -> bool {
+        self.set != IconSet::Standard && self.colour == IconColour::Default && !self.complete
     }
 
     /// What the icon pixels of the colour to change become, or None to
@@ -497,14 +506,11 @@ pub fn tab_icon(
     }
 }
 
-/// The installed font families, for the Dialog Font list; found on a
-/// background thread, as there can be thousands.
+/// The dialog font's file, read on a background thread.
 #[cfg(not(target_arch = "wasm32"))]
 pub mod system_fonts {
-    use std::sync::{Mutex, OnceLock};
+    use std::sync::Mutex;
 
-    static NAMES: OnceLock<Vec<String>> = OnceLock::new();
-    static STARTED: std::sync::Once = std::sync::Once::new();
     /// A font loaded for the dialogs: family name, file bytes, face index.
     type Loaded = (String, Vec<u8>, u32);
     static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
@@ -514,20 +520,6 @@ pub mod system_fonts {
             shared: false,
             system_fonts: true,
         })
-    }
-
-    /// The family names, sorted; None until they are known.
-    pub fn names() -> Option<&'static [String]> {
-        STARTED.call_once(|| {
-            std::thread::spawn(|| {
-                let mut c = collection();
-                let mut names: Vec<String> = c.family_names().map(String::from).collect();
-                names.sort_by_key(|n| n.to_lowercase());
-                names.dedup();
-                let _ = NAMES.set(names);
-            });
-        });
-        NAMES.get().map(|v| v.as_slice())
     }
 
     /// Starts loading the regular face of `family`; [`take`] gives it.
@@ -554,10 +546,6 @@ pub mod system_fonts {
 
 #[cfg(target_arch = "wasm32")]
 pub mod system_fonts {
-    pub fn names() -> Option<&'static [String]> {
-        const NONE: &[String] = &[];
-        Some(NONE)
-    }
     pub fn load(_family: String) {}
     pub fn take() -> Option<(String, Vec<u8>, u32)> {
         None

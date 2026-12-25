@@ -39,6 +39,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { withPolicy } from "./csp.mjs";
+import { stripTags } from "./html.mjs";
 import { execSync } from "node:child_process";
 import path from "node:path";
 
@@ -48,9 +49,7 @@ const OS_KEYS = ["windows", "mac", "linux", "web"];
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const strip = (s) =>
-  s
-    .replace(/<\/?(p|li|td|th|tr|h[1-6]|div|pre|ul|ol|dd|dt|summary|figcaption|br)\b[^>]*>/gi, " ")
-    .replace(/<[^>]+>/g, "")
+  stripTags(s.replace(/<\/?(p|li|td|th|tr|h[1-6]|div|pre|ul|ol|dd|dt|summary|figcaption|br)\b[^>]*>/gi, " "))
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -394,7 +393,8 @@ ${ld.map(ldTag).join("\n")}
   </nav>
 </header>`;
 
-    const searchDialog = `<div class="search" id="search" hidden data-none="${esc(fill(T.searchNone, { issues: NEW_ISSUE }))}">
+    const searchDialog = `<div class="search" id="search" hidden>
+  <template id="search-none"><div class="search__empty"><p>${fill(T.searchNone, { issues: NEW_ISSUE })}</p></div></template>
   <div class="search__backdrop" data-search-close></div>
   <div class="search__panel" role="dialog" aria-modal="true" aria-label="${esc(T.searchLabel)}">
     <div class="search__field">${ICON_SEARCH}<input id="search-input" type="search" placeholder="${esc(T.searchPlaceholder)}" autocomplete="off" spellcheck="false" aria-controls="search-results" aria-label="${esc(T.searchLabel)}"><kbd>Esc</kbd></div>
@@ -418,6 +418,8 @@ ${ld.map(ldTag).join("\n")}
       <a href="${site("/news/", "news")}">${esc(T.news)}</a>
       <a href="${site("/compare/", "compare")}">${esc(T.compare)}</a>
       <a href="${repo}">GitHub</a>
+      <a href="/privacy/" hreflang="en">Privacy policy</a>
+      <a href="/terms/" hreflang="en">Terms of service</a>
     </nav>
     ${langMenu(page, "foot")}
   </div>

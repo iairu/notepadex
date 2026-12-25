@@ -7,7 +7,34 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <p>NotepadEX moves fast: a new version comes out most days. The full notes of every version are on the <a href="{{repo}}/releases">Releases page</a> on GitHub, and the larger steps are on the <a href="/news/">News page</a>.</p>
 <p>NotepadEX tells you on the status bar when a new version is out; see <a href="/docs/getting-started/updating/">Updating</a>.</p>
 
-<h2 id="v0-6-8" data-en>Version 0.6.8</h2>
+<h2 id="v0-6-10" data-en>Version 0.6.10</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Snippets of your own</a>: type a short word and press <kbd>Tab</kbd> to insert a block of text with places to fill in. Snippets of VS Code and Zed can be imported, and those of Zed extensions work too.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Automatic saving</a>: files save themselves after a pause and when you switch away, in all folders or only in those you choose. It is off until you turn it on, and asks before it overwrites another program's change.</li>
+<li><a href="/docs/files/live-preview/">Live preview for web pages</a>: an HTML page in your browser updates as you type, with its CSS and JavaScript, and opens on your phone if you allow it.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Reminders for tasks</a>: give a task a time and get a notification with <b>Done</b> and <b>Snooze</b>. What is due today is listed when NotepadEX starts.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a>: <kbd>Ctrl+Alt+Shift+M</kbd> in any program opens a small window, and what you type goes to today's daily note, the Scratchpad or your tasks.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode and Typewriter Mode</a>: fill the screen with the text alone, and keep the line you type in the middle of the window.</li>
+<li><a href="/docs/customize/fonts/">Choose fonts by how they look</a>: every font is listed in its own letters, with search, filters and a preview. The editor's font is now in <b>Preferences &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">Diagrams have the colours of your theme</a>, in draw.io, Excalidraw and <a href="/docs/files/umlet-diagrams/">UMLet</a> files. The files keep their own colours.</li>
+<li><a href="/docs/extensions/themes-and-icon-themes/">Zed icon themes</a> colour every icon: the toolbar, the tabs, the Explorer and the Function List. Themes that showed blank pages for many file types now show their icons.</li>
+<li><a href="/docs/files/csv-tables/">CSV Table View opens in the file's own tab</a>, in place of the text, with scroll bars that are always in sight. Excel workbooks open the same way.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Page thumbnails in the PDF viewer</a>: small pictures of the pages in the panel on the left, beside Contents and Comments.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a> covers terminals and notebooks too, and the project's code connects to no site until you allow it.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Limit what a Notepad++ plugin can open</a>, and which sites it connects to.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">See what an update of a Zed extension changes</a> before it is installed, and go back to the version before.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Word, EPUB, HTML and Excel files</a> are read in the locked-down process that already reads pictures and PDFs.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Find in Files</a> is about five times faster for words that are in most files, and lists of millions of matches scroll smoothly.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Many open tabs take less memory</a>: all tabs share one limit, and the ones you looked at longest ago make room first.</li>
+<li>Saving, comparing and undoing in large documents, and switching tabs, no longer make the window stop for a moment.</li>
+<li><a href="/docs/code/language-servers/">Language servers and Prettier</a> are offered in the status bar, not in a window over your document.</li>
+<li>The window opens at once, also when a long document is still being read, and closes without hanging. A last cloud sync shows how it goes, with <b>Close Now</b>.</li>
+<li><a href="/docs/help/troubleshooting/#freeze">Freeze reports</a> say where NotepadEX hung. They stay on your computer.</li>
+<li>A power cut right after saving or during Replace in Files no longer costs text.</li>
+<li>Fixed: changes to a Zed theme in the Style Configurator are saved, sub-menus no longer cover the menu they belong to, and in Live Markdown Editing a line stays in place when the caret comes to it.</li>
+</ul>
+
+<h2 id="v0-6-9" data-en>Version 0.6.9</h2>
 <ul>
 <li><a href="/docs/ai/inline-assist-and-completions/#built-in">AI completions</a> and <a href="/docs/search/search-by-meaning/">Search by Meaning</a> without Ollama: a small model runs inside NotepadEX and works offline. It is downloaded only if you ask for it.</li>
 <li><a href="/docs/search/find-in-files/#big-projects">Faster search in big projects</a>: Find in Files opens only the files that can hold a match, and Go to File lists up to 500,000 files.</li>
@@ -26,6 +53,22 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li><a href="/docs/code/profiler/">A profiler</a>: run a program or a test and see the slow lines in the editor, with a flame graph of where the time goes.</li>
 <li>A safer web app: AI keys and the sign-in of Cloud Sync are <a href="/docs/ai/">encrypted in the browser</a>, damaged settings come back from a copy, and the page runs no scripts but its own.</li>
 <li>Safer notes: pictures <a href="/docs/files/markdown-preview/#web-pictures">from the web and from network servers</a> are loaded only when you say so. Before, a picture in a document could tell a site that you opened it, or make Windows send a server your login details.</li>
+<li><a href="/docs/notes/publish-as-website/">Publish notes as a website</a>: a folder of notes becomes a website with working links, search, a graph and diagrams, as plain files for any web host.</li>
+<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a> or <a href="/docs/sync/collaboration/#channels">channel</a>, and invitations expire.</li>
+<li><a href="/docs/sync/encryption/">End-to-end encryption</a> of everything Cloud Sync stores, with a password only you know. It is off until you turn it on. NotepadEX <a href="/docs/sync/encryption/#old-files">warns you when the cloud returns old files</a> or leaves some out.</li>
+<li>AI assistants need <a href="/docs/integrations/claude-mcp/#key">a key</a> to connect to NotepadEX's MCP server, so other programs cannot read your documents through it. If an assistant is connected already, copy its setup again.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Faster work on servers</a>: git and file commands in a remote folder share one connection, which comes back by itself, and files that other programs change there show up on their own.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Documents closed without saving</a> can come back for 7 days, with <kbd>Ctrl+Shift+T</kbd> or from the File menu.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Unsaved text is encrypted</a> on the disk, and so are the keys of your <a href="/docs/sync/collaboration/#channels">channels</a>.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Master password</a>: encrypts unsaved text and saved passwords on computers without a keyring and in portable settings folders too.</li>
+<li><a href="/docs/search/structural-search/">Structural Replace</a> can be undone, in all its files at once and also in those that are not open.</li>
+<li><a href="/docs/search/find-in-files/#undo">Replace in Files can be undone after a restart</a> or a crash, for 30 days.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Back up everything</a> into one file with a password, and restore it on another computer: settings, sessions, unsaved text, plugins, extensions and passwords.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Start safely after a failed start</a>, or go back to the version before.</li>
+</ul>
+
+<h2 id="v0-6-8" data-en>Version 0.6.8</h2>
+<ul>
 <li>Local History is gone: earlier versions of files are git's job. <a href="/docs/files/local-history/">Initialize Git Repository</a> in the File menu sets a folder up and says why.</li>
 <li><a href="/docs/code/github/">Merge, close and label pull requests</a> without leaving the editor, and work with GitLab's merge requests and issues in the same panel.</li>
 <li><a href="/docs/code/language-servers/#toolchains">Choose the version of Node.js, Rust, Go or Java</a> of each project on the status bar.</li>
@@ -34,18 +77,15 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Low-level debugging: <a href="/docs/code/debugger/#value-changes">pause when a value changes</a>, and view and change <a href="/docs/code/debugger/#memory">memory</a> and <a href="/docs/code/debugger/#disassembly">machine code</a>.</li>
 <li><a href="/docs/code/dev-containers/#ssh">Dev containers on SSH servers</a>: open a folder of a server in its container, which is built and runs there.</li>
 <li><a href="/docs/notes/handwriting-and-recordings/">Handwriting and recordings in notes</a>: write with a pen inside a Markdown note, record while you type, and click the transcript to hear a place again.</li>
-<li><a href="/docs/notes/publish-as-website/">Publish notes as a website</a>: a folder of notes becomes a website with working links, search, a graph and diagrams, as plain files for any web host.</li>
 <li>The <a href="/docs/code/http-client/">HTTP client</a> speaks <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> and <a href="/docs/code/http-client/#grpc">gRPC</a>, and <a href="/docs/code/http-client/#scripts">scripts check the answers</a>.</li>
 <li>The <a href="/docs/code/databases/">database panel</a> completes <a href="/docs/code/databases/#names">table and column names</a> in SQL documents, shows <a href="/docs/code/databases/#plans">query plans</a> and connects <a href="/docs/code/databases/#ssh">through SSH</a>.</li>
 <li><a href="/docs/code/databases/#design">Design databases</a> without SQL: make and change tables in a window, see <a href="/docs/code/databases/#diagram">a diagram of how they are linked</a>, and connect to <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
 <li><a href="/docs/sync/collaboration/#project-folder">Share a project folder</a>: the people you work with browse, open, search and save its files, and create, rename and delete them.</li>
-<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a> or <a href="/docs/sync/collaboration/#channels">channel</a>, and invitations expire.</li>
 <li><a href="/docs/sync/collaboration/#terminal">Share a terminal</a>: others watch it, or type in it while you let them.</li>
 <li><a href="/docs/sync/collaboration/#web">Share documents from the web app</a> through your own relay.</li>
 <li><a href="/docs/sync/collaboration/#calls">Voice calls</a> with the people you share with, and <a href="/docs/sync/collaboration/#channels">channels</a>: places where the same people meet again to talk and write notes, without a server.</li>
 <li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Your next edit is predicted</a>: after a change, the model offers what else it needs elsewhere in the file, and <kbd>Tab</kbd> goes there and makes it. Completions also read related parts of other files.</li>
 <li><a href="/docs/sync/synced-folders/">Synced folders</a>: keep whole folders the same on every computer, open or not, with merging and older versions.</li>
-<li><a href="/docs/sync/encryption/">End-to-end encryption</a> of everything Cloud Sync stores, with a password only you know. It is off until you turn it on. NotepadEX <a href="/docs/sync/encryption/#old-files">warns you when the cloud returns old files</a> or leaves some out.</li>
 <li><a href="/docs/files/csv-tables/">CSV Table View</a> is a spreadsheet: select and paste blocks of cells, add and delete rows and columns, move with the keyboard, and use sums and formulas. It has <a href="/docs/files/csv-tables/#filters">filters for each column</a>, <a href="/docs/files/csv-tables/#charts">charts</a> and <a href="/docs/files/csv-tables/#pivot-tables">pivot tables</a>.</li>
 <li><a href="/docs/files/csv-tables/#excel">Excel files open as a table</a>: change the cells of every sheet and save, and the workbook keeps its formatting, charts and macros.</li>
 <li><a href="/docs/notes/linked-notes-and-graph/#rename">Links follow a renamed or moved note</a>: see which links change in all notes, and undo them together with the rename.</li>
@@ -63,13 +103,6 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Notebooks and <code># %%</code> cells run in the <a href="/docs/code/notebooks-and-repl/#python-environment">project's Python environment</a>: its <code>venv</code> folder by default, or any environment or interpreter you link.</li>
 <li>Jupyter kernels end with NotepadEX, <strong>Interrupt Kernel</strong> works on Windows, and a cell that prints without end no longer fills the memory.</li>
 <li>Auto-completion no longer goes quiet after you look at its page in <a href="/docs/customize/preferences/">Preferences</a>. Closed documents give back all their memory.</li>
-<li>AI assistants need <a href="/docs/integrations/claude-mcp/#key">a key</a> to connect to NotepadEX's MCP server, so other programs cannot read your documents through it. If an assistant is connected already, copy its setup again.</li>
-<li><a href="/docs/files/sftp/#shared-connection">Faster work on servers</a>: git and file commands in a remote folder share one connection, which comes back by itself, and files that other programs change there show up on their own.</li>
-<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Documents closed without saving</a> can come back for 7 days, with <kbd>Ctrl+Shift+T</kbd> or from the File menu.</li>
-<li><a href="/docs/files/sessions-and-backup/#encryption">Unsaved text is encrypted</a> on the disk, and so are the keys of your <a href="/docs/sync/collaboration/#channels">channels</a>.</li>
-<li><a href="/docs/files/sessions-and-backup/#master-password">Master password</a>: encrypts unsaved text and saved passwords on computers without a keyring and in portable settings folders too.</li>
-<li><a href="/docs/search/structural-search/">Structural Replace</a> can be undone, in all its files at once and also in those that are not open.</li>
-<li><a href="/docs/search/find-in-files/#undo">Replace in Files can be undone after a restart</a> or a crash, for 30 days.</li>
 </ul>
 
 <h2 id="v0-6-7" data-en>Version 0.6.7</h2>

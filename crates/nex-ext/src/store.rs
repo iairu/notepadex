@@ -4,11 +4,12 @@
 use crate::icon_theme::{IconTheme, IconThemeFamily};
 use crate::language::LanguageConfig;
 use crate::manifest::Manifest;
+use crate::receipts::Receipts;
 use crate::snippets::{self, Snippet};
-use crate::theme::{ThemeDef, ThemeFamily};
+use crate::theme::{Appearance, ThemeDef, ThemeFamily};
 use nex_core::fs;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// An installed extension, read from its directory.
@@ -133,6 +134,10 @@ pub struct State {
     /// The chosen icon theme, by name; None for no file icons.
     #[serde(default)]
     pub icon_theme: Option<String>,
+    /// The icon theme was chosen for the other mode (a dark one in light
+    /// mode), so it is used in both.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub icon_theme_fixed: bool,
 }
 
 impl State {
@@ -147,6 +152,7 @@ impl State {
             out.theme = own.theme.clone();
             out.built_in = own.built_in;
             out.icon_theme = own.icon_theme.clone();
+            out.icon_theme_fixed = own.icon_theme_fixed;
         }
         out
     }
@@ -180,8 +186,17 @@ pub struct Store {
     /// The window is in dark mode (Preferences > Dark Mode): which of the
     /// default themes applies.
     pub dark: bool,
+    /// The window looks dark, by its theme: which half of an icon theme
+    /// applies.
+    pub icons_dark: bool,
+    /// How often the extensions were read: their files may have changed.
+    pub reads: u64,
     /// The settings profile in use, unless it is the default one.
     pub profile: Option<ProfileChoices>,
+    /// What was installed (`receipts.json`, crate::receipts).
+    pub(crate) receipts: Receipts,
+    /// The versions there is a way back to ([`Store::go_back`]), by id.
+    pub previous: BTreeMap<String, Manifest>,
 }
 
 fn read_state(path: &Path) -> State {
@@ -196,7 +211,8 @@ fn write_state(path: &Path, state: &State) -> std::io::Result<()> {
         std::fs::create_dir_all(dir)?;
     }
     let text = serde_json::to_string_pretty(state).map_err(std::io::Error::other)?;
-    std::fs::write(path, text)
+    // whole or not at all: the installer may end the program meanwhile
+    nex_core::safe_write::write(path, text)
 }
 
 impl Store {
@@ -219,33 +235,6 @@ impl Store {
         };
         store.reload();
         store
-    }
-
-    /// Puts the files of a downloaded `archive` in place, in the web app.
-    /// [`Store::reload`] then finds the extension. Returns its id.
-    #[cfg(target_arch = "wasm32")]
-    pub fn put_archive(&mut self, archive: &[u8]) -> Result<String, String> {
-        let files = crate::archive::files(archive)?;
-        let staging = self.root.join("unpacked");
-        let clear = |dir: &Path| fs::kept(|k| k.remove(dir));
-        clear(&staging);
-        fs::kept(|k| {
-            for (path, bytes) in &files {
-                k.put(staging.join(path), bytes.clone());
-            }
-        });
-        let manifest = Manifest::load(&staging);
-        clear(&staging);
-        let id = manifest.map_err(|e| e.to_string())?.id;
-        check_id(&id)?;
-        let dir = self.installed_dir().join(&id);
-        clear(&dir);
-        fs::kept(|k| {
-            for (path, bytes) in files {
-                k.put(dir.join(path), bytes);
-            }
-        });
-        Ok(id)
     }
 
     /// The store in `root`, read from disk.
@@ -293,6 +282,7 @@ impl Store {
 
     /// Reads the state and every extension again.
     pub fn reload(&mut self) {
+        self.reads += 1;
         if !self.in_memory {
             self.state = read_state(&self.state_path());
         }
@@ -303,10 +293,13 @@ impl Store {
         }
         self.extensions.clear();
         self.broken.clear();
+        self.receipts = self.read_receipts();
+        self.previous = self.read_previous();
         let mut dirs: Vec<PathBuf> = fs::list(&self.installed_dir())
             .unwrap_or_default()
             .into_iter()
-            .filter(|e| e.dir)
+            // (hidden: one that an earlier version was installing)
+            .filter(|e| e.dir && !e.name.starts_with('.'))
             .map(|e| e.path)
             .collect();
         dirs.sort();
@@ -359,7 +352,7 @@ impl Store {
         self.get(id).is_some()
     }
 
-    fn enabled(&self) -> impl Iterator<Item = &Extension> {
+    pub fn enabled(&self) -> impl Iterator<Item = &Extension> {
         self.extensions.iter().filter(|e| e.enabled)
     }
 
@@ -380,27 +373,16 @@ impl Store {
     }
 
     /// Copies the extension in `src` (a directory with an
-    /// `extension.toml`) into the store, replacing an earlier copy of it.
-    /// Returns its id.
+    /// `extension.toml`) into the store, replacing an earlier copy of it,
+    /// which is kept to go back to ([`Store::go_back`]). Returns its id.
     pub fn install_dir(&mut self, src: &Path, dev: bool) -> Result<String, String> {
         let manifest = Manifest::load(src).map_err(|e| e.to_string())?;
         let id = manifest.id.clone();
         check_id(&id)?;
-        let dest = self.installed_dir().join(&id);
-        let staging = self.installed_dir().join(format!(".{id}.installing"));
+        let staging = self.pending_dir(&id);
         let _ = std::fs::remove_dir_all(&staging);
         copy_dir(src, &staging).map_err(|e| format!("copying {}: {e}", src.display()))?;
-        if dest.exists() {
-            std::fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
-        }
-        std::fs::rename(&staging, &dest).map_err(|e| e.to_string())?;
-        if dev {
-            self.state.dev.insert(id.clone());
-        } else {
-            self.state.dev.remove(&id);
-        }
-        self.save_state().map_err(|e| e.to_string())?;
-        self.reload();
+        self.put_folder(&id, &staging, dev)?;
         Ok(id)
     }
 
@@ -413,6 +395,7 @@ impl Store {
         if dir.exists() {
             std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
         }
+        self.forget_versions(id)?;
         self.state.disabled.remove(id);
         self.state.dev.remove(id);
         self.save_state().map_err(|e| e.to_string())?;
@@ -506,17 +489,43 @@ impl Store {
         out
     }
 
-    /// The chosen icon theme, if it is still installed and enabled.
+    /// The chosen icon theme, if it is still installed and enabled. As the
+    /// built-in icons do, it follows the mode of the window: a light one
+    /// gives way to the dark one of its extension in dark mode, and the
+    /// other way round.
     pub fn icon_theme(&self) -> Option<&IconTheme> {
         let name = self.state.icon_theme.as_deref()?;
-        self.icon_themes()
-            .into_iter()
-            .find(|(_, t)| t.name == name)
-            .map(|(_, t)| t)
+        let all = self.icon_themes();
+        let (ext, chosen) = all.iter().find(|(_, t)| t.name == name)?;
+        let wanted = if self.icons_dark {
+            Appearance::Dark
+        } else {
+            Appearance::Light
+        };
+        let fits = chosen.shown_for().is_none_or(|a| a == wanted);
+        if fits || self.state.icon_theme_fixed {
+            return Some(chosen);
+        }
+        // of several (Catppuccin has three dark ones), the one most alike,
+        // then the one named as the colour theme
+        let colours = self.theme().map_or("", |t| t.name.as_str());
+        let others = ext.icon_themes.iter().flat_map(|f| &f.themes);
+        let mut best: Option<((i32, i32), &IconTheme)> = None;
+        for t in others.filter(|t| t.shown_for() == Some(wanted)) {
+            let score = (t.alike(&chosen.name), t.alike(colours));
+            if best.is_none_or(|(b, _)| score > b) {
+                best = Some((score, t));
+            }
+        }
+        Some(best.map_or(*chosen, |(_, t)| t))
     }
 
     /// Chooses an icon theme by name, or none.
     pub fn set_icon_theme(&mut self, name: Option<&str>) -> std::io::Result<()> {
+        let all = self.icon_themes();
+        let look = name.and_then(|n| all.iter().find(|(_, t)| t.name == n)?.1.shown_for());
+        self.state.icon_theme_fixed =
+            look.is_some_and(|a| (a == Appearance::Dark) != self.icons_dark);
         self.state.icon_theme = name.map(str::to_string);
         self.save_state()
     }
@@ -534,16 +543,6 @@ impl Store {
             .filter_map(|l| l.match_len(&name).map(|n| (n, l)))
             .max_by_key(|(n, _)| *n)
             .map(|(_, l)| l)
-    }
-
-    /// The snippets for a language (by name, any case), including those for
-    /// every language.
-    pub fn snippets_for(&self, language: Option<&str>) -> Vec<&Snippet> {
-        let language = language.map(str::to_lowercase);
-        self.enabled()
-            .flat_map(|e| e.snippets.iter())
-            .filter(|s| s.language.is_none() || s.language == language)
-            .collect()
     }
 
     /// The language servers declared by enabled extensions, with their

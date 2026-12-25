@@ -51,7 +51,7 @@ impl Kind {
     pub fn label(self) -> &'static str {
         match self {
             Kind::Preferences => "Preferences and View settings",
-            Kind::Shortcuts => "Keyboard shortcuts, macros and Run commands",
+            Kind::Shortcuts => "Keyboard shortcuts, macros, Run commands and snippets",
             Kind::Themes => "Themes and Style Configurator changes",
             Kind::Languages => "User-defined languages",
             Kind::Profiles => "Profiles",
@@ -63,7 +63,7 @@ impl Kind {
     fn scope(self) -> &'static [&'static str] {
         match self {
             Kind::Preferences => &[crate::config::FILE],
-            Kind::Shortcuts => &["shortcuts.xml"],
+            Kind::Shortcuts => &["shortcuts.xml", "snippets.json"],
             Kind::Themes => &["stylers.xml", "themes/"],
             Kind::Languages => &["userDefineLang.xml", "userDefineLangs/"],
             Kind::Profiles => &["profiles/"],
@@ -85,7 +85,7 @@ impl Kind {
             Kind::Preferences => {
                 "config.xml, without passwords and the settings folder of Cloud & Link"
             }
-            Kind::Shortcuts => "shortcuts.xml",
+            Kind::Shortcuts => "shortcuts.xml and snippets.json",
             Kind::Themes => "stylers.xml and the themes folder",
             Kind::Languages => "userDefineLang.xml and the userDefineLangs folder",
             Kind::Profiles => {
@@ -107,7 +107,7 @@ impl Kind {
         }
         match name {
             crate::config::FILE => Some(Kind::Preferences),
-            "shortcuts.xml" => Some(Kind::Shortcuts),
+            "shortcuts.xml" | "snippets.json" => Some(Kind::Shortcuts),
             "stylers.xml" => Some(Kind::Themes),
             n if is_theme_file(n) => Some(Kind::Themes),
             n if crate::udl::is_file(n) => Some(Kind::Languages),
@@ -237,7 +237,7 @@ fn hash(text: &str) -> u64 {
 fn names(kind: Kind) -> Vec<String> {
     match kind {
         Kind::Preferences => vec![crate::config::FILE.to_owned()],
-        Kind::Shortcuts => vec!["shortcuts.xml".to_owned()],
+        Kind::Shortcuts => vec!["shortcuts.xml".to_owned(), "snippets.json".to_owned()],
         Kind::Themes => {
             #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
             let mut out: BTreeSet<String> = crate::syntax::themes()
@@ -377,6 +377,7 @@ pub(super) fn arrived(
     }
     match kind {
         Kind::Preferences | Kind::Profiles => {}
+        Kind::Shortcuts if name == "snippets.json" => crate::snippets::reload(app),
         Kind::Shortcuts => crate::shortcuts::reload(app),
         Kind::Themes => app.syntax.reload(),
         Kind::Languages => {

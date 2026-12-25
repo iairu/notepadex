@@ -16,6 +16,8 @@ mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;
+#[cfg(not(target_arch = "wasm32"))]
+mod autosave;
 mod autoscroll;
 #[cfg(not(target_arch = "wasm32"))]
 mod backup;
@@ -24,6 +26,7 @@ mod backup;
 mod bench;
 mod bidi;
 mod boost_regex;
+mod boot;
 mod brackets;
 mod breadcrumbs;
 #[cfg(not(target_arch = "wasm32"))]
@@ -71,6 +74,7 @@ mod ext_host;
 mod ext_labels;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_permissions;
+mod ext_review;
 mod ext_tools;
 mod extensions;
 mod field_keys;
@@ -81,6 +85,7 @@ mod file_prefs;
 mod file_search;
 mod file_watch;
 mod find;
+mod icon_palette;
 // its options by name are for scripts, which the web app has not
 #[cfg(not(target_arch = "wasm32"))]
 mod connections;
@@ -98,11 +103,17 @@ mod folder_compare;
 mod folder_ops;
 mod folder_watch;
 mod quick_find;
+#[cfg(not(target_arch = "wasm32"))]
+mod quick_note;
 // The browser has no installed fonts to build features into.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod font_features;
+mod font_picker;
 mod font_prefs;
+mod font_preview;
 mod formatters;
+#[cfg(not(target_arch = "wasm32"))]
+mod found_fonts;
 mod freeze;
 mod front_matter;
 mod function_list;
@@ -118,6 +129,7 @@ mod help;
 mod helpers;
 mod hex_view;
 mod hierarchy;
+mod hits;
 mod http_client;
 mod http_net;
 mod http_panel;
@@ -125,6 +137,7 @@ mod http_script;
 mod huge_view;
 mod image_view;
 mod ink;
+mod installed_fonts;
 mod integrations;
 mod kanban;
 mod keymap;
@@ -134,6 +147,9 @@ mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
+// a browser page cannot listen for others
+#[cfg(not(target_arch = "wasm32"))]
+mod live_page;
 mod log_viewer;
 mod lossy_save;
 mod lsp;
@@ -172,6 +188,7 @@ mod note_props;
 mod note_query;
 mod notes;
 mod notes_graph;
+mod notices;
 mod npp;
 mod ocr;
 #[cfg(not(target_arch = "wasm32"))]
@@ -214,6 +231,7 @@ mod safe_start;
 mod saving;
 mod script_fonts;
 mod scripts;
+mod scroll_bar;
 mod scroll_menu;
 #[cfg(not(target_arch = "wasm32"))]
 mod search_index;
@@ -229,10 +247,12 @@ mod shortcuts;
 mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
+mod snippets;
 mod spell;
 #[cfg(not(target_arch = "wasm32"))]
 mod ssh_trust;
 mod startup;
+mod status_popup;
 mod sticky;
 mod structural;
 mod styler;
@@ -249,6 +269,7 @@ mod terminal;
 mod test_explorer;
 mod textops;
 mod theme;
+mod tint;
 mod todo;
 mod tool_panels;
 mod toolbar;
@@ -277,10 +298,11 @@ mod workers;
 mod wrap;
 mod wrap_column;
 mod zed_theme;
+mod zen;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    // the process that reads pictures and PDFs: shut in before anything else
+    // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
         std::process::exit(code);
     }
@@ -404,6 +426,8 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport,
         dithering: repaint::DITHERING,
+        // found_fonts does it, without the window waiting for them
+        system_font_fallback: false,
         ..Default::default()
     };
     startup::mark("window icon");
@@ -412,21 +436,40 @@ fn main() -> eframe::Result {
         wanted_graphics.as_deref(),
         Box::new(move |cc| {
             startup::mark("window and graphics created");
-            let mut app = app::App::new(cc, launch);
-            if let Some(tab) = window
-                .tab_file
-                .as_deref()
-                .and_then(multiwindow::read_tab_file)
-            {
-                multiwindow::receive_tab(&mut app, tab, None);
-            }
-            app.windows.place = window.pos_px;
-            let mut app = Box::new(app);
-            // Notepad++ plugins send messages between frames too
-            npp::register(&mut app);
-            Ok(app)
+            found_fonts::install(&cc.egui_ctx);
+            let repaint = repaint::prepare(cc);
+            // nobody waits for a window that goes to the tray, and scripts
+            // count its frames
+            let at_once =
+                launch.system_tray || launch.cmdline.quick_print || safe_start::scripted();
+            let make = move |ctx: &egui::Context| {
+                let mut app = app::App::new(ctx, launch);
+                // last: it takes the frame as the other plugins leave it
+                if let Some(repaint) = repaint {
+                    ctx.add_plugin(repaint);
+                }
+                if let Some(tab) = window
+                    .tab_file
+                    .as_deref()
+                    .and_then(multiwindow::read_tab_file)
+                {
+                    multiwindow::receive_tab(&mut app, tab, None);
+                }
+                app.windows.place = window.pos_px;
+                let mut app = Box::new(app);
+                // Notepad++ plugins send messages between frames too
+                npp::register(&mut app);
+                app
+            };
+            Ok(Box::new(boot::Boot::new(
+                &cc.egui_ctx,
+                &stored,
+                at_once,
+                make,
+            )))
         }),
     );
+    freeze::over();
     if result.is_ok() {
         safe_start::over();
     }
@@ -464,7 +507,7 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|cc| Ok(Box::new(app::App::new(cc, Default::default())))),
+                Box::new(|cc| Ok(Box::new(app::App::new(&cc.egui_ctx, Default::default())))),
             )
             .await;
         platform::started(runner);

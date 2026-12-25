@@ -2,7 +2,7 @@
 title: Word wrap, folding and display
 nav: Wrap, folding and symbols
 seo: Word wrap, code folding and show symbols
-description: Wrap long lines in NotepadEX, fold code blocks and levels, show spaces, tabs and line endings, zoom, and use full screen, Post-It and distraction-free modes.
+description: Wrap long lines in NotepadEX, fold code blocks, show spaces, tabs and line endings, zoom, and use full screen, Post-It, zen and typewriter modes.
 -->
 <p>These settings change how a document is shown, not its text: wrapping long lines, folding blocks out of sight, showing invisible characters and making the window fit the work.</p>
 
@@ -46,17 +46,21 @@ description: Wrap long lines in NotepadEX, fold code blocks and levels, show spa
 <h2>Zoom</h2>
 <p><kbd>Ctrl</kbd> with the mouse wheel, <kbd>Ctrl+Plus</kbd> and <kbd>Ctrl+Minus</kbd> zoom the text in and out; <kbd>Ctrl+0</kbd> (<b>View &gt; Zoom &gt; Restore Default Zoom</b>) goes back. <b>Synchronize Across Views</b> zooms both views together. The base size of the text is the font size of <b>Default Style</b> in the <a href="/docs/customize/dark-mode-and-styles/">Style Configurator</a>.</p>
 
-<h2>Window modes</h2>
+<h2 id="window-modes">Window modes</h2>
 <table>
 <thead><tr><th>Mode</th><th>Keys</th><th>What it does</th></tr></thead>
 <tbody>
 <tr><td>Toggle Full Screen Mode</td><td><kbd>F11</kbd></td><td>Fills the screen and hides the title bar</td></tr>
 <tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Hides the title bar, menu, toolbar, tab bar and status bar: only the text is left, like a sticky note</td></tr>
 <tr><td>Distraction Free Mode</td><td></td><td>Full screen with the text in a column in the middle; the width is set in <b>Preferences &gt; Margins/Border/Edge &gt; Padding</b></td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td><td>Full screen with nothing but the text, in the same column: no bars, panels, line numbers, other margins or scroll bar</td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Keeps the line you type in the middle of the window, and moves the text instead</td></tr>
 <tr><td>Always on Top</td><td></td><td>Keeps NotepadEX above other windows</td></tr>
 </tbody>
 </table>
-<p>Press the same key, or <kbd>Esc</kbd> in distraction-free mode, to go back.</p>
+<p>Press the same key to go back. <kbd>Esc</kbd> pressed twice also leaves Zen Mode, except with Vim or Helix keys, which use it themselves.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="A short story in a column in the middle of an otherwise empty window, with no bars, line numbers or panels"><figcaption>Zen Mode and Typewriter Mode together.</figcaption></figure>
+<p>Zen Mode and Typewriter Mode work alone or together. The panels that were open come back when you leave Zen Mode, and the <a href="/docs/customize/title-bar-and-palette/">command palette</a> (<kbd>Ctrl+Shift+P</kbd>) runs every command while the menus are hidden. In Typewriter Mode a click or the wheel does not move the text to the middle; the next key does.</p>
 
 <h2>Document Map and Summary</h2>
 <p><b>View &gt; Document Map</b> shows the whole document in miniature beside the text, with the visible part outlined; click or drag in it to scroll. <b>View &gt; Summary</b> counts the characters, words, lines and bytes of the document and of the selection.</p>

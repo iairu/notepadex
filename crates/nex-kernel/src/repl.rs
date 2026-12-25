@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
@@ -128,12 +128,14 @@ readline.createInterface({ input: process.stdin }).on('line', l => { if (JSON.pa
 send({ ready: true, info: 'Node.js ' + process.version, pid: process.pid });
 "#;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     server: Option<&Server>,
     program: &str,
     language: &str,
     env: BTreeMap<String, String>,
     cwd: Option<PathBuf>,
+    limits: Option<nex_fence::Limits>,
     cmds: Receiver<Cmd>,
     emit: Emit,
 ) {
@@ -154,7 +156,14 @@ pub(crate) fn run(
             crate::remote::command(s, dir.as_deref(), &script)
         }
         None => {
-            let mut cmd = Command::new(program);
+            let mut cmd = match crate::kernel::command(program, limits.as_ref()) {
+                Ok(c) => c,
+                Err(e) => {
+                    return emit.send(Event::Died {
+                        message: format!("Cannot start {program}: {e}"),
+                    })
+                }
+            };
             cmd.args(args).envs(&env).env("PYTHONIOENCODING", "utf-8");
             if let Some(d) = &cwd {
                 cmd.current_dir(d);

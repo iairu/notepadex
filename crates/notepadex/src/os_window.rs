@@ -114,6 +114,9 @@ struct Registry {
     hidden: HashMap<ViewportId, u32>,
     #[cfg(windows)]
     win: win::State,
+    /// Hides the main window.
+    #[cfg(not(any(windows, target_arch = "wasm32")))]
+    hide_main: Option<Box<dyn Fn()>>,
 }
 
 thread_local! {
@@ -154,7 +157,21 @@ pub fn native(ctx: &egui::Context) -> bool {
 pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     #[cfg(windows)]
     with(|r| r.win.set_main(frame));
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_arch = "wasm32")))]
+    with(|r| {
+        if r.hide_main.is_none() {
+            // (not kept alive by it)
+            let window = frame.winit_window().map(std::sync::Arc::downgrade);
+            r.hide_main = window.map(|w| -> Box<dyn Fn()> {
+                Box::new(move || {
+                    if let Some(w) = w.upgrade() {
+                        w.set_visible(false);
+                    }
+                })
+            });
+        }
+    });
+    #[cfg(target_arch = "wasm32")]
     let _ = frame;
     let modal = with(|r| {
         r.modal = r.modal_now.take();
@@ -164,6 +181,21 @@ pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     if modal.is_some() && native(ctx) {
         ctx.input_mut(swallow_keys);
     }
+}
+
+/// The program ends, and nothing is drawn any more: takes its windows off
+/// the screen at once, so that what still has to end (language servers save
+/// their caches) does not leave a window that answers nobody.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn out_of_sight() {
+    #[cfg(windows)]
+    win::hide_all();
+    #[cfg(not(windows))]
+    with(|r| {
+        if let Some(hide) = &r.hide_main {
+            hide();
+        }
+    });
 }
 
 /// Call at the end of the main window's frame: covers it while a modal
@@ -354,10 +386,12 @@ pub fn show<R>(
             return (crate::crash::area(ui, spec.key, body), shown, false);
         }
         let ctx = ui.ctx().clone();
+        // Escape closes a list that hangs open before its dialog
+        let listing = egui::Popup::is_any_open(&ctx);
         let (close, escape, focused, outer) = ctx.input(|i| {
             (
                 i.viewport().close_requested(),
-                i.key_pressed(egui::Key::Escape),
+                !listing && i.key_pressed(egui::Key::Escape),
                 i.viewport().focused.unwrap_or(true),
                 i.viewport().outer_rect,
             )
@@ -537,8 +571,9 @@ mod win {
     use windows_sys::Win32::Foundation::{HWND, LPARAM};
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumThreadWindows, GetWindow, GetWindowTextW, IsWindow, SetLayeredWindowAttributes,
-        GWLP_HWNDPARENT, GWL_EXSTYLE, GW_OWNER, LWA_ALPHA, WS_EX_LAYERED,
+        EnumThreadWindows, GetWindow, GetWindowTextW, IsWindow, IsWindowVisible,
+        SetLayeredWindowAttributes, ShowWindow, GWLP_HWNDPARENT, GWL_EXSTYLE, GW_OWNER, LWA_ALPHA,
+        SW_HIDE, WS_EX_LAYERED,
     };
 
     #[cfg(target_pointer_width = "64")]
@@ -609,6 +644,20 @@ mod win {
             }
             self.dialogs.insert(id, (hwnd, want));
         }
+    }
+
+    /// Hides the main window and the dialogs: every window of this thread.
+    pub fn hide_all() {
+        unsafe extern "system" fn each(hwnd: HWND, _: LPARAM) -> i32 {
+            unsafe {
+                if IsWindowVisible(hwnd) != 0 {
+                    ShowWindow(hwnd, SW_HIDE);
+                }
+            }
+            1
+        }
+        // SAFETY: only windows of this thread are given to the callback.
+        unsafe { EnumThreadWindows(GetCurrentThreadId(), Some(each), 0) };
     }
 
     struct Search {

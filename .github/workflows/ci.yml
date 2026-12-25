@@ -10,8 +10,8 @@ name: NotepadEX
 #
 # - Pull requests from `develop` into `main` run the full suite: formatting,
 #   the tests and Clippy on Windows, the web app (WebAssembly) build, the
-#   fence around programs on Windows, Linux and macOS, and the Windows release
-#   build with its installer tests and app artifacts.
+#   fence around programs on Windows and Linux, and the Windows release build
+#   with its installer tests and app artifacts.
 #   New commits do not start it. The pull request stays a draft, which
 #   GitHub does not merge, until its last commit is there; "Ready for review"
 #   confirms that commit and starts the checks on it, once. If another commit
@@ -19,16 +19,16 @@ name: NotepadEX
 # - Pushes to `main` (the merge of such a pull request) look up whether the
 #   pull request passed with exactly the same files. Then nothing is built
 #   again, and release.yml publishes the packages that the pull request built.
-#   Otherwise they run the same suite, because release.yml publishes a release
-#   only after CI passes on main. The Windows jobs also run when main has no
-#   build cache: pull requests can use the caches of main, but main and later
-#   pull requests cannot use those of a pull request. That is once for each
-#   new Rust version.
+#   Otherwise (that run failed, was cancelled, never ran or is not done yet)
+#   they run the same suite, because release.yml publishes a release only
+#   after CI passes on main.
 # - Feature pull requests, other pull requests and pushes to `develop` or any
 #   other branch run nothing.
 # - It can be started by hand (Actions > NotepadEX > Run workflow) on
 #   `develop` or `main`, for example to get an app build of a new feature.
 #   Only those two branches build app artifacts.
+# - The jobs only read build caches (.github/actions/cargo-cache). After a run
+#   that passed, build-cache.yml renews those that are out of date.
 # - The editing speed is measured by speed.yml, only when started by hand.
 
 on:
@@ -54,7 +54,7 @@ concurrency:
 
 permissions:
   contents: read
-  # for tested-run.sh and has-cache.sh
+  # for tested-run.sh
   actions: read
 
 env:
@@ -88,11 +88,8 @@ jobs:
     outputs:
       rust: ${{ steps.find.outputs.rust }}
       lockfile: ${{ steps.find.outputs.lockfile }}
-      rust_date: ${{ steps.caches.outputs.rust_date }}
-      # what still has to run: "true" or "false"
+      # whether these files still have to be checked: "true" or "false"
       check: ${{ steps.tested.outputs.run == '' }}
-      test: ${{ steps.tested.outputs.run == '' || steps.caches.outputs.test == 'false' }}
-      build: ${{ steps.tested.outputs.run == '' || steps.caches.outputs.build == 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: find
@@ -116,17 +113,6 @@ jobs:
           if [ -n "$run" ]; then
             echo "::notice::Run $run already checked exactly these files: https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
           fi
-      - name: Look for the build caches of main
-        id: caches
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          date=$(.github/scripts/rust-date.sh)
-          {
-            echo "rust_date=$date"
-            echo "test=$(.github/scripts/has-cache.sh main "v0-rust-$date-test-")"
-            echo "build=$(.github/scripts/has-cache.sh main "v0-rust-x86_64-pc-windows-msvc-$date-build-")"
-          } >> "$GITHUB_OUTPUT"
 
   fmt:
     name: Formatting
@@ -146,7 +132,7 @@ jobs:
   test:
     name: Tests and Clippy (Windows)
     needs: detect
-    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.test == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: windows-latest
     # with a cold cache (after a new Rust version) the tests alone take 37
     # minutes; a job over its limit is cancelled and loses its log
@@ -164,12 +150,9 @@ jobs:
         with:
           toolchain: stable
           components: clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
         with:
-          cache-on-failure: true
-          key: ${{ needs.detect.outputs.rust_date }}
-          # only main: see the top of this file
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          name: windows-test
       # Everything that fails, in one run.
       - name: Unit and UI tests
         run: cargo test --workspace --all-targets --no-fail-fast ${{ needs.detect.outputs.lockfile }}
@@ -180,9 +163,10 @@ jobs:
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
 
   # File > Program Access: agents, MCP servers, language servers and tools run
-  # inside the fence, and it holds. Each system keeps it in its own way, so it
-  # is tried on all three (crates/nex-fence/examples/check.rs). No build cache:
-  # it compiles only this small crate.
+  # inside the fence, and it holds (crates/nex-fence/examples/check.rs). Each
+  # system keeps it in its own way, so no other can stand in for macOS: there
+  # it is tried before the macOS packages of a release are built (macos.yml),
+  # because GitHub has too few Macs for every pull request.
   fence:
     name: Fence (${{ matrix.name }})
     needs: detect
@@ -195,19 +179,23 @@ jobs:
             os: windows-latest
           - name: Linux
             os: ubuntu-latest
-          - name: macOS
-            os: macos-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    env:
+      # as in build-caches.json, to use what is cached
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
           components: rust-analyzer
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: ${{ runner.os == 'Windows' && 'windows-small' || 'linux-test' }}
       - name: Try the fence with real programs
         run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check
-      # The process that reads pictures and PDFs (crates/nex-cell/tests/cell.rs):
+      # The process that reads pictures, PDFs and Office files (crates/nex-cell/tests/cell.rs):
       # it tries everything it must not be able to do.
       - name: Try the locked-down process
         if: ${{ !cancelled() }}
@@ -223,8 +211,6 @@ jobs:
     if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # No build cache: it saves only five minutes here, and the caches of the
-    # slower builds need the space.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
@@ -232,11 +218,16 @@ jobs:
           toolchain: stable
           targets: wasm32-unknown-unknown
           components: clippy
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: web
       - name: Clippy
         # the C headers of the tree-sitter grammars (crates/nex-syntax/wasm)
         env:
           CFLAGS_wasm32_unknown_unknown: -I${{ github.workspace }}/crates/nex-syntax/wasm/include
-        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
+          # what would stop the app in a browser
+          CLIPPY_CONF_DIR: ${{ github.workspace }}/.github/clippy-web
+        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D clippy::disallowed_methods -D clippy::suspicious -D unused_must_use -D unconditional_recursion
       - name: Test the web app's language servers
         working-directory: crates/nex-lsp/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
@@ -263,7 +254,7 @@ jobs:
   build:
     name: Release build (${{ matrix.name }})
     needs: detect
-    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.build == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: windows-latest
     # a build with a cold cache (after a new Rust version) takes about 43
     # minutes before the installer is built and tested
@@ -289,12 +280,9 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
         with:
-          cache-on-failure: true
-          key: ${{ matrix.target }}-${{ needs.detect.outputs.rust_date }}
-          # only main: see the top of this file
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          name: windows-release
       # With the version in Cargo.toml the auto-updater would replace this
       # build by the newest release, which is older. The packages are named
       # after it too, because release.yml publishes them as they are. Those of
@@ -312,11 +300,23 @@ jobs:
       - name: Build the installer
         timeout-minutes: 5
         run: |
-          installer/build.sh "${{ matrix.target }}" "$version"
-          # An older package, for the upgrade tests.
-          mkdir -p target/installer
-          NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
+          installer/build.sh --tools
+          # and an older package, for the upgrade tests, at the same time
+          NEX_MSI_VERSION=0.0.1 NEX_INSTALLER_WORK=target/installer/old-work \
+            installer/build.sh "${{ matrix.target }}" old > old.log 2>&1 &
+          old=$!
+          NEX_INSTALLER_WORK=target/installer/work installer/build.sh "${{ matrix.target }}" "$version"
+          wait "$old" || { cat old.log; exit 1; }
           mv dist/NotepadEX-old-* target/installer/
+      # Before the tests: when one fails, real-app.yml can try this installer again
+      # without a new build. Nothing is published unless all of them pass.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notepadex-installer-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.msi
+            dist/*.msi.sha256
       - name: Download the newest release, to test upgrading it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -330,6 +330,13 @@ jobs:
         timeout-minutes: 12
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName (Get-Item target/released/*.msi).FullName
+      # As a user has it: the newest release updates itself to this build,
+      # which is then used, killed and started again. macos.yml does the same
+      # with the macOS packages.
+      - name: Test the real app (open, use, update, kill)
+        # (it ends by itself after 8 minutes, with what it was doing)
+        timeout-minutes: 12
+        run: python installer/test/real_app.py --old target/released/*.msi --new dist/*.msi
       - name: Test the installer wizard
         timeout-minutes: 5
         shell: pwsh
@@ -342,13 +349,6 @@ jobs:
             dist/*.zip
             dist/*.zip.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: notepadex-installer-${{ matrix.target }}
-          if-no-files-found: error
-          path: |
-            dist/*.msi
-            dist/*.msi.sha256
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: installer-test-${{ matrix.target }}
@@ -356,6 +356,7 @@ jobs:
           path: |
             dist/wizard
             dist/installer-logs
+            dist/real-app
 
   # Notes that every job above passed on these files, and the version of the
   # packages. .github/scripts/tested-run.sh looks for it.

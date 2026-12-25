@@ -357,12 +357,18 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.pdfs.enabled).into(),
         set: |a, v| a.pdfs.enabled = is_true(v),
     },
-    // the panel with the contents and comments of a PDF
+    // the panel with the contents, comments and thumbnails of a PDF
     Setting {
         gui_config: "NotepadEXView",
         attribute: "pdfPanel",
         get: |a| crate::pdf_view::sidebar_setting(a).into(),
         set: |a, v| a.pdfs.sidebar = (v != "auto").then(|| is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfPanelShows",
+        get: |a| crate::pdf_view::side_setting(a).into(),
+        set: |a, v| crate::pdf_view::set_side(a, v),
     },
     // View > Live Markdown Editing (crate::live_markdown)
     Setting {
@@ -429,6 +435,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Typewriter Mode (crate::zen)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "typewriter",
+        get: |a| yes_no(a.settings.typewriter).into(),
+        set: |a, v| a.settings.typewriter = is_true(v),
+    },
     // View > Graph View (crate::notes_graph)
     Setting {
         gui_config: "NotepadEXView",
@@ -461,6 +474,7 @@ fn kept(id: &str) -> bool {
         return id.starts_with("#tab:")
             || id == "#disabled_langs"
             || id == crate::window_prefs::FONT_CHOSEN
+            || id == crate::font_prefs::CHOSEN
             || id.ends_with("#picker");
     }
     !crate::prefs::COMPUTED.contains(&id) && !crate::integrations::is_password(id)
@@ -480,6 +494,8 @@ pub fn split_preference(key: &str) -> Option<(&str, &str, &str)> {
 
 /// Every persisted value of a Preferences page.
 fn page_values(title: &str, page: &DialogState, out: &mut Values) {
+    // the theme's font on the Fonts page is shown, not set
+    let page = &*crate::font_prefs::stored(title, page);
     for (id, v) in page.checks.iter().filter(|(id, _)| kept(id)) {
         out.insert(format!("Preferences/{title}/Check/{id}"), yes_no(*v).into());
     }
@@ -521,6 +537,7 @@ pub fn is_known_key(key: &str) -> bool {
     let mut dialogs = pages.map(|(_, d)| crate::resources::dialog(d));
     id.starts_with('#')
         || id == crate::window_prefs::FONT_CHOSEN
+        || id == crate::font_prefs::CHOSEN
         || id == crate::window_prefs::TOOLBAR_PICKER
         || dialogs.any(|d| d.control(id).is_some())
 }

@@ -925,8 +925,10 @@ fn ask_for_prettier(app: &mut App, ctx: &egui::Context, steps: &[StepKind], w: W
     }
     app.formatters.prettier_asked = true;
     let offer = nex_lsp::install::offer(&PRETTIER, install_dir().as_deref());
+    // asked for by hand: the user waits for it
+    let open = !w.then_save;
     let of = crate::lsp_features::Offered::Prettier(w);
-    crate::lsp_features::ask_install(app, ctx, of, &offer);
+    crate::lsp_features::ask_install(app, ctx, of, &offer, open);
     true
 }
 
@@ -1024,7 +1026,7 @@ fn start(
         None => None,
     };
     let repaint = ctx.clone();
-    std::thread::spawn(move || {
+    crate::platform::on_thread(move || {
         let _ = tx.send(run_plan(steps, text, limits));
         repaint.request_repaint();
     });

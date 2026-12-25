@@ -787,6 +787,8 @@ fn mode(
     if is_prose(language) {
         return match syntax.capture_ranges(tab_id, language, doc, first, last, not_prose) {
             Some(r) => Mode::Except(r),
+            // it may be code
+            None if syntax.loading() => Mode::Nothing,
             None => Mode::All,
         };
     }
@@ -894,6 +896,8 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     let caret = doc.sel.caret;
     let key = hash_of((
         doc.revision(),
+        syntax.trees(doc_tab.id),
+        syntax.loaded(),
         first,
         last,
         spell.generation,
@@ -919,7 +923,6 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     misses.retain(|&(a, b)| !(a < caret && caret == b));
     let v = &mut tabs[index].view.spell;
     v.misses = misses;
-    // while a grammar loads, try again on the next frame
     v.key = key;
 }
 
@@ -939,6 +942,7 @@ fn all_misses(app: &mut App) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let lines = tab.doc.len_lines();
     let mut first = 0;
+    syntax.patient = true;
     while first < lines {
         let last = (first + 1000).min(lines);
         misses_in(
@@ -946,6 +950,7 @@ fn all_misses(app: &mut App) -> Vec<(usize, usize)> {
         );
         first = last;
     }
+    syntax.patient = false;
     out
 }
 

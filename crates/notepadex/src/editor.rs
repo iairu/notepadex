@@ -12,8 +12,23 @@ use nex_core::{Document, Selection};
 const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
 
 /// Per-document view state.
+/// View > Typewriter Mode: what was drawn last.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Typewriter {
+    /// The room above the first line, the height of a row and how many
+    /// there are.
+    above: f32,
+    row_h: f32,
+    rows: usize,
+    /// The caret's row was in the middle (not scrolled away from).
+    held: bool,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ViewState {
+    /// The snippets of the document, and the one being filled in
+    /// (crate::snippets).
+    pub snippets: crate::snippets::InView,
     /// Where the caret's line is on screen, when it is visible (set every
     /// frame): Inline Assist opens under it.
     pub caret_rect: Option<egui::Rect>,
@@ -199,6 +214,8 @@ pub struct ViewState {
     pub shift_lines: isize,
     /// How far the text was scrolled in the last frame, in points.
     pub scroll_top: f32,
+    /// Typewriter Mode, as drawn last.
+    pub typewriter: Typewriter,
     /// A side of View > Compare: its gaps and colours, and how far it is
     /// scrolled (crate::compare, set before each frame).
     pub compare: Option<crate::compare::SideView>,
@@ -992,6 +1009,9 @@ pub struct EditorSettings {
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
+    /// View > Typewriter Mode: the caret's line stays in the middle
+    /// (crate::zen).
+    pub typewriter: bool,
 }
 
 /// Columns from the caret to the input method's caret in the text it is
@@ -2222,7 +2242,11 @@ fn show_editor(
         col: char_w,
         advance,
     };
-    let row_h = row_h.ceil();
+    let font_h = row_h;
+    let natural_h = row_h.ceil();
+    let row_h = s.font_style.row(row_h);
+    // Preferences > Fonts > Line height: the text in the middle of its row
+    let lead = ((row_h - natural_h) / 2.0).round();
     let tab = s.tab_width.max(1);
     // the boxes of the control and non-printing characters take columns
     let repr = Representations {
@@ -2267,21 +2291,22 @@ fn show_editor(
         14.0
     };
     // Git: the lines changed since the last commit, beside Change History
-    let git_marks = view.git.clone();
+    // (none of them in Zen Mode)
+    let git_marks = view.git.clone().filter(|_| !pf.zen);
     let wiki_links = view.wiki_links;
     let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
     let agent_lines = view.agent_lines.clone();
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
-    let run_marks = view.runnables.clone();
-    let test_marks = view.tests.clone();
+    let run_marks = view.runnables.clone().filter(|_| !pf.zen);
+    let test_marks = view.tests.clone().filter(|_| !pf.zen);
     let run_w = if run_marks.is_some() || test_marks.is_some() {
         14.0
     } else {
         0.0
     };
     // Test Explorer: which lines the tests ran
-    let coverage = view.coverage.clone();
+    let coverage = view.coverage.clone().filter(|_| !pf.zen);
     let cover_w = if coverage.is_some() { 6.0 } else { 0.0 };
     let cover_left = number_w + mark_w + history_w + git_w;
     let run_left = cover_left + cover_w;
@@ -2290,8 +2315,8 @@ fn show_editor(
 
     let outer = ui.available_rect_before_wrap();
     // Padding: room between the margins and the text, and at the right;
-    // in Distraction Free a share of the width on both sides
-    let free = if pf.distraction_free {
+    // in Distraction Free and Zen Mode a share of the width on both sides
+    let free = if pf.distraction_free || pf.zen {
         (outer.width() / pf.distraction_free_div.max(3) as f32).floor()
     } else {
         0.0
@@ -2568,6 +2593,14 @@ fn show_editor(
                             continue;
                         }
                     }
+                    // from one place of a snippet to the next, or a short
+                    // word that becomes one
+                    if key == Key::Tab
+                        && plain
+                        && crate::snippets::tab_key(doc, view, modifiers.shift, s)
+                    {
+                        continue;
+                    }
                     if key == Key::Escape
                         && (view.lsp.completion.is_some() || view.lsp.calltip.is_some())
                     {
@@ -2575,6 +2608,10 @@ fn show_editor(
                         if !view.lsp.close_completion() {
                             view.lsp.calltip = None;
                         }
+                        dismissed = true;
+                    } else if key == Key::Escape && view.snippets.session.is_some() {
+                        view.snippets.session = None;
+                        doc.clear_extra_selections();
                         dismissed = true;
                     } else if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key))
                         && !(pf.virtual_space
@@ -2602,6 +2639,7 @@ fn show_editor(
         if dismissed {
             ui.input_mut(|i| while i.consume_key(Modifiers::NONE, Key::Escape) {});
         }
+        crate::snippets::check(doc, view);
         if before
             != (
                 doc.sel,
@@ -2637,14 +2675,22 @@ fn show_editor(
     };
     // Enable scrolling beyond last line: the last line can go up to the
     // top of the window
+    // Typewriter Mode: the first and the last line reach the middle
+    let middle = if s.typewriter {
+        ((outer.height() - row_h) / 2.0).max(0.0).floor()
+    } else {
+        0.0
+    };
     let beyond = if pf.scroll_beyond_last_line {
         (outer.height() - row_h).max(0.0)
+    } else if s.typewriter {
+        middle + 1.0
     } else {
         0.0
     };
     // View > Compare: the gap above the first line
     let compared = view.compare.as_ref().map(|c| c.decor.clone());
-    let above = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    let above = middle + compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
     let content_h = above + rows as f32 * row_h + beyond;
     // Live Markdown Editing: the heading the caret is in, on larger columns
     let live_band = view
@@ -2658,12 +2704,19 @@ fn show_editor(
             }
             let (kind, text) = (l.blocks.kind(line), doc.line_text(line));
             let scale = crate::live_markdown::raw_scale(kind, &text, view.wrap_cols, tab);
-            (scale > 1.0).then(|| LiveBand {
+            if scale <= 1.0 {
+                return None;
+            }
+            let big = FontId::new(font.size * scale, font.family.clone());
+            let big_h = ui.fonts_mut(|f| f.row_height(&big));
+            Some(LiveBand {
                 line,
                 row: lay.row_of_line(line),
                 scale,
-                // in the middle of its two rows, as it is shown rendered
-                dy: ((2.0 - scale) * row_h / 2.0).max(0.0),
+                // its text in the middle of its two rows, on the very pixel
+                // where it is shown rendered (live_markdown::paint)
+                dy: ((2.0 * row_h - big_h) / 2.0 - lead).max(0.0),
+                font_h: big_h,
             })
         });
     let live_font = FontId::new(
@@ -2677,6 +2730,25 @@ fn show_editor(
         },
         None => grid,
     };
+    // the text stays where it is on screen when the mode begins or ends. In
+    // the mode, the row in the middle stays there when the window grows or
+    // shrinks; the caret's also when the lines wrap anew or are zoomed
+    let last = view.typewriter;
+    view.typewriter = Typewriter {
+        above: middle,
+        row_h,
+        rows,
+        held: last.held,
+    };
+    let began = middle > 0.0 && last.above == 0.0;
+    let moved = if began || middle == 0.0 {
+        middle - last.above
+    } else {
+        0.0
+    };
+    if began || middle > 0.0 && last.held && last != view.typewriter {
+        view.reveal_caret = true;
+    }
     let reveal = if view.reveal_caret {
         Some(screen_locate(
             &lay,
@@ -2719,9 +2791,13 @@ fn show_editor(
     // text on screen stays where it is
     let shift = std::mem::take(&mut view.shift_lines);
     if let Some(row) = view.map.scroll_to.take() {
-        area = area.vertical_scroll_offset(row * row_h);
-    } else if shift != 0 && scroll_to.is_none() {
-        area = area.vertical_scroll_offset((view.scroll_top + shift as f32 * row_h).max(0.0));
+        area = area.vertical_scroll_offset(above + row * row_h);
+    } else if moved != 0.0 || shift != 0 && scroll_to.is_none() {
+        let to = view.scroll_top + moved + shift as f32 * row_h;
+        area = area.vertical_scroll_offset(to.max(0.0));
+    }
+    if pf.zen {
+        area = area.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
     }
     // the two sides of a comparison scroll together
     if let Some(c) = &mut view.compare {
@@ -2739,6 +2815,10 @@ fn show_editor(
         view.scroll_top = viewport.top();
         if let Some(c) = &mut view.compare {
             c.drawn = viewport.min.to_vec2();
+        }
+        if s.typewriter {
+            let row = screen_locate(&lay, doc, doc.sel.caret, tab, view.rtl, false).0;
+            view.typewriter.held = (viewport.top() - row as f32 * row_h).abs() < 1.0;
         }
         let origin = ui.min_rect().min + vec2(0.0, above);
         let viewport = viewport.translate(vec2(0.0, -above));
@@ -2781,10 +2861,19 @@ fn show_editor(
             } else {
                 x - 4.0 * char_w
             };
-            let target = Rect::from_min_max(
+            let mut target = Rect::from_min_max(
                 pos2(left.max(origin.x), (y - sticky_h).max(origin.y)),
                 pos2(x + 4.0 * char_w + side_w, bottom),
             );
+            // (not while the pointer selects: the text would run away
+            // under it)
+            if s.typewriter && view.drag.is_none() {
+                // sideways as always; the row goes to the middle, however
+                // little it is away from it
+                target.min.y = ui.clip_rect().center().y;
+                target.max.y = target.min.y;
+                ui.scroll_with_delta(vec2(0.0, viewport.top() + above - row as f32 * row_h));
+            }
             ui.scroll_to_rect(target, None);
         }
 
@@ -2830,7 +2919,7 @@ fn show_editor(
         view.map.pos = crate::minimap::ScrollPos {
             row: viewport.top().max(0.0) / row_h,
             page: outer.height() / row_h,
-            max: ((content_h - outer.height()) / row_h).max(0.0),
+            max: ((content_h - above - outer.height()) / row_h).max(0.0),
         };
         // the miniature here and the one in the Document Map panel
         let map_rect = Rect::from_min_max(
@@ -2856,6 +2945,10 @@ fn show_editor(
         if s.rainbow && doc.len_chars() <= crate::brackets::MAX_CHARS {
             let (a, b) = view.visible_lines;
             let lines = view.rainbow.lines(doc, &s.lang_pairs, a, b);
+            if lines.is_none() {
+                ui.ctx().request_repaint();
+            }
+            let lines = lines.unwrap_or_default();
             colored.resize(lines.len().max(colored.len()), Vec::new());
             let colours = crate::brackets::palette(k.bg);
             for (runs, brackets) in colored.iter_mut().zip(&lines) {
@@ -3412,7 +3505,7 @@ fn show_editor(
         let mut caret_rows: Option<Rect> = None;
         let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
-        if above > 0.0 {
+        if above > middle {
             let gap = Rect::from_min_max(
                 pos2(clip.left(), origin.y - above),
                 pos2(clip.right(), origin.y),
@@ -3524,6 +3617,15 @@ fn show_editor(
                 Some(_) => (&live_font, live_grid),
                 None => (&font, grid),
             };
+            // one height for all of the text: an emoji or a bold word of
+            // another font does not push the rest of its row down
+            let font_h = band.map_or(font_h, |b| b.font_h);
+            let level = |mut job: egui::text::LayoutJob| {
+                for s in &mut job.sections {
+                    s.format.line_height = Some(font_h);
+                }
+                job
+            };
 
             // where the next row of the line starts (offset and column)
             let mut next_row = (0, 0);
@@ -3622,7 +3724,9 @@ fn show_editor(
                         x: origin.x + text_left,
                         y: origin.y + line_row as f32 * row_h,
                         rows: segs + live_blocks.as_ref().is_some_and(|b| b.is_tall(line)) as usize,
+                        row: line_row,
                         row_h,
+                        lead,
                         char_w,
                         font,
                         fg: k.fg,
@@ -3968,7 +4072,7 @@ fn show_editor(
                         font,
                         None,
                     );
-                    let galley = painter.layout_job(job);
+                    let galley = painter.layout_job(level(job));
                     // mirrored as a whole below: placed so that its right
                     // edge lands on the left of the row's columns
                     let at = if rtl {
@@ -3977,7 +4081,7 @@ fn show_editor(
                         // the cells carry the composition's room themselves
                         origin.x + text_left + ind + (w0 - c0) as f32 * char_w
                     };
-                    painter.galley(pos2(at, y), galley, k.fg);
+                    painter.galley(pos2(at, y + lead), galley, k.fg);
                     // Live Markdown Editing, a font without a bold face:
                     // drawn twice, as the rendered lines are
                     if live_looks.is_some()
@@ -3998,8 +4102,8 @@ fn show_editor(
                             font,
                             None,
                         );
-                        let again = painter.layout_job(job);
-                        painter.galley(pos2(at + 0.6, y), again, k.fg);
+                        let again = painter.layout_job(level(job));
+                        painter.galley(pos2(at + 0.6, y + lead), again, k.fg);
                     }
                     // Apply custom color to selected text foreground: the
                     // selected text in one colour, drawn over in its place
@@ -4014,11 +4118,11 @@ fn show_editor(
                             font,
                             Some(k.selected_fg),
                         );
-                        let galley = painter.layout_job(job);
+                        let galley = painter.layout_job(level(job));
                         for r in &selected {
                             let over = painter.with_clip_rect(r.intersect(clip));
                             over.rect_filled(*r, 0.0, k.selection);
-                            over.galley(pos2(at, y), galley.clone(), k.selected_fg);
+                            over.galley(pos2(at, y + lead), galley.clone(), k.selected_fg);
                         }
                     }
                 }
@@ -4258,7 +4362,7 @@ fn show_editor(
                             b,
                         );
                     }
-                    painter.galley(pos2(x, y), g, run.fore);
+                    painter.galley(pos2(x, y + lead), g, run.fore);
                     x += w;
                 }
                 x
@@ -4436,7 +4540,9 @@ fn show_editor(
                     x: origin.x + text_left,
                     y: origin.y + top as f32 * row_h,
                     rows: n + !raw as usize,
+                    row: top,
                     row_h,
+                    lead,
                     char_w,
                     font: &font,
                     fg: k.fg,
@@ -4484,7 +4590,7 @@ fn show_editor(
             );
         }
         // Vertical Edge Settings: a line at each column
-        if edge_bg.is_none() {
+        if edge_bg.is_none() && !pf.zen {
             // and the ruler of View > Word Wrap Column, unless an edge is there
             let ruler = s.wrap.ruler_column().filter(|c| !pf.edges().contains(c));
             for &col in pf.edges().iter().chain(ruler.as_ref()) {
@@ -4553,6 +4659,17 @@ fn show_editor(
                 live_spans,
             );
         }
+        crate::snippets::paint(
+            &painter,
+            doc,
+            &lay,
+            view,
+            tab,
+            first..last,
+            |col| origin.x + text_left + col as f32 * char_w,
+            |row| origin.y + row as f32 * row_h,
+            k.fg,
+        );
         for (style, colour) in crate::grammar::colours() {
             if view.grammar.issues.is_empty() {
                 break;
@@ -4612,7 +4729,7 @@ fn show_editor(
                 let list = view.conflicts.as_ref();
                 list.is_some_and(|c| c.iter().any(|c| c.start == l))
             };
-            if let Some((line, text, tip)) = view.git_blame.clone() {
+            if let Some((line, text, tip)) = view.git_blame.clone().filter(|_| !pf.zen) {
                 if line < doc.len_lines() && !on_conflict(line) {
                     let (row, mut x, y) = end_of(line);
                     // after an inlay hint or code lens of the line
@@ -4621,7 +4738,7 @@ fn show_editor(
                     }
                     if (first..last).contains(&row) {
                         let r = painter.text(
-                            pos2(x, y + font.size * 0.05),
+                            pos2(x, y + lead + font.size * 0.05),
                             Align2::LEFT_TOP,
                             text,
                             small.clone(),
@@ -4653,7 +4770,7 @@ fn show_editor(
                             x = r.right() + char_w * 0.6;
                         }
                         let r = painter.text(
-                            pos2(x, y + font.size * 0.05),
+                            pos2(x, y + lead + font.size * 0.05),
                             Align2::LEFT_TOP,
                             how.label(),
                             small.clone(),
@@ -4740,9 +4857,15 @@ fn show_editor(
                 painter.rect_filled(cell, 0.0, bg);
                 let ch = doc.slice(pos, pos + 1);
                 // drawn twice, one pixel apart: the bold of the brace style
-                painter.text(pos2(x, y), Align2::LEFT_TOP, &ch, font.clone(), colour);
                 painter.text(
-                    pos2(x + 0.6, y),
+                    pos2(x, y + lead),
+                    Align2::LEFT_TOP,
+                    &ch,
+                    font.clone(),
+                    colour,
+                );
+                painter.text(
+                    pos2(x + 0.6, y + lead),
                     Align2::LEFT_TOP,
                     &ch,
                     font.clone(),
@@ -4862,7 +4985,7 @@ fn show_editor(
                     );
                     if let Some(ch) = ch.filter(|c| c != "\t") {
                         painter.text(
-                            pos2(x + cell_w / 2.0, y),
+                            pos2(x + cell_w / 2.0, y + lead),
                             Align2::CENTER_TOP,
                             &ch,
                             crate::editor_font::emoji_of(font)
@@ -4973,7 +5096,7 @@ fn show_editor(
                 // no room was made: over the text
                 painter.rect_filled(r, 0.0, k.bg);
             }
-            painter.galley(r.min, galley, k.fg);
+            painter.galley(r.min + vec2(0.0, lead), galley, k.fg);
             let under = r.bottom() - 1.0;
             painter.line_segment(
                 [pos2(r.left(), under), pos2(r.right(), under)],
@@ -5020,7 +5143,7 @@ fn show_editor(
                 }
                 if !shown.is_empty() {
                     painter.text(
-                        pos2(caret_x, caret_y),
+                        pos2(caret_x, caret_y + lead),
                         Align2::LEFT_TOP,
                         shown,
                         match live_band {
@@ -5047,7 +5170,7 @@ fn show_editor(
                     );
                     for (n, l) in rest.iter().enumerate() {
                         painter.text(
-                            pos2(left, top + n as f32 * row_h),
+                            pos2(left, top + n as f32 * row_h + lead),
                             Align2::LEFT_TOP,
                             l,
                             font.clone(),
@@ -5193,7 +5316,7 @@ fn show_editor(
                     }
                     painter.rect_stroke(r, 3.0, Stroke::new(1.0, green), egui::StrokeKind::Inside);
                     for (i, g) in galleys.into_iter().enumerate() {
-                        painter.galley(at + vec2(4.0, i as f32 * row_h), g, k.fg);
+                        painter.galley(at + vec2(4.0, i as f32 * row_h + lead), g, k.fg);
                     }
                     chip(pos2(r.right() + 4.0, r.top() + 1.0), hint.to_string());
                 }
@@ -5434,7 +5557,7 @@ fn show_editor(
             }
             if number_w > 0.0 {
                 painter.text(
-                    pos2(gx + number_w - 4.0, y),
+                    pos2(gx + number_w - 4.0, y + lead),
                     Align2::RIGHT_TOP,
                     (line + 1).to_string(),
                     font.clone(),
@@ -5541,7 +5664,7 @@ fn show_editor(
                 if rtl {
                     x += (c1 - c0) as f32 * char_w - galley.size().x;
                 }
-                painter.galley(pos2(x, r.top()), galley, k.fg);
+                painter.galley(pos2(x, r.top() + lead), galley, k.fg);
                 // its line number, over the margins
                 let margin = Rect::from_min_size(r.min, vec2(fold_left, row_h));
                 painter.rect_filled(margin, 0.0, k.margin_bg);
@@ -5549,7 +5672,7 @@ fn show_editor(
                 painter.rect_filled(fold, 0.0, k.fold_margin);
                 if number_w > 0.0 {
                     painter.text(
-                        pos2(gx + number_w - 4.0, r.top()),
+                        pos2(gx + number_w - 4.0, r.top() + lead),
                         Align2::RIGHT_TOP,
                         (pin.line + 1).to_string(),
                         font.clone(),
@@ -5766,6 +5889,8 @@ struct LiveBand {
     scale: f32,
     /// The room above it, in its two rows.
     dy: f32,
+    /// The height of its font.
+    font_h: f32,
 }
 
 /// The widths of the grid the text is drawn on.
@@ -6451,6 +6576,7 @@ mod tests {
             sticky_scroll: false,
             minimap: false,
             scroll_marks: false,
+            typewriter: false,
         }
     }
 

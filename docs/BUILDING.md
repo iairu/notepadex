@@ -36,3 +36,25 @@ The [Damaged files workflow](../.github/workflows/damaged-files.yml) does the sa
 ## The test robot
 
 `cargo test` also lets a robot use the program at random, kill it and look for lost text, for some seconds. [ROBOT.md](ROBOT.md) says how to let it run for hours and how to repeat what it finds.
+
+## The real app
+
+The tests above run parts of the program, or the program without a window. [`installer/test/real_app.py`](../installer/test/real_app.py) takes the finished packages, as a user gets them:
+
+1. It installs the release before, opens a file in it, and writes text that it does not save.
+2. It lets that version update itself to the new package, and starts the new one.
+3. It opens, searches, changes and saves in the new version, kills it, and starts it again.
+
+After each step every document must be there, unsaved text included, and saved files must be whole. It drives the program through its [MCP server](MCP.md), so it does not test the keyboard or the mouse. It also doesn't test that the updater finds and downloads a release and checks its signature: it gives the updater a package that is already downloaded.
+
+- **Windows:** in the installer job of [ci.yml](../.github/workflows/ci.yml), with the `.msi`, when `develop` goes into `main`. A failure stops the release.
+- **macOS:** in [macos.yml](../.github/workflows/macos.yml), after a release is out. A failure keeps back only the macOS packages.
+- **Published releases:** [real-app.yml](../.github/workflows/real-app.yml), started by hand, tries an update between two of them on Windows or macOS in a few minutes. With the number of a NotepadEX run it takes the Windows installer that was built there.
+
+A picture of the program is in the run's artifacts `installer-test-...` and `real-app-macos`. After a failure, so are one of the screen, the logs and the settings folder.
+
+To run it yourself, on a computer or virtual machine without NotepadEX (on Windows as administrator):
+
+```sh
+python installer/test/real_app.py --old NotepadEX-0.6.8-linux-x64.tar.gz --new NotepadEX-0.6.9-linux-x64.tar.gz --version 0.6.9
+```

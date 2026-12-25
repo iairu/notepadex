@@ -422,7 +422,7 @@ pub fn code_page_for_locale(locale: &str) -> u16 {
 /// (`Some(false)`, little-endian) position.
 fn utf16_without_bom(bytes: &[u8]) -> Option<bool> {
     let sample = &bytes[..bytes.len().min(4096) & !1];
-    if sample.len() < 4 {
+    if sample.len() < 4 || memchr::memchr(0, sample).is_none() {
         return None;
     }
     let pairs = sample.len() / 2;
@@ -449,6 +449,22 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
         DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed),
         ansi_code_page(),
     )
+}
+
+/// [`decode`] for bytes that are not needed any more: most files are valid
+/// UTF-8, and their bytes become the text as they are.
+pub fn decode_vec(bytes: Vec<u8>) -> (String, Encoding) {
+    // (what `decode_detecting` looks at before it takes bytes for UTF-8)
+    let marked = [&[0xEF, 0xBB, 0xBF][..], &[0xFF, 0xFE], &[0xFE, 0xFF]]
+        .iter()
+        .any(|bom| bytes.starts_with(bom));
+    if marked || (detects_encoding() && utf16_without_bom(&bytes).is_some()) {
+        return decode(&bytes);
+    }
+    match String::from_utf8(bytes) {
+        Ok(text) => (text, Encoding::Utf8),
+        Err(e) => decode(e.as_bytes()),
+    }
 }
 
 /// [`decode`], with "Autodetect character encoding" given as `detect` and

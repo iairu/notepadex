@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-cell", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-damaged", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-helpers", "crates/nex-http", "crates/nex-index", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-fence", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-profile", "crates/nex-lsp", "crates/nex-models", "crates/nex-offline", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-syntax", "crates/nex-sync", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-cell", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-damaged", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-helpers", "crates/nex-http", "crates/nex-index", "crates/nex-live-page", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-fence", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-profile", "crates/nex-lsp", "crates/nex-models", "crates/nex-offline", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-syntax", "crates/nex-sync", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
 # Plugins are built for WebAssembly, each on its own (plugins/README.md).
-exclude = ["plugins", "crates/nex-db/vendor/tiberius"]
+exclude = ["plugins", "crates/nex-db/vendor", "crates/nex-grammar/vendor"]
 
 [workspace.package]
 version = "0.6.0"
@@ -107,12 +107,20 @@ opt-level = 2
 [profile.release]
 opt-level = 3
 lto = "thin"
-# The names of functions: a seventh of the program, for debuggers only.
-strip = "symbols"
+# The functions and lines of NotepadEX's own code, for the reports of freezes.
+# They are not in the packages as they are: the packaging scripts make a small
+# table of them (crates/nex-profile/src/names.rs) and strip the program.
+debug = "line-tables-only"
+strip = "none"
+
+# Other packages: the names of their functions will do.
+[profile.release.package."*"]
+debug = false
 
 # The web app (website/build-app.sh): small first, it is downloaded on phones.
 [profile.web]
 inherits = "release"
+debug = false
 opt-level = "s"
 lto = true
 codegen-units = 1
@@ -126,3 +134,7 @@ tree-sitter-language = { path = "crates/nex-syntax/wasm/tree-sitter-language" }
 tree-sitter-scss = { path = "crates/nex-syntax/vendor/tree-sitter-scss" }
 # 0.13.0, with two changes (its NOTEPADEX.md)
 tiberius = { path = "crates/nex-db/vendor/tiberius" }
+# Without packages that have known vulnerabilities (the NOTEPADEX.md of each)
+winauth = { path = "crates/nex-db/vendor/winauth" }
+harper-core = { path = "crates/nex-grammar/vendor/harper-core" }
+burn-candle = { path = "crates/nex-grammar/vendor/burn-candle" }
