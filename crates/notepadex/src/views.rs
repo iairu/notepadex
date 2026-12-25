@@ -785,6 +785,7 @@ fn take_document(app: &mut App, i: usize, j: usize) {
     }
     a.view.monitor_stamp = b.view.monitor_stamp;
     app.watch.moved(b.id, a.id);
+    app.huge.moved(b.id, a.id);
     a.split.shadow = false;
     b.split.shadow = true;
     if let Some(sel) = a.split.saved_sel.take() {

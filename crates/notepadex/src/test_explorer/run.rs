@@ -2221,6 +2221,7 @@ mod tests {
                 nex_fence::configure(nex_fence::Setup {
                     data: std::env::temp_dir().join("notepadex-fence"),
                     read: vec![adapters.clone()],
+                    log: None,
                 });
             }
             Tools {

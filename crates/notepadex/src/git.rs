@@ -496,6 +496,10 @@ pub struct Git {
     asked: std::collections::HashSet<String>,
     /// When each repository's status was last asked for.
     polled: HashMap<PathBuf, f64>,
+    /// What had been found on servers when the status was asked for last
+    /// ([`crate::folder_watch::FolderWatch::reports_on_server`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    reports: Option<u64>,
     /// When `poll_now` last cleared `polled`.
     forced: f64,
     /// Commands running.
@@ -639,6 +643,9 @@ fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<
         for a in args {
             line.push(' ');
             line.push_str(&nex_core::ssh::quote(a));
+        }
+        if crate::trust::only_reads(args) {
+            return nex_core::ssh::read(&server, &line, input);
         }
         return nex_core::ssh::run_input(&server, &line, input).map(String::into_bytes);
     }
@@ -976,12 +983,13 @@ fn make_link(
 #[cfg(not(target_arch = "wasm32"))]
 fn operation(root: &Path) -> Option<&'static str> {
     if let Some((server, remote)) = nex_core::ssh::locate(root) {
-        // one round trip: the files git leaves while it is stopped
+        // the files git leaves while it is stopped, in one round trip
         let script = format!(
             "d=$(git -C {} rev-parse --absolute-git-dir) || exit 1; for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do [ -e \"$d/$f\" ] && echo $f; done; exit 0",
             nex_core::ssh::quote(&remote)
         );
-        let found = nex_core::ssh::run(&server, &script).ok()?;
+        let found = nex_core::ssh::read(&server, &script, None).ok()?;
+        let found = String::from_utf8_lossy(&found);
         return operation_of(found.lines().map(str::trim));
     }
     let dir = git(root, &["rev-parse", "--absolute-git-dir"]).ok()?;
@@ -1414,7 +1422,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         // the active repository's status every few seconds
         if let Some(root) = current_root(app) {
             let last = app.git.polled.get(&root).copied().unwrap_or(f64::MIN);
-            let every = if app.panels.is_open(crate::panels::Panel::Git)
+            // a folder watched on its server: when something changed there
+            let reports = app.panels.watch.reports_on_server(&root);
+            let news = reports.is_some() && app.git.reports != reports;
+            let every = if news {
+                1.0
+            } else if reports.is_some() {
+                30.0
+            } else if app.panels.is_open(crate::panels::Panel::Git)
                 || app.panels.is_open(crate::panels::Panel::GitHub)
             {
                 3.0
@@ -1423,6 +1438,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             };
             if now - last > every {
                 app.git.polled.insert(root.clone(), now);
+                // one that is being asked for may miss what is new
+                if !app
+                    .git
+                    .asked
+                    .contains(&format!("status {}", root.display()))
+                {
+                    app.git.reports = reports;
+                }
                 app.git.ask_status(ctx, &root);
             }
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(every));

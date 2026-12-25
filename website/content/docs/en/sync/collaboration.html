@@ -26,7 +26,7 @@ new: 0.6.8
 <li>After that, <b>Copy Invitation</b> makes a new one.</li>
 <li><b>New Invitation</b> makes one at once, and those sent before let nobody in any more.</li>
 </ul>
-<p>Those who are in the session already stay. A <a href="#channels">channel</a> does not ask: its invitation lets people in for good.</p>
+<p>Those who are in the session already stay. A <a href="#channels">channel</a> asks only once for each person.</p>
 
 <h2 id="project-folder">Share a project folder</h2>
 <p><b>File &gt; Collaborate &gt; Share Project Folder…</b> shares a whole folder: one that is open in Folder as Workspace, or another. The others get the <b>Shared Project</b> panel, where they can:</p>
@@ -80,16 +80,18 @@ new: 0.6.8
 <p>A session ends when the person who shares it stops. A channel stays, for the people you work with often. It needs no server: whoever comes first opens it, and it goes on until the last one leaves.</p>
 <ol class="steps">
 <li>Choose <b>File &gt; Collaborate &gt; Channels…</b>, enter a name and press <b>Create Channel</b>. Enter a <a href="#who-can-connect">relay</a> if the members are not all in one network or VPN.</li>
-<li>Press <b>Copy Invitation</b> and send the line that starts with <code>notepadex-channel:</code> to the members.</li>
-<li>They paste it under <b>Add a channel you were invited to</b>. After that, <b>Enter</b> is enough.</li>
+<li>Press <b>Copy Invitation</b> and send the line that starts with <code>notepadex-channel:</code> to the others.</li>
+<li>They paste it under <b>Add a channel you were invited to</b>. Everybody in the channel is asked: press <b>Let In</b> or <b>Decline</b>.</li>
+<li>After that they are members, and <b>Enter</b> is enough.</li>
 </ol>
 <ul>
 <li><b>Open Notes</b> opens a document that everybody in the channel can write in. Every member keeps a copy, and what was written apart is merged when you meet.</li>
 <li><b>Share "…" Here</b> shares the current document and shows it to the channel.</li>
 <li><b>More &gt; Enter When NotepadEX Starts</b> goes in by itself.</li>
-<li>Who made the channel can <b>Remove</b> a member. Members who are away at that moment need a new invitation.</li>
+<li>Who made the channel can <b>Remove</b> a member, also one who is away. The others stay members.</li>
 </ul>
-<div class="callout"><p>The invitation of a channel does not expire. Send it only to people who may come in at any time.</p></div>
+<p>An invitation expires like that of a session, and only lets somebody ask. Next to the name in the question is a code that the other person sees too: ask them for it to be sure who it is.</p>
+<div class="callout"><p>In a channel made with an earlier version, everybody who has the invitation can come in without a question. If you made it, press <b>Ask Before Anybody Joins…</b> and send the others a new invitation.</p></div>
 
 <h2>Who can connect</h2>
 <ul>

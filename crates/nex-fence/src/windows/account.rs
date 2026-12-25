@@ -9,6 +9,8 @@ use super::{wide, Sid, SLOTS};
 use serde_json::{json, Value};
 use std::ffi::{OsStr, OsString};
 use std::io;
+use std::os::windows::ffi::OsStringExt;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::*;
@@ -17,6 +19,7 @@ use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows_sys::Win32::Security::Cryptography::*;
 use windows_sys::Win32::Security::*;
 use windows_sys::Win32::System::Registry::*;
+use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows_sys::Win32::System::Threading::*;
 use windows_sys::Win32::UI::Shell::*;
 
@@ -44,6 +47,146 @@ fn name() -> Result<String, String> {
 /// may open, and the slots. The account is their only member.
 fn group_of(name: &str, n: usize) -> String {
     format!("{name}-{n:02}")
+}
+
+/// The group of the programs that are limited to some sites: a rule of the
+/// Windows Firewall closes everything but this computer to it.
+fn net_group(name: &str) -> String {
+    format!("{name}-net")
+}
+
+pub fn net(name: &str) -> Option<Sid> {
+    sid_of(&net_group(name))
+}
+
+/// The firewall rule for `group`.
+fn firewall_rule(group: &Sid) -> String {
+    format!("D:(A;;CC;;;{})", group.text())
+}
+
+const FIREWALL: &str = r"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy";
+const FIREWALL_BY_POLICY: &str = r"SOFTWARE\Policies\Microsoft\WindowsFirewall";
+
+fn setting(key: &str, name: &str) -> Option<u32> {
+    let (mut value, mut size) = (0u32, 4u32);
+    // SAFETY: the buffer is as large as the call is told.
+    let e = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(OsStr::new(key)).as_ptr(),
+            wide(OsStr::new(name)).as_ptr(),
+            RRF_RT_REG_DWORD,
+            null_mut(),
+            (&raw mut value).cast(),
+            &mut size,
+        )
+    };
+    (e == 0).then_some(value)
+}
+
+fn text_setting(key: &str, name: &str) -> Option<String> {
+    let mut value = vec![0u16; 4096];
+    let mut size = size_of_val(&value[..]) as u32;
+    // SAFETY: as in `setting`.
+    let e = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(OsStr::new(key)).as_ptr(),
+            wide(OsStr::new(name)).as_ptr(),
+            RRF_RT_REG_SZ,
+            null_mut(),
+            value.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    value.truncate((size as usize / 2).saturating_sub(1));
+    (e == 0).then(|| String::from_utf16_lossy(&value))
+}
+
+/// Whether the Windows Firewall keeps the group to this computer.
+pub fn net_closed(name: &str) -> Result<(), String> {
+    let again = || "Press Set Up Sites in File > Program Access.".to_string();
+    let group = net(name).ok_or_else(again)?;
+    let rule = text_setting(&format!(r"{FIREWALL}\FirewallRules"), &net_group(name));
+    let there = rule.is_some_and(|r| {
+        let has = |p: &str| r.split('|').any(|f| f.eq_ignore_ascii_case(p));
+        has("Action=Block") && has("Active=TRUE") && has("Dir=Out") && r.contains(&group.text())
+    });
+    if !there {
+        return Err(again());
+    }
+    // (the private one is called "standard" here)
+    for profile in ["StandardProfile", "PublicProfile", "DomainProfile"] {
+        let policy = format!(
+            r"{FIREWALL_BY_POLICY}\{}",
+            if profile == "StandardProfile" {
+                "PrivateProfile"
+            } else {
+                profile
+            }
+        );
+        let by_policy = setting(&policy, "EnableFirewall").or_else(|| {
+            setting(
+                &format!(r"{FIREWALL_BY_POLICY}\{profile}"),
+                "EnableFirewall",
+            )
+        });
+        let on = by_policy.or_else(|| setting(&format!(r"{FIREWALL}\{profile}"), "EnableFirewall"));
+        if on != Some(1) {
+            return Err("The Windows Firewall is turned off, which does it.".into());
+        }
+        if setting(&policy, "AllowLocalPolicyMerge") == Some(0) {
+            return Err(
+                "Your organization's rules for the Windows Firewall do not allow it.".into(),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Runs a script as the administrator that this process is.
+fn powershell(script: &str) -> Result<(), u32> {
+    let mut dir = [0u16; 512];
+    // SAFETY: the buffer is as long as said.
+    let n = unsafe { GetSystemDirectoryW(dir.as_mut_ptr(), dir.len() as u32) } as usize;
+    if n == 0 || n >= dir.len() {
+        return Err(ERROR_PATH_NOT_FOUND);
+    }
+    let system = PathBuf::from(OsString::from_wide(&dir[..n]));
+    let home = system.join(r"WindowsPowerShell\v1.0");
+    // The user's variables could name modules of other programs, which would
+    // run as the administrator.
+    let status = std::process::Command::new(home.join("powershell.exe"))
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .env_clear()
+        .env("SystemRoot", system.parent().unwrap_or(&system))
+        .env("PATH", &system)
+        .env("PSModulePath", home.join("Modules"))
+        .current_dir(&system)
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+        .map_err(|e| e.raw_os_error().unwrap_or(1) as u32)?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(ERROR_FUNCTION_FAILED)
+    }
+}
+
+/// Closes everything but this computer to the group. (A rule that blocks
+/// counts more than those that allow.)
+fn close_net(name: &str) -> Result<(), u32> {
+    let group = net(name).ok_or(ERROR_NONE_MAPPED)?;
+    let rule = net_group(name);
+    let who = firewall_rule(&group);
+    powershell(&format!(
+        "$ErrorActionPreference='Stop'; \
+         Remove-NetFirewallRule -Name '{rule}' -ErrorAction SilentlyContinue; \
+         New-NetFirewallRule -Name '{rule}' -DisplayName 'NotepadEX: programs limited to some sites' \
+         -Direction Outbound -Action Block -Profile Any -Enabled True -LocalUser '{who}' \
+         -RemoteAddress '0.0.0.0-126.255.255.255','128.0.0.0-255.255.255.255',\
+         '::','::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff' | Out-Null"
+    ))
 }
 
 fn file(data: &Path) -> PathBuf {
@@ -157,8 +300,7 @@ fn taken(ok: i32, blob: CRYPT_INTEGER_BLOB) -> Option<Vec<u8>> {
     }
 }
 
-fn new_password() -> Result<String, String> {
-    let mut b = [0u8; 24];
+pub fn random(b: &mut [u8]) -> Result<(), String> {
     // SAFETY: the buffer is as long as said.
     let e = unsafe {
         BCryptGenRandom(
@@ -171,6 +313,12 @@ fn new_password() -> Result<String, String> {
     if e != 0 {
         return Err("Windows gave no random password.".into());
     }
+    Ok(())
+}
+
+fn new_password() -> Result<String, String> {
+    let mut b = [0u8; 24];
+    random(&mut b)?;
     // (letters of both kinds, digits and a sign, for a computer's rules)
     Ok(format!("Aa1-{}", hex(&b)))
 }
@@ -317,8 +465,11 @@ fn make(name: &str, password: &str) -> Result<(), u32> {
         let what = wide(OsStr::new(
             "Folders that NotepadEX opened to its limited programs",
         ));
-        for n in 0..=SLOTS {
-            let group = wide(OsStr::new(&group_of(name, n)));
+        for group in (0..=SLOTS)
+            .map(|n| group_of(name, n))
+            .chain([net_group(name)])
+        {
+            let group = wide(OsStr::new(&group));
             let g = LOCALGROUP_INFO_1 {
                 lgrpi1_name: mutable(&group),
                 lgrpi1_comment: mutable(&what),
@@ -340,6 +491,9 @@ fn make(name: &str, password: &str) -> Result<(), u32> {
             4,
         );
     }
+    // Without the firewall the limits for files still work: the window says
+    // that those for sites do not ([`net_closed`]).
+    let _ = close_net(name);
     Ok(())
 }
 
@@ -383,8 +537,15 @@ fn unmake(name: &str) -> Result<(), u32> {
             }
         }
         done(NetUserDel(null(), user.as_ptr()), &[NERR_UserNotFound])?;
-        for n in 0..=SLOTS {
-            let group = wide(OsStr::new(&group_of(name, n)));
+        let _ = powershell(&format!(
+            "Remove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue",
+            net_group(name)
+        ));
+        for group in (0..=SLOTS)
+            .map(|n| group_of(name, n))
+            .chain([net_group(name)])
+        {
+            let group = wide(OsStr::new(&group));
             done(
                 NetLocalGroupDel(null(), group.as_ptr()),
                 &[ERROR_NO_SUCH_ALIAS, NERR_GroupNotFound],

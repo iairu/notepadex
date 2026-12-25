@@ -372,6 +372,9 @@ pub struct App {
     pub trust: crate::trust::Trust,
     pub fence: crate::fence::Access,
     pub restricted: crate::restricted::Window,
+    /// File > Program Connections (crate::connections).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub connections: crate::connections::Connections,
     /// File > Helper Programs (crate::helpers).
     #[cfg(not(target_arch = "wasm32"))]
     pub helpers: crate::helpers::Helpers,
@@ -978,6 +981,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::connections::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
     for (label, id) in crate::helpers::palette_entries() {
         out.push(Entry {
             label,
@@ -1397,6 +1407,8 @@ impl App {
             trust: Default::default(),
             fence: Default::default(),
             restricted: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            connections: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             helpers: Default::default(),
             leaks: Default::default(),
@@ -2527,6 +2539,10 @@ impl App {
                         // and what the programs NotepadEX starts may open
                         if !crate::platform::IS_WEB && ui.button(crate::fence::TITLE).clicked() {
                             *clicked = Some(crate::fence::CMD_ACCESS);
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if ui.button(crate::connections::TITLE).clicked() {
+                            *clicked = Some(crate::connections::CMD_SHOW);
                         }
                         #[cfg(not(target_arch = "wasm32"))]
                         if ui.button(crate::helpers::TITLE).clicked() {
@@ -4308,6 +4324,7 @@ impl eframe::App for App {
         crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
+        crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
@@ -5360,6 +5377,8 @@ impl App {
         part("trust", || crate::trust::frame(self, &ctx));
         part("fence", || crate::fence::frame(self, &ctx));
         part("restricted", || crate::restricted::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("connections", || crate::connections::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("helpers", || crate::helpers::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

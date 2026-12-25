@@ -47,6 +47,7 @@ fn tasks_keep_to_the_project() {
         nex_fence::configure(nex_fence::Setup {
             data: home.join("fence"),
             read: Vec::new(),
+            log: None,
         });
         if let Err(e) = nex_fence::support() {
             eprintln!("not tried: {e}");
@@ -101,6 +102,7 @@ fn programs_keep_to_the_project() {
         nex_fence::configure(nex_fence::Setup {
             data: home.join("fence"),
             read: Vec::new(),
+            log: None,
         });
         if nex_fence::support().is_err() {
             return;

@@ -1,9 +1,12 @@
 //! Two NotepadEX in one test: Ann shares a folder, Bob browses it, opens a
-//! file, edits it, searches and saves.
+//! file, edits it, searches and saves. And Ann in channels, with others who
+//! have no window here.
 
 use super::driver::{Seen, Ui};
 use crate::panels::Panel;
 use egui::{vec2, Key, Modifiers};
+use nex_collab::channel::{Channel, Live, News};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const CTRL: Modifiers = Modifiers {
@@ -187,4 +190,186 @@ fn a_folder_is_shared_with_somebody() {
             "not saved yet"
         );
     });
+}
+
+/// Somebody else in a channel.
+struct Other {
+    live: Live,
+    news: Vec<News>,
+}
+
+impl Other {
+    fn enter(channel: Channel, name: &str) -> Other {
+        Other {
+            live: Live::enter(channel, name, Arc::new(|| {})),
+            news: Vec::new(),
+        }
+    }
+
+    fn is_out(&self) -> bool {
+        self.news.iter().any(|n| matches!(n, News::Out(_)))
+    }
+}
+
+/// Lets Ann and somebody else go on until it is `done`.
+fn meet(a: &mut Ui, other: &mut Other, what: &str, done: impl Fn(&mut Ui, &Other) -> bool) {
+    let start = Instant::now();
+    loop {
+        a.frame();
+        if !other.is_out() {
+            other.news.extend(other.live.poll());
+            other.news.extend(other.live.settle(None));
+        }
+        if done(a, other) {
+            a.frame();
+            return;
+        }
+        if start.elapsed() > Duration::from_secs(25) {
+            a.shot("channel-failed");
+            let seen: Vec<String> = a.seen().into_iter().map(|s| s.label).collect();
+            panic!("{what}\n{:?}\n{seen:?}", other.news);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+const HOUR: Duration = Duration::from_secs(3600);
+
+#[test]
+fn a_channel_asks_before_anybody_joins() {
+    super::isolated("collab::a_channel_asks_before_anybody_joins", || {
+        let mut a = Ui::sized(false, &[], vec2(1000.0, 760.0));
+        crate::collab::test_channels(a.app());
+        a.settle();
+        let field = |a: &Ui, multi: bool| {
+            let role = match multi {
+                true => egui::accesskit::Role::MultilineTextInput,
+                false => egui::accesskit::Role::TextInput,
+            };
+            let all = a.seen().into_iter().filter(|s| s.role == role);
+            // in the window, below the name of the one who uses it
+            let mut all: Vec<Seen> = all.filter(|s| s.rect.width() > 250.0).collect();
+            all.sort_by(|x, y| x.rect.top().total_cmp(&y.rect.top()));
+            all
+        };
+        a.shot("channel-new");
+        let name = field(&a, false)[0].rect;
+        a.click_at(name.center());
+        a.type_text("Team");
+        a.frame();
+        click(&mut a, "Create Channel");
+        let start = Instant::now();
+        while find(&a, "Copy Invitation").is_none_or(|s| !s.enabled) {
+            a.frame();
+            assert!(start.elapsed() < Duration::from_secs(25), "it opens");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        click(&mut a, "Copy Invitation");
+        a.settle();
+        assert!(find(&a, "Take Them Back").is_some());
+
+        // Bob waits until Ann says yes, and both see the same code
+        let live = |a: &mut Ui| crate::collab::test_live(a.app()).unwrap().invite(HOUR);
+        let line = live(&mut a);
+        let mut bob = Other::enter(Channel::parse(&line).unwrap(), "Bob");
+        let asks = "\"Bob\" wants to join the channel \"Team\"";
+        meet(&mut a, &mut bob, "Ann is asked", |a, bob| {
+            find(a, asks).is_some() && bob.live.code().is_some()
+        });
+        let code = format!("Their code: {}", bob.live.code().unwrap());
+        assert!(find(&a, &code).is_some() && !bob.live.is_in());
+        a.shot("channel-let-in");
+        meet(&mut a, &mut bob, "the question takes an answer", |a, _| {
+            find(a, "Let In").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Let In");
+        meet(&mut a, &mut bob, "Bob is in", |a, bob| {
+            bob.live.is_in() && find(a, "Remove").is_some() && find(a, asks).is_none()
+        });
+        a.shot("channel-inside");
+        let kept = bob.live.leave();
+
+        // away, and removed
+        let mut eve = Other::enter(Channel::parse(&line).unwrap(), "Eve");
+        meet(&mut a, &mut eve, "Eve asks", |a, _| {
+            find(a, "Decline").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Decline");
+        meet(&mut a, &mut eve, "Eve is out", |_, eve| eve.is_out());
+        click(&mut a, "Not here now (1)");
+        meet(&mut a, &mut eve, "Bob is listed", |a, _| {
+            find(a, "Remove").is_some()
+        });
+        a.shot("channel-away");
+        click(&mut a, "Remove");
+        a.settle();
+        let mut bob = Other::enter(kept, "Bob");
+        meet(&mut a, &mut bob, "Bob is out", |_, bob| bob.is_out());
+        assert!(!bob.live.channel.can_enter());
+
+        // now it is Ann who is invited
+        click(&mut a, "Leave");
+        a.settle();
+        let mut cleo = Other::enter(Channel::new("Games", None, "Cleo"), "Cleo");
+        meet(&mut a, &mut cleo, "Cleo opens hers", |_, c| c.live.is_hub());
+        let line = cleo.live.invite(HOUR);
+        click(&mut a, "Add a channel you were invited to");
+        meet(&mut a, &mut cleo, "it unfolds", |a, _| {
+            find(a, "Add Channel").is_some()
+        });
+        a.settle();
+        let paste = field(&a, true).pop().unwrap().rect;
+        a.click_at(paste.center());
+        a.type_text(&line);
+        a.frame();
+        click(&mut a, "Add Channel");
+        meet(&mut a, &mut cleo, "Ann waits", |a, c| {
+            let code = c.live.applicants().first().map(|x| x.code.clone());
+            let shown = |code: String| {
+                let all = a.seen();
+                all.iter()
+                    .any(|s| s.value.starts_with(&format!("Your code is {code}.")))
+            };
+            code.is_some_and(shown)
+        });
+        a.shot("channel-waiting");
+        let id = cleo.live.applicants()[0].id;
+        cleo.live.admit(id, true);
+        meet(&mut a, &mut cleo, "Ann is in", |a, _| {
+            find(a, "Open Notes").is_some() && find(a, "Cleo").is_some()
+        });
+        a.shot("channel-member");
+        // (only who made it can)
+        assert!(find(&a, "Remove").is_none());
+    });
+}
+
+#[test]
+fn a_channel_of_an_earlier_version_can_be_changed() {
+    super::isolated(
+        "collab::a_channel_of_an_earlier_version_can_be_changed",
+        || {
+            let one = "[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]";
+            let dir = crate::app::config_dir();
+            std::fs::create_dir_all(&dir).unwrap();
+            let text = format!(
+                r#"[{{"channel": {{"id": {one}, "name": "Old", "keys": {{"secret": {one},
+            "seal": {one}}}, "relay": null, "reach": [], "owner": {one},
+            "notes": {{"text": "kept\n", "marks": []}}}}}}]"#
+            );
+            std::fs::write(dir.join("channels.json"), text).unwrap();
+            let mut a = Ui::sized(false, &[], vec2(1000.0, 760.0));
+            crate::collab::test_channels(a.app());
+            a.settle();
+            click(&mut a, "Ask Before Anybody Joins\u{2026}");
+            a.settle();
+            a.shot("channel-earlier");
+            click(&mut a, "Change the Channel");
+            a.settle();
+            let live = crate::collab::test_live(a.app()).unwrap();
+            assert!(!live.channel.is_open_to_all() && live.channel.is_own());
+            assert_eq!(live.channel.notes.text, "kept\n");
+            assert!(find(&a, "Ask Before Anybody Joins\u{2026}").is_none());
+        },
+    );
 }

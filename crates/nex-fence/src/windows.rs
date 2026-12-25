@@ -84,9 +84,21 @@ pub fn is_set_up(data: &Path) -> bool {
     there
 }
 
-pub use account::{remove, set_up};
+pub use account::{random, remove, set_up};
 
-pub fn command(program: &Path, rules: &Rules, data: &Path) -> Result<Command, String> {
+/// Whether programs can be limited to some sites.
+pub fn sites_support(data: &Path) -> Result<(), String> {
+    let account = account::load(data).ok_or("The Windows account for it is missing.")?;
+    account::net_closed(&account.name)
+}
+
+/// `only_here`: it may connect to this computer only, where the proxy is.
+pub fn command(
+    program: &Path,
+    rules: &Rules,
+    only_here: bool,
+    data: &Path,
+) -> Result<Command, String> {
     let exe = std::env::current_exe().map_err(|e| format!("Cannot fence the program in: {e}"))?;
     // (spelled like the places in the rules)
     let data = crate::rules::real(data).unwrap_or_else(|| data.to_path_buf());
@@ -108,7 +120,8 @@ pub fn command(program: &Path, rules: &Rules, data: &Path) -> Result<Command, St
     let mut cmd = Command::new(exe);
     cmd.arg(OUTER).arg(program).env(
         VARIABLE,
-        json!({ "data": data.to_string_lossy(), "places": places }).to_string(),
+        json!({ "data": data.to_string_lossy(), "places": places, "only_here": only_here })
+            .to_string(),
     );
     Ok(cmd)
 }
@@ -872,9 +885,15 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
             on.push(n);
         }
     }
+    let net = account::net(&account.name);
+    let only_here = rules["only_here"] == true;
+    if only_here {
+        account::net_closed(&account.name)?;
+    }
     let off: Vec<&Sid> = (1..=SLOTS)
         .filter(|n| !on.contains(n))
         .map(|n| &groups[n])
+        .chain(net.as_ref().filter(|_| !only_here))
         .collect();
     let args: Option<Vec<&str>> = args.iter().map(|a| a.to_str()).collect();
     // a program of another user cannot use this one's console

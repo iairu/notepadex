@@ -24,6 +24,9 @@ use std::path::{Path, PathBuf};
 
 /// How long a listing is shown before it is read again.
 const FRESH: f64 = 5.0;
+/// The same for a folder that is watched on its server: a change the watch
+/// does not see still shows.
+const WATCHED: f64 = 30.0;
 
 /// The listings of remote folders, read on threads (one a server).
 #[derive(Default)]
@@ -33,6 +36,8 @@ pub struct Listings {
     read: HashMap<PathBuf, (f64, Result<Vec<Entry>, String>)>,
     /// Folders being read.
     asked: HashSet<PathBuf>,
+    /// Whether the folder listed next is watched on its server.
+    pub watched: bool,
     #[cfg(not(target_arch = "wasm32"))]
     workers: HashMap<Server, std::sync::mpsc::Sender<(PathBuf, String)>>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -56,6 +61,13 @@ impl Listings {
         }
     }
 
+    /// Reads `dir` again: something was made, renamed or deleted in it.
+    pub fn stale(&mut self, dir: &Path) {
+        if let Some((at, _)) = self.read.get_mut(dir) {
+            *at = f64::MIN;
+        }
+    }
+
     /// The entries of `dir` (the stand-in of folder `path` on `server`):
     /// what was read last, while it is read again when it is old. Empty
     /// until the first listing comes.
@@ -69,11 +81,12 @@ impl Listings {
         let now = ctx.input(|i| i.time);
         #[cfg(not(target_arch = "wasm32"))]
         self.take(now);
-        let old = self.read.get(dir).is_none_or(|(at, _)| now - *at > FRESH);
+        let keep = if self.watched { WATCHED } else { FRESH };
+        let old = self.read.get(dir).is_none_or(|(at, _)| now - *at > keep);
         if old && !self.asked.contains(dir) {
             self.ask(ctx, dir, server, path);
         }
-        ctx.request_repaint_after(std::time::Duration::from_secs_f64(FRESH));
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(keep));
         match self.read.get(dir) {
             Some((_, Ok(entries))) => Ok(entries),
             Some((_, Err(e))) => Err(std::io::Error::other(e.clone())),
