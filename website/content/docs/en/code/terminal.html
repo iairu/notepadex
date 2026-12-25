@@ -79,4 +79,15 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 <p>Programs can show pictures with iTerm2's inline images, kitty's graphics protocol or Sixel, for example <code>chafa picture.png</code>. On Windows, ConPTY stands between the program and the terminal, and some versions of it drop pictures or put text over them.</p>
 
 <h2>After a restart</h2>
-<p>The terminals come back with the session: the tabs and split panes, each with its shell, its folder and its last 500 lines. Programs that were running are not started again. The text is kept only on this computer, in the <code>terminal/sessions</code> folder of the settings folder. To turn this off, set <code>"terminal": { "restore": false }</code>.</p>
+<p>The terminals come back with the session: the tabs and split panes, each with its shell, its folder and its last 500 lines. Programs that have ended meanwhile, for example because the computer was started again, are not started again. The text is kept only on this computer, in the <code>terminal/sessions</code> folder of the settings folder. To turn this off, set <code>"terminal": { "restore": false }</code>.</p>
+
+<h2 data-en>Programs that keep running</h2>
+<p>A shell and the programs in it go on while NotepadEX is updated, started again or has crashed. When NotepadEX is back, the terminal shows what they wrote meanwhile, and you can type on.</p>
+<ul>
+<li>After a crash, and while an update is installed, they wait for up to 24 hours.</li>
+<li>After you quit NotepadEX, they end in a minute unless you open it again.</li>
+<li>Closing a terminal ends its programs at once.</li>
+<li>Tasks and the shells of dev containers end with NotepadEX, and nothing survives a restart of the computer.</li>
+<li>A terminal in Restricted Mode is as limited as before.</li>
+</ul>
+<p>Each shell has a small process of its own for this, which you see in the list of processes as <code>notepadex --terminal-host</code>, or <code>notepadex-terminal</code> on Windows. To end the shells with NotepadEX instead, set <code>"terminal": { "keep_running": false }</code>.</p>

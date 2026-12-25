@@ -658,7 +658,7 @@ impl App {
             .and_then(|r| Some((r.label.clone(), r.action.clone()?)))
         {
             if matches!(action, Action::Command(_)) {
-                self.palette.used(&label);
+                crate::palette_live::used(self, &label);
             }
             match action {
                 Action::SetQuery(prefix) => {
@@ -672,6 +672,9 @@ impl App {
                     return;
                 }
                 Action::Slash { command, args } => {
+                    if let Some(name) = self.palette.slash.get(command).map(|c| c.name.clone()) {
+                        crate::palette_live::used(self, &format!("/{name}"));
+                    }
                     self.palette.close();
                     crate::ext_tools::run_slash(self, ctx, command, args);
                     self.tab().view.focus = true;
@@ -683,7 +686,7 @@ impl App {
                 Action::Setting { page, control } => {
                     let now = ctx.input(|i| i.time);
                     self.dialogs.open_preference(page, control, now);
-                    self.palette.used(&label);
+                    crate::palette_live::used(self, &label);
                     self.palette.close();
                     return;
                 }
@@ -699,6 +702,7 @@ impl App {
                     return;
                 }
                 Action::Symbol(i) => {
+                    self.palette.symbol_history.add(label.trim_start());
                     self.palette.close();
                     if !crate::breadcrumbs::go_to_palette_symbol(self, i) {
                         crate::lsp::go_to_palette_symbol(self, ctx, i);

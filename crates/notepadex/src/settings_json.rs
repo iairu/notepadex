@@ -148,6 +148,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "",
     ),
     (
+        "terminal.keep_running",
+        "Let shells go on while NotepadEX is updated, started again or crashed",
+        "",
+    ),
+    (
         "terminal.warn_before_paste",
         "Ask before pasted text runs at once in the terminal or has hidden characters",
         "",
@@ -232,6 +237,7 @@ impl Overrides {
 pub struct Terminal {
     pub shell_integration: bool,
     pub restore: bool,
+    pub keep_running: bool,
     pub warn_before_paste: bool,
 }
 
@@ -240,6 +246,7 @@ impl Default for Terminal {
         Terminal {
             shell_integration: true,
             restore: true,
+            keep_running: true,
             warn_before_paste: true,
         }
     }
@@ -273,6 +280,7 @@ fn parse_terminal(v: &Value) -> Result<Terminal, String> {
             for (key, to) in [
                 ("shell_integration", &mut t.shell_integration),
                 ("restore", &mut t.restore),
+                ("keep_running", &mut t.keep_running),
                 ("warn_before_paste", &mut t.warn_before_paste),
             ] {
                 match o.get(key) {
