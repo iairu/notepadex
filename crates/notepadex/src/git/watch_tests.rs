@@ -43,6 +43,12 @@ fn file(dir: &Path, n: usize) -> PathBuf {
     dir.join(format!("d{}/e {}/f{n}.txt", n % 3, n % 2))
 }
 
+/// The folder as git takes it as an argument on Windows too.
+fn plain(dir: &Path) -> String {
+    let dir = dir.to_str().unwrap();
+    dir.strip_prefix(r"\\?\").unwrap_or(dir).to_string()
+}
+
 /// The status kept up to date as the app does.
 struct Kept {
     dir: PathBuf,
@@ -143,7 +149,7 @@ fn the_same_as_asking_about_everything() {
                     std::fs::create_dir_all(b.parent().unwrap()).unwrap();
                     drop(std::fs::rename(a, b));
                 }
-                7 => write(dir.join(format!("new{}/x [{m}]*.txt", n % 4)), "new\n"),
+                7 => write(dir.join(format!("new{}/x [{m}].txt", n % 4)), "new\n"),
                 8 => drop(std::fs::remove_dir_all(dir.join(format!("new{}", n % 4)))),
                 9 => {
                     let to = dir.join(format!("new{}", m % 4));
@@ -224,7 +230,7 @@ fn worktrees_and_submodules() {
     let dir = repository("main");
     let tree = dir.with_extension("tree");
     let _ = std::fs::remove_dir_all(&tree);
-    let name = tree.to_str().unwrap().to_string();
+    let name = plain(&tree);
     run(&dir, &["worktree", "add", "-b", "other", &name]);
     let tree = std::fs::canonicalize(&tree).unwrap();
     let mut kept = Kept::new(&tree);
@@ -237,7 +243,7 @@ fn worktrees_and_submodules() {
     drop(kept);
 
     // a repository in another
-    let from = dir.to_str().unwrap().to_string();
+    let from = plain(&dir);
     let outer = repository("outer");
     let add = ["-c", "protocol.file.allow=always", "submodule", "add"];
     run(&outer, &[&add[..], &[&from, "sub"]].concat());
