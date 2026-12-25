@@ -393,7 +393,7 @@ fn keep(bytes: &[u8]) -> Result<PathBuf, String> {
         }
     }
     let id = crate::session::new_id();
-    let (path, sealed) = match crate::vault::seal(bytes) {
+    let (path, sealed) = match crate::vault::seal_or_refuse(bytes).map_err(failed)? {
         Some(sealed) => (dir.join(format!("{id}.sealed")), Some(sealed)),
         None => (dir.join(format!("{id}.xlsx")), None),
     };

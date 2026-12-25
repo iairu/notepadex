@@ -19,13 +19,16 @@ fn manager() -> LspManager {
 }
 
 fn next(m: &LspManager, want: impl Fn(&Event) -> bool) -> Event {
+    let mut others = Vec::new();
     loop {
-        let e = m
-            .wait(Duration::from_secs(10))
-            .expect("the server answers within 10 s");
+        let e = m.wait(Duration::from_secs(10)).unwrap_or_else(|| {
+            let running = nex_helpers::usage();
+            panic!("no answer in 10 s, only {others:?}; running: {running:?}")
+        });
         if want(&e) {
             return e;
         }
+        others.push(e);
     }
 }
 
@@ -687,10 +690,12 @@ fn remote_folder_runs_on_the_server() {
 
 /// A manager whose Tcl server is the fake one started with `mode`, with a
 /// document open in it.
+/// The server is called `name` too: the tests run at the same time, and the
+/// list of helpers has those of all of them.
 fn misbehaving(name: &str, mode: &str) -> (LspManager, std::path::PathBuf) {
     let exe = env!("CARGO_BIN_EXE_nex-fake-lsp").replace('\\', "\\\\");
     let config = Config::parse(&format!(
-        r#"{{"servers": {{"fake": {{"command": "{exe}", "args": ["{mode}"], "languages": ["tcl"]}}}}}}"#
+        r#"{{"servers": {{"{name}": {{"command": "{exe}", "args": ["{mode}"], "languages": ["tcl"]}}}}}}"#
     ))
     .unwrap();
     let m = LspManager::new(config, || {});
@@ -835,7 +840,7 @@ fn a_greedy_server_starts_again_once() {
     let id = || {
         nex_helpers::usage()
             .iter()
-            .filter(|u| u.name == "fake")
+            .filter(|u| u.name == "greedy")
             .max_by_key(|u| u.id)
             .map(|u| u.id)
     };

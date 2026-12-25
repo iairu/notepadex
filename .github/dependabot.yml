@@ -1,10 +1,13 @@
 # Weekly pull requests for dependency updates, including security fixes.
+# Grouped, so that they come together and not five at a time: one with the
+# small updates, which seldom need work, and one with those that may.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule: { interval: weekly }
-    open-pull-requests-limit: 5
+    # of the groups below, each counts as one
+    open-pull-requests-limit: 20
     ignore:
       # From 0.17 on it needs macOS 14.2; NotepadEX supports macOS 11
       # (crates/nex-speech/Cargo.toml).
@@ -20,10 +23,17 @@ updates:
       # (crates/notepadex/Cargo.toml). Raise it together with eframe.
       - dependency-name: wgpu
         versions: [">=31"]
+      # 3 is another interface, and everything that downloads uses 2.
+      - dependency-name: ureq
+        versions: [">=3"]
     groups:
-      # Only the same version of both works together (crates/nex-shell).
-      windows:
-        patterns: ["windows", "windows-core"]
+      small:
+        patterns: ["*"]
+        update-types: [patch]
+      # (0.3 to 0.4 is "minor" too, and may change what we call)
+      larger:
+        patterns: ["*"]
+        update-types: [minor, major]
   # The workflows name each action by commit, with its version in a comment;
   # this updates both. A version is proposed a week after it came out, because
   # a hijacked one is usually found within days.
@@ -31,3 +41,6 @@ updates:
     directory: /
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
+    groups:
+      actions:
+        patterns: ["*"]

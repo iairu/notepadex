@@ -34,7 +34,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod call;
 #[cfg(not(target_arch = "wasm32"))]
-mod channels;
+pub mod channels;
 #[cfg(not(target_arch = "wasm32"))]
 mod folder;
 mod guard;

@@ -19,7 +19,7 @@ tree-sitter-asm = { version = "0.24", optional = true }
 tree-sitter-bash = "0.25"
 tree-sitter-batch = "0.11"
 tree-sitter-c = "0.24"
-tree-sitter-c-sharp = { version = "0.24", optional = true }
+tree-sitter-c-sharp = { version = "0.25", optional = true }
 tree-sitter-cmake = "0.7"
 tree-sitter-commonlisp = { version = "0.4", optional = true }
 tree-sitter-cpp = { git = "https://github.com/tree-sitter/tree-sitter-cpp", rev = "5cb9b693cfd7bfacab1d9ff4acac1a4150700609" } # as in zedex
@@ -43,7 +43,7 @@ tree-sitter-md = "0.5"
 tree-sitter-objc = { version = "3", optional = true }
 tree-sitter-ocaml = { version = "0.26", optional = true }
 tree-sitter-pascal = { version = "0.10", optional = true }
-tree-sitter-php = "0.25"
+tree-sitter-php = "0.26"
 tree-sitter-powershell = { version = "0.26", optional = true }
 tree-sitter-properties = "0.3"
 tree-sitter-python = "0.25"

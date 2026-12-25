@@ -1111,6 +1111,12 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         {
             app.bar.window.open = true;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        "Backup" if page_events.clicked.as_deref() == Some(crate::master_password::BUTTON) => {
+            // its window is in the main one, which this one may cover
+            app.master_password.open();
+            open = false;
+        }
         crate::window_prefs::GENERAL
             if page_events.changed.as_deref() == Some("IDC_COMBO_DIALOG_FONT_NAME") =>
         {

@@ -22,7 +22,7 @@ unicode-normalization = "0.1"
 similar = { version = "3", default-features = false, features = ["std", "text"] }
 
 [dev-dependencies]
-pollster = "0.4"
+pollster = "1.0"
 
 [features]
 # The ready-made hosts: a worker thread with blocking HTTP on the desktop,
@@ -37,7 +37,7 @@ host = [
 # a proxy that inspects TLS.
 ureq = { version = "2.12", optional = true, features = ["native-certs"] }
 getrandom = { version = "0.4", optional = true }
-pollster = { version = "0.4", optional = true }
+pollster = { version = "1.0", optional = true }
 # Synced folders: their files without those that .gitignore names.
 ignore = { version = "0.4", optional = true }
 

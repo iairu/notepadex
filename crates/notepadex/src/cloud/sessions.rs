@@ -73,7 +73,7 @@ enum Intent {
 }
 
 /// A name for this device, shown in the session pickers of the others.
-pub(super) fn device_name() -> String {
+pub fn device_name() -> String {
     #[cfg(target_arch = "wasm32")]
     {
         let agent = web_sys::window()

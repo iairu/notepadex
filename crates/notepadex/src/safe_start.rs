@@ -21,7 +21,7 @@ use rfd::{MessageButtons, MessageDialogResult};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 const TITLE: &str = "NotepadEX";
@@ -38,7 +38,7 @@ const NORMALLY: &str = "Start Normally";
 /// This is a safe start.
 static SAFE: AtomicBool = AtomicBool::new(false);
 static WELL: AtomicBool = AtomicBool::new(false);
-static BEGAN: OnceLock<Instant> = OnceLock::new();
+static BEGAN: Mutex<Option<Instant>> = Mutex::new(None);
 /// This start's file. It stays locked while the process lives.
 static HELD: Mutex<Option<(File, PathBuf)>> = Mutex::new(None);
 
@@ -159,17 +159,22 @@ pub fn begin(launch: &mut Launch) -> bool {
             }
         }
     }
-    let _ = BEGAN.set(Instant::now());
+    begin_again(launch);
+    false
+}
+
+/// The start begins, or goes on after a question that may have waited long.
+pub fn begin_again(launch: &Launch) {
+    *BEGAN.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
     // a run without a session is of a script or another program, mostly
     if (!launch.no_session || on()) && !scripted() {
-        *held() = note(&dir, on());
+        *held() = note(&dir(), on());
     }
-    false
 }
 
 /// A measurement or a screenshot (`bench/run.py`): nobody could answer, and
 /// it ends the program without closing it.
-fn scripted() -> bool {
+pub fn scripted() -> bool {
     ["NOTEPADEX_BENCH", "NOTEPADEX_SCREENSHOT"]
         .iter()
         .any(|v| std::env::var_os(v).is_some())
@@ -252,7 +257,9 @@ pub fn frame(ctx: &egui::Context) {
     if started_well() {
         return;
     }
-    let Some(began) = BEGAN.get() else { return };
+    let Some(began) = *BEGAN.lock().unwrap_or_else(|e| e.into_inner()) else {
+        return;
+    };
     match WELL_AFTER.checked_sub(began.elapsed()) {
         Some(rest) => ctx.request_repaint_after(rest + Duration::from_millis(50)),
         None => {
@@ -271,11 +278,9 @@ pub fn over() {
 }
 
 fn start_again(exe: &Path, args: impl IntoIterator<Item = std::ffi::OsString>) {
-    let _ = std::process::Command::new(exe)
-        .args(args)
-        .stdin(std::process::Stdio::null())
-        .spawn()
-        .map(crate::platform::let_go);
+    let mut command = std::process::Command::new(exe);
+    command.args(args).stdin(std::process::Stdio::null());
+    let _ = crate::vault::start_window(&mut command).map(crate::platform::let_go);
 }
 
 // ----- the window of a safe start -------------------------------------------
@@ -298,6 +303,14 @@ pub struct State {
 /// NotepadEX quits to start again: it does not go to the system tray.
 pub fn leaving(app: &App) -> bool {
     app.safe_start.next.is_some()
+}
+
+/// NotepadEX quits, asking about what is not saved as always, and starts
+/// again.
+pub fn restart(app: &mut App) {
+    app.safe_start.next = Some((Next::Normally, false));
+    app.pending_commands
+        .push(crate::resources::cmd::IDM_FILE_EXIT);
 }
 
 /// Once the window is made.

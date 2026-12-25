@@ -197,6 +197,8 @@ Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
 $ready = @{ ready = @{
     version = '99.0.0'; kind = 'Msi'; file = $package; exe = "$dir\notepadex.exe"; automatic = $true
     sha256 = (Get-FileHash $Msi -Algorithm SHA256).Hash.ToLower()
+    # NotepadEX checks the signature when it downloads the package
+    signed = $true
 } }
 [IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
 # Its standard input ends when the NotepadEX that started it has ended.

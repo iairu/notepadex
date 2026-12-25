@@ -9,6 +9,7 @@
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
 //! - `autoscroll` scrolls with a middle click.
+//! - `backup` backs everything up, and restores it on another computer.
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
@@ -30,6 +31,8 @@
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
+//! - `master_password` sets, enters, changes, removes and forgets the master
+//!   password.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
@@ -67,6 +70,7 @@
 
 mod agent;
 mod autoscroll;
+mod backup;
 mod build_errors;
 mod cases;
 mod cells;
@@ -98,6 +102,7 @@ mod leaks;
 mod live_markdown;
 mod macros;
 mod many;
+mod master_password;
 mod menus;
 mod motion;
 mod next_edit;

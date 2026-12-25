@@ -46,7 +46,7 @@ mod plan;
 #[cfg(not(target_arch = "wasm32"))]
 mod results;
 #[cfg(not(target_arch = "wasm32"))]
-mod saved;
+pub mod saved;
 #[cfg(not(target_arch = "wasm32"))]
 mod windows;
 

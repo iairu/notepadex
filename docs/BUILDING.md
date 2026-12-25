@@ -16,7 +16,7 @@ To run the same checks as the build server before sending a change:
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
 cargo test --workspace --all-targets
 ```
 

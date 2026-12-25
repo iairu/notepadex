@@ -53,6 +53,11 @@ fn account(url: &str) -> String {
     format!("jupyter-{url}")
 }
 
+/// The names of all tokens there may be, for a backup.
+pub fn accounts() -> Vec<String> {
+    load().iter().map(|s| account(&s.url)).collect()
+}
+
 impl Servers {
     /// Asks the servers again the next time the window shows them.
     pub fn forget(&mut self) {

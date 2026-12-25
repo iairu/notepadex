@@ -10,7 +10,8 @@
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::XChaCha20Poly1305;
 
-const MAGIC: &[u8; 8] = b"NEXSEAL1";
+/// What a sealed content begins with; the id of its key comes next.
+pub const MAGIC: &[u8; 8] = b"NEXSEAL1";
 const NONCE: usize = 24;
 /// The magic and the id of the key.
 pub const HEAD: usize = MAGIC.len() + 8;

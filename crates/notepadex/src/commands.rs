@@ -230,6 +230,11 @@ impl App {
             crate::profiles::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::backup::handles(id) {
+            crate::backup::run(self, ctx, id);
+            return;
+        }
         if crate::nexplugins::handles(id) {
             crate::nexplugins::run(self, ctx, id);
             return;
@@ -261,6 +266,11 @@ impl App {
         }
         if crate::encryption::handles(id) {
             crate::encryption::run(self, ctx, id);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::master_password::CMD_MASTER_PASSWORD {
+            self.master_password.open();
             return;
         }
         if crate::replace_files::handles(id) {

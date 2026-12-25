@@ -102,7 +102,7 @@ impl Open {
             // a window that starts right now may look at it for a moment
             file.lock()?;
             let key: Key = vault::random().ok_or_else(|| Error::other("no random numbers"))?;
-            let sealed = vault::seal(&key);
+            let sealed = vault::seal_or_refuse(&key)?;
             file.write_all(MAGIC)?;
             write_frame(&mut file, sealed.as_deref().unwrap_or_default())?;
             Ok(sealed.map(|_| key))
@@ -406,7 +406,8 @@ mod tests {
         let numbers: Vec<u64> = one.files.iter().map(Undo::number).collect();
         assert_eq!((numbers, one.log.number()), (vec![0, 2], 3));
         let json = serde_json::to_value(&one.files[0]).unwrap();
-        assert_eq!(json["path"], "/b/1");
+        let moved = Path::new("/b").join("1"); // Windows: "/b\\1"
+        assert_eq!(json["path"], moved.to_str().unwrap());
         assert_eq!(json["encoding"], "1251");
         assert_eq!(json["after"], u64::MAX);
         // what is added now is read too

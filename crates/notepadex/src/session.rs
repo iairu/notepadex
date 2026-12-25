@@ -1230,6 +1230,16 @@ pub fn finish_writing(app: &mut App) {
     }
 }
 
+/// Every unsaved text gets a new file soon: how they are encrypted changed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn store_anew(app: &mut App) {
+    finish_writing(app);
+    app.session.desktop.forget_texts();
+    app.huge.write_anew();
+    app.session.stored = None;
+    app.session.retry_at = 0.0;
+}
+
 /// Writes the session now, and returns when that is done. `open` tells
 /// whether the window should come back at the next launch.
 #[cfg(not(target_arch = "wasm32"))]

@@ -34,7 +34,7 @@ new: 0.6.8
 <li><b>File &gt; Restore Recent Closed File</b> (<kbd>Ctrl+Shift+T</kbd>) brings back what you closed last, with the changes you did not save.</li>
 <li><b>File &gt; Closed Without Saving</b> lists all these documents with the time you closed them. <b>Delete All</b> at its end deletes them for good.</li>
 </ul>
-<p>The text and the names are kept encrypted on this computer. Where NotepadEX cannot encrypt them, for example without a keyring on Linux, nothing is written to the disk and the documents can come back only until you close the window. In the web app, they can come back until you leave the page. <a href="/docs/files/password-protected-files/">Password-protected documents</a> and files too large to load are not kept.</p>
+<p>The text and the names are kept encrypted on this computer. Where NotepadEX cannot encrypt them, for example without a keyring on Linux and without a <a href="#master-password">master password</a>, nothing is written to the disk and the documents can come back only until you close the window. In the web app, they can come back until you leave the page. <a href="/docs/files/password-protected-files/">Password-protected documents</a> and files too large to load are not kept.</p>
 <p>To turn this off, clear <b>Preferences &gt; Backup &gt; Keep documents closed without saving for 7 days, encrypted</b>. Documents that were kept before stay until their time is over or you delete them.</p>
 
 <h2 id="encryption" data-en>Unsaved text is encrypted</h2>
@@ -44,9 +44,36 @@ new: 0.6.8
 <li>Text that an earlier version stored opens as before, and is encrypted when NotepadEX stores it again.</li>
 <li>If the key cannot be read when NotepadEX starts, for example because the keyring is locked, NotepadEX says so and leaves the text where it is. It opens at the next start at which the key can be read.</li>
 <li>The names of your files, and what you save to files yourself, are not encrypted. For that there are <a href="/docs/files/password-protected-files/">password-protected files</a>.</li>
-<li>Without a keyring (on Linux: <code>secret-tool</code> and a running keyring), and in a settings folder chosen with <code>-settingsDir</code>, which may move between computers, the text is not encrypted.</li>
+<li>Without a keyring (on Linux: <code>secret-tool</code> and a running keyring), and in a settings folder chosen with <code>-settingsDir</code>, which may move between computers, the text is not encrypted unless you set a <a href="#master-password">master password</a>.</li>
 </ul>
-<p>The encrypted text opens only on the computer that stored it. Before you move to a new computer or reinstall the system, save your unsaved documents.</p>
+<p>The encrypted text opens only on the computer that stored it. To take it to a new computer, or to keep it when you reinstall the system, <a href="#move">make a backup</a>.</p>
+
+<h2 id="move" data-en>Move to a new computer</h2>
+<p><b>Settings &gt; Back Up NotepadEX...</b> writes everything NotepadEX keeps for you to one file, encrypted with a password you choose. You pick what goes in:</p>
+<ul>
+<li><b>Settings:</b> preferences, shortcuts, macros, themes, languages, profiles, scripts, agent chats and channels.</li>
+<li><b>Sessions, unsaved text and notes:</b> your windows and tabs, text you never saved, and the notes in the settings folder.</li>
+<li><b>Plugins and extensions</b>, with their settings.</li>
+<li><b>Passwords and API keys</b> of AI models, databases, GitHub, GitLab, Jupyter and MCP servers.</li>
+</ul>
+<p>On the new computer, install NotepadEX, choose <b>Settings &gt; Restore a Backup...</b> and restart. Sessions are added to those already there. Settings are replaced, and the old ones are kept in <code>before-restore</code> in the settings folder.</p>
+<ul>
+<li>Your own files are not in the backup, only which ones are open. Copy them yourself, to the same place in your home folder, before you restart.</li>
+<li>Without the password nobody can open the backup.</li>
+<li>Sign in to <a href="/docs/sync/dropbox-sync/">Cloud Sync</a> again on the new computer. Language servers and speech models are downloaded again.</li>
+<li>Restore only backups you made yourself: they bring scripts and plugins that run.</li>
+</ul>
+<p>The web app has no backup.</p>
+
+<h2 id="master-password" data-en>Master password</h2>
+<p>With a master password, NotepadEX encrypts what it keeps for you on any computer, also on Linux without a keyring and in a portable settings folder (<code>-settingsDir</code>) that you carry on a USB stick. It covers unsaved text, documents closed without saving, API keys and the other passwords saved in the settings.</p>
+<ol>
+<li>Open <b>Preferences &gt; Backup</b> and press <b>Master Password...</b></li>
+<li>Type a password twice and press <b>Set Password</b>. What was stored unencrypted is encrypted now.</li>
+</ol>
+<p>From then on, NotepadEX asks for the password when it starts. <b>Continue Without It</b> opens NotepadEX without your last session, and unsaved text is not stored until you enter the password at a later start. The same button in Preferences changes or removes the password.</p>
+<p><b>Nobody can recover a forgotten password.</b> <b>Forgot the password?</b> lets you start over: your files are not affected, but unsaved text and passwords that were encrypted with it cannot be opened any more.</p>
+<p>The web app has no master password.</p>
 
 <h2 id="background-save" data-en>Saving in the background</h2>
 <p>When you save, NotepadEX takes the text as it is at that moment and writes it while you keep typing, so a large file or a slow network drive does not hold you up. The tab stays marked as modified until the file is written. If you close the tab or the window meanwhile, it closes once the file is saved; if the save fails, it stays open and tells you why.</p>
