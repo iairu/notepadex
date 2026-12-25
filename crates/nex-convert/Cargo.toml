@@ -9,7 +9,7 @@ license.workspace = true
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 # HTML as browsers read it (unclosed and misnested tags, all the entities):
 # HTML and EPUB files, and the HTML inside Markdown.
-html5ever = "0.35"
+html5ever = "0.40"
 markup5ever_rcdom = "0.35"
 # The XML of Word documents and of EPUB packages.
 roxmltree = "0.21.3"

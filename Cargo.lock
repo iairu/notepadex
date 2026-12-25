@@ -6973,7 +6973,7 @@ name = "nex-convert"
 version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
- "html5ever 0.35.0",
+ "html5ever 0.40.1",
  "image",
  "markup5ever_rcdom",
  "pulldown-cmark",
