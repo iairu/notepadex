@@ -288,7 +288,7 @@ unsafe fn holds(acl: *const ACL, sid: &Sid, rights: u32) -> bool {
     }
     for i in 0..u32::from((*acl).AceCount) {
         let mut ace = null_mut();
-        if GetAce(acl, i, &mut ace) == 0 {
+        if GetAce(acl, i, &mut ace) == 0 || ace.is_null() {
             continue;
         }
         let ace: *const ACCESS_ALLOWED_ACE = ace.cast();
