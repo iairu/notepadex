@@ -226,6 +226,12 @@ Some things only work inside NotepadEX. These plugins run there:
 plugin a process of its own again. NotepadEX keeps to your choice. Each choice takes effect at the next
 start.
 
+### Limited plugins
+
+A plugin in a process of its own can also be [limited](AGENT.md#notepad-plugins) to the workspace and the
+plugins' folders. NotepadEX does not move a limited plugin inside by itself, because nothing limits it there.
+It says so, and **Run Inside** is up to you. A plugin inside is never limited.
+
 ## When NotepadEX doesn't start
 
 A start counts as failed when NotepadEX crashes, or hangs until you end it, within the first 20 seconds.

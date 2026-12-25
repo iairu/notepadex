@@ -119,6 +119,7 @@ mod note_links;
 mod notes_media;
 mod offline;
 mod pdf;
+mod plugin_access;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;
