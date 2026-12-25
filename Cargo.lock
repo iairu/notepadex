@@ -3365,7 +3365,6 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "egui_glow",
- "egui_system_font_provider",
  "glow 0.17.0",
  "glutin",
  "glutin-winit",
@@ -7412,6 +7411,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-live-page"
+version = "0.6.0"
+dependencies = [
+ "getrandom 0.4.4",
+]
+
+[[package]]
 name = "nex-log"
 version = "0.6.0"
 dependencies = [
@@ -7811,6 +7817,7 @@ dependencies = [
  "nex-http",
  "nex-index",
  "nex-kernel",
+ "nex-live-page",
  "nex-log",
  "nex-lsp",
  "nex-offline",
@@ -7831,6 +7838,7 @@ dependencies = [
  "portable-pty",
  "postcard",
  "pulldown-cmark",
+ "qrcodegen",
  "ratex-font",
  "ratex-katex-fonts",
  "ratex-layout",
@@ -9384,6 +9392,12 @@ name = "pxfm"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5688da11ccf90d77535f99e6ea6db13c1c8930cfd0f48a28e00127750724006d"
+
+[[package]]
+name = "qrcodegen"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
 
 [[package]]
 name = "quick-error"

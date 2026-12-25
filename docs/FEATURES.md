@@ -19,6 +19,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](PROFILES.md).
 - **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer. See [docs/BACKUP.md](BACKUP.md).
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out; HTTP/2, WebSocket connections, gRPC calls, and scripts that check the answers. See [docs/HTTP_CLIENT.md](HTTP_CLIENT.md).
+- **Web pages:** an HTML page in your browser updates as you type, with its CSS and JavaScript, and opens on your phone when you allow it.
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.
 - **Tables:** CSV files as a spreadsheet with formulas, a filter for each column, pivot tables and charts, and Excel workbooks that open, change and save with their formatting, charts and macros kept.
 - **GitHub and GitLab:** the repository's pull or merge requests and issues in a panel: comments on lines, reviews, checks, checking out, creating, merging, closing and labels.
