@@ -10,8 +10,8 @@ name: NotepadEX
 #
 # - Pull requests from `develop` into `main` run the full suite: formatting,
 #   the tests and Clippy on Windows, the web app (WebAssembly) build, the
-#   fence around programs on Windows, Linux and macOS, and the Windows release
-#   build with its installer tests and app artifacts.
+#   fence around programs on Windows and Linux, and the Windows release build
+#   with its installer tests and app artifacts.
 #   New commits do not start it. The pull request stays a draft, which
 #   GitHub does not merge, until its last commit is there; "Ready for review"
 #   confirms that commit and starts the checks on it, once. If another commit
@@ -180,9 +180,11 @@ jobs:
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
 
   # File > Program Access: agents, MCP servers, language servers and tools run
-  # inside the fence, and it holds. Each system keeps it in its own way, so it
-  # is tried on all three (crates/nex-fence/examples/check.rs). No build cache:
-  # it compiles only this small crate.
+  # inside the fence, and it holds (crates/nex-fence/examples/check.rs). Each
+  # system keeps it in its own way, so no other can stand in for macOS: there
+  # it is tried before the macOS packages of a release are built (macos.yml),
+  # because GitHub has too few Macs for every pull request. No build cache: it
+  # compiles only this small crate.
   fence:
     name: Fence (${{ matrix.name }})
     needs: detect
@@ -195,8 +197,6 @@ jobs:
             os: windows-latest
           - name: Linux
             os: ubuntu-latest
-          - name: macOS
-            os: macos-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
