@@ -10,8 +10,8 @@
 //! Text" shows the file's bytes in the editor, as Notepad++ does;
 //! View > PDF Viewer turns the viewer off altogether.
 //!
-//! For reviewing: a panel with the table of contents and the comments
-//! ([`side`]); links, marks, comments and form fields over the pages
+//! For reviewing: a panel with the table of contents, the comments and
+//! small pictures of the pages ([`side`]); links, marks, comments and form fields over the pages
 //! ([`review`]). A change goes to the end of the file as the format has it
 //! ([`write`]) and is an edit of the document like any other: it is saved
 //! with Ctrl+S, and Ctrl+Z undoes it.
@@ -24,6 +24,7 @@ mod review;
 mod side;
 #[cfg(test)]
 pub mod tests;
+mod thumbs;
 mod write;
 
 use crate::app::App;
@@ -64,10 +65,11 @@ pub const CMD_PDF_COMMENT: i32 = 933_105;
 pub const CMD_PDF_NEXT_COMMENT: i32 = 933_106;
 pub const CMD_PDF_PREV_COMMENT: i32 = 933_107;
 pub const CMD_PDF_BACK: i32 = 933_108;
+pub const CMD_PDF_THUMBNAILS: i32 = 933_109;
 
 pub fn handles(id: i32) -> bool {
     (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
-        || (CMD_PDF_CONTENTS..=CMD_PDF_BACK).contains(&id)
+        || (CMD_PDF_CONTENTS..=CMD_PDF_THUMBNAILS).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -90,6 +92,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("PDF: Select All Text", CMD_PDF_SELECT_ALL),
         ("PDF: Table of Contents", CMD_PDF_CONTENTS),
         ("PDF: List of Comments", CMD_PDF_COMMENTS),
+        ("PDF: Page Thumbnails", CMD_PDF_THUMBNAILS),
         ("PDF: Highlight", CMD_PDF_HIGHLIGHT),
         ("PDF: Underline", CMD_PDF_UNDERLINE),
         ("PDF: Strikethrough", CMD_PDF_STRIKEOUT),
@@ -362,6 +365,8 @@ struct View {
     next_field: Option<ObjectIdentifier>,
     /// The document's text gives the file's bytes back.
     exact: bool,
+    /// The small pictures in the panel.
+    thumbs: thumbs::Thumbs,
 }
 
 /// A file that is being opened, of a revision of the document.
@@ -386,7 +391,7 @@ pub struct Pdfs {
     views: HashMap<u64, View>,
     /// Those being opened.
     opening: HashMap<u64, Opening>,
-    /// Whether the panel with the contents and the comments is open. None:
+    /// Whether the panel with the contents, comments and thumbnails is open. None:
     /// where the file asks for it.
     pub sidebar: Option<bool>,
     side: Side,
@@ -404,7 +409,7 @@ impl Default for Pdfs {
             opening: HashMap::new(),
             sidebar: None,
             side: Side::Contents,
-            side_width: 230.0,
+            side_width: 280.0,
             colour: 0,
         }
     }
@@ -541,6 +546,7 @@ fn ensure(app: &mut App, index: usize) {
             typing: None,
             next_field: None,
             exact: false,
+            thumbs: Default::default(),
         },
     );
 }
@@ -589,12 +595,13 @@ impl View {
             .sum();
         // twice: the process that reads it has the file too
         let file = self.doc.as_ref().map_or(0, |d| 2 * d.data.len());
-        pictures + if self.rests() { file } else { 0 }
+        pictures + self.thumbs.weight() + if self.rests() { file } else { 0 }
     }
 
     fn free(&mut self, close: bool) {
         self.pages.clear();
         self.pending.clear();
+        self.thumbs = Default::default();
         #[cfg(not(target_arch = "wasm32"))]
         {
             // those being drawn come too late
@@ -630,6 +637,7 @@ impl View {
         // being drawn come too late
         self.pending.clear();
         self.unreadable.clear();
+        self.thumbs.changed(page);
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.done = std::sync::mpsc::channel();
@@ -990,11 +998,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     };
     match id {
         _ if n == 0 => {}
-        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS => {
-            let side = match id {
-                CMD_PDF_CONTENTS => Side::Contents,
-                _ => Side::Comments,
-            };
+        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS | CMD_PDF_THUMBNAILS => {
+            let side = Side::of_command(id);
             let open = Pdfs::side_open(app.pdfs.sidebar, v);
             app.pdfs.sidebar = Some(!open || app.pdfs.side != side);
             app.pdfs.side = side;
@@ -1208,6 +1213,16 @@ pub fn sidebar_setting(app: &App) -> &'static str {
     }
 }
 
+/// What that panel shows, for the settings: "contents", "comments" or
+/// "thumbnails".
+pub fn side_setting(app: &App) -> &'static str {
+    app.pdfs.side.name()
+}
+
+pub fn set_side(app: &mut App, name: &str) {
+    app.pdfs.side = Side::named(name);
+}
+
 /// The Notepad++ command `id` as the PDF viewer has it, when the active
 /// tab shows a PDF: Find, Copy, Select All, Go To, Zoom.
 pub fn translate(app: &App, id: i32) -> Option<i32> {
@@ -1234,11 +1249,8 @@ pub fn checked(app: &App, id: i32) -> bool {
             .tabs
             .get(app.active)
             .is_some_and(|t| app.pdfs.as_text.contains(&t.id)),
-        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS => {
-            let side = match id {
-                CMD_PDF_CONTENTS => Side::Contents,
-                _ => Side::Comments,
-            };
+        CMD_PDF_CONTENTS | CMD_PDF_COMMENTS | CMD_PDF_THUMBNAILS => {
+            let side = Side::of_command(id);
             active(app)
                 && app.pdfs.side == side
                 && app
@@ -1260,6 +1272,7 @@ pub fn frame(app: &mut App) {
     app.pdfs.views.retain(|id, _| ids.contains(id));
     app.pdfs.opening.retain(|id, _| ids.contains(id));
     app.pdfs.as_text.retain(|id| ids.contains(id));
+    app.pdfs.views.values_mut().for_each(|v| v.thumbs.tidy());
 }
 
 /// Asks for page `i` drawn at `scale`.
@@ -1450,6 +1463,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         match side::show(ui, v, &mut app.pdfs.side, rect, &t, tab_id) {
             Some(Picked::Goal(g)) => did.goal = Some(g),
             Some(Picked::Note(page, id)) => v.show_note(page, id),
+            Some(Picked::Page(page)) => v.go_to_page(page),
             None => {}
         }
     }
@@ -1472,7 +1486,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 Some((info, title)) => {
                     if ui
                         .selectable_label(sidebar, "Contents")
-                        .on_hover_text("Table of contents and list of comments")
+                        .on_hover_text("Table of contents, list of comments and page thumbnails")
                         .clicked()
                     {
                         app.pdfs.sidebar = Some(!sidebar);
@@ -1943,6 +1957,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         });
     });
     v.scroll = out.state.clamped_offset();
+    // the small pictures come after the pages
+    if let (true, Ok(doc)) = (v.pending.is_empty(), &v.doc) {
+        v.thumbs.draw(&ctx, doc);
+    }
 
     if let Some(a) = drag_from {
         v.selection = Some((a, a));
