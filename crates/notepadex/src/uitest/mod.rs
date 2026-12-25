@@ -22,6 +22,8 @@
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `extensions` updates a Zed extension from a stand-in for the registry,
+//!   and goes back.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
@@ -93,6 +95,7 @@ mod diagram;
 mod dialogs;
 mod docs;
 mod driver;
+mod extensions;
 mod fields;
 mod find_files;
 mod folders;

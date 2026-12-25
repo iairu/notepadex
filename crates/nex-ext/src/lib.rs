@@ -33,6 +33,9 @@
 //! ```text
 //! <config dir>/extensions/
 //!     installed/<id>/extension.toml ...   one directory per extension
+//!     previous/<id>/                      the version before the last update
+//!     pending/<id>/                       an update the user has not answered
+//!     receipts.json                       checksums of what was installed
 //!     state.json                          disabled extensions, chosen themes
 //! ```
 
@@ -42,6 +45,7 @@ pub mod builtin;
 pub mod icon_theme;
 pub mod language;
 pub mod manifest;
+pub mod receipts;
 #[cfg(any(feature = "net", target_arch = "wasm32"))]
 pub mod registry;
 pub mod snippets;
@@ -52,6 +56,7 @@ pub use builtin::{DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME};
 pub use icon_theme::{IconTheme, IconThemeFamily};
 pub use language::{BracketPair, LanguageConfig};
 pub use manifest::{Manifest, Provides, SlashCommandInfo};
+pub use receipts::{Changes, Checked, FileChange, FileKind, Pending, Receipt, Source};
 pub use snippets::Snippet;
 pub use store::{is_valid_id, Extension, ProfileChoices, State, Store};
 pub use theme::{Appearance, Rgba, ThemeDef, ThemeFamily};
