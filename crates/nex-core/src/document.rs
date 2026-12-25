@@ -1033,6 +1033,17 @@ impl Document {
         self.saved_top != Some(self.undo_top())
     }
 
+    /// The document is saved in `encoding` from now on. It is modified by
+    /// that, unless its file would have the same bytes in both.
+    pub fn change_encoding(&mut self, encoding: Encoding) {
+        let old = std::mem::replace(&mut self.encoding, encoding);
+        let plain = |e| matches!(e, Encoding::Ansi | Encoding::Utf8 | Encoding::CodePage(_));
+        let is_ascii = self.len_bytes() == self.len_chars();
+        if old != encoding && !(plain(old) && plain(encoding) && is_ascii) {
+            self.mark_dirty();
+        }
+    }
+
     /// Declares the current text saved, for a document whose content is
     /// kept somewhere other than a file (cloud sync).
     pub fn mark_clean(&mut self) {

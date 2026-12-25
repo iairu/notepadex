@@ -145,6 +145,15 @@ pub mod script {
         SCRIPT.with(|s| s.borrow_mut().messages.push_back(result));
     }
 
+    /// The answers that no box has taken are given to none.
+    pub fn forget_answers() {
+        SCRIPT.with(|s| {
+            let mut s = s.borrow_mut();
+            s.paths.clear();
+            s.messages.clear();
+        });
+    }
+
     /// The boxes shown since the last call, as "open file: Title".
     pub fn take_asked() -> Vec<String> {
         SCRIPT.with(|s| std::mem::take(&mut s.borrow_mut().asked))

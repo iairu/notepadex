@@ -187,6 +187,64 @@ fn a_save_that_fails() {
 }
 
 #[test]
+fn reload_asks_before_changes_are_lost() {
+    isolated("saving::reload_asks_before_changes_are_lost", || {
+        let (mut ui, files) = open(&["a.txt"]);
+        ui.type_text("typed ");
+        run(&mut ui, IDM_FILE_RELOAD);
+        assert!(shows(&ui, "lose the changes made in NotepadEX?"));
+        press(&mut ui, "No");
+        assert_eq!(ui.text(), "typed text\n");
+        assert!(ui.app().doc().is_dirty());
+        run(&mut ui, IDM_FILE_RELOAD);
+        press(&mut ui, "Yes");
+        assert_eq!(ui.text(), "text\n");
+        // nothing to lose, nothing to ask
+        std::fs::write(&files[0], "other\n").unwrap();
+        run(&mut ui, IDM_FILE_RELOAD);
+        assert_eq!(ui.text(), "other\n");
+    });
+}
+
+#[test]
+fn another_encoding_is_a_change() {
+    isolated("saving::another_encoding_is_a_change", || {
+        let (mut ui, files) = open(&["a.txt"]);
+        // the same bytes in the file
+        run(&mut ui, IDM_FORMAT_AS_UTF_8);
+        run(&mut ui, IDM_FORMAT_ANSI);
+        assert!(!ui.app().doc().is_dirty());
+        run(&mut ui, IDM_FORMAT_UTF_16LE);
+        assert!(ui.app().doc().is_dirty());
+        run(&mut ui, IDM_FILE_SAVE);
+        saved(&mut ui);
+        assert_eq!(std::fs::read(&files[0]).unwrap()[..4], *b"\xff\xfet\0");
+        assert!(!ui.app().doc().is_dirty());
+    });
+}
+
+#[test]
+fn hidden_lines_leave_one() {
+    isolated("saving::hidden_lines_leave_one", || {
+        let (mut ui, _) = open(&["a.txt"]);
+        // one line, and all of three: the first and the last stay
+        run(&mut ui, IDM_FILE_NEW);
+        run(&mut ui, IDM_VIEW_HIDELINES);
+        assert!(ui.app().doc().hidden_ranges().is_empty());
+        ui.type_text("a\nb\nc");
+        run(&mut ui, IDM_EDIT_SELECTALL);
+        run(&mut ui, IDM_VIEW_HIDELINES);
+        assert_eq!(ui.app().doc().hidden_ranges(), [(1, 1)]);
+        // those around the hidden one go
+        let doc = ui.app().doc();
+        doc.replace_range(3, 5, "");
+        doc.replace_range(0, 2, "");
+        ui.settle();
+        assert_eq!(ui.text(), "b");
+    });
+}
+
+#[test]
 fn new_files_and_backups() {
     isolated("saving::new_files_and_backups", || {
         let (mut ui, files) = open(&["a.txt"]);

@@ -33,6 +33,8 @@ pub struct Ui {
     /// The test has a slow disk (`saving::SLOW_DISK`) and looks at what
     /// happens while files are being saved.
     pub slow_disk: bool,
+    /// Looks at the program after every frame (`robot`).
+    pub on_frame: Option<fn(&mut App)>,
 }
 
 impl Ui {
@@ -42,10 +44,15 @@ impl Ui {
 
     /// With frames `step` seconds apart, for what happens between them.
     pub fn paced(dark: bool, files: &[PathBuf], size: egui::Vec2, step: f32) -> Ui {
-        std::env::set_var("NOTEPADEX_THEME", if dark { "black" } else { "light" });
-        let textures = Textures::default();
         let mut args: Vec<std::ffi::OsString> = vec!["-multiInst".into(), "-nosession".into()];
         args.extend(files.iter().map(|f| f.into()));
+        Ui::launched(dark, args, size, step)
+    }
+
+    /// As the command line `args` starts it.
+    pub fn launched(dark: bool, args: Vec<std::ffi::OsString>, size: egui::Vec2, step: f32) -> Ui {
+        std::env::set_var("NOTEPADEX_THEME", if dark { "black" } else { "light" });
+        let textures = Textures::default();
         let launch = crate::platform::Launch::parse(args);
         let h = Harness::builder()
             .with_size(size)
@@ -69,6 +76,7 @@ impl Ui {
             clipboard: String::new(),
             window: Vec::new(),
             slow_disk: false,
+            on_frame: None,
         };
         ui.settle();
         super::take_ran();
@@ -86,7 +94,7 @@ impl Ui {
 
     /// One frame. The system's part of it: the clipboard and the window.
     pub fn frame(&mut self) {
-        self.h.step();
+        self.step();
         let mut events = Vec::new();
         for c in &self.h.output().platform_output.commands {
             if let egui::OutputCommand::CopyText(t) = c {
@@ -110,7 +118,14 @@ impl Ui {
             for e in events {
                 self.h.event(e);
             }
-            self.h.step();
+            self.step();
+        }
+    }
+
+    fn step(&mut self) {
+        self.h.step();
+        if let Some(look) = self.on_frame {
+            look(self.app());
         }
     }
 

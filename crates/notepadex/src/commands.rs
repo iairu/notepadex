@@ -592,13 +592,7 @@ impl App {
             // ----- File ----------------------------------------------------
             IDM_FILE_NEW => self.new_document(),
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
-            IDM_FILE_RELOAD => {
-                if self.tab().doc.path.is_some() && !crate::file_watch::reload(self, active, false)
-                {
-                    self.dialogs
-                        .message("Reload failed", "The file could not be read.");
-                }
-            }
+            IDM_FILE_RELOAD => crate::file_watch::reload_asked(self, active),
             IDM_FILE_SAVE => {
                 // format on save: the save follows the formatting
                 let formatting = crate::formatters::format_before_save(self, ctx, active);
@@ -972,11 +966,11 @@ impl App {
             }
 
             // ----- Encoding ------------------------------------------------
-            IDM_FORMAT_ANSI => self.doc().encoding = Encoding::Ansi,
-            IDM_FORMAT_AS_UTF_8 => self.doc().encoding = Encoding::Utf8,
-            IDM_FORMAT_UTF_8 => self.doc().encoding = Encoding::Utf8Bom,
-            IDM_FORMAT_UTF_16BE => self.doc().encoding = Encoding::Utf16BeBom,
-            IDM_FORMAT_UTF_16LE => self.doc().encoding = Encoding::Utf16LeBom,
+            IDM_FORMAT_ANSI => self.doc().change_encoding(Encoding::Ansi),
+            IDM_FORMAT_AS_UTF_8 => self.doc().change_encoding(Encoding::Utf8),
+            IDM_FORMAT_UTF_8 => self.doc().change_encoding(Encoding::Utf8Bom),
+            IDM_FORMAT_UTF_16BE => self.doc().change_encoding(Encoding::Utf16BeBom),
+            IDM_FORMAT_UTF_16LE => self.doc().change_encoding(Encoding::Utf16LeBom),
 
             // ----- dialogs whose behaviour comes in later milestones --------
             IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,
